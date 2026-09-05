@@ -1,0 +1,1119 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Captcha\CapSolver;
+use App\Services\Consultas\Eproc\FichaParser;
+use App\Services\Consultas\Esaj\ProcessoParser;
+use App\Services\Consultas\Providers\Concerns\ColetaPaginasDaOrigem;
+use App\Support\Documento;
+use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * e-SAJ — consulta processual pública dos tribunais que rodam SAJ, por HTTP DIRETO.
+ *
+ * Irmão do `CetesbProvider` e do `SiamProvider`: origem pública gratuita, **sem token, sem login,
+ * sem captcha e sem sessão**. `billable: false` e `price: 0.0` são declaração, não omissão. O HTML
+ * nunca sai daqui — quem recebe o `raw` já recebe ESTRUTURA, montada pelo `ProcessoParser` no
+ * mesmo shape do endpoint pago da InfoSimples.
+ *
+ * ## Por que existe (2026-09-01)
+ *
+ * O monitoramento processual custava R$ 0,20 por varredura ao provedor, e a cobertura vendável era
+ * de DOIS tribunais. Medição do mesmo processo nas duas origens, no mesmo dia: o portal devolve
+ * todos os campos que a InfoSimples devolve e **105 movimentações contra 5** — com isso, **8 atos
+ * com teor contra 1**. (O teor existe nas duas origens, embutido no `movimento`; o que a janela de
+ * 5 corta é a maioria deles.) A origem gratuita não empata com a paga — ganha dela. Ver
+ * `ProcessoParser`.
+ *
+ * ⚠️ **NÃO É RPA.** Nada aqui abre chromium, e nada aqui passa pelo container `oficialdata-rpa`.
+ * Medido em 2026-09-01: `curl` puro do próprio `app-1` recebe `200`. Quem tratar isto como RPA
+ * paga 1 GB de VPS e uma fila por uma requisição de 1,8 s.
+ *
+ * ⚠️ **Proxy é POR TRIBUNAL, e a maioria não precisa dele.** Medido em 2026-09-01: o TJSP aceita
+ * IP estrangeiro e responde `200` direto do host alemão — é o maior acervo do país e NÃO deve ser
+ * pendurado numa VM que pode cair. Já `www2.tjal.jus.br` e `consultasaj.tjam.jus.br` resolvem o
+ * DNS daqui e estouram o tempo na conexão; pelo proxy de São Paulo respondem `200` na hora (TJAL:
+ * 2.000 processos, mesmo parser). Quem precisa declara `via_proxy` na config. Ver `proxyBr()`.
+ *
+ * ## Dois endereçamentos, e a diferença importa no dinheiro (que aqui é TEMPO da origem)
+ *
+ * 1. **Por número** (`processo`) — 1 requisição quando já temos `codigo`+`foro`, 2 quando não.
+ *    É o caminho do monitoramento processo a processo.
+ * 2. **Por documento** (`documento`) — 1 requisição traz a relação (25 por página) e cada ficha
+ *    é uma requisição adicional. É o caminho da varredura por parte.
+ *
+ * 🔴 **O drill é TETADO** (`max_fichas`). Uma parte grande tem 1.000 processos: sem teto, uma
+ * varredura viraria mil requisições a um servidor público gratuito — e é assim que se perde a
+ * porta. Acima do teto a relação vem completa e o detalhamento fica truncado, marcado em
+ * `fichas_truncadas`, nunca some em silêncio.
+ */
+class EsajProvider implements ConsultaProvider
+{
+    // A tela É o comprovante nesta origem: guardamos o HTML de cada requisição, com URL, params e
+    // SHA-256, para o PDF poder dizer de onde o dado veio.
+    use ColetaPaginasDaOrigem;
+
+    /**
+     * Navegador declarado. Não é disfarce: o e-SAJ do TJSP fica atrás de Cloudflare e devolve
+     * desafio a User-Agent vazio. Identificar-se como browser comum é o que a origem espera de um
+     * cliente HTTP, e é o mínimo para a resposta ser a página e não o desafio.
+     */
+    private const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+
+    /**
+     * O que ESTA consulta gastou de fato, em R$ — 0,00 no e-SAJ direto, ~R$ 0,01 por Turnstile
+     * resolvido na consulta unificada.
+     *
+     * 🔴 É um acumulador da consulta inteira, e não um argumento de cada resposta, porque a versão
+     * anterior era argumento e o defeito foi exatamente esse: quatro saídas do caminho do eproc
+     * (segredo, recusa da porta, "não existe" e falha do POST) esqueciam de passá-lo e declaravam
+     * `price: 0.0` depois de queimar o captcha. Com o acumulador, saída nova nasce declarando.
+     *
+     * `billable` continua `false`: não há fatura de provedor de consulta. Mas declarar `price:
+     * 0.0` numa chamada que gastou seria mentira — `billable`/`price` são declaração, não omissão.
+     */
+    private float $custoCaptcha = 0.0;
+
+    public function __construct(
+        private ProcessoParser $parser = new ProcessoParser,
+        private FichaParser $eproc = new FichaParser,
+        private ?CapSolver $capsolver = null,
+    ) {
+        $this->capsolver ??= new CapSolver;
+    }
+
+    public function nome(): string
+    {
+        return 'esaj';
+    }
+
+    /**
+     * @param  string  $slug  `esaj/{tribunal}/{caderno}` — ex.: `esaj/tjsp/primeiro-grau`
+     */
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $this->zerarPaginas();
+        $this->custoCaptcha = 0.0;
+
+        $portal = $this->portalDe($slug);
+
+        if ($portal === null) {
+            // Slug sem host configurado é erro NOSSO, não da origem. `fatal` para não entrar em
+            // ciclo de retry contra um endereço que não existe.
+            return new RespostaProvider('fatal', 0, [], "e-SAJ sem portal configurado para `{$slug}`.", billable: false, price: 0.0);
+        }
+
+        $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? ''));
+        $documento = Documento::normalizar((string) ($params['documento'] ?? $params['cnpj'] ?? $params['cpf'] ?? ''));
+
+        if ($numero !== '') {
+            // A chave abre o processo INTEIRO e é autorização do próprio cliente: quando existe,
+            // ela vem antes das portas públicas, que veriam 10 eventos e cobrariam captcha.
+            if (($chave = trim((string) ($params['eproc_chave'] ?? ''))) !== '') {
+                if (($porChave = $this->porChaveNoEproc($portal, $numero, $chave)) !== null) {
+                    return $porChave;
+                }
+            }
+
+            return $this->porNumero($portal, $numero, (string) ($params['codigo'] ?? ''), (string) ($params['foro'] ?? ''));
+        }
+
+        if ($documento !== '') {
+            return $this->porDocumento($portal, $documento, max(1, (int) ($params['pagina'] ?? 1)));
+        }
+
+        return new RespostaProvider('erro_participante', 0, [], 'Informe o número do processo ou o CPF/CNPJ da parte.', billable: false, price: 0.0);
+    }
+
+    /**
+     * Caminho 1 — UM processo pelo número CNJ.
+     *
+     * Com `codigo`+`foro` em mãos vai direto à ficha. Sem eles, passa pelo `search.do`, que
+     * responde `302` para a ficha certa — e o `Http::get()` do Laravel segue o redirect sozinho.
+     * Guardar o par no registro é o que faz a SEGUNDA varredura do mesmo processo custar uma
+     * requisição em vez de duas.
+     */
+    private function porNumero(array $portal, string $numero, string $codigo, string $foro): RespostaProvider
+    {
+        // UM pote de biscoitos para esta consulta inteira: a ficha do 2º grau e as páginas de
+        // movimentação que vêm depois dela são a MESMA sessão do portal. Ver `pegar()`.
+        $jar = new CookieJar;
+
+        $resposta = ($codigo !== '' && $foro !== '')
+            ? $this->buscarFicha($portal, $codigo, $foro, jar: $jar)
+            : $this->buscarPorNumero($portal, $numero, $jar);
+
+        if ($resposta === null || ! $this->parser->reconhecida($this->corpo($resposta))) {
+            return $this->naoReconhecida($resposta);
+        }
+
+        if ($this->parser->semResultado($this->corpo($resposta))) {
+            // 🔴 "Não está no e-SAJ" NÃO é "não existe no tribunal". O TJSP roda DOIS sistemas
+            // desde a migração para o eproc, e o portal do e-SAJ só enxerga o próprio acervo.
+            // Antes de afirmar ausência, pergunta-se à outra porta do MESMO tribunal.
+            return $this->porNumeroNoEproc($portal, $numero)
+                ?? $this->vazio(['processos' => [], 'pagina_atual' => 1, 'paginas' => 1], 'Processo não localizado neste tribunal.');
+        }
+
+        if ($this->parser->acessoRestrito($this->corpo($resposta))) {
+            return $this->restrito($numero);
+        }
+
+        // 🔴 No 2º grau UM número CNJ pode ter MAIS DE UM registro — recursos distintos do mesmo
+        // processo. Nesse caso o `search.do` devolve a RELAÇÃO em vez de redirecionar para a
+        // ficha. Medido no TJAC em 2026-09-02: `0700728-77.2020.8.01.0007` responde
+        // "2 Processos encontrados", e 2 dos 10 números daquele acervo se comportam assim.
+        //
+        // O teste vem ANTES de `ficha()` pelo mesmo motivo que o simétrico em `porDocumento()`:
+        // rodar o leitor de ficha sobre uma relação colhe âncora de apenso e devolve o processo
+        // errado. Sem este ramo o desfecho era `retry` — nós culpando a origem por uma resposta
+        // que estava correta.
+        if ($this->parser->relacaoDeProcessos($this->corpo($resposta))) {
+            return $this->abrirRelacao($portal, $this->corpo($resposta), 1);
+        }
+
+        $ficha = $this->parser->ficha($this->corpo($resposta));
+
+        if ($ficha === []) {
+            return $this->naoReconhecida($resposta);
+        }
+
+        $ficha = $this->comMovimentacoesDoSegundoGrau($portal, $this->corpo($resposta), $ficha, $jar);
+
+        return $this->sucesso([
+            'pagina_atual' => 1,
+            'paginas' => 1,
+            'total_encontrado' => 1,
+            'processos' => [$ficha + array_filter(['codigo' => $codigo, 'foro' => $foro])],
+        ]);
+    }
+
+    /**
+     * A TERCEIRA porta: o processo inteiro do eproc, aberto pela CHAVE DE ACESSO do cliente.
+     *
+     * ## Por que existe
+     *
+     * A porta pública do eproc entrega 10 eventos e para. Medido em 2026-09-02 no
+     * `4001147-48.2025.8.26.0347`: 10 de **71** eventos, e oito meses invisíveis entre a
+     * distribuição (23/10/2025) e o ato mais antigo visível (02/07/2026). O link "listar todos os
+     * eventos" leva à tela de login, e o `hash` dele é derivado do PROCESSO, não da sessão —
+     * testado com hash fresco na mesma sessão com Turnstile resolvido: login do mesmo jeito. Não
+     * há brecha técnica, e procurar uma seria a coisa errada a fazer.
+     *
+     * O caminho legítimo é o que o próprio tribunal oferece: quem é PARTE recebe uma chave que
+     * abre o feito na consulta pública. O cliente a fornece, e passamos a ler o que ele já podia
+     * ler.
+     *
+     * ## 🔴 NASCE DESLIGADA — o sucesso não foi medido
+     *
+     * O contrato da REQUISIÇÃO está mapeado (`txtNumProcesso` + `txtNumChaveDocumento` em
+     * `externo_controlador.php`, mesmo sitekey de Turnstile da unificada). O que ninguém viu é a
+     * resposta BOA: sem uma chave válida em mãos, o POST devolve o formulário com `200` —
+     * indistinguível de "faltou campo". Por isso o gate `chave_eproc_habilitada` e por isso o
+     * desfecho desconhecido é `null` (o chamador segue para as portas públicas), nunca uma
+     * afirmação sobre o acervo.
+     *
+     * ⚠️ Se a resposta boa tiver o layout da ficha do eproc, o `FichaParser` já a lê e nada mais
+     * precisa mudar. Se tiver outro layout, o parser devolve `[]` e caímos no mesmo `null`. As
+     * duas hipóteses são seguras; a segunda só desperdiça um captcha.
+     */
+    private function porChaveNoEproc(array $portal, string $numero, string $chave): ?RespostaProvider
+    {
+        if (! config('consultas.providers.esaj.chave_eproc_habilitada', false)) {
+            return null;
+        }
+
+        $config = $portal['unificada'] ?? null;
+        $url = is_array($config) ? (string) ($config['chave_url'] ?? '') : '';
+        $sitekey = is_array($config) ? (string) ($config['sitekey'] ?? '') : '';
+
+        if ($url === '' || $sitekey === '' || $this->proxyBr() === null) {
+            return null;
+        }
+
+        $jar = new CookieJar;
+        $formulario = $this->pegar('Consulta por chave — formulário', $url, [], principal: false, viaProxy: true, jar: $jar);
+
+        if ($formulario === null) {
+            return null;
+        }
+
+        $prefixo = preg_match('/name="hdnInfraPrefixoCookie"[^>]*value="([^"]*)"/i', $this->corpo($formulario), $m)
+            ? $m[1]
+            : 'TJSP_Eproc_';
+
+        $token = $this->capsolver->resolverTurnstile($sitekey, $url, (array) config('rpa.proxy'));
+
+        if ($token === null) {
+            return null;
+        }
+
+        $this->custoCaptcha += (float) ($config['custo_captcha'] ?? 0.0);
+
+        $resposta = $this->postar('Consulta por chave — processo', $url, [
+            'txtNumProcesso' => $this->comMascara($numero),
+            'txtNumChaveDocumento' => $chave,
+            'hdnInfraCaptcha' => '1',
+            'hdnInfraPrefixoCookie' => $prefixo,
+            'cf-turnstile-response' => $token,
+            'sbmNovo' => 'Consultar',
+        ], $jar);
+
+        if ($resposta === null) {
+            return null;
+        }
+
+        $corpo = $this->corpo($resposta);
+
+        if (($erro = $this->eproc->erroDeclarado($corpo)) !== null) {
+            return $this->falhaDaPorta($erro);
+        }
+
+        if (! $this->eproc->reconhecida($corpo) || ($ficha = $this->eproc->ficha($corpo)) === []) {
+            // 🔴 Formulário de volta = chave recusada OU contrato incompleto, e daqui não dá para
+            // saber qual. `null` devolve a decisão às portas públicas em vez de afirmar ausência.
+            return null;
+        }
+
+        $ficha = $this->comTeorDosEventos($url, $ficha, $jar);
+
+        // A chave abre o feito inteiro: declarar a janela rasa aqui seria mentir para baixo.
+        unset($ficha['janela_movimentacoes']);
+
+        return $this->sucesso([
+            'pagina_atual' => 1,
+            'paginas' => 1,
+            'total_encontrado' => 1,
+            'processos' => [$ficha],
+        ]);
+    }
+
+    /**
+     * A SEGUNDA porta do TJSP — a Consulta Processual Unificada, que alcança o acervo do eproc.
+     *
+     * ## Por que existe
+     *
+     * Censo de 2026-09-01 sobre 99 processos reais do TJSP com movimentação recente (números
+     * tirados do DJEN): o `cpopg` público devolve "Não existem informações disponíveis" para **34**
+     * deles — todos com sequência `4xxxxxx`, nativos do eproc. A unificada acha os mesmos 34 pelo
+     * mesmo número.
+     *
+     * 🔴 **E a InfoSimples também não os vê.** Chamada paga real no `4001147-48.2025.8.26.0347`:
+     * `code 612`, `billable: true`, R$ 0,20 cobrados por nada. Sem esta porta, trocar a origem paga
+     * pela gratuita perderia um terço do acervo ativo — mas ficar na paga perde o MESMO terço e
+     * ainda paga.
+     *
+     * ## Como funciona, e o que custa
+     *
+     * Só roda DEPOIS de o `cpopg` gratuito dizer "não existe": 43% dos processos fecham antes, a
+     * R$ 0,00. Aqui custa ~R$ 0,01 de Turnstile — 20 vezes menos que a consulta paga que não
+     * responde.
+     *
+     * ⚠️ **Sai obrigatoriamente pelo proxy BR, mesmo o TJSP respondendo direto no e-SAJ.** O token
+     * do Turnstile é amarrado ao IP que o resolveu: resolver por um endereço e postar por outro
+     * devolve recusa SILENCIOSA — o portal responde `200` com o formulário e esconde o motivo num
+     * `<textarea id="txaInfraValidacao" style="display:none">`. Sem proxy configurado, esta porta
+     * não abre e o desfecho volta a ser o do e-SAJ.
+     *
+     * Devolve `null` quando a porta não se aplica (tribunal sem unificada, caderno não medido,
+     * proxy desligado) — e aí quem chamou segue com o desfecho do e-SAJ, sem inventar nada.
+     */
+    private function porNumeroNoEproc(array $portal, string $numero): ?RespostaProvider
+    {
+        $config = $portal['unificada'] ?? null;
+
+        if (! is_array($config)) {
+            return null;
+        }
+
+        $instancia = (string) ($config['instancias'][$portal['grau_slug']] ?? '');
+        $url = (string) ($config['url'] ?? '');
+        $sitekey = (string) ($config['sitekey'] ?? '');
+
+        // ⚠️ Caderno sem instância medida NÃO tenta adivinhar o código. `instancia` errada devolve
+        // o formulário com `200`, e o retry seguinte repetiria o mesmo gasto de captcha.
+        if ($instancia === '' || $url === '' || $sitekey === '') {
+            return null;
+        }
+
+        $proxy = (array) config('rpa.proxy', []);
+
+        if (($this->proxyBr()) === null) {
+            return null;
+        }
+
+        $jar = new CookieJar;
+
+        // 1. A página do formulário: dela sai o prefixo de cookie que o POST precisa devolver.
+        $formulario = $this->pegar('Consulta unificada — formulário', $url, [], principal: false, viaProxy: true, jar: $jar);
+
+        if ($formulario === null) {
+            return null;
+        }
+
+        $prefixo = preg_match('/name="hdnInfraPrefixoCookie"[^>]*value="([^"]*)"/i', $this->corpo($formulario), $m)
+            ? $m[1]
+            : 'TJSP_Eproc_';
+
+        // 2. O Turnstile, resolvido POR TRÁS DO MESMO PROXY que fará o POST.
+        $token = $this->capsolver->resolverTurnstile($sitekey, $url, $proxy);
+
+        if ($token === null) {
+            return null;
+        }
+
+        // 🔴 O gasto acontece AQUI, e a partir daqui TODA saída deste método tem de declará-lo —
+        // sucesso, segredo, recusa da porta e "não existe em nenhuma das duas". A versão anterior
+        // só o declarava no sucesso, e o desfecho mais comum da segunda porta ("não achei")
+        // afirmava `price: 0.0` numa chamada que tinha queimado um Turnstile. Custo invisível não
+        // aparece em relatório nenhum — some exatamente onde deveria acusar.
+        $this->custoCaptcha += (float) ($config['custo_captcha'] ?? 0.0);
+
+        // 3. O POST. `hdnInfraCaptcha` é cosmético — quem o backend valida é o `cf-turnstile-response`.
+        $resposta = $this->postar('Consulta unificada — processo', $url, [
+            'instancia' => $instancia,
+            'num_processo' => $this->comMascara($numero),
+            'hdnInfraCaptcha' => '1',
+            'hdnInfraPrefixoCookie' => $prefixo,
+            'cf-turnstile-response' => $token,
+            'sbmNovo' => 'Consultar',
+        ], $jar);
+
+        if ($resposta === null) {
+            return null;
+        }
+
+        $corpo = $this->corpo($resposta);
+
+        // O erro do eproc mora num textarea invisível. Sem ler, "instância inválida" e "captcha
+        // incorreto" passariam por "não achei" — e um deles é falha NOSSA, não ausência do processo.
+        if (($erro = $this->eproc->erroDeclarado($corpo)) !== null) {
+            return $this->falhaDaPorta($erro);
+        }
+
+        if ($this->eproc->reconhecida($corpo)) {
+            $ficha = $this->eproc->ficha($corpo);
+
+            if ($ficha !== []) {
+                $ficha = $this->comTeorDosEventos($url, $ficha, $jar);
+
+                return $this->sucesso([
+                    'pagina_atual' => 1,
+                    'paginas' => 1,
+                    'total_encontrado' => 1,
+                    'processos' => [$ficha],
+                ]);
+            }
+        }
+
+        // A unificada roteou de volta para o e-SAJ. Os desfechos dele voltam a valer — inclusive a
+        // parede do segredo de justiça, que a unificada repassa igual.
+        if ($this->parser->acessoRestrito($corpo)) {
+            return $this->restrito($numero);
+        }
+
+        // "Não existe em NENHUMA das duas portas" é a única ausência que se pode afirmar.
+        return $this->parser->semResultado($corpo)
+            ? $this->vazio(['processos' => [], 'pagina_atual' => 1, 'paginas' => 1], 'Processo não localizado neste tribunal, nem no e-SAJ nem no eproc.')
+            : null;
+    }
+
+    /**
+     * Busca o TEOR dos atos do eproc que publicaram documento.
+     *
+     * ## O que isto resolve
+     *
+     * A ficha do eproc lista "Despacho" e nada mais; o e-SAJ publica o teor dentro do próprio
+     * movimento. Sem isto, a mesma decisão vira uma linha rica num tribunal e um rótulo seco no
+     * outro — e o classificador de tier, que lê texto, fica cego justamente onde o prazo nasce.
+     *
+     * Medido em 2026-09-02 no evento 65 do `4001147-48.2025.8.26.0347`: **dois saltos**
+     * (`acessar_documento_publico` devolve um invólucro, e dentro dele mora o
+     * `acessar_documento_implementacao` com o conteúdo) trazem o DESPACHO/DECISÃO íntegro,
+     * assinado, com código verificador — **sem login e sem captcha novo**.
+     *
+     * ## As três travas
+     *
+     * 1. 🔴 **O `hash` da URL do documento é preso à SESSÃO.** Fora dela o portal responde
+     *    `Sem acesso ao documento solicitado. Código de segurança inválido.` — 66 bytes, `200`.
+     *    Por isso a busca acontece AQUI, dentro da consulta que já pagou o Turnstile, e não num
+     *    job depois.
+     * 2. 🔴 **Teto de documentos por consulta** (`max_documentos_eproc`). Um processo com 71
+     *    eventos pode ter dezenas de documentos, e cada um são DUAS requisições a um servidor
+     *    público gratuito. Os mais recentes são os que importam num produto de prazo.
+     * 3. ⚠️ **Falha de um documento não derruba a ficha.** O teor é enriquecimento: sem ele o ato
+     *    continua válido, com a descrição que o tribunal publicou. É também por isso que ele NÃO
+     *    entra no `texto` — ver a migration que criou a coluna `teor`.
+     */
+    private function comTeorDosEventos(string $urlUnificada, array $ficha, CookieJar $jar): array
+    {
+        $teto = max(0, (int) config('consultas.providers.esaj.max_documentos_eproc', 5));
+
+        if ($teto === 0 || ($ficha['ultimas_movimentacoes'] ?? []) === []) {
+            return $ficha;
+        }
+
+        // O `controlador.php` do documento é irmão do `externo_controlador.php` da consulta.
+        $base = rtrim(preg_replace('#/[^/]*controlador\.php.*$#', '', $urlUnificada), '/');
+
+        if ($base === '' || $base === $urlUnificada) {
+            return $ficha;
+        }
+
+        $buscados = 0;
+
+        foreach ($ficha['ultimas_movimentacoes'] as $i => $evento) {
+            if ($buscados >= $teto || ! isset($evento['documento_url'])) {
+                continue;
+            }
+
+            $buscados++;
+
+            if (($teor = $this->teorDoDocumento($base, $evento['documento_url'], $jar)) !== null) {
+                $ficha['ultimas_movimentacoes'][$i]['teor'] = $teor;
+            }
+        }
+
+        return $ficha;
+    }
+
+    /**
+     * Os dois saltos até o texto do documento, na sessão corrente.
+     *
+     * O primeiro devolve uma casca com o título ("Evento 65 - DESPADEC1") e o endereço real; o
+     * conteúdo só aparece no segundo. Parar no primeiro guardaria um teor que é só o nome do ato.
+     */
+    private function teorDoDocumento(string $base, string $url, CookieJar $jar): ?string
+    {
+        $casca = $this->pegarUrlCompleta('Documento do evento', $base, $url, $jar);
+
+        if ($casca === null) {
+            return null;
+        }
+
+        $corpo = $this->corpo($casca);
+
+        if (! preg_match('#(controlador\.php\?acao=acessar_documento_implementacao[^"\x27 ]+)#i', $corpo, $m)) {
+            return null;
+        }
+
+        $this->respirar();
+
+        $real = $this->pegarUrlCompleta('Conteúdo do documento', $base, html_entity_decode($m[1]), $jar);
+
+        return $real === null ? $this->textoDoDocumento($corpo) : $this->textoDoDocumento($this->corpo($real));
+    }
+
+    /**
+     * GET numa URL que já traz a query string pronta.
+     *
+     * 🔴 `pegar()` não serve aqui, e a razão é silenciosa: ele chama `Http::get($url, $params)`, e
+     * o Guzzle trata a opção `query` como SUBSTITUIÇÃO da query da URI — passar `[]` **apaga** a
+     * query string que veio embutida. As URLs de documento do eproc carregam `doc`, `evento`,
+     * `key` e `hash` ali; sem eles o portal responde `200` com outra página, o padrão do segundo
+     * salto não casa e o teor volta `null` sem erro nenhum.
+     *
+     * Por isso a query é desmontada e entregue como array, que é o que o cliente espera.
+     */
+    private function pegarUrlCompleta(string $titulo, string $base, string $url, CookieJar $jar): ?Response
+    {
+        $partes = explode('?', ltrim($url, '/'), 2);
+        parse_str($partes[1] ?? '', $params);
+
+        return $this->pegar($titulo, $base.'/'.$partes[0], $params, principal: false, viaProxy: true, jar: $jar);
+    }
+
+    /**
+     * HTML do documento → texto corrido.
+     *
+     * O eproc entrega o ato como página inteira, com estilo e cabeçalho do tribunal. Guardar o
+     * HTML cru poria marcação dentro de um campo que a tela imprime como texto.
+     */
+    private function textoDoDocumento(string $html): ?string
+    {
+        $limpo = preg_replace('#<(script|style)[^>]*>.*?</\1>#si', ' ', $html);
+        $texto = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $limpo))));
+
+        // Casca sem conteúdo ("Evento 65 - DESPADEC1 4001147... print") tem algumas dezenas de
+        // caracteres. Guardá-la seria gravar o rótulo do ato como se fosse o teor dele.
+        return mb_strlen($texto) < 120 ? null : $texto;
+    }
+
+    /**
+     * POST na consulta unificada, sempre pelo proxy BR e sempre no mesmo pote de biscoitos do GET.
+     */
+    private function postar(string $titulo, string $url, array $dados, CookieJar $jar): ?Response
+    {
+        $timeout = (int) config('consultas.providers.esaj.timeout', 30);
+
+        try {
+            $cliente = Http::withHeaders(['User-Agent' => self::UA])
+                ->timeout(max($timeout, 60))
+                ->asForm()
+                ->withOptions(['cookies' => $jar]);
+
+            if (($proxy = $this->proxyBr()) !== null) {
+                $cliente = $cliente->withOptions(['proxy' => $proxy]);
+            }
+
+            $resposta = $cliente->post($url, $dados);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // O token do Turnstile vai no corpo e é de uso único: guardar a página do comprovante sem
+        // ele evita arquivar credencial de terceiro junto da evidência.
+        $this->coletarPagina($titulo, 'POST', $url, array_diff_key($dados, ['cf-turnstile-response' => null]), $resposta, false);
+
+        return $resposta->successful() ? $resposta : null;
+    }
+
+    /**
+     * A segunda porta respondeu, e o que ela disse é que a CHAMADA falhou — não que o processo
+     * não exista.
+     *
+     * `retry` sempre: "Instância inválida" é erro nosso de parâmetro e "Código da imagem (captcha)
+     * incorreto" é token recusado. Nenhum dos dois autoriza afirmar nada sobre o acervo.
+     */
+    private function falhaDaPorta(string $erro): RespostaProvider
+    {
+        return new RespostaProvider(
+            'retry',
+            200,
+            [],
+            'A consulta unificada do TJSP recusou a chamada: '.$erro,
+            billable: false,
+            price: $this->custoCaptcha,
+            paginas: $this->paginasColetadas(),
+        );
+    }
+
+    /**
+     * Completa a ficha do 2º grau com as movimentações que ela NÃO traz.
+     *
+     * 🔴 No `cposg` a tabela de atos não existe no HTML da ficha: o portal a carrega por AJAX, de
+     * 5 em 5, num `carregarMovimentacoesAjax.do?cdProcesso=…&cursor=…`, e cada página só entrega o
+     * cursor da seguinte. Medido em 2026-09-01 no `2210819-07.2025.8.26.0000`: ficha com 0 atos,
+     * 4 páginas de AJAX, 19 atos.
+     *
+     * ⚠️ Parar na primeira página devolveria **exatamente a janela de 5 da fonte paga** — ou seja,
+     * o motivo inteiro de esta fonte existir iria embora sem nenhum erro aparecer.
+     *
+     * A cadeia inteira roda no MESMO `CookieJar`: sem o cookie da ficha, o endpoint de AJAX
+     * responde o formulário de busca com `200`.
+     *
+     * @param  array<string, mixed>  $ficha
+     * @return array<string, mixed>
+     */
+    private function comMovimentacoesDoSegundoGrau(array $portal, string $html, array $ficha, CookieJar $jar): array
+    {
+        if (($ficha['ultimas_movimentacoes'] ?? []) !== []) {
+            return $ficha;
+        }
+
+        $codigo = $this->parser->codigoDasMovimentacoes($html);
+
+        if ($codigo === null) {
+            return $ficha;
+        }
+
+        $url = $portal['base'].'/'.$portal['caderno'].'/carregarMovimentacoesAjax.do';
+        $teto = max(1, (int) config('consultas.providers.esaj.max_paginas_movimentacao', 60));
+        $fragmentos = '';
+        $cursor = null;
+
+        for ($pagina = 0; $pagina < $teto; $pagina++) {
+            if ($pagina > 0) {
+                $this->respirar();
+            }
+
+            $params = array_filter(['cdProcesso' => $codigo, 'cursor' => $cursor], fn ($v) => $v !== null);
+            $resposta = $this->pegar('Movimentações do processo', $url, $params, principal: false, viaProxy: $portal['via_proxy'], jar: $jar);
+
+            if ($resposta === null) {
+                break;
+            }
+
+            $fragmentos .= $this->corpo($resposta);
+            $cursor = $this->parser->cursorDasMovimentacoes($this->corpo($resposta));
+
+            if ($cursor === null) {
+                break;
+            }
+        }
+
+        $movimentacoes = $this->parser->ficha($fragmentos)['ultimas_movimentacoes'] ?? [];
+
+        return $movimentacoes === [] ? $ficha : ['ultimas_movimentacoes' => $movimentacoes] + $ficha;
+    }
+
+    /**
+     * Caminho 2 — a RELAÇÃO de processos de um CPF/CNPJ, e a ficha de cada um até o teto.
+     */
+    private function porDocumento(array $portal, string $documento, int $pagina): RespostaProvider
+    {
+        $relacao = $this->buscarPorDocumento($portal, $documento, $pagina);
+
+        if ($relacao === null || ! $this->parser->reconhecida($this->corpo($relacao))) {
+            return $this->naoReconhecida($relacao);
+        }
+
+        if ($this->parser->semResultado($this->corpo($relacao))) {
+            return $this->vazio(
+                ['processos' => [], 'pagina_atual' => $pagina, 'paginas' => 1, 'total_encontrado' => 0],
+                'Nenhum processo deste documento consta neste tribunal.',
+            );
+        }
+
+        // 🔴 Resultado ÚNICO não vem como lista de um: o `search.do` redireciona para a ficha, e a
+        // resposta que chega aqui já é o processo. Tratar isso como relação fazia
+        // `itensDaRelacao()` colher as âncoras de apenso/incidente que a própria ficha carrega —
+        // devolvendo o processo ERRADO, ou nenhum. Medido em 2026-09-01 nos dois desfechos.
+        if (! $this->parser->relacaoDeProcessos($this->corpo($relacao))) {
+            return $this->umUnicoProcesso($portal, $relacao, $pagina);
+        }
+
+        return $this->abrirRelacao($portal, $this->corpo($relacao), $pagina);
+    }
+
+    /**
+     * Abre as fichas de uma RELAÇÃO já reconhecida e monta a resposta.
+     *
+     * Extraído de `porDocumento()` em 2026-09-02 porque o caminho por NÚMERO passou a precisar do
+     * mesmo tratamento: no 2º grau um único número CNJ pode ter MAIS DE UM registro — recursos
+     * distintos do mesmo processo. Medido no TJAC: `0700728-77.2020.8.01.0007` devolve
+     * "2 Processos encontrados", e 2 dos 10 números daquele acervo se comportam assim.
+     *
+     * Antes desta extração o desfecho era `retry` com "não respondeu num formato reconhecido" —
+     * a origem tinha respondido certo, e nós é que só sabíamos ler ficha.
+     *
+     * @param  array<string, mixed>  $portal
+     */
+    private function abrirRelacao(array $portal, string $html, int $pagina): RespostaProvider
+    {
+        $itens = $this->parser->itensDaRelacao($html);
+        $total = $this->parser->totalDaRelacao($html) ?? count($itens);
+        $teto = max(1, (int) config('consultas.providers.esaj.max_fichas', 25));
+
+        $processos = [];
+        foreach (array_slice($itens, 0, $teto) as $item) {
+            // Fôlego entre fichas. Não é educação decorativa: é uma origem pública e gratuita, e
+            // rajada é o que faz um portal ganhar WAF.
+            $this->respirar();
+
+            // Pote próprio POR FICHA: o `search.do` amarra a busca ao cookie, e o do 2º grau
+            // amarra as páginas de movimentação à mesma sessão da ficha. Um jar por ficha atende
+            // aos dois sem deixar estado vazar para a próxima. Ver `pegar()`.
+            $jar = new CookieJar;
+            $ficha = $this->buscarFicha($portal, $item['codigo'], $item['foro'], principal: false, jar: $jar);
+
+            // Ficha que falhou individualmente não derruba a relação: o número, a classe e o
+            // endereçamento já vieram da lista, e a próxima varredura tenta de novo.
+            if ($ficha === null || ! $this->parser->reconhecida($this->corpo($ficha))) {
+                $processos[] = $item;
+
+                continue;
+            }
+
+            $lida = $this->parser->ficha($this->corpo($ficha));
+
+            $processos[] = ($lida === []
+                ? $item
+                : $this->comMovimentacoesDoSegundoGrau($portal, $this->corpo($ficha), $lida, $jar) + $item);
+        }
+
+        return $this->sucesso([
+            'pagina_atual' => $pagina,
+            // A relação pagina de 25 em 25 e o total é declarado pela origem — nunca inferido do
+            // que coube na página, que subdeclararia acervo grande.
+            'paginas' => (int) ceil($total / 25),
+            'total_encontrado' => $total,
+            'fichas_truncadas' => max(0, count($itens) - $teto),
+            'processos' => $processos,
+        ]);
+    }
+
+    /**
+     * O desfecho de UM resultado só: a ficha veio no lugar da relação.
+     *
+     * A ficha que chegou já é a completa (o redirect passou pelo `show.do`), então não há
+     * segunda requisição a fazer — só ler, e respeitar o segredo de justiça como em qualquer
+     * outro caminho.
+     */
+    private function umUnicoProcesso(array $portal, Response $ficha, int $pagina): RespostaProvider
+    {
+        $html = $this->corpo($ficha);
+
+        if ($this->parser->acessoRestrito($html)) {
+            return $this->restrito($this->parser->ficha($html)['processo'] ?? '');
+        }
+
+        $lida = $this->parser->ficha($html);
+
+        if ($lida === []) {
+            return $this->naoReconhecida($ficha);
+        }
+
+        return $this->sucesso([
+            'pagina_atual' => $pagina,
+            'paginas' => 1,
+            'total_encontrado' => 1,
+            'fichas_truncadas' => 0,
+            'processos' => [$lida],
+        ]);
+    }
+
+    /**
+     * `search.do` por documento da parte — a relação paginada.
+     *
+     * 🔴 **O 2º grau indexa por documento, e isso é o inverso do que o TJSP ensinou.** O `cposg`
+     * do TJSP responde "Não existem informações" a `DOCPARTE` — medição correta, generalizada
+     * errado para a família. Medido em 2026-09-02 nos portais SAJ6, com o mesmo CNPJ:
+     * TJAM `cposgcr` **1.857** · TJMS `cposg5` **783** · TJAL `cposg5` **456** ·
+     * TJCE `cposg5` **431** · TJAC `cposg5` **10**. Quem manda o documento é a fonte, via
+     * `aceitaBuscaPorDocumento()`; aqui só se monta o conjunto certo de campos.
+     *
+     * Os nomes seguem a mesma divisão de `buscarPorNumero()`: `dadosConsulta.*` no 1º grau,
+     * `dePesquisa` + `localPesquisa.cdLocal` no 2º. Trocar os conjuntos devolve o formulário
+     * com `200`.
+     */
+    private function buscarPorDocumento(array $portal, string $documento, int $pagina): ?Response
+    {
+        $url = $portal['base'].'/'.$portal['caderno'].'/search.do';
+
+        $params = [
+            'conversationId' => '',
+            'cbPesquisa' => 'DOCPARTE',
+            'paginaConsulta' => $pagina,
+        ] + ($portal['grau_slug'] === 'segundo-grau'
+            ? [
+                'dePesquisa' => $documento,
+                'dePesquisaNuUnificado' => '',
+                'tipoNuProcesso' => 'UNIFICADO',
+                // `-1` é o "todos os foros" do combo; sem ele o 2º grau devolve o formulário.
+                'localPesquisa.cdLocal' => '-1',
+            ]
+            : [
+                'dadosConsulta.valorConsultaNuUnificado' => '',
+                'dadosConsulta.valorConsulta' => $documento,
+                'dadosConsulta.tipoNuProcesso' => 'UNIFICADO',
+            ]);
+
+        return $this->pegar('Relação de processos da parte', $url, $params, viaProxy: $portal['via_proxy']);
+    }
+
+    /** `search.do` por número unificado — responde `302` para a ficha. */
+    private function buscarPorNumero(array $portal, string $numero, ?CookieJar $jar = null): ?Response
+    {
+        $url = $portal['base'].'/'.$portal['caderno'].'/search.do';
+
+        // O e-SAJ quer o número PARTIDO: `NNNNNNN-DD.AAAA` de um lado e o foro (4 últimos) de
+        // outro. Mandar os 20 dígitos inteiros devolve o formulário de volta, com `200`.
+        $formatado = sprintf(
+            '%s-%s.%s',
+            substr($numero, 0, 7),
+            substr($numero, 7, 2),
+            substr($numero, 9, 4),
+        );
+
+        $comuns = [
+            'conversationId' => '',
+            'cbPesquisa' => 'NUMPROC',
+            'numeroDigitoAnoUnificado' => $formatado,
+            'foroNumeroUnificado' => substr($numero, 16, 4),
+        ];
+
+        // 🔴 O 1º e o 2º grau NÃO usam os mesmos nomes de campo. O `cpopg` prefixa tudo com
+        // `dadosConsulta.`; o 2º grau usa `dePesquisaNuUnificado`/`dePesquisa` e ainda exige
+        // `localPesquisa.cdLocal` (o `-1` do combo "todos os foros"). Medido em 2026-09-01: mandar
+        // o conjunto do 1º grau ao 2º devolve o FORMULÁRIO de volta com `200` — de novo o
+        // desfecho que parece resposta e não é.
+        //
+        // 🔴 O teste é `grau_slug`, NUNCA o caminho. Comparar com `'cposg'` funcionou enquanto o
+        // caminho do 2º grau era só esse; com `cposg5`/`cposgcr` (SAJ6) a comparação vira `false`
+        // em silêncio, o 1º grau manda os campos dele ao 2º e o portal devolve o formulário com
+        // `200`. É o mesmo desfecho de cima, mas causado por nós.
+        $params = $portal['grau_slug'] === 'segundo-grau'
+            ? $comuns + [
+                'dePesquisaNuUnificado' => $this->comMascara($numero),
+                'dePesquisa' => '',
+                'tipoNuProcesso' => 'UNIFICADO',
+                'localPesquisa.cdLocal' => '-1',
+                'paginaConsulta' => 1,
+            ]
+            : $comuns + [
+                'dadosConsulta.valorConsultaNuUnificado' => $this->comMascara($numero),
+                'dadosConsulta.valorConsulta' => '',
+                'dadosConsulta.tipoNuProcesso' => 'UNIFICADO',
+            ];
+
+        return $this->pegar('Processo por número', $url, $params, viaProxy: $portal['via_proxy'], jar: $jar);
+    }
+
+    /** `show.do` — a ficha completa, endereçada pelo par opaco `(codigo, foro)`. */
+    private function buscarFicha(array $portal, string $codigo, string $foro, bool $principal = true, ?CookieJar $jar = null): ?Response
+    {
+        $url = $portal['base'].'/'.$portal['caderno'].'/show.do';
+
+        return $this->pegar('Ficha do processo', $url, [
+            'processo.codigo' => $codigo,
+            'processo.foro' => $foro,
+        ], $principal, $portal['via_proxy'], $jar);
+    }
+
+    /** GET com User-Agent de browser, coletando a página para o comprovante. */
+    private function pegar(string $titulo, string $url, array $params, bool $principal = true, bool $viaProxy = false, ?CookieJar $jar = null): ?Response
+    {
+        $timeout = (int) config('consultas.providers.esaj.timeout', 30);
+
+        try {
+            $cliente = Http::withHeaders(['User-Agent' => self::UA])
+                ->timeout($timeout)
+                // 🔴 Pote de biscoitos NOVO a cada requisição, e é uma medição, não zelo.
+                //
+                // O `search.do` amarra a busca ao cookie de sessão do e-SAJ: com o MESMO cookie, a
+                // segunda busca por número devolve **o formulário de volta, com `200`** — não é
+                // erro, não é "não existe", é uma página que se parece com uma resposta. Medido em
+                // 2026-09-01 sobre 99 processos reais: sessão reusada acertou 3 e devolveu
+                // formulário em 96; cookie limpo por requisição acertou 99 de 99.
+                //
+                // O jar precisa EXISTIR (e não ser `false`) porque o caminho por número é um `302`
+                // para o `show.do`, e o redirect depende do cookie emitido na mesma cadeia. O que
+                // não pode é o jar sobreviver à requisição seguinte.
+                ->withOptions(['cookies' => $jar ?? new CookieJar]);
+
+            if ($viaProxy && ($proxy = $this->proxyBr()) !== null) {
+                $cliente = $cliente->withOptions(['proxy' => $proxy]);
+            }
+
+            $resposta = $cliente->get($url, $params);
+        } catch (\Throwable) {
+            // Falha de transporte é `null` e vira `retry` lá em cima. Nunca "nada consta": não
+            // lemos página nenhuma, então não há o que afirmar sobre o acervo.
+            return null;
+        }
+
+        $this->coletarPagina($titulo, 'GET', $url, $params, $resposta, $principal);
+
+        return $resposta->successful() ? $resposta : null;
+    }
+
+    /**
+     * O corpo da resposta em UTF-8 — decidido pelo CONTEÚDO, não pelo cabeçalho.
+     *
+     * 🔴 As duas portas do TJSP não falam o mesmo idioma de bytes, e o cabeçalho mente nas duas
+     * direções. Medido em 2026-09-01: o e-SAJ anuncia `charset=ISO-8859-1` em algumas rotas e
+     * entrega UTF-8 válido; o `eproc-consulta` entrega latin-1 de verdade.
+     *
+     * ⚠️ **Ler latin-1 como se fosse UTF-8 não estoura nada — apaga campo.** Os padrões do parser
+     * usam o modificador `/u`, e sobre bytes inválidos o PCRE devolve `null` em silêncio: a ficha
+     * do eproc voltou com juiz e valor preenchidos (sem acento) e **sem classe, sem órgão julgador
+     * e com 1 movimentação em vez de 10** — todos os campos acentuados sumiram sem um erro
+     * aparecer. É o defeito mais caro possível num produto de prazo: dado a menos, com cara de
+     * dado completo.
+     *
+     * Por isso a decisão é do conteúdo: se já é UTF-8 válido, não se toca; se não é, converte-se a
+     * partir do charset declarado (cabeçalho, depois `<meta>`), com latin-1 como último recurso.
+     */
+    private function corpo(Response $resposta): string
+    {
+        $corpo = $resposta->body();
+
+        if ($corpo === '' || mb_check_encoding($corpo, 'UTF-8')) {
+            return $corpo;
+        }
+
+        $declarado = null;
+
+        if (preg_match('/charset=["\']?([\w-]+)/i', (string) $resposta->header('Content-Type'), $m)) {
+            $declarado = $m[1];
+        } elseif (preg_match('/<meta[^>]+charset=["\']?([\w-]+)/i', substr($corpo, 0, 4096), $m)) {
+            $declarado = $m[1];
+        }
+
+        return mb_convert_encoding($corpo, 'UTF-8', $declarado ?: 'ISO-8859-1');
+    }
+
+    /** `00419136220068260224` => `0041913-62.2006.8.26.0224`. */
+    private function comMascara(string $numero): string
+    {
+        return preg_replace('/^(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})$/', '$1-$2.$3.$4.$5.$6', $numero) ?? $numero;
+    }
+
+    /**
+     * Portal deste slug: `esaj/{tribunal}/{caderno}`.
+     *
+     * `caderno` é o sistema dentro do e-SAJ: `cpopg` (1º grau) e `cposg` (2º grau) são acervos
+     * separados, com URLs próprias — a mesma distinção que a InfoSimples faz entre
+     * `primeiro-grau` e `segundo-grau`.
+     *
+     * @return array{base: string, caderno: string, via_proxy: bool}|null
+     */
+    private function portalDe(string $slug): ?array
+    {
+        $partes = explode('/', trim($slug, '/'));
+
+        if (count($partes) < 3 || $partes[0] !== 'esaj') {
+            return null;
+        }
+
+        $portal = config("consultas.providers.esaj.portais.{$partes[1]}");
+
+        // Aceita a forma curta (só a URL) e a completa (`['url' => …, 'via_proxy' => true]`). A
+        // curta existe porque a maioria dos tribunais não precisa de proxy, e obrigar todo mundo a
+        // declarar um array só para dizer `false` faria a config mentir sobre a complexidade real.
+        $base = is_array($portal) ? (string) ($portal['url'] ?? '') : (string) $portal;
+
+        if ($base === '') {
+            return null;
+        }
+
+        return [
+            'base' => rtrim($base, '/'),
+            'caderno' => $this->cadernoDe($portal, $partes[2]),
+            'via_proxy' => is_array($portal) && (bool) ($portal['via_proxy'] ?? false),
+            // A segunda porta do tribunal (eproc), quando existe e quando ela cobre ESTE caderno.
+            'unificada' => is_array($portal) ? ($portal['consulta_unificada'] ?? null) : null,
+            'grau_slug' => $partes[2],
+        ];
+    }
+
+    /**
+     * O segmento de caminho do portal, que NEM SEMPRE é `cpopg`/`cposg`.
+     *
+     * 🔴 Medido em 2026-09-02 no menu que o PRÓPRIO portal publica (`/esaj/api/menus`): o SAJ6
+     * renomeou o caminho. O 2º grau vive em `cposg5` no TJAL, TJAC, TJCE e TJMS, e em `cposgcr`
+     * no TJAM; o 1º grau do TJMS é `cpopg5`. O veto antigo ("o `cposg` destes devolve 503/404")
+     * media o caminho da geração ANTERIOR — não o tribunal. Os quatro acervos respondem, e
+     * respondem por DOCUMENTO: 1.857 · 783 · 456 · 431 processos num só CNPJ.
+     *
+     * Fica em config e não numa tabela aqui porque o caminho é do PORTAL, e o portal muda de
+     * geração sem avisar — foi exatamente assim que o `cposg` parou de existir em quatro deles.
+     */
+    private function cadernoDe(mixed $portal, string $grauSlug): string
+    {
+        $padrao = $grauSlug === 'segundo-grau' ? 'cposg' : 'cpopg';
+
+        if (! is_array($portal)) {
+            return $padrao;
+        }
+
+        $caderno = (string) (($portal['cadernos'][$grauSlug] ?? '') ?: $padrao);
+
+        // Caminho só pode ser um segmento simples: valor com barra viraria path traversal na
+        // concatenação de `search.do`/`show.do`, que montam a URL por string.
+        return preg_match('/^[a-z0-9]+$/i', $caderno) === 1 ? $caderno : $padrao;
+    }
+
+    /**
+     * Saída pelo BRASIL, reusando a MESMA VM do RPA (`config/rpa.php` → `RPA_PROXY_*`).
+     *
+     * 🔴 **Medido em 2026-09-01, e é o motivo de este método existir:** o TJSP aceita IP
+     * estrangeiro (`200` direto do host alemão), mas os demais e-SAJ NÃO. `www2.tjal.jus.br` e
+     * `consultasaj.tjam.jus.br` RESOLVEM o DNS daqui e depois estouram o tempo na conexão; pelo
+     * proxy de São Paulo, os dois respondem `200` na hora (TJAL: 2.000 processos, mesmo parser).
+     * É o mesmo padrão que `docs/plataforma/rpa/junta-comercial-ro.md` já registrou para portal de
+     * governo estadual.
+     *
+     * ⚠️ Por isso o proxy é **por tribunal** (`via_proxy` na config), não global: pendurar o TJSP
+     * — que responde direto e é o maior acervo do país — numa VM que pode cair seria trocar
+     * disponibilidade por nada.
+     *
+     * Devolve `null` quando o proxy está desligado; quem chamou segue direto, e o tribunal que
+     * precisava dele vira `retry` em vez de "nada consta".
+     */
+    private function proxyBr(): ?string
+    {
+        if (! (bool) config('rpa.proxy.ativo', false)) {
+            return null;
+        }
+
+        $host = (string) config('rpa.proxy.host', '');
+        $porta = (int) config('rpa.proxy.porta', 0);
+
+        if ($host === '' || $porta === 0) {
+            return null;
+        }
+
+        $usuario = (string) config('rpa.proxy.usuario', '');
+        $senha = (string) config('rpa.proxy.senha', '');
+        $credencial = $usuario === '' ? '' : rawurlencode($usuario).':'.rawurlencode($senha).'@';
+
+        return sprintf('%s://%s%s:%d', (string) config('rpa.proxy.tipo', 'http'), $credencial, $host, $porta);
+    }
+
+    /** Pausa entre requisições à mesma origem pública. */
+    private function respirar(): void
+    {
+        usleep(max(0, (int) config('consultas.providers.esaj.pausa_ms', 350)) * 1000);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function sucesso(array $data): RespostaProvider
+    {
+        return new RespostaProvider('sucesso', 200, ['data' => [$data]], billable: false, price: $this->custoCaptcha, paginas: $this->paginasColetadas());
+    }
+
+    /** @param array<string, mixed> $data */
+    private function vazio(array $data, string $mensagem): RespostaProvider
+    {
+        return new RespostaProvider('nao_encontrado', 200, ['data' => [$data]], $mensagem, billable: false, price: $this->custoCaptcha, paginas: $this->paginasColetadas());
+    }
+
+    /**
+     * O processo EXISTE e está atrás da senha (segredo de justiça / Res. 121 do CNJ).
+     *
+     * 🔴 Terceiro desfecho, e precisa ser `retry` — **nunca** `nao_encontrado`. Medido em
+     * 2026-09-01: 21 de 99 processos ativos do TJSP respondem assim. Chamar isto de "nada consta"
+     * apagaria do acervo um processo que existe; chamar de sucesso gravaria uma ficha vazia por
+     * cima de uma cheia.
+     *
+     * ⚠️ A InfoSimples cobra R$ 0,20 pelo mesmo processo e devolve `code 200` com **todos os
+     * campos em branco** (medido no `1008102-66.2025.8.26.0309`). Declarar a parede é mais honesto
+     * que entregar um registro vazio que parece processo sem movimentação.
+     *
+     * A pausa de retry não resolve o segredo — o que resolve é senha, que não temos. O valor está
+     * em o motor DIZER isso, em vez de mentir em qualquer das duas direções.
+     */
+    private function restrito(string $numero): RespostaProvider
+    {
+        return new RespostaProvider(
+            'retry',
+            200,
+            [],
+            sprintf(
+                'O processo %s corre em segredo de justiça: o portal exige senha do processo e não '
+                .'expõe partes nem movimentações à consulta pública.',
+                $this->comMascara($numero),
+            ),
+            billable: false,
+            price: $this->custoCaptcha,
+            paginas: $this->paginasColetadas(),
+        );
+    }
+
+    /**
+     * A página não foi reconhecida como e-SAJ.
+     *
+     * 🔴 `retry`, **nunca** `nao_encontrado`. Layout novo, WAF ou portal fora do ar não são
+     * ausência de processo — e afirmar "nada consta" com base numa página que não sabemos ler é
+     * exatamente o defeito que faz um cliente perder prazo.
+     */
+    private function naoReconhecida(?Response $resposta): RespostaProvider
+    {
+        return new RespostaProvider(
+            'retry',
+            $resposta?->status() ?? 0,
+            [],
+            'O e-SAJ não respondeu num formato reconhecido.',
+            billable: false,
+            price: $this->custoCaptcha,
+            paginas: $this->paginasColetadas(),
+        );
+    }
+}

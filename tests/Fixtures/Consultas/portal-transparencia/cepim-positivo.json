@@ -1,0 +1,66 @@
+[
+    {
+        "id": 143039421,
+        "dataReferencia": "02/09/2026",
+        "motivo": "NAO APRESENTACAO DE DOCUMENTACAO COMPLEMENTAR",
+        "orgaoSuperior": {
+            "nome": "Minist\u00e9rio do Meio Ambiente e Mudan\u00e7a do Clima - Unidades com v\u00ednculo direto",
+            "codigoSIAFI": "44000",
+            "cnpj": "37115375000107",
+            "sigla": "MMA",
+            "descricaoPoder": "EXECUTIVO",
+            "orgaoMaximo": {
+                "codigo": "44000",
+                "sigla": "MMA",
+                "nome": "Minist\u00e9rio do Meio Ambiente e Mudan\u00e7a do Clima"
+            }
+        },
+        "pessoaJuridica": {
+            "id": 918829,
+            "cpfFormatado": "",
+            "cnpjFormatado": "01.002.877/0001-84",
+            "numeroInscricaoSocial": "",
+            "nome": "INSTITUTO DE ESTUDOS SOCIO AMBIENTAIS",
+            "razaoSocialReceita": "INSTITUTO DE ESTUDOS SOCIO AMBIENTAIS",
+            "nomeFantasiaReceita": "IESA",
+            "tipo": "Entidades Sem Fins Lucrativos"
+        },
+        "convenio": {
+            "codigo": "525507",
+            "objeto": "IMPLANTACAO DE PROCESSO DE GESTAO PARTICIPATIVA NA FLORESTA NACIONAL  DO AMAPA, A FIM DE PROVER ESTA UNIDADE DE CONSERVACAO DE FERRAMENTAS  PARA A ARTICULACAO ENTRE SEU ORGAO GESTOR E OS ATORES SOCIAIS RELEVAN-TES A SUA GESTAO.",
+            "numero": "CV FNMA 019/2005"
+        }
+    },
+    {
+        "id": 143039485,
+        "dataReferencia": "02/09/2026",
+        "motivo": "NAO APRESENTACAO DA PRESTACAO DE CONTAS",
+        "orgaoSuperior": {
+            "nome": "Minist\u00e9rio do Desenvolvimento Agr\u00e1rio e Agricultura Familiar - Unidades com v\u00ednculo direto",
+            "codigoSIAFI": "49000",
+            "cnpj": "01612452000197",
+            "sigla": "MDA",
+            "descricaoPoder": "EXECUTIVO",
+            "orgaoMaximo": {
+                "codigo": "49000",
+                "sigla": "MDA",
+                "nome": "Minist\u00e9rio do Desenvolvimento Agr\u00e1rio e Agricultura Familiar"
+            }
+        },
+        "pessoaJuridica": {
+            "id": 918829,
+            "cpfFormatado": "",
+            "cnpjFormatado": "01.002.877/0001-84",
+            "numeroInscricaoSocial": "",
+            "nome": "INSTITUTO DE ESTUDOS SOCIO AMBIENTAIS",
+            "razaoSocialReceita": "INSTITUTO DE ESTUDOS SOCIO AMBIENTAIS",
+            "nomeFantasiaReceita": "IESA",
+            "tipo": "Entidades Sem Fins Lucrativos"
+        },
+        "convenio": {
+            "codigo": "514134",
+            "objeto": "PRESTACAO DE SERVICOS DE ASSISTENCIA TECNICA E EXTENSAO RURAL DE   210FAMILIAS,DE DOIS PROJETOS DE ASSENTAMENTOS DA REFORMA AGRARIA  PANCADADO CAMAIPI E PIQUIAZAL,NO MUNICIPIO DE MAZAGAO NO ESTADO DO AMAPA.",
+            "numero": "CV/INCRA/SR21/001/04"
+        }
+    }
+]

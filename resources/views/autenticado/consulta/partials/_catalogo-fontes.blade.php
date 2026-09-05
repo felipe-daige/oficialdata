@@ -1,0 +1,1057 @@
+{{-- Catálogo de fontes (etapa 1) — a GRADE que a consulta avulsa e o monitoramento mostram.
+
+     Partial compartilhado de propósito: as duas telas vendem a mesma lista de consultas, e
+     enquanto ela existia duplicada o monitoramento ficava para trás a cada fonte nova. Aqui não
+     há nenhum ramo por tela — o markup é literalmente o mesmo. Quem adapta é o CONTROLLER: a tela
+     de monitoramento marca a fonte não-monitorável com o mesmo vocabulário de "em manutenção"
+     que a vitrine já usava (`selecionavel=false` + `estado_label` + `motivo_manutencao`), então
+     o card não precisa saber em que tela está.
+
+     Recebe do pai: $gruposFontes, $kits, $meusPlanos, $mostrarRoadmap, $totalRoadmap. Os chips
+     que ABREM painel de cobertura chamam handlers globais (`window.abrirCoberturaTrf` e afins)
+     definidos pelo partial `_catalogo-coberturas`; sem ele o chip vira um clique morto — as duas
+     telas devem incluir os dois. --}}
+@php
+    // Contagem da CND Municipal para o chip. Calculada aqui, e não recebida do controller, para
+    // o partial não impor dado a quem só quer a grade — é config pura, sem banco. O painel que o
+    // chip abre recalcula o mesmo em `_catalogo-coberturas` (leitura barata, fonte única
+    // `CndMunicipalFonte::coberturaPorUf()`).
+    // Cobertura da CND Municipal: UMA lista, os dois caminhos de execução dentro dela (provedor +
+    // integração própria na prefeitura). Fonte única `CoberturaCndMunicipal`, a mesma que o painel
+    // `cobertura-cnd-municipal` desenha — chip e painel não podem anunciar números diferentes.
+    $coberturaMunicipal = \App\Services\Consultas\Cobertura\CoberturaCndMunicipal::resumo();
+
+    // Preço do card: VALOR em destaque + unidade pequena logo depois, como numa vitrine de API —
+    // o número é o que o olho procura ao varrer a grade, e o "por alvo" antes disputava peso com
+    // ele. A unidade é `/alvo` e não `/consulta`: a mesma consulta é cobrada UMA VEZ POR ALVO
+    // selecionado, e escrever "/consulta" prometeria um preço fechado que a seleção multiplica.
+    //
+    // `$aPartirDe` = fonte de repasse (emolumento de cartório), cujo preço só se conhece depois de
+    // saber o imóvel. Mostrar o piso como preço fechado faria o cliente ver R$ 31 aqui e R$ 73 no
+    // checkout de um cartório caro. O "varia por cartório" fica no tooltip: escrito por extenso, o
+    // rótulo do preço comia a metade do rodapé que é dos chips.
+    // Hex inline (regra do design system): Tailwind v4 compila cor em oklch.
+    // `$precoCheio`/`$descontoPct`: quando o plano do usuário desconta esta fonte, o card risca o
+    // valor de tabela e destaca o que ele PAGA — a vitrine tinha R$ 1,00 igual pra todo mundo e só
+    // o resumo da etapa 3 revelava o desconto (2026-08-22). Repasse (`$aPartirDe`) nunca desconta
+    // aqui (mesma regra de `precificar()`), então o card dele nem recebe `$descontoPct`.
+    // `$inclusoNoPlano`: R$ 0 porque o PLANO paga, não porque a fonte é gratuita para todos —
+    // a distinção é o argumento do tier, e some no dia em que a assinatura cair.
+    $precoLabel = fn ($p, $aPartirDe = false, $precoCheio = null, $descontoPct = 0.0, $inclusoNoPlano = false) => $inclusoNoPlano
+        ? '<span class="cursor-default" data-tip-titulo="Incluso no seu plano" data-tip="Preço de tabela '.\App\Support\Dinheiro::brl((float) ($precoCheio ?? 0)).'. Seu plano inclui esta consulta sem cobrança por alvo.">'
+            .($precoCheio > 0 ? '<span class="text-[10px] text-gray-400 line-through">'.\App\Support\Dinheiro::brl($precoCheio).'</span> ' : '')
+            .'<strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong></span>'
+        : ($p <= 0
+        ? '<strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>'
+        : ($aPartirDe
+            ? '<span class="cursor-default" data-tip-titulo="Preço de repasse" data-tip="Piso do emolumento. O valor final varia por cartório e é fechado na cotação, antes de cobrar.">'
+                .'<span class="text-[10px] text-gray-400">a partir de </span>'
+                .'<strong class="text-[15px] font-bold text-gray-900">'.\App\Support\Dinheiro::brl($p).'</strong>'
+                .'<span class="text-[11px] text-gray-400">/alvo</span></span>'
+            : ($descontoPct > 0 && $precoCheio > $p
+                ? '<span class="cursor-default" data-tip-titulo="Desconto do seu plano" data-tip="Preço de tabela '.\App\Support\Dinheiro::brl($precoCheio).', com '.number_format($descontoPct, 0, ',', '.').'% de desconto do seu plano.">'
+                    .'<span class="text-[10px] text-gray-400 line-through">'.\App\Support\Dinheiro::brl($precoCheio).'</span> '
+                    .'<strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">'.\App\Support\Dinheiro::brl($p).'</strong>'
+                    .'<span class="text-[11px] text-gray-400">/alvo</span></span>'
+                : '<span><strong class="text-[15px] font-bold text-gray-900">'.\App\Support\Dinheiro::brl($p).'</strong>'
+                    .'<span class="text-[11px] text-gray-400">/alvo</span></span>')));
+
+    // Fallback das marcas institucionais locais definidas em `config/orgaos.php`. Fontes que
+    // agregam órgãos diferentes (CND estadual/municipal, por exemplo) ou ainda não têm uma marca
+    // confiável usam uma PLACA COM SIGLA (`<x-marca-fonte>`) — nunca favicon/hotlink buscado em
+    // runtime. A regra da sigla vive em `App\Support\SiglaFonte`: a vitrine pública e a página
+    // da fonte desenham a mesma placa, e uma regra por view desandava a outra.
+
+    // Cor da categoria (placa da sigla e rótulo). Mapa único em `App\Support\CorCategoria`: a
+    // vitrine pública desenha a mesma placa, e duas paletas fariam a mesma consulta parecer
+    // duas coisas diferentes em duas telas.
+    $corCategoria = fn (string $chaveGrupo): string => \App\Support\CorCategoria::de($chaveGrupo);
+
+    // Ícones dos chips de categoria. `currentColor` faz o mesmo desenho acompanhar o estado do
+    // botão: cinza em repouso e branco quando o filtro fica ativo. Categoria nova cai na etiqueta
+    // genérica em vez de nascer sem ícone.
+    //
+    // 🔴 Desenhados para 14px, que é o tamanho em que eles REALMENTE aparecem — não para os 24 da
+    // viewBox. A regra que sobrou de medir a fileira: nenhum vão interno abaixo de ~5 unidades
+    // (com traço 1.8, sobra menos de 1,9px de miolo e o desenho vira mancha). Foi o que matou a
+    // leva anterior — janelinhas `h.01` em prédio e casa, três pautas dentro do marcador fiscal,
+    // documento + lupa espremidos na mesma caixa.
+    //
+    // A outra regra é a SILHUETA: são 12 chips numa fileira só, e quem varre a linha lê contorno,
+    // não detalhe. Por isso registro de imóveis (casa) e imóvel rural (gleba no mapa) deixaram de
+    // ser duas casinhas quase iguais, e pesquisa processual virou pasta em vez de documento com
+    // lupa — a lupa já é o ícone do campo de busca logo acima, e repeti-la aqui fazia o chip
+    // parecer um segundo botão de busca.
+    $iconesCategoria = [
+        '' => 'M3.5 4.5h7v7h-7v-7Zm10 0h7v7h-7v-7Zm-10 10h7v7h-7v-7Zm10 0h7v7h-7v-7Z',
+        // Cabeça menor e ombro mais baixo que o desenho anterior: encostados, os dois viravam uma
+        // pastilha só no tamanho real.
+        'pessoa_fisica' => 'M12 11a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2ZM5 21a7 7 0 0 1 14 0',
+        'judicial' => 'M12 4v16M6 7h12M6 7 3 13h6L6 7Zm12 0-3 6h6l-3-6ZM8.5 20h7',
+        'integridade' => 'M12 3.2 19 6v5.3c0 4.3-2.8 7.8-7 9.5-4.2-1.7-7-5.2-7-9.5V6l7-2.8Zm-3.2 8.6 2.2 2.2 4.2-4.2',
+        // A nervura agora nasce DENTRO da folha; antes começava em (5,19), fora do contorno, e
+        // aparecia como um risco solto na diagonal.
+        'ambiental' => 'M20 4c-8 0-15 3-15 9.5A5.5 5.5 0 0 0 10.5 19C17 19 20 12 20 4Zm-12 13c2.5-4.5 6-7.5 10-9',
+        'patrimonio' => 'M3.5 8.5h17V20h-17V8.5Zm5 0V6.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2',
+        'imoveis_registro' => 'M3.5 10.5 12 3.5l8.5 7V20.5h-17V10.5Zm6 10V15h5v5.5',
+        // Gleba de mapa, não casa: é o que separa este chip do de registro na varredura da fileira.
+        'imoveis_rural' => 'M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11V20',
+        'processual' => 'M3.5 6.5h5.5l2 2.5h9.5v11h-17V6.5Z',
+        'passivo' => 'M12 3.5 2.5 20.5h19L12 3.5Zm0 6.5v4.5m0 3.5h.01',
+        'fiscal' => 'M14.5 2.5H7A1.5 1.5 0 0 0 5.5 4v16A1.5 1.5 0 0 0 7 21.5h10a1.5 1.5 0 0 0 1.5-1.5V6.5l-4-4Zm0 0V6.5h4M8.5 14l2.5 2.5 4.5-4.5',
+        'societaria_licencas' => 'M3.5 21V4h10v17M13.5 10h7v11M2.5 21h19M6.5 8.5h3.5M6.5 13h3.5M16.5 14.5h2',
+    ];
+    // Etiqueta com furo — nenhuma das 12 categorias usa esta forma, então categoria nova aparece
+    // como "ainda sem ícone" em vez de se disfarçar de uma das existentes.
+    $iconeCategoria = fn (string $chaveGrupo): string => $iconesCategoria[$chaveGrupo]
+        ?? 'M20.5 12.5 12.5 20.5a2 2 0 0 1-2.8 0l-6.2-6.2a2 2 0 0 1-.6-1.4V4.5a1 1 0 0 1 1-1h8.4a2 2 0 0 1 1.4.6l6.8 6.8a2 2 0 0 1 0 2.6ZM7.5 8h.01';
+
+    // Painéis de cobertura que um chip pode abrir: nome declarado no config
+    // (`catalogo_fontes.{chave}.especificidades[].modal`) → handler global do partial que o
+    // registra. Mapa, e não `@if` por fonte, porque cada cobertura nova era um ramo a mais aqui —
+    // e um `modal` sem entrada no mapa cai no chip de tooltip, sem clique morto.
+    // `rotulo` (opcional) troca o texto do chip por um número VIVO — a contagem do ONR sai do
+    // snapshot medido, e congelá-la no config envelheceria a cada remedição.
+    $onrResumoChip = \App\Services\Consultas\Cartorio\CoberturaOnr::resumo();
+    // UFs que a prévia alcança — do mesmo config que o painel da prévia lê, para o chip e o
+    // painel nunca divergirem no número.
+    // 🔴 Conta pelo PREÇO, não pelos cartórios — o mesmo critério de `precoPara()`.
+    //
+    // MA tem 212 cartórios e emolumento R$ 0,00 na origem (zero é desconhecido, não grátis), então
+    // a fonte não se oferece para lá. Contando por `cartorios > 0` o chip anunciava 27 UFs e o
+    // checkout entregava 26: número de manchete prometendo o que o gate de venda recusa.
+    $onrPreviaUfs = collect((array) config('rpa.onr.cobertura_por_uf', []))
+        ->filter(fn ($d) => (float) ($d['valor'] ?? 0) > 0)
+        ->count();
+    // Cobertura que entra no `data-busca` do card, por chave. Ver a nota no atributo.
+    $coberturaBusca = ['cnd_municipal' => collect(\App\Services\Consultas\Cobertura\CoberturaCndMunicipal::porUf())
+        ->flatten(1)->pluck('cidade')->implode(' ')];
+    $coberturaModais = [
+        'trf' => ['fn' => 'abrirCoberturaTrf', 'dica' => 'Clique para ver a lista por região.'],
+        'ceat' => ['fn' => 'abrirCoberturaCeat', 'dica' => 'Clique para ver o TRT de cada estado.'],
+        // Rótulo CURTO ("3.347 mun."), não "3.347 municípios": o chip divide a linha do rodapé com
+        // o preço e os chips de requisito, e a palavra inteira estourava — saía truncada como
+        // "3.347 ...", que esconde justamente o número que ele existe para mostrar. A palavra
+        // completa continua no tooltip e no painel. Referência de tamanho: o "27 UFs" da prévia.
+        'onr_matricula' => [
+            'fn' => 'abrirCoberturaOnr', 'arg' => 'matricula',
+            'rotulo' => number_format($onrResumoChip['matricula']['municipios'], 0, ',', '.').' mun.',
+            'dica' => 'Clique para procurar o município do cartório.',
+        ],
+        'onr_certidao' => [
+            'fn' => 'abrirCoberturaOnr', 'arg' => 'certidao',
+            'rotulo' => number_format($onrResumoChip['certidao']['municipios'], 0, ',', '.').' mun.',
+            'dica' => 'Clique para procurar o município do cartório.',
+        ],
+        // A prévia tem cobertura PRÓPRIA e de outra granularidade: ela se pede por ESTADO, então o
+        // rótulo conta UFs, não municípios. Mandar este chip para o painel de municípios anunciaria
+        // a cobertura de um serviço como se fosse a do outro — o falso "nada consta" com o sinal
+        // trocado ([[project-falso-nada-consta-lista]]).
+        'onr_previa' => [
+            'fn' => 'abrirCoberturaPrevia',
+            'rotulo' => $onrPreviaUfs.' UFs',
+            'dica' => 'Clique para ver os estados e o emolumento de cada um.',
+        ],
+        // Mesmo formato curto do ONR ("73 mun."), pelo mesmo motivo de espaço no rodapé, e contagem
+        // VIVA: município novo entra por config nos dois caminhos, e um número congelado aqui
+        // envelheceria no primeiro que entrasse.
+        // Certidão de óbito: a granularidade é o ESTADO, como a prévia do ONR — e o que muda por
+        // estado aqui é o PREÇO, não a lista de serventias. Rótulo conta UFs pelo mesmo motivo.
+        'certidao_obito' => [
+            'fn' => 'abrirCoberturaObito',
+            'rotulo' => count(\App\Support\Consultas\EmolumentoCrc::ufsDisponiveis()).' UFs',
+            'dica' => 'Clique para ver o preço em cada estado.',
+        ],
+        'cnd_municipal' => [
+            'fn' => 'abrirCoberturaCndMunicipal',
+            'rotulo' => number_format($coberturaMunicipal['municipios'], 0, ',', '.').' mun.',
+            'dica' => 'Clique para procurar o município do consultado.',
+        ],
+    ];
+@endphp
+        {{-- ======================= ETAPA 1 — CATÁLOGO ======================= --}}
+        {{-- `style="display:..."` e não a classe `hidden`: `.fonte-opt`/`grid` são utilitários de
+             display na MESMA camada do Tailwind v4, e quem ganha depende da ordem do CSS buildado.
+             Inline sempre vence — é a mesma razão pela qual o filtro do catálogo já usava `display`
+             inline nos cards. --}}
+        <section id="etapa-catalogo" data-etapa-painel="1" class="space-y-3">
+            {{-- ── DUAS TELAS NA MESMA ETAPA ────────────────────────────────────────────
+                 Antes os kits eram uma FAIXA DE ATALHOS colada acima dos filtros: pílulas rolando
+                 na horizontal, com o último kit sempre cortado na borda e um "Ocultar" para tirar
+                 do caminho. Era um terceiro objeto disputando a mesma dobra com a busca e com a
+                 grade — e sumia sozinha quando havia filtro ativo, então o usuário que voltava
+                 procurando o kit não achava mais.
+
+                 Agora a etapa 1 tem DOIS MODOS que não competem: escolher fonte por fonte (à la
+                 carte) ou escolher um kit pronto. Um de cada vez, alternados na aba. A seleção é
+                 a MESMA nos dois — aplicar um kit marca as consultas dele no catálogo, e mexer no
+                 catálogo desmarca o kit (`marcarPlanoAtivo`). Trocar de aba nunca perde escolha.
+
+                 Sem kit nem plano salvo não há o que alternar: a aba não aparece e a etapa abre
+                 direto no catálogo, como antes. --}}
+            @php
+                $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']));
+                $totalKits = count($kits ?? []) + count($meusPlanos ?? []);
+                // Chave → nome, para o card do kit dizer QUAIS consultas ele traz. Sai da mesma
+                // lista que a grade desenha, então kit e catálogo nunca chamam a mesma fonte de
+                // dois nomes; chave que não está na grade (fonte fora do ar) simplesmente não
+                // aparece — é a mesma redução que `resumoKit()` já fez no preço.
+                $nomeDaFonte = collect($gruposFontes)->flatMap(fn (array $g) => $g['fontes'])
+                    ->pluck('nome', 'chave')->all();
+                $listaNomes = fn (array $chaves) => array_values(array_filter(
+                    array_map(fn ($c) => $nomeDaFonte[$c] ?? null, $chaves)
+                ));
+                // Quantos nomes cabem no card antes do "+N". Quatro: os nomes são longos ("PGE-SP —
+                // Certidão Negativa de Débitos Tributários"), então cada chip tende a uma linha, e
+                // um kit de 16 consultas faria um card de meio metro ao lado de um de uma linha. O
+                // resto vai para o `title`, que já carrega o texto longo do kit.
+                // Era cinco: no celular (uma coluna) isso dava cinco linhas de chip por card e o
+                // rodapé com o preço — que é a decisão — caía fora da tela em todos os 12 kits.
+                $tetoNomes = 4;
+            @endphp
+
+            @if($totalKits > 0)
+                <div id="modo-selecao" class="flex items-stretch gap-1 rounded border border-gray-300 bg-white p-1">
+                    {{-- Cor no `style` (regra do design system: Tailwind v4 compila cor em oklch).
+                         O estado ativo é FUNDO navy sólido, não sublinhado: a aba fica logo acima
+                         de um cartão branco e um sublinhado fino sumia contra a borda dele. --}}
+                    <button type="button" class="modo-aba flex-1 rounded px-3 py-1.5 text-[13px] font-semibold transition-colors" data-modo="catalogo">
+                        Todas as fontes <span class="modo-aba-contagem ml-1 text-[11px] font-bold opacity-70">{{ $totalCatalogo }}</span>
+                    </button>
+                    <button type="button" class="modo-aba flex-1 rounded px-3 py-1.5 text-[13px] font-semibold transition-colors" data-modo="kits">
+                        Kits prontos <span class="modo-aba-contagem ml-1 text-[11px] font-bold opacity-70">{{ $totalKits }}</span>
+                    </button>
+                </div>
+
+                {{-- ── MODO KITS ────────────────────────────────────────────────────────
+                     Card, não pílula: o kit é uma DECISÃO (o que entra, quanto custa, quanto
+                     desconta), e na pílula só cabiam nome, número e preço — a descrição, que é o
+                     que diferencia "Validação" de "Compliance", vivia no `title` e só aparecia
+                     para quem parasse o mouse em cima. Aqui a aba é do kit: cabe o texto inteiro
+                     sem empurrar o catálogo para fora da dobra, porque o catálogo não está junto.
+
+                     O card usa a MESMA linguagem do card de fonte da outra aba (`.fonte-opt`):
+                     trilho de cor no topo que cresce no hover e fecha na seleção, sombra rasa e
+                     elevação no hover. Antes o kit era uma caixa cinza chapada ao lado de uma
+                     grade com profundidade — a aba mais cara da etapa parecia a menos acabada. --}}
+                <div id="painel-modo-kits" data-modo-painel="kits" style="display:none">
+                    @if(!empty($kits))
+                        <div id="kits-bloco" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach($kits as $kit)
+                                @php
+                                    // Campos que SÓ o monitoramento manda (o controller de lá reduz o kit
+                                    // ao que dá para assinar). Na consulta avulsa eles não existem e o card
+                                    // é exatamente o de sempre — nenhum ramo por tela.
+                                    $kitNoKit = (int) ($kit['fontes_no_kit'] ?? count($kit['fontes']));
+                                    $kitBarradas = $kit['barradas'] ?? [];
+                                    $kitBloqueado = (bool) ($kit['bloqueado'] ?? false);
+                                    $kitTitulo = ($kit['descricao'] ?: $kit['nome'])
+                                        .' · '.count($kit['fontes']).($kitNoKit > count($kit['fontes']) ? ' de '.$kitNoKit : '')
+                                        .' '.(count($kit['fontes']) === 1 ? 'consulta' : 'consultas')
+                                        .' · '.($kit['preco_total'] <= 0 ? 'incluso' : \App\Support\Dinheiro::brl($kit['preco_total']).' por alvo');
+                                    $kitNomes = $listaNomes($kit['fontes']);
+                                    $kitTitulo .= "\n\n".implode("\n", array_map(fn ($n) => '· '.$n, $kitNomes));
+                                    foreach ($kitBarradas as $b) {
+                                        $kitTitulo .= "\nFora: ".$b['nome'].' — '.$b['motivo'];
+                                    }
+                                    if ($kit['perdeu_desconto'] ?? false) {
+                                        $kitTitulo .= "\nSem o desconto do kit: o conjunto não fecha, então cada consulta vale o preço avulso.";
+                                    }
+                                @endphp
+                                <button type="button" class="kit-card kit-preset flex h-full flex-col text-left disabled:cursor-not-allowed disabled:opacity-50"
+                                        data-fontes='@json($kit['fontes'])'
+                                        data-nome="{{ $kit['nome'] }}"
+                                        @if($kitBarradas) data-barradas='@json(array_column($kitBarradas, 'nome'))' @endif
+                                        @if($kit['perdeu_desconto'] ?? false) data-perdeu-desconto="1" @endif
+                                        @disabled($kitBloqueado)
+                                        title="{{ $kitTitulo }}">
+                                    <span class="flex w-full items-start gap-2.5">
+                                        <span class="plano-marca mt-0.5 flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border border-gray-300">
+                                            <svg class="plano-check hidden h-2.5 w-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                        </span>
+                                        {{-- Sem sobrenome de categoria aqui: o card de fonte usa um porque a
+                                             categoria VARIA entre os cards; nesta grade todos são kit, e escrever
+                                             "KIT PRONTO" doze vezes só empurra o nome para baixo. O preset pessoal
+                                             logo abaixo ganha o dele — lá o rótulo separa duas coisas diferentes. --}}
+                                        <span class="min-w-0 flex-1">
+                                            <span class="kit-nome kit-nome--topo">{{ $kit['nome'] }}</span>
+                                            @if($kit['descricao'])
+                                                <span class="kit-desc">{{ $kit['descricao'] }}</span>
+                                            @endif
+                                        </span>
+                                    </span>
+                                    {{-- COMPOSIÇÃO: o kit é um conjunto de consultas, e nome + descrição
+                                         diziam a finalidade sem dizer o conteúdo — "Compliance, 8
+                                         consultas, R$ 5,00" não deixa comparar com o que já se sabe
+                                         comprar avulso. Os nomes ficam em chips (varredura, não
+                                         leitura corrida); acima de {{ $tetoNomes }} o resto vira "+N" e a lista
+                                         inteira continua no `title`. --}}
+                                    <span class="kit-chips">
+                                        @foreach(array_slice($kitNomes, 0, $tetoNomes) as $nomeFonte)
+                                            <span class="kit-chip">{{ $nomeFonte }}</span>
+                                        @endforeach
+                                        @if(count($kitNomes) > $tetoNomes)
+                                            @php $kitOcultos = array_slice($kitNomes, $tetoNomes); @endphp
+                                            {{-- O "+N" DIZ o que esconde. Antes a única saída era o `title` do card
+                                                 inteiro, que o browser só abre depois de ~1s e — pior — abre com o
+                                                 texto do KIT, não com a lista que falta: quem parava o mouse no "+7"
+                                                 lia a descrição de novo. Mesma caixa `data-tip` dos chips do card de
+                                                 fonte (`\n` vira linha; o JS usa `white-space: pre-line`).
+                                                 `title=""` é obrigatório: sem ele o browser sobe até o `title` do
+                                                 <button> e os dois tooltips aparecem, um por cima do outro. --}}
+                                            <span class="kit-chip kit-chip-mais" title=""
+                                                  data-tip-titulo="{{ count($kitOcultos) === 1 ? 'Mais uma consulta no kit' : 'Mais '.count($kitOcultos).' consultas no kit' }}"
+                                                  data-tip="{{ implode("\n", array_map(fn ($n) => '· '.$n, $kitOcultos)) }}">+{{ count($kitOcultos) }}</span>
+                                        @endif
+                                    </span>
+                                    <span class="kit-rodape">
+                                        {{-- "6 de 9" quando o kit não cabe inteiro nesta tela: a contagem
+                                             sozinha faria o mesmo kit parecer ter tamanhos diferentes em
+                                             cada vitrine, sem dizer por quê. --}}
+                                        <span class="kit-contagem">
+                                            {{ count($kit['fontes']) }}@if($kitNoKit > count($kit['fontes'])) de {{ $kitNoKit }}@endif
+                                            {{ count($kit['fontes']) === 1 ? 'consulta' : 'consultas' }}
+                                        </span>
+                                        {{-- Dinheiro num bloco só. O selo de desconto ficava no canto de
+                                             cima, a mais de 100px do preço que ele desconta: o olho lia
+                                             "−10%" numa varredura e o preço riscado na outra, sem juntar
+                                             as duas. Agora percentual, preço de tabela e preço cobrado
+                                             saem na mesma linha, na ordem em que se lê a conta. --}}
+                                        <span class="kit-preco">
+                                            @if($kit['preco_total'] <= 0)
+                                                <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>
+                                            @else
+                                                @if($kit['desconto_percentual'] > 0)
+                                                    <span class="kit-desconto">−{{ number_format($kit['desconto_percentual'], 0, ',', '.') }}%</span>
+                                                @endif
+                                                @if($kit['desconto_percentual'] > 0 && ($kit['preco_bruto'] ?? 0) > $kit['preco_total'])
+                                                    <span class="font-mono text-[10px] text-gray-400 line-through">{{ \App\Support\Dinheiro::brl($kit['preco_bruto']) }}</span>
+                                                @endif
+                                                <strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($kit['preco_total']) }}</strong><span class="text-[11px] text-gray-400">/alvo</span>
+                                            @endif
+                                        </span>
+                                    </span>
+                                    {{-- O que ficou de fora aparece NO CARD, não só no `title`: kit reduzido
+                                         que se anuncia inteiro é a promessa que o checkout desmente. --}}
+                                    @if($kitBarradas)
+                                        <span class="kit-fora">Fora: {{ implode(', ', array_column($kitBarradas, 'nome')) }}</span>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    {{-- Presets pessoais ("meus planos"): mesmo card dos kits + botão de excluir.
+                         Salvar continua no rodapé da barra da trilha. --}}
+                    <div id="meus-planos-bloco" class="{{ empty($kits) ? '' : 'mt-4' }}">
+                        <div class="mb-2 flex items-center gap-2">
+                            <h3 id="meus-planos-legenda" class="{{ empty($meusPlanos) ? 'hidden' : '' }} text-[10px] font-semibold uppercase tracking-widest text-gray-400">Meus planos</h3>
+                        </div>
+                        <p id="meus-planos-vazio" class="{{ empty($meusPlanos) ? '' : 'hidden' }} rounded border border-dashed border-gray-300 px-3 py-3 text-[11px] text-gray-500">
+                            {{-- Texto, e não estrutura, é o único que varia por tela: só a consulta
+                                 avulsa tem o "Salvar como plano" no rodapé, e mandar o usuário do
+                                 monitoramento procurar um botão que não existe ali é pior que não
+                                 dizer nada. --}}
+                            {!! $dicaPlanosVazios ?? 'Nenhum plano salvo — monte a seleção em <strong class="text-gray-600">Todas as fontes</strong> e use <strong class="text-gray-600">Salvar como plano</strong> no rodapé.' !!}
+                        </p>
+                        <div id="meus-planos-lista" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach($meusPlanos as $preset)
+                                @php $presetNomes = $listaNomes($preset['fontes']); @endphp
+                                <div class="preset-pessoal kit-card relative flex" data-id="{{ $preset['id'] }}" data-fontes='@json($preset['fontes'])'
+                                     title="{{ $preset['nome'] }} · {{ count($preset['fontes']) }} {{ count($preset['fontes']) === 1 ? 'consulta' : 'consultas' }} · {{ \App\Support\Dinheiro::brl($preset['preco_total']) }} por alvo&#10;&#10;{{ implode('&#10;', array_map(fn ($n) => '· '.$n, $presetNomes)) }}">
+                                    <button type="button" class="preset-aplicar flex min-w-0 flex-1 flex-col text-left">
+                                        <span class="flex w-full items-start gap-2.5">
+                                            <span class="plano-marca mt-0.5 flex h-[18px] w-[18px] flex-shrink-0 items-center justify-center rounded-full border border-gray-300">
+                                                <svg class="plano-check hidden h-2.5 w-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                            </span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="kit-eyebrow">Plano salvo</span>
+                                                <span class="preset-nome kit-nome truncate">{{ $preset['nome'] }}</span>
+                                            </span>
+                                        </span>
+                                        <span class="kit-chips">
+                                            @foreach(array_slice($presetNomes, 0, $tetoNomes) as $nomeFonte)
+                                                <span class="kit-chip">{{ $nomeFonte }}</span>
+                                            @endforeach
+                                            @if(count($presetNomes) > $tetoNomes)
+                                                @php $presetOcultos = array_slice($presetNomes, $tetoNomes); @endphp
+                                                <span class="kit-chip kit-chip-mais" title=""
+                                                      data-tip-titulo="{{ count($presetOcultos) === 1 ? 'Mais uma consulta no plano' : 'Mais '.count($presetOcultos).' consultas no plano' }}"
+                                                      data-tip="{{ implode("\n", array_map(fn ($n) => '· '.$n, $presetOcultos)) }}">+{{ count($presetOcultos) }}</span>
+                                            @endif
+                                        </span>
+                                        <span class="kit-rodape">
+                                            <span class="kit-contagem">{{ count($preset['fontes']) }} {{ count($preset['fontes']) === 1 ? 'consulta' : 'consultas' }}</span>
+                                            <span class="kit-preco"><strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($preset['preco_total']) }}</strong><span class="text-[11px] text-gray-400">/alvo</span></span>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="preset-excluir" title="Excluir plano" data-id="{{ $preset['id'] }}" aria-label="Excluir plano">×</button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            {{-- Catálogo: busca + chips de esfera/categoria + grade de cards. --}}
+            <div id="painel-modo-catalogo" data-modo-painel="catalogo">
+            <div class="bg-white rounded border border-gray-300 overflow-hidden">
+                <div class="catalogo-filtros border-b border-gray-200 bg-gray-50 px-3 py-2.5 sm:px-4">
+                    {{-- Busca e FILTROS na mesma linha, com os dois eixos recolhidos por padrão.
+                         Abertos, esfera e categoria somavam ~290px de chips entre o topo e o
+                         primeiro card: numa tela de 900px o catálogo — que é o produto — começava
+                         a 783px e aparecia como uma fatia de 100px no rodapé. Quem chega quer VER
+                         as consultas; quem vai filtrar sabe que veio filtrar e paga um clique.
+                         O botão conta os filtros ativos, então nada fica escondido em silêncio. --}}
+                    <div class="flex items-center gap-2">
+                        <label class="relative block min-w-0 flex-1">
+                            <span class="sr-only">Buscar consulta</span>
+                            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 110-14 7 7 0 010 14z"/></svg>
+                            <input type="search" id="consulta-filtro-busca" autocomplete="off"
+                                   placeholder="Buscar por nome ou finalidade…"
+                                   class="catalogo-busca w-full rounded border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400">
+                        </label>
+                        <button type="button" id="catalogo-filtros-toggle" aria-expanded="false" aria-controls="catalogo-eixos"
+                                class="inline-flex flex-shrink-0 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M10 18h4"/></svg>
+                            Filtros
+                            {{-- Contagem dos eixos ativos: recolhido é diferente de inexistente, e
+                                 filtro ligado por trás de um painel fechado é a grade curta sem
+                                 explicação. Pintada pelo JS. --}}
+                            <span id="catalogo-filtros-contagem" class="hidden rounded-full px-1.5 text-[10px] font-bold text-white" style="background-color:var(--ui-action)"></span>
+                            <svg id="catalogo-filtros-seta" class="h-3 w-3 text-gray-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                    </div>
+                    @php
+                        $totalCatalogo = collect($gruposFontes)->sum(fn ($g) => count($g['fontes']));
+                        $porEsfera = collect($gruposFontes)
+                            ->flatMap(fn (array $g) => $g['fontes'])
+                            ->groupBy(fn (array $f) => (string) ($f['esfera'] ?? ''))
+                            ->map(fn ($fontes) => count($fontes));
+                    @endphp
+
+                    {{-- DOIS eixos, DUAS faixas, nunca uma fila só de botões. Esfera responde
+                         "quem manda nisso?" e categoria responde "que assunto?" — emendar as duas
+                         numa faixa contínua faria "Federais" e "Certidões judiciais" parecerem
+                         alternativas do mesmo conjunto, quando são filtros que se COMBINAM
+                         (Federais + Certidões judiciais é uma seleção válida e frequente).
+                         Separam-se por três marcas independentes: rótulo à esquerda, linha
+                         divisória entre elas e forma do botão (pílula × retângulo). --}}
+                    {{-- A esfera mora num PAINEL PRÓPRIO (fundo branco sobre o cinza da faixa de
+                         filtros). A divisória fininha não bastava: gray-200 sobre gray-50 some, e
+                         as duas fileiras de botões voltavam a ler como um bloco só. O painel é a
+                         separação que sobrevive de longe. --}}
+                    <div id="catalogo-eixos" style="display:none">
+                    <div class="catalogo-eixo catalogo-eixo-esfera mt-3 rounded-lg border border-gray-300 bg-white p-2.5 sm:p-3">
+                        <input type="hidden" id="consulta-filtro-esfera" value="">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                            <span class="catalogo-eixo-titulo flex-shrink-0 text-[11px] font-bold uppercase tracking-wider text-gray-600 sm:w-20 sm:pt-2.5">Esfera</span>
+                            <div id="catalogo-esferas" class="catalogo-chip-scroll -mx-2.5 flex min-w-0 flex-1 flex-nowrap gap-2 overflow-x-auto px-2.5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                                {{-- Pílula (`rounded-full`), enquanto categoria é retângulo: a forma
+                                     sozinha já diz que os dois grupos não são a mesma lista. --}}
+                                {{-- "Todas as esferas", não "Todas": a faixa de categoria logo abaixo
+                                     tem o seu próprio "Todas", e dois botões azuis idênticos
+                                     empilhados não dizem qual eixo cada um zera. --}}
+                                <button type="button" class="catalogo-chip esfera-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition" data-esfera="">
+                                    Todas as esferas <span class="esfera-chip-contagem text-[11px] font-bold opacity-70">{{ $totalCatalogo }}</span>
+                                </button>
+                                @foreach(\App\Support\EsferaFonte::opcoes() as $opcao)
+                                    <button type="button" class="catalogo-chip esfera-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition" data-esfera="{{ $opcao['valor'] }}">
+                                        {{ $opcao['label'] }} <span class="esfera-chip-contagem text-[11px] font-bold opacity-70">{{ $porEsfera[$opcao['valor']] ?? 0 }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Categoria virou FAIXA DE CHIPS com contagem: o `<select>` escondia que o
+                         catálogo tem N famílias e quantas consultas cada uma tem — que é
+                         exatamente o que o usuário procura antes de saber o nome da fonte. O id
+                         `consulta-filtro-grupo` sobrevive num hidden: continua sendo o valor que o
+                         JS lê e o que o teste de view asserta. --}}
+                    <input type="hidden" id="consulta-filtro-grupo" value="">
+                    <div class="catalogo-eixo catalogo-eixo-categoria mt-3 rounded-lg border border-gray-300 bg-white p-2.5 sm:p-3">
+                        {{-- O rótulo volta como cabeçalho do eixo, enquanto a faixa ocupa todo o
+                             espaço restante. Os chips continuam fluidos; não transformá-los em
+                             células iguais.
+                             🔴 `grow` + teto de 220px: sem o `grow`, a fileira quebrava deixando
+                             um buraco no fim da linha grande demais para ler como margem e pequeno
+                             demais para caber o próximo chip (78px sobrando depois de "Imóvel
+                             rural" em 1600px, sendo o menor chip 100px). Com `grow` as linhas
+                             CHEIAS fecham na largura toda e só a última fica curta — que é onde a
+                             sobra lê como fim de lista. Quem protege a última linha é o
+                             espaçador logo abaixo do `@foreach`, não um teto de largura: teto
+                             de 220px ainda inflava "Passivo e insolvência", "Cadastro e certidões
+                             fiscais" e "Societária e licenças" até bater no limite.
+                             `justify-center` centra o conteúdo do chip que cresceu. --}}
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                            <span class="catalogo-eixo-titulo flex-shrink-0 text-[11px] font-bold uppercase tracking-wider text-gray-600 sm:w-20 sm:pt-2.5">Categoria</span>
+                            <div id="catalogo-categorias" class="catalogo-chip-scroll -mx-2.5 flex min-w-0 flex-1 flex-nowrap gap-2 overflow-x-auto px-2.5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                                <button type="button" class="catalogo-chip cat-chip inline-flex flex-shrink-0 grow items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-[13px] font-semibold transition" data-grupo="">
+                                    <svg data-categoria-icone class="h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconeCategoria('') }}"/></svg>
+                                    Todas <span class="cat-chip-contagem text-[11px] font-bold opacity-70">{{ $totalCatalogo }}</span>
+                                </button>
+                                @foreach($gruposFontes as $chaveGrupo => $grupo)
+                                    <button type="button" class="catalogo-chip cat-chip inline-flex flex-shrink-0 grow items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-[13px] font-semibold transition" data-grupo="{{ $chaveGrupo }}">
+                                        <svg data-categoria-icone class="h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconeCategoria($chaveGrupo) }}"/></svg>
+                                        {{ $grupo['label'] }} <span class="cat-chip-contagem text-[11px] font-bold opacity-70">{{ count($grupo['fontes']) }}</span>
+                                    </button>
+                                @endforeach
+                                {{-- Espaçador invisível que fecha a conta do `grow`: como ele é o
+                                     ÚLTIMO item, cai sempre na última linha e, com `flex-grow` mil
+                                     vezes maior que o dos chips, engole quase toda a sobra dela. As
+                                     linhas cheias continuam esticando os chips até fechar a largura;
+                                     a última devolve os chips ao tamanho natural em vez de inflar três
+                                     botões para 400px. Sem `.cat-chip`, o JS do filtro não o enxerga. --}}
+                                <span aria-hidden="true" class="pointer-events-none" style="flex:9999 1 0;height:0"></span>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+                <div class="p-3 sm:p-4">
+
+                {{-- Todas as consultas — grupos recolhíveis (abertos por padrão) --}}
+                <div>
+                    {{-- Título, contagem e ações numa linha só. A contagem ("120 no catálogo" /
+                         "12 de 120 encontradas") morava numa linha própria sob os filtros: 26px
+                         para um número que o título já estava pedindo. --}}
+                    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+                        <p class="min-w-0 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
+                            {{ ($mostrarRoadmap ?? false)
+                                ? 'Catálogo completo (inclui o que vem por aí)'
+                                : ($tituloCatalogo ?? 'Todas as consultas (avulsas)') }}
+                            <span id="consulta-filtro-contagem" class="normal-case tracking-normal text-gray-500" aria-live="polite"></span>
+                        </p>
+                        <div class="flex min-w-0 items-center gap-3">
+                            {{-- Busca sem acerto exato cai na aproximada (erro de digitação). O aviso
+                                 existe para o resultado não parecer que a busca ignorou o que foi
+                                 digitado: "jucep" trazendo JUCESP sem explicação lê como bug. --}}
+                            <p id="consulta-filtro-aproximado" class="hidden min-w-0 truncate text-[11px]" style="color:var(--ui-tint-amber-text)" aria-live="polite"></p>
+                            <button type="button" id="consulta-filtro-limpar" class="hidden flex-shrink-0 text-[11px] font-semibold text-gray-600 hover:text-gray-900 hover:underline">Limpar filtros</button>
+                            <button type="button" id="toggle-todas" class="flex-shrink-0 text-[11px] font-semibold text-gray-600 hover:text-gray-900">Selecionar todas</button>
+                        </div>
+                    </div>
+                    @if(($totalRoadmap ?? 0) > 0)
+                        {{-- Sem data-link: o SPA injetaria o partial e perderia o query string do modo. --}}
+                        <p class="mb-2 text-[10px] text-gray-400">
+                            @if($mostrarRoadmap ?? false)
+                                Mostrando também {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} ainda não disponível{{ $totalRoadmap === 1 ? '' : 'eis' }}.
+                                <a href="/app/consultas" data-link class="font-semibold text-gray-600 underline hover:text-gray-900">Ver só as disponíveis</a>
+                            @else
+                                Outras {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} estão em desenvolvimento.
+                                <a href="/app/consultas?roadmap=1" data-link class="font-semibold text-gray-600 underline hover:text-gray-900">Ver o que vem por aí</a>
+                            @endif
+                        </p>
+                    @endif
+                    {{-- Grade PLANA e paginada (12 por página no desktop; 6 no celular). Os accordions
+                         por grupo morreram: com a categoria virando chip de filtro, o accordion
+                         repetia o mesmo recorte e brigava com a paginação — uma página que atravessa
+                         dois grupos não tem onde pendurar o cabeçalho do grupo. A categoria continua
+                         no card (rótulo + cor do monograma) e no `data-grupo`, que é o que o filtro
+                         e a contagem dos chips leem. --}}
+                    @php
+                        // Achatada e reordenada: VENDÁVEL PRIMEIRO. O que não pode ser comprado agora
+                        // (fonte pausada na origem ou em manutenção) desce para o fim da lista inteira
+                        // — não para o fim do próprio grupo. Numa grade paginada isso é o que decide
+                        // se a primeira página é vitrine ou sala de espera: sem o corte, quatro
+                        // "Em manutenção" no topo empurravam consultas vendáveis para a página 2.
+                        // `sortBy` do Laravel é estável (uasort no PHP 8), então dentro de cada faixa
+                        // a ordem continua sendo a do catálogo (grupo por grupo, como o config declara).
+                        $ordemEstado = ['disponivel' => 0, 'indisponivel' => 1, 'manutencao' => 2];
+                        $fontesOrdenadas = collect($gruposFontes)
+                            ->flatMap(fn (array $g, string $chave) => collect($g['fontes'])
+                                ->map(fn (array $f) => $f + ['_grupo' => $chave, '_grupo_label' => $g['label']]))
+                            ->sortBy(fn (array $f) => $ordemEstado[$f['estado'] ?? 'manutencao'] ?? 2)
+                            ->values();
+                    @endphp
+                    <div id="fontes-grid" class="fontes-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        @forelse($fontesOrdenadas as $fonte)
+                                    @php $chaveGrupo = $fonte['_grupo']; $grupo = ['label' => $fonte['_grupo_label']]; @endphp
+                                        @php
+                                            $documentosLabel = $fonte['documentos_aceitos_label'];
+                                            $selecionavel = (bool) ($fonte['selecionavel'] ?? false);
+                                            $tiposEmManutencao = (array) ($fonte['tipos_pessoa_em_manutencao'] ?? []);
+                                            $documentosHex = $documentosLabel === 'CPF e CNPJ'
+                                                ? '#0f766e'
+                                                : ($documentosLabel === 'CPF' ? '#6b7280' : '#374151');
+                                        @endphp
+                                        @php
+                                            // Chips do card (linha única): manutenção por tipo + especificidades em
+                                            // rótulo CURTO. Texto corrido dentro do card serrilhava a grade — a frase
+                                            // inteira vive no `title` e no resultado. Ordem por PESO (não por ordem de
+                                            // montagem): com dois slots, aparece o que muda a decisão de compra —
+                                            // ação exigida > requisito de entrada > entrega não imediata > nota.
+                                            $chips = [];
+                                            if ($selecionavel && $tiposEmManutencao !== []) {
+                                                $tiposLabel = implode(' e ', array_map(fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ', $tiposEmManutencao));
+                                                // `info`, não `atencao`: o âmbar é para o que EXIGE ação do usuário
+                                                // (certificado, declaração LGPD). Aqui não há o que fazer — e a tarja
+                                                // de documentos aceitos já diz, ao lado do nome, quais tipos entram.
+                                                $chips[] = [
+                                                    'nivel' => 'info',
+                                                    'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
+                                                    'rotulo' => $tiposLabel.' indisponível',
+                                                    'texto' => 'Consulta indisponível para '.$tiposLabel.' no momento.',
+                                                ];
+                                            }
+                                            foreach ($fonte['especificidades'] ?? [] as $esp) {
+                                                $chips[] = [
+                                                    'nivel' => $esp['nivel'] ?? 'info',
+                                                    'peso' => (int) ($esp['peso'] ?? \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_NOTA),
+                                                    'rotulo' => $esp['rotulo'] ?? 'Observação',
+                                                    'texto' => $esp['texto'] ?? '',
+                                                    // Nome do painel que o chip abre no clique (cobertura que é lista).
+                                                    // Sem repassar aqui, o chip cai no ramo de tooltip e o clique não faz nada.
+                                                    'modal' => $esp['modal'] ?? '',
+                                                ];
+                                            }
+                                            // sortByDesc é estável (PHP 8): peso igual mantém a ordem declarada.
+                                            $chips = collect($chips)->sortByDesc('peso')->values();
+                                            // Quantos chips CABEM depende do que ocupa a esquerda do rodapé: o preço
+                                            // ("R$ 1,00 por alvo") é bem mais estreito que a tarja de estado
+                                            // ("EM MANUTENÇÃO") ou o preço de repasse ("a partir de R$ 31,00"). Com
+                                            // qualquer um dos dois, o segundo chip só entra encolhido a ponto de virar
+                                            // reticências — ilegível. Um chip inteiro + "+N" informa mais. Por isso a
+                                            // ordem por peso importa: o slot é escasso.
+                                            $maxChips = $selecionavel && empty($fonte['preco_a_partir_de']) ? 2 : 1;
+                                            // 🔴 `Não é certidão` NUNCA divide o slot. Medido no print de
+                                            // 2026-08-19: com dois chips os dois truncam ("Não é certid…" +
+                                            // "Só a 1ª pági…") e o aviso que existe para impedir a compra
+                                            // errada vira reticências. Sozinho ele cabe inteiro. O segundo
+                                            // chip não some — cai no "+N", como já acontece nas fontes de
+                                            // repasse, onde o preço estimado também derruba o teto para 1.
+                                            if (($chaveGrupo ?? null) === 'processual') {
+                                                $maxChips = 1;
+                                            }
+                                            // Chip que abre PAINEL não disputa o slot: é o único item do rodapé que
+                                            // responde de verdade (botão pesquisável, não tooltip), e nas fontes de
+                                            // repasse — onde "a partir de R$ 31,00" derruba o teto para um chip só —
+                                            // ele perdia a vaga para o requisito de entrada e a cobertura sumia
+                                            // dentro do "+N", que é `span` e não abre nada. Mesmo tratamento que o
+                                            // botão de municípios da CND Municipal já tinha, agora pela declaração.
+                                            $chipsPainel = $chips->filter(fn ($c) => isset($coberturaModais[$c['modal'] ?? '']))->values();
+                                            $chipsComuns = $chips->reject(fn ($c) => isset($coberturaModais[$c['modal'] ?? '']))->values();
+                                            // 🔴 O chip de painel não disputa o slot, mas OCUPA espaço na linha: ele é
+                                            // `whitespace-nowrap` (chip clicável cortado no meio do número não informa
+                                            // nada), então quem cede são os comuns. Sem descontar o slot aqui, medido em
+                                            // 2026-08-20, os chips de requisito das fontes do ONR viravam "E…" e "T…" —
+                                            // uma letra e reticências, pior que não aparecer. Eles não somem: caem no
+                                            // "+N", cujo tooltip lista rótulo e frase inteiros.
+                                            if ($chipsPainel->isNotEmpty()) {
+                                                $maxChips = max(0, $maxChips - 1);
+                                            }
+                                            $chipsVisiveis = $chipsComuns->take($maxChips);
+                                            $chipsOcultos = $chipsComuns->slice($maxChips);
+                                            // Descrição e motivo saem do corpo do card e viram tooltip do nome: são as
+                                            // duas fontes de altura variável que restavam.
+                                            $tooltipNome = collect([
+                                                $fonte['nome'],
+                                                $fonte['descricao'] ?? null,
+                                                $selecionavel ? null : ($fonte['motivo_manutencao'] ?? null),
+                                            ])->filter()->implode(' — ');
+                                        @endphp
+                                        {{-- Card do catálogo. Altura FIXA (não `min-height`): a grade
+                                             estica a linha inteira até o card mais alto, então texto
+                                             livre em um card desalinha os vizinhos. Slots: cabeçalho
+                                             (checkbox + estado + documentos) · categoria · nome (2
+                                             linhas) · descrição (2 linhas) · rodapé (preço + chips).
+                                             Tudo que for cortado continua no tooltip (`data-tip`,
+                                             desenhado pelo consulta-fontes.js — o `title` nativo não
+                                             aparecia dentro do card). Delay maior que o dos badges: o
+                                             card cobre a área toda e a caixa piscaria a cada
+                                             movimento do mouse pela grade. --}}
+                                        @php
+                                            $estado = $fonte['estado'] ?? 'manutencao';
+                                            $logoOrgao = $fonte['orgao_logo'] ?? null;
+                                            $fundoLogoOrgao = $fonte['orgao_logo_fundo'] ?? '#ffffff';
+                                            $nomeOrgao = $fonte['orgao_nome'] ?? null;
+                                            $siglaOrgao = \App\Support\SiglaFonte::de($fonte['chave'], $fonte['nome']);
+                                            $estadoCor = [
+                                                'disponivel' => ['#ecfdf5', '#047857', '#a7f3d0'],
+                                                'indisponivel' => ['#f3f4f6', '#4b5563', '#e5e7eb'],
+                                                'manutencao' => ['#fffbeb', '#b45309', '#fde68a'],
+                                            ][$estado] ?? ['#fffbeb', '#b45309', '#fde68a'];
+                                        @endphp
+                                        <label data-tip="{{ $tooltipNome }}" data-tip-delay="500"
+                                               class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : 'border-gray-200 cursor-not-allowed bg-gray-50' }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
+                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};height:196px"
+                                               data-grupo="{{ $chaveGrupo }}"
+                                               {{-- O índice é DOIS, não um. `data-busca` é o que IDENTIFICA a fonte — nome,
+                                                    chave, órgão por extenso, UF de escopo e os sinônimos de
+                                                    `advocacia.busca_sinonimos`. Nenhum deles é prosa: cada palavra ali está
+                                                    porque alguém procuraria a fonte por ela ("receita federal", "meio
+                                                    ambiente", "carro", "dinheiro esquecido", "MG"), e o nome do card costuma
+                                                    trazer só a sigla que o órgão deu.
+
+                                                    `data-busca-extra` é o que a fonte MENCIONA — descrição, categoria, esfera e
+                                                    a lista de cobertura. Palavra de prosa casa com meio catálogo: "cadastro"
+                                                    achava 21 fontes e 12 delas só porque a frase da descrição ou o rótulo da
+                                                    categoria ("Pessoa física") tinham a palavra. O JS só desce para este
+                                                    segundo índice quando o primeiro devolve ZERO, e avisa na tela que desceu —
+                                                    ver `catalogo-fontes.js`. Assim "Piumhi" continua achando a CND Municipal
+                                                    pela cobertura (~900 bytes de cidades num card), sem que a cobertura
+                                                    concorra com o nome quando o nome já respondeu. --}}
+                                               data-busca="{{ \Illuminate\Support\Str::ascii(mb_strtolower(collect([$fonte['nome'], $fonte['chave'], $fonte['orgao_nome'] ?? null, implode(' ', (array) (config('advocacia.catalogo_fontes.'.$fonte['chave'].'.uf_escopo') ?? [])), config('advocacia.busca_sinonimos.'.$fonte['chave'])])->filter()->implode(' '))) }}"
+                                               data-busca-extra="{{ \Illuminate\Support\Str::ascii(mb_strtolower(collect([$fonte['descricao'] ?? null, $grupo['label'], $fonte['esfera_label'] ?? null, $coberturaBusca[$fonte['chave']] ?? null])->filter()->implode(' '))) }}"
+                                               data-estado="{{ $estado }}"
+                                               data-esfera="{{ $fonte['esfera'] ?? '' }}"
+                                               data-tipos-pessoa='@json($fonte['tipos_pessoa'])'
+                                               data-tipos-planejados='@json($fonte['tipos_pessoa_planejados'])'
+                                               data-selecionavel-base="{{ $selecionavel ? '1' : '0' }}"
+                                               data-documentos-label="{{ $documentosLabel }}">
+                                            {{-- Cabeçalho: marca do órgão à esquerda, disponibilidade à
+                                                 direita — o mesmo par que o usuário lê primeiro numa
+                                                 vitrine de API. O estado aparece SEMPRE (antes só existia
+                                                 quando a fonte estava parada): é o primeiro filtro mental
+                                                 de quem varre a grade. --}}
+                                            <span class="flex items-start justify-between gap-2">
+                                                {{-- Marca institucional hospedada localmente. A placa de sigla
+                                                     fica atrás da imagem e também atende fontes multi-origem; se
+                                                     um asset não carregar, o card continua identificável. --}}
+                                                <span class="fonte-opt-logo relative flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border"
+                                                      data-orgao-logo="{{ $logoOrgao ? 'institucional' : 'monograma' }}"
+                                                      @if($nomeOrgao) title="{{ $nomeOrgao }}" aria-label="{{ $nomeOrgao }}" @else aria-hidden="true" @endif
+                                                      style="background-color:{{ $logoOrgao ? $fundoLogoOrgao : $corCategoria($chaveGrupo) }};border-color:{{ $logoOrgao ? 'var(--ui-border-soft)' : 'rgba(0,0,0,0.22)' }};{{ $selecionavel ? '' : 'opacity:0.55;' }}">
+                                                    <x-marca-fonte data-orgao-sigla :sigla="$siglaOrgao"
+                                                                   :cor="$corCategoria($chaveGrupo)" :px="44" :raio="0"
+                                                                   style="position:absolute;inset:0;width:100%;height:100%" />
+                                                    @if($logoOrgao)
+                                                        <img src="{{ asset($logoOrgao) }}" alt="" loading="lazy" decoding="async" decoding="async"
+                                                             onerror="this.hidden=true"
+                                                             class="relative z-10 h-full w-full object-contain p-1"
+                                                             style="background-color:{{ $fundoLogoOrgao }}">
+                                                    @endif
+                                                </span>
+                                                <span class="flex min-w-0 flex-shrink flex-col items-end gap-1">
+                                                    {{-- Hex inline: Tailwind v4 compila cor em oklch e não
+                                                         renderiza em todo browser (regra do design system). --}}
+                                                    <span class="flex-shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold"
+                                                          style="background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:10px;line-height:1.5">{{ $fonte['estado_label'] ?? 'Em manutenção' }}</span>
+                                                    <span class="flex items-center gap-1.5">
+                                                        <span data-tip-titulo="Documentos aceitos" data-tip="{{ $documentosLabel }}"
+                                                              class="block flex-shrink cursor-default truncate rounded px-1.5 py-0.5 font-bold uppercase tracking-wide text-white"
+                                                              style="background-color:{{ $documentosHex }};font-size:9px;line-height:1.45">{{ $documentosLabel }}</span>
+                                                        {{-- Selo de marcado, no lugar onde ficava a caixa de seleção.
+                                                             A caixa desenhava um controle em TODO card, marcado ou
+                                                             não, e 12 delas na grade viravam ruído: o card inteiro
+                                                             já é `<label>`, então clicar em qualquer ponto marca.
+                                                             Aqui só aparece o resultado — o JS mostra este selo em
+                                                             `pintarCards`. --}}
+                                                        <span class="fonte-opt-marca hidden h-4 w-4 flex-shrink-0 items-center justify-center rounded-full"
+                                                              style="background-color:var(--ui-action)" aria-hidden="true">
+                                                            <svg class="h-2.5 w-2.5 text-white" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                                        </span>
+                                                    </span>
+                                                    {{-- 🔴 O input CONTINUA no DOM: é ele que guarda a seleção
+                                                         (`input[name="fontes[]"]:checked` alimenta preço, payload do
+                                                         executar e gate da trilha) — some só da tela. Padrão
+                                                         visually-hidden (clip), não `display:none` nem
+                                                         `visibility:hidden`: assim segue focável pelo teclado e
+                                                         anunciado por leitor de tela, com o `<label>` como rótulo. --}}
+                                                    <input type="checkbox" name="fontes[]" value="{{ $fonte['chave'] }}" data-preco="{{ $fonte['preco'] }}" data-nome="{{ $fonte['nome'] }}"
+                                                           data-tipos-pessoa='@json($fonte['tipos_pessoa'])' data-documentos-label="{{ $documentosLabel }}"
+                                                           data-requisitos-pf='@json($fonte['requisitos_pf'])'
+                                                           data-requisitos-alvo='@json($fonte['requisitos_alvo'])'
+                                                           {{-- Campos de "onde consultar" que esta fonte honra (UF, município).
+                                                                Diferente de `requisitos-*`: NÃO travam o Executar — em branco
+                                                                vale o cadastro do alvo, como sempre valeu. --}}
+                                                           data-escopo-territorial='@json($fonte['escopo_territorial'] ?? [])'
+                                                           data-sensivel="{{ !empty($fonte['sensivel']) ? '1' : '0' }}"
+                                                           {{-- PESQUISA processual ≠ CERTIDÃO. O grupo é a autoridade (config
+                                                                advocacia.grupos.processual); a revisão da etapa 3 lê esta flag
+                                                                para avisar ANTES de cobrar, que é o último momento em que o
+                                                                usuário ainda pode desmarcar. --}}
+                                                           data-pesquisa-processual="{{ $chaveGrupo === 'processual' ? '1' : '0' }}"
+                                                           {{-- Preço de repasse: o `data-preco` é PISO, não valor final. --}}
+                                                           data-preco-a-partir-de="{{ !empty($fonte['preco_a_partir_de']) ? '1' : '0' }}"
+                                                           {{ $selecionavel ? '' : 'disabled' }}
+                                                           style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+                                                </span>
+                                            </span>
+                                            {{-- Categoria acima do nome (não só na cor do monograma): com
+                                                 a grade plana e o filtro por busca, os grupos se misturam
+                                                 na leitura e o card precisa dizer de onde veio. --}}
+                                            <span class="fonte-opt-categoria mt-2.5 block truncate font-bold uppercase" style="color:{{ $corCategoria($chaveGrupo) }};font-size:9px;letter-spacing:0.08em;line-height:1.4">{{ $grupo['label'] }}</span>
+                                            {{-- Caixa de 2 linhas SEMPRE (mesmo com nome de 1 linha):
+                                                 alinha descrição, preço e chips entre cards vizinhos.
+                                                 Clamp INLINE: `line-clamp-*` (display:-webkit-box) perde
+                                                 pro `block` na ordem do CSS buildado. --}}
+                                            <span class="fonte-opt-nome mt-0.5 block text-[14px] font-semibold {{ $selecionavel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
+                                                  style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:34px">{{ $fonte['nome'] }}</span>
+                                            @if(!empty($fonte['descricao']))
+                                                {{-- `flex-shrink:0` é o que impede o corte NO MEIO da
+                                                     linha: como item de uma coluna flex de altura fixa,
+                                                     a caixa era espremida abaixo da altura que o clamp
+                                                     já tinha decidido mostrar, e o `overflow:hidden`
+                                                     fatiava a última linha na horizontal. --}}
+                                                <span class="fonte-opt-descricao mt-1 text-[11px] leading-snug text-gray-500"
+                                                      style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0">{{ $fonte['descricao'] }}</span>
+                                            @endif
+                                            {{-- Cobertura desta consulta na seleção de alvos ("Roda em 8 de 11 alvos").
+                                                 Só aparece quando a cobertura é PARCIAL — antes, a fonte que não servia
+                                                 a todos os alvos era desmarcada em silêncio, e a única pista era um
+                                                 aviso mandando o usuário separar os alvos na mão. Preenchida pelo
+                                                 `atualizarCompatibilidade`; fica vazia no monitoramento, que não tem
+                                                 seleção de alvos nesta etapa.
+                                                 docs/plataforma/camada-consultas/aplicabilidade-por-alvo.md --}}
+                                            <span class="fonte-opt-cobertura mt-1 hidden text-[10px] font-semibold leading-snug"
+                                                  style="color:var(--ui-tint-amber-text);flex-shrink:0"></span>
+                                            {{-- Rodapé em UMA linha: preço à esquerda, chips à direita.
+                                                 Chips = especificidades (entrega assíncrona,
+                                                 certificado, LGPD, restrição de UF) + manutenção por
+                                                 tipo, em rótulo curto. Fonte única do conteúdo:
+                                                 CatalogoFontesAvulsas::especificidades — a frase inteira
+                                                 fica no tooltip e continua exibida no resultado. --}}
+                                            <span class="fonte-opt-rodape mt-auto flex flex-shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-gray-100 pt-1.5">
+                                                <span class="fonte-opt-preco flex-shrink-0 text-[11px] leading-tight">{!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}</span>
+                                                <span class="flex min-w-0 items-center justify-end gap-1 overflow-hidden">
+                                                    @foreach($chipsVisiveis as $chip)
+                                                        @php $chipAtencao = $chip['nivel'] === 'atencao'; @endphp
+                                                        {{-- `block` + `min-w-0`, NÃO `inline-flex flex-shrink-0`: (1) o
+                                                             `text-overflow: ellipsis` do `truncate` é inerte em caixa
+                                                             flex — o texto era cortado no meio da letra, sem "…"; (2)
+                                                             chip que não encolhe dentro de um contêiner `justify-end
+                                                             overflow-hidden` estoura pela ESQUERDA e vira uma tira de
+                                                             2px. `line-height` inline: com `overflow:hidden` na
+                                                             própria caixa, `leading-none` corta a perna do ç/ã. --}}
+                                                        <span data-tip-titulo="{{ $chip['rotulo'] }}" data-tip="{{ $chip['texto'] }}"
+                                                              class="block min-w-0 cursor-default truncate rounded border px-1.5 py-0.5 text-[9px] font-semibold"
+                                                              style="background-color: {{ $chipAtencao ? 'var(--ui-tint-amber-bg)' : 'var(--ui-surface-muted)' }}; color: {{ $chipAtencao ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)' }}; border-color: {{ $chipAtencao ? 'var(--ui-tint-amber-border)' : 'var(--ui-border-soft)' }}; line-height:1.45">{{ $chip['rotulo'] }}</span>
+                                                    @endforeach
+                                                    @if($chipsOcultos->isNotEmpty())
+                                                        {{-- "+N" com a MESMA caixa dos chips (borda tracejada = tem mais
+                                                             atrás): solto em cinza, parecia sobra de texto e ninguém
+                                                             passava o mouse. O tooltip lista `rótulo — frase` por linha
+                                                             (o JS respeita o \n). --}}
+                                                        <span data-tip-titulo="{{ $chipsOcultos->count() === 1 ? 'Mais uma observação' : 'Mais '.$chipsOcultos->count().' observações' }}"
+                                                              data-tip="{{ $chipsOcultos->map(fn ($c) => $c['rotulo'].' — '.$c['texto'])->implode("\n\n") }}"
+                                                              class="flex-shrink-0 cursor-default whitespace-nowrap rounded border border-dashed px-1.5 py-0.5 text-[9px] font-semibold"
+                                                              style="background-color:var(--ui-surface-muted);color:var(--ui-text-muted);border-color:var(--ui-border);line-height:1.45">+{{ $chipsOcultos->count() }}</span>
+                                                    @endif
+                                                    @foreach($chipsPainel as $chip)
+                                                        @php $painel = $coberturaModais[$chip['modal']]; @endphp
+                                                        {{-- Cobertura que é LISTA vira BOTÃO: tooltip não se pesquisa, e
+                                                             a pergunta real ("o meu município entra?") se responde
+                                                             procurando. `preventDefault` + `stopPropagation` são
+                                                             obrigatórios: o botão vive dentro do <label> do checkbox e,
+                                                             sem eles, abrir a lista marcaria a fonte. --}}
+                                                        <button type="button"
+                                                                onclick="event.preventDefault();event.stopPropagation();window.{{ $painel['fn'] }}&&window.{{ $painel['fn'] }}({{ isset($painel['arg']) ? "'".$painel['arg']."'" : '' }})"
+                                                                data-tip-titulo="{{ $chip['rotulo'] }}"
+                                                                data-tip="{{ $chip['texto'] }} {{ $painel['dica'] }}"
+                                                                class="flex-shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-[9px] font-semibold hover:bg-gray-100"
+                                                                style="background-color:var(--ui-surface-muted);color:var(--ui-text-soft);border-color:var(--ui-border-soft);line-height:1.45;text-decoration:underline dotted;text-underline-offset:2px">{{ $painel['rotulo'] ?? $chip['rotulo'] }}</button>
+                                                    @endforeach
+                                                </span>
+                                            </span>
+                                        </label>
+                        @empty
+                            <p class="text-sm text-gray-500">Nenhuma consulta disponível no momento. Tente novamente mais tarde.</p>
+                        @endforelse
+                    </div>
+                    <p id="consultas-filtro-vazio" class="hidden rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+                        Nenhuma consulta corresponde aos filtros. <button type="button" class="consulta-filtro-limpar-inline font-semibold text-gray-700 underline hover:text-gray-900">Limpar filtros</button>
+                    </p>
+                    {{-- Paginação: 12 por página no desktop e 6 no celular. Existe porque o catálogo
+                         são ~90 cards, e rolar 90 para achar um é pior que filtrar — mas o filtro só
+                         ajuda quem já sabe o nome. Os números são desenhados pelo JS
+                         (`renderPaginacao`), que é quem sabe quantos sobraram depois do filtro.
+                         🔴 Consulta MARCADA continua marcada fora da página: a seleção é dos
+                         checkboxes, não do que está pintado — trocar de página nunca desmarca. --}}
+                    {{-- Anatomia da paginação segue o padrão do design system
+                         (docs/plataforma/design-system/README.md § Paginação): container com régua,
+                         info em 10px uppercase, botões 10px e o ativo no navy da ação (#1e4679) inline. --}}
+                    <div id="catalogo-paginacao" class="mt-4 hidden flex-wrap items-center justify-between gap-2 border-t border-gray-300 px-0 py-3 sm:gap-3 sm:px-4">
+                        <p id="catalogo-paginacao-info" class="w-full text-center text-[10px] uppercase tracking-wide text-gray-500 sm:w-auto sm:text-left" aria-live="polite"></p>
+                        <div id="catalogo-paginacao-botoes" class="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start"></div>
+                    </div>
+                </div>
+                </div>
+            </div>
+            </div>
+        </section>
+
+{{-- ── CSS DOS CARDS DE KIT ──────────────────────────────────────────────────────────
+     Vive aqui, e não numa classe utilitária, porque classe Tailwind NOVA só existe depois
+     de `npm run build` — regra do design system, a mesma razão pela qual as cores saem em
+     hex inline no resto desta tela (Tailwind v4 compila cor em oklch).
+
+     A linguagem é a do card de fonte (`.fonte-opt`, em `fontes.blade.php`): trilho de cor
+     no topo, sombra rasa, elevação no hover. O kit é a aba que vende o ticket maior e era
+     a única grade chapada da etapa.
+
+     Seleção: o JS (`marcarPlanoAtivo`) revela o `.plano-check` e pinta a bolinha. O `:has()`
+     lê esse mesmo sinal — nada de classe de estado nova para o JS manter. Onde `:has()` não
+     existir, sobra o `bg-gray-50` que o JS já aplicava: degrada para o que era antes. --}}
+<style>
+    #etapa-catalogo .kit-card {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 0.5rem;
+        border: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-surface);
+        padding: 0.875rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07);
+        transition: transform 180ms cubic-bezier(.2,.8,.2,1),
+                    box-shadow 180ms ease,
+                    border-color 180ms ease,
+                    background-color 180ms ease;
+    }
+    /* O preset pessoal é um `div` com dois botões dentro (aplicar + excluir): o padding vive
+       no botão de aplicar, senão o "×" fica descolado do canto. */
+    #etapa-catalogo .preset-pessoal.kit-card { padding: 0; }
+    #etapa-catalogo .preset-aplicar { padding: 0.875rem; }
+
+    #etapa-catalogo .kit-card::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background-color: var(--ui-action);
+        opacity: 0.45;
+        transform: scaleX(0.28);
+        transform-origin: left center;
+        transition: transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease;
+    }
+    @media (hover: hover) {
+        #etapa-catalogo .kit-card:not(:disabled):hover {
+            transform: translateY(-2px);
+            border-color: var(--ui-border);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10);
+        }
+        #etapa-catalogo .kit-card:not(:disabled):hover::before { transform: scaleX(0.62); opacity: 0.8; }
+    }
+    #etapa-catalogo .kit-card:focus-visible,
+    #etapa-catalogo .kit-card:focus-within { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 3px rgba(30, 70, 121, 0.16); }
+
+    /* SELECIONADO: antes o sinal era a bolinha de 16px e um cinza de fundo quase branco —
+       numa grade de 12 cards não dava para dizer qual estava aplicado sem procurar. */
+    #etapa-catalogo .kit-card:has(.plano-check:not(.hidden)) {
+        border-color: var(--ui-action);
+        background-color: var(--ui-surface-muted);
+        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18), 0 6px 16px rgba(30, 70, 121, 0.10);
+    }
+    #etapa-catalogo .kit-card:has(.plano-check:not(.hidden))::before { transform: scaleX(1); opacity: 1; }
+    #etapa-catalogo .kit-card:disabled { box-shadow: none; }
+    #etapa-catalogo .kit-card:disabled::before { opacity: 0.25; }
+
+    #etapa-catalogo .kit-eyebrow {
+        display: block;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--ui-text-faint);
+    }
+    #etapa-catalogo .kit-nome {
+        display: block;
+        margin-top: 0.1rem;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--ui-text);
+    }
+    /* Sem sobrenome em cima, o nome é a primeira linha do card e não precisa do respiro. */
+    #etapa-catalogo .kit-nome--topo { margin-top: 0; }
+    #etapa-catalogo .kit-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-top: 0.25rem;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--ui-text-muted);
+    }
+
+    #etapa-catalogo .kit-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.6rem; }
+    #etapa-catalogo .kit-chip {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        border-radius: 9999px;
+        border: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-surface-muted);
+        padding: 0.1rem 0.45rem;
+        font-size: 10px;
+        line-height: 1.5;
+        color: var(--ui-text-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* Borda tracejada = "tem mais atrás", a mesma convenção do "+N" dos chips do card de fonte.
+       `cursor: default` e não `pointer`: o chip abre tooltip, quem clica está clicando no card. */
+    #etapa-catalogo .kit-chip-mais {
+        background-color: var(--ui-surface-muted);
+        border-style: dashed;
+        border-color: var(--ui-border);
+        color: var(--ui-text-muted);
+        font-weight: 700;
+        cursor: default;
+    }
+    @media (hover: hover) {
+        #etapa-catalogo .kit-chip-mais:hover { background-color: var(--ui-tint-action-bg); border-color: var(--ui-border-strong); color: var(--ui-text-soft); }
+    }
+
+    #etapa-catalogo .kit-rodape {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin-top: auto;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--ui-border-soft);
+    }
+    /* O rodapé é `margin-top: auto` dentro de um card que estica na grade: no card mais alto da
+       linha a margem colapsa a zero e a régua encostaria no último chip. O respiro vive no
+       `margin-bottom` dos chips, que não disputa com o `auto`. */
+    #etapa-catalogo .kit-chips { margin-bottom: 0.55rem; }
+    #etapa-catalogo .kit-contagem { font-size: 11px; color: var(--ui-text-muted); }
+    #etapa-catalogo .kit-preco { display: inline-flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
+    #etapa-catalogo .kit-desconto {
+        align-self: center;
+        border-radius: 9999px;
+        border: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-tint-green-bg);
+        padding: 0.05rem 0.35rem;
+        font-size: 9.5px;
+        font-weight: 700;
+        line-height: 1.5;
+        color: var(--ui-tint-green-text);
+    }
+    #etapa-catalogo .kit-fora {
+        display: block;
+        margin-top: 0.5rem;
+        border-radius: 0.375rem;
+        border: 1px solid var(--ui-tint-amber-border);
+        background-color: var(--ui-tint-amber-bg);
+        padding: 0.25rem 0.45rem;
+        font-size: 10px;
+        line-height: 1.4;
+        color: var(--ui-tint-amber-text);
+    }
+
+    #etapa-catalogo .preset-excluir {
+        position: absolute;
+        top: 0.35rem;
+        right: 0.4rem;
+        z-index: 2;
+        line-height: 1;
+        border-radius: 9999px;
+        padding: 0.15rem 0.35rem 0.25rem;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ui-text-faint);
+        transition: color 150ms ease, background-color 150ms ease;
+    }
+    #etapa-catalogo .preset-excluir:hover { color: var(--ui-tint-red-text); background-color: var(--ui-tint-red-bg); }
+    /* O "×" ficava colado no nome quando o preset tem nome longo — o card reserva a calha. */
+    #etapa-catalogo .preset-pessoal .kit-nome { padding-right: 1.25rem; }
+</style>

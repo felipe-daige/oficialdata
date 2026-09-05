@@ -1,0 +1,112 @@
+<?php
+
+use App\Http\Controllers\Api\V1\ConsultaDocumentoController;
+use App\Http\Controllers\Api\V1\ConsultaProtocoloController;
+use App\Http\Controllers\Api\V1\ExecutarConsultaController;
+use App\Http\Controllers\Api\V1\OrcamentoController;
+use App\Http\Controllers\Api\V1\TokenIntrospecaoController;
+use App\Services\Api\CatalogoApisProprias;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API pública — /v1
+|--------------------------------------------------------------------------
+|
+| Contrato: docs/plataforma/api/padrao-de-implementacao.md
+|
+| 🔴 Este arquivo NÃO é o `routes/api.php`. Aquele está montado sob `/api` e guarda o health
+| check e os dois webhooks do Mercado Pago — endereços que já existem e que um cliente externo
+| não deve alcançar por engano. A API vendida mora em `/v1/...` na raiz, que é o caminho que a
+| documentação publica (`EspecificacaoApi::caminho()`), e é registrado no `bootstrap/app.php`.
+|
+| Fase 1 (a porta) entrega só a autenticação. Os endpoints de consulta entram com o envelope e
+| o dinheiro — e cada um leva `api.escopo:{slug}`, nunca só `api.token`.
+*/
+
+Route::prefix('v1')
+    ->middleware(['api.log', 'api.token', 'throttle:api'])
+    ->name('api.v1.')
+    ->group(function () {
+
+        /*
+        | Introspecção do próprio token: quem sou eu, o que posso e até quando.
+        |
+        | Existe porque integrar às cegas é caro: sem ele, a primeira prova de que o token e o
+        | escopo estão certos seria uma consulta PAGA — e um token com escopo errado só
+        | apareceria como 403 no meio da produção do cliente. É a mesma função do `GET /user`
+        | do GitHub. Não cobra, não chama origem nenhuma.
+        */
+        Route::get('/token', TokenIntrospecaoController::class)->name('token');
+
+        /*
+        | Orçamento — §3.1. Preço e disponibilidade do alvo REAL, sem executar e sem cobrar.
+        |
+        | É obrigatório, não conveniência: o emolumento da Pesquisa Prévia varia 16x entre UFs
+        | (SP R$ 7,62 x RJ R$ 122,39). Sem orçar, o cliente só descobre o custo na fatura.
+        |
+        | 🔴 Uma ROTA POR FONTE, gerada a partir do catálogo — e não `/v1/orcamento` com o slug
+        | no corpo. O slug precisa estar na rota para que `api.escopo:{slug}` seja estático:
+        | escopo derivado do que o cliente manda é escopo que o cliente escolhe. O custo desta
+        | escolha é que API nova exige `php artisan route:cache` no deploy, como qualquer rota.
+        */
+        // 🔴 `integravel()`, não `todas()`. O catálogo publica CARD e ENDPOINT pela mesma lista, e
+        // treze das quatorze specs existem só para documentar uma API que ainda não abriu. Gerar
+        // rota para elas criaria uma porta que cobra por engano — a de consulta debita de verdade.
+        // O controller repete a checagem: rota cacheada por `route:cache` sobrevive a um deploy que
+        // mude o estado da spec, e a segunda tranca é o que impede a janela.
+        $integraveis = array_keys(array_filter(
+            app(CatalogoApisProprias::class)->todas(),
+            fn ($spec) => $spec->integravel(),
+        ));
+
+        foreach ($integraveis as $slugApi) {
+            Route::post("/orcamento/{$slugApi}", OrcamentoController::class)
+                ->middleware("api.escopo:{$slugApi}")
+                ->defaults('slug', $slugApi)
+                ->name("orcamento.{$slugApi}");
+
+            /*
+            | O endpoint que COBRA. Mesma regra do orçamento (uma rota por fonte, slug estático),
+            | mais `api.idempotencia`: aqui o retry do cliente vale dinheiro, e o retry do cliente
+            | nós não controlamos.
+            |
+            | Responde `202` com protocolo — a consulta roda na fila. Segurar a conexão até a
+            | origem responder é o que deixa pedido órfão PAGO quando o PHP-FPM desiste.
+            */
+            Route::post("/consultas/{$slugApi}", ExecutarConsultaController::class)
+                ->middleware(["api.escopo:{$slugApi}", 'api.idempotencia'])
+                ->defaults('slug', $slugApi)
+                ->name("consultas.{$slugApi}");
+        }
+
+        /*
+        | Acompanhamento do `202` (§4.2). NÃO cobra e não fala com origem nenhuma: lê a linha que o
+        | motor já escreveu. Polling que reexecuta é polling que cobra duas vezes.
+        |
+        | 🔴 Sem `api.escopo` na rota, e não por descuido: o escopo aqui depende da FONTE que aquele
+        | protocolo executou, que só se sabe lendo o lote. O controller confere — conferir contra o
+        | dado do servidor é diferente de derivar do que o cliente mandou.
+        |
+        | O parâmetro é numérico para não capturar `/v1/consultas/{slug}` do POST por engano.
+        */
+        Route::get('/consultas/{protocolo}', ConsultaProtocoloController::class)
+            ->where('protocolo', '[0-9]+')
+            ->name('consultas.protocolo');
+
+        /*
+        | O PDF que a consulta entregou. NÃO cobra e não fala com origem: lê o arquivo que o motor
+        | já baixou.
+        |
+        | 🔴 Existe porque a URL da origem EXPIRA em ~7 dias. Sem esta rota, o único link que o
+        | cliente teria seria o do cartório, e todo documento pago viraria link morto na semana
+        | seguinte — na certidão de inteiro teor isso é ~R$ 77 de emolumento sem rota de
+        | reconciliação para recuperar.
+        |
+        | Sem `api.escopo` pelo mesmo motivo do acompanhamento: o escopo depende da FONTE que o
+        | protocolo executou, que só se sabe lendo o lote. O controller confere.
+        */
+        Route::get('/consultas/{protocolo}/documento', ConsultaDocumentoController::class)
+            ->where('protocolo', '[0-9]+')
+            ->name('consultas.documento');
+    });

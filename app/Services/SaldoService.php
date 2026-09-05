@@ -1,0 +1,387 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Support\Financeiro\TipoSaldo;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Ledger de saldo pré-pago em reais (R$). `users.credits` e `credit_transactions.amount`
+ * armazenam valores em R$ com 2 casas decimais — a unidade legada de "créditos"
+ * (1 crédito = R$ 0,20) foi removida em 2026-07-14.
+ */
+class SaldoService
+{
+    /**
+     * Retorna o saldo atual do usuário em reais.
+     */
+    public function getBalance(User $user): float
+    {
+        $user = $user->accountOwner();
+
+        return round($user->credits, 2);
+    }
+
+    /**
+     * Verifica se o usuário tem saldo suficiente.
+     *
+     * Numa conta com equipe isto responde por DUAS réguas: o caixa do dono e o teto de gasto
+     * de quem está atuando (`CotaMembroService`). Sem a segunda, a cota seria decorativa —
+     * quem checa `hasEnough` antes de agir passaria pelo teto e só esbarraria no `deduct`.
+     */
+    public function hasEnough(User $user, float $amount): bool
+    {
+        if ($this->getBalance($user) < round($amount, 2)) {
+            return false;
+        }
+
+        return ! app(\App\Services\Accounts\CotaMembroService::class)->bloqueia($amount);
+    }
+
+    /**
+     * Por que este débito não pode acontecer — em português, para a tela não dizer "saldo
+     * insuficiente" quando o caixa está cheio e o que acabou foi a cota da pessoa.
+     * Devolve null quando nada impede.
+     */
+    public function motivoIndisponibilidade(User $user, float $amount): ?string
+    {
+        if ($this->getBalance($user) < round($amount, 2)) {
+            return 'Saldo insuficiente.';
+        }
+
+        $cota = app(\App\Services\Accounts\CotaMembroService::class);
+        if (! $cota->bloqueia($amount)) {
+            return null;
+        }
+
+        $membro = $cota->membroAtual();
+        $disponivel = $membro ? $cota->disponivel($membro) : 0.0;
+
+        return sprintf(
+            'Seu limite de gasto nesta conta acabou (restam R$ %s). Peça ao responsável para liberar mais.',
+            number_format((float) $disponivel, 2, ',', '.')
+        );
+    }
+
+    /**
+     * Desconta saldo do usuário (valor em R$).
+     * Retorna true se a operacao foi bem-sucedida, false caso contrario.
+     */
+    public function deduct(User $user, float $amount, string $type = 'consulta_lote', ?string $description = null, ?Model $source = null): bool
+    {
+        $user = $user->accountOwner();
+        $amount = round($amount, 2);
+
+        if ($amount <= 0) {
+            return true;
+        }
+
+        // Teto do membro ANTES do caixa: os dois devolvem false, mas só este registra na
+        // trilha da conta por que o gestor está vendo alguém parado com dinheiro em caixa.
+        $cotaService = app(\App\Services\Accounts\CotaMembroService::class);
+        if ($cotaService->bloqueia($amount)) {
+            $cotaService->registrarBloqueio($amount, $type);
+            Log::warning('Débito barrado pelo teto de gasto do membro', [
+                'user_id' => $user->id,
+                'amount_solicitado' => $amount,
+                'type' => $type,
+            ]);
+
+            return false;
+        }
+
+        if (! $this->hasEnough($user, $amount)) {
+            Log::warning('Tentativa de desconto com saldo insuficiente', [
+                'user_id' => $user->id,
+                'saldo_atual' => $user->credits,
+                'amount_solicitado' => $amount,
+            ]);
+
+            return false;
+        }
+
+        $ok = DB::transaction(function () use ($user, $amount, $type, $description, $source) {
+            $freshUser = User::lockForUpdate()->find($user->id);
+
+            if (! $freshUser || round($freshUser->credits, 2) < $amount) {
+                return false;
+            }
+
+            $freshUser->credits = round($freshUser->credits - $amount, 2);
+
+            if ((float) $freshUser->trial_credits_remaining > 0) {
+                $trialConsumed = min($amount, round($freshUser->trial_credits_remaining, 2));
+                $freshUser->trial_credits_remaining = round(max(0, (float) $freshUser->trial_credits_remaining - $trialConsumed), 2);
+            }
+
+            $freshUser->save();
+
+            $user->credits = $freshUser->credits;
+
+            $this->logTransaction($user, -$amount, (float) $freshUser->credits, $type, $description, $source);
+
+            Log::info('Saldo descontado com sucesso', [
+                'user_id' => $user->id,
+                'amount' => $amount,
+                'novo_saldo' => $freshUser->credits,
+            ]);
+
+            return true;
+        });
+
+        // Efeitos colaterais pós-débito (nunca bloqueiam/lançam): auto top-up e aviso de saldo
+        // baixo. O aviso vive AQUI, e não em cada produto, porque este é o único ponto por onde
+        // todo consumo passa — consulta, clearance, monitoramento de CNPJ e de processos.
+        if ($ok) {
+            app(\App\Services\MercadoPago\AutoTopUpTrigger::class)->aposDeducao($user);
+            app(SaldoBaixoNotifier::class)->aposDeducao($user);
+        }
+
+        return $ok;
+    }
+
+    /**
+     * Adiciona saldo ao usuário (valor em R$).
+     *
+     * Estorno também repõe o saldo de teste. `deduct()` come o trial PRIMEIRO, então uma cobrança
+     * devolvida que só voltasse para `credits` deixava a barra do trial menor que o dinheiro que
+     * a conta realmente tem — o usuário via saldo promocional consumido por uma consulta que
+     * falhou e foi devolvida. Só natureza `estorno` repõe: compra, ajuste e saldo de plano são
+     * dinheiro novo, e promoção não se recarrega comprando.
+     */
+    public function add(User $user, float $amount, string $type = 'manual_add', ?string $description = null, ?Model $source = null): void
+    {
+        $user = $user->accountOwner();
+        $amount = round($amount, 2);
+
+        if ($amount <= 0) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $amount, $type, $description, $source) {
+            $freshUser = User::lockForUpdate()->find($user->id);
+
+            if (! $freshUser) {
+                return;
+            }
+
+            $freshUser->credits = round($freshUser->credits + $amount, 2);
+
+            // Teto é o que foi concedido: estorno repõe promoção gasta, nunca cria promoção nova.
+            // Trial vencido não repõe — `expireTrialBalance` já tirou esse dinheiro do caixa.
+            if (TipoSaldo::natureza($type) === TipoSaldo::NATUREZA_ESTORNO && $this->trialAtivo($freshUser)) {
+                $espaco = round((float) $freshUser->trial_credits_granted - (float) $freshUser->trial_credits_remaining, 2);
+                $freshUser->trial_credits_remaining = round(
+                    (float) $freshUser->trial_credits_remaining + min($amount, max(0.0, $espaco)),
+                    2
+                );
+            }
+
+            $freshUser->save();
+
+            $user->credits = $freshUser->credits;
+            $user->trial_credits_remaining = $freshUser->trial_credits_remaining;
+
+            $this->logTransaction($user, $amount, (float) $freshUser->credits, $type, $description, $source);
+
+            Log::info('Saldo adicionado com sucesso', [
+                'user_id' => $user->id,
+                'amount' => $amount,
+                'novo_saldo' => $freshUser->credits,
+            ]);
+        });
+
+        // Recarregou: resolve o aviso e destrava os degraus. Sem isto, o throttle de 7 dias faria
+        // um NOVO período de saldo baixo passar mudo — e o segundo susto é pior que o primeiro,
+        // porque o usuário já confiava no aviso.
+        SaldoBaixoNotifier::aposRecarga($user);
+    }
+
+    private function trialAtivo(User $user): bool
+    {
+        return (bool) $user->trial_used
+            && $user->trial_expires_at
+            && now()->lt($user->trial_expires_at);
+    }
+
+    public function grantTrial(User $user, float $amount, CarbonInterface $expiresAt, string $source = 'landing_signup'): void
+    {
+        $amount = round($amount, 2);
+
+        if ($amount <= 0) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $amount, $expiresAt, $source) {
+            $freshUser = User::lockForUpdate()->find($user->id);
+
+            if (! $freshUser) {
+                return;
+            }
+
+            $freshUser->credits = round($freshUser->credits + $amount, 2);
+            $freshUser->trial_used = true;
+            $freshUser->trial_started_at = now();
+            $freshUser->trial_expires_at = $expiresAt;
+            $freshUser->trial_credits_granted = $amount;
+            $freshUser->trial_credits_remaining = $amount;
+            $freshUser->trial_credits_expired = 0;
+            $freshUser->trial_source = $source;
+            $freshUser->save();
+
+            $user->credits = $freshUser->credits;
+            $user->trial_used = $freshUser->trial_used;
+            $user->trial_started_at = $freshUser->trial_started_at;
+            $user->trial_expires_at = $freshUser->trial_expires_at;
+            $user->trial_credits_granted = $freshUser->trial_credits_granted;
+            $user->trial_credits_remaining = $freshUser->trial_credits_remaining;
+            $user->trial_credits_expired = $freshUser->trial_credits_expired;
+            $user->trial_source = $freshUser->trial_source;
+
+            $this->logTransaction(
+                $user,
+                $amount,
+                (float) $freshUser->credits,
+                'trial_bonus',
+                sprintf('Bônus de boas-vindas: R$ %s de saldo grátis válido até %s.', number_format($amount, 2, ',', '.'), $expiresAt->format('d/m/Y H:i')),
+                null
+            );
+        });
+    }
+
+    public function expireTrialBalance(User $user): float
+    {
+        return DB::transaction(function () use ($user) {
+            $freshUser = User::lockForUpdate()->find($user->id);
+
+            if (! $freshUser || (float) $freshUser->trial_credits_remaining <= 0) {
+                return 0.0;
+            }
+
+            if (! $freshUser->trial_expires_at || now()->lt($freshUser->trial_expires_at)) {
+                return 0.0;
+            }
+
+            $amount = round(min($freshUser->trial_credits_remaining, (float) $freshUser->credits), 2);
+
+            if ($amount <= 0) {
+                $freshUser->trial_credits_remaining = 0;
+                $freshUser->save();
+
+                return 0.0;
+            }
+
+            $freshUser->credits = round(max(0, (float) $freshUser->credits - $amount), 2);
+            $freshUser->trial_credits_remaining = round(max(0, (float) $freshUser->trial_credits_remaining - $amount), 2);
+            $freshUser->trial_credits_expired = round($freshUser->trial_credits_expired + $amount, 2);
+            $freshUser->save();
+
+            $user->credits = $freshUser->credits;
+            $user->trial_credits_remaining = $freshUser->trial_credits_remaining;
+            $user->trial_credits_expired = $freshUser->trial_credits_expired;
+
+            $this->logTransaction(
+                $user,
+                -$amount,
+                (float) $freshUser->credits,
+                'trial_expiration',
+                'Expiração automática do saldo promocional restante do trial.',
+                null
+            );
+
+            return $amount;
+        });
+    }
+
+    /**
+     * Registra transacao no historico (valores em R$).
+     *
+     * `user_id` é o DONO (tenant key do caixa) e `actor_user_id` é quem apertou o botão. Só
+     * com os dois a conta com equipe responde "quem gastou" — e é dessa coluna que a cota por
+     * membro deriva o consumo, sem contador paralelo (`CotaMembroService`).
+     */
+    private function logTransaction(User $user, float $amount, float $balanceAfter, string $type, ?string $description = null, ?Model $source = null): void
+    {
+        SaldoTransacao::create([
+            'user_id' => $user->id,
+            'amount' => round($amount, 2),
+            'balance_after' => round($balanceAfter, 2),
+            'type' => $type,
+            'description' => $description,
+            'source_type' => $source ? get_class($source) : null,
+            'source_id' => $source?->id,
+            'actor_user_id' => $ator = $this->atorDaTransacao($amount, $source),
+        ]);
+
+        $this->registrarNaTrilha($user, $ator, $amount, $type, $description);
+    }
+
+    /**
+     * Espelha o movimento de caixa na trilha da conta, para o gestor ver consumo e navegação
+     * na MESMA linha do tempo — quem quer entender "o que o Fulano fez ontem" não deveria
+     * precisar cruzar duas telas.
+     *
+     * Espelho, não segunda fonte: o ledger (`credit_transactions`) continua sendo o dinheiro,
+     * e é dele que a cota deriva. Por isso o estorno também vem parar aqui — trilha que mostra
+     * a cobrança e esconde a devolução acusa o membro de um gasto que a conta não teve.
+     *
+     * Best-effort: nada aqui pode derrubar um débito que já aconteceu.
+     */
+    private function registrarNaTrilha(User $user, ?int $ator, float $amount, string $type, ?string $description): void
+    {
+        try {
+            $accountId = app()->bound(\App\Support\AccountContext::class)
+                ? app(\App\Support\AccountContext::class)->account()->id
+                : \App\Models\AccountMember::where('user_id', $user->id)->value('account_id');
+
+            if ($accountId === null) {
+                return;
+            }
+
+            \App\Models\AccountActivityLog::create([
+                'account_id' => $accountId,
+                'actor_user_id' => $ator,
+                'acao' => $amount < 0 ? \App\Support\TrilhaConta::CONSUMO : \App\Support\TrilhaConta::CREDITO,
+                'detalhes' => array_filter([
+                    'valor' => abs(round($amount, 2)),
+                    'tipo' => $type,
+                    'descricao' => $description,
+                ], fn ($v) => $v !== null && $v !== ''),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao espelhar movimento de saldo na trilha da conta', ['erro' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Quem responde por esta linha do ledger.
+     *
+     * Em requisição HTTP é o ator do `AccountContext`. Em job/scheduler não há ator — e é aí
+     * que mora o estorno: a fonte falha depois, no worker, longe de quem pediu. Um crédito
+     * sem ator devolveria dinheiro ao caixa sem devolver COTA a ninguém, e o membro pagaria
+     * pela fonte que caiu. Por isso o crédito herda o ator do débito de mesma origem.
+     */
+    private function atorDaTransacao(float $amount, ?Model $source): ?int
+    {
+        if (app()->bound(\App\Support\AccountContext::class)) {
+            return app(\App\Support\AccountContext::class)->actor()->id;
+        }
+
+        if ($amount <= 0 || $source === null) {
+            return null;
+        }
+
+        return SaldoTransacao::where('source_type', get_class($source))
+            ->where('source_id', $source->id)
+            ->where('amount', '<', 0)
+            ->whereNotNull('actor_user_id')
+            ->latest('id')
+            ->value('actor_user_id');
+    }
+}

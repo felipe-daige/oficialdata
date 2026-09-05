@@ -1,0 +1,435 @@
+@php
+    // Rótulo e cor de cada tipo do ledger vêm de `App\Support\Financeiro\TipoSaldo` — o mapa
+    // local conhecia 5 tipos e imprimia "Consulta_lote" nos outros 15 que existem em produção.
+    use App\Support\Financeiro\TipoSaldo;
+
+    $corAcao = '#1e4679';
+    $minimo = (float) ($pricing['minimum_deposit'] ?? 100);
+
+    // Não há mais pacote de recarga (2026-08-19): o produto é depósito livre com piso.
+    // Os degraus abaixo são só atalho de digitação — derivam do mínimo do catálogo, e
+    // TODOS caem no mesmo checkout `custom?amount=`. Nenhum valor escrito à mão aqui.
+    $opcoes = [];
+
+    foreach ([1, 2, 5] as $multiplo) {
+        $valor = $minimo * $multiplo;
+
+        $opcoes[] = [
+            'preco' => $valor,
+            'hint' => $multiplo === 1 ? 'Depósito mínimo da plataforma' : 'Saldo pré-pago, sem expiração',
+            'badge' => $multiplo === 1 ? 'Mínimo' : null,
+            'destaque' => false,
+            'href' => '/app/checkout/custom?amount='.(int) $valor,
+        ];
+    }
+
+    // Pré-seleção no menor degrau: total zerado na abertura deixaria o painel de resumo
+    // mentindo sobre o que o botão vai cobrar.
+    $indicePadrao = 0;
+
+    $trilha = [
+        ['rotulo' => 'Recarga', 'descricao' => 'Escolha o valor', 'estado' => 'ativo'],
+        ['rotulo' => 'Pagamento', 'descricao' => 'Cartão ou Pix', 'estado' => 'pendente'],
+        ['rotulo' => 'Confirmação', 'descricao' => 'Saldo liberado', 'estado' => 'pendente'],
+    ];
+@endphp
+
+<div class="min-h-screen bg-gray-100">
+    {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
+         tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
+    <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6">
+
+        <x-abas-pagina familia="financeiro" atual="saldo"
+            descricao="Escolha o valor, pague por cartão ou Pix e o saldo entra na conta assim que o pagamento é confirmado." />
+
+        @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
+            <div class="bg-white rounded border border-gray-300 p-4 border-l-4 {{ ($trialResumo['is_active'] ?? false) ? 'border-l-blue-500' : 'border-l-amber-500' }}">
+                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Status do trial</p>
+                @if($trialResumo['is_active'] ?? false)
+                    <p class="mt-2 text-sm text-gray-700">
+                        Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
+                    </p>
+                @else
+                    <p class="mt-2 text-sm text-gray-700">
+                        Trial encerrado em {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Compras novas não expiram.
+                    </p>
+                @endif
+            </div>
+        @endif
+
+        {{-- Trilha do fluxo. Três passos porque três é o que existe: escolher valor aqui,
+             pagar em /app/checkout e receber o saldo na confirmação do gateway. --}}
+        <div class="bg-white rounded border border-gray-300 px-4 sm:px-6 py-4">
+            <ol class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                @foreach($trilha as $indice => $passo)
+                    @php $ativo = $passo['estado'] === 'ativo'; @endphp
+                    <li class="flex items-center gap-3 sm:flex-1 min-w-0">
+                        <span class="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-[13px] font-bold {{ $ativo ? 'text-white' : 'text-gray-400 border border-gray-300' }}"
+                              style="background-color: {{ $ativo ? $corAcao : 'var(--ui-canvas)' }}">{{ $indice + 1 }}</span>
+                        <span class="min-w-0">
+                            <span class="block text-[13px] font-semibold {{ $ativo ? 'text-gray-900' : 'text-gray-400' }}">{{ $passo['rotulo'] }}</span>
+                            <span class="block text-[11px] text-gray-400">{{ $passo['descricao'] }}</span>
+                        </span>
+                        @if(! $loop->last)
+                            <span class="hidden sm:block flex-1 h-px bg-gray-200 ml-2"></span>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6 items-start">
+
+            {{-- Escolha do valor --}}
+            <div class="bg-white rounded border border-gray-300 overflow-hidden">
+                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Escolha o valor da recarga</span>
+                </div>
+                <div class="p-4 sm:p-6 space-y-3" id="saldo-opcoes">
+                    @foreach($opcoes as $indice => $op)
+                        <label data-opcao
+                               class="flex items-center gap-4 rounded border px-4 py-4 cursor-pointer transition-colors"
+                               style="border-color: var(--ui-border)"
+                               data-preco="{{ $op['preco'] }}"
+                               data-href="{{ $op['href'] }}">
+                            <input type="radio" name="saldo_opcao" value="{{ $indice }}" class="sr-only" @checked($indice === $indicePadrao)>
+                            <span data-marca class="shrink-0 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" style="border-color: var(--ui-border)">
+                                <svg data-check class="w-3 h-3 text-white" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </span>
+                            <span class="flex-1 min-w-0">
+                                <span class="block text-base sm:text-lg font-bold text-gray-900">@brl($op['preco'])</span>
+                                <span class="block text-[11px] text-gray-500 mt-0.5">{{ $op['hint'] }}</span>
+                            </span>
+                            @if($op['badge'])
+                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                      style="background-color: {{ $op['destaque'] ? '#0f766e' : '#374151' }}">{{ $op['badge'] }}</span>
+                            @endif
+                        </label>
+                    @endforeach
+
+                    {{-- Valor livre: mesmo degrau, com o campo dentro da linha selecionável --}}
+                    <label data-opcao data-livre="1"
+                           class="flex items-center gap-4 rounded border px-4 py-4 cursor-pointer transition-colors"
+                           style="border-color: var(--ui-border)">
+                        <input type="radio" name="saldo_opcao" value="livre" id="saldo-opcao-livre" class="sr-only">
+                        <span data-marca class="shrink-0 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" style="border-color: var(--ui-border)">
+                            <svg data-check class="w-3 h-3 text-white" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </span>
+                        <span class="flex-1 min-w-0">
+                            <span class="block text-sm font-semibold text-gray-900">Outro valor</span>
+                            <span class="block text-[11px] text-gray-500 mt-0.5">Mínimo de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}. Entra como saldo pré-pago e conta para a sua faixa.</span>
+                        </span>
+                        <span class="shrink-0 flex items-center rounded border border-gray-300 bg-white w-32">
+                            <span class="pl-3 text-sm text-gray-500">R$</span>
+                            <input id="saldo-valor-livre"
+                                   name="amount"
+                                   type="number"
+                                   inputmode="numeric"
+                                   min="{{ (int) $minimo }}"
+                                   step="1"
+                                   placeholder="{{ (int) $minimo }}"
+                                   class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none">
+                        </span>
+                    </label>
+
+                    @if($errors->has('amount'))
+                        <p class="text-xs text-red-600">{{ $errors->first('amount') }}</p>
+                    @endif
+                    <p id="saldo-aviso-minimo" class="hidden text-xs text-red-600">Informe um valor a partir de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}.</p>
+                </div>
+            </div>
+
+            {{-- Resumo do pedido --}}
+            <div class="bg-white rounded border border-gray-300 overflow-hidden xl:sticky xl:top-6">
+                <div class="p-4 sm:p-6">
+                    <span class="inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: {{ $corAcao }}">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                        </svg>
+                    </span>
+                    <h2 class="mt-4 text-base font-bold text-gray-900">Recarga de saldo</h2>
+                    <p class="text-xs text-gray-500 mt-1">Saldo atual @brl(($saldoAtual)) · pré-pago</p>
+                </div>
+                <div class="border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Recarga selecionada</span>
+                    <span id="saldo-resumo-valor" class="text-sm font-semibold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
+                </div>
+                <div class="border-t border-gray-200 px-4 sm:px-6 py-4 flex items-end justify-between gap-3">
+                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Total a pagar</span>
+                    <span id="saldo-resumo-total" class="text-xl font-bold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
+                </div>
+                <div class="px-4 sm:px-6 pb-5 space-y-2">
+                    <a id="saldo-avancar" href="{{ $opcoes[$indicePadrao]['href'] ?? '/app/checkout/custom' }}" data-link
+                       class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                       style="background-color: {{ $corAcao }}">Avançar para o pagamento</a>
+                    <a href="/app/faixa-comercial" data-link
+                       class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
+                    <p class="text-[11px] text-gray-500 text-center pt-1">Pagamento processado pelo Mercado Pago · saldo liberado após a confirmação.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded border border-gray-300 overflow-hidden">
+            <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
+                <div class="p-4 sm:p-6">
+                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Saldo atual</p>
+                    <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($saldoAtual))</p>
+                    <p class="text-[11px] text-gray-500 mt-1">disponível</p>
+                </div>
+                <div class="p-4 sm:p-6">
+                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Total recebido</p>
+                    <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($totalRecebido))</p>
+                    <p class="text-[11px] text-gray-500 mt-1">adicionado</p>
+                </div>
+                <div class="p-4 sm:p-6">
+                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Total consumido</p>
+                    <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($totalConsumido))</p>
+                    <p class="text-[11px] text-gray-500 mt-1">consumido</p>
+                </div>
+                <div class="p-4 sm:p-6">
+                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Última entrada</p>
+                    @if($ultimaEntrada)
+                        <p class="text-lg sm:text-xl font-bold text-gray-900">+@brl(($ultimaEntrada->amount))</p>
+                        <p class="text-[11px] text-gray-500 mt-1">{{ $ultimaEntrada->created_at->format('d/m/Y') }}</p>
+                    @else
+                        <p class="text-lg sm:text-xl font-bold text-gray-900">--</p>
+                        <p class="text-[11px] text-gray-500 mt-1">nenhuma entrada</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Recarga automática por tempo (Fase 2) --}}
+        <div class="bg-white rounded border border-gray-300 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-200">
+                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Recarga automática</span>
+            </div>
+            <div class="p-4 sm:p-6">
+                @if(config('services.mercadopago.auto_topup.habilitado') && $recargaAtual && in_array($recargaAtual->status, ['ativa', 'inadimplente']) && $recargaAtual->gatilho === 'saldo')
+                    {{-- Estado ativo: auto top-up por saldo baixo --}}
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-sm text-gray-700">
+                            Recompra de <span class="font-semibold">@brl(($recargaAtual->creditos))</span>
+                            quando o saldo cai abaixo de
+                            <span class="font-semibold">@brl(($recargaAtual->limite_creditos))</span>.
+                            @if($recargaAtual->status === 'inadimplente')
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #b91c1c">Pausada</span>
+                            @else
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Ativa</span>
+                            @endif
+                        </div>
+                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
+                    </div>
+                    @if($recargaAtual->status === 'inadimplente')
+                        <div class="mt-3 rounded px-3 py-2 text-[13px]" style="background-color:var(--ui-tint-red-bg); color:var(--ui-tint-red-text);">
+                            Sua recarga pausada — o cartão foi recusado ou o limite diário foi atingido. Reative atualizando o cartão abaixo.
+                        </div>
+                        <div class="mt-4">@include('autenticado.saldo.partials.recarga-saldo-form')</div>
+                    @endif
+                @elseif($recargaAtual && in_array($recargaAtual->status, ['ativa', 'inadimplente']))
+                    {{-- Estado ativo: recarga por tempo (mensal) --}}
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-sm text-gray-700">
+                            Recompra de <span class="font-semibold">@brl($recargaAtual->valor)</span> todo mês.
+                            @if($recargaAtual->status === 'inadimplente')
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #b91c1c">Pagamento pendente</span>
+                            @else
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Ativa</span>
+                            @endif
+                        </div>
+                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
+                    </div>
+                @else
+                    {{-- Sem recarga: oferece os DOIS gatilhos (exclusivos — ativar um cancela o outro) --}}
+                    <p class="text-sm text-gray-700 mb-3">Adiciona saldo automaticamente todo mês, sem precisar lembrar. Cancele quando quiser.</p>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div>
+                            <label for="recarga-valor" class="block text-[11px] text-gray-500 mb-1">Valor por mês (mínimo R$&nbsp;{{ number_format($minimo, 0, ',', '.') }})</label>
+                            <span class="inline-flex items-center rounded border border-gray-300 bg-white w-40">
+                                <span class="pl-3 text-[13px] text-gray-500">R$</span>
+                                <input id="recarga-valor" type="number" inputmode="numeric" min="{{ (int) $minimo }}" step="1"
+                                       value="{{ (int) $minimo }}" placeholder="{{ (int) $minimo }}"
+                                       class="w-full border-0 bg-transparent px-2 py-2.5 text-[13px] text-gray-900 focus:ring-0 focus:outline-none" />
+                            </span>
+                        </div>
+                        <button type="button" id="recarga-ativar" class="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-white rounded" style="background-color: {{ $corAcao }}">Ativar recarga automática</button>
+                    </div>
+                    @if(config('services.mercadopago.auto_topup.habilitado'))
+                        <div class="mt-6 border-t border-gray-100 pt-6">@include('autenticado.saldo.partials.recarga-saldo-form')</div>
+                    @endif
+                @endif
+            </div>
+        </div>
+
+        <div class="bg-white rounded border border-gray-300 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Histórico de transações</span>
+                <a href="/app/faixa-comercial" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Ver extrato completo</a>
+            </div>
+            @if($historicoSaldo->count() > 0)
+                <div class="overflow-x-auto">
+                    <table class="min-w-full tabela-cards">
+                        <thead>
+                            <tr class="border-b border-gray-300">
+                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>
+                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
+                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Descrição</th>
+                                <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor (R$)</th>
+                                <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Saldo após</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach($historicoSaldo as $tx)
+                                @php
+                                    $badge = ['label' => TipoSaldo::label($tx->type), 'hex' => TipoSaldo::hex($tx->type)];
+                                    $amountClass = $tx->amount >= 0 ? 'text-emerald-600' : 'text-red-600';
+                                    $amountPrefix = $tx->amount >= 0 ? '+' : '';
+                                @endphp
+                                <tr class="hover:bg-gray-50/50 transition-colors">
+                                    <td class="px-3 py-2.5 text-sm text-gray-700 whitespace-nowrap">{{ $tx->created_at->format('d/m/Y H:i') }}</td>
+                                    <td class="px-3 py-2.5 text-sm" data-label="Tipo">
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $badge['hex'] }}">{{ $badge['label'] }}</span>
+                                    </td>
+                                    <td class="px-3 py-2.5 text-sm text-gray-600" data-label="Descrição">{{ $tx->description ?? '-' }}</td>
+                                    <td class="px-3 py-2.5 text-sm text-right font-semibold {{ $amountClass }}" data-label="Valor (R$)">{{ $amountPrefix }}@brl((abs($tx->amount)))</td>
+                                    <td class="px-3 py-2.5 text-sm text-right text-gray-500" data-label="Saldo após">{{ $tx->balance_after !== null ? \App\Support\Dinheiro::brl(($tx->balance_after)) : '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <div class="p-6 text-center text-sm text-gray-500 space-y-2">
+                    <p>Nenhuma movimentação ainda.</p>
+                    <p class="text-xs text-gray-400">Crie saldo com o trial, faça uma recarga livre ou use uma das ofertas promocionais.</p>
+                </div>
+            @endif
+        </div>
+
+        <p class="text-[11px] text-gray-500 text-center pt-1">
+            Saldo pago não expira; o bônus do trial expira em {{ config('trial.validade_dias') }} dias. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
+        </p>
+
+    </div>
+
+    {{-- Modal do cartão da recarga automática (Card Payment Brick) --}}
+    {{-- Quem abre e fecha é o `recarga.js` (ele monta o Brick do Mercado Pago dentro); daqui vem
+         só o esqueleto canônico — faixa navy, folha no celular, rodapé fixo. --}}
+    <x-modal-painel id="recarga-modal" titulo="Cartão da recarga automática" largura="28rem"
+                    fechar-id="recarga-fechar" :esc-externo="true">
+        <div id="recarga-brick"></div>
+        <p id="recarga-erro" class="hidden mt-3 text-xs" style="color: var(--ui-tint-red-text)"></p>
+    </x-modal-painel>
+</div>
+
+<script>
+// Seleção do valor da recarga. Inline de propósito: o spa.js re-injeta script inline a cada
+// navegação, então não depende do cache de 1h dos /js/*.js. Estilo de seleção aplicado por
+// style inline (regra do DS para cor de destaque), nunca por classe Tailwind de cor.
+(function () {
+    var COR_ACAO = @json($corAcao);
+    var COR_SELECIONADO_FUNDO = 'var(--ui-tint-action-bg)';
+    var COR_BORDA = 'var(--ui-border)';
+    var MINIMO = {{ (int) $minimo }};
+
+    function initSaldoEscolha() {
+        var raiz = document.getElementById('saldo-opcoes');
+        if (!raiz || raiz.__saldoInit) return;
+        raiz.__saldoInit = true;
+
+        var itens = Array.prototype.slice.call(raiz.querySelectorAll('[data-opcao]'));
+        var campoLivre = document.getElementById('saldo-valor-livre');
+        var radioLivre = document.getElementById('saldo-opcao-livre');
+        var elValor = document.getElementById('saldo-resumo-valor');
+        var elTotal = document.getElementById('saldo-resumo-total');
+        var elAviso = document.getElementById('saldo-aviso-minimo');
+        var btn = document.getElementById('saldo-avancar');
+
+        function brl(valor) {
+            return 'R$ ' + (valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function pintar() {
+            itens.forEach(function (item) {
+                var marcado = item.querySelector('input[type=radio]').checked;
+                var marca = item.querySelector('[data-marca]');
+                var check = item.querySelector('[data-check]');
+                item.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
+                item.style.backgroundColor = marcado ? COR_SELECIONADO_FUNDO : 'var(--ui-surface)';
+                if (marca) {
+                    marca.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
+                    marca.style.backgroundColor = marcado ? COR_ACAO : 'var(--ui-surface)';
+                }
+                if (check) check.style.display = marcado ? 'block' : 'none';
+            });
+        }
+
+        function selecionado() {
+            for (var i = 0; i < itens.length; i++) {
+                if (itens[i].querySelector('input[type=radio]').checked) return itens[i];
+            }
+            return null;
+        }
+
+        function atualizar() {
+            var item = selecionado();
+            var valor = 0;
+            var href = null;
+            var livre = !!(item && item.getAttribute('data-livre') === '1');
+
+            if (item && livre) {
+                valor = parseFloat(String(campoLivre.value || '').replace(',', '.')) || 0;
+                if (valor >= MINIMO) href = '/app/checkout/custom?amount=' + Math.floor(valor);
+            } else if (item) {
+                valor = parseFloat(item.getAttribute('data-preco')) || 0;
+                href = item.getAttribute('data-href');
+            }
+
+            elValor.textContent = brl(valor);
+            elTotal.textContent = brl(valor);
+
+            btn.setAttribute('href', href || '#');
+            btn.setAttribute('aria-disabled', href ? 'false' : 'true');
+            btn.style.opacity = href ? '' : '0.45';
+            btn.style.pointerEvents = href ? '' : 'none';
+
+            if (elAviso) elAviso.classList.toggle('hidden', !livre || !!href);
+
+            pintar();
+        }
+
+        raiz.addEventListener('change', atualizar);
+
+        if (campoLivre) {
+            var marcarLivre = function () {
+                if (radioLivre && !radioLivre.checked) radioLivre.checked = true;
+                atualizar();
+            };
+            campoLivre.addEventListener('input', marcarLivre);
+            campoLivre.addEventListener('focus', marcarLivre);
+        }
+
+        atualizar();
+    }
+
+    if (document.readyState !== 'loading') {
+        initSaldoEscolha();
+    } else {
+        document.addEventListener('DOMContentLoaded', initSaldoEscolha);
+    }
+})();
+</script>
+
+<script src="https://sdk.mercadopago.com/js/v2"></script>
+<script>
+    window.__MP_PUBLIC_KEY = @json($mpPublicKey);
+    window.__RECARGA_URL = @json(route('app.recarga.criar'));
+    window.__RECARGA_SALDO_URL = @json(route('app.recarga.criar-saldo'), JSON_UNESCAPED_SLASHES);
+    window.__RECARGA_CANCELAR_URL = @json(route('app.recarga.cancelar'));
+    window.__CSRF = @json(csrf_token());
+</script>
+<script src="{{ asset('js/recarga.js') }}"></script>

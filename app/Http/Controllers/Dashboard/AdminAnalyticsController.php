@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Concerns\RespondeAjax;
+use App\Http\Controllers\Controller;
+use App\Models\IntegracaoStatus;
+use App\Services\Admin\AdminAnalyticsService;
+use App\Services\Admin\AdminArmazenamentoService;
+use App\Services\Admin\FilaOperacionalService;
+use Illuminate\Http\Request;
+
+/**
+ * Console admin — dashboard de analytics do negócio (read-only, somente operador OficialData).
+ * Gate: middleware EnsureAdmin na rota.
+ */
+class AdminAnalyticsController extends Controller
+{
+    use RespondeAjax;
+
+    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
+
+    public function __construct(
+        private AdminAnalyticsService $analytics,
+        private AdminArmazenamentoService $armazenamento,
+        private \App\Services\Mapas\ConsumoMapasService $mapas,
+        private FilaOperacionalService $fila,
+    ) {}
+
+    public function index(Request $request)
+    {
+        $view = 'autenticado.admin.dashboard';
+        $data = [
+            'm' => $this->analytics->resumo(['periodo' => $request->input('periodo', '30')]),
+            // A Visão Geral mostrava três cards que só linkavam para outras abas. O operador
+            // descobria dinheiro retido ou fonte vendendo fora do ar clicando aba por aba — agora
+            // a fila inteira abre aqui, na mesma ordem de custo de deixar parado.
+            'filas' => $this->fila->filas(),
+            'operacao' => [
+                'disco' => $this->armazenamento->medirDisco(),
+                // Gasto de infraestrutura que NÃO passa pelo saldo do cliente: se subir sozinho,
+                // ninguém é avisado por uma cobrança recusada — a conta simplesmente chega. Por
+                // isso mora na mesma fila de "o que precisa de você" do disco.
+                'mapas' => [
+                    'custo' => $this->mapas->custoDoMes(),
+                    'teto' => $this->mapas->teto(),
+                    'atingido' => $this->mapas->tetoAtingido(),
+                ],
+                'integracoes_problemas' => IntegracaoStatus::problemasCount(),
+                // Quantas foram fechadas pelo BREAKER (não pelo operador): separa "a origem caiu
+                // agora" de "alguém desligou de propósito" — são reações diferentes.
+                'integracoes_auto_fora' => IntegracaoStatus::query()
+                    ->problemas()
+                    ->where('origem', IntegracaoStatus::ORIGEM_AUTO)
+                    ->count(),
+            ],
+        ];
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+}

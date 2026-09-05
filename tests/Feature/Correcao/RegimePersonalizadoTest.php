@@ -1,0 +1,198 @@
+<?php
+
+use App\Models\IndiceEconomicoCache;
+use App\Services\Correcao\BcbClient;
+use App\Services\Correcao\CorrecaoMonetaria;
+use App\Services\Correcao\IpeadataClient;
+use App\Services\Correcao\Regime\Fase;
+use App\Services\Correcao\Regime\RegimePersonalizado;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+beforeEach(function () {
+    $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    $this->mock(BcbClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+    // Sem RefreshDatabase na suíte (ver tests/Pest.php): o array cache do
+    // RepositorioIndices sobrevive o processo inteiro e venceria estas linhas.
+    Cache::flush();
+    // IGP-M plano (sem correção) entre set e out/2024.
+    IndiceEconomicoCache::truncate();
+    IndiceEconomicoCache::insert([
+        ['indice' => 'igpm', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'igpm', 'mes_referencia' => '2024-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+});
+
+function regimePersonalizado(array $fases): RegimePersonalizado
+{
+    return new RegimePersonalizado(app(CorrecaoMonetaria::class), $fases);
+}
+
+// ─── Invariante: 1 fase reproduz os números de hoje ───────────────────────────
+
+it('1 fase simples: índice escolhido + juros simples (= comportamento atual)', function () {
+    // 60 dias; correção igpm = 0; juros 1% × 60/30 = 2% = 2000.
+    $r = regimePersonalizado([new Fase('igpm', 1.0, false, null)])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(2000);
+});
+
+it('1 fase composta: juros capitalizados (= comportamento atual)', function () {
+    // 60 dias = 2 meses: 100000 × ((1.01)^2 − 1) = 2010.
+    $r = regimePersonalizado([new Fase('igpm', 1.0, true, null)])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['juros_cents'])->toBe(2010);
+});
+
+// ─── Multi-fase ───────────────────────────────────────────────────────────────
+
+it('2 fases: correção encadeia (fator A × fator B)', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca',  'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca',  'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2024-10-01', 'valor' => 200, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipcae', 'mes_referencia' => '2024-11-01', 'valor' => 220, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // Fase 1 IPCA (aberta) até 01/10; Fase 2 IPCA-E a partir de 01/10. Sem juros.
+    $r = regimePersonalizado([
+        new Fase('ipca', 0.0, false, null),
+        new Fase('ipcae', 0.0, false, Carbon::parse('2024-10-01')),
+    ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-30'), rendeJuros: true);
+
+    // 100000 × (110/100) × (220/200) = 121000 → correção 21000.
+    expect($r['correcao_cents'])->toBe(21000)->and($r['juros_cents'])->toBe(0);
+});
+
+it('2 fases: juros por fase (fase 1 com 0%, fase 2 com taxa)', function () {
+    // igpm plano (correção 0). Fase 1 sem juros até 01/10; Fase 2 1% a.m. de 01/10 a 31/10 (30 dias) = 1000.
+    $r = regimePersonalizado([
+        new Fase('igpm', 0.0, false, null),
+        new Fase('igpm', 1.0, false, Carbon::parse('2024-10-01')),
+    ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(1000);
+});
+
+it('recorta a fase ao intervalo: lançamento que começa no meio usa a fase vigente', function () {
+    // de 15/10 a 31/10 = 16 dias; fase vigente em 15/10 é a 2ª (início 01/10). juros 1% × 16/30 = 533.
+    $r = regimePersonalizado([
+        new Fase('igpm', 0.0, false, null),
+        new Fase('igpm', 1.0, false, Carbon::parse('2024-10-01')),
+    ])->aplicar(100000, Carbon::parse('2024-10-15'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(533);
+});
+
+it('índice indisponível numa fase → nominal + erro', function () {
+    // inpc sem dados no banco e IPEADATA offline → corrigir lança → erro, correção 0.
+    $r = regimePersonalizado([new Fase('inpc', 1.0, false, null)])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(0)->and($r['erro'])->not->toBeNull();
+});
+
+it('índice "nenhum": sem correção, label —', function () {
+    $r = regimePersonalizado([new Fase('nenhum', 0.0, false, null)])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(0)->and($r['indice_label'])->toBe('—');
+});
+
+it('label multi-fase concatena os índices distintos na ordem', function () {
+    $r = regimePersonalizado([
+        new Fase('ipca', 0.0, false, null),
+        new Fase('ipcae', 0.0, false, Carbon::parse('2024-10-01')),
+    ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-30'), rendeJuros: true);
+
+    expect($r['indice_label'])->toBe('IPCA · IPCAE');
+});
+
+it('deJuros posterga o início dos juros dentro do intervalo', function () {
+    // IGP-M sem correção (100→100). Juros 1% a.m. simples.
+    // de=set01, ate=out31 (60 dias). Sem deJuros: 60 dias × 1%/30 = 2% = 2000.
+    // Com deJuros=out01: 30 dias × 1%/30 = 1% = 1000.
+    $regime = regimePersonalizado([new Fase('igpm', 1.0, false, null)]);
+
+    $r = $regime->aplicar(
+        100000,
+        Carbon::parse('2024-09-01'),
+        Carbon::parse('2024-10-31'),
+        rendeJuros: true,
+        deJuros: Carbon::parse('2024-10-01'),
+    );
+
+    expect($r['juros_cents'])->toBe(1000)
+        ->and($r['correcao_cents'])->toBe(0);
+});
+
+// ─── Juros indexados (série como taxa de juros) ───────────────────────────────
+
+it('juros indexados: fase com juros pela poupança usa o fator da série', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // IGP-M plano (correção 0); poupança set→out = 1% → juros 1% de 100000 = 1000.
+    $r = regimePersonalizado([new Fase('igpm', 0.0, false, null, 'poupanca')])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(0)->and($r['juros_cents'])->toBe(1000);
+});
+
+it('juros indexados respeitam deJuros (só rendem após o início dos juros)', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'igpm', 'mes_referencia' => '2024-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-11-01', 'valor' => 102.01, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // deJuros = 01/10: só o trecho out→nov rende. Fator 102.01/101 = 1,01 → 1000.
+    $r = regimePersonalizado([new Fase('igpm', 0.0, false, null, 'poupanca')])
+        ->aplicar(
+            100000,
+            Carbon::parse('2024-09-01'),
+            Carbon::parse('2024-11-30'),
+            rendeJuros: true,
+            deJuros: Carbon::parse('2024-10-01'),
+        );
+
+    expect($r['juros_cents'])->toBe(1000);
+});
+
+it('fase mista: % fixa numa fase e poupança na outra', function () {
+    IndiceEconomicoCache::insert([
+        ['indice' => 'igpm', 'mes_referencia' => '2024-11-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-10-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'poupanca', 'mes_referencia' => '2024-11-01', 'valor' => 101, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+
+    // Fase 1 (set, 30 dias): 1% fixo = 1000. Fase 2 (out→nov): poupança 1% = 1000.
+    $r = regimePersonalizado([
+        new Fase('igpm', 1.0, false, null),
+        new Fase('igpm', 0.0, false, Carbon::parse('2024-10-01'), 'poupanca'),
+    ])->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-30'), rendeJuros: true);
+
+    expect($r['juros_cents'])->toBe(2000);
+});
+
+it('série de juros indisponível → juros nominais + erro', function () {
+    // Sem dados de poupança no banco e clients offline.
+    $r = regimePersonalizado([new Fase('igpm', 0.0, false, null, 'poupanca')])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['juros_cents'])->toBe(0)->and($r['erro'])->not->toBeNull();
+});
+
+it('label da fase inclui o índice de juros', function () {
+    $r = regimePersonalizado([new Fase('tr', 0.0, false, null, 'poupanca')])
+        ->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-10-31'), rendeJuros: true);
+
+    expect($r['indice_label'])->toBe('TR + POUPANCA');
+});

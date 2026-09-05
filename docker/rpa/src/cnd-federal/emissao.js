@@ -1,0 +1,586 @@
+import { spawn } from 'node:child_process';
+
+import puppeteer from 'puppeteer-core';
+
+import { config } from '../config.js';
+import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
+import { log } from '../log.js';
+
+/**
+ * CND Federal (RFB/PGFN) emitida DIRETO na Receita, sem provedor pago.
+ *
+ * Contrato medido ponta a ponta em 2026-09-03 — doc completo em `docs/plataforma/rpa/cnd-federal.md`.
+ * PJ e PF já entregaram PDF real por este caminho.
+ *
+ * 🔴 **O captcha guarda UM passo, não o fluxo:**
+ *
+ *   POST api/consulta/validar-contribuinte  → EXIGE captcha. Devolve `idConsulta` + cookie de sessão
+ *   POST api/consulta                       → sem captcha. Lista as certidões do período
+ *   GET  api/consulta/seg-via/{idCertidao}  → sem captcha. Devolve o PDF em base64
+ *   POST api/Emissao                        → sem captcha. Emite uma NOVA (assíncrono)
+ *
+ * Logo, uma única aprovação de captcha entrega o documento inteiro.
+ *
+ * 🔴 **A ordem é CONSULTAR primeiro, emitir só se não houver certidão válida.** Não é otimização:
+ * a emissão nova pode devolver `SemDireitoCertidao` num alvo que TEM certidão publicada e legível
+ * pela 2ª via — medido no CNPJ da Petrobras, que tinha certidão válida até 2026-11-02 e mesmo assim
+ * teve a emissão online recusada. Emitir primeiro perderia o documento que já existe.
+ *
+ * 🔴 **`SemDireitoCertidao` é o `611` da InfoSimples: INDETERMINADO, JAMAIS irregular.** A origem diz
+ * "informações insuficientes para emitir a certidão pela Internet" — não diz que há débito. Traduzir
+ * isso em veredito acusaria de dívida quem está com a situação regular publicada. É literalmente o
+ * bug do `certidao_tcu` de 2026-07-29 (regra dura do CLAUDE.md).
+ *
+ * A aprovação do captcha é PROBABILÍSTICA, então o desenho é **retentativa**, e ela se sustenta em
+ * três fatos, não em teimosia:
+ *
+ *   1. tentar não custa NADA — sem chamada paga, sem solucionador, sem saldo do cliente em risco;
+ *   2. a CND vale 180 dias, então o alvo precisa de UMA emissão por semestre, não uma por minuto;
+ *   3. depois da porta o fluxo é determinístico.
+ *
+ * ⚠️ Falhando qualquer um dos três, retentar vira torneira e o caminho passa a ser convênio/API
+ * oficial. Está escrito assim para que ninguém copie o padrão para um alvo onde ele não vale.
+ *
+ * ⚠️ **Este alvo EXIGE Google Chrome em amd64.** Com o chromium do Debian em arm64 o placar é 0/120;
+ * com o `.deb` oficial do Google em amd64, 8/10. A diferença é o binário, e o Google não publica
+ * Chrome para Linux arm64 — ver `docs/plataforma/rpa/cnd-federal.md` §"O `023` CAIU".
+ *
+ * A origem AUTORIZA robô por escrito (500 req/s da mesma origem entre 08:00 e 00:00, texto na
+ * página de login do e-CAC). O ritmo daqui fica quatro ordens de grandeza abaixo disso.
+ */
+
+const BASE = 'https://servicos.receitafederal.gov.br/servico/certidoes';
+
+/** Códigos da própria origem, para o Laravel decidir sem reler HTML. */
+export const CODIGO_RFB = Object.freeze({
+  CAPTCHA_AUSENTE: '022',
+  CAPTCHA_RECUSADO: '023',
+  CAPTCHA_MALFORMADO: '024',
+  EMISSAO_INDISPONIVEL: '020',
+  PARAMETRO_INVALIDO: '032',
+  // 🔴 "Não foi possível concluir a ação … tente novamente dentro de alguns minutos". NÃO é recusa
+  // de captcha nem veredito: só aparece DEPOIS de o captcha passar, e é limite de cadência da
+  // origem. Com a instância fresca ele alterna e cede na tentativa seguinte; depois de horas de
+  // corridas passa a vir em 10 de 10, em qualquer alvo. Tratar como retry, jamais como resultado.
+  LIMITE_CADENCIA: '105',
+});
+
+/** Emissão recusada pela origem por dado insuficiente — nunca é veredito sobre o contribuinte. */
+export const SEM_DIREITO = 'SemDireitoCertidao';
+
+const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+const sorteio = (min, max) => Math.round(min + Math.random() * (max - min));
+
+/**
+ * 🔴 Navegador lançado COMO PROCESSO e conectado por CDP — e não `puppeteer.launch()`.
+ *
+ * Esta função replica LITERALMENTE a sonda que emitiu os PDFs reais (8/10). A diferença não é
+ * estética: `puppeteer.launch()` injeta um conjunto próprio de flags além das que passamos, e uma
+ * delas é `--enable-automation`. Depois disso o stealth apaga `navigator.webdriver`
+ * (`get: () => undefined`) — mas Chrome real fora de automação devolve **`false`**, porque a
+ * propriedade EXISTE. Trocávamos uma marca por outra, e `undefined` é de navegador que não é
+ * Chromium.
+ *
+ * Lançando o binário direto, `webdriver` é `false` nativo, sem forjar nada — e toda peça que o
+ * disfarce mentia já foi eliminada por medição (perfil, egresso, marca, GPU, histórico).
+ * Medições: `docs/plataforma/rpa/cnd-federal.md`.
+ *
+ * ⚠️ As flags são as da sonda, letra por letra. Em particular **não** entra
+ * `--disable-blink-features=AutomationControlled`: a sonda passou sem ela, e acrescentar bandeira
+ * que a receita medida não tinha é reintroduzir variável num experimento que já fechou.
+ *
+ * ⚠️ Vale para ESTE alvo. ONR, JUCER e TJMG continuam no `navegador.js` compartilhado — lá o stealth
+ * é o que faz funcionar.
+ */
+const PORTA_CDP = 9333;
+
+const abrirNavegadorProprio = async () => {
+  const perfil = `/tmp/cnd-perfil-${Date.now()}`;
+
+  const processo = spawn(config.navegador.executavel, [
+    `--remote-debugging-port=${PORTA_CDP}`,
+    `--user-data-dir=${perfil}`,
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    // Sem estas três, `getContext('webgl')` devolve NULL sob Xvfb — e máquina de gente sempre tem
+    // WebGL. Contexto ausente denuncia mais que renderizador por software.
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--window-size=1920,1040',
+    '--lang=pt-BR',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-crash-reporter',
+    '--disable-breakpad',
+    'about:blank',
+    // 🔴 `detached: true` cria um GRUPO de processos — é o que permite matar o Chrome INTEIRO no
+    // `finally`. Sem isso, os filhos do Chrome sobrevivem ao kill do pai e viram órfãos.
+  ], { detached: true, stdio: 'ignore' });
+
+  // A porta demora a abrir numa máquina lenta (a instância medida leva ~40 s só para renderizar
+  // esta SPA). Esperar o endpoint responder é mais honesto que dormir um tempo fixo.
+  //
+  // ⚠️ A GRANULARIDADE é o que se paga aqui, não o teto. Com passo de 1 s, uma porta que abre em
+  // 3,2 s só é notada em 4,0 s — 800 ms jogados fora por tentativa, toda tentativa. O teto de 60 s
+  // continua idêntico; só o passo encolheu.
+  for (let i = 0; i < 300; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORTA_CDP}/json/version`);
+      if (r.ok) {
+        const navegador = await puppeteer.connect({
+          browserURL: `http://127.0.0.1:${PORTA_CDP}`,
+          defaultViewport: null,
+          // Máquina lenta: com o padrão de 180 s, `Runtime.callFunctionOn` estourava no meio.
+          protocolTimeout: 300000,
+        });
+
+        return { navegador, processo };
+      }
+    } catch { /* ainda subindo */ }
+    await dorme(200);
+  }
+
+  try { processo.kill('SIGKILL'); } catch { /* já morto */ }
+  throw new FalhaRpa(CODIGO.NAVEGADOR, 'o chrome não abriu a porta de depuração', { recuperavel: true });
+};
+
+/** `AAAA-MM-DD` (como o Laravel guarda) → `dd/mm/aaaa` (como a tela pede). */
+const nascimentoParaTela = (v) => {
+  const iso = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : String(v ?? '');
+};
+
+/**
+ * Passo 1 — a porta. Preenche a tela e observa o `validar-contribuinte`.
+ *
+ * 🔴 O clique é no BOTÃO REAL: é ele que faz o SPA chamar o `hcaptcha`, e é a NOSSA aba que recebe o
+ * token — o mesmo princípio já provado no solucionador do gov.br (`jucer/desafio.js`). Token
+ * comprado pronto carrega a sessão de quem resolveu e a origem recusa.
+ */
+const tentarAbrirSessao = async (page, { ni, tipo, nascimento }) => {
+  const rota = tipo === 'PJ' ? 'cnpj' : 'cpf';
+  let resposta = null;
+
+  const ouvinte = async (r) => {
+    if (!/api\/consulta\/validar-contribuinte/.test(r.url())) return;
+    let corpo = '';
+    try { corpo = await r.text(); } catch { /* corpo já consumido: o status basta */ }
+    resposta = { status: r.status(), corpo };
+  };
+
+  page.on('response', ouvinte);
+
+  try {
+    // 🔴 `networkidle2` NUNCA satisfaz aqui: o widget do hCaptcha mantém conexão aberta e a rede não
+    // fica ociosa — a espera estoura em 90 s sem que nada esteja errado. O sinal honesto de que a
+    // tela está pronta é o CAMPO existir.
+    // ⚠️ Timeouts DIMENSIONADOS PELA MÁQUINA MAIS LENTA, não pela mais rápida. Medido em
+    // 2026-09-03, o mesmo `goto` + `waitForSelector` nesta SPA Angular:
+    //
+    //   VPS principal (arm64, 7,7 GB)      →  7,0 s + 1,2 s  =  8,2 s
+    //   Oracle free tier (amd64, 956 MB)   → 40,7 s + 11,1 s = 51,8 s   ← 6,3× mais lenta
+    //
+    // Com os 60 s anteriores o nó lento falhava por MARGEM — e o sintoma
+    // (`Waiting for selector … 60000ms exceeded`) parece origem fora do ar ou seletor mudado, não
+    // máquina devagar. Dois diagnósticos foram atrás do alvo errado por causa disso.
+    await page.goto(`${BASE}/#/home/${rota}`, { waitUntil: 'domcontentloaded', timeout: 150000 });
+    await page.waitForSelector('input[name=niContribuinte]', { timeout: 120000 });
+    await dorme(sorteio(2500, 4000));
+
+    const campo = await page.$('input[name=niContribuinte]');
+    if (!campo) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'o campo do documento não está na tela da Receita', { recuperavel: true });
+
+    await campo.click({ delay: 60 });
+    await campo.type(ni, { delay: sorteio(80, 170) });
+    await dorme(sorteio(800, 1500));
+
+    // 🔴 PF tem um SEGUNDO campo obrigatório, e sem ele o formulário não submete NEM RECLAMA — o
+    // sintoma é "nenhuma resposta", indistinguível de captcha reprovado. Custou 3 corridas.
+    if (tipo === 'PF') {
+      const dn = await page.$('input[name=dataNascimento]');
+      if (!dn) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'a tela de CPF não trouxe o campo de nascimento', { recuperavel: true });
+      await dn.type(nascimentoParaTela(nascimento), { delay: sorteio(90, 180) });
+      await dorme(sorteio(600, 1200));
+    }
+
+    // 🔴 CLIQUE DE MOUSE REAL, em coordenada — `element.click()` por JS NÃO submete este formulário.
+    //
+    // Medido em 2026-09-03, e custou a investigação inteira: a sonda que emitiu PDFs reais (8/10)
+    // clicava com `page.mouse`, enquanto esta função usava `evaluate(() => btn.click())`. O sintoma
+    // do clique sintético é o pior possível — a chamada `validar-contribuinte` simplesmente NÃO
+    // ACONTECE, sem erro e sem código: o log fecha com "sem resposta", que é indistinguível de
+    // captcha recusado ou de origem fora do ar. Três diagnósticos foram atrás de máquina lenta,
+    // reputação de IP e limite de cadência por causa disso.
+    //
+    // É Angular: o handler está ligado ao evento real, e o hCaptcha invisível também pontua a
+    // interação. Clique programático não gera nem um nem outro.
+    const alvo = await page.evaluateHandle(() =>
+      [...document.querySelectorAll('button')].find((b) => /consultar certid/i.test(b.innerText)));
+    const caixa = await alvo.asElement()?.boundingBox();
+
+    if (caixa) {
+      await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2, { steps: sorteio(20, 32) });
+      await dorme(sorteio(200, 500));
+      await page.mouse.down();
+      await dorme(sorteio(45, 110));
+      await page.mouse.up();
+    }
+
+    // ⚠️ Janela IDÊNTICA (18 s), passo 6× mais fino. O `validar-contribuinte` responde em ~2–6 s;
+    // com passo de 1,5 s a resposta ficava até 1,5 s parada na memória antes de alguém olhar.
+    for (let i = 0; i < 72 && !resposta; i++) await dorme(250);
+
+    // Rede de segurança: o botão é `type=submit` dentro de `<form>`, e quando o mouse não submete
+    // quem dispara é o TECLADO. Só entra se o mouse não tiver produzido resposta — não é retentativa
+    // de captcha (aquela é a volta de fora), é o mesmo clique por outro caminho de evento.
+    if (!resposta && caixa) {
+      await page.evaluate(() =>
+        [...document.querySelectorAll('button')].find((b) => /consultar certid/i.test(b.innerText))?.focus());
+      await dorme(sorteio(200, 500));
+      await page.keyboard.press('Enter');
+      for (let i = 0; i < 60 && !resposta; i++) await dorme(250);
+    }
+  } finally {
+    page.off('response', ouvinte);
+  }
+
+  return resposta;
+};
+
+/**
+ * Passo 2 — lista as certidões do período e baixa a 2ª via da melhor.
+ *
+ * Sem captcha: por `fetch` de dentro da página, com o cookie que o passo 1 deixou. Além de mais
+ * rápido, escapa das duas armadilhas de automação da SPA (o `<button type=submit>` que não submete
+ * por clique de mouse sintético e o radio que trava o formulário em silêncio).
+ *
+ * 🔴 Os nomes dos parâmetros são os do CONTRATO, não os do formulário: `tipoPesquisa: DATA_EMISSAO`
+ * (não "EMISSAO"), `periodoInicio`/`periodoFim` (NÃO "dataInicial"/"dataFinal", que são só o `name`
+ * dos INPUTs). Cada um desses erros devolve `032`.
+ */
+const consultarEBaixar = async (page, { ni, tipo, idConsulta }) => page.evaluate(async ({ ni, tipo, idConsulta }) => {
+  const pedir = (u, o) => fetch(u, { credentials: 'include', ...o })
+    .then(async (x) => ({ http: x.status, json: await x.json().catch(() => ({})) }));
+
+  const hoje = new Date();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  // Janela de 12 meses, o padrão da própria tela. A CND vale 180 dias, então isso cobre as válidas
+  // e ainda mostra as expiradas recentes.
+  const inicio = new Date(hoje.getFullYear() - 1, hoje.getMonth(), hoje.getDate());
+
+  const lista = await pedir('/servico/certidoes/api/consulta', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ni,
+      tipoContribuinte: tipo,
+      tipoContribuinteEnum: tipo === 'PJ' ? 'CNPJ' : 'CPF',
+      tipoPesquisa: 'DATA_EMISSAO',
+      periodoInicio: iso(inicio),
+      periodoFim: iso(hoje),
+      idConsulta,
+    }),
+  });
+
+  const mensagem = lista.json?.mensagem?.texto ?? '';
+
+  // 🔴 "Não existe certidão emitida para os dados consultados" é HTTP 200 com
+  // `statusConsulta !== 'Sucesso'` — mas NÃO é erro: é o alvo que simplesmente não tem certidão no
+  // período, que é exatamente o caso em que se EMITE uma nova.
+  //
+  // A versão anterior tratava tudo que não fosse `Sucesso` como falha da consulta, e o desfecho
+  // chegava ao Laravel como `retry`. Aí o motor re-executava o robô, e um alvo perfeitamente
+  // emissível ficava em ciclos de ~10 min sem nunca chegar à emissão. Foi o que prendeu os lotes
+  // 555 e 560 (2026-09-04) — e é a razão de a fonte ter sido desligada no dia em que entrou.
+  const semCertidaoNoPeriodo = /n[ãa]o existe certid[ãa]o/i.test(mensagem);
+
+  if (lista.json?.statusConsulta !== 'Sucesso' && !semCertidaoNoPeriodo) {
+    return { etapa: 'consulta', http: lista.http, codigo: lista.json?.codigo ?? null, mensagem };
+  }
+
+  const certidoes = lista.json.certidoes ?? [];
+  const valida = certidoes.find((c) => c.situacao === 'Válida');
+  if (!valida) return { etapa: 'consulta', nome: lista.json.nome ?? null, semCertidaoValida: true, certidoes };
+
+  // `idCertidao` é token OPACO (base64 de `NI|numeroControle|dataEmissao|flags`): repassa-se como
+  // veio, nunca se constrói.
+  const via = await pedir(`/servico/certidoes/api/consulta/seg-via/${encodeURIComponent(valida.idCertidao)}`);
+  if (!via.json?.pdf) {
+    return { etapa: 'seg-via', http: via.http, codigo: via.json?.codigo ?? null, mensagem: via.json?.mensagem?.texto ?? '', certidao: valida };
+  }
+
+  return { nome: lista.json.nome ?? null, certidao: valida, certidoes, pdf: via.json.pdf };
+}, { ni, tipo, idConsulta });
+
+/**
+ * Passo 3 — emite uma certidão NOVA. Só é chamado quando não há válida no período.
+ *
+ * ⚠️ É ASSÍNCRONO: a origem devolve `EmProcessamento` por várias voltas (~5 s cada) e é o próprio
+ * SPA que repolla. Repetir aqui NÃO é nova emissão — é a mesma, ainda sendo montada do outro lado.
+ * O teto existe para isto nunca virar laço infinito.
+ */
+const emitirNova = async (page, { ni, tipo, nascimento }) => {
+  const corpo = { ni, tipoContribuinte: tipo, tipoContribuinteEnum: tipo === 'PJ' ? 'CNPJ' : 'CPF' };
+  if (tipo === 'PF' && nascimento) corpo.dataNascimento = nascimento;
+
+  // ⚠️ Janela de ~72 s preservada, passo de 6 s → 1,5 s. A origem monta a certidão em ~5 s e o
+  // próprio SPA repolla nesse ritmo; com passo de 6 s pagava-se até 6 s de atraso POR VOLTA sobre
+  // um documento que já estava pronto do outro lado.
+  for (let i = 1; i <= 48; i++) {
+    const r = await page.evaluate(async (b) => {
+      const res = await fetch('/servico/certidoes/api/Emissao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(b),
+        credentials: 'include',
+      });
+      const j = await res.json().catch(() => ({}));
+      const pdf = j.pdf ?? null;
+      delete j.pdf;
+      return { http: res.status, statusEmissao: j.statusEmissao ?? null, codigo: j.codigo ?? null, mensagem: j.mensagem?.texto ?? '', pdf };
+    }, corpo);
+
+    if (r.pdf) return r;
+    if (r.statusEmissao && r.statusEmissao !== 'EmProcessamento') return r;
+    if (r.http >= 400 && !r.statusEmissao) return r;
+    await dorme(1500);
+  }
+
+  throw new FalhaRpa(CODIGO.TIMEOUT, 'a emissão não concluiu dentro da janela de repolling', { recuperavel: true });
+};
+
+/**
+ * Fluxo completo, com retentativa até a porta abrir.
+ *
+ * 🔴 **Quem manda no número de voltas é o RELÓGIO (`orcamentoMs`), não a contagem (`teto`).**
+ *
+ * As voltas não custam igual: no caminho `023` uma volta sai por ~50–75 s, e no `105` por ~170–230 s
+ * (o backoff longo, que ali é o remédio). Teto fixo tem de ser dimensionado pelo caso CARO, e aí
+ * desperdiça o barato — foi como `6` virou `3` em 2026-09-04, cortando 3 tentativas gratuitas de
+ * quem estava no caminho comum. Com orçamento, o barato roda quantas couberem e o caro para na hora.
+ *
+ * A lei que isto respeita é a do doc: **teto que não cabe no timeout não acontece** — só faz a fonte
+ * demorar mais para desistir, e pior, atrasa o fallback pago que atenderia o cliente.
+ *
+ * `orcamentoMs = 0` desliga a trava e volta ao comportamento por contagem pura.
+ *
+ * @param {Function} abrirContexto  injetado pelo servidor (`abrirContextoSolto`)
+ * @param {number}   orcamentoMs    relógio de parede total; deixe folga para o HTTP de quem chama
+ * @returns {Promise<{estado:string, pdf:string|null, tentativas:number, codigo:string|null}>}
+ */
+export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascimento = null, teto = 40, orcamentoMs = 0 } = {}) => {
+  const documento = String(ni ?? '').replace(/\D/g, '');
+  const alvo = tipo.toUpperCase();
+  const comecou = Date.now();
+
+  if (alvo === 'PJ' && documento.length !== 14) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'CNPJ precisa de 14 dígitos');
+  }
+  if (alvo === 'PF' && documento.length !== 11) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'CPF precisa de 11 dígitos');
+  }
+  // A origem exige nascimento para PF — a mesma regra que a fonte paga já aplica.
+  if (alvo === 'PF' && !nascimento) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'CPF exige data de nascimento (AAAA-MM-DD)');
+  }
+
+  let ultimoCodigo = null;
+  // Voltas REALMENTE executadas — pode ser menor que `teto` quando o orçamento fecha antes.
+  let voltas = 0;
+  // `105` CONSECUTIVOS. É o que separa "a origem alternou" de "a instância saturou" — e os
+  // dois pedem esperas de ordem diferente. Zera em qualquer outro desfecho.
+  let seguidos105 = 0;
+  // 🔴 Custo REAL da volta mais cara já executada nesta chamada. Substitui a estimativa cravada que
+  // o orçamento usava: `75000` foi medido no nó free tier estrangulado (56 s de página + ~20 s de
+  // interação) e num nó sadio a volta inteira custa ~10 s. Com a constante, QUALQUER orçamento
+  // abaixo de ~80 s admitia UMA volta só — o robô parava achando que não cabia outra quando cabiam
+  // seis, e a economia da retentativa sumia sem sintoma. Medir é o único jeito de o mesmo código
+  // servir aos dois nós.
+  let piorVoltaMs = 0;
+
+  for (let tentativa = 1; tentativa <= teto; tentativa++) {
+    voltas = tentativa;
+    const voltaComecou = Date.now();
+    // 🔴 Contexto NOVO a cada volta: token de hCaptcha é de uso único, e aba reusada carrega o
+    // veredito anterior — a tentativa seguinte nasceria condenada.
+    // Navegador NOVO a cada volta, e não contexto reusado: token de hCaptcha é de uso único, e a
+    // aba que levou um veredito carrega o estado dele.
+    const { navegador, processo } = await abrirNavegadorProprio();
+    const page = (await navegador.pages())[0] ?? await navegador.newPage();
+
+    try {
+      // Sem `setViewport`: a janela real do Xvfb já é 1920×1040, e emulação de viewport quebra a
+      // coerência entre `innerHeight`, `outerHeight` e `screen` — que é lida por quem pontua risco.
+      const porta = await tentarAbrirSessao(page, { ni: documento, tipo: alvo, nascimento });
+      const corpo = porta?.corpo ?? '';
+      ultimoCodigo = (corpo.match(/"codigo":"(\d+)"/) ?? [])[1] ?? null;
+      const idConsulta = (corpo.match(/"idConsulta":"([^"]+)"/) ?? [])[1] ?? null;
+
+      // 🔴 Observabilidade da PORTA. Sem isto, uma corrida que esgota o teto some do log: o `catch`
+      // abaixo só registra exceção, e tentativa que apenas não passa no captcha não lança nada.
+      // O resultado era "3 tentativas em 476 s e nenhuma sessão", sem dizer se foi `023` (captcha
+      // recusou o ambiente) ou `105` (limite de cadência da origem) — dois problemas diferentes,
+      // com respostas diferentes, indistinguíveis no diagnóstico.
+      if (!idConsulta) {
+        log.info('cnd-federal: porta fechada', {
+          tentativa,
+          codigo: ultimoCodigo ?? 'sem resposta',
+          http: porta?.status ?? null,
+        });
+      }
+
+      if (idConsulta) {
+        log.info('cnd-federal: sessão aberta', { tentativas: tentativa });
+
+        const achado = await consultarEBaixar(page, { ni: documento, tipo: alvo, idConsulta });
+
+        if (achado.pdf) {
+          const bytes = Buffer.from(achado.pdf, 'base64').length;
+          log.info('cnd-federal: 2ª via baixada', { tentativas: tentativa, bytes });
+          return {
+            estado: ESTADO.SUCESSO,
+            pdf: achado.pdf,
+            bytes,
+            via: 'segunda-via',
+            nome: achado.nome,
+            certidao: achado.certidao,
+            tentativas: tentativa,
+            codigo: null,
+          };
+        }
+
+        // Nenhuma certidão válida no período: aí sim vale gastar uma emissão.
+        if (achado.semCertidaoValida) {
+          log.info('cnd-federal: sem certidão válida, emitindo nova', { tentativas: tentativa });
+          const nova = await emitirNova(page, { ni: documento, tipo: alvo, nascimento });
+
+          if (nova.pdf) {
+            const bytes = Buffer.from(nova.pdf, 'base64').length;
+            log.info('cnd-federal: certidão emitida', { tentativas: tentativa, bytes });
+            return { estado: ESTADO.SUCESSO, pdf: nova.pdf, bytes, via: 'emissao', nome: achado.nome, tentativas: tentativa, codigo: null };
+          }
+
+          // 🔴 `SemDireitoCertidao` = `611` = INDETERMINADO. A origem diz que os dados dela são
+          // insuficientes para emitir pela Internet — NÃO diz que o contribuinte deve. Quem chama
+          // devolve indeterminado, jamais "positiva" e jamais cobrança.
+          return {
+            estado: ESTADO.FALHA,
+            pdf: null,
+            via: 'emissao',
+            nome: achado.nome,
+            tentativas: tentativa,
+            codigo: nova.statusEmissao === SEM_DIREITO ? SEM_DIREITO : (nova.codigo ?? CODIGO_RFB.EMISSAO_INDISPONIVEL),
+            mensagem: nova.mensagem,
+          };
+        }
+
+        // 🔴 Porta aberta e a consulta falhou. Sem este log, o desfecho chega ao Laravel como
+        // `retry` com HTTP 200 e nada mais — e "a sessão abriu mas a certidão não veio" é
+        // indistinguível de erro de contrato nosso (`032`), de alvo sem certidão no período e de
+        // recusa da origem. Aconteceu no lote 555 (2026-09-04).
+        log.aviso('cnd-federal: sessão abriu mas a certidão não saiu', {
+            etapa: achado.etapa ?? null,
+            codigo: achado.codigo ?? null,
+            http: achado.http ?? null,
+            mensagem: (achado.mensagem ?? '').slice(0, 200),
+            certidoes: Array.isArray(achado.certidoes) ? achado.certidoes.length : null,
+        });
+
+        // É resposta da ORIGEM, não falha de captcha. Devolver como sucesso mascararia um erro de
+        // contrato nosso (o `032`, por exemplo).
+        return {
+          estado: ESTADO.FALHA,
+          pdf: null,
+          via: achado.etapa,
+          tentativas: tentativa,
+          codigo: achado.codigo ?? CODIGO_RFB.EMISSAO_INDISPONIVEL,
+          mensagem: achado.mensagem,
+        };
+      }
+    } catch (e) {
+      log.aviso('cnd-federal: tentativa falhou', { tentativa, erro: e.message?.slice(0, 160) });
+    } finally {
+      // `disconnect` + `kill`, e não `close()`: o browser não é do puppeteer, é um processo nosso.
+      // Sem o kill explícito sobra um chrome órfão por volta — e em 750 MB isso derruba a máquina
+      // na terceira tentativa.
+      try { navegador.disconnect(); } catch { /* já solto */ }
+
+      // 🔴 `-pid` mata o GRUPO inteiro (o processo sobe `detached`), não só o pai. Matar apenas o
+      // pai deixa zygote, renderer e gpu-process vivos, e cada volta acumula: medido em 2026-09-04,
+      // depois de uma sequência de consultas a instância tinha vários Chromes vivos mais um
+      // `<defunct>` de 12 min, chegou a `load average 9,01` em 2 vCPU e passou a devolver
+      // `RPA_INALCANCAVEL` por timeout. Parecia máquina fraca; era lixo nosso.
+      try { process.kill(-processo.pid, 'SIGKILL'); } catch { /* grupo já morto */ }
+      try { processo.kill('SIGKILL'); } catch { /* pai já morto */ }
+      // Só o tempo de o SIGKILL ser colhido pelo kernel e a memória voltar — não é backoff.
+      await dorme(500);
+    }
+
+    // 🔴 A espera entre voltas é POR CÓDIGO, e a assimetria é o ponto — os dois desfechos têm
+    // causas diferentes e só UM deles é resolvido por tempo.
+    //
+    //   `105` (limite de cadência) → esperar É o remédio. Ele mede ritmo e ACUMULA por instância
+    //          (medido em 2026-09-03: depois de ~6 h de corridas passou a vir 10/10). Insistir no
+    //          mesmo ritmo prolonga o bloqueio.
+    //
+    //   qualquer outro (`023` etc.) → esperar NÃO compra nada, e custava 40–90 s por volta.
+    //          O `023` é pontuação de risco do hCaptcha sobre o AMBIENTE — perfil, binário, egresso.
+    //          Nada disso muda por ficar parado, e a hipótese foi testada e MORTA: 3 h de silêncio
+    //          seguidas de uma única tentativa deram `023` igual (doc §"O que está MORTO", linha
+    //          "Queima por rajada"). Some-se que o `105` só aparece DEPOIS de o captcha passar —
+    //          logo um `023` nunca contribuiu para a cadência que o backoff longo protegia.
+    //
+    // ⚠️ O sono curto NÃO é laço apertado: a volta inteira já custa 45–70 s de trabalho real
+    // (página + interação), e a origem autoriza 500 req/s da mesma origem. O jitter existe para a
+    // sequência não sair metronômica, não para aplacar a origem.
+    //
+    // 🔴 Isto barateia a VOLTA, e não decide QUANTAS valem a pena — quem decide é a economia, e ela
+    // mora em `config/rpa.php` → `rpa.cnd_federal.teto_tentativas` (tabela de retorno marginal: a
+    // 5ª volta troca 70 s de espera do cliente por R$ 0,015, e o fallback pago pega o resto em
+    // segundos). Quem aumentar a espera aqui reveja aquele número — ou o orçamento abaixo corta as
+    // voltas extras e a config vira ficção.
+    if (tentativa >= teto) break;
+
+    seguidos105 = ultimoCodigo === CODIGO_RFB.LIMITE_CADENCIA ? seguidos105 + 1 : 0;
+
+    // 🔴 A espera do `105` é PROGRESSIVA, porque as duas medições que temos dele discordam — e as
+    // duas estão certas, sobre instâncias em estados diferentes:
+    //
+    //   instância FRESCA  → "ele alterna e cede sozinho na tentativa seguinte; retry simples
+    //                        resolve, sem backoff exótico" (5 voltas espaçadas: 1 e 3 levaram
+    //                        `105`, as 2, 4 e 5 passaram)
+    //   instância SATURADA → depois de ~6 h de corridas contínuas, `105` em 10 de 10, inclusive num
+    //                        CNPJ que havia emitido horas antes — o crédito ACUMULA por origem
+    //
+    // Esperar 100–160 s no PRIMEIRO `105` é pagar o preço da saturação num estado que quase sempre
+    // é o fresco — e produção não se parece nada com 6 h de corridas: a CND vale 180 dias. A escada
+    // deixa o caso comum barato e ainda alcança a espera longa quando o `105` insiste, que é o
+    // único sinal honesto de que a instância acumulou crédito.
+    const escada105 = [sorteio(20000, 35000), sorteio(55000, 90000), sorteio(100000, 160000)];
+    const espera = seguidos105 > 0
+      ? escada105[Math.min(seguidos105, escada105.length) - 1]
+      : sorteio(3000, 8000);
+
+    // 🔴 Não começar volta que não termina. Uma volta custa a espera MAIS o trabalho, e quanto vale
+    // esse trabalho depende do NÓ — 165–218 s no free tier estrangulado, ~10 s num nó sadio. Por
+    // isso a régua é a pior volta REALMENTE observada nesta chamada, e não um número escrito à mão.
+    // Se ela não cabe no que sobra, parar AGORA devolve o controle ao Laravel dentro do orçamento;
+    // insistir só garante que o relógio do cliente vença no meio e o desfecho chegue sem código da
+    // origem, indistinguível de recusa.
+    piorVoltaMs = Math.max(piorVoltaMs, Date.now() - voltaComecou);
+
+    const sobra = orcamentoMs - (Date.now() - comecou);
+
+    if (orcamentoMs > 0 && sobra < espera + piorVoltaMs) {
+      log.info('cnd-federal: orçamento esgotado, encerrando', { tentativas: tentativa, sobra_ms: Math.max(sobra, 0), pior_volta_ms: piorVoltaMs });
+      break;
+    }
+
+    await dorme(espera);
+  }
+
+  // Esgotar o teto NÃO é veredito sobre o contribuinte: quem chama devolve `retry`, nunca
+  // "irregular" e nunca cobrança.
+  return { estado: ESTADO.FALHA, pdf: null, tentativas: voltas, codigo: ultimoCodigo ?? CODIGO_RFB.CAPTCHA_RECUSADO };
+};

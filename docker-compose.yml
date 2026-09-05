@@ -1,0 +1,584 @@
+name: oficialdata
+
+services:
+  app:
+    image: felipedaige/oficialdata:0.0.11
+    restart: unless-stopped
+    networks:
+      - traefik-public
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/public/js:/var/www/html/public/js
+      - /var/www/html/public/css:/var/www/html/public/css
+      - /var/www/html/public/images:/var/www/html/public/images:ro
+      - /var/www/html/public/build:/var/www/html/public/build
+      # `public/` não é bind-mount, e a imagem carrega um robots.txt próprio que sombreia a rota
+      # /robots.txt (nginx serve o arquivo antes de chegar no PHP). O da imagem anuncia o sitemap em
+      # `fiscaldock.com` — sem este mount, todo recreate ressuscitaria essa versão e o Google
+      # perderia o sitemap. Sai quando a imagem for reconstruída sem o arquivo.
+      - /var/www/html/public/robots.txt:/var/www/html/public/robots.txt:ro
+      # A marca vive em `public/binary_files/` e este diretório NÃO era bind-mount: os PNGs da
+      # OficialData só existiam no host e a imagem continuava servindo os do FiscalDock — logo da
+      # sidebar, favicon, cabeçalho do PDF e imagem de OG caíam em 404. O `app-test` já montava.
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      # Ícones da RAIZ, mesma armadilha do robots.txt acima: `public/` não é bind-mount, o nginx
+      # serve estes arquivos antes do PHP, e a imagem carrega os do FiscalDock (a âncora). Toda
+      # tela que NÃO declara `<link rel="icon">` cai aqui — e aba de PDF/documento aberto pelo
+      # app nunca declara, porque quem pinta a aba é o visualizador do navegador, não o nosso
+      # HTML. Era por isso que "abrir um documento" mostrava a âncora.
+      # ⚠️ Bind de ARQUIVO: um save atômico no host troca o inode e o container congela na versão
+      # antiga. Trocar qualquer um destes exige `docker compose up -d --force-recreate app`.
+      # Sai quando a imagem for reconstruída com a marca certa.
+      - /var/www/html/public/favicon.ico:/var/www/html/public/favicon.ico:ro
+      - /var/www/html/public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
+      - /var/www/html/public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
+      - /var/www/html/public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
+      # SÓ o arquivo bootstrap/app.php — os aliases de middleware moram aqui, e `bootstrap/` não
+      # é bind-mount: a imagem congelou na Fase 1 da API (só `api.token` e `api.escopo`), então
+      # `api.log`/`api.idempotencia` não existiam no container e TODA rota /v1 respondia 500
+      # ("Target class [api.log] does not exist"), com a rota aparecendo normalmente no
+      # `route:list`. Montar o DIRETÓRIO arrastaria `bootstrap/cache` e quebraria o boot.
+      # ⚠️ Bind de ARQUIVO: save atômico no host troca o inode e o container congela na versão
+      # antiga — depois de editar, `docker compose up -d --force-recreate app worker scheduler`.
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env:/var/www/html/.env:ro
+      # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
+      #
+      # 🔴 Mora FORA do repositório (`/var/www/segredos`, 0400 www-data) por dois motivos: um `.pfx`
+      # dentro de `/var/www/html` depende do `.gitignore` continuar certo para não ser commitado, e
+      # `storage/` não serve porque é VOLUME NOMEADO — o arquivo posto no host não apareceria no
+      # container. Bind `:ro`: nada aqui dentro precisa escrever num certificado.
+      - /var/www/segredos:/var/www/segredos:ro
+      - app_storage:/var/www/html/storage
+      - ./storage/logs:/var/www/html/storage/logs
+      - ./opcache-dev.ini:/usr/local/etc/php/conf.d/zz-opcache-dev.ini:ro
+    environment:
+      TZ: America/Sao_Paulo
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-https://fiscaldock.com.br}
+      ASSET_URL: ${ASSET_URL:-https://fiscaldock.com.br}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: ${DB_CONNECTION:-pgsql}
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_DATABASE: ${DB_DATABASE:-oficialdata}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: ${CACHE_STORE:-database}
+      SESSION_DRIVER: ${SESSION_DRIVER:-database}
+      SESSION_LIFETIME: ${SESSION_LIFETIME:-120}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-*}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-fiscaldock.com.br,www.fiscaldock.com.br}
+      LOG_CHANNEL: ${LOG_CHANNEL:-stack}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_TOKEN: ${API_TOKEN}
+      WEBHOOK_SPED_CONTRIBUICOES_URL: ${WEBHOOK_SPED_CONTRIBUICOES_URL}
+      WEBHOOK_SPED_FISCAL_URL: ${WEBHOOK_SPED_FISCAL_URL}
+      WEBHOOK_SPED_CONTRIBUICOES_COMPLETA_URL: ${WEBHOOK_SPED_CONTRIBUICOES_COMPLETA_URL}
+      WEBHOOK_SPED_FISCAL_COMPLETA_URL: ${WEBHOOK_SPED_FISCAL_COMPLETA_URL}
+      WEBHOOK_MONITORAMENTO_IMPORTACAO_CONTRIBUICOES_URL: ${WEBHOOK_MONITORAMENTO_IMPORTACAO_CONTRIBUICOES_URL}
+      WEBHOOK_MONITORAMENTO_IMPORTACAO_FISCAL_URL: ${WEBHOOK_MONITORAMENTO_IMPORTACAO_FISCAL_URL}
+      WEBHOOK_MONITORAMENTO_CONSULTA_URL: ${WEBHOOK_MONITORAMENTO_CONSULTA_URL}
+      WEBHOOK_IMPORTACAO_XML_URL: ${WEBHOOK_IMPORTACAO_XML_URL}
+      WEBHOOK_CONSULTAS_NOTAS_URL: ${WEBHOOK_CONSULTAS_NOTAS_URL}
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-public"
+      - "traefik.http.services.oficialdata-service.loadbalancer.server.port=80"
+      # --- Migração de domínio → oficialdata.com.br, CORTE em 2026-08-12
+      # Spec e runbook: docs/operacao/migracao-dominio.md
+      #
+      # `oficialdata.com.br` serve o app; `fiscaldock.com.br` e `portdata.com.br` (com e sem www)
+      # devolvem 301 permanente preservando o path. Não há router de entrypoint `web`: o
+      # /root/traefik/traefik.yml já redireciona web→websecure globalmente, então router de porta 80
+      # por host nunca chega a casar — os `*-http` que existiam aqui eram inalcançáveis e foram
+      # removidos junto com o middleware `redirect-to-https` que só eles usavam.
+      #
+      # Pré-requisito dos certs: os 6 hosts resolvem direto em 178.104.14.138, DNS-only e sem AAAA.
+      # O desafio é `tlsChallenge` (TLS-ALPN-01) e exige o Let's Encrypt falando na 443 da VPS —
+      # host atrás do proxy da Cloudflare NÃO emite cert. Foi assim que se descobriu que
+      # `www.fiscaldock.com.br` rodava sem cert do LE, só com o da borda da CF.
+      - "traefik.http.routers.od-main.rule=Host(`oficialdata.com.br`)"
+      - "traefik.http.routers.od-main.entrypoints=websecure"
+      - "traefik.http.routers.od-main.tls=true"
+      - "traefik.http.routers.od-main.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.od-main.service=oficialdata-service"
+      - "traefik.http.routers.od-www.rule=Host(`www.oficialdata.com.br`)"
+      - "traefik.http.routers.od-www.entrypoints=websecure"
+      - "traefik.http.routers.od-www.tls=true"
+      - "traefik.http.routers.od-www.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.od-www.middlewares=od-www-to-nonwww"
+      - "traefik.http.routers.od-www.service=oficialdata-service"
+      - "traefik.http.middlewares.od-www-to-nonwww.redirectregex.regex=^https://www\\.oficialdata\\.com\\.br(.*)"
+      - "traefik.http.middlewares.od-www-to-nonwww.redirectregex.replacement=https://oficialdata.com.br$$1"
+      - "traefik.http.middlewares.od-www-to-nonwww.redirectregex.permanent=true"
+      # --- API pública: host dedicado, desde 2026-08-31
+      #
+      # `api.oficialdata.com.br` serve o MESMO container — o que separa não é a infraestrutura, é
+      # o cookie. `SESSION_DOMAIN` está vazio (cookie host-only), então o host da API nunca recebe
+      # cookie de sessão do app; endpoint que autentica por Bearer e cobra não deve ter credencial
+      # de browser no envelope, nem por acidente.
+      #
+      # 🔴 NÃO transforme `SESSION_DOMAIN` em `.oficialdata.com.br`: o curinga passa a mandar o
+      # cookie de sessão para CÁ e desfaz, numa linha, a razão de este router existir.
+      #
+      # Quem garante que o subdomínio não serve a aplicação inteira (`/login`, a landing, `/app/*`)
+      # é o middleware `App\Http\Middleware\RestringeHostApi`, não o Traefik: a decisão é por
+      # Host dentro do Laravel, para que rota nova nasça bloqueada aqui por padrão.
+      #
+      # Cert: `api` é CNAME de `manager`, que resolve direto em 178.104.14.138, DNS-only e sem
+      # AAAA — pré-requisito do tlsChallenge, igual aos outros seis hosts.
+      - "traefik.http.routers.od-api.rule=Host(`api.oficialdata.com.br`)"
+      - "traefik.http.routers.od-api.entrypoints=websecure"
+      - "traefik.http.routers.od-api.tls=true"
+      - "traefik.http.routers.od-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.od-api.service=oficialdata-service"
+      # EXCEÇÃO ao 301, e ela precisa vir antes: webhook do Mercado Pago no domínio antigo.
+      # A `notification_url` é gravada na preferência/assinatura DO LADO DO MP no momento da criação
+      # e nunca é reescrita — tudo que foi criado antes do corte segue chamando fiscaldock.com.br.
+      # POST não sobrevive a 301 de forma confiável (o cliente pode virar GET ou desistir), então
+      # este router entrega direto, sem redirect. Prioridade explícita porque o router de 301 casa
+      # o mesmo Host. Remover só quando não houver mais assinatura ativa com a URL antiga.
+      - "traefik.http.routers.legacy-mp-webhook.rule=(Host(`fiscaldock.com.br`) || Host(`www.fiscaldock.com.br`)) && Path(`/api/mercado-pago/webhook`)"
+      - "traefik.http.routers.legacy-mp-webhook.priority=100"
+      - "traefik.http.routers.legacy-mp-webhook.entrypoints=websecure"
+      - "traefik.http.routers.legacy-mp-webhook.tls=true"
+      - "traefik.http.routers.legacy-mp-webhook.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.legacy-mp-webhook.service=oficialdata-service"
+      # Domínios legados → 301 permanente. portdata.com.br nunca serviu nada; fiscaldock.com.br
+      # serviu até 2026-08-12 e agora só redireciona.
+      - "traefik.http.routers.legacy-fd.rule=Host(`fiscaldock.com.br`) || Host(`www.fiscaldock.com.br`)"
+      - "traefik.http.routers.legacy-fd.priority=10"
+      - "traefik.http.routers.legacy-fd.entrypoints=websecure"
+      - "traefik.http.routers.legacy-fd.tls=true"
+      - "traefik.http.routers.legacy-fd.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.legacy-fd.middlewares=to-oficialdata"
+      - "traefik.http.routers.legacy-fd.service=oficialdata-service"
+      - "traefik.http.routers.pd-main.rule=Host(`portdata.com.br`) || Host(`www.portdata.com.br`)"
+      - "traefik.http.routers.pd-main.entrypoints=websecure"
+      - "traefik.http.routers.pd-main.tls=true"
+      - "traefik.http.routers.pd-main.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.pd-main.middlewares=to-oficialdata"
+      - "traefik.http.routers.pd-main.service=oficialdata-service"
+      - "traefik.http.middlewares.to-oficialdata.redirectregex.regex=^https?://(?:www\\.)?(?:fiscaldock|portdata)\\.com\\.br(.*)"
+      - "traefik.http.middlewares.to-oficialdata.redirectregex.replacement=https://oficialdata.com.br$$1"
+      - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
+
+  scheduler:
+    image: felipedaige/oficialdata:0.0.11
+    restart: unless-stopped
+    command: php artisan schedule:work
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/routes:/var/www/html/routes
+      # Marca (logo do cabeçalho do PDF e do e-mail): `PdfReport`/`Blocos` leem o PNG do disco,
+      # e sem este mount o job renderiza com o logo antigo da imagem. Ver o serviço `app`.
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      # Aliases de middleware da API pública. Mesma armadilha do serviço `app`: sem este mount o
+      # container roda o `bootstrap/app.php` da imagem. Bind de ARQUIVO — recreate após editar.
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env:/var/www/html/.env:ro
+      # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
+      #
+      # 🔴 Mora FORA do repositório (`/var/www/segredos`, 0400 www-data) por dois motivos: um `.pfx`
+      # dentro de `/var/www/html` depende do `.gitignore` continuar certo para não ser commitado, e
+      # `storage/` não serve porque é VOLUME NOMEADO — o arquivo posto no host não apareceria no
+      # container. Bind `:ro`: nada aqui dentro precisa escrever num certificado.
+      - /var/www/segredos:/var/www/segredos:ro
+      - app_storage:/var/www/html/storage
+      - ./storage/logs:/var/www/html/storage/logs
+    environment:
+      TZ: America/Sao_Paulo
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-https://fiscaldock.com.br}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: ${DB_CONNECTION:-pgsql}
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_DATABASE: ${DB_DATABASE:-oficialdata}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: ${CACHE_STORE:-database}
+      SESSION_DRIVER: ${SESSION_DRIVER:-database}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-*}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-fiscaldock.com.br,www.fiscaldock.com.br}
+      LOG_CHANNEL: ${LOG_CHANNEL:-stack}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_TOKEN: ${API_TOKEN}
+      WEBHOOK_SPED_CONTRIBUICOES_URL: ${WEBHOOK_SPED_CONTRIBUICOES_URL}
+      WEBHOOK_SPED_FISCAL_URL: ${WEBHOOK_SPED_FISCAL_URL}
+      WEBHOOK_SPED_CONTRIBUICOES_COMPLETA_URL: ${WEBHOOK_SPED_CONTRIBUICOES_COMPLETA_URL}
+      WEBHOOK_SPED_FISCAL_COMPLETA_URL: ${WEBHOOK_SPED_FISCAL_COMPLETA_URL}
+      WEBHOOK_MONITORAMENTO_IMPORTACAO_CONTRIBUICOES_URL: ${WEBHOOK_MONITORAMENTO_IMPORTACAO_CONTRIBUICOES_URL}
+      WEBHOOK_MONITORAMENTO_IMPORTACAO_FISCAL_URL: ${WEBHOOK_MONITORAMENTO_IMPORTACAO_FISCAL_URL}
+      WEBHOOK_MONITORAMENTO_CONSULTA_URL: ${WEBHOOK_MONITORAMENTO_CONSULTA_URL}
+      WEBHOOK_IMPORTACAO_XML_URL: ${WEBHOOK_IMPORTACAO_XML_URL}
+      WEBHOOK_CONSULTAS_NOTAS_URL: ${WEBHOOK_CONSULTAS_NOTAS_URL}
+    depends_on:
+      - app
+
+  worker:
+    image: felipedaige/oficialdata:0.0.11
+    restart: unless-stopped
+    # O app serve os comprovantes como www-data; o worker precisa gravá-los com o mesmo usuário.
+    # Em root, a primeira gravação do mês cria a pasta sem leitura para o app e o download vira 404.
+    user: "www-data"
+    # timeout=600: Due Diligence (1 alvo) leva ~3min por causa do throttle InfoSimples
+    # (1 req/s) + latência das fontes gov. tries=3 é seguro: o job é idempotente em retry
+    # (ProcessarConsultaJob pula fontes já persistidas, não re-cobra). Ver project memory.
+    # 🔴 `rpa` ANTES de `default`: sem nomear as filas, `queue:work` consome só a `default` e os
+    # jobs de `PesquisaPreviaService::enfileirar()` (`->onQueue('rpa')`) ficavam parados para
+    # sempre — o cliente esperava 3 min na tela por um pedido que nunca sairia da fila.
+    # A ordem é prioridade: um lote pesado de Due Diligence pode ocupar a `default` por minutos, e
+    # do outro lado há alguém olhando a tela de processamento. O serial por conta do ONR continua
+    # garantido pelo `WithoutOverlapping` do próprio job, não pelo número de workers.
+    command: php artisan queue:work --queue=rpa,telegram,default --verbose --tries=3 --timeout=600
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      # Código vivo (mesmo mount seletivo do serviço app) — sem isso o worker roda
+      # o código antigo da imagem e jobs novos viram __PHP_Incomplete_Class.
+      # vendor/ vem da imagem.
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      # Marca (logo do cabeçalho do PDF e do e-mail): `PdfReport`/`Blocos` leem o PNG do disco,
+      # e sem este mount o job renderiza com o logo antigo da imagem. Ver o serviço `app`.
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      # Aliases de middleware da API pública. Mesma armadilha do serviço `app`: sem este mount o
+      # container roda o `bootstrap/app.php` da imagem. Bind de ARQUIVO — recreate após editar.
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env:/var/www/html/.env:ro
+      # Certificado A1 (e-CNPJ) da nossa conta PJ no RI Digital do ONR — segredo, não código.
+      #
+      # 🔴 Mora FORA do repositório (`/var/www/segredos`, 0400 www-data) por dois motivos: um `.pfx`
+      # dentro de `/var/www/html` depende do `.gitignore` continuar certo para não ser commitado, e
+      # `storage/` não serve porque é VOLUME NOMEADO — o arquivo posto no host não apareceria no
+      # container. Bind `:ro`: nada aqui dentro precisa escrever num certificado.
+      - /var/www/segredos:/var/www/segredos:ro
+      - app_storage:/var/www/html/storage
+      - ./storage/logs:/var/www/html/storage/logs
+    environment:
+      TZ: America/Sao_Paulo
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: ${DB_CONNECTION:-pgsql}
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_DATABASE: ${DB_DATABASE:-oficialdata}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
+      LOG_CHANNEL: ${LOG_CHANNEL:-stack}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      - app
+    profiles:
+      - worker
+
+  mailpit:
+    image: axllent/mailpit:v1.30.3
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    networks:
+      - postgres-internal
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  # Runner de TESTE e LINT (pest/pint). Não serve tráfego: fica dormindo e recebe `docker exec`.
+  # A imagem de produção instala o vendor com --no-dev (não tem pest/pint), por isso este serviço
+  # usa a imagem `dev` local, que traz as devDependencies.
+  #
+  #   docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest <arquivos|dirs>'
+  #   docker exec oficialdata-app-test-1 sh -c './vendor/bin/pint <arquivos>'
+  #
+  # `profiles: [test]` impede que um `docker compose up -d` de produção quebre caso a imagem dev
+  # não exista na máquina; `restart: unless-stopped` garante que, uma vez criado, ele volte sozinho
+  # depois de reboot. Criar/recriar:  docker compose --profile test up -d app-test
+  app-test:
+    image: oficialdata:dev-arm64
+    restart: unless-stopped
+    command: sh -c "sleep infinity"
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/tests:/var/www/html/tests
+      - /var/www/html/public/js:/var/www/html/public/js
+      - /var/www/html/public/css:/var/www/html/public/css
+      - /var/www/html/public/images:/var/www/html/public/images:ro
+      - /var/www/html/public/build:/var/www/html/public/build
+      # Assets binários (og banners etc.) — o LandingOgBannerTest confere o arquivo no disco.
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      # Ícones da raiz, pelo mesmo motivo: o MarcaFaviconTest lê o arquivo do disco, e sem estes
+      # mounts ele leria os do FiscalDock que ainda vêm na imagem — vermelho falso.
+      - /var/www/html/public/favicon.ico:/var/www/html/public/favicon.ico:ro
+      - /var/www/html/public/favicon-16x16.png:/var/www/html/public/favicon-16x16.png:ro
+      - /var/www/html/public/favicon-32x32.png:/var/www/html/public/favicon-32x32.png:ro
+      - /var/www/html/public/apple-touch-icon.png:/var/www/html/public/apple-touch-icon.png:ro
+      # SÓ o arquivo bootstrap/app.php — montar o diretório arrastaria bootstrap/cache (config
+      # cacheada, views compiladas) e quebraria o boot. Sem este mount a imagem fica stale e
+      # mudanças de middleware viram "regressões" falsas (ex.: AuthSecurityTest).
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      # Bind de ARQUIVO: um save atômico no host troca o inode e o container para de ver as
+      # mudanças. Depois de editar o phpunit.xml, recriar:
+      #   docker compose --profile test up -d --force-recreate app-test
+      - /var/www/html/phpunit.xml:/var/www/html/phpunit.xml:ro
+      # Suíte da API pública em banco PRÓPRIO (`oficialdata_test_api`): duas sessões
+      # rodando `RefreshDatabase` no mesmo banco se atropelam no `drop table` uma da
+      # outra e o sintoma é `relation "migrations" does not exist` em teste inocente.
+      - /var/www/html/phpunit-api.xml:/var/www/html/phpunit-api.xml:ro
+      - ./.env:/var/www/html/.env:ro
+      - ./storage/logs:/var/www/html/storage/logs
+    environment:
+      # O Dotenv do Laravel é IMUTÁVEL: variáveis reais de ambiente VENCEM o .env montado acima.
+      # É assim que isolamos o teste do .env de produção sem precisar de um .env.testing paralelo.
+      TZ: America/Sao_Paulo
+      APP_ENV: testing
+      APP_DEBUG: "true"
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: pgsql
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      # TRAVA DE SEGURANÇA: sem isto, `artisan tinker/migrate` neste container cai no banco REAL
+      # (o phpunit.xml só força o banco durante a suíte, não em comandos avulsos).
+      DB_DATABASE: oficialdata_test
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      LOG_LEVEL: debug
+      # Toggles OPERACIONAIS de produção não podem vazar pro teste (uma fonte pausada em prod
+      # sumia do catálogo e derrubava testes que a esperavam disponível).
+      CONSULTAS_INFOSIMPLES_ATIVO: "false"
+      CONSULTAS_INFOSIMPLES_TESTE_CNPJS: ""
+      CONSULTAS_INFOSIMPLES_TESTE_CPFS: ""
+      CONSULTAS_FONTES_PAUSADAS: ""
+      ADVOCACIA_ANTECEDENTES_PF_HABILITADO: "false"
+      ADVOCACIA_MANDADO_PRISAO_HABILITADO: "false"
+      # Gates de liberação de fonte: neutralizados para os testes serem determinísticos
+      # (o .env de prod montado no container os populava e vazava pros testes de "gate vazio").
+      ADVOCACIA_FONTES_PUBLICAS_LIBERADAS: ""
+      ADVOCACIA_FONTES_PF_LIBERADAS: ""
+    profiles:
+      - test
+
+  # Camada RPA — portal autenticado como fonte (docs/plataforma/rpa/README.md).
+  #
+  # Container PRÓPRIO, e não script de host: fila, retry e observabilidade existem aqui e não lá, e
+  # há emolumento em jogo. Não é publicado no traefik — só a rede interna alcança, e ainda assim
+  # exige `RPA_TOKEN`.
+  #
+  # As travas abaixo não são chute:
+  #   mem_limit 1g  — a VPS tem 7,7 GB com 3 workers + app + postgres + evolution; 4,3 GB livres
+  #                   medidos em 2026-08-18. Chromium sem teto já derrubou esta máquina.
+  #   shm_size 512m — o padrão do Docker é 64 MB e o chromium QUEBRA nele. É teto de tmpfs, não
+  #                   reserva: só consome o que for escrito.
+  #   1 browser / serial para alvos COM sessão (ONR, TJMG, JUCER) — a sessão ASPX é única por conta
+  #                   e dois fluxos se atropelam. A CNDT é a exceção: origem pública, stateless por
+  #                   request, roda numa lane própria de `RPA_CNDT_CONCORRENCIA` execuções (fila.js),
+  #                   com guarda de RSS. É o gargalo quando a CNDT for vendida por API.
+  rpa:
+    build:
+      context: ./docker/rpa
+    # 🔴 SUBA ESTE NÚMERO A CADA BUILD. Ele não é decorativo: é a única forma de saber, olhando de
+    # fora, qual código está servindo.
+    #
+    # Em 2026-09-03 a tag `1.0.0` foi RECONSTRUÍDA por cima de si mesma, e passou a carregar código
+    # mais NOVO que as imagens `1.1.0` e `1.2.0` que existiam no host. O resultado: uma leitura do
+    # compose dizia "produção está na 1.0.0, as correções da auditoria estão na 1.2.0 e nunca
+    # subiram" — e a conclusão inteira estava errada. As correções já estavam em produção, e subir
+    # a `1.2.0` teria REVERTIDO `navegador.js`, `config.js` e `servidor.js`, além de apagar
+    # `src/pje/consulta.js`, que só existe nas imagens mais recentes.
+    #
+    # Regra: `docker compose build rpa` sempre acompanhado de um número novo aqui. Reconstruir uma
+    # tag existente faz o histórico de imagens mentir sobre a ordem em que elas nasceram, e o custo
+    # aparece meses depois, num diagnóstico que parte do pé errado.
+    #
+    # Conferir o que REALMENTE está servindo (o número não basta):
+    #   docker inspect oficialdata-rpa-1 --format '{{.Config.Image}} | {{.Created}}'
+    #   docker exec oficialdata-rpa-1 sh -c 'fc-list | wc -l; echo $DISPLAY'
+    image: oficialdata-rpa:1.4.0
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    shm_size: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      # Cookie jar da sessão do portal. Volume próprio: depois do login o jar É a credencial, e não
+      # tem por que morar junto com o storage que o app inteiro enxerga.
+      - rpa_estado:/estado
+      # Comprovante (HTML + captura) cai em storage/app/rpa/ — mesmo volume do Laravel, para o
+      # ComprovanteArquivador que já existe adotar o arquivo na F2 sem transferir nada.
+      - app_storage:/dados
+    environment:
+      TZ: America/Sao_Paulo
+      RPA_PORTA: 3000
+      RPA_TOKEN: ${RPA_TOKEN}
+      # Credencial do RI Digital — a MESMA que a registradores_matricula usa. Nunca hardcodada:
+      # vem do .env do host, que está fora do git.
+      CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_LOGIN}
+      CONSULTAS_REGISTRADORES_SENHA: ${CONSULTAS_REGISTRADORES_SENHA}
+      RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
+      RPA_CHROMIUM_VERSAO: ${RPA_CHROMIUM_VERSAO:-}
+      # Saída de rede pelo BRASIL. Origem de governo brasileiro barra IP estrangeiro (medido em
+      # 2026-08-29: a JUCEES recusa o nosso IP alemão E um dos EUA), e o CapSolver aposentou o
+      # hCaptcha sem proxy. 🔴 Chromium e CapSolver têm de sair pelo MESMO endereço — token de
+      # captcha e sessão são amarrados por IP na origem.
+      RPA_PROXY_ATIVO: ${RPA_PROXY_ATIVO:-false}
+      RPA_PROXY_SERVIDOR: ${RPA_PROXY_SERVIDOR:-}
+      RPA_PROXY_USUARIO: ${RPA_PROXY_USUARIO:-}
+      RPA_PROXY_SENHA: ${RPA_PROXY_SENHA:-}
+      # Certificado A1 de sistema para portal com mTLS (gov.br). O caminho é o do volume
+      # compartilhado `app_storage`, montado em /dados — mesmo arquivo que o Laravel usa.
+      RPA_A1_PFX: ${RPA_A1_PFX:-/dados/app/private/certificados/sistema/fdd-63112970000107.pfx}
+      RPA_A1_SENHA: ${CONSULTAS_A1_SENHA:-}
+      # 240 = 4 h, MEDIDO em 2026-08-19 contra `verify_token` da API do PNB (o valor anterior, 20,
+      # era o default do ASP.NET chutado — e fazia o container relogar de 14 em 14 min à toa; cada
+      # login é uma chance de captcha). A janela ainda é ROLANTE: `rpa:sessao-manter` a empurra de
+      # hora em hora sem gastar login nenhum.
+      RPA_ONR_SESSAO_TTL_MIN: ${RPA_ONR_SESSAO_TTL_MIN:-240}
+      RPA_ONR_MANTER_A_CADA_MIN: ${RPA_ONR_MANTER_A_CADA_MIN:-90}
+      # Perfil do PNB (header `profile_id`). Constante da conta; sem ele toda leitura dá 422.
+      RPA_ONR_PERFIL_ID: ${RPA_ONR_PERFIL_ID:-}
+      # 🔴 Trava de dinheiro do container. Fica FALSA por padrão e só o Felipe liga, uma vez por vez.
+      RPA_ONR_PERMITIR_PROTOCOLO: ${RPA_ONR_PERMITIR_PROTOCOLO:-false}
+      RPA_ONR_TETO_EMOLUMENTO: ${RPA_ONR_TETO_EMOLUMENTO:-150}
+      # 🔴 Alvo 2 — TJMG/RUPE (certidão judicial de MG). Quem ASSINA o pedido perante o tribunal.
+      # Não é dado do alvo e nunca vem do corpo da requisição: trocar o solicitante é configuração.
+      # O e-mail tem de ser a caixa que o `certidoes:ler-inbox` lê — é para lá que vão o código de
+      # verificação e o aviso de liberação.
+      RPA_TJMG_SOLICITANTE_NOME: ${RPA_TJMG_SOLICITANTE_NOME:-}
+      RPA_TJMG_SOLICITANTE_CPF: ${RPA_TJMG_SOLICITANTE_CPF:-}
+      RPA_TJMG_SOLICITANTE_EMAIL: ${RPA_TJMG_SOLICITANTE_EMAIL:-}
+      # 🔴 Trava de ATO (não de dinheiro: a origem é gratuita). Protocolar abre uma solicitação real
+      # num tribunal, assinada em nome de uma pessoa nossa, e põe um servidor público a trabalhar.
+      # Não tem desfazer. Falsa por padrão; só o Felipe liga, uma vez por vez.
+      RPA_TJMG_PERMITIR_PROTOCOLO: ${RPA_TJMG_PERMITIR_PROTOCOLO:-false}
+      RPA_TJMG_SESSAO_TETO_MS: ${RPA_TJMG_SESSAO_TETO_MS:-300000}
+      RPA_TJMG_SESSOES_MAX: ${RPA_TJMG_SESSOES_MAX:-3}
+      # 🔴 CNDT (TST) — emissão direta. Origem GRATUITA; a trava é de ATO (dirigir robô num sistema
+      # de tribunal + gasto de OCR). Falsa por padrão; só o Felipe liga, uma vez por vez.
+      RPA_CNDT_PERMITIR_EMISSAO: ${RPA_CNDT_PERMITIR_EMISSAO:-false}
+      RPA_CNDT_SESSAO_TETO_MS: ${RPA_CNDT_SESSAO_TETO_MS:-180000}
+      RPA_CNDT_SESSOES_MAX: ${RPA_CNDT_SESSOES_MAX:-5}
+      # Lane de concorrência PRÓPRIA da CNDT (origem pública, stateless por request, contexto
+      # isolado): roda em paralelo consigo mesma, fora do semáforo serial que protege ONR/TJMG.
+      # 2 é o passo medido a partir do 1 g de cap do contêiner; a guarda de RSS segura a 2ª+
+      # execução simultânea sob pressão de memória.
+      RPA_CNDT_CONCORRENCIA: ${RPA_CNDT_CONCORRENCIA:-2}
+      RPA_CNDT_RSS_TETO_MB: ${RPA_CNDT_RSS_TETO_MB:-820}
+    healthcheck:
+      # `/vivo` não exige token e não acorda o chromium: healthcheck que sobe browser é healthcheck
+      # que impede o browser de ser reciclado.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - rpa
+
+  # Ponte MTProto — conta de USUÁRIO do Telegram como cliente.
+  #
+  # Existe por bloqueio de plataforma: a Bot API recusa bot→bot (`USER_BOT_TO_BOT_DISABLED`,
+  # medido em 2026-08-26). Falar com bot de terceiro exige conta de usuário, e conta de usuário
+  # só se opera por MTProto. Container à parte pelo mesmo motivo do `rpa`: `vendor/` vem da
+  # imagem, então dependência nova no Laravel publicaria código sem o pacote.
+  telegram:
+    build:
+      context: ./docker/telegram
+    image: oficialdata-telegram:1.0.0
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    networks:
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      # A StringSession É a credencial da conta: entra como o dono, sem senha e sem código de SMS.
+      # Volume próprio, 0600, nunca o storage que o app inteiro enxerga.
+      - telegram_estado:/estado
+    environment:
+      TZ: America/Sao_Paulo
+      PONTE_PORTA: 3100
+      PONTE_TOKEN: ${PONTE_TELEGRAM_TOKEN}
+      # Par do aplicativo cliente, de https://my.telegram.org. É da CONTA, não do bot.
+      TELEGRAM_API_ID: ${TELEGRAM_API_ID:-}
+      TELEGRAM_API_HASH: ${TELEGRAM_API_HASH:-}
+      TELEGRAM_TELEFONE: ${TELEGRAM_TELEFONE:-}
+      TELEGRAM_SENHA_2FA: ${TELEGRAM_SENHA_2FA:-}
+      # 🔴 Trava anti-banimento, não zelo. O que o Telegram limita é padrão de spam — muitos
+      # destinos, muita mensagem, pouca reciprocidade. Com a lista fechada, o pior bug possível
+      # incomoda UM chat em vez de custar a conta. Vazio = a ponte não fala com ninguém.
+      PONTE_PEERS: ${PONTE_TELEGRAM_PEERS:-}
+      # Tetos em TRÊS janelas: só o teto por minuto deixaria vazar 600/h, que é volume
+      # com cara de moderação. Subir isto é decisão, não afinação — o que o Telegram pune
+      # é padrão de spam, e o custo do erro é a conta, não a mensagem.
+      PONTE_TETO_MINUTO: ${PONTE_TELEGRAM_TETO_MINUTO:-10}
+      PONTE_TETO_HORA: ${PONTE_TELEGRAM_TETO_HORA:-120}
+      PONTE_TETO_DIA: ${PONTE_TELEGRAM_TETO_DIA:-600}
+      # Para onde vai o que CHEGA sem ter sido pedido (o peer trazendo comando).
+      PONTE_WEBHOOK: ${PONTE_TELEGRAM_WEBHOOK:-}
+      PONTE_WEBHOOK_TOKEN: ${PONTE_TELEGRAM_WEBHOOK_TOKEN:-}
+    healthcheck:
+      # `/vivo` não leva token e não toca no MTProto: healthcheck que depende da sessão marcaria o
+      # container como doente justo quando ele precisa ficar de pé para o login ser refeito.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - telegram
+
+volumes:
+  app_storage:
+    external: true
+  rpa_estado:
+  telegram_estado:
+
+networks:
+  traefik-public:
+    external: true
+  postgres-internal:
+    external: true

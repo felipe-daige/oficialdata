@@ -1,0 +1,273 @@
+@php
+    /**
+     * Console admin — caixa nos provedores externos.
+     *
+     * Regra dura do design system: cor de fundo de selo é HEX inline. Tailwind v4 compila classe
+     * de cor para `oklch()` e ela não renderiza em todo browser.
+     */
+    $provedores = $provedores ?? [];
+    $margens = $margens ?? [];
+    $gastoPorDia = $gastoPorDia ?? [];
+    $maioresGastos = $maioresGastos ?? [];
+    $dias = $dias ?? 30;
+
+    $brl = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
+    $totalGasto = array_sum(array_column($gastoPorDia, 'total'));
+    // Só entra no total o que tem os DOIS lados medidos: somar receita de fonte sem custo
+    // registrado inflaria a margem com dinheiro cujo custo ninguém conhece.
+    $medidas = array_values(array_filter($margens, fn ($m) => $m['custo_medido']));
+    $totalMargem = array_sum(array_column($medidas, 'margem'));
+    $totalReceita = array_sum(array_column($medidas, 'receita'));
+    $semCusto = count($margens) - count($medidas);
+@endphp
+
+<div class="min-h-screen bg-gray-100">
+    <div class="w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
+
+        <div class="mb-4 sm:mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Provedores · caixa e consumo</h1>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    Quanto ainda temos em cada fornecedor, para onde o dinheiro está indo e quais fontes dão lucro.
+                </p>
+            </div>
+            <form method="GET" class="flex items-center gap-2">
+                <label for="dias" class="text-xs text-gray-600">Período</label>
+                <select name="dias" id="dias" onchange="this.form.submit()"
+                        class="text-sm border border-gray-300 rounded px-2 py-1.5 bg-white">
+                    @foreach ([7 => '7 dias', 30 => '30 dias', 90 => '90 dias', 365 => '12 meses'] as $v => $l)
+                        <option value="{{ $v }}" @selected($dias == $v)>{{ $l }}</option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
+
+        @if (session('status'))
+            <div class="border rounded p-3 mb-4" style="background-color: var(--ui-tint-green-bg); border-color: var(--ui-tint-green-border);">
+                <p class="text-sm" style="color: var(--ui-tint-green-text);">{{ session('status') }}</p>
+            </div>
+        @endif
+
+        {{-- Saldo por provedor --}}
+        <div class="grid gap-3 sm:gap-4 md:grid-cols-2 mb-4 sm:mb-6">
+            @foreach ($provedores as $p)
+                @php
+                    $temSaldo = $p['saldo'] !== null;
+                    $corBorda = $p['baixo'] ? '#fca5a5' : ($p['precisa_conferir'] ? '#fcd34d' : '#d1d5db');
+                @endphp
+                <div class="bg-white border rounded" style="border-color: {{ $corBorda }};">
+                    <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-gray-900">{{ $p['rotulo'] }}</h2>
+                            <p class="text-[11px] text-gray-500 mt-0.5 font-mono">{{ $p['provedor'] }}</p>
+                        </div>
+                        @if ($p['origem'] === 'lido')
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                  style="color: var(--ui-tint-green-text); background-color: var(--ui-tint-green-bg);">lido no portal</span>
+                        @elseif ($p['origem'] === 'derivado')
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                  style="color: var(--ui-tint-amber-text); background-color: var(--ui-tint-amber-bg);">estimado</span>
+                        @else
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                  style="color: var(--ui-text-soft); background-color: var(--ui-canvas);">sem marco</span>
+                        @endif
+                    </div>
+
+                    <div class="p-3 sm:p-4">
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-2xl font-bold" style="color: {{ $p['baixo'] ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }};">
+                                {{ $temSaldo ? $brl($p['saldo']) : '—' }}
+                            </span>
+                            @if ($p['baixo'])
+                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                      style="color: var(--ui-tint-red-text); background-color: var(--ui-tint-red-bg);">
+                                    abaixo de {{ $brl($p['limiar']) }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @if (! $temSaldo)
+                            <p class="text-xs text-gray-500 mt-1">
+                                Nunca foi conferido. Registre o saldo atual abaixo para o cálculo começar.
+                            </p>
+                        @elseif ($p['origem'] === 'derivado')
+                            <p class="text-xs text-gray-500 mt-1">
+                                Estimativa: {{ $brl($p['marco']->saldo_reais) }} conferidos
+                                {{ $p['conferido_ha_dias'] === 0 ? 'hoje' : 'há '.$p['conferido_ha_dias'].' dia(s)' }},
+                                menos {{ $brl($p['gasto_desde_marco']) }} gastos desde então.
+                            </p>
+                            @if ($p['precisa_conferir'])
+                                <p class="text-xs mt-1" style="color: var(--ui-tint-amber-text);">
+                                    ⚠️ A estimativa só desconta o que passou por aqui — confira no painel do provedor.
+                                </p>
+                            @endif
+                        @endif
+
+                        <p class="text-xs text-gray-500 mt-2">
+                            Gasto no período: <span class="font-semibold text-gray-800">{{ $brl($p['gasto_periodo']) }}</span>
+                        </p>
+
+                        <div class="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-end gap-2">
+                            <form method="POST" action="{{ route('app.admin.provedores.saldo') }}" class="flex flex-wrap items-end gap-2">
+                                @csrf
+                                <input type="hidden" name="provedor" value="{{ $p['provedor'] }}">
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-gray-600 uppercase tracking-widest mb-0.5">Saldo conferido</label>
+                                    <input type="number" step="0.01" min="0" name="saldo_reais" required placeholder="0,00"
+                                           class="w-28 text-sm border border-gray-300 rounded px-2 py-1.5">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-gray-600 uppercase tracking-widest mb-0.5">Motivo</label>
+                                    <select name="tipo" class="text-sm border border-gray-300 rounded px-2 py-1.5 bg-white">
+                                        <option value="conferencia">Fui conferir</option>
+                                        <option value="recarga">Recarreguei</option>
+                                        <option value="ajuste">Ajuste</option>
+                                    </select>
+                                </div>
+                                <button type="submit" class="px-3 py-1.5 text-xs font-semibold text-white rounded cursor-pointer"
+                                        style="background-color: var(--ui-action);">Registrar</button>
+                            </form>
+
+                            @if ($p['provedor'] === 'ridigital')
+                                <form method="POST" action="{{ route('app.admin.provedores.ler-saldo') }}">
+                                    @csrf
+                                    <input type="hidden" name="provedor" value="{{ $p['provedor'] }}">
+                                    <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded cursor-pointer border border-gray-300 text-gray-700 bg-white"
+                                            title="Abre o portal por robô para ler o saldo real. Leva alguns segundos.">
+                                        Ler no portal
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- Resumo do período --}}
+        <div class="grid grid-cols-3 divide-x divide-gray-200 border border-gray-300 rounded bg-white mb-4 sm:mb-6">
+            <div class="p-3 sm:p-4">
+                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Saiu para fornecedores</p>
+                <p class="text-xl font-bold text-gray-900 mt-1">{{ $brl($totalGasto) }}</p>
+            </div>
+            <div class="p-3 sm:p-4">
+                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Receita atribuída</p>
+                <p class="text-xl font-bold text-gray-900 mt-1">{{ $brl($totalReceita) }}</p>
+            </div>
+            <div class="p-3 sm:p-4">
+                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Margem medida</p>
+                <p class="text-xl font-bold mt-1" style="color: {{ $totalMargem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }};">
+                    {{ $medidas === [] ? '—' : $brl($totalMargem) }}
+                </p>
+                @if ($semCusto > 0)
+                    <p class="text-[11px] mt-0.5" style="color: var(--ui-tint-amber-text);">
+                        {{ $semCusto }} fonte(s) fora da conta: custo ainda não medido
+                    </p>
+                @endif
+            </div>
+        </div>
+
+        {{-- Margem por fonte --}}
+        <div class="bg-white border border-gray-300 rounded mb-4 sm:mb-6">
+            <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
+                <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Margem por fonte</h2>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    Pior margem primeiro. Receita de lote com várias fontes é rateada pelo preço de tabela — a coluna
+                    <span class="font-semibold">rateado</span> diz quantas vezes isso aconteceu.
+                    Fonte sem chamada registrada aparece como <span class="font-semibold">custo não medido</span>:
+                    o registro de custo começou em <span class="font-semibold">22/08/2026</span> e venda anterior a isso
+                    tem receita conhecida e custo ausente — não é margem de 100%.
+                </p>
+            </div>
+
+            @if ($margens === [])
+                <p class="p-3 sm:p-4 text-sm text-gray-500">
+                    Nada no período. O ledger começou a gravar em 22/08/2026 — consultas anteriores não têm custo registrado.
+                </p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-[10px] uppercase tracking-widest text-gray-500 border-b border-gray-200">
+                                <th class="px-3 sm:px-4 py-2 font-semibold">Fonte</th>
+                                <th class="px-3 py-2 font-semibold text-right">Chamadas</th>
+                                <th class="px-3 py-2 font-semibold text-right">Custo</th>
+                                <th class="px-3 py-2 font-semibold text-right">Receita</th>
+                                <th class="px-3 py-2 font-semibold text-right">Margem</th>
+                                <th class="px-3 py-2 font-semibold text-right">%</th>
+                                <th class="px-3 py-2 font-semibold text-right">Rateado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($margens as $m)
+                                <tr>
+                                    <td class="px-3 sm:px-4 py-2">
+                                        <span class="font-semibold text-gray-900">{{ $m['rotulo'] }}</span>
+                                        <span class="block text-[11px] text-gray-500 font-mono">{{ $m['fonte'] }}</span>
+                                    </td>
+                                    <td class="px-3 py-2 text-right text-gray-600">{{ $m['chamadas'] }}</td>
+                                    <td class="px-3 py-2 text-right text-gray-600">
+                                        {{ $m['custo_medido'] ? $brl($m['custo']) : '—' }}
+                                    </td>
+                                    <td class="px-3 py-2 text-right text-gray-600">{{ $brl($m['receita']) }}</td>
+                                    <td class="px-3 py-2 text-right font-semibold"
+                                        style="color: {{ $m['custo_medido'] ? ($m['margem'] < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)') : 'var(--ui-tint-amber-text)' }};">
+                                        @if ($m['custo_medido'])
+                                            {{ $brl($m['margem']) }}
+                                        @else
+                                            <span class="text-[11px] font-normal">custo não medido</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2 text-right text-gray-600">
+                                        {{ $m['margem_pct'] === null ? '—' : number_format($m['margem_pct'], 1, ',', '.').'%' }}
+                                    </td>
+                                    <td class="px-3 py-2 text-right text-gray-400 text-xs">
+                                        {{ $m['lotes_rateados'] > 0 ? $m['lotes_rateados'].'×' : '—' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+
+        {{-- Maiores gastos por slug --}}
+        <div class="bg-white border border-gray-300 rounded">
+            <div class="px-3 sm:px-4 py-3 border-b border-gray-200">
+                <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Onde o dinheiro foi</h2>
+                <p class="text-xs text-gray-500 mt-0.5">Por slug da origem — é o nome que se leva para a conversa com o fornecedor.</p>
+            </div>
+
+            @if ($maioresGastos === [])
+                <p class="p-3 sm:p-4 text-sm text-gray-500">Nenhuma chamada paga no período.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-[10px] uppercase tracking-widest text-gray-500 border-b border-gray-200">
+                                <th class="px-3 sm:px-4 py-2 font-semibold">Slug</th>
+                                <th class="px-3 py-2 font-semibold">Provedor</th>
+                                <th class="px-3 py-2 font-semibold text-right">Chamadas</th>
+                                <th class="px-3 py-2 font-semibold text-right">Média</th>
+                                <th class="px-3 py-2 font-semibold text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($maioresGastos as $g)
+                                <tr>
+                                    <td class="px-3 sm:px-4 py-2 font-mono text-xs text-gray-800">{{ $g['slug'] }}</td>
+                                    <td class="px-3 py-2 text-xs text-gray-600">{{ config("provedores.rotulos.{$g['provedor']}", $g['provedor']) }}</td>
+                                    <td class="px-3 py-2 text-right text-gray-600">{{ $g['chamadas'] }}</td>
+                                    <td class="px-3 py-2 text-right text-gray-500 text-xs">{{ $brl($g['media']) }}</td>
+                                    <td class="px-3 py-2 text-right font-semibold text-gray-900">{{ $brl($g['total']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+
+    </div>
+</div>

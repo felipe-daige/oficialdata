@@ -1,0 +1,13 @@
+{
+    "versao": "v1",
+    "classe": "NEGATIVA",
+    "tem_condenacao": false,
+    "total_registros": 0,
+    "registros": [],
+    "certidao_classe": "NEGATIVA",
+    "certidao_codigo": "0000000/2026",
+    "emissao_data": "2026-09-03",
+    "mensagem": "Nada consta para este documento.",
+    "arquivo_comprovante": null,
+    "provider_efetivo": "cnj"
+}

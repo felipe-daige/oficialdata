@@ -1,0 +1,11 @@
+[Unit]
+Description=Resumo semanal da VPS por e-mail
+Documentation=file:///var/www/html/docs/operacao/observabilidade.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/telemetria-resumo.py
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=120

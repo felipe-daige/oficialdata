@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+
+
+<head>
+    <!--<meta charset="UTF-8">-->
+    <link rel="icon" href="../../images/favicon3.png" /><meta property="og:title" content="RI Digital - Registradores - ONR"><meta property="og:type" content="Sistema de gerenciamento de cartórios"><meta property="og:image" content="https://ridigital.org.br/images/logo200.jpg"><meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://ridigital.org.br/"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <!--Favicons-->
+    <link rel="apple-touch-icon" sizes="180x180" href="../assets/img/favicon/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="../assets/img/favicon/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="../assets/img/favicon/android-chrome-512x512.png" />
+    <link rel="icon" sizes="16x16" href="../assets/img/favicon/favicon-16x16.png"  />
+    <link rel="icon" sizes="32x32" href="../assets/img/favicon/favicon-32x32.png"  />
+
+    <meta name="theme-color" content="#09235B"><meta name="robots" content="index, follow"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="language" content="Portuguese"><meta name="robots" content="index, follow"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="language" content="Portuguese">
+
+    <script type="text/javascript" src="../js/html5.js"></script>
+
+    <link href="../Styles/bootstrap4_utilities.css?v2" rel="stylesheet" type="text/css">
+    <link rel='stylesheet' href="../estilo.css?v2.0.5" type='text/css' media='all' />
+    <link rel='stylesheet' href="../Styles/jquery-colorbox.css?v2" type='text/css' media='all' />
+    <link rel='stylesheet' href="../Styles/jquery-ui.min.css?v2" type='text/css' media='all' />
+    <link rel='stylesheet' href="../Styles/jquery-ui.theme.min.css?v2" type='text/css' media='all' />
+    <link rel='stylesheet' href="../Styles/jquery-block-ui.css?v2" type='text/css' media='all' />
+    <link rel='stylesheet' href="/Styles/jquery.sidr.dark.css?v2" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" /><link href="https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;500;600;700&amp;family=Open+Sans:wght@300;400;600;700;800&amp;display=swap" rel="stylesheet" /><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+
+    <link rel="stylesheet" href="../assets/css/bootstrap.min.css?v2" />
+    <link rel="stylesheet" href="../assets/css/swiper.min.css?v2" />
+    <link rel="stylesheet" href="../assets/css/hamburgers.min.css?v2" />
+    <link rel="stylesheet" href="../assets/css/estilo.css?v2" />
+
+    <script src="https://code.jquery.com/jquery-2.2.4.min.js" integrity="sha256-BbhdlvQf/xTY9gja0Dq3HiwQF8LaCRTXxZKRutelT44=" crossorigin="anonymous"></script>
+
+    <script type="text/javascript" src="../Includes/jquery-ui.min.js"></script>
+
+    <script type="text/javascript" src="../Includes/jquery.mask.min.js"></script>
+
+    <script type="text/javascript" src="../Includes/jquery.blockUI.js"></script>
+
+    <script type="text/javascript" src="../js/jquery.colorbox-min.js"></script>
+
+    <script type="text/javascript" src="../Includes/jquery.blockUI.js"></script>
+
+    <script type="text/javascript" src="../js/geral.js"></script>
+
+    <script type="text/javascript" src="../Includes/JavaScript.js?v=1.0.3"></script>
+
+    <script type="text/javascript" src="../Includes/JavaScriptForms.js"></script>
+
+    <script src="../js/jquery.sidr.min.js"></script>
+
+    <script src="../js/accordion.js"></script>
+
+    <script src="../assets/js/fontawesome/solid.min.js"></script>
+    <script src="../assets/js/fontawesome/regular.min.js"></script>
+    <script src="../assets/js/fontawesome/fontawesome.min.js"></script>
+    <script type="text/javascript" src="https://cdn.rybena.com.br/dom/master/latest/rybena.js?positionBar=right"></script>
+
+    <base target="_self" />
+
+    <script type="text/javascript" language="javascript" defer>
+        jQuery(document).ready(function ($) {
+            $("#lboxBoletoArisp").colorbox({ inline: true, width: "550px", opacity: 0.5 });
+            $("#lboxModalPopup").colorbox({ inline: true, width: "450px", opacity: 0.5 });
+            var url = location.href;
+            if (url.indexOf("EncerrarSessao") == -1 &&
+                url.indexOf("frmSubMenuConvenio.aspx") == -1 &&
+                url.indexOf("frmAcompanhamentoTitulo.aspx") == -1 &&
+                url.indexOf("frmGraficos.aspx") == -1 &&
+                url.indexOf("frmAcompanhamentoUsucapiao.aspx") == -1 &&
+                url.indexOf("DefaultConvenio.aspx") == -1 &&
+                url.indexOf("index.aspx") == -1) {
+
+                $('#welcomeuserinfo').show();
+              
+              
+                
+                    document.getElementById("aRCDE").addEventListener("click", function (e) {
+                        e.preventDefault(); // impede o redirecionamento
+                        alert("O Serviço Repositório Confiável de Documento Eletrônico não está habilitado para o seu perfil de usuário.");
+                    });
+   
+                
+
+               }
+        });
+
+            
+ 
+
+        function escondeMenu() {
+            const menuLeft = document.getElementById("menuLeft");
+
+            if (menuLeft) {
+                menuLeft.style.visibility = "hidden";
+
+            }
+
+        }
+
+        function mensagemCertidaoPapel() {
+            alert('Prezados, \n\nInformamos que o serviço de CERTIDÃO EM PAPEL está suspenso durante a pandemia do COVID-19. Solicitamos que utilize o serviço de CERTIDÃO DIGITAL, que tem a mesma validade jurídica da Certidão em Papel.');
+        }
+
+        jQuery(function ($) {
+            $('#menuLeft .pag01').addClass('selected');
+            $(".side-call-button .title").click(function () {
+                $(".side-call-button").toggleClass("active");
+            });
+
+            $(".close").click(function () {
+                $(".side-call-button").removeClass("active");
+            });
+
+
+
+            var inputsKeyPress = $("input[onkeypress]");
+            inputsKeyPress.removeAttr("onkeypress");
+            inputsKeyPress.keypress(function (event) {
+
+                var keyPressed = event.keyCode ? event.keyCode : event.which ? event.which : event.charCode;
+                if ((keyPressed > 31 && keyPressed < 48) || (keyPressed > 57 && keyPressed < 127)) {
+                    event.preventDefault();
+                }
+
+                return;
+            });
+
+            $("#lboxBoletoArisp").colorbox({ inline: true, width: "550px", opacity: 0.5 });
+            $("#lboxModalPopup").colorbox({ inline: true, width: "750px", opacity: 0.5 });
+            $("#lboxModalP7S").colorbox({ inline: true, width: "450px", opacity: 0.5 });
+            $("#lboxModalPrTecnico").colorbox({ inline: true, width: "450px", opacity: 0.5 });
+
+            marcaMenu(null);
+        });
+
+        function marcaMenu(elementID) {
+            if (elementID != null && elementID.length > 0) {
+                var element = document.getElementById(elementID);
+                element && element.setAttribute("className", 'selected');
+                element && element.setAttribute("class", 'selected');
+            } else {
+                var url = window.location.href;
+
+                if (url.indexOf("/Creditos/") > -1 || url.indexOf("/ComprarCreditosCliente.aspx") > -1) marcaMenu('menu_AdCredito');
+                else if (url.indexOf("/CertidaoDigital/lstPedidos.aspx") > -1) { marcaMenu('menu_CertDigital'); }
+                else if (url.indexOf("/Auth/") > -1) marcaMenu('A1');
+                else if (url.indexOf("/PO/") > -1) marcaMenu('menu_PesqOcorrencia');
+                else if (url.indexOf("/CE/") > -1) marcaMenu('menu_ConEletronica');
+                else if (url.indexOf("/VisualizarMatricula/") > -1) marcaMenu('menu_MatOnLine');
+                else if (url.indexOf("/eProtocolo/") > -1) marcaMenu('menu_CVEProtocolo');
+                else if (url.indexOf("/servicos/actitulo/") > -1) marcaMenu('menu_AcTitulo');
+                else if (url.indexOf("/IN/") > -1) marcaMenu('menu_CVIntimacao');
+                else if (url.indexOf("/servicos/usucapiao/") > -1) marcaMenu('menu_Usucapiao');
+            }
+        };
+
+        function mudartexto(elementID, NovoTexto) {
+            var element = document.getElementById(elementID);
+            element.setAttribute("text", NovoTexto);
+        };
+
+        function changeHeaderAasp() {
+            $("div.theTitle").addClass("aasp");
+        }
+
+        function AbrirVisualizador(idAnexo, assinador) {
+            $("#lblVisualizadorAssinador").html(assinador);
+            $("#visualizarOriginalP7S")
+                .unbind("click")
+                .click(function () {
+                    window.open('../Downloads/DownloadPDFBase64.aspx?idAnexo=' + idAnexo, '_blank');
+                    $("#lboxModalP7S").colorbox.close();
+                });
+            $("#lboxModalP7S").click();
+        }
+
+        function LoadPage(_url, _params) {
+            $("form[name=formJQuery]").remove();
+            var jForm = $("<form name='formJQuery' action='" + _url + "' method='post' style='display:none;'></form>");
+            if (_params) {
+                for (var i = 0; i < _params.length; ++i) {
+                    jForm.append("<input type='hidden' id='" + _params[i][0] + "' name='" + _params[i][0] + "' value='" + _params[i][1] + "' />");
+                }
+            }
+            jForm.append("<input type='submit' value='submit' />");
+            jForm.appendTo('body').submit();
+        }
+
+        var _isSREI = null;
+        var _ufSREI = null;
+        function IsSREI() {
+            if (_isSREI == null) {
+                $.ajax({
+                    type: 'POST',
+                    url: '../CheckSREI.aspx',
+                    success: function (r) {
+                        if (r.indexOf('False') > -1)
+                            _isSREI = false;
+                        else {
+                            _isSREI = true;
+                            _ufSREI = r.split(';')[1];
+                        }
+                    },
+                    async: false
+                });
+            }
+            return _isSREI;
+        }
+
+
+
+
+
+    </script>
+
+    <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 9]>
+          <script  src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
+          <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+        <![endif]-->
+
+<title>
+	Valores dos Serviços Online - RI Digital
+</title><meta name="description" content="fale conosco, valor, cartório, informações, registro de imóveis, título, protocolo, atendimento eletrônico, registro, imóveis, registradores, onr, serviço, online, acompanhamento, Brasil, gratuito, procedimento, certidão, documento, bens, penhora, esucapião, extrajudicial, regularização fundiária, intimação" /><meta name="keywords" content="Saiba qual o valor dos serviços disponibilizados no RI Digital. Consulte de forma fácil, o valor dos serviços indicando o Registro de Imóveis de Interesse." /></head>
+<!--<body onload="mensagemCovid()">-->
+
+<body id="bootstrap-overrides">
+    <script>
+        (function () {
+            var s = document.createElement('script');
+            s.src = 'https://cdn-prod.securiti.ai/consent/cookie-consent-sdk-loader.js';
+            s.setAttribute('data-tenant-uuid', 'ce433e91-d9a3-4cd8-af59-d20eb2a71f8f');
+            s.setAttribute('data-domain-uuid', '06fb8863-5fd2-43f5-b245-bb3a7c0916e2');
+            s.setAttribute('data-backend-url', 'https://app.securiti.ai');
+            s.setAttribute('data-skip-css', 'false');
+            s.defer = true;
+            var parent_node = document.head || document.body;
+            parent_node.appendChild(s);
+        })()
+    </script>
+
+
+    <script type="text/javascript" src="https://cdn-prod.securiti.ai/consent/sdk-stub.js" defer></script>
+    <!-- After adding this script, call setConsentBannerParams({uuid: <unique id> }) to set unique ID for a customer. -->
+
+
+    <a id="lboxBoletoArisp" href="#divBoletoArisp" style="display: none;">
+        Lightbox Boleto
+        Arisp
+    </a> <a id="lboxModalPopup" href="#divModalPopup" style="display: none;">
+        Modal
+        Popup RI Digital
+    </a> <a id="lboxModalP7S" href="#divModalP7S" style="display: none;">
+        Modal Arquivo P7S
+    </a>
+
+    <div style='display: none'>
+        <div id='divBoletoArisp' class="p-3 white-background">
+            <p>
+                <strong class="color-red">IMPORTANTE!</strong>&nbsp;Informamos que todos os boletos
+                são gerados para o banco Bradesco, caso não encontre as informações relacionadas
+                na imagem abaixo ou quaisquer dúvidas, favor entrar em contato com o ONR.
+            </p>
+            <br />
+            <br />
+            <input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto"
+                   class="button_generic_form" />
+        </div>
+        <div id='divModalPopup' class="p-3 white-background"></div>
+        <div id='divModalP7S' class="p-3 white-background">
+            <p>
+                <strong class="color-red">CERTIDÃO ASSINADA POR:</strong><br />
+                <br />
+                <span id="lblVisualizadorAssinador"></span>
+                <div id='divProblemaTecnico' class="p-3 white-background">
+
+                    <br />
+                    <input type="button" name="visualizarOriginalP7S" value="   Visualizar   " id="visualizarOriginalP7S"
+                           class="button_generic_form" />
+                </div>
+        </div>
+    </div>
+
+   <div id="modalAssinador" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">ATENÇÃO!</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <div>
+                   <p>
+                        Essa aplicação foi descontinuada. Para assinar documentos, pedimos que utilize o <a href="https://assinador.onr.org.br/" target="_blank">Portal de Assinatura e Digitalização</a>.
+                    </p>
+
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Fechar</button>
+
+            </div>
+        </div>
+        <!-- /.modal-content -->
+    </div>
+    <!-- /.modal-dialog -->
+</div>
+
+    <main class="main">
+        <div id="theContent" class="eIda">
+            <!-- Menu mobile xs/sm-->
+            <div id="sidr" class="d-none" style="display:none!important;">
+                <ul class="wrap">
+                    <li class="has-children" id="showServicosOnlineMobile">
+                        <a class="link-menu-mobile" href="#">
+                            Serviços Online
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                        <ul class="nav-dropdown-mobile is-hidden">
+                            <li class="titulo">
+                                <i class="fas fa-chevron-left"></i>
+                                Serviços
+                            </li>
+
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon cadastro" href="../Auth/frmMinhaConta.aspx?from=menu&cadastro=1&conta=1
+                                    ">
+                                    <i class="fas fa-check-circle"></i>
+                                    Cadastro
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon compra-creditos" href="../LoginGeral.aspx?from=cr
+                                    ">
+                                    <i class="fas fa-star"></i>
+                                    Comprar Créditos
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon compra-creditos" href="../ConsultaRapida.aspx?from=menu
+                                    ">
+                                    <i class="fas fa-star"></i>
+                                    Consulta Rápida
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon pesquisa-previa" href="../CE/DefaultCE.aspx?from=menu
+                                    ">
+                                    <i class="fas fa-gavel"></i>
+                                    Pesquisa Qualificada
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon busca-bens" href="../PO/DefaultPO.aspx?from=menu
+                                    ">
+                                    <i class="fas fa-search"></i>
+                                    Pesquisa Nacional de Bens (Pesquisa Prévia)
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon certidao-digital" href="../CertidaoDigital/frmPedidosCertidao.aspx?from=menu&digital=1
+                                    ">
+                                    <i class="fas fa-hand-point-up"></i>
+                                    Certidão Digital
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon matricula-online" href="../VisualizarMatricula/DefaultVM.aspx?from=menu
+                                    ">
+                                    <i class="fas fa-globe"></i>
+                                    Visualização de Matrícula
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon e-protocolo" href="../eProtocolo/DefaultAC.aspx
+                                    ">
+                                    <i class="fas fa-pen-nib"></i>
+                                    e-Protocolo
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon repositorio" href="../Convenios/frmSubMenuConvenio.aspx?from=RE
+                                    ">
+                                    <i class="fas fa-folder"></i>
+                                    Repositório de <br> Documento Eletrônico
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon acompanhamento-registral" href="../servicos/actitulo/frmAcompanhamentoTitulo.aspx
+                                    ">
+                                    <i class="fas fa-edit"></i>
+                                    Acompanhamento <br> Registral
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon monitor-registral" href="../LoginGeral.aspx?from=mr
+                                    ">
+                                    <i class="fas fa-chart-bar"></i>
+                                    Monitor Registral
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon seic" href="../Convenios/frmSubMenuConvenio.aspx?from=IN
+                                    ">
+                                    <i class="fas fa-star"></i>
+                                    Intimações <br> / Consolidações
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon fundiaria" href="../RF/frmGraficos.aspx
+                                    ">
+                                    <i class="fas fa-trees"></i>
+                                    Regularização Fundiária
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon usucapiao" href="../servicos/usucapiao/frmAcompanhamentoUsucapiao.aspx?from=R
+                                    ">
+                                    <i class="fas fa-file-upload"></i>
+                                    Usucapião Extrajudicial
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon validar-certidao" href="../validacao.aspx
+                                    ">
+                                    <i class="fas fa-desktop"></i>
+                                    Validar Certidão
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile has-icon area-restrita" href="../Convenios/DefaultConvenio.aspx?from=menu
+                                    ">
+                                    <i class="fas fa-lock"></i>
+                                    Usucapião Extrajudicial
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="has-children">
+                        <a class="link-menu-mobile" href="#">
+                            Cartórios
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                        <ul class="nav-dropdown-mobile is-hidden">
+                            <li class="titulo">
+                                <i class="fas fa-chevron-left"></i>
+                                Cartórios
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="https://www.registrodeimoveis.org.br/mapa-transacoes-imobiliarias" target="_blank">
+                                    Mapa Nacional <br /> de Transações Imobiliárias
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../CartorioNacional/CartorioNacional.aspx
+                                    ">
+                                    Informações dos Cartórios
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../CartorioNacional/CartorioExtinto.aspx">
+                                    Cartórios Extintos
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="has-children">
+                        <a class="link-menu-mobile" href="#">
+                            Suporte
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                        <ul class="nav-dropdown-mobile is-hidden">
+                            <li class="titulo">
+                                <i class="fas fa-chevron-left"></i>
+                                Suporte
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Servicos/frmTutorial.aspx
+                                    ">
+                                    Manuais de Uso dos Serviços
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" data-toggle="modal" data-target="#modalAssinador" href="javascript:void(0)">
+                                    Assinador Digital
+                                </a>
+                            </li>
+                            <li><a class="link-dropdown-menu-mobile" href="https://assinador.onr.org.br/">Portal de Assinaturas e Digitalização</a>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Servicos/frmRequerimentos.aspx
+                                    ">
+                                    Requerimentos
+                                </a>
+                            </li>
+                            <!--<li>
+                        <a class="link-dropdown-menu-mobile" href="../Suporte/frmIntegracaoViaWebService.aspx
+                            ">
+                            Integração via Web Service
+                        </a>
+                    </li>-->
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Suporte/frmITNS.aspx
+                                    ">
+                                    Instruções Técnicas de Normalização (ITN)
+                                </a>
+                            </li>
+                            <li>
+                            <a class="link-dropdown-menu-mobile" href="../Suporte/frmDevolucaoValoresPessoaFalecida.aspx
+                                ">
+                                Devolução de Valores - Pessoa Falecida
+                            </a>
+                        </li>
+
+                        </ul>
+                    </li>
+                    <li class="has-children">
+                        <a class="link-menu-mobile" href="#">
+                            Consulta de Valores
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+
+
+                        <ul class="nav-dropdown-mobile is-hidden">
+                            <li class="titulo">
+                                <i class="fas fa-chevron-left"></i>
+                                Consulta de Valores
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="EmolumentosEstado.aspx
+                                    ">
+                                    Tabela de Emolumentos por Estado
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="frmConsultaTaxas.aspx
+                                    ">
+                                    Valores dos serviços
+                                </a>
+                            </li>
+                        </ul>
+
+
+                    </li>
+                    <li class="has-children">
+                        <a class="link-menu-mobile" href="#">
+                            Privacidade
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                        <ul class="nav-dropdown-mobile is-hidden">
+                            <li class="titulo">
+                                <i class="fas fa-chevron-left"></i>
+                                Privacidade
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../ConhecaArisp/frmConhecaArisp.aspx
+                                    ">
+                                    Conheça o RI Digital
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Auth/AvisoPrivacidade.aspx
+                                    ">
+                                    Aviso de Privacidade
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Auth/PoliticaPrivacidade.aspx
+                                    ">
+                                    Política de Privacidade
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Auth/frmTermosAcessoUnico.aspx
+                                    ">
+                                    Termos de Uso
+                                </a>
+                            </li>
+                            <li>
+                                <a class="link-dropdown-menu-mobile" href="../Faleconosco/frmFaleConoscoLGPD.aspx
+                                    ">
+                                    Falar sobre LGPD
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="has-children">
+                        <a class="link-menu-mobile" href="#">
+                            Fale Conosco
+                        </li>
+                      <li><a class="link-dropdown-menu-mobile" href="javascript:void(0)" data-js="botao-abrir-ajuda">Suporte</a></li>
+                      <li><a class="link-dropdown-menu-mobile" href="https://onr.org.br/ouvidoria" target="_blank">Ouvidoria</a></li>
+                      <li><a class="link-dropdown-menu-mobile" href="../Faleconosco/frmFaleConoscoTicket.aspx">Acompanhe seu Ticket</a></li>
+                  </ul>
+              </li>
+                </ul>
+            </div>
+
+
+            <!-- Header para área logada -->
+            
+                <section class="ri-digital">
+                    <header class="ri-digital__header mainContainer">
+                        <div class="ri-digital__logo">
+                            <a href="/" class="ri-digital__logo-link">
+                                <img src="../assets/img/header/logo-header.svg" alt="Logo" />
+                            </a>
+                        </div>
+                        
+                        <nav class="ri-digital__nav">
+                            <ul class="ri-digital__menu">
+                                <li class="ri-digital__menu-item">
+                                    <a href="../Sobre.aspx" class="ri-digital__menu-link">Sobre</a>
+                                </li>
+                                <li class="ri-digital__menu-item">
+                                    <a href="#" class="ri-digital__menu-link">
+                                        Serviços
+                                        <svg class="ri-digital__menu-icon" width="10" height="7" viewBox="0 0 10 7" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path
+                                                d="M5 6.83366L0 1.83366L1.16667 0.666992L5 4.50033L8.83333 0.666992L10 1.83366L5 6.83366Z"
+                                                fill="white" />
+                                        </svg>
+                                    </a>
+                                    <div class="ri-digital__dropdown ri-digital__dropdown_servicos">
+                                        <ul>
+                                            <li>
+                                                <img src="../assets/img/header/Acompanhamento-Registral.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../servicos/actitulo/frmAcompanhamentoTitulo.aspx">Acompanhamento Registral</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Certidao-Digital.svg" alt="Certidão Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../CertidaoDigital/frmPedidosCertidao.aspx?from=menu&digital=1">Certidão Digital</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Certidao-CODHAB.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../CertificadoHabitacional/DefaultCH.aspx?from=menu">Certidão CODHAB</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/CNIB.svg" alt="CNIB Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="https://indisponibilidade.onr.org.br/home/relatoriogratuito"
+                                                        target="_blank" rel="noopener">Consulta de Indisponibilidade de Bens</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/e-Protocolo.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../eProtocolo/DefaultAC.aspx">e-Protocolo</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Intimacoes-Consolidacao-SEIC.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../Convenios/frmSubMenuConvenio.aspx?from=IN">Intimação/Consolidação SEIC</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Mapa-do-Registro-de-Imoveis.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="https://mapa.onr.org.br" target="_blank">Mapa do Registro de Imóveis</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Monitor-Registral.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../LoginGeral.aspx?from=mr">Monitor Registral</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Pesquisa-Qualificada.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../CE/DefaultCE.aspx">Pesquisa Qualificada</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Pesquisa-Previa.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../PO/PesquisaPrevia.aspx">Pesquisa Nacional de Bens (Pesquisa Prévia)</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/PGV-CNM.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="https://cnm.onr.org.br/ " target="_blank">Verificador do Código Nacional de Matrícula - CNM</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Regularizacao-Fundiaria.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../RF/frmGraficos.aspx">Regularização Fundiária</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Repositorio-Confiavel-de-Documento-Eletronico.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a id="aRCDE" name="aRCDE" href="../Convenios/frmSubMenuConvenio.aspx?from=RE">Repositório Confiável de Documento Eletrônico</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Usucapiao-Extrajudicial.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../servicos/usucapiao/frmAcompanhamentoUsucapiao.aspx?from=R">Usucapião Extrajudicial</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Validar-Certidao.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../validacao.aspx">Validar Certidão</a>
+                                                </div>
+                                            </li>
+                                            <li>
+                                                <img src="../assets/img/header/Visualizacao-de-Matricula.svg" alt="Acompanhamento Icon"
+                                                    class="ri-digital__dropdown-icon">
+                                                <div>
+                                                    <a href="../VisualizarMatricula/DefaultVM.aspx?from=menu">Visualização de Matrícula</a>
+                                                </div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                <li class="ri-digital__menu-item">
+                                    <a href="#" class="ri-digital__menu-link">
+                                        Cartórios e Valores
+                                        <svg class="ri-digital__menu-icon" width="10" height="7" viewBox="0 0 10 7" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path
+                                                d="M5 6.83366L0 1.83366L1.16667 0.666992L5 4.50033L8.83333 0.666992L10 1.83366L5 6.83366Z"
+                                                fill="white" />
+                                        </svg>
+                                    </a>
+                                    <div class="ri-digital__dropdown">
+                                        <ul>
+                                            <li>
+                                                <a href="../CartorioNacional/CartorioExtinto.aspx">Cartórios Extintos</a>
+                                            </li>
+                                            <li>
+                                                <a href="frmConsultaTaxas.aspx
+                                                    ">Valores dos
+                                                    serviços
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a href="../CartorioNacional/CartorioNacional.aspx">Informações dos cartórios</a>
+                                            </li>
+                                            <li>
+                                                <a href="EmolumentosEstado.aspx
+                                                    ">Tabela de
+                                                    Emolumentos por Estado
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                <li class="ri-digital__menu-item">
+                                    <a href="#" class="ri-digital__menu-link">
+                                        Ajuda
+                                        <svg class="ri-digital__menu-icon" width="10" height="7" viewBox="0 0 10 7" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path
+                                                d="M5 6.83366L0 1.83366L1.16667 0.666992L5 4.50033L8.83333 0.666992L10 1.83366L5 6.83366Z"
+                                                fill="white" />
+                                        </svg>
+                                    </a>
+                                    <div class="ri-digital__dropdown">
+                                        <ul>
+                                            <li>
+                                                <a href="javascript:void(0)" data-js="botao-abrir-ajuda">Atendimento Online</a>
+                                            </li>
+                                            <li>
+                                                <a href="../Suporte/frmITNS.aspx" >Instruções Técnicas de Normalização - ITN</a>
+                                            </li>
+                                            <li>
+                                                <a href="../Faleconosco/frmFaleConoscoLGPD.aspx" >Minha Privacidade</a>
+                                            </li>
+                                            <li>
+                                                <a href="../Servicos/frmRequerimentos.aspx" >Modelos de Requerimentos </a>
+                                            </li>
+                                            <li>
+                                                <a href="https://onr.org.br/ouvidoria" target="_blank">Ouvidoria</a>
+                                            </li>
+                                            <li>
+                                                <a href="../Servicos/frmTutorial.aspx ">Passo a passo de uso dos serviços</a>
+                                            </li>
+                                            <li>
+                                                 <a href="../Suporte/frmDevolucaoValoresPessoaFalecida.aspx">Devolução de Valores - Pessoa Falecida</a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                <li class="ri-digital__menu-item">
+                                    <a href="https://assinador.onr.org.br/" target="_blank" class="ri-digital__menu-link">Assinador e
+                                        Digitalizador</a>
+                                </li>
+                            </ul>
+                        </nav>
+                        <div class="ri-digital__mobile-menu">
+                            <div class="ri-digital__mobile-menu-header">
+                                <img src="../assets/img/header/logo-header.svg" alt="Logo" />
+                                <button class="ri-digital__back">
+                                    <img src="../assets/img/header/voltar.svg" alt="Logo" />
+                                </button>
+                                <div class="ri-digital__close">&times;</div>
+                            </div>
+                
+                            <div class="ri-digital__mobile-menu-main">
+                                <ul>
+                                    <li>
+                                        <a href="../Sobre.aspx" class="mobile-menu-item">Sobre</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                    <li>
+                                        <a href="#" class="mobile-menu-item" data-target="submenu-servicos">Serviços</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                    <li>
+                                        <a href="#" class="mobile-menu-item" data-target="submenu-cartorios">Cartórios e Valores</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                    <li>
+                                        <a href="#" class="mobile-menu-item" data-target="submenu-ajuda">Ajuda</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                    <li>
+                                        <a href="#">Assinador e Digitalizador</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                    <li>
+                                        <a href="#" class="mobile-menu-item" data-target="submenu-solucoes">Mais soluções</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                </ul>
+                                <a href="../Acesso.aspx" class="ri-digital__actions__login-btn" >Entrar</a>
+                            </div>
+                
+                            <div class="ri-digital__mobile-submenu submenu-servicos" id="submenu-servicos">
+                                <div class="ri-digital__submenu-header">
+                                    <h2>Serviços</h2>
+                                </div>
+                                <ul>
+                                    <li>
+                                        <img src="../assets/img/header/Acompanhamento-Registral.svg" alt="Acompanhamento Icon" class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../servicos/actitulo/frmAcompanhamentoTitulo.aspx">Acompanhamento Registral</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Certidao-Digital.svg" alt="Certidão Icon" class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../CertidaoDigital/frmPedidosCertidao.aspx?from=menu&digital=1">Certidão Digital</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Certidao-CODHAB.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../CertificadoHabitacional/DefaultCH.aspx?from=menu">Certidão CODHAB</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/CNIB.svg" alt="CNIB Icon" class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="https://indisponibilidade.onr.org.br/home/relatoriogratuito" target="_blank" rel="noopener">Consulta de Indisponibilidade de Bens</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/e-Protocolo.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../eProtocolo/DefaultAC.aspx">e-Protocolo</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Intimacoes-Consolidacao-SEIC.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../Convenios/frmSubMenuConvenio.aspx?from=IN">Intimação/Consolidação
+                                                SEIC</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Mapa-do-Registro-de-Imoveis.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="https://mapa.onr.org.br" target="_blank">Mapa do Registro de Imóveis</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Monitor-Registral.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../LoginGeral.aspx?from=mr">Monitor Registral</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Pesquisa-Qualificada.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../CE/DefaultCE.aspx">Pesquisa Qualificada</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Pesquisa-Previa.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../PO/PesquisaPrevia.aspx">Pesquisa Nacional de Bens (Pesquisa Prévia)</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/PGV-CNM.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="https://cnm.onr.org.br/ " target="_blank">Verificador do Código Nacional de Matrícula - CNM</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Regularizacao-Fundiaria.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../RF/frmGraficos.aspx">Regularização Fundiária</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Repositorio-Confiavel-de-Documento-Eletronico.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a id="aRCDE" name="aRCDE" href="../Convenios/frmSubMenuConvenio.aspx?from=RE">Repositório Confiável de
+                                                Documento Eletrônico</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Usucapiao-Extrajudicial.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../servicos/usucapiao/frmAcompanhamentoUsucapiao.aspx?from=R">Usucapião
+                                                Extrajudicial</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Validar-Certidao.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../validacao.aspx">Validar Certidão</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <img src="../assets/img/header/Visualizacao-de-Matricula.svg" alt="Acompanhamento Icon"
+                                            class="ri-digital__dropdown-icon">
+                                        <div>
+                                            <a href="../VisualizarMatricula/DefaultVM.aspx?from=menu">Visualização de
+                                                Matrícula</a>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                
+                            <div class="ri-digital__mobile-submenu" id="submenu-cartorios">
+                                <div class="ri-digital__submenu-header">
+                                    <h2>Cartórios e Valores</h2>
+                                </div>
+                                <ul>
+                                    <li>
+                                        <a href="../CartorioNacional/CartorioExtinto.aspx">Cartórios Extintos</a>
+                                    </li>
+                                    <li>
+                                        <a href="frmConsultaTaxas.aspx
+                                            ">Valores dos
+                                            serviços
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="../CartorioNacional/CartorioNacional.aspx
+                                            ">Informações dos
+                                            cartórios
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="EmolumentosEstado.aspx
+                                            ">Tabela de
+                                            Emolumentos por Estado
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                
+                            <div class="ri-digital__mobile-submenu" id="submenu-ajuda">
+                                <div class="ri-digital__submenu-header">
+                                    <h2>Ajuda</h2>
+                                </div>
+                                <ul>
+                                    <li>
+                                        <a href="javascript:void(0)" data-js="botao-abrir-ajuda">Atendimento Online</a>
+                                    </li>
+                                    <li>
+                                        <a href="../Suporte/frmITNS.aspx" >Instruções Técnicas de Normalização - ITN</a>
+                                    </li>
+                                    <li>
+                                        <a href="../Faleconosco/frmFaleConoscoLGPD.aspx">Minha Privacidade</a>
+                                    </li>
+                                    <li>
+                                        <a href="../Servicos/frmRequerimentos.aspx" >Modelos de Requerimentos </a>
+                                    </li>
+                                    <li>
+                                        <a href="https://onr.org.br/ouvidoria" target="_blank">Ouvidoria</a>
+                                    </li>
+                                    <li>
+                                        <a href="../Servicos/frmTutorial.aspx ">Passo a passo de uso dos serviços</a>
+                                    </li>
+                                    <li>
+                                        <a href="../Suporte/frmDevolucaoValoresPessoaFalecida.aspx">Devolução de Valores - Pessoa Falecida</a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="ri-digital__mobile-submenu" id="submenu-solucoes">
+                                <div class="ri-digital__submenu-header">
+                                    <h2>Mais soluções</h2>
+                                </div>
+                                <ul>
+                                    <li>
+                                        <a href="#" class="mobile-menu-item" data-target="submenu-registro-imoveis">Para Registro de
+                                            Imóveis</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                    <li>
+                                        <a href="#" class="mobile-menu-item" data-target="submenu-poder-judiciario">Para Poder
+                                            Judiciário</a>
+                                        <img src="../assets/img/header/ir.svg" alt="Logo" />
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="ri-digital__mobile-submenu" id="submenu-registro-imoveis">
+                                <div class="ri-digital__submenu-header">
+                                    <h2>Para Registro de Imóveis</h2>
+                                </div>
+                                <ul>
+                                    <li>
+                                        <a href="https://onr.org.br/" target="_blank">Institucional ONR</a>
+                                    </li>
+                                    <li>
+                                        <a href="https://indisponibilidade.onr.org.br/" rel="noopener" target="_blank">Indisponibilidade de Bens - CNIB</a>
+                                    </li>
+                                    <li>
+                                        <a href="https://oficioeletronico.com.br/" data-js="oficio" target="_blank">Ofício
+                                            Eletrônico</a>
+                                    </li>
+                                    <li>
+                                        <a href="https://fic.srei.onr.org.br/auth/" target="_blank">FIC/SREI</a>
+                                    </li>
+                                    <li>
+                                        <a href="https://app.onr.org.br/login" target="_blank">IARI - Inteligência Artificial</a>
+                                    </li>
+                                    <li>
+                                        <a href="https://cnm.onr.org.br/ " target="_blank">PGV-CNM</a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="ri-digital__mobile-submenu" id="submenu-poder-judiciario">
+                                <div class="ri-digital__submenu-header">
+                                    <h2>Para Poder Judiciário</h2>
+                                </div>
+                                <ul>
+                                    <li>
+                                        <a href="https://onr.org.br/" target="_blank">Institucional ONR</a>
+                                    </li>
+                                    <li>
+                                        <a href="https://indisponibilidade.onr.org.br/" rel="noopener" target="_blank">Indisponibilidade de Bens - CNIB</a>
+                                    </li>
+                                    <li>
+                                        <a href="http://www.penhoraonline.org.br/" data-js="penhora" target="_blank">Penhora Online</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="ri-digital__actions">
+                            <div class="ri-digital__meuRegistro">
+                                <img src="../assets/img/header/meu-registro-branco.svg" alt="Meu Registro" />
+                                <div class="ri-digital__meuRegistro__dropdown">
+                                    <a href="https://serp.registros.org.br/" target="_blank" class="ri-digital__meuRegistro__link"></a>
+                                    <div class="ri-digital__meuRegistro__dropdown__texto">
+                                        <h2>O RI Digital faz parte do <img src="../assets/img/header/meu-registro.svg" alt="Meu Registro" /></h2>
+                                        <a href="https://serp.registros.org.br/" target="_blank">Conhecer <i class="fa-solid fa-arrow-right"></i></a>
+                                    </div>
+                                </div>
+                            </div>
+                            <a href="../Acesso.aspx" class="ri-digital__actions__login-btn
+                                botao--riDigital ri-digital__actions__login-btn-desk">Entrar</a>
+                            <div class="ri-digital__hamburger">&#9776;</div>
+                        </div>
+                    </header>
+                </section>
+            
+
+
+<script>
+    var showServicosOnline = true;
+    if (!showServicosOnline) {
+        document.getElementById("ServicosOnline").style.display = "none";
+        document.getElementById("ServicosOnline2").style.display = "none";
+        document.getElementById("ServicosOnline2").style.display = "none";
+        document.getElementById("showServicosOnlineMobile").style.display = "none";
+       
+    } 
+</script>
+
+<script src="../assets/js/blurInputSelect.js?v2" defer></script>
+<script language="JavaScript" type="text/javascript">
+
+
+    $(document).ready(function () {
+
+        	
+
+    });
+
+    function Validar() {
+
+        if ($("#ddlServicos").val() == "0") {
+            alert("Selecione um serviço válido para prosseguir.");
+            return false;
+        }
+        if (($("#ddlServicos").val() == "6") || ($("#ddlServicos").val() == "7")) {
+
+            if ($("#ddlEstadoPP").val() == "0") {
+                alert("Selecione um estado válido para prosseguir.");
+                return false;
+            }
+
+        }
+        else {
+            if ($("#ddlEstado").val() == "0") {
+                alert("Selecione um estado válido para prosseguir.");
+                return false;
+            }
+            if ($("#ddlCidade").val() == "0") {
+                alert("Selecione uma cidade válida para prosseguir.");
+                return false;
+            }
+            if ($("#ddlCartorio").val() == "0") {
+                alert("Selecione um cartório válido para prosseguir.");
+                return false;
+            }
+        }
+
+        return true;
+
+    }
+
+
+</script>
+
+<section class="breadcrumbs">
+    <div class="breadcrumbs__pagina">
+        <div class="mainContainer">
+            <h1 class="title3">Valor dos  Serviços Online</h1>
+        </div>
+    </div>
+</section>
+
+<section class="boxFuncaoPagina boxFuncaoPagina--restrito">
+    <div class="mainContainer">
+
+        <form name="Form1" method="post" action="./frmConsultaTaxas.aspx" id="Form1">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEPDwUKLTE5OTk1NzYxNA8WAh4TVmFsaWRhdGVSZXF1ZXN0TW9kZQIBFgICAQ9kFgQCAQ9kFggCAQ8QZBAVCAxTZWxlY2lvbmUuLi4RQ2VydGlkw6NvIERpZ2l0YWwLRS1Qcm90b2NvbG8cVmlzdWFsaXphw6fDo28gZGUgTWF0csOtY3VsYRFNb25pdG9yIFJlZ2lzdHJhbBRQZXNxdWlzYSBRdWFsaWZpY2FkYRBQZXNxdWlzYSBQcsOpdmlhGUNlcnRpZMOjbyBOZWdhdGl2YSBDT0RIQUIVCAEwATEBNQEzATQBMgE2ATcUKwMIZ2dnZ2dnZ2cWAQIDZAIDDxYCHgdWaXNpYmxlZxYIAgEPEA8WAh4LXyFEYXRhQm91bmRnZBAVHAxTZWxlY2lvbmUuLi4EQWNyZQdBbGFnb2FzBkFtYXDDoQhBbWF6b25hcwVCYWhpYQZDZWFyw6EQRGlzdHJpdG8gRmVkZXJhbA9Fc3DDrXJpdG8gU2FudG8GR29pw6FzCU1hcmFuaMOjbwtNYXRvIEdyb3NzbxJNYXRvIEdyb3NzbyBkbyBTdWwMTWluYXMgR2VyYWlzBVBhcsOhCFBhcmHDrWJhB1BhcmFuw6EKUGVybmFtYnVjbwZQaWF1w60OUmlvIGRlIEphbmVpcm8TUmlvIEdyYW5kZSBkbyBOb3J0ZRFSaW8gR3JhbmRlIGRvIFN1bAlSb25kw7RuaWEHUm9yYWltYQ5TYW50YSBDYXRhcmluYQpTw6NvIFBhdWxvB1NlcmdpcGUJVG9jYW50aW5zFRwBMAExATIBNAEzATUBNgE3ATgBOQIxMAIxMwIxMgIxMQIxNAIxNQIxOAIxNgIxNwIxOQIyMAIyMwIyMQIyMgIyNAIyNgIyNQIyNxQrAxxnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnFgECGWQCAw8QDxYEHwJnHgdFbmFibGVkZ2QQFZkCDFNlbGVjaW9uZS4uLgpBREFNQU5USU5BBkFHVUHDjRLDgUdVQVMgREUgTElORMOTSUEGQUdVRE9TDEFMVElOw5NQT0xJUwlBTUVSSUNBTkEGQU1QQVJPCUFORFJBRElOQQhBTkdBVFVCQQlBUEFSRUNJREEGQVBJQcONCkFSQcOHQVRVQkEKQVJBUkFRVUFSQQZBUkFSQVMOQVJUVVIgTk9HVUVJUkEGQVJVSsOBBUFTU0lTB0FUSUJBSUEJQVVSSUZMQU1BBkFWQVLDiQdCQU5BTkFMBkJBUklSSQxCQVJSQSBCT05JVEEIQkFSUkVUT1MHQkFSVUVSSQhCQVRBVEFJUwVCQVVSVQlCRUJFRE9VUk8IQkVSVElPR0EFQklMQUMHQklSSUdVSQdCT0lUVVZBCUJPUkJPUkVNQQhCT1RVQ0FUVRJCUkFHQU7Dh0EgUEFVTElTVEEJQlJPRE9XU0tJBkJST1RBUwhCVVJJVEFNQQlDQUJSRcOaVkEJQ0HDh0FQQVZBEkNBQ0hPRUlSQSBQQVVMSVNUQQdDQUNPTkRFC0NBRkVMw4JORElBBkNBSlVSVQhDQU1QSU5BUxFDQU1QT1MgRE8gSk9SRMODTwlDQU5BTsOJSUENQ8OCTkRJRE8gTU9UQQ1DQVDDg08gQk9OSVRPCENBUElWQVJJDUNBUkFHVUFUQVRVQkEMQ0FSQVBJQ1XDjUJBB0NBUkRPU08LQ0FTQSBCUkFOQ0EJQ0FUQU5EVVZBEENFUlFVRUlSQSBDw4lTQVIJQ0VSUVVJTEhPCUNIQVZBTlRFUwZDT0xJTkEHQ09OQ0hBTAdDT05DSEFTDkNPUkRFSVLDk1BPTElTC0NPU03Dk1BPTElTBUNPVElBCUNSQVZJTkhPUwhDUlVaRUlSTwhDVUJBVMODTwVDVU5IQQpERVNDQUxWQURPB0RJQURFTUEORE9JUyBDw5NSUkVHT1MHRFJBQ0VOQQhEVUFSVElOQQhFTERPUkFETw5FTUJVIERBUyBBUlRFUxlFU1DDjVJJVE8gU0FOVE8gRE8gUElOSEFMD0VTVFJFTEEgRCBPRVNURQdGQVJUVVJBDkZFUk5BTkTDk1BPTElTBkZSQU5DQRBGUkFOQ0lTQ08gTU9SQVRPD0ZSQU5DTyBEQSBST0NIQQZHw4FMSUEGR0FSw4dBD0dFTkVSQUwgU0FMR0FETwhHRVRVTElOQQdHVUHDjVJBBkdVQVLDgQpHVUFSQVJBUEVTDkdVQVJBVElOR1VFVMOBB0dVQVJJQkEIR1VBUlVKw4EJR1VBUlVMSE9TDEhPUlRPTMOCTkRJQQhJQklUSU5HQQdJQknDmk5BCUlHQVJBUEFWQQZJR1VBUEUNSUxIQSBTT0xURUlSQQpJTkRBSUFUVUJBB0lQQVVTU1UFSVBVw4MFSVRBw40JSVRBTkhBw4lNFElUQVBFQ0VSSUNBIERBIFNFUlJBDElUQVBFVElOSU5HQQdJVEFQRVZBB0lUQVBFVkkHSVRBUElSQQlJVMOBUE9MSVMKSVRBUE9SQU5HQQ9JVEFRVUFRVUVDRVRVQkEISVRBUkFSw4kHSVRBVElCQQRJVMOaCUlUVVZFUkFWQQtKQUJPVElDQUJBTAhKQUNBUkXDjQtKQUNVUElSQU5HQQtKQUdVQVJJw5pOQQVKQUxFUw1KQVJESU7Dk1BPTElTBkpBUklOVQRKQcOaEEpPU8OJIEJPTklGw4FDSU8ISlVORElBw40PSlVOUVVFSVLDk1BPTElTB0pVUVVJw4ERTEFSQU5KQUwgUEFVTElTVEEETEVNRRJMRU7Dh8OTSVMgUEFVTElTVEEHTElNRUlSQQRMSU5TBkxPUkVOQQhMVUPDiUxJQQhNQUNBVFVCQQlNQUlSSU5RVUUKTUFJUklQT1LDgwhNQVJBQ0HDjQhNQVLDjUxJQQ1NQVJUSU7Dk1BPTElTBk1BVMODTwVNQVXDgQ1NSUdVRUzDk1BPTElTCE1JUkFDQVRVDU1JUkFORMOTUE9MSVMXTUlSQU5URSBETyBQQVJBTkFQQU5FTUEITUlSQVNTT0wGTU9DT0NBD01PR0kgREFTIENSVVpFUwxNT0dJIEdVQcOHw5oKTU9HSSBNSVJJTQlNT05HQUdVw4EKTU9OVEUgQUxUTxBNT05URSBBUFJBWsONVkVME01PTlRFIEFaVUwgUEFVTElTVEEJTU9OVEUgTU9SC01PUlJPIEFHVURPCU5IQU5ERUFSQQxOT1ZBIEdSQU5BREELTk9WQSBPREVTU0EOTk9WTyBIT1JJWk9OVEUJTlVQT1JBTkdBCE9Mw41NUElBCU9STMOCTkRJQQZPU0FTQ08MT1NWQUxETyBDUlVaCE9VUklOSE9TCFBBQ0FFTUJVCVBBTEVTVElOQRBQQUxNRUlSQSBEIE9FU1RFCFBBTE1JVEFMCFBBTk9SQU1BE1BBUkFHVUHDh1UgUEFVTElTVEEJUEFSQUlCVU5BFFBBVFJPQ8ONTklPIFBBVUxJU1RBCVBBVUzDjU5JQQ5QQVVMTyBERSBGQVJJQQtQRURFUk5FSVJBUwpQRURSRUdVTEhPCFBFRFJFSVJBClBFTsOBUE9MSVMPUEVSRUlSQSBCQVJSRVRPCFBFUlXDjUJFB1BJRURBREUMUElMQVIgRE8gU1VMD1BJTkRBTU9OSEFOR0FCQQhQSVJBQ0FJQQpQSVJBQ0lDQUJBBlBJUkFKVQhQSVJBSlXDjQtQSVJBUE9aSU5ITwxQSVJBU1NVTlVOR0ELUElSQVRJTklOR0EMUElUQU5HVUVJUkFTBFBPw4EIUE9NUMOJSUEGUE9OVEFMCVBPUkFOR0FCQQtQT1JUTyBGRUxJWg5QT1JUTyBGRVJSRUlSQQtQT1RJUkVOREFCQQxQUkFJQSBHUkFOREUUUFJFU0lERU5URSBCRVJOQVJERVMUUFJFU0lERU5URSBFUElUw4FDSU8TUFJFU0lERU5URSBQUlVERU5URRRQUkVTSURFTlRFIFZFTkNFU0xBVQpQUk9NSVNTw4NPBlFVQVTDgQZRVUVMVVoJUkFOQ0hBUklBDlJFR0VOVEUgRkVJSsOTCFJFR0lTVFJPEFJJQkVJUsODTyBCT05JVE8PUklCRUlSw4NPIFBJUkVTD1JJQkVJUsODTyBQUkVUTwlSSU8gQ0xBUk8GUk9TQU5BBVNBTFRPDVNBTlRBIEFEw4lMSUEVU0FOVEEgQsOBUkJBUkEgRE9FU1RFDFNBTlRBIEJSQU5DQRhTQU5UQSBDUlVaIERBUyBQQUxNRUlSQVMXU0FOVEEgQ1JVWiBETyBSSU8gUEFSRE8QU0FOVEEgRsOJIERPIFNVTAxTQU5UQSBJU0FCRUwaU0FOVEEgUklUQSBETyBQQVNTQSBRVUFUUk8VU0FOVEEgUk9TQSBERSBWSVRFUkJPE1NBTlRBTkEgREUgUEFSTkFJQkEQU0FOVE8gQU5BU1TDgUNJTwxTQU5UTyBBTkRSw4kGU0FOVE9TFlPDg08gQkVOVE8gRE8gU0FQVUNBw40WU8ODTyBCRVJOQVJETyBETyBDQU1QTxNTw4NPIENBRVRBTk8gRE8gU1VMC1PDg08gQ0FSTE9TF1PDg08gSk/Dg08gREEgQk9BIFZJU1RBFVPDg08gSk9BUVVJTSBEQSBCQVJSQRdTw4NPIEpPU8OJIERPIFJJTyBQQVJETxdTw4NPIEpPU8OJIERPIFJJTyBQUkVUTxVTw4NPIEpPU8OJIERPUyBDQU1QT1MXU8ODTyBMVUlaIERPIFBBUkFJVElOR0ELU8ODTyBNQU5VRUwTU8ODTyBNSUdVRUwgQVJDQU5KTxRTw4NPIFBBVUxPIC0gQ0FQSVRBTApTw4NPIFBFRFJPClPDg08gUk9RVUUPU8ODTyBTRUJBU1RJw4NPC1PDg08gU0lNw4NPDFPDg08gVklDRU5URQtTRVJSQSBORUdSQQdTRVJSQU5BDFNFUlTDg09aSU5ITwdTT0NPUlJPCFNPUk9DQUJBB1NVTUFSw4kGU1VaQU5PEFRBQk/Dg08gREEgU0VSUkEHVEFNQkHDmgZUQU5BQkkMVEFRVUFSSVRJTkdBC1RBUVVBUklUVUJBBlRBVFXDjQhUQVVCQVTDiQ9URU9ET1JPIFNBTVBBSU8GVElFVMOKCVRSRU1FTULDiQVUVVDDgw1UVVBJIFBBVUxJU1RBB1VCQVRVQkEHVVLDgk5JQQdVUlVQw4pTCFZBTElOSE9TC1ZBTFBBUkHDjVNPFFZBUkdFTSBHUkFOREUgRE8gU1VMEFbDgVJaRUEgUEFVTElTVEEHVklOSEVETwlWSVJBRE9VUk8KVk9UT1JBTlRJTQtWT1RVUE9SQU5HQRWZAgEwAjE4AzQ1MwM0NTUCMTkCMjICMjMCMjQCMjUCMjYCMjcCMjgCMTMCMjkCMzADNDgyAzQ4MwIzMgIzMwIzNAIzNQIzNgIzNwIzOAIzOQIxNgI0MAI0MQI0MgM0OTgCNDQCNDUDNTAzAzUwOAI0OAI0OQM1MTECNTECNTIDNTE1AjU0AjU1AjU3AjU4AjU5AjYwAjYxAjYyAjYzAjY0AjY1AjY2AzUyOAI2OAI2OQI3MAI3MQM1MzMDNTM2AzUzOAM1NDACNzUDNTQxAzU0NQI3OAI3OQI4MAI4MQI4MgI4MwIxNAI4NQI4NgI4NwI4OAM1NTkCOTACOTECOTICOTMCOTQDNTczAjk2AzU3NQI5OAI5OQMxMDADMTAxAzU4MgMxMDMDMTA0AzEwNQMxMDYDMTA3AzU5MwMxMDgDMTA5AzExMAMxMTEDNjA1AzExMwM2MTADNjE0AzYxOQMxMTcDMTE4AzExOQMxMjADNjIzAzEyMgMxMjMDMTI0AzEyNQMxMjYDMTI3AzEyOAMxMjkDMTMwAzEzMQMxMzIDNjM1AzEzNAMyOTQENjc1MgMxMzUDMTM2AzEzNwM2NDMDMjkyAzEzOAMxMzkDMTQwAzE0MQMxNDIDMTQzAzE0NAM2NTYDNjYwAzE0NwM2NjMDMTQ5AzE1MAMxNTEDMTUyAzE1MwMxNTQDMTU1AzE1NgMxNTcDMTU4AzE1OQMxNjADMTYxAzY3NQMxNjMDMTY0AzE2NQM2NzgDNjgwAzE2OAMxNjkDNjk2AzE3MQMxNzIDMTczAzE3NAMxNzUDMTc2AzE3NwMxNzgDMTc5AzE4MAMxODEDNzA2AzE4MwMxODQDMTg2AzI5NgMxODcDMTg4AzE4OQMxOTADMTkxAzE5MgMxOTMDMTk0AzMwMwMxOTYDMTk4AzE5OQMyMDADMjAxAzMxMAMyMDMDMjA0AzIwNQIxNwMyMDYDMzE1AzMxOQMyMDkDMjEwAzMyMQMyMTIDMjEzAzIxNAMyMTUDMjE2AzIxNwMyMTgDMjE5AzIyMAMyMjEDMjIyAzIyMwMyMjQBOQMyMjYDMzQyAzIyOAMyMjkDMjMxAzIzMgMyMzQDMjMzAzIzNQMyMzYDMjM3AzIzOAQ0OTUwAzI0MgMyNDMBMgMyNDYDMjQ1AzI0NwMyNTYDMjQ4AzI0OQMyNTEDMjUyAzI1MAMyNTMDMjU3AzM4MQExAzI1OAMyNTkDMjU1AzI2MAMyNjEDMjYzAzM4OQMyNjQDMjY1AzI2NgMyNjcDMjY4AzM5NwMyNzADMjcxAzI3MgMyNzMDMjc0AzI3NQMyNzYDMjc3AzQxMgMyNzgDMjc5AzI4MAM0MjEDMjgzAzI4NAMyODUDMjg2AzQyNgM0MjgDMjg5AzQzMAMyOTEUKwOZAmdnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnFgFmZAIFDxBkEBUAFQAUKwMAFgBkAgcPDxYCHgRUZXh0ZWRkAgUPZBYCAgEPEGQQFQAVABQrAwAWAGQCBw8WAh8BZ2QCAw9kFgQCBQ9kFgICAQ88KwALAGQCBw9kFgICAQ88KwALAGRk0aTzWwFhMM+kB9x7bEVSHCU0wuk=" />
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="DBF6D07E" />
+            <div id="pnlInicial">
+	
+            <div>
+                <div class="form-row">
+                    <p class="text2">
+                        Escolha a seguir o serviço que deseja consultar e selecione os demais campos.
+                        <br />
+                        <br />
+                    </p>
+                </div>
+                <div class="form-row">
+                    <div class="col-12 col-md-5">
+                        <label class="label">Escolha o Serviço:</label>                        
+                        <select name="ddlServicos" id="ddlServicos" class="input input--borda">
+		<option value="0">Selecione...</option>
+		<option value="1">Certid&#227;o Digital</option>
+		<option value="5">E-Protocolo</option>
+		<option selected="selected" value="3">Visualiza&#231;&#227;o de Matr&#237;cula</option>
+		<option value="4">Monitor Registral</option>
+		<option value="2">Pesquisa Qualificada</option>
+		<option value="6">Pesquisa Pr&#233;via</option>
+		<option value="7">Certid&#227;o Negativa CODHAB</option>
+
+	</select>
+                    </div>                    
+                </div>
+
+                <div id="liCampos">
+                    <div class="form-row">
+                        <div class="col-12 col-md-3">
+                            <label class="label">Estado:</label>
+                            <select name="ddlEstado" id="ddlEstado" class="input input--borda">
+		<option value="0">Selecione...</option>
+		<option value="1">Acre</option>
+		<option value="2">Alagoas</option>
+		<option value="4">Amap&#225;</option>
+		<option value="3">Amazonas</option>
+		<option value="5">Bahia</option>
+		<option value="6">Cear&#225;</option>
+		<option value="7">Distrito Federal</option>
+		<option value="8">Esp&#237;rito Santo</option>
+		<option value="9">Goi&#225;s</option>
+		<option value="10">Maranh&#227;o</option>
+		<option value="13">Mato Grosso</option>
+		<option value="12">Mato Grosso do Sul</option>
+		<option value="11">Minas Gerais</option>
+		<option value="14">Par&#225;</option>
+		<option value="15">Para&#237;ba</option>
+		<option value="18">Paran&#225;</option>
+		<option value="16">Pernambuco</option>
+		<option value="17">Piau&#237;</option>
+		<option value="19">Rio de Janeiro</option>
+		<option value="20">Rio Grande do Norte</option>
+		<option value="23">Rio Grande do Sul</option>
+		<option value="21">Rond&#244;nia</option>
+		<option value="22">Roraima</option>
+		<option value="24">Santa Catarina</option>
+		<option selected="selected" value="26">S&#227;o Paulo</option>
+		<option value="25">Sergipe</option>
+		<option value="27">Tocantins</option>
+
+	</select>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="label">Cidade:</label>
+                            <select name="ddlCidade" id="ddlCidade" class="input input--borda">
+		<option selected="selected" value="0">Selecione...</option>
+		<option value="18">ADAMANTINA</option>
+		<option value="453">AGUA&#205;</option>
+		<option value="455">&#193;GUAS DE LIND&#211;IA</option>
+		<option value="19">AGUDOS</option>
+		<option value="22">ALTIN&#211;POLIS</option>
+		<option value="23">AMERICANA</option>
+		<option value="24">AMPARO</option>
+		<option value="25">ANDRADINA</option>
+		<option value="26">ANGATUBA</option>
+		<option value="27">APARECIDA</option>
+		<option value="28">APIA&#205;</option>
+		<option value="13">ARA&#199;ATUBA</option>
+		<option value="29">ARARAQUARA</option>
+		<option value="30">ARARAS</option>
+		<option value="482">ARTUR NOGUEIRA</option>
+		<option value="483">ARUJ&#193;</option>
+		<option value="32">ASSIS</option>
+		<option value="33">ATIBAIA</option>
+		<option value="34">AURIFLAMA</option>
+		<option value="35">AVAR&#201;</option>
+		<option value="36">BANANAL</option>
+		<option value="37">BARIRI</option>
+		<option value="38">BARRA BONITA</option>
+		<option value="39">BARRETOS</option>
+		<option value="16">BARUERI</option>
+		<option value="40">BATATAIS</option>
+		<option value="41">BAURU</option>
+		<option value="42">BEBEDOURO</option>
+		<option value="498">BERTIOGA</option>
+		<option value="44">BILAC</option>
+		<option value="45">BIRIGUI</option>
+		<option value="503">BOITUVA</option>
+		<option value="508">BORBOREMA</option>
+		<option value="48">BOTUCATU</option>
+		<option value="49">BRAGAN&#199;A PAULISTA</option>
+		<option value="511">BRODOWSKI</option>
+		<option value="51">BROTAS</option>
+		<option value="52">BURITAMA</option>
+		<option value="515">CABRE&#218;VA</option>
+		<option value="54">CA&#199;APAVA</option>
+		<option value="55">CACHOEIRA PAULISTA</option>
+		<option value="57">CACONDE</option>
+		<option value="58">CAFEL&#194;NDIA</option>
+		<option value="59">CAJURU</option>
+		<option value="60">CAMPINAS</option>
+		<option value="61">CAMPOS DO JORD&#195;O</option>
+		<option value="62">CANAN&#201;IA</option>
+		<option value="63">C&#194;NDIDO MOTA</option>
+		<option value="64">CAP&#195;O BONITO</option>
+		<option value="65">CAPIVARI</option>
+		<option value="66">CARAGUATATUBA</option>
+		<option value="528">CARAPICU&#205;BA</option>
+		<option value="68">CARDOSO</option>
+		<option value="69">CASA BRANCA</option>
+		<option value="70">CATANDUVA</option>
+		<option value="71">CERQUEIRA C&#201;SAR</option>
+		<option value="533">CERQUILHO</option>
+		<option value="536">CHAVANTES</option>
+		<option value="538">COLINA</option>
+		<option value="540">CONCHAL</option>
+		<option value="75">CONCHAS</option>
+		<option value="541">CORDEIR&#211;POLIS</option>
+		<option value="545">COSM&#211;POLIS</option>
+		<option value="78">COTIA</option>
+		<option value="79">CRAVINHOS</option>
+		<option value="80">CRUZEIRO</option>
+		<option value="81">CUBAT&#195;O</option>
+		<option value="82">CUNHA</option>
+		<option value="83">DESCALVADO</option>
+		<option value="14">DIADEMA</option>
+		<option value="85">DOIS C&#211;RREGOS</option>
+		<option value="86">DRACENA</option>
+		<option value="87">DUARTINA</option>
+		<option value="88">ELDORADO</option>
+		<option value="559">EMBU DAS ARTES</option>
+		<option value="90">ESP&#205;RITO SANTO DO PINHAL</option>
+		<option value="91">ESTRELA D OESTE</option>
+		<option value="92">FARTURA</option>
+		<option value="93">FERNAND&#211;POLIS</option>
+		<option value="94">FRANCA</option>
+		<option value="573">FRANCISCO MORATO</option>
+		<option value="96">FRANCO DA ROCHA</option>
+		<option value="575">G&#193;LIA</option>
+		<option value="98">GAR&#199;A</option>
+		<option value="99">GENERAL SALGADO</option>
+		<option value="100">GETULINA</option>
+		<option value="101">GUA&#205;RA</option>
+		<option value="582">GUAR&#193;</option>
+		<option value="103">GUARARAPES</option>
+		<option value="104">GUARATINGUET&#193;</option>
+		<option value="105">GUARIBA</option>
+		<option value="106">GUARUJ&#193;</option>
+		<option value="107">GUARULHOS</option>
+		<option value="593">HORTOL&#194;NDIA</option>
+		<option value="108">IBITINGA</option>
+		<option value="109">IBI&#218;NA</option>
+		<option value="110">IGARAPAVA</option>
+		<option value="111">IGUAPE</option>
+		<option value="605">ILHA SOLTEIRA</option>
+		<option value="113">INDAIATUBA</option>
+		<option value="610">IPAUSSU</option>
+		<option value="614">IPU&#195;</option>
+		<option value="619">ITA&#205;</option>
+		<option value="117">ITANHA&#201;M</option>
+		<option value="118">ITAPECERICA DA SERRA</option>
+		<option value="119">ITAPETININGA</option>
+		<option value="120">ITAPEVA</option>
+		<option value="623">ITAPEVI</option>
+		<option value="122">ITAPIRA</option>
+		<option value="123">IT&#193;POLIS</option>
+		<option value="124">ITAPORANGA</option>
+		<option value="125">ITAQUAQUECETUBA</option>
+		<option value="126">ITARAR&#201;</option>
+		<option value="127">ITATIBA</option>
+		<option value="128">IT&#218;</option>
+		<option value="129">ITUVERAVA</option>
+		<option value="130">JABOTICABAL</option>
+		<option value="131">JACARE&#205;</option>
+		<option value="132">JACUPIRANGA</option>
+		<option value="635">JAGUARI&#218;NA</option>
+		<option value="134">JALES</option>
+		<option value="294">JARDIN&#211;POLIS</option>
+		<option value="6752">JARINU</option>
+		<option value="135">JA&#218;</option>
+		<option value="136">JOS&#201; BONIF&#193;CIO</option>
+		<option value="137">JUNDIA&#205;</option>
+		<option value="643">JUNQUEIR&#211;POLIS</option>
+		<option value="292">JUQUI&#193;</option>
+		<option value="138">LARANJAL PAULISTA</option>
+		<option value="139">LEME</option>
+		<option value="140">LEN&#199;&#211;IS PAULISTA</option>
+		<option value="141">LIMEIRA</option>
+		<option value="142">LINS</option>
+		<option value="143">LORENA</option>
+		<option value="144">LUC&#201;LIA</option>
+		<option value="656">MACATUBA</option>
+		<option value="660">MAIRINQUE</option>
+		<option value="147">MAIRIPOR&#195;</option>
+		<option value="663">MARACA&#205;</option>
+		<option value="149">MAR&#205;LIA</option>
+		<option value="150">MARTIN&#211;POLIS</option>
+		<option value="151">MAT&#195;O</option>
+		<option value="152">MAU&#193;</option>
+		<option value="153">MIGUEL&#211;POLIS</option>
+		<option value="154">MIRACATU</option>
+		<option value="155">MIRAND&#211;POLIS</option>
+		<option value="156">MIRANTE DO PARANAPANEMA</option>
+		<option value="157">MIRASSOL</option>
+		<option value="158">MOCOCA</option>
+		<option value="159">MOGI DAS CRUZES</option>
+		<option value="160">MOGI GUA&#199;&#218;</option>
+		<option value="161">MOGI MIRIM</option>
+		<option value="675">MONGAGU&#193;</option>
+		<option value="163">MONTE ALTO</option>
+		<option value="164">MONTE APRAZ&#205;VEL</option>
+		<option value="165">MONTE AZUL PAULISTA</option>
+		<option value="678">MONTE MOR</option>
+		<option value="680">MORRO AGUDO</option>
+		<option value="168">NHANDEARA</option>
+		<option value="169">NOVA GRANADA</option>
+		<option value="696">NOVA ODESSA</option>
+		<option value="171">NOVO HORIZONTE</option>
+		<option value="172">NUPORANGA</option>
+		<option value="173">OL&#205;MPIA</option>
+		<option value="174">ORL&#194;NDIA</option>
+		<option value="175">OSASCO</option>
+		<option value="176">OSVALDO CRUZ</option>
+		<option value="177">OURINHOS</option>
+		<option value="178">PACAEMBU</option>
+		<option value="179">PALESTINA</option>
+		<option value="180">PALMEIRA D OESTE</option>
+		<option value="181">PALMITAL</option>
+		<option value="706">PANORAMA</option>
+		<option value="183">PARAGUA&#199;U PAULISTA</option>
+		<option value="184">PARAIBUNA</option>
+		<option value="186">PATROC&#205;NIO PAULISTA</option>
+		<option value="296">PAUL&#205;NIA</option>
+		<option value="187">PAULO DE FARIA</option>
+		<option value="188">PEDERNEIRAS</option>
+		<option value="189">PEDREGULHO</option>
+		<option value="190">PEDREIRA</option>
+		<option value="191">PEN&#193;POLIS</option>
+		<option value="192">PEREIRA BARRETO</option>
+		<option value="193">PERU&#205;BE</option>
+		<option value="194">PIEDADE</option>
+		<option value="303">PILAR DO SUL</option>
+		<option value="196">PINDAMONHANGABA</option>
+		<option value="198">PIRACAIA</option>
+		<option value="199">PIRACICABA</option>
+		<option value="200">PIRAJU</option>
+		<option value="201">PIRAJU&#205;</option>
+		<option value="310">PIRAPOZINHO</option>
+		<option value="203">PIRASSUNUNGA</option>
+		<option value="204">PIRATININGA</option>
+		<option value="205">PITANGUEIRAS</option>
+		<option value="17">PO&#193;</option>
+		<option value="206">POMP&#201;IA</option>
+		<option value="315">PONTAL</option>
+		<option value="319">PORANGABA</option>
+		<option value="209">PORTO FELIZ</option>
+		<option value="210">PORTO FERREIRA</option>
+		<option value="321">POTIRENDABA</option>
+		<option value="212">PRAIA GRANDE</option>
+		<option value="213">PRESIDENTE BERNARDES</option>
+		<option value="214">PRESIDENTE EPIT&#193;CIO</option>
+		<option value="215">PRESIDENTE PRUDENTE</option>
+		<option value="216">PRESIDENTE VENCESLAU</option>
+		<option value="217">PROMISS&#195;O</option>
+		<option value="218">QUAT&#193;</option>
+		<option value="219">QUELUZ</option>
+		<option value="220">RANCHARIA</option>
+		<option value="221">REGENTE FEIJ&#211;</option>
+		<option value="222">REGISTRO</option>
+		<option value="223">RIBEIR&#195;O BONITO</option>
+		<option value="224">RIBEIR&#195;O PIRES</option>
+		<option value="9">RIBEIR&#195;O PRETO</option>
+		<option value="226">RIO CLARO</option>
+		<option value="342">ROSANA</option>
+		<option value="228">SALTO</option>
+		<option value="229">SANTA AD&#201;LIA</option>
+		<option value="231">SANTA B&#193;RBARA DOESTE</option>
+		<option value="232">SANTA BRANCA</option>
+		<option value="234">SANTA CRUZ DAS PALMEIRAS</option>
+		<option value="233">SANTA CRUZ DO RIO PARDO</option>
+		<option value="235">SANTA F&#201; DO SUL</option>
+		<option value="236">SANTA ISABEL</option>
+		<option value="237">SANTA RITA DO PASSA QUATRO</option>
+		<option value="238">SANTA ROSA DE VITERBO</option>
+		<option value="4950">SANTANA DE PARNAIBA</option>
+		<option value="242">SANTO ANAST&#193;CIO</option>
+		<option value="243">SANTO ANDR&#201;</option>
+		<option value="2">SANTOS</option>
+		<option value="246">S&#195;O BENTO DO SAPUCA&#205;</option>
+		<option value="245">S&#195;O BERNARDO DO CAMPO</option>
+		<option value="247">S&#195;O CAETANO DO SUL</option>
+		<option value="256">S&#195;O CARLOS</option>
+		<option value="248">S&#195;O JO&#195;O DA BOA VISTA</option>
+		<option value="249">S&#195;O JOAQUIM DA BARRA</option>
+		<option value="251">S&#195;O JOS&#201; DO RIO PARDO</option>
+		<option value="252">S&#195;O JOS&#201; DO RIO PRETO</option>
+		<option value="250">S&#195;O JOS&#201; DOS CAMPOS</option>
+		<option value="253">S&#195;O LUIZ DO PARAITINGA</option>
+		<option value="257">S&#195;O MANUEL</option>
+		<option value="381">S&#195;O MIGUEL ARCANJO</option>
+		<option value="1">S&#195;O PAULO - CAPITAL</option>
+		<option value="258">S&#195;O PEDRO</option>
+		<option value="259">S&#195;O ROQUE</option>
+		<option value="255">S&#195;O SEBASTI&#195;O</option>
+		<option value="260">S&#195;O SIM&#195;O</option>
+		<option value="261">S&#195;O VICENTE</option>
+		<option value="263">SERRA NEGRA</option>
+		<option value="389">SERRANA</option>
+		<option value="264">SERT&#195;OZINHO</option>
+		<option value="265">SOCORRO</option>
+		<option value="266">SOROCABA</option>
+		<option value="267">SUMAR&#201;</option>
+		<option value="268">SUZANO</option>
+		<option value="397">TABO&#195;O DA SERRA</option>
+		<option value="270">TAMBA&#218;</option>
+		<option value="271">TANABI</option>
+		<option value="272">TAQUARITINGA</option>
+		<option value="273">TAQUARITUBA</option>
+		<option value="274">TATU&#205;</option>
+		<option value="275">TAUBAT&#201;</option>
+		<option value="276">TEODORO SAMPAIO</option>
+		<option value="277">TIET&#202;</option>
+		<option value="412">TREMEMB&#201;</option>
+		<option value="278">TUP&#195;</option>
+		<option value="279">TUPI PAULISTA</option>
+		<option value="280">UBATUBA</option>
+		<option value="421">UR&#194;NIA</option>
+		<option value="283">URUP&#202;S</option>
+		<option value="284">VALINHOS</option>
+		<option value="285">VALPARA&#205;SO</option>
+		<option value="286">VARGEM GRANDE DO SUL</option>
+		<option value="426">V&#193;RZEA PAULISTA</option>
+		<option value="428">VINHEDO</option>
+		<option value="289">VIRADOURO</option>
+		<option value="430">VOTORANTIM</option>
+		<option value="291">VOTUPORANGA</option>
+
+	</select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="label">Cartorio:</label>
+                            <select name="ddlCartorio" id="ddlCartorio" disabled="disabled" class="input input--borda">
+
+	</select>
+                        </div>
+                    </div>
+                    <div class="form-row" id="divMsgPR">
+                        <div class="col-xs-12">
+                            <span id="lblMSg" style="font-weight: bold"></span>
+                        </div>
+                    </div>
+                </div>
+
+                
+
+                <div id="liBotoes">
+                    <div class="form-row">
+                        <div class="d-flex justify-content-end mt-5">
+                            <input type="submit" name="btnConsultar" value=" Consultar Valor do Serviço " onclick="return Validar();" language="javascript" id="btnConsultar" class="botao botao--normal" />
+                            &nbsp;&nbsp;
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+</div>
+
+            
+        
+<script>
+                                        var isComum = false;
+                                        var isConveniado = false;
+                                        var ujetCompanyId = '1741992362884465f94ab96008bc1a55';
+                                        var ujetTenant = 'prd-onr-c8vptcy';
+                                        var ujetHost = 'https://prd-onr-c8vptcy.sae1.ccaiplatform.com';
+                                        var ujetLang = 'pt-BR';
+                                        var ujetMenuKey = 'ri_direct_chat';
+                                     </script></form>
+    </div>
+</section>
+
+
+</div>  
+       <footer class="footer">
+    <section class="footer__mapa">
+        <div class="footer__container mainContainer">
+            <div class="footer__esq">
+                <div class="footer__esq__logo">
+                    <img src="../assets/img/footer/riDigital-logo.svg" alt="RI Digital" width="142" height="34" />
+                </div>
+                <div class="footer__esq__info">
+                    <h2 class="footer__esq__info__titulo">Horário de suporte</h2>
+                    <p class="footer__esq__info__descr">Segunda a sexta-feira, das 9h às 16h30</p>
+                </div>
+                 <div class="footer__esq__info">
+                            <a href="javascript: void WatsonAssistant()">Chat Online</a>                            
+                 </div>
+               
+                <div class="footer__esq__info">
+                    <h2 class="footer__esq__info__titulo">Suporte</h2>
+                    <a href="mailto:servicedesk@onr.org.br" class="footer__esq__info__descr">servicedesk@onr.org.br</a>
+                </div>
+
+                <div class="footer__esq__redes">
+                    <a href="http://www.instagram.com/ridigitalbr" rel="noopener" target="_blank"><img src="../assets/img/footer/instagram.svg" alt="Instagram" width="24" height="24" /></a>
+                    <a href="http://www.tiktok.com/@ridigitalbr" rel="noopener" target="_blank"><img src="../assets/img/footer/tiktok.svg" alt="TikTok" width="24" height="24" /></a>
+                    <a href="https://www.youtube.com/@RIDigitalBrasil" rel="noopener" target="_blank"><img src="../assets/img/footer/youtube.svg" alt="YouTube" width="24" height="24" /></a>
+                    <a href="http://www.facebook.com/profile.php?id=61566595560762" rel="noopener" target="_blank"><img src="../assets/img/footer/facebook.svg" alt="Facebook" width="24" height="24" /></a>
+                </div>
+
+                <div class="footer__esq__apps">
+                    <a href="https://apps.apple.com/br/app/registradores-saec/id6471999159" target="_blank" rel="noopener"><img src="../assets/img/footer/app-store.png" alt="Baixar na app store" width="167" height="56" /></a>
+                    <a href="https://play.google.com/store/apps/details?id=org.onr.saec&hl=pt_BR" target="_blank" rel="noopener"><img src="../assets/img/footer/google-play.png" alt="Baixar na google play" width="167" height="56" /></a>
+                </div>
+
+                <p class="footer__esq__obs">RI Digital é uma identificação do SAEC - Sistema de Atendimento Eletrônico Compartilhado, implementado e gerido pelo ONR, entidade instituída pela Lei n. 13.465, de 11 de julho de 2017, e regulamentado pelo Prov. CNJ 89/2019.</p>
+            </div>
+
+            <div class="footer__links">
+                <div class="footer__links__grupo footer__links__grupo--principais">
+                    <h3 class="footer__links__titulo">Serviços</h3>
+                    <div class="footer__links__grupo__lista">
+                        <div class="footer__links__grupo__lista__coluna">
+                            <a href="/servicos/actitulo/frmAcompanhamentoTitulo.aspx">Acompanhamento Registral</a>
+                            <a href="/CertidaoDigital/frmPedidosCertidao.aspx?from=menu&digital=1">Certidão Digital</a>
+                            <a href="../CertificadoHabitacional/DefaultCH.aspx?from=menu">Certidão CODHAB</a>
+                            <a href="https://indisponibilidade.onr.org.br/home/relatoriogratuito" rel="noopener" target="_blank">Consulta de Indisponibilidade de Bens</a>
+                            <a href="/eProtocolo/DefaultAC.aspx">e-Protocolo</a>
+                            <a href="/Convenios/frmSubMenuConvenio.aspx?from=IN">Intimação/Consolidação - SEIC</a>
+                        </div>
+                        <div class="footer__links__grupo__lista__coluna">
+                            <a href="https://mapa.onr.org.br/" target="_blank" rel="noopener">Mapa do Registro de Imóveis</a>
+                            <a href="/LoginGeral.aspx?from=mr">Monitor Registral</a>
+                            <a href="/CE/DefaultCE.aspx">Pesquisa Qualificada</a>
+                            <a href="/PO/PesquisaPrevia.aspx">Pesquisa Prévia</a>
+                            <a href="https://cnm.onr.org.br/ " target="_blank">Verificador do Código Nacional de Matrícula - CNM</a>
+                            <a href="/RF/frmGraficos.aspx">Regularização Fundiária</a>
+                        </div>
+                        <div class="footer__links__grupo__lista__coluna">
+                            <a href="/Convenios/frmSubMenuConvenio.aspx?from=RE">Rep. Confiável de Doc. Eletrônico</a>
+                            <a href="/servicos/usucapiao/frmAcompanhamentoUsucapiao.aspx?from=R">Usucapião Extrajudicial</a>
+                            <a href="../validacao.aspx">Validar Certidão</a>
+                            <a href="/VisualizarMatricula/DefaultVM.aspx?from=menu">Visualização de Matrícula</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer__links__grupo">
+                    <h3 class="footer__links__titulo">Cartórios e Valores</h3>
+                    <div class="footer__links__grupo__lista">
+                        <a href="../CartorioNacional/CartorioExtinto.aspx">Cartórios Extintos</a>
+                        <a href="frmConsultaTaxas.aspx">Valores dos serviços</a>
+                        <a href="../CartorioNacional/CartorioNacional.aspx">Informações dos cartórios</a>
+                        <a href="EmolumentosEstado.aspx">Tabela de Emolumentos por Estado</a>
+                    </div>
+                </div>
+                <div class="footer__links__grupo footer__links__grupo--ajuda">
+                    <h3 class="footer__links__titulo">Ajuda</h3>
+                    <div class="footer__links__grupo__lista">
+                        <div class="row">
+                            <div class="col-12 col-sm-6">
+                                <a href="javascript:void(0)" data-js="botao-abrir-ajuda">Atendimento Online</a>
+                                <a href="../Suporte/frmITNS.aspx">Instruções Técnicas de Normatização - ITN</a>
+                                <a href="../Faleconosco/frmFaleConoscoLGPD.aspx">Minha Privacidade</a>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <a href="../Servicos/frmRequerimentos.aspx">Modelos de Requerimentos</a>
+                                <a href="https://onr.org.br/ouvidoria" target="_blank">Ouvidoria</a>
+                                <a href="../Servicos/frmTutorial.aspx">Passo a passo de uso dos serviços</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer__links__grupo footer__links__grupo--outros">
+                    <h3 class="footer__links__titulo">Outros serviços</h3>
+                    <div class="footer__links__grupo__lista">
+                        <a href="https://assinador.onr.org.br/" target="_blank">Assinador e Digitalizador</a>
+                    </div>
+                </div>
+            </div>
+    </section>
+
+    <section class="footer__onr">
+        <div class="mainContainer">
+            <div class="footer__onr__esq">
+                <a href="https://onr.org.br/" target="_blank" rel="noopener"><img width="232" style='max-width:100%;' src="../assets/img/footer/logo-onr-azul-logada.svg" alt="Logo ONR" /></a>
+                <div class="footer__onr__esq__redes">
+                    <a href="https://www.instagram.com/registrodeimoveis.onr/" rel="noopener" target="_blank"><img src="../assets/img/footer/instagram.svg" alt="Instagram" width="24" height="24" /></a>
+                    <a href="https://www.linkedin.com/company/operador-nacional-do-registro-eletr-nico-de-im-veis-onr/posts/?feedView=all" rel="noopener" target="_blank"><img src="../assets/img/footer/linkedin.svg" alt="LinkedIn" width="24" height="24" /></a>
+                    <a href="https://www.youtube.com/@registrodeimoveiseletronico" rel="noopener" target="_blank"><img src="../assets/img/footer/youtube.svg" alt="YouTube" width="24" height="24" /></a>
+                </div>
+            </div>
+            <div class="footer__onr__dir">
+                <div class="footer__onr__dir__info">
+                    <div class="footer__onr__dir__colunas">
+                        <p class="footer__onr__dir__texto">Sede do ONR<br />SCS, Quadra 9, Bloco A - Torre C, Sala 1104<br />Edifício Parque Cidade Corporate, Brasília-DF, CEP: 70.308-200</p>
+                        <p class="footer__onr__dir__texto">Escritório Operacional<br />Av. Dra. Ruth Cardoso, 7221, 25º Andar<br />Edifício Birmann 21, São Paulo-SP, CEP: 05.425-902</p>
+                    </div>
+                    <div>
+                         <p class="footer__onr__dir__texto">&copy; <span id="year"></span> Operador Nacional do Sistema de Registro Eletrônico de Imóveis - ONR. CNPJ: 37.318.313/0001-00<br /><br /></p>
+                    </div>
+                    <div class="footer__onr__dir__links">
+                        <a href="../Auth/AvisoPrivacidade.aspx">Aviso de Privacidade</a>
+                        <a href="../Auth/frmTermosAcessoUnico.aspx">Termos de uso</a>
+                        <a href="../Auth/PoliticaPrivacidade.aspx">Políticas de privacidade</a>
+                        <a href="javascript:void(0)" onClick="showConsentPreferencesPopup();">Cookies</a>
+                        <a href="../FaleConosco/frmFaleConoscoLGPD.aspx">Falar sobre LGPD</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</footer>
+
+<!-- Overlay Aside -->
+<section class="overlayAside">
+    <button class="overlayAside__fechar">
+        <i class="fas fa-times"></i>
+    </button>
+    <div class="overlayAside__content"></div>
+    <footer class="overlayAside__footer">
+        <img src="/assets/img/onr-logo.svg" alt="ONR">
+        <p>
+            Ofício Eletrônico faz parte da Organização ONR
+        </p>
+    </footer>
+</section>
+<!-- Overlay Ajuda -->
+<section class="overlayAjuda">
+    
+
+
+<button class="overlayAjuda__fechar">
+    <i class="fas fa-times"></i>
+</button>
+<div class="overlayAjuda__content">
+    <h2>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <mask id="mask0_9769_87889" style="mask-type: alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                <rect width="24" height="24" fill="#D9D9D9" />
+            </mask>
+            <g mask="url(#mask0_9769_87889)">
+                <path d="M11.95 18C12.3 18 12.5958 17.8792 12.8375 17.6375C13.0792 17.3958 13.2 17.1 13.2 16.75C13.2 16.4 13.0792 16.1042 12.8375 15.8625C12.5958 15.6208 12.3 15.5 11.95 15.5C11.6 15.5 11.3042 15.6208 11.0625 15.8625C10.8208 16.1042 10.7 16.4 10.7 16.75C10.7 17.1 10.8208 17.3958 11.0625 17.6375C11.3042 17.8792 11.6 18 11.95 18ZM11.05 14.15H12.9C12.9 13.6 12.9625 13.1667 13.0875 12.85C13.2125 12.5333 13.5667 12.1 14.15 11.55C14.5833 11.1167 14.925 10.7042 15.175 10.3125C15.425 9.92083 15.55 9.45 15.55 8.9C15.55 7.96667 15.2083 7.25 14.525 6.75C13.8417 6.25 13.0333 6 12.1 6C11.15 6 10.3792 6.25 9.7875 6.75C9.19583 7.25 8.78333 7.85 8.55 8.55L10.2 9.2C10.2833 8.9 10.4708 8.575 10.7625 8.225C11.0542 7.875 11.5 7.7 12.1 7.7C12.6333 7.7 13.0333 7.84583 13.3 8.1375C13.5667 8.42917 13.7 8.75 13.7 9.1C13.7 9.43333 13.6 9.74583 13.4 10.0375C13.2 10.3292 12.95 10.6 12.65 10.85C11.9167 11.5 11.4667 11.9917 11.3 12.325C11.1333 12.6583 11.05 13.2667 11.05 14.15ZM12 22C10.6167 22 9.31667 21.7375 8.1 21.2125C6.88333 20.6875 5.825 19.975 4.925 19.075C4.025 18.175 3.3125 17.1167 2.7875 15.9C2.2625 14.6833 2 13.3833 2 12C2 10.6167 2.2625 9.31667 2.7875 8.1C3.3125 6.88333 4.025 5.825 4.925 4.925C5.825 4.025 6.88333 3.3125 8.1 2.7875C9.31667 2.2625 10.6167 2 12 2C13.3833 2 14.6833 2.2625 15.9 2.7875C17.1167 3.3125 18.175 4.025 19.075 4.925C19.975 5.825 20.6875 6.88333 21.2125 8.1C21.7375 9.31667 22 10.6167 22 12C22 13.3833 21.7375 14.6833 21.2125 15.9C20.6875 17.1167 19.975 18.175 19.075 19.075C18.175 19.975 17.1167 20.6875 15.9 21.2125C14.6833 21.7375 13.3833 22 12 22ZM12 20C14.2333 20 16.125 19.225 17.675 17.675C19.225 16.125 20 14.2333 20 12C20 9.76667 19.225 7.875 17.675 6.325C16.125 4.775 14.2333 4 12 4C9.76667 4 7.875 4.775 6.325 6.325C4.775 7.875 4 9.76667 4 12C4 14.2333 4.775 16.125 6.325 17.675C7.875 19.225 9.76667 20 12 20Z" fill="#3761F6" />
+            </g>
+        </svg>
+
+        Precisa de Ajuda?
+    </h2>
+    <p>Comece um chat com nossos especialistas, estamos aqui para te ajudar.</p>
+    <a href="javascript: void AbrirChat()" class="botao botao--normal">Atendimento via chat online</a>
+    <a href="javascript:void(0);" onclick="__doPostBack('btnAcompanhamentoONR','')" class="botao botao--normal botao--chat my-3">Acompanhe seu Chamado</a>
+    <a href="javascript:void(0);" onclick="__doPostBack('btnAjudaONR','')" class="botao botao--normal botao--email--chat">Abrir um chamado</a>
+ 
+
+    <br/>
+
+    <div class="box-atendimento">
+        <p class="mb-1">
+            Atendimento Telefônico:
+        </p>
+        <h4>
+        11 3195-2290
+    </h4>
+        <p style="color:#737D8C">
+            Atendimento de segunda à sexta.<br /> 09h00 às 16h30
+        </p>
+    </div>
+    
+    <div id="dvUjet"></div>
+
+</div>
+
+
+<script src="https://websdk.ujet.co/v3/widget.js"></script>
+<script>
+    let ujetInstance = null;
+    let isInitialized = false;
+    
+    const UJET_CONFIG = {
+        companyId: ujetCompanyId,
+        tenant: ujetTenant,
+        host: ujetHost,
+        lang: ujetLang,
+        tokenApiUrl: '../Convenios/ListagemPedidos.aspx/GetUjetToken'
+    };
+
+    async function getAuthToken() {
+        try {
+
+            const response = await fetch(UJET_CONFIG.tokenApiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    payload: {
+                        identifier: '',
+                        name: 'Chat User',
+                        email: '',
+                        phone: '',
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+
+            if (data.d && data.d.token) {
+                return {
+                    token: data.d.token
+                };
+            } else if (data.token) {
+                return {
+                    token: data.token
+                };
+            } else {
+                throw new Error('Formato de resposta inesperado');
+            }
+        } catch (error) {
+            console.error('Erro ao obter token:', error);
+            throw error;
+        }
+    }
+
+    function initializeUjet() {
+
+        if (typeof UJET === 'undefined') {
+            return false;
+        }
+
+        if (isInitialized) {
+            return true;
+        }
+
+        try {
+            ujetInstance = new UJET({
+                companyId: UJET_CONFIG.companyId,
+                tenant: UJET_CONFIG.tenant,
+                host: UJET_CONFIG.host,
+                lang: UJET_CONFIG.lang,
+                authenticate: getAuthToken
+            });
+
+            ujetInstance.mount('#dvUjet');
+            ujetInstance.config({
+                disableLauncher: true,
+                menuKey: ujetMenuKey
+            });
+
+            isInitialized = true;
+            return true;
+        } catch (error) {
+            console.error('Erro ao obter token:', error);
+            return false;
+        }
+    }
+
+    async function AbrirChat() {
+        try {
+            if (!initializeUjet()) {
+                throw new Error('Inicialização do SDK falhou');
+            }
+
+            ujetInstance.open();
+        } catch (error) {
+            console.error('Falha ao inicializar a UJET:', error);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            initializeUjet();
+        }, 1000);
+    });
+
+</script>
+
+</section>
+
+    <span class="botao-ajuda" data-js="botao-abrir-ajuda">
+    <button class="my-button" type="button">
+
+        <svg width="18" height="28" viewBox="0 0 18 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5.85227 19.1506V18.7159C5.8608 17.2244 5.9929 16.0355 6.24858 15.1491C6.51278 14.2628 6.89631 13.5469 7.39915 13.0014C7.90199 12.456 8.5071 11.9616 9.21449 11.5185C9.7429 11.1776 10.2159 10.8239 10.6335 10.4574C11.0511 10.0909 11.3835 9.68608 11.6307 9.2429C11.8778 8.79119 12.0014 8.28835 12.0014 7.73438C12.0014 7.14631 11.8608 6.63068 11.5795 6.1875C11.2983 5.74432 10.919 5.40341 10.4418 5.16477C9.97301 4.92614 9.45313 4.80682 8.8821 4.80682C8.32813 4.80682 7.80398 4.9304 7.30966 5.17756C6.81534 5.41619 6.41051 5.77415 6.09517 6.25142C5.77983 6.72017 5.60938 7.30398 5.58381 8.00284H0.367898C0.410511 6.29829 0.819602 4.89204 1.59517 3.78409C2.37074 2.66761 3.39773 1.83665 4.67614 1.29119C5.95455 0.737215 7.36506 0.460226 8.90767 0.460226C10.6037 0.460226 12.1037 0.741476 13.4077 1.30398C14.7116 1.85795 15.7344 2.66335 16.4759 3.72017C17.2173 4.77699 17.5881 6.05114 17.5881 7.54261C17.5881 8.53977 17.4219 9.42614 17.0895 10.2017C16.7656 10.9687 16.3097 11.6506 15.7216 12.2472C15.1335 12.8352 14.4389 13.3679 13.6378 13.8452C12.9645 14.2457 12.4105 14.6634 11.9759 15.098C11.5497 15.5327 11.2301 16.0355 11.017 16.6065C10.8125 17.1776 10.706 17.8807 10.6974 18.7159V19.1506H5.85227ZM8.38352 27.3324C7.53125 27.3324 6.80256 27.0341 6.19744 26.4375C5.60085 25.8324 5.30682 25.108 5.31534 24.2642C5.30682 23.429 5.60085 22.7131 6.19744 22.1165C6.80256 21.5199 7.53125 21.2216 8.38352 21.2216C9.19318 21.2216 9.90483 21.5199 10.5185 22.1165C11.1321 22.7131 11.4432 23.429 11.4517 24.2642C11.4432 24.8267 11.294 25.3423 11.0043 25.8111C10.723 26.2713 10.3523 26.642 9.89205 26.9233C9.43182 27.196 8.92898 27.3324 8.38352 27.3324Z" fill="#FF7000" />
+        </svg>
+
+        <span class="texto-ajuda">Solicitar Suporte</span>
+    </button>
+</span>
+   
+
+
+</main>
+	
+    <!-- Include all compiled plugins (below), or include individual files as needed -->
+<script src="../assets/js/swiper.min.js?v2"></script>
+<script src="../assets/js/wow.min.js?v2"></script>
+<script src="../assets/js/geral.js?v2"></script>
+<script src="../assets/js/header.js?v2"></script>
+<script src="../assets/js/menu.js?v2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" crossorigin="anonymous"></script>
+<script src="../assets/js/bootstrap.min.js?v2"></script>
+<script src="../js/scroll.js?v2"></script>
+
+<script src="../Includes/arisp.urlcleaner.js?v2"></script>
+<script>
+    jQuery(document).ready(function ($) {
+        if (window.location.href.indexOf("/Acesso") > -1 || window.location.href.indexOf("/DefaultConvenio.aspx") > -1) {
+            $("footer").addClass("custom-footer");
+            $(".topoDefault").addClass("custom-topoDefault");
+
+        }
+    });
+</script>
+
+
+
+    <script>
+       
+    </script>
+
+
+<!-- Global site tag (gtag.js) - Google Analytics -->
+
+<script>
+    var currentDomain = window.location.hostname;
+
+    if (currentDomain === "ridigital.org.br") {
+        // Script para ridigital.org.br
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = "https://www.googletagmanager.com/gtag/js?id=G-WGT4MB99G1";
+        document.head.appendChild(script);
+
+        script.onload = function () {
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-WGT4MB99G1');
+        };
+    }
+    else if (currentDomain === "ridigital.org.br") {
+        // Script para ridigital.org.br
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = "https://www.googletagmanager.com/gtag/js?id=G-712069SZLJ";
+        document.head.appendChild(script);
+
+        script.onload = function () {
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-712069SZLJ');
+        };
+    }
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+    window.addEventListener('resize', adjustDropdownPosition);
+    window.addEventListener('load', adjustDropdownPosition);
+
+    function adjustDropdownPosition() {
+        const header = document.querySelector('.ri-digital');
+        const dropdown = document.querySelector('.ri-digital__dropdown_servicos');
+
+        if (header && dropdown) {
+            const headerHeight = header.offsetHeight;
+            dropdown.style.top = `${headerHeight + -8}px`; 
+        }
+    }
+
+</script>
+
+</body>
+</html>

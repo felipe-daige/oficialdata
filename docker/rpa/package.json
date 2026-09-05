@@ -1,0 +1,19 @@
+{
+  "name": "oficialdata-rpa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Camada RPA do OficialData — portal autenticado como fonte. Alvo 1: ONR / RI Digital.",
+  "main": "src/servidor.js",
+  "scripts": {
+    "start": "node src/servidor.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "puppeteer-core": "23.11.1",
+    "puppeteer-extra": "3.3.6",
+    "puppeteer-extra-plugin-stealth": "2.11.2"
+  }
+}

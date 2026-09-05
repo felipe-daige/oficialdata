@@ -1,0 +1,543 @@
+<?php
+
+/**
+ * Camada RPA — portal autenticado como fonte quando não há API.
+ *
+ * Desenho, invariantes e fases: docs/plataforma/rpa/README.md
+ * Alvo 1 (ONR / RI Digital), contrato medido: docs/plataforma/rpa/onr-ridigital.md
+ *
+ * 🔴 O RPA é PONTE, não destino. Tudo aqui nasce atrás do MESMO contrato que a integração oficial
+ * vai ter (`ConsultaPesquisaPrevia_v4`); quando o convênio do Web Service sair, troca-se o adapter
+ * e nada acima percebe.
+ */
+return [
+
+    // Gate mestre. Desligado por padrão: a F1 é fundação, não venda. Nenhum fluxo de cliente
+    // depende disto ainda, e ligar não protocola nada sozinho.
+    'ativo' => (bool) env('RPA_ATIVO', false),
+
+    // O container `oficialdata-rpa` não é publicado no traefik — só a rede interna alcança. Ainda
+    // assim exige token: rede interna é topologia, não autenticação, e quem chama aqui dirige um
+    // browser logado numa conta com saldo pré-pago.
+    'base_url' => env('RPA_BASE_URL', 'http://rpa:3000'),
+    'token' => env('RPA_TOKEN'),
+
+    /**
+     * Nó SEPARADO para a CND Federal, enquanto a VPS principal for `aarch64`.
+     *
+     * 🔴 O motivo é o binário, medido: o hCaptcha do portal de certidões da Receita recusa o
+     * chromium do Debian em arm64 em **120 de 120** tentativas e aceita o Google Chrome oficial em
+     * amd64 em **8 de 10**. Perfil, egresso, marca, GPU, histórico e disfarce foram todos
+     * eliminados por medição — sobrou o binário, e o Google não publica Chrome para Linux arm64.
+     * Ver `docs/plataforma/rpa/cnd-federal.md`.
+     *
+     * ⚠️ **Vazio por padrão, e é assim que tem de ficar até alguém montar o nó.** Sem valor, a
+     * chamada cai no `base_url` normal, onde ela simplesmente não passa — o que é melhor do que
+     * apontar para um endereço que não existe. A fonte está gateada por
+     * `advocacia.fontes_publicas_liberadas` de qualquer forma.
+     *
+     * ⚠️ **Nunca expor o nó na internet.** O `token` é a segunda tranca, não a primeira: o desenho
+     * é túnel SSH da VPS para o nó (`ssh -L`), com o Laravel falando `http://127.0.0.1:<porta>`.
+     * Porta pública em HTTP mandaria o `RPA_TOKEN` em claro entre dois continentes, e quem o
+     * capturasse emitiria certidão na Receita em nome da nossa infraestrutura.
+     *
+     * No dia em que a VPS for amd64: apagar a variável do `.env` e este bloco.
+     */
+    'cnd_federal' => [
+        'base_url' => env('RPA_CND_FEDERAL_BASE_URL', ''),
+
+        /*
+         * 🔴 Este número é o ORÇAMENTO DO CLIENTE, não o do robô — e a diferença custou 9 minutos
+         * por consulta.
+         *
+         * Ele era 540 s, dimensionado pelo que o robô PRECISA para vencer um captcha probabilístico
+         * (várias voltas, cada uma com trabalho mais espera). Mas quem paga esses 540 s é a pessoa
+         * parada na tela: nos lotes 564, 566 e 567 (2026-09-04) o cliente esperou 535–591 s e não
+         * recebeu certidão nenhuma. Dimensionar pela necessidade do robô é dimensionar pela pior
+         * volta dele; dimensionar pela espera tolerável é dimensionar pelo cliente. É o cliente que
+         * manda.
+         *
+         * 🔴 **45 s, e o número sai da distribuição medida — não do que o robô gostaria.** Medição
+         * de 2026-09-04 (docs/plataforma/rpa/cnd-federal.md), receita de produção no nó E4.Flex
+         * (2 OCPU / 16 GB, sa-saopaulo-1), 4 alvos:
+         *
+         *   3 de 4 resolveram na PRIMEIRA tentativa de captcha → 9,3 s · 10,9 s · 9,7 s
+         *   1 de 4 precisou de 5 tentativas                    → 69,8 s
+         *
+         * 45 s cobre ~4 tentativas nesse nó e deixa o pior caso do cliente em 45 s, contra os 540 s
+         * que prendiam a pessoa na tela sem entregar nada. A cauda que não couber cai no desfecho
+         * honesto: sem cobrança e sem veredito.
+         *
+         * ⚠️ **O número está casado com o NÓ.** No free tier estrangulado a volta custa 165–218 s e
+         * nenhuma cabe aqui — a fonte devolveria `RPA_INALCANCAVEL` sempre. Trocar o nó de volta
+         * exige revisar este valor, e `advocacia.fontes_publicas_liberadas` junto.
+         *
+         * ⚠️ O teto continua sendo o do WORKER: `queue:work --timeout=600`. Estourar 600 s faz o
+         * worker MATAR o job no meio e, com `--tries=3`, a fila reexecuta tudo. Com 20 s a margem
+         * deixou de ser apertada.
+         */
+        'timeout' => (int) env('RPA_CND_FEDERAL_TIMEOUT', 45),
+
+        /*
+         * Teto de SEGURANÇA das tentativas de captcha — não é mais o dimensionamento.
+         *
+         * 🔴 **Quem para o laço hoje é o RELÓGIO**, não este número. A fonte manda `orcamento_ms`
+         * (= `timeout` acima menos 30 s de folga) e o robô só começa uma volta que ainda cabe. O
+         * motivo é que as voltas não custam igual:
+         *
+         *   caminho `023` (o comum) → ~50–75 s: página + interação, com espera curta entre voltas
+         *   caminho `105`           → ~170–230 s: a espera de 100–160 s ali É o remédio, e ACUMULA
+         *
+         * Teto por contagem tem de ser calibrado pela volta CARA e por isso desperdiça a barata —
+         * foi como este número virou `3` em 2026-09-04, quando a espera entre voltas ainda era de
+         * 40–90 s em TODO desfecho. Essa espera foi cortada para 3–8 s fora do `105` (a hipótese de
+         * que esperar melhora o `023` está medida e MORTA no doc, §"O que está MORTO" → "queima por
+         * rajada"; e o `105` só aparece DEPOIS de o captcha passar, então um `023` nunca alimentou
+         * a cadência que aquele backoff protegia).
+         *
+         * 🔴 **O número é ECONÔMICO, não técnico — e a máquina de hoje o mantém BAIXO.**
+         *
+         * A porta abre com p ≈ 0,415 por volta (derivado do log de 10 corridas de 2026-09-04: 2
+         * esgotaram as 3 voltas, logo `q³ = 0,2`). Como as voltas são independentes, o retorno
+         * marginal despenca — e cada volta custa ~70 s de espera DO CLIENTE no nó atual:
+         *
+         *   volta | ganho marginal | acumulado | R$ poupado (a R$ 0,30) | custo
+         *   ------|----------------|-----------|------------------------|-------
+         *     1   |     41,5 %     |   41,5 %  |        0,124           |   —
+         *     2   |     24,3 %     |   65,8 %  |        0,073           | +70 s
+         *     3   |     14,2 %     |   80,0 %  |        0,043           | +70 s
+         *     4   |      8,3 %     |   88,3 %  |        0,025           | +70 s
+         *     5   |      4,9 %     |   93,1 %  |        0,015           | +70 s
+         *     6+  |      5,5 %     |   98,6 %  |        0,017           | +210 s
+         *
+         * 🔴 **A 5ª volta troca 70 s de espera do cliente por R$ 0,015.** É um péssimo negócio, e
+         * só é possível fazê-lo porque o fallback pago pega 100 % do que o robô perde, em segundos,
+         * por R$ 0,30. O papel do robô é abocanhar as voltas BARATAS e sair da frente — não
+         * perseguir o último ponto percentual com o cliente olhando a tela.
+         *
+         * Em `3`: 80 % de acerto grátis, e no máximo ~210 s antes de passar a bola. Contra os ~490 s
+         * de um teto 8, é 2,3× menos espera no pior caso pelo custo de R$ 0,056 por consulta em
+         * média — que o fallback cobre.
+         *
+         * ⚠️ **Este número sobe quando a máquina migrar, e é por isso que ele é env.** A conta acima
+         * é dominada pelos ~70 s da volta, que são ~27 s num nó não-burstável (medido: `goto` +
+         * `waitForSelector` custa 8,2 s na VPS principal contra 38–55 s na `E2.1.Micro`). A 70 s a
+         * volta 4 é cara; a 27 s ela é barata. Migrou ⇒ `RPA_CND_FEDERAL_TETO=6`, sem deploy.
+         *
+         * ⚠️ Continua valendo a lei: **teto que não cabe no timeout não acontece**. A diferença é
+         * que agora quem verifica isso é o robô a cada volta (`orcamento_ms`), e não uma conta feita
+         * no deploy — este número virou teto de SEGURANÇA sobre aquilo.
+         */
+        'teto_tentativas' => (int) env('RPA_CND_FEDERAL_TETO', 3),
+    ],
+
+    // Alto de propósito: subir o chromium + carregar uma página ASPX de 160 KB leva segundos, e um
+    // timeout curto aborta a corrida DEPOIS de a ação já ter acontecido no portal — que é
+    // exatamente o cenário de pedido órfão que a reconciliação da F3 existe para limpar.
+    'timeout' => (int) env('RPA_TIMEOUT', 180),
+
+    // Saída de rede pelo BRASIL — endereço, não anonimato.
+    //
+    // 🔴 MEDIDO em 2026-08-29: origem de governo brasileiro barra IP estrangeiro. A JUCEES
+    // (`simplifica.es.gov.br`) recusa o nosso IP alemão E um IP dos EUA; `dare.sefin.ro.gov.br`,
+    // `rondonia.ro.gov.br` e `portaldocidadao.ro.gov.br` idem. Da VM em São Paulo, os quatro
+    // respondem 200. Sem isto, esses portais não são implementáveis — nem com RPA, nem com curl.
+    //
+    // 🔴 O MESMO endereço serve o chromium e o CapSolver: token de hCaptcha nasce amarrado ao IP
+    // (ver `CapSolver::resolverHCaptcha`). Dois endereços = token recusado sem explicação.
+    'proxy' => [
+        'ativo' => (bool) env('RPA_PROXY_ATIVO', false),
+        'host' => env('RPA_PROXY_HOST'),
+        'porta' => (int) env('RPA_PROXY_PORTA', 0),
+        'usuario' => env('RPA_PROXY_USUARIO'),
+        'senha' => env('RPA_PROXY_SENHA'),
+        'tipo' => env('RPA_PROXY_TIPO', 'http'),
+    ],
+
+    /*
+     * ═══ Saída RESIDENCIAL — para origem que barra ASN de datacenter ═══
+     *
+     * 🔴 Chave SEPARADA do `proxy` acima, e é decisão de custo: o residencial é cobrado por GB.
+     * Mandar todo o tráfego do e-SAJ por aqui queimaria dinheiro para resolver um problema que o
+     * e-SAJ não tem. Só quem PRECISA aponta para cá.
+     *
+     * Medido em 2026-09-02, mesma URL e mesmo User-Agent, só mudando a saída:
+     *
+     * | destino                          | Hetzner | Oracle BR (`proxy` acima) | residencial |
+     * |----------------------------------|---------|---------------------------|-------------|
+     * | `pje.trtN.jus.br/pje-consulta-api` | `403`   | `403`                     | **`200`**   |
+     * | `eproc1g.tjms.jus.br`            | `403`   | `403`                     | **`200`**   |
+     *
+     * O comum não é país — a Oracle já sai de São Paulo. É **ASN de datacenter**, que as regras
+     * gerenciadas do AWS WAF cobrem: `403` imediato, corpo genérico de 919 bytes, sem desafio, e
+     * não muda com User-Agent.
+     *
+     * ⚠️ **`pais` e `sessao_ttl` são sufixos da SENHA, não parâmetros de URL.** O IPRoyal lê
+     * `<senha>_country-br_session-<id>_lifetime-30m`. Mandar como querystring não dá erro: dá uma
+     * saída em outro país, e a origem recusa igual.
+     *
+     * ⚠️ **Sessão pegajosa é obrigatória.** Sem `session-`, cada conexão sai por um nó diferente e
+     * ~1 em 3 devolve `504` do PRÓPRIO proxy (`X-Response-Origin: proxy-server`). Quem consome
+     * precisa de retry POR NÓ — ver `PjeConsultaApiProvider::tentar()`.
+     *
+     * ⚠️ **Chromium que sair por aqui precisa de `--user-agent` de navegador REAL.** O UA padrão
+     * do headless (`HeadlessChrome`) leva `403` do AWS WAF pelo MESMO IP em que o `curl` passa.
+     */
+    'proxy_residencial' => [
+        'ativo' => (bool) env('RPA_PROXY_RESIDENCIAL_ATIVO', false),
+        'host' => env('RPA_PROXY_RESIDENCIAL_HOST', 'geo.iproyal.com'),
+        'porta' => (int) env('RPA_PROXY_RESIDENCIAL_PORTA', 0),
+        'usuario' => env('RPA_PROXY_RESIDENCIAL_USUARIO'),
+        'senha' => env('RPA_PROXY_RESIDENCIAL_SENHA'),
+        'tipo' => env('RPA_PROXY_RESIDENCIAL_TIPO', 'http'),
+        // Sufixos anexados à senha. Vazio desliga o sufixo — não vira string literal.
+        'pais' => env('RPA_PROXY_RESIDENCIAL_PAIS', 'country-br'),
+        'sessao_ttl' => env('RPA_PROXY_RESIDENCIAL_SESSAO_TTL', 'lifetime-30m'),
+    ],
+
+    // Junta Comercial de RO (JUCER), pelo Sigfácil. Contrato medido e as paredes:
+    // docs/plataforma/rpa/junta-comercial-ro.md
+    //
+    // 🔴 O emolumento é do ESTADO e é ALTO: R$ 76,04 a certidão simplificada (0,6382 UPF, tabela
+    // 2025). Não é fonte de R$ 1,00 — é repasse com margem, como a matrícula do ONR. Quem mexer no
+    // preço mexe no custo, não numa margem.
+    'jucer' => [
+        'ativo' => (bool) env('RPA_JUCER_ATIVO', false),
+
+        // Trava de ATO, no espírito da `RPA_TJMG_PERMITIR_PROTOCOLO`: sem ela nenhuma corrida
+        // protocola pedido nem gera guia. Login e leitura seguem permitidos.
+        'permitir_protocolo' => (bool) env('RPA_JUCER_PERMITIR_PROTOCOLO', false),
+
+        'portal' => env('RPA_JUCER_PORTAL', 'https://www.empresafacil.ro.gov.br'),
+
+        // hCaptcha do Login Único. O sitekey é do gov.br, não da JUCER — vale para qualquer
+        // portal que autentique por lá.
+        'govbr_sitekey' => env('RPA_GOVBR_HCAPTCHA_SITEKEY', '93b08d40-d46c-400a-ba07-6f91cda815b9'),
+
+        // Emolumento MEDIDO na tabela oficial (UPF 2025). Fica aqui para a cotação não depender de
+        // scraping a cada pedido; a tabela muda no máximo 1×/ano.
+        'emolumentos' => [
+            'medido_em' => '2026-08-29',
+            'fonte' => 'https://rondonia.ro.gov.br/wp-content/uploads/2024/12/VALORES-UPF-2025-PARA-SITE.pdf',
+            'certidao_simplificada' => 76.04,
+            'inteiro_teor_empresario' => 13.69,
+            'especifica_onus' => 97.58,
+            'nada_consta' => 97.58,
+        ],
+
+        // Ato 604 no requerimento oficial da JUCER (o `.docx` publicado no site).
+        'ato_certidao_simplificada' => '604',
+    ],
+
+    'canario' => [
+        // O canário roda de graça (R$ 0: não loga, não protocola), por isso pode ser diário.
+        'ativo' => (bool) env('RPA_CANARIO_ATIVO', true),
+        // Janela mínima entre dois avisos do mesmo alvo, em minutos. Sem isso um portal fora do ar
+        // por meio dia vira 12 e-mails idênticos e o operador aprende a filtrar o canal do alerta.
+        'janela_aviso_minutos' => (int) env('RPA_CANARIO_JANELA_AVISO_MIN', 360),
+    ],
+
+    'onr' => [
+        // Teto da impressão do comprovante oficial. Menor que `rpa.timeout` de propósito:
+        // a chamada acontece depois da espera de tela, e a soma das duas tem de caber na
+        // vida do SSE do progresso (5 min).
+        'comprovante_timeout' => (int) env('RPA_ONR_COMPROVANTE_TIMEOUT', 90),
+        // Só as duas leituras de API, sem browser: teto curto de propósito — se elas
+        // demorarem mais que isto, a origem está degradada e insistir só segura a tela.
+        'leituras_timeout' => (int) env('RPA_ONR_LEITURAS_TIMEOUT', 30),
+        // 🔴🔴 A TRAVA DE DINHEIRO. Enquanto `false`, NENHUM caminho de código consegue protocolar
+        // um pedido pago no portal — o adapter recusa antes de clicar, e o container recusa de
+        // novo do outro lado. Duas travas de propósito: uma só é uma linha de distância de um
+        // acidente.
+        //
+        // Protocolar debita emolumento do NOSSO saldo pré-pago e **não tem estorno depois do ato**.
+        // Ligar isto é decisão do Felipe, tomada uma vez por vez, e não configuração de ambiente:
+        // ele pediu explicitamente para ser perguntado antes de qualquer gasto (2026-08-18).
+        //
+        // O que funciona com a trava LIGADA (ou seja, hoje): abrir sessão, orçar a pesquisa lendo o
+        // preço que o portal mostra ANTES do envio, e todo o parser contra fixture. Ou seja: a F2
+        // inteira se desenvolve sem gastar um centavo.
+        'permitir_protocolo' => (bool) env('RPA_ONR_PERMITIR_PROTOCOLO', false),
+
+        // Teto de segurança, em reais, por pedido. Mesmo com a trava acima liberada, um valor lido
+        // acima disto para o fluxo em vez de protocolar: protege contra a página mudar de layout e
+        // o parser ler o número errado.
+        // 150 e não 50: o RJ custa R$ 122,39 de verdade (medido, tabela abaixo). Um teto abaixo do
+        // preço real recusaria venda legítima, que é o outro jeito de errar.
+        'teto_emolumento' => (float) env('RPA_ONR_TETO_EMOLUMENTO', 150.00),
+
+        // Snapshot HISTÓRICO inicial de emolumentos, medido em 2026-08-18 na página pública de
+        // taxas (`ConsultaTaxas`, serviço 6), custo R$ 0. Estas 10 UFs não são a cobertura atual:
+        // o mapa canônico `cobertura_por_uf` abaixo alcança as 27 UFs (26 com preço vendável).
+        //
+        // 🔴 Isto NÃO é a fonte de verdade do que será cobrado — o portal é, e o valor sai lido da
+        // tela antes de cada pedido. Serve para orçar na vitrine, dimensionar saldo e decidir preço
+        // sem bater na origem a cada visita de tela.
+        //
+        // 🔴 A dispersão é o dado comercial: **16× entre SP (7,62) e RJ (122,39)**. Preço único
+        // nacional é impossível — o concorrente de varejo (Cartório Fácil) cobra R$ 99,90 fixo, o
+        // que fica ABAIXO do custo no RJ. Este snapshot inicial de 10 UFs soma R$ 352,25; não usar
+        // o total como orçamento nacional.
+        'emolumento_medido' => [
+            'medido_em' => '2026-08-18',
+            'valores' => [
+                'SP' => 7.62,
+                'ES' => 8.10,
+                'DF' => 12.90,
+                'RO' => 13.71,
+                'MS' => 16.90,
+                'SC' => 22.54,
+                'PR' => 38.69,
+                'MG' => 44.90,
+                'RS' => 64.50,
+                'RJ' => 122.39,
+            ],
+        ],
+
+        // Finalidade DECLARADA ao cartório — a mesma da fonte que já vende matrícula, e pelo mesmo
+        // motivo: 2 = investigação jurídica sobre o imóvel e sua titularidade.
+        'finalidade_padrao' => (int) env('CONSULTAS_REGISTRADORES_FINALIDADE', 2),
+
+        // API do PNB (app.onr.org.br). Medida paga em 2026-08-19 (smoke R$ 7,62). O contrato
+        // completo está em docs/plataforma/rpa/onr-ridigital.md §2.5. Só protocola com login FORTE
+        // (gov.br/certificado) — e-mail+senha lê mas não cria pedido.
+        'api_base' => env('RPA_ONR_API_BASE', 'https://api2.onr.org.br'),
+
+        // finalidade_id do PNB (≠ dos códigos InfoSimples 1/2/3). Declaração ao cartório:
+        //   crédito/solvência · IMÓVEL/titularidade · ações judiciais. O vertical usa IMÓVEL.
+        // 🔴 medido: o pedido do smoke saiu com finalidade "do imóvel". Confirmar os ids no
+        // endpoint `pesquisa/motivos/plataforma/2` antes de cravar — não medido campo a campo.
+        'finalidade_imovel_rotulo' => 'do imóvel',
+
+        // Resultado é assíncrono-RÁPIDO: pago -> "Respondido" em ~40-60s (medido). Poll curto, não a
+        // máquina de expediente das certidões. Teto generoso para a origem respirar.
+        'poll_intervalo_segundos' => (int) env('RPA_ONR_POLL_INTERVALO', 15),
+        'poll_teto_segundos' => (int) env('RPA_ONR_POLL_TETO', 180),
+
+        // Quanto a TELA DE PROCESSAMENTO segura o cliente esperando o resultado sair. Decisão de
+        // produto (Felipe, 2026-08-19): "se for emitida com até 3 minutos, mantenha o usuário na
+        // tela; caso contrário siga o processo das consultas assíncronas, com a linha do tempo".
+        //
+        // 🔴 Dois tetos duros por cima deste: o SSE do progresso vive 5 min
+        // (`ConsultaController::streamProgresso`) e o worker do motor fica PRESO durante toda a
+        // espera. Subir isto sem mexer nos dois troca a tela de espera por uma tela que congela.
+        'espera_tela_segundos' => (int) env('RPA_ONR_ESPERA_TELA', 180),
+        'espera_intervalo_segundos' => (int) env('RPA_ONR_ESPERA_INTERVALO', 3),
+
+        // Prazo TÍPICO da varredura, em minutos de relógio (o portal responde de madrugada: não há
+        // expediente a respeitar aqui). Alimenta a previsão do painel de acompanhamento quando a
+        // espera de tela estoura. Medido em 2026-08-19: pago 01:42:37 → respondido no portal em
+        // ~1min19s. Folga de 4x porque uma única medição não é uma distribuição.
+        'prazo_resposta_minutos' => (int) env('RPA_ONR_PRAZO_RESPOSTA', 5),
+
+        // Depois disto sem resposta, o cliente é ESTORNADO e o card vira "não entregue". O
+        // emolumento já gasto no portal é prejuízo nosso — é o risco do modelo de intermediação, e
+        // ficar com o dinheiro de quem não recebeu nada não é opção. Generoso de propósito: 60 min
+        // é ~45x o tempo medido, então só vence pedido que realmente encalhou.
+        'prazo_devolucao_minutos' => (int) env('RPA_ONR_PRAZO_DEVOLUCAO', 60),
+
+        // Cobertura MEDIDA na origem em 2026-08-19 (`POST /onr/pnb/cobertura` no container do RPA,
+        // que chama `GET /v1/pnb/pesquisa_previa/estados/servicos/2`). Cobertura se mede, não se
+        // copia: a lista anterior tinha 10 UFs de texto de página; o PNB alcança as 27, com 3.567
+        // cartórios e 85 indisponíveis no dia da medição.
+        //
+        // 🔴 `IDEstado` é UM estado por chamada: busca nacional = N chamadas = N COBRANÇAS. E o
+        // preço NÃO é uniforme — varia 16x entre SP (R$ 7,62) e RJ (R$ 122,39). Orçar por UF antes
+        // de disparar deixou de ser zelo e virou requisito de margem.
+        //
+        // MA veio com valor 0,00 na origem: tratar como DESCONHECIDO e reconferir antes de vender,
+        // não como grátis.
+        // Data da medição acima. Fica no config, junto do que ela data: a tela EXIBE a data, e
+        // cobertura sem data é promessa sem lastro — o mesmo motivo do `medido_em` do snapshot
+        // público (`CoberturaOnr`). Remedir = `RpaClient::cobertura()` e regravar as duas coisas.
+        'cobertura_medida_em' => '2026-08-19',
+
+        // 🔴 A margem NÃO mora mais aqui desde 2026-08-21 (era 1.6 = 60% flat). Virou percentual
+        // POR TIER de assinatura — `SubscriptionPlan.capabilities.margem_onr_pct`, resolvido por
+        // `App\Support\Consultas\MargemOnrResolver` e aplicado em `PesquisaPreviaBensFonte`. Preço
+        // final continua sempre POR UF: o emolumento varia 16x entre SP e RJ.
+
+        // 🔴 Janela da TRAVA ANTI-DUPLICATA (F3). Antes de protocolar, o serviço pergunta à listagem
+        // do PNB se já existe pedido vivo para o mesmo documento nesta janela — a idempotência
+        // local não salva quando a NOSSA linha some, e o segundo emolumento não estorna.
+        //
+        // 5 dias porque é o prazo em que o portal mantém um pedido "Aguardando pagamento" antes de
+        // vencer: dentro dele, um pedido novo para o mesmo alvo é quase sempre repetição do mesmo
+        // trabalho, não uma segunda diligência.
+        'janela_duplicata_dias' => (int) env('RPA_ONR_JANELA_DUPLICATA_DIAS', 5),
+
+        // Órfãos JÁ RECONHECIDOS — protocolos que a varredura da F3 acha na origem, sem linha
+        // nossa, e sobre os quais a decisão humana já foi tomada.
+        //
+        // 🔴 Existe porque alerta que se repete é alerta que se aprende a ignorar. A varredura roda
+        // todo dia às 06:40; sem esta lista, os mesmos pedidos disparariam e-mail e Telegram para
+        // sempre, e no dia em que um órfão DE VERDADE aparecesse ele chegaria no meio do ruído que
+        // ninguém abre mais.
+        //
+        // ⚠️ Silencia o AVISO, nunca a contagem: o comando continua listando estes pedidos, com o
+        // motivo ao lado. Esconder da varredura seria apagar dinheiro do relatório.
+        //
+        // ✅ 2026-08-30 (Felipe): os quatro abaixo são dos smokes de 19–20/08 no CPF 44227304873,
+        // baixados como custo de desenvolvimento. Não reprotocolar nenhum.
+        'orfaos_reconhecidos' => [
+            'PB260800065476' => 'Smoke de 20/08 — custo de desenvolvimento (2026-08-30)',
+            'PB260800065387' => 'Smoke de 19/08 — custo de desenvolvimento (2026-08-30)',
+            'PB260800065245' => 'Smoke de 19/08, cancelado na origem e cobrado — custo de desenvolvimento (2026-08-30)',
+            'PB260800060888' => 'Smoke de 19/08 — custo de desenvolvimento (2026-08-30)',
+        ],
+
+        // Conta do ONR que protocola. Uma hoje; a fila serial é chaveada por ela, então somar
+        // contas vira paralelismo real sem tocar em código.
+        'conta' => env('RPA_ONR_CONTA', 'principal'),
+
+        'cobertura_por_uf' => [
+            'AC' => ['cartorios' => 22, 'indisponiveis' => 0, 'valor' => 25.25],
+            'AL' => ['cartorios' => 9, 'indisponiveis' => 8, 'valor' => 43.56],
+            'AM' => ['cartorios' => 68, 'indisponiveis' => 0, 'valor' => 49.48],
+            'AP' => ['cartorios' => 17, 'indisponiveis' => 1, 'valor' => 36.60],
+            'BA' => ['cartorios' => 286, 'indisponiveis' => 15, 'valor' => 39.58],
+            'CE' => ['cartorios' => 199, 'indisponiveis' => 6, 'valor' => 30.99],
+            'DF' => ['cartorios' => 9, 'indisponiveis' => 0, 'valor' => 12.90],
+            'ES' => ['cartorios' => 75, 'indisponiveis' => 0, 'valor' => 8.10],
+            'GO' => ['cartorios' => 251, 'indisponiveis' => 1, 'valor' => 38.44],
+            'MA' => ['cartorios' => 212, 'indisponiveis' => 0, 'valor' => 0.00],
+            'MG' => ['cartorios' => 331, 'indisponiveis' => 10, 'valor' => 44.90],
+            'MS' => ['cartorios' => 58, 'indisponiveis' => 0, 'valor' => 16.90],
+            'MT' => ['cartorios' => 80, 'indisponiveis' => 0, 'valor' => 24.98],
+            'PA' => ['cartorios' => 112, 'indisponiveis' => 0, 'valor' => 33.05],
+            'PB' => ['cartorios' => 79, 'indisponiveis' => 1, 'valor' => 74.43],
+            'PE' => ['cartorios' => 185, 'indisponiveis' => 6, 'valor' => 39.05],
+            'PI' => ['cartorios' => 142, 'indisponiveis' => 3, 'valor' => 16.01],
+            'PR' => ['cartorios' => 195, 'indisponiveis' => 2, 'valor' => 38.69],
+            'RJ' => ['cartorios' => 167, 'indisponiveis' => 0, 'valor' => 122.39],
+            'RN' => ['cartorios' => 169, 'indisponiveis' => 21, 'valor' => 15.73],
+            'RO' => ['cartorios' => 28, 'indisponiveis' => 0, 'valor' => 13.71],
+            'RR' => ['cartorios' => 8, 'indisponiveis' => 0, 'valor' => 8.96],
+            'RS' => ['cartorios' => 236, 'indisponiveis' => 0, 'valor' => 64.50],
+            'SC' => ['cartorios' => 132, 'indisponiveis' => 3, 'valor' => 22.54],
+            'SE' => ['cartorios' => 43, 'indisponiveis' => 1, 'valor' => 24.43],
+            'SP' => ['cartorios' => 320, 'indisponiveis' => 6, 'valor' => 7.62],
+            'TO' => ['cartorios' => 134, 'indisponiveis' => 1, 'valor' => 27.34],
+        ],
+
+        // Derivada, para quem só quer saber "atende?". Mantida como lista para não quebrar chamador.
+        'ufs_com_cobertura' => ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'],
+
+        // A Pesquisa Prévia só alcança registro a partir de 1º/01/1976; antes disso é "transcrição"
+        // e fica fora da busca. É limite da origem, e a tela tem de declarar.
+        'registro_minimo' => '1976-01-01',
+    ],
+
+    /**
+     * Certidão judicial cível/criminal do TJMG, pelo sistema RUPE.
+     *
+     * Alvo 2 do RPA e o PRIMEIRO que não é o ONR. Desenho, contrato medido e as citações da
+     * cartilha da Corregedoria: `docs/verticais/advocacia/certidao-tjmg-rupe.md`.
+     *
+     * Diferenças que importam em relação ao ONR: a origem é GRATUITA (não há emolumento), o
+     * resultado leva 2 dias úteis com análise humana, e o pedido é ASSINADO por uma pessoa
+     * (decisão de produto de 2026-08-27: a OficialData assina, com teto e trilha).
+     */
+    'tjmg' => [
+        // 🔴🔴 A TRAVA. Não é dinheiro — é ATO: protocolar cria uma solicitação real num tribunal,
+        // em nome de uma pessoa nossa, e põe um servidor público a trabalhar. Não tem desfazer.
+        // Espelhada no container (`RPA_TJMG_PERMITIR_PROTOCOLO`), duas travas pelo mesmo motivo do
+        // ONR: uma só fica a uma linha de distância de um acidente.
+        'permitir_protocolo' => (bool) env('RPA_TJMG_PERMITIR_PROTOCOLO', false),
+
+        // Teto de solicitações por dia. Serviço público gratuito com trabalho humano atrás merece
+        // freio nosso, não só o freio deles. Parte da decisão do §7 do SDD.
+        'teto_diario' => (int) env('RPA_TJMG_TETO_DIARIO', 20),
+
+        /**
+         * reCAPTCHA v3 da origem. ⚠️ ESPELHO: a autoridade é `docker/rpa/seletores.json`
+         * (`alvos.tjmg.captcha`), que o container carrega. Vive aqui também porque quem RESOLVE o
+         * token é o Laravel — o container recebe pronto, para não existir um segundo CapSolver em
+         * Node. Mudou lá, mude aqui.
+         *
+         * 🔴 `acao` é assinada dentro do token: valor diferente do que a origem espera é recusado
+         * parecendo "token inválido". Medida em 2026-08-27, igual nas quatro telas.
+         */
+        'captcha' => [
+            'sitekey' => env('RPA_TJMG_RECAPTCHA_SITEKEY', '6LeQY7AUAAAAAEfngXYog4Pmim0eNDxc8kvhHfQy'),
+            'acao' => env('RPA_TJMG_RECAPTCHA_ACAO', 'submit'),
+            'pagina_criar' => 'https://rupe.tjmg.jus.br/rupe/justica/publico/certidoes/criarSolicitacaoCertidao.rupe?solicitacaoPublica=true',
+            'pagina_andamento' => 'https://rupe.tjmg.jus.br/rupe/justica/publico/certidoes/consultarAndamentoSolicitacaoCertidao.rupe?solicitacaoPublica=true',
+        ],
+
+        // Prazo que a TELA promete antes da compra. 🔴 São 2 DIAS ÚTEIS, não 48 horas: é o que a
+        // cartilha manda o sistema calcular, e o servidor ainda pode prorrogar. Pedido de sexta
+        // vence na terça — prometer "48h" seria mentir em dia de semana.
+        'prazo_dias_uteis' => (int) env('RPA_TJMG_PRAZO_DIAS_UTEIS', 2),
+
+        // Depois disto sem liberação, o pedido vira "não entregue" e o cliente é ESTORNADO.
+        // Generoso porque a análise é humana e a fila do tribunal não é nossa para administrar.
+        'prazo_devolucao_dias' => (int) env('RPA_TJMG_PRAZO_DEVOLUCAO_DIAS', 10),
+
+        // 🔴 O PDF é apagado NA ORIGEM depois de 3 meses (aviso do próprio sistema, na cartilha).
+        // Fica registrado aqui porque muda uma regra: arquivar na entrega é obrigatório, e passados
+        // 3 meses não existe mais de onde rebaixar de novo.
+        'documento_expira_dias' => 90,
+    ],
+
+    /**
+     * CNDT — Certidão Negativa de Débitos Trabalhistas, direto de `cndt-certidao.tst.jus.br` (TST).
+     *
+     * SDD, contrato medido e plano de fases: docs/plataforma/rpa/cndt-tst.md.
+     *
+     * A origem é GRATUITA — não há emolumento. A trava é de ATO (dirigir robô num sistema de
+     * tribunal + o gasto de OCR nosso), no espírito da `rpa.tjmg.permitir_protocolo`. O captcha é
+     * PRÓPRIO (texto-em-imagem) e é resolvido no LARAVEL por OCR — o container serve a imagem e
+     * recebe a resposta.
+     *
+     * 🔴 EGRESS MEDIDO em 2026-09-01: o container `oficialdata-rpa` alcança a origem DIRETO (HTTP
+     * 200, GET /api ok) do IP alemão. Proxy BR não é requisito da CNDT.
+     *
+     * Estado: F1 (fundação) — rotas do container, seletores, canário. `rpa_cndt` como provider
+     * ainda NÃO existe; `cndt` segue servida pela InfoSimples (troca staged por
+     * `config('consultas.cndt_provider')`, F3).
+     */
+    'cndt' => [
+        'ativo' => (bool) env('RPA_CNDT_ATIVO', false),
+
+        // 🔴🔴 TRAVA DE ATO. Espelhada no container (`RPA_CNDT_PERMITIR_EMISSAO`). Enquanto `false`,
+        // nenhum caminho emite — `abrirDesafio` monta a tela e o parser se desenvolve sem emitir.
+        // Ligar é decisão do Felipe, uma vez por vez.
+        'permitir_emissao' => (bool) env('RPA_CNDT_PERMITIR_EMISSAO', false),
+
+        // Tentativas de OCR antes de desistir (cada falha pega um desafio novo). Captcha não
+        // resolvido é falha NOSSA → `retry`, nunca cobra, nunca vira veredito sobre o alvo.
+        //
+        // 🔴 O captcha do TST é o de imagem estilo PJe: 6 chars alfanuméricos, fonte fina cinza-clara
+        // com círculos de ruído. Medido no smoke de 2026-09-01: o OCR genérico do CapSolver
+        // (`ImageToTextTask`) acerta ~25% na 1ª — bem abaixo dos ~70% que a spec pede. Por isso o
+        // provider de OCR é configurável: `capsolver` (barato, ~US$ 0,001) ou `2captcha` (humano,
+        // ~R$ 0,015, melhor nesse tipo de captcha clássico).
+        'tentativas_captcha' => (int) env('RPA_CNDT_TENTATIVAS_CAPTCHA', 4),
+        'ocr_provider' => env('RPA_CNDT_OCR_PROVIDER', 'capsolver'),
+
+        // A CNDT vale 180 dias (Lei 12.440/2011). Usado só como fallback quando o PDF não traz a
+        // data de validade explícita.
+        'validade_dias' => (int) env('RPA_CNDT_VALIDADE_DIAS', 180),
+
+        // 🔴 Disjuntor PRÓPRIO da fonte (App\Services\Rpa\CndtDisponibilidade), separado do do ONR.
+        // Quando o TST/2Captcha degrada, a fonte sai do catálogo (pronta()=false) — SEM fallback
+        // automático para a revenda InfoSimples (custa ~16× e fatura em falha; virar é decisão
+        // humana). Layout JSF quebrado abre na 1ª; instabilidade transitória, em N seguidas.
+        'falhas_para_abrir' => (int) env('RPA_CNDT_FALHAS_PARA_ABRIR', 3),
+        // Janela curta: a próxima consulta ou o canário reprova/reaprova. Não é manutenção do ONR
+        // (dezenas de minutos) — é "deixa a poeira baixar".
+        'janela_reabrir_min' => (int) env('RPA_CNDT_JANELA_REABRIR_MIN', 10),
+
+        // 🔴 Contrato de API (playbook §9.5 · contrato-fonte-comercial.md). Publicados no
+        // `manifesto()` e em `EspecificacaoCndt::limites()`. Latências vêm do smoke; o p95 fica
+        // `null` (env vazio) até o 1º lote real de produção — aí é só setar `RPA_CNDT_LATENCIA_P95_S`,
+        // sem deploy. `teto_hora` é a vazão da lane (concorrencia=2, ~13 s/emissão), declarada
+        // conservadora: recycle, variância de OCR e a degradação para serial sob pressão de RSS
+        // comem folga. `timeout_maximo_s` é o pior caso: tentativas_captcha × (desafio+OCR+emissão).
+        'latencia_p50_s' => (int) env('RPA_CNDT_LATENCIA_P50_S', 13),
+        'latencia_p95_s' => filter_var(env('RPA_CNDT_LATENCIA_P95_S'), FILTER_VALIDATE_INT, ['options' => ['default' => null]]),
+        'teto_hora' => (int) env('RPA_CNDT_TETO_HORA', 300),
+        'timeout_maximo_s' => (int) env('RPA_CNDT_TIMEOUT_MAXIMO_S', 90),
+    ],
+];

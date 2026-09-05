@@ -1,0 +1,747 @@
+/* =============================================================================
+   Sistema de movimento da plataforma
+   =============================================================================
+
+   Peso de referência: Emil Kowalski (primário) — restrição, velocidade, "a melhor
+   animação é a que passa despercebida"; Jakub Krehel (secundário) — polimento de
+   produção (blur como materialização, saída mais discreta que a entrada, sombra em
+   camadas no lugar de borda).
+
+   O portão de frequência decide o que anima:
+
+     | Frequência do gesto        | Tratamento                        |
+     |----------------------------|-----------------------------------|
+     | Raro (mensal)              | Entrada expressiva permitida      |
+     | Ocasional (diário)         | Sutil e rápido — 180ms            |
+     | Frequente (centenas/dia)   | Instantâneo, sem animação         |
+     | Iniciado por teclado       | Nunca anima                       |
+
+   Por isso NÃO tem animação aqui: linha de tabela ao ordenar, foco de input,
+   troca de página de paginação (o swap parcial do `navegarLista`), checkbox,
+   e qualquer coisa disparada por atalho de teclado.
+
+   Regras de implementação, válidas para todo arquivo que use estes tokens:
+     - anima só `transform`, `opacity`, `filter`, `clip-path` e `box-shadow`.
+       Nunca `width`/`height`/`top`/`left`/`margin`/`padding` — reflow.
+     - saída é sempre mais curta e com deslocamento menor que a entrada.
+     - `prefers-reduced-motion` é atendido no mesmo bloco, nunca em follow-up.
+     - `scale` de entrada nunca parte de 0; parte de 0.96–0.98.
+   ============================================================================= */
+
+:root {
+    /* Durações. Emil: abaixo de 300ms na UI de trabalho, 180ms é o alvo.
+       Jakub: 200–500ms onde o polimento é o produto (entrada de página, reveal). */
+    --motion-rapida: 120ms;   /* micro-feedback: press, hover, ícone que troca */
+    --motion-base: 180ms;     /* padrão do app — o número do Emil */
+    --motion-media: 260ms;    /* sobreposição: modal, popover, drawer */
+    --motion-lenta: 420ms;    /* entrada de página e reveal — território do Jakub */
+
+    /* Saída é sempre mais curta que a entrada correspondente: a atenção da pessoa
+       já está no que vem depois, não no que sai. */
+    --motion-saida-rapida: 90ms;
+    --motion-saida: 140ms;
+    --motion-saida-media: 180ms;
+
+    /* Curvas. `ease` e `ease-in-out` nativos não entram em nada aqui — falta força.
+       `--motion-ease-padrao` é a curva que a sidebar e os cards já usavam; manter
+       reduz o risco de a tela nova soar estrangeira dentro do produto existente. */
+    --motion-ease-padrao: cubic-bezier(0.2, 0, 0, 1);
+    --motion-ease-entrada: cubic-bezier(0.16, 1, 0.3, 1);  /* chegando: freia longo */
+    --motion-ease-saida: cubic-bezier(0.4, 0, 1, 1);       /* partindo: acelera e some */
+    --motion-ease-suave: cubic-bezier(0.4, 0, 0.2, 1);     /* estado mudando à vista */
+
+    /* Par da entrada de página. `materializa` tem arranque suave (não salta para meia opacidade
+       no primeiro terço) e `assenta` é um ease-out longo que para sem freada. Usados juntos, em
+       propriedades diferentes: é o que separa "a tela materializou" de "a tela piscou". */
+    --motion-ease-materializa: cubic-bezier(0.33, 0, 0.2, 1);
+    --motion-ease-assenta: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Entrada de página tem duração própria: é o maior elemento que se move na interface, e o
+       que parece rápido num card parece abrupto numa tela inteira. Dentro da faixa de polimento
+       do Jakub (200–500ms), no topo dela. */
+    --motion-pagina: 500ms;
+
+    /* Mola sem overshoot (bounce: 0). Elástica fica fora: é dashboard fiscal, não
+       app infantil — e gesto repetido com bounce cansa em uma semana. */
+    --motion-mola: linear(
+        0, 0.0033, 0.0132, 0.0298, 0.0528, 0.0819, 0.1167, 0.1569, 0.2021, 0.2519,
+        0.3059, 0.3637, 0.4248, 0.4888, 0.5552, 0.6236, 0.6935, 0.7645, 0.8362,
+        0.9081, 0.9799, 1.0511, 1.0713, 1.0602, 1.0384, 1.0166, 1.0021, 0.9964,
+        0.9968, 0.9989, 1
+    );
+
+    --motion-deslocamento: 8px;   /* translateY de entrada (Jakub) */
+    --motion-blur: 4px;           /* materialização */
+}
+
+/* -----------------------------------------------------------------------------
+   Guarda global de movimento reduzido.
+
+   Anula duração em vez de anular a animação: `animation: none` derruba também o
+   `animation-fill-mode: both`, e o estado final (que é o estado CORRETO da tela)
+   se perde junto — foi o que quebrou os cards do `.od-target-alert` sem JS. Com
+   0.01ms o quadro final é aplicado imediatamente e o layout continua íntegro.
+
+   `!important` é intencional: precisa vencer estilo inline escrito por JS.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+        animation-delay: 0ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* -----------------------------------------------------------------------------
+   1. Transição de página (SPA)
+
+   O esqueleto de navegação já existe no `spa.js`. O que faltava era o outro lado
+   do handoff: o `#app` aparecia com corte seco no fim do carregamento. A entrada
+   é opacity + translateY + blur (receita do Jakub) — o blur é o que faz o
+   conteúdo "entrar em foco" em vez de só surgir.
+
+   Vive numa classe aplicada logo após o swap e removida no fim, não num keyframe
+   permanente: keyframe não se deixa interromper, e navegação encadeada (redirect
+   do servidor, clique rápido em dois links) reinicia a animação no meio.
+   -------------------------------------------------------------------------- */
+/* DUAS animações, curvas diferentes, de propósito.
+ *
+ * Numa só, opacidade e deslocamento correm na mesma curva de ease-out forte
+ * (`cubic-bezier(0.16, 1, 0.3, 1)`): ela sai de 0 acelerando muito, então a página passa de
+ * invisível a ~60% opaca nos primeiros 100ms. Isso é o "surgimento duro" — o conteúdo aparece
+ * quase inteiro de uma vez e só depois termina de assentar.
+ *
+ * Separando, cada propriedade recebe a curva que ela pede: a opacidade ganha uma curva com
+ * arranque suave (o `0.33` inicial), que é o que faz a página materializar em vez de piscar; o
+ * deslocamento mantém o ease-out longo, que é o que faz o movimento assentar sem frear seco.
+ *
+ * O deslocamento também encolheu (8px → 5px) e o blur também (4px → 3px): a tela inteira é o
+ * maior elemento da interface, e a régua do Jakub é que quanto maior o elemento, menor o
+ * deslocamento — 8px num card é sutil, 8px na página inteira é a página pulando. */
+.motion-js #app.motion-pagina-entrando {
+    animation:
+        motion-pagina-opacidade var(--motion-pagina) var(--motion-ease-materializa) both,
+        motion-pagina-desloca var(--motion-pagina) var(--motion-ease-assenta) both;
+}
+
+@keyframes motion-pagina-opacidade {
+    from { opacity: 0; filter: blur(3px); }
+    to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes motion-pagina-desloca {
+    from { transform: translateY(5px); }
+    to { transform: none; }
+}
+
+/* Ponto focal da entrada.
+ *
+ * A entrada de página move a tela INTEIRA em bloco: tudo chega junto, com o mesmo peso, e o olho
+ * não recebe nenhuma indicação de onde pousar. É a diferença entre uma tela que aparece e uma
+ * tela que se apresenta — orientação é uma das três justificativas válidas para animar, e é
+ * exatamente ela que estava faltando aqui.
+ *
+ * A view marca UM elemento com `data-motion-foco` (o card de KPIs, no BI: é o que a pessoa veio
+ * ver). Durante a entrada, ele é a única coisa da tela com movimento próprio — assenta de
+ * `scale(0.985)`. Não porque escala chame atenção sozinha, mas porque num campo onde todo o
+ * resto se move em bloco, o que se move sozinho é onde o olho vai parar.
+ *
+ * Sem atraso, de propósito. Fazer o foco chegar DEPOIS também criaria o ponto focal, e ao custo
+ * de atrasar justamente o conteúdo mais importante da tela — o inverso do que o produto quer.
+ * Ele chega junto e termina junto; o que o distingue é ter trajetória própria, não ser o último.
+ *
+ * Só dentro de `.motion-pagina-entrando`: entrada de tela é gesto de baixa frequência. Trocar
+ * filtro, que é o gesto de alta frequência do BI, não passa por aqui. */
+.motion-js #app.motion-pagina-entrando [data-motion-foco] {
+    animation: motion-foco-assenta var(--motion-pagina) var(--motion-ease-assenta) both;
+    transform-origin: 50% 0;
+}
+
+@keyframes motion-foco-assenta {
+    from { transform: scale(0.985); }
+    to { transform: none; }
+}
+
+/* Saída do esqueleto: some para cima e desfoca, o oposto do que o conteúdo faz ao entrar.
+   Deslocamento menor que o da entrada — saída não compete por atenção.
+
+   Dura mais que a saída padrão e usa a curva de assentar, não a de partir: os dois se
+   sobrepõem, e um esqueleto que evapora em 180ms acelerando enquanto a página ainda está em
+   ~35% de opacidade abre um vale de densidade no meio da transição — a tela fica mais vazia no
+   meio do caminho do que estava no começo. Casado com o piso de 320ms do `spa.js`. */
+.spa-skel--saindo {
+    filter: blur(var(--motion-blur));
+    transform: translateY(-3px);
+    transition:
+        opacity 260ms var(--motion-ease-assenta),
+        transform 260ms var(--motion-ease-assenta),
+        filter 260ms var(--motion-ease-assenta);
+}
+
+/* -----------------------------------------------------------------------------
+   2. Barra de progresso de navegação
+
+   Existe para a faixa que o esqueleto não cobre: ele só aparece depois do atraso
+   de espera, então navegação entre 80ms e esse limiar ficava sem sinal nenhum.
+
+   Determinada até 90% com curva desacelerando (o progresso real é desconhecido),
+   e só o fecho até 100% é honesto. Sem pulsar, sem brilho: é um traço de 2px.
+   -------------------------------------------------------------------------- */
+.motion-progresso {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 2px;
+    z-index: 60;
+    pointer-events: none;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    opacity: 0;
+    background: linear-gradient(90deg, var(--color-primary-500, #1e4fa0), var(--color-primary-400, #5f84c9));
+    transition:
+        transform var(--motion-media) var(--motion-ease-suave),
+        opacity var(--motion-saida) var(--motion-ease-saida);
+    will-change: transform, opacity;
+}
+
+.motion-progresso[data-ativo='1'] {
+    opacity: 1;
+}
+
+/* O fecho corre mais rápido que o arrasto — a página já chegou. */
+.motion-progresso[data-completo='1'] {
+    transition:
+        transform var(--motion-rapida) var(--motion-ease-saida),
+        opacity var(--motion-saida) var(--motion-ease-saida) var(--motion-rapida);
+}
+
+/* -----------------------------------------------------------------------------
+   3. Esqueletos reutilizáveis
+
+   O `spa-skel` do `spa.js` desenha a forma da PÁGINA inteira. Estas primitivas
+   cobrem o outro caso: bloco de dentro da tela que carrega sozinho (gráfico,
+   tabela paginada por XHR, painel adiado). Mesmo brilho, mesmo cinza — dois
+   vocabulários de loading na mesma tela leem como bug.
+   -------------------------------------------------------------------------- */
+.esqueleto {
+    --esqueleto-base: #eef1f5;
+    --esqueleto-brilho: rgba(255, 255, 255, 0.72);
+    display: block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--esqueleto-base);
+    /* Não vaza texto para leitor de tela; o container anuncia o estado por aria-busy. */
+    color: transparent;
+    user-select: none;
+}
+
+.esqueleto::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--esqueleto-brilho), transparent);
+    animation: motion-esqueleto-brilho 1.4s var(--motion-ease-suave) infinite;
+}
+
+@keyframes motion-esqueleto-brilho {
+    to { transform: translateX(100%); }
+}
+
+/* Movimento reduzido: o brilho é decorativo — o cinza sozinho já comunica
+   "carregando". Remove sem substituto. */
+@media (prefers-reduced-motion: reduce) {
+    .esqueleto::after { display: none; }
+}
+
+.esqueleto--texto { height: 0.75rem; margin-block: 0.35rem; border-radius: 4px; }
+.esqueleto--titulo { height: 1.15rem; width: 42%; border-radius: 4px; }
+.esqueleto--pilula { height: 1.6rem; width: 5.5rem; border-radius: 999px; }
+.esqueleto--avatar { height: 2.25rem; width: 2.25rem; border-radius: 999px; }
+.esqueleto--tile { height: 5.5rem; border-radius: 8px; }
+.esqueleto--grafico { height: 16rem; border-radius: 8px; }
+.esqueleto--linha { height: 2.75rem; border-radius: 6px; }
+
+/* Última linha de um parágrafo falso nunca vai até a margem — bloco cinza com a
+   borda direita perfeitamente reta lê como caixa vazia, não como texto. */
+.esqueleto--texto:last-child { width: 68%; }
+
+/* Esqueleto que cobre o container inteiro. Gerado pelo `motion.js` dentro do próprio `<div>`
+   do gráfico/mapa, para ocupar exatamente a caixa que a biblioteca vai ocupar — escrito na
+   view, ele teria altura própria e a tela mediria o dobro enquanto carregasse. */
+.motion-esqueleto-cobertura {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    pointer-events: none;
+}
+
+/* Escada de entrada das linhas. Índice vem do Blade (`--motion-indice`), teto de
+   6 passos: além disso a última linha esperaria mais que a resposta do servidor. */
+.motion-js .esqueleto[data-motion-indice] {
+    animation: motion-esqueleto-entra var(--motion-media) var(--motion-ease-entrada) both;
+    animation-delay: calc(min(var(--motion-indice, 0), 6) * 40ms);
+}
+
+@keyframes motion-esqueleto-entra {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Troca esqueleto → conteúdo real. Crossfade curto com blur: o salto de altura
+   entre o falso e o verdadeiro fica mascarado pelo desfoque (Emil: "blur como
+   ponte quando a transição não fecha sozinha"). */
+.motion-js [data-motion-conteudo][data-motion-estado='pronto'] {
+    animation: motion-conteudo-entra var(--motion-media) var(--motion-ease-entrada) both;
+}
+
+@keyframes motion-conteudo-entra {
+    from { opacity: 0; filter: blur(3px); }
+    to { opacity: 1; filter: blur(0); }
+}
+
+/* -----------------------------------------------------------------------------
+   4. Reveal na rolagem
+
+   Estritamente uma vez por elemento, por carga de tela. Reveal que reanima ao
+   subir e descer vira ruído em lista longa.
+
+   O `html.motion-js` é o portão: sem JS, `opacity: 0` seria permanente e a tela
+   nasceria em branco. Sem a classe, nenhuma regra de repouso existe.
+   -------------------------------------------------------------------------- */
+.motion-js [data-motion-reveal] {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+        opacity var(--motion-lenta) var(--motion-ease-entrada),
+        transform var(--motion-lenta) var(--motion-ease-entrada);
+    transition-delay: calc(min(var(--motion-indice, 0), 8) * 45ms);
+}
+
+.motion-js [data-motion-reveal][data-motion-visivel='1'] {
+    opacity: 1;
+    transform: none;
+}
+
+/* Deslocamento vertical é gatilho vestibular leve em tela cheia de cards.
+   Em movimento reduzido sobra o fade, sem translação e sem escada. */
+@media (prefers-reduced-motion: reduce) {
+    .motion-js [data-motion-reveal] {
+        transform: none;
+        transition-delay: 0ms !important;
+    }
+}
+
+/* -----------------------------------------------------------------------------
+   5. Mídia com carregamento adiado
+
+   `loading="lazy"` sozinho troca o buraco branco por um pop. O par é: reservar a
+   caixa (o `aspect-ratio`/altura vem da view), pintar o cinza do esqueleto por
+   baixo e revelar quando `decode()` termina.
+   -------------------------------------------------------------------------- */
+.motion-midia {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: #eef1f5;
+}
+
+.motion-js .motion-midia > img,
+.motion-js .motion-midia > iframe {
+    opacity: 0;
+    transform: scale(1.015);
+    transition:
+        opacity var(--motion-media) var(--motion-ease-entrada),
+        transform var(--motion-lenta) var(--motion-ease-entrada);
+}
+
+.motion-js .motion-midia[data-motion-carregado='1'] > img,
+.motion-js .motion-midia[data-motion-carregado='1'] > iframe {
+    opacity: 1;
+    transform: none;
+}
+
+/* Imagem que já veio do cache do navegador não deve nem começar apagada. */
+.motion-js .motion-midia[data-motion-carregado='imediato'] > img {
+    transition: none;
+    opacity: 1;
+    transform: none;
+}
+
+/* -----------------------------------------------------------------------------
+   6. Sobreposições: modal, popover, drawer
+
+   Origem importa (Emil): popover cresce a partir do gatilho, modal a partir do
+   próprio centro, drawer a partir da borda de onde entra. Escala parte de 0.97 —
+   `scale(0)` produz movimento que nenhum objeto físico faz.
+
+   Frequência: modal é gesto ocasional, ganha os 260ms. Popover de menu é gesto
+   frequente e fica em 120ms, quase no limiar do instantâneo.
+   -------------------------------------------------------------------------- */
+.motion-sobreposicao {
+    transition:
+        opacity var(--motion-saida) var(--motion-ease-saida),
+        visibility 0s linear var(--motion-saida);
+    opacity: 0;
+    visibility: hidden;
+}
+
+.motion-sobreposicao[data-motion-aberto='1'] {
+    opacity: 1;
+    visibility: visible;
+    transition:
+        opacity var(--motion-media) var(--motion-ease-entrada),
+        visibility 0s;
+}
+
+.motion-js .motion-sobreposicao > .motion-painel {
+    transform: translateY(8px) scale(0.97);
+    opacity: 0;
+    filter: blur(var(--motion-blur));
+    transition:
+        transform var(--motion-saida-media) var(--motion-ease-saida),
+        opacity var(--motion-saida-media) var(--motion-ease-saida),
+        filter var(--motion-saida-media) var(--motion-ease-saida);
+    will-change: transform, opacity;
+}
+
+.motion-js .motion-sobreposicao[data-motion-aberto='1'] > .motion-painel {
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+    transition:
+        transform var(--motion-media) var(--motion-mola),
+        opacity var(--motion-media) var(--motion-ease-entrada),
+        filter var(--motion-media) var(--motion-ease-entrada);
+}
+
+/* Modal do design system.
+ *
+ * O `x-modal` abre e fecha por `classList.toggle('hidden')` escrito em `onclick` inline, de
+ * dezenas de views — é a escolha que o torna imune ao cache de JS de tela. Trocar esse contrato
+ * por uma API JS obrigaria a reescrever todos os pontos de chamada e quebraria os que não
+ * fossem encontrados.
+ *
+ * `@starting-style` + `transition-behavior: allow-discrete` animam a troca de `display` sem
+ * tocar em nenhum `onclick`: o estado inicial da primeira pintura vira animável, e o
+ * `display: none` da saída passa a esperar a transição terminar em vez de cortá-la.
+ *
+ * Navegador sem suporte simplesmente não anima — abre e fecha seco, como antes. Nenhum caminho
+ * fica quebrado por causa disso. */
+.motion-js .motion-modal {
+    opacity: 0;
+    transition:
+        opacity var(--motion-saida) var(--motion-ease-saida),
+        display var(--motion-saida) allow-discrete;
+}
+
+.motion-js .motion-modal:not(.hidden) {
+    opacity: 1;
+    transition:
+        opacity var(--motion-media) var(--motion-ease-entrada),
+        display var(--motion-media) allow-discrete;
+}
+
+@starting-style {
+    .motion-js .motion-modal:not(.hidden) { opacity: 0; }
+}
+
+.motion-js .motion-modal > .motion-painel {
+    transform: translateY(6px) scale(0.98);
+    filter: blur(3px);
+    transition:
+        transform var(--motion-saida-media) var(--motion-ease-saida),
+        filter var(--motion-saida-media) var(--motion-ease-saida);
+}
+
+.motion-js .motion-modal:not(.hidden) > .motion-painel {
+    transform: none;
+    filter: blur(0);
+    transition:
+        transform var(--motion-media) var(--motion-mola),
+        filter var(--motion-media) var(--motion-ease-entrada);
+}
+
+@starting-style {
+    .motion-js .motion-modal:not(.hidden) > .motion-painel {
+        transform: translateY(6px) scale(0.98);
+        filter: blur(3px);
+    }
+}
+
+/* Popover / menu suspenso: cresce do gatilho. O JS escreve
+   `--motion-origem` conforme o lado em que o menu coube. */
+.motion-js .motion-popover {
+    transform-origin: var(--motion-origem, top center);
+    transform: scale(0.97);
+    opacity: 0;
+    transition:
+        transform var(--motion-saida-rapida) var(--motion-ease-saida),
+        opacity var(--motion-saida-rapida) var(--motion-ease-saida);
+}
+
+.motion-js .motion-popover[data-motion-aberto='1'] {
+    transform: none;
+    opacity: 1;
+    transition:
+        transform var(--motion-rapida) var(--motion-ease-entrada),
+        opacity var(--motion-rapida) var(--motion-ease-entrada);
+}
+
+/* Drawer lateral (menu do celular). Entra pela borda que ocupa. */
+.motion-js .motion-drawer {
+    transform: translateX(-100%);
+    transition: transform var(--motion-media) var(--motion-ease-saida);
+}
+
+.motion-js .motion-drawer[data-motion-aberto='1'] {
+    transform: none;
+    transition: transform var(--motion-media) var(--motion-ease-entrada);
+}
+
+.motion-js .motion-drawer[data-motion-lado='direita'] { transform: translateX(100%); }
+.motion-js .motion-drawer[data-motion-lado='direita'][data-motion-aberto='1'] { transform: none; }
+
+/* -----------------------------------------------------------------------------
+   7. Toast
+
+   Entra deslizando da direita com blur; sai só com fade e 8px — a saída é
+   automática (timeout), a pessoa nem está olhando. Dar à saída o mesmo peso da
+   entrada faz o canto da tela piscar a cada operação salva.
+   -------------------------------------------------------------------------- */
+.motion-js .motion-toast {
+    transform: translateX(16px);
+    opacity: 0;
+    filter: blur(var(--motion-blur));
+    transition:
+        transform var(--motion-media) var(--motion-mola),
+        opacity var(--motion-media) var(--motion-ease-entrada),
+        filter var(--motion-media) var(--motion-ease-entrada);
+    will-change: transform, opacity;
+}
+
+.motion-js .motion-toast[data-motion-aberto='1'] {
+    transform: none;
+    opacity: 1;
+    filter: blur(0);
+}
+
+.motion-js .motion-toast[data-motion-saindo='1'] {
+    transform: translateX(8px);
+    opacity: 0;
+    filter: blur(2px);
+    transition:
+        transform var(--motion-saida) var(--motion-ease-saida),
+        opacity var(--motion-saida) var(--motion-ease-saida),
+        filter var(--motion-saida) var(--motion-ease-saida);
+}
+
+/* Pill de status de carregamento do design system (`<x-status-carregando>`). Aparece e some
+   dezenas de vezes por sessão numa tela de filtro — por isso o movimento é o mínimo que ainda
+   comunica: 120ms, sem deslocamento vertical, sem blur. */
+.motion-js .motion-pill {
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+        opacity var(--motion-saida-rapida) var(--motion-ease-saida),
+        transform var(--motion-saida-rapida) var(--motion-ease-saida);
+}
+
+.motion-js .motion-pill[data-motion-aberto='1'] {
+    opacity: 1;
+    transform: none;
+    transition:
+        opacity var(--motion-rapida) var(--motion-ease-entrada),
+        transform var(--motion-rapida) var(--motion-ease-entrada);
+}
+
+/* -----------------------------------------------------------------------------
+   8. Progresso determinado e indeterminado
+
+   Barra de tarefa longa (consulta em fila, emissão de certidão, importação).
+   `transform: scaleX` e não `width`: largura reflui a cada tick, e estas barras
+   atualizam por polling de segundo em segundo.
+   -------------------------------------------------------------------------- */
+.motion-barra {
+    position: relative;
+    overflow: hidden;
+    height: 6px;
+    border-radius: 999px;
+    background: #eef1f5;
+}
+
+.motion-barra__preenchimento {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    transform-origin: 0 50%;
+    transform: scaleX(var(--motion-progresso, 0));
+    background: var(--color-primary-500, #1e4fa0);
+    transition: transform var(--motion-media) var(--motion-ease-suave);
+}
+
+/* Sem percentual conhecido: um segmento que atravessa. É o único laço contínuo do
+   sistema, e existe porque a alternativa (nada na tela) é pior — some no instante
+   em que o valor real chega. */
+.motion-barra[data-motion-indeterminado='1'] .motion-barra__preenchimento {
+    width: 35%;
+    transform: none;
+    animation: motion-barra-percorre 1.15s var(--motion-ease-suave) infinite;
+}
+
+@keyframes motion-barra-percorre {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(320%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motion-barra[data-motion-indeterminado='1'] .motion-barra__preenchimento {
+        animation: none;
+        width: 100%;
+        opacity: 0.35;
+    }
+}
+
+/* Spinner. O `animate-spin` do Tailwind é linear e não tem porta de movimento
+   reduzido; esta versão para de girar e vira um anel estático. */
+.motion-spinner {
+    animation: motion-gira 0.7s linear infinite;
+}
+
+@keyframes motion-gira {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motion-spinner { animation: none; opacity: 0.5; }
+
+    /* O `animate-spin` do Tailwind está espalhado por dezenas de views e não tem porta de
+       movimento reduzido própria. A guarda global já zera a duração; aqui só se garante que o
+       que sobra é um anel legível, e não um traço parado num ângulo aleatório. */
+    .animate-spin,
+    .animate-pulse,
+    .animate-bounce,
+    .animate-ping {
+        animation: none !important;
+        opacity: 0.5;
+    }
+}
+
+/* -----------------------------------------------------------------------------
+   9. Feedback interativo
+
+   `:active` com escala é o retorno tátil mais barato que existe e não tem custo
+   de frequência — acontece dentro do gesto, não depois dele.
+
+   `:hover` só sob `hover: hover`: no celular o estado gruda depois do toque, e o
+   headless também não reporta a media feature (medido).
+   -------------------------------------------------------------------------- */
+.motion-pressiona {
+    transition: transform var(--motion-rapida) var(--motion-ease-suave);
+}
+
+.motion-pressiona:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) {
+    .motion-elevacao {
+        transition:
+            box-shadow var(--motion-base) var(--motion-ease-suave),
+            transform var(--motion-base) var(--motion-ease-suave);
+    }
+
+    /* Sombra em camadas em vez de borda mais escura (Jakub): a sombra é
+       transparente e continua correta sobre qualquer fundo da tela. */
+    .motion-elevacao:hover {
+        transform: translateY(-1px);
+        box-shadow:
+            0 0 0 1px rgba(0, 0, 0, 0.08),
+            0 1px 2px -1px rgba(0, 0, 0, 0.08),
+            0 4px 12px -2px rgba(0, 0, 0, 0.06);
+    }
+}
+
+/* Troca contextual de ícone (copiar → copiado, salvar → salvo). O swap seco passa
+   despercebido justamente quando confirmar a ação é o objetivo. */
+.motion-js .motion-icone-troca > * {
+    transition:
+        opacity var(--motion-rapida) var(--motion-ease-suave),
+        transform var(--motion-rapida) var(--motion-ease-suave),
+        filter var(--motion-rapida) var(--motion-ease-suave);
+}
+
+.motion-js .motion-icone-troca > [hidden] {
+    display: block !important;
+    opacity: 0;
+    transform: scale(0.8);
+    filter: blur(3px);
+    position: absolute;
+    pointer-events: none;
+}
+
+.motion-icone-troca {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+}
+
+/* -----------------------------------------------------------------------------
+   10. Colapso / acordeão
+
+   `grid-template-rows: 0fr → 1fr` é a única forma de animar até altura automática
+   sem medir com JS. Reflui, sim — mas é gesto ocasional, num elemento só, e o
+   custo é menor que o de um `max-height` chutado que corta conteúdo longo.
+   -------------------------------------------------------------------------- */
+.motion-js .motion-colapso {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--motion-media) var(--motion-ease-suave);
+}
+
+.motion-js .motion-colapso[data-motion-aberto='1'] {
+    grid-template-rows: 1fr;
+}
+
+.motion-colapso > * {
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Chevron acompanha o estado. */
+.motion-chevron {
+    transition: transform var(--motion-base) var(--motion-ease-suave);
+}
+
+[data-motion-aberto='1'] > .motion-chevron,
+[aria-expanded='true'] .motion-chevron {
+    transform: rotate(180deg);
+}
+
+/* -----------------------------------------------------------------------------
+   11. Estados de região que recarrega por XHR
+
+   Não escurece bloco estático — só a região que de fato recarrega recebe
+   `data-motion-ocupado`. Escurecer o que não muda é feedback mentiroso.
+   -------------------------------------------------------------------------- */
+[data-motion-ocupado='1'] {
+    opacity: 0.55;
+    filter: blur(1px);
+    pointer-events: none;
+    transition:
+        opacity var(--motion-base) var(--motion-ease-suave),
+        filter var(--motion-base) var(--motion-ease-suave);
+}
+
+[data-motion-ocupado='0'] {
+    opacity: 1;
+    filter: blur(0);
+    transition:
+        opacity var(--motion-base) var(--motion-ease-suave),
+        filter var(--motion-base) var(--motion-ease-suave);
+}

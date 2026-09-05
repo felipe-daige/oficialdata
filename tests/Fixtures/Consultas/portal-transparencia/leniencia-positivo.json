@@ -1,0 +1,368 @@
+[
+    {
+        "id": 2300001,
+        "dataInicioAcordo": "09/11/2022",
+        "dataFimAcordo": "01/10/2044",
+        "orgaoResponsavel": "Tribunal de Justi\u00e7a de Minas Gerais",
+        "situacaoAcordo": "Em Execu\u00e7\u00e3o",
+        "sancoes": [
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR S.A - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NOVONOR S.A - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "05144757000172",
+                "cnpjFormatado": "05.144.757/0001-72"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OEC S.A.",
+                "razaoSocial": "OEC S.A.",
+                "nomeFantasia": "",
+                "cnpj": "33950222000124",
+                "cnpjFormatado": "33.950.222/0001-24"
+            }
+        ],
+        "quantidade": 2
+    },
+    {
+        "id": 1000002,
+        "dataInicioAcordo": "09/07/2018",
+        "dataFimAcordo": "31/10/2039",
+        "orgaoResponsavel": "Controladoria-Geral da Uni\u00e3o",
+        "situacaoAcordo": "Em Execu\u00e7\u00e3o",
+        "sancoes": [
+            {
+                "nomeInformadoOrgaoResponsavel": "FUNDACAO NORBERTO ODEBRECHT",
+                "razaoSocial": "FUNDACAO NORBERTO ODEBRECHT",
+                "nomeFantasia": "",
+                "cnpj": "15116155000165",
+                "cnpjFormatado": "15.116.155/0001-65"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OCYAN S.A.",
+                "razaoSocial": "OCYAN S.A.",
+                "nomeFantasia": "OCYAN",
+                "cnpj": "08091102000252",
+                "cnpjFormatado": "08.091.102/0002-52"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODEBRECHT COMERCIALIZADORA DE ENERGIA S.A. EM LIQUIDACAO",
+                "razaoSocial": "ODEBRECHT COMERCIALIZADORA DE ENERGIA S.A. EM LIQUIDACAO",
+                "nomeFantasia": "",
+                "cnpj": "14770709000180",
+                "cnpjFormatado": "14.770.709/0001-80"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OCYAN PARTICIPACOES S.A.",
+                "razaoSocial": "OCYAN PARTICIPACOES S.A.",
+                "nomeFantasia": "",
+                "cnpj": "23075178000105",
+                "cnpjFormatado": "23.075.178/0001-05"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODB International Corporation - Under Judicial Reorganization",
+                "razaoSocial": "",
+                "nomeFantasia": "",
+                "cnpj": "EXODBInternati",
+                "cnpjFormatado": "EXODBInternati"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OR EMPREENDIMENTOS IMOBILIARIOS E PARTICIPACOES S.A.",
+                "razaoSocial": "OR EMPREENDIMENTOS IMOBILIARIOS E PARTICIPACOES S.A.",
+                "nomeFantasia": "",
+                "cnpj": "10917143000116",
+                "cnpjFormatado": "10.917.143/0001-16"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODB Infra-Estruturas Log\u00edsticas SGPSSA",
+                "razaoSocial": "",
+                "nomeFantasia": "",
+                "cnpj": "EXODB",
+                "cnpjFormatado": "EXODB"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR S.A - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NOVONOR S.A - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "05144757000172",
+                "cnpjFormatado": "05.144.757/0001-72"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODEBRECHT UTILITIES   INVESTIMENTOS E PARTICIPACOES S.A.",
+                "razaoSocial": "ODEBRECHT UTILITIES   INVESTIMENTOS E PARTICIPACOES S.A.",
+                "nomeFantasia": "",
+                "cnpj": "17308752000117",
+                "cnpjFormatado": "17.308.752/0001-17"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NEO INVEST S.A.",
+                "razaoSocial": "NEO INVEST S.A.",
+                "nomeFantasia": "",
+                "cnpj": "11218273000123",
+                "cnpjFormatado": "11.218.273/0001-23"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR AMBIENTAL PARTICIPACOES S.A.",
+                "razaoSocial": "NOVONOR AMBIENTAL PARTICIPACOES S.A.",
+                "nomeFantasia": "",
+                "cnpj": "19014214000145",
+                "cnpjFormatado": "19.014.214/0001-45"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "CNO S.A.",
+                "razaoSocial": "CNO S.A.",
+                "nomeFantasia": "",
+                "cnpj": "15102288000182",
+                "cnpjFormatado": "15.102.288/0001-82"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NSP INVESTIMENTOS S.A. EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NSP INVESTIMENTOS S.A. EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "22606673000122",
+                "cnpjFormatado": "22.606.673/0001-22"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ATVOS AGROINDUSTRIAL S.A. - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "ATVOS AGROINDUSTRIAL S.A. - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "08636745000153",
+                "cnpjFormatado": "08.636.745/0001-53"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OTP S.A.",
+                "razaoSocial": "OTP S.A.",
+                "nomeFantasia": "",
+                "cnpj": "12251483000186",
+                "cnpjFormatado": "12.251.483/0001-86"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NP GESTAO DE PROPRIEDADES S.A. -",
+                "razaoSocial": "NP GESTAO DE PROPRIEDADES S.A. -",
+                "nomeFantasia": "",
+                "cnpj": "20620396000187",
+                "cnpjFormatado": "20.620.396/0001-87"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "KIEPPE PARTICIPACOES E ADMINISTRACAO LTDA EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "KIEPPE PARTICIPACOES E ADMINISTRACAO LTDA EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "04215837000109",
+                "cnpjFormatado": "04.215.837/0001-09"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODEBRECHT UTILITIES S.A.",
+                "razaoSocial": "ODEBRECHT UTILITIES S.A.",
+                "nomeFantasia": "",
+                "cnpj": "17382530000144",
+                "cnpjFormatado": "17.382.530/0001-44"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OCS Internacional LTD.",
+                "razaoSocial": "",
+                "nomeFantasia": "",
+                "cnpj": "EXOCS",
+                "cnpjFormatado": "EXOCS"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "CURSA RJ EMPREENDIMENTO IMOBILIARIO S.A.",
+                "razaoSocial": "CURSA RJ EMPREENDIMENTO IMOBILIARIO S.A.",
+                "nomeFantasia": "",
+                "cnpj": "15136876000137",
+                "cnpjFormatado": "15.136.876/0001-37"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "VEXTY",
+                "razaoSocial": "VEXTY",
+                "nomeFantasia": "VEXTY",
+                "cnpj": "00571135000107",
+                "cnpjFormatado": "00.571.135/0001-07"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR DEFESA E TECNOLOGIA S.A.",
+                "razaoSocial": "NOVONOR DEFESA E TECNOLOGIA S.A.",
+                "nomeFantasia": "",
+                "cnpj": "13688755000172",
+                "cnpjFormatado": "13.688.755/0001-72"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODEBRECHT AMBIENTAL - INVESTIMENTOS E PARTICIPACOES S.A.",
+                "razaoSocial": "ODEBRECHT AMBIENTAL - INVESTIMENTOS E PARTICIPACOES S.A.",
+                "nomeFantasia": "",
+                "cnpj": "04746694000161",
+                "cnpjFormatado": "04.746.694/0001-61"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODEBRECHT ENGENHARIA E CONSTRUCAO S.A.",
+                "razaoSocial": "ODEBRECHT ENGENHARIA E CONSTRUCAO S.A.",
+                "nomeFantasia": "",
+                "cnpj": "19821234000128",
+                "cnpjFormatado": "19.821.234/0001-28"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NITROCLOR PRODUTOS QUIMICOS LTDA EM LIQUIDACAO",
+                "razaoSocial": "NITROCLOR PRODUTOS QUIMICOS LTDA EM LIQUIDACAO",
+                "nomeFantasia": "NITROCLOR",
+                "cnpj": "13185459000159",
+                "cnpjFormatado": "13.185.459/0001-59"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NPI S.A.",
+                "razaoSocial": "NPI S.A.",
+                "nomeFantasia": "",
+                "cnpj": "17337615000100",
+                "cnpjFormatado": "17.337.615/0001-00"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR PARTICIPACOES E ENGENHARIA S.A. - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NOVONOR PARTICIPACOES E ENGENHARIA S.A. - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "17851495000165",
+                "cnpjFormatado": "17.851.495/0001-65"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "EDIFICACOES ITAIGARA S/A",
+                "razaoSocial": "EDIFICACOES ITAIGARA S/A",
+                "nomeFantasia": "EDIFICACOES ITAIGARA S/A",
+                "cnpj": "14151714000105",
+                "cnpjFormatado": "14.151.714/0001-05"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "Odebrecht Finance Ltd. - Under Judicial Reorganization",
+                "razaoSocial": "",
+                "nomeFantasia": "",
+                "cnpj": "EXOdebrecht",
+                "cnpjFormatado": "EXOdebrecht"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "FAZENDAS REUNIDAS VALE DO JULIANA S/A",
+                "razaoSocial": "FAZENDAS REUNIDAS VALE DO JULIANA S/A",
+                "nomeFantasia": "",
+                "cnpj": "96788856000142",
+                "cnpjFormatado": "96.788.856/0001-42"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR ENERGIA S.A -",
+                "razaoSocial": "NOVONOR ENERGIA S.A -",
+                "nomeFantasia": "",
+                "cnpj": "13079757000164",
+                "cnpjFormatado": "13.079.757/0001-64"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "OECI S.A.",
+                "razaoSocial": "OECI S.A.",
+                "nomeFantasia": "",
+                "cnpj": "10220039000178",
+                "cnpjFormatado": "10.220.039/0001-78"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODEBRECHT AMBIENTAL   INVESTIMENTOS S.A.",
+                "razaoSocial": "ODEBRECHT AMBIENTAL   INVESTIMENTOS S.A.",
+                "nomeFantasia": "",
+                "cnpj": "12682780000186",
+                "cnpjFormatado": "12.682.780/0001-86"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ABIATAR SPE EMPREENDIMENTOS IMOBILIARIOS S.A",
+                "razaoSocial": "ABIATAR SPE EMPREENDIMENTOS IMOBILIARIOS S.A",
+                "nomeFantasia": "",
+                "cnpj": "09397320000100",
+                "cnpjFormatado": "09.397.320/0001-00"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR PROPERTIES E INVESTIMENTOS S.A - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NOVONOR PROPERTIES E INVESTIMENTOS S.A - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "21264618000139",
+                "cnpjFormatado": "21.264.618/0001-39"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "QUIMICA DA BAHIA INDUSTRIA E COMERCIO S A",
+                "razaoSocial": "QUIMICA DA BAHIA INDUSTRIA E COMERCIO S A",
+                "nomeFantasia": "QUIMICA DA BAHIA",
+                "cnpj": "51744803000191",
+                "cnpjFormatado": "51.744.803/0001-91"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVA PARTICIPACOES E INVESTIMENTOS S.A.",
+                "razaoSocial": "NOVA PARTICIPACOES E INVESTIMENTOS S.A.",
+                "nomeFantasia": "",
+                "cnpj": "07668258000100",
+                "cnpjFormatado": "07.668.258/0001-00"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR AMBIENTAL S.A",
+                "razaoSocial": "NOVONOR AMBIENTAL S.A",
+                "nomeFantasia": "",
+                "cnpj": "09437097000179",
+                "cnpjFormatado": "09.437.097/0001-79"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR SERVICOS E PARTICIPACOES S.A",
+                "razaoSocial": "NOVONOR SERVICOS E PARTICIPACOES S.A",
+                "nomeFantasia": "",
+                "cnpj": "10904193000169",
+                "cnpjFormatado": "10.904.193/0001-69"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR ENERGIA INVESTIMENTOS S.A. - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NOVONOR ENERGIA INVESTIMENTOS S.A. - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "20541146000151",
+                "cnpjFormatado": "20.541.146/0001-51"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "HORIENS CONSULTORIA E CORRETORA DE SEGUROS LTDA",
+                "razaoSocial": "HORIENS CONSULTORIA E CORRETORA DE SEGUROS LTDA",
+                "nomeFantasia": "",
+                "cnpj": "14588248000120",
+                "cnpjFormatado": "14.588.248/0001-20"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ODBINV S/A. EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "ODBINV S/A. EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "15105588000115",
+                "cnpjFormatado": "15.105.588/0001-15"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ENSEADA INDUSTRIA NAVAL PARTICIPACOES S.A",
+                "razaoSocial": "ENSEADA INDUSTRIA NAVAL PARTICIPACOES S.A",
+                "nomeFantasia": "",
+                "cnpj": "15427668000197",
+                "cnpjFormatado": "15.427.668/0001-97"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "ENSEADA INDUSTRIA NAVAL S.A",
+                "razaoSocial": "ENSEADA INDUSTRIA NAVAL S.A",
+                "nomeFantasia": "",
+                "cnpj": "12243301000125",
+                "cnpjFormatado": "12.243.301/0001-25"
+            }
+        ],
+        "quantidade": 44
+    },
+    {
+        "id": 2100002,
+        "dataInicioAcordo": "09/11/2022",
+        "dataFimAcordo": "01/10/2044",
+        "orgaoResponsavel": "Tribunal de Justi\u00e7a de Minas Gerais",
+        "situacaoAcordo": "Em Execu\u00e7\u00e3o",
+        "sancoes": [
+            {
+                "nomeInformadoOrgaoResponsavel": "OEC S.A.",
+                "razaoSocial": "OEC S.A.",
+                "nomeFantasia": "",
+                "cnpj": "33950222000124",
+                "cnpjFormatado": "33.950.222/0001-24"
+            },
+            {
+                "nomeInformadoOrgaoResponsavel": "NOVONOR S.A - EM RECUPERACAO JUDICIAL",
+                "razaoSocial": "NOVONOR S.A - EM RECUPERACAO JUDICIAL",
+                "nomeFantasia": "",
+                "cnpj": "05144757000172",
+                "cnpjFormatado": "05.144.757/0001-72"
+            }
+        ],
+        "quantidade": 2
+    }
+]

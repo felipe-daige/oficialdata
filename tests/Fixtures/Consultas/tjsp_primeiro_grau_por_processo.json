@@ -1,0 +1,166 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "api_version": "v2",
+        "api_version_full": "2.2.38-20260731170554",
+        "product": "Consultas",
+        "service": "tribunal/tjsp/primeiro-grau",
+        "parameters": {
+            "cnpj": "02558157000162",
+            "pagina": 1,
+            "processo": "00419136220068260224"
+        },
+        "client_name": "F. D. D. Servicos Ltda",
+        "token_name": "F. Devecchi Daige E Cia Ltda",
+        "billable": true,
+        "price": "0.2",
+        "requested_at": "2026-07-31T19:20:36.000-03:00",
+        "elapsed_time_in_milliseconds": 1390,
+        "remote_ip": "178.104.14.138",
+        "signature": "qch/dGqFf0glN4HeNEVPT0n2i3AE84dRCZbvp5rCvngt1b2VeCwFK2l+sYuvq1eqLfi/zm963wuyYuRLcQ/OzySPoc53bh/5qt8RNw=="
+    },
+    "data_count": 1,
+    "data": [
+        {
+            "pagina_atual": 1,
+            "paginas": 1,
+            "processos": [
+                {
+                    "processo": "0041913-62.2006.8.26.0224",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 5 - Núcleo 4.0",
+                    "vara": "Unidade 5 - Núcleo 4.0 Execuções Fiscais Estaduais",
+                    "juiz": "THAIS CAROLINE BRECHT ESTEVES GOUVEIA",
+                    "apensado": "",
+                    "distribuicao": "31/07/2025 às 01:09 - Direcionada",
+                    "controle": "2025/023962",
+                    "area": "Cível",
+                    "valor_acao": "R$ 724.808,06",
+                    "normalizado_valor_acao": 724808.06,
+                    "outros_numeros": "0041913-62.2006.8.26.0224, 224.01.2006.041913",
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": "Telecomunicações de São Paulo S/A Advogado:  Arystobulo de Oliveira Freitas",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "31/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0567/2026 Data da Publicação: 03/08/2026"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 0567/2026 Teor do ato: Vistos. Cuida-se de embargos de declaração. É o relatório. Não merece correção a decisão embargada. O inconformismo, que tem como real escopo a pretensão de reformar o decisum, não há como prosperar, porquanto inocorrentes as hipóteses de omissão, contradição, obscuridade ou erro material, sendo inviável a revisão em sede de embargos de declaração, em face dos estreitos limites do artigo 1.022, do CPC. A pretensão de revisão do julgado, em manifesta pretensão infringente, revela-se inadmissível, em sede de embargos. No mais, fundamentada a decisão, desnecessário analisar os demais argumentos das partes. Conforme anota Theotonio Negrão, in Código de Processo Civil e legislação processual em vigor, 22ª ed., Malheiros Editores, nota 17ª ao art. 535, pág. 360: O Juiz não está obrigado a responder todas as alegações das partes, quando já tenha encontrado motivo suficiente para fundar a decisão, nem se obriga a ater-se aos fundamentos indicados por elas e, tampouco, a responder um a um todos os seus argumentos (RJTJESP 115/207). Com essas considerações, REJEITO OS EMBARGOS DE DECLARAÇÃO. Intimem-se. Advogados(s): Arystobulo de Oliveira Freitas (OAB 82329/SP), Sonia Romao da Cunha (OAB 89202/SP)"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Indeferido o pedido Vistos. Cuida-se de embargos de declaração. É o relatório. Não merece correção a decisão embargada. O inconformismo, que tem como real escopo a pretensão de reformar o decisum, não há como prosperar, porquanto inocorrentes as hipóteses de omissão, contradição, obscuridade ou erro material, sendo inviável a revisão em sede de embargos de declaração, em face dos estreitos limites do artigo 1.022, do CPC. A pretensão de revisão do julgado, em manifesta pretensão infringente, revela-se inadmissível, em sede de embargos. No mais, fundamentada a decisão, desnecessário analisar os demais argumentos das partes. Conforme anota Theotonio Negrão, in Código de Processo Civil e legislação processual em vigor, 22ª ed., Malheiros Editores, nota 17ª ao art. 535, pág. 360: O Juiz não está obrigado a responder todas as alegações das partes, quando já tenha encontrado motivo suficiente para fundar a decisão, nem se obriga a ater-se aos fundamentos indicados por elas e, tampouco, a responder um a um todos os seus argumentos (RJTJESP 115/207). Com essas considerações, REJEITO OS EMBARGOS DE DECLARAÇÃO. Intimem-se."
+                        },
+                        {
+                            "data": "29/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "27/02/2015",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/03/2015",
+                            "tipo": "Pedido de Substituição de CDA"
+                        },
+                        {
+                            "data": "28/02/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/03/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/10/2019",
+                            "tipo": "Petições Diversas Diversas - Outubro/19"
+                        },
+                        {
+                            "data": "30/10/2019",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/02/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "11/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "24/10/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "02/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/12/2025",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "10/02/2026",
+                            "tipo": "Pedido de Expedição de Alvará"
+                        },
+                        {
+                            "data": "27/02/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": [
+                        {
+                            "data": "04/05/2012",
+                            "tipo": "Inicial",
+                            "classe": "Execução Fiscal (em geral)",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "03/05/2012",
+                            "tipo": "Correção",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "25/01/2013",
+                            "tipo": "Evolução",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                }
+            ],
+            "site_receipt": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/a2DXUFwjEru6JmgJoq43Fzo7RR9-r9EuLBedYnSMuBk=/1786141236/yrhwf7/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MjAzNi8xWFg5b2tzVVFLNjNOUVBkcW5OUDFYcXVadXZjZHNoNi8yZDc5MWFkZDJjNTAzNTI4YzdkNjcxYTliOWYwNTRjYV8wXzNUdw==.html"
+        }
+    ],
+    "site_receipts": [
+        "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/a2DXUFwjEru6JmgJoq43Fzo7RR9-r9EuLBedYnSMuBk=/1786141236/yrhwf7/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MjAzNi8xWFg5b2tzVVFLNjNOUVBkcW5OUDFYcXVadXZjZHNoNi8yZDc5MWFkZDJjNTAzNTI4YzdkNjcxYTliOWYwNTRjYV8wXzNUdw==.html"
+    ]
+}

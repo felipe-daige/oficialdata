@@ -1,0 +1,201 @@
+<?php
+
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+
+beforeEach(function () {
+    // Fontes InfoSimples só ficam prontas() com o gate ligado + token.
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'test-token');
+    // As PF nativas ficam atrás do gate de smoke (params ainda não confirmados no painel);
+    // os testes as liberam explicitamente para exercitar o pipeline.
+    config()->set('advocacia.fontes_publicas_liberadas', ['cadastro_pf', 'quitacao_eleitoral']);
+});
+
+test('grupo fiscal lista fontes operacionais e futuras em manutencao', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    $grupos = $catalogo->grupos();
+
+    expect($grupos)->toHaveKey('fiscal');
+    $chaves = array_column($grupos['fiscal']['fontes'], 'chave');
+    // As entradas "só vitrine" do grupo (Simples/MEI/e-CAC/CPOM/NFS-e/DEC) saíram em 2026-07-28:
+    // prometiam consulta sem integração escrita por trás. Restou o que existe de fato.
+    // As societárias e as de licença SAÍRAM daqui em 2026-07-30 (grupo `societaria_licencas`): com a
+    // ficha completa da JUCESP e o SIVISA o grupo chegava a 16 fontes misturando certidão de débito
+    // com licença de funcionamento. O CCM ficou: é inscrição municipal de tributo.
+    // 🔴 `cnd_municipal_direta` NÃO está aqui, e é de propósito. Entrou como card próprio em
+    // 2026-08-27 de manhã e saiu da vitrine no mesmo dia: é a MESMA certidão, buscada no sistema da
+    // própria prefeitura para os municípios que o provedor não cobre (hoje Piumhi/MG) — caminho de
+    // EXECUÇÃO, não produto. Dois cards com o mesmo nome obrigavam o comprador a abrir duas
+    // coberturas para responder "a minha cidade entra?". Quem escolhe o caminho é o município do
+    // alvo, no `ProcessarConsultaJob`; a chave segue viva no registry, no histórico e no resultado.
+    // 🔴 `analise_fiscal` também saiu, em 2026-09-03, e pelo MESMO motivo do
+    // `cnd_municipal_direta`: era o mesmo dado da mesma chamada minhareceita, cobrado à parte só
+    // para monetizar a descoberta do regime. Virou um card só — a Situação Cadastral, grátis, com
+    // o raio-X tributário dentro. A chave segue viva no registry, nos kits e no histórico.
+    expect($chaves)->toBe([
+        'cadastro', 'cnd_federal',
+        'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'cndt', 'sintegra',
+        'receita_situacao_fiscal', 'pref_sp_ccm',
+    ]);
+
+    // Cadastro é grátis (agora com o raio-X tributário junto); as certidões, R$ 1,00. Fontes
+    // futuras aparecem, mas nunca entram em chavesDisponiveis/preço do carrinho.
+    $precos = array_column($grupos['fiscal']['fontes'], 'preco', 'chave');
+    $fontes = collect($grupos['fiscal']['fontes'])->keyBy('chave');
+    expect($precos['cadastro'])->toBe(0.0)
+        ->and($precos['cnd_federal'])->toBe(1.00)
+        // `receita_situacao_fiscal` continua no catálogo: TEM classe, só está gated por GOV.BR.
+        ->and($fontes['receita_situacao_fiscal']['selecionavel'])->toBeFalse()
+        ->and($fontes['receita_situacao_fiscal']['requer_autenticacao'])->toBeTrue()
+        ->and($catalogo->chavesDisponiveis())->not->toContain('receita_situacao_fiscal');
+});
+
+test('override de preco por fonte vence o default', function () {
+    config()->set('advocacia.precos.sintegra', 2.50);
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    expect($catalogo->precoDe('sintegra'))->toBe(2.50)
+        ->and($catalogo->precoDe('cnd_federal'))->toBe(1.00)
+        ->and($catalogo->precoSelecao(['sintegra', 'cnd_federal', 'cnd_federal']))->toBe(3.50);
+});
+
+test('fonte infosimples nao pronta fica em manutencao e nao entra na selecao', function () {
+    config()->set('consultas.infosimples_ativo', false);
+    // `participacao_societaria` não responde a este gate: a prontidão dela é o dump da RFB estar
+    // carregado localmente (`rfb:socios:disponivel`), não o InfoSimples nem o gate de smoke — é
+    // fonte gratuita, sem contrato de provedor a errar. Zerar o dump mantém esta asserção medindo
+    // o gate que ela existe para medir, em vez de virar lista de tudo que já foi liberado.
+    \Illuminate\Support\Facades\Cache::put('rfb:socios:disponivel', false, 300);
+    // `pesquisa_previa_bens` também não responde a este gate: o provedor dela é o RPA do ONR
+    // (`rpa.ativo` + `rpa.token`), não a InfoSimples. Entrou no catálogo PF em 2026-08 e passou a
+    // aparecer aqui — desligar o RPA mantém a asserção medindo o gate da InfoSimples, que é o que
+    // ela existe para medir, em vez de virar lista de tudo que já foi liberado.
+    config()->set('rpa.ativo', false);
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    // Só o cadastro fica selecionável; a vitrine mantém as demais como manutenção.
+    expect($catalogo->chavesDisponiveis())->toBe(['cadastro'])
+        ->and(array_keys($catalogo->grupos()))->toBe([
+            'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
+            'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+            'societaria_licencas',
+        ])
+        ->and(collect($catalogo->grupos()['judicial']['fontes'])->every(
+            fn (array $fonte) => $fonte['selecionavel'] === false
+        ))->toBeTrue();
+});
+
+test('atributosDe inclui sempre o cadastro alem das fontes selecionadas', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    $atributos = $catalogo->atributosDe(['cnd_federal']);
+
+    // Atributos do cadastro (ex.: situacao_cadastral) + o da fonte paga selecionada.
+    expect($atributos)->toContain('situacao_cadastral')
+        ->and($atributos)->toContain('cnd_federal');
+
+    // Round-trip: o registry deriva de volta cadastro + cnd_federal (o que o job consome).
+    $fontes = app(\App\Services\Consultas\FonteRegistry::class)->fontesDe($atributos);
+    $chaves = array_map(fn ($f) => $f->chave(), $fontes);
+    sort($chaves);
+    expect($chaves)->toBe(['cadastro', 'cnd_federal']);
+});
+
+test('etapasDe deriva o strip dinamicamente dos grupos das fontes', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    // Só federais → 3 etapas (inicializacao, cadastrais, federais).
+    $etapas = $catalogo->etapasDe(['cnd_federal', 'cndt']);
+    expect(array_column($etapas, 'chave'))->toBe(['inicializacao', 'cadastrais', 'certidoes_federais'])
+        ->and(array_column($etapas, 'numero'))->toBe([1, 2, 3]);
+
+    // Estadual entra → 4 etapas, numeração contígua.
+    $etapas = $catalogo->etapasDe(['cnd_federal', 'sintegra']);
+    expect(array_column($etapas, 'chave'))->toBe(['inicializacao', 'cadastrais', 'certidoes_federais', 'certidoes_estaduais']);
+
+    // Seleção vazia ainda tem inicializacao + cadastrais (cadastro sempre roda).
+    expect(array_column($catalogo->etapasDe([]), 'chave'))->toBe(['inicializacao', 'cadastrais']);
+});
+
+test('filtra o catalogo e o pipeline pelo tipo de pessoa do alvo', function () {
+    // `participacao_societaria` não responde a este gate: a prontidão dela é o dump da RFB estar
+    // carregado localmente (`rfb:socios:disponivel`), não o InfoSimples nem o gate de smoke — é
+    // fonte gratuita, sem contrato de provedor a errar. Zerar o dump mantém esta asserção medindo
+    // o gate que ela existe para medir, em vez de virar lista de tudo que já foi liberado.
+    \Illuminate\Support\Facades\Cache::put('rfb:socios:disponivel', false, 300);
+    // `pesquisa_previa_bens` também não responde a este gate: o provedor dela é o RPA do ONR
+    // (`rpa.ativo` + `rpa.token`), não a InfoSimples. Entrou no catálogo PF em 2026-08 e passou a
+    // aparecer aqui — desligar o RPA mantém a asserção medindo o gate da InfoSimples, que é o que
+    // ela existe para medir, em vez de virar lista de tudo que já foi liberado.
+    config()->set('rpa.ativo', false);
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    // `societaria_licencas` aparece nas DUAS visões: a busca por sócio e o SIVISA aceitam CPF.
+    expect(array_keys($catalogo->grupos('PF')))->toBe([
+        'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
+        'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+        'societaria_licencas',
+    ])
+        ->and($catalogo->chavesDisponiveis('PF'))->toBe(['cadastro_pf', 'quitacao_eleitoral'])
+        // 🔴 `pessoa_fisica` aparece na visão PJ desde que a `busca_cpf_por_nome` entrou nela: a
+        // entrada daquela fonte é um NOME, não o documento do alvo, e quem investiga um CNPJ e
+        // quer o CPF do sócio que assinou faz exatamente a mesma pergunta. O grupo não é mais
+        // "fontes que só servem a CPF" — é "perguntas sobre uma pessoa", e uma delas se faz de
+        // dentro de uma investigação de empresa.
+        ->and(array_keys($catalogo->grupos('PJ')))->toBe([
+            'pessoa_fisica', 'judicial', 'integridade', 'ambiental', 'patrimonio',
+            'imoveis_registro', 'imoveis_rural', 'processual', 'passivo', 'fiscal',
+            'societaria_licencas',
+        ])
+        ->and($catalogo->chavesDisponiveis('PJ'))->not->toContain('cadastro_pf')
+        ->and($catalogo->fontesIncompativeis(['cadastro_pf'], 'PJ'))->toBe(['cadastro_pf'])
+        ->and($catalogo->fontesIncompativeis(['cadastro'], 'PF'))->toBe(['cadastro']);
+
+    // PF não recebe o cadastro CNPJ grátis de forma implícita.
+    expect($catalogo->atributosDe(['cadastro_pf'], 'PF'))->toBe(['cadastro_pf'])
+        ->and(array_column($catalogo->etapasDe(['cadastro_pf'], 'PF'), 'chave'))
+        ->toBe(['inicializacao', 'cadastrais'])
+        ->and(array_column($catalogo->etapasDe(['quitacao_eleitoral'], 'PF'), 'chave'))
+        ->toBe(['inicializacao', 'certidoes_judiciais']);
+});
+
+test('rotula explicitamente as fontes por documento aceito', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $grupos = $catalogo->grupos();
+    $fontes = collect($grupos)->flatMap(fn (array $grupo) => $grupo['fontes'])->keyBy('chave');
+
+    expect($fontes['cadastro_pf']['documentos_aceitos_label'])->toBe('CPF')
+        ->and($fontes['cadastro']['documentos_aceitos_label'])->toBe('CNPJ')
+        // `car_imovel` ganhou classe em 2026-07-28: o alvo do lote é o CPF/CNPJ do consulente e
+        // o nº do CAR entra como requisito de alvo, então o rótulo passou a citar os dois.
+        ->and($fontes['car_imovel']['documentos_aceitos_label'])->toBe('CPF/CNPJ + CAR')
+        ->and($fontes['sncr_ccir']['documentos_aceitos_label'])->toBe('CPF/CNPJ + imóvel')
+        ->and($catalogo->rotuloDocumentosAceitos(['PJ', 'PF']))->toBe('CPF e CNPJ');
+});
+
+test('especificidades explicitam entrega assincrona, autenticacao e LGPD', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $txt = fn (string $chave) => implode(' | ', array_column($catalogo->especificidades($chave), 'texto'));
+
+    // Entrega por e-mail (FonteEntregaEmail): anuncia que NÃO sai na hora.
+    expect($txt('certidao_trf'))->toContain('por e-mail')->toContain('Não sai na hora');
+    // 2 etapas (FonteDuasEtapas) + nota livre RJ-only do config.
+    expect($txt('certidao_tjrj'))->toContain('2 etapas')->toContain('Rio de Janeiro');
+
+    // O produto NÃO retém credencial GOV.BR de usuário: a custódia é de certificado digital, e a
+    // vitrine não pode sugerir um login que nunca será pedido.
+    expect($txt('receita_situacao_fiscal'))->toContain('certificado digital')
+        ->and($txt('receita_situacao_fiscal'))->not->toContain('GOV.BR');
+
+    // Dado sensível continua anunciado (é decisão de compra); os campos de CPF NÃO — o formulário
+    // do alvo já os pede logo depois, com os mesmos rótulos.
+    expect($txt('antecedentes_pf'))->toContain('LGPD')
+        ->and($txt('antecedentes_pf'))->not->toContain('nome da mãe');
+
+    // Fonte single-call simples não tem especificidade.
+    expect($catalogo->especificidades('pgfn_devedores'))->toBe([]);
+
+    $lgpd = collect($catalogo->especificidades('antecedentes_pf'))->first(fn ($e) => str_contains($e['texto'], 'LGPD'));
+    expect($lgpd['nivel'])->toBe('atencao');
+});

@@ -1,0 +1,674 @@
+<?php
+
+namespace App\Services\Rpa;
+
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Cliente do container `oficialdata-rpa` (node + chromium).
+ *
+ * `chromium` e `node` vivem no HOST e o `oficialdata-app-1` não tem nenhum dos dois — daí o
+ * container dedicado, e daí esta classe ser a ÚNICA porta do Laravel para ele.
+ *
+ * 🔴 Nunca retenta sozinho. O container distingue o que é falha técnica (500, retentável) do que
+ * exige decisão humana (409: captcha visível, credencial recusada ou incompatível) — e repetir um
+ * 409 é literalmente o que aproxima o reCAPTCHA que pararia o produto inteiro.
+ */
+class RpaClient
+{
+    /**
+     * O disjuntor ouve DAQUI, e não do canário: este é o ponto único por onde toda chamada ao
+     * container passa, então a origem é medida na frequência do tráfego que já existe — de graça.
+     * 🔴 O default é `new` e não `null`: com `?RpaDisponibilidade $d = null` o container do Laravel
+     * NÃO resolve a classe — ele vê o default disponível e passa `null`, e o disjuntor fica surdo
+     * sem ninguém perceber (medido). Assim o `new RpaClient` solto também sai com disjuntor vivo.
+     */
+    public function __construct(private RpaDisponibilidade $disponibilidade = new RpaDisponibilidade) {}
+
+    /** Códigos que NÃO se retentam. Vieram do container; a lista está espelhada em `src/erros.js`. */
+    /**
+     * A trava de ato do TJMG, como código.
+     *
+     * Fora de `CODIGOS_HUMANOS` de propósito: aquela lista é o que o RPA devolve quando a ORIGEM
+     * exige uma pessoa (captcha visível, credencial recusada). Esta recusa é nossa e nasce aqui,
+     * antes de qualquer chamada — mas o desfecho é o mesmo, e `RpaTjmgProvider::falha()` a trata
+     * como `fatal` para o cliente não esperar uma fila de tentativas por uma recusa já decidida.
+     */
+    public const CODIGO_TJMG_TRAVADO = 'TJMG_PROTOCOLO_TRAVADO';
+
+    public const CODIGOS_HUMANOS = [
+        'CAPTCHA_VISIVEL',
+        'CREDENCIAL_AUSENTE',
+        'CREDENCIAL_INCOMPATIVEL',
+        'CREDENCIAL_RECUSADA',
+    ];
+
+    public function configurado(): bool
+    {
+        return is_string(config('rpa.token')) && config('rpa.token') !== '';
+    }
+
+    /** @return array<string, mixed> */
+    public function saude(): array
+    {
+        return $this->chamar('get', '/saude');
+    }
+
+    /** @return array<string, mixed> */
+    public function sessao(): array
+    {
+        return $this->chamar('get', '/onr/sessao');
+    }
+
+    /**
+     * Abre ou renova a sessão do portal.
+     *
+     * 🔴 Custa um LOGIN — e login é a parte cara e frágil (é onde o captcha pode aparecer). Não
+     * chame em laço, não chame "por garantia": o container já renova sozinho, de forma proativa.
+     */
+    public function abrirSessao(bool $forcar = false): array
+    {
+        return $this->chamar('post', '/onr/sessao', ['forcar' => $forcar]);
+    }
+
+    /**
+     * Importa a sessão que um HUMANO abriu num navegador de verdade.
+     *
+     * 🔴 É o único caminho para protocolar pedido hoje: medido em 2026-08-19, com
+     * `autenticacaoVia: EmailSenha` o backend do PNB concede 12 permissões — todas de leitura e
+     * pagamento, **nenhuma de criar pesquisa**. Não é a tela escondendo botão; é o servidor não
+     * concedendo. Pedir exige certificado, IDRC, gov.br ou e-Not.
+     *
+     * @param  string  $cabecalhoCookie  o cabeçalho `Cookie` inteiro, copiado do navegador
+     */
+    public function importarSessao(string $cabecalhoCookie): array
+    {
+        return $this->chamar('post', '/onr/sessao/importar', ['cookie' => $cabecalhoCookie]);
+    }
+
+    /**
+     * Empurra a janela da sessão sem gastar um login.
+     *
+     * A validade do RI Digital é de 4 h e ROLANTE (medido 2026-08-19): cada requisição autenticada
+     * renova. Manter viva é barato e, principalmente, **mais seguro que relogar** — login é onde o
+     * captcha aparece, e captcha para o produto.
+     */
+    public function manterSessao(): array
+    {
+        return $this->chamar('post', '/onr/sessao/manter');
+    }
+
+    /**
+     * Canário: valida a FORMA do retorno, nunca o valor. R$ 0 por corrida — não loga, não protocola.
+     *
+     * @return array<string, mixed>
+     */
+    public function canario(): array
+    {
+        return $this->chamar('post', '/onr/canario');
+    }
+
+    /**
+     * JUCER — etapa 1 do login: abre a tela do Login Único e devolve a URL exata dela.
+     *
+     * Grátis: não protocola, não gera guia, não gasta emolumento. A URL importa porque carrega um
+     * `authorization_id` EFÊMERO, e o token do hCaptcha só vale para aquela tela — por isso o
+     * captcha é resolvido entre esta chamada e a próxima, nunca antes.
+     *
+     * @return array<string, mixed>
+     */
+    /**
+     * CND Federal (RFB/PGFN) emitida direto na Receita — R$ 0 de provedor.
+     *
+     * 🔴 **É a chamada mais LENTA do contêiner: pode levar dezenas de minutos.** O captcha da
+     * origem aprova ~1 de cada 19 tentativas, e o `$teto` é quantas o robô fará antes de desistir.
+     * Só chame de dentro de um JOB — de um request web isso estoura qualquer timeout.
+     *
+     * `$teto` alto não é abuso: a origem publica que tolera 500 req/s da mesma origem (texto no
+     * login do e-CAC), e uma tentativa por minuto fica quatro ordens de grandeza abaixo disso.
+     *
+     * Resposta em sucesso: `{estado: 'SUCESSO', pdf: <base64>, bytes, tentativas}`.
+     * Em falha: `{estado: 'FALHA', codigo, tentativas}` — `023` significa "não passei no captcha",
+     * **nunca** um veredito sobre o contribuinte.
+     *
+     * @return array<string, mixed>
+     */
+    public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40): array
+    {
+        // 🔴 Timeout próprio, e não o `rpa.timeout` de 180 s: esta chamada é uma sequência de
+        // tentativas contra captcha, não a leitura de uma página. Com o padrão ela morria no meio e
+        // a fonte devolvia `retry` por relógio nosso, não por recusa da origem.
+        //
+        // 🔴 O número é o ORÇAMENTO DO CLIENTE, não o do robô — ver `config/rpa.php`.
+        $timeout = (int) config('rpa.cnd_federal.timeout', 20);
+
+        // 🔴 A folga (o que reservamos para o robô fechar o corpo e a resposta voltar pelo túnel)
+        // é PROPORCIONAL, não fixa. Os 30 s constantes foram dimensionados para uma chamada de
+        // 540 s, onde valiam 5,5 %; num orçamento de 20 s eles comeriam o orçamento INTEIRO e
+        // `max(...)` devolveria o piso, desligando a trava de relógio justamente onde ela mais
+        // importa. Um quarto do total mantém a mesma proporção em qualquer tamanho e continua
+        // dando exatamente 30 s no antigo 540 — o valor que a suíte já fixa.
+        $folga = min(30, max(3, intdiv($timeout, 4)));
+
+        return $this->chamar('post', '/cnd-federal/emitir', array_filter([
+            'ni' => $ni,
+            'tipo' => $tipo,
+            'nascimento' => $nascimento,
+            'teto' => $teto,
+            // 🔴 O robô para pelo RELÓGIO, não pela contagem — as voltas dele não custam igual
+            // (~55 s no caminho comum, ~200 s quando a origem devolve `105` e a espera longa é o
+            // remédio). `teto` virou trava de segurança; quem decide quantas voltas cabem é isto.
+            //
+            // 🔴 Derivado do MESMO `$timeout` do HTTP, e é por isso que mora aqui e não em
+            // `Fonte::params()`: threading por params deixaria dois donos do número, livres para
+            // divergir. Se o relógio do cliente vencer antes de o robô devolver, a fonte cai em
+            // `retry` SEM código da origem — indistinguível de recusa, que é o buraco do lote 555.
+            //
+            'orcamento_ms' => max($timeout - $folga, 5) * 1000,
+        ], static fn ($v) => $v !== null), $timeout);
+    }
+
+    public function jucerLoginAbrir(): array
+    {
+        return $this->chamar('post', '/jucer/login/abrir');
+    }
+
+    /**
+     * JUCER — etapa 2a: abre o desafio visual do hCaptcha NA ABA e devolve o que classificar.
+     *
+     * Resposta: `{pronto: true, token}` quando o hCaptcha liberou sem desafio, ou
+     * `{pronto: false, instrucao, grade, referencia, linhas, colunas}` com os PNGs em base64.
+     *
+     * 🔴 Chamar de novo depois do `responder` devolve a rodada SEGUINTE — é o laço do
+     * `JucerLoginService`, e é por isso que ninguém precisa saber quantas rodadas virão.
+     *
+     * @return array<string, mixed>
+     */
+    public function jucerLoginDesafio(string $sessao, string $operacao = 'login-certificate', ?string $cpf = null): array
+    {
+        return $this->chamar('post', '/jucer/login/desafio', array_filter([
+            'sessao' => $sessao,
+            'operacao' => $operacao,
+            'cpf' => $cpf,
+        ], static fn ($v) => $v !== null));
+    }
+
+    /**
+     * JUCER — etapa 2b: clica os ladrilhos apontados pela classificação.
+     *
+     * `$cliques` é 1-based, exatamente como o 2Captcha devolve em `solution.click`.
+     *
+     * @param  list<int>  $cliques
+     * @return array<string, mixed>
+     */
+    public function jucerLoginResponderDesafio(string $sessao, array $cliques): array
+    {
+        return $this->chamar('post', '/jucer/login/desafio/responder', [
+            'sessao' => $sessao,
+            'cliques' => array_values($cliques),
+        ]);
+    }
+
+    /**
+     * JUCER — etapa 2c: pede rodada NOVA quando a classificação não deu conta.
+     *
+     * `Workers could not solve the Captcha` acontece. Recarregar custa uma classificação; abortar
+     * custa o login inteiro, porque o `authorization_id` da tela não se recupera.
+     *
+     * @return array<string, mixed>
+     */
+    public function jucerLoginRecarregarDesafio(string $sessao): array
+    {
+        return $this->chamar('post', '/jucer/login/desafio/recarregar', ['sessao' => $sessao]);
+    }
+
+    /**
+     * JUCER — etapa 3: envia o formulário e entra com o certificado A1 (mTLS no host do gov.br).
+     *
+     * 🔴 **Não envia nada e não passa token.** Quem enviou o formulário foi o JavaScript do
+     * gov.br, no instante em que o captcha caiu — pelo botão que a etapa 2a clicou. Montar o envio
+     * por fora foi o que produziu `Captcha inválido` (`ERL0033800` / `ERL0000900`) com token e
+     * certificado bons, na corrida de 2026-08-29. Aqui só se espera a navegação e se lê a tela.
+     *
+     * @return array<string, mixed>
+     */
+    public function jucerLoginEntrar(string $sessao): array
+    {
+        return $this->chamar('post', '/jucer/login/entrar', ['sessao' => $sessao]);
+    }
+
+    /** Devolve a aba ao contêiner sem esperar o varredor de 5 min. @return array<string, mixed> */
+    public function jucerLoginDescartar(string $sessao): array
+    {
+        return $this->chamar('post', '/jucer/login/descartar', ['sessao' => $sessao]);
+    }
+
+    /** Saldo pré-pago da conta no PNB. Grátis. @return array<string, mixed> */
+    public function saldo(): array
+    {
+        return $this->chamar('post', '/onr/pnb/saldo');
+    }
+
+    /**
+     * Cria o pedido e a cobrança no portal, e PARA antes do dinheiro. Grátis.
+     *
+     * 🔴 É o passo que existe para o nosso lado GRAVAR `protocolo`, `slug` e `cobranca_uuid` antes
+     * de qualquer débito. O pedido nasce "Aguardando pagamento" e vence em 5 dias — abandoná-lo não
+     * custa nada, enquanto perder os ids de um pedido pago custou R$ 15,24 em 2026-08-19.
+     *
+     * @return array<string, mixed>
+     */
+    public function criarPedido(\App\Services\Rpa\Dto\PesquisaPreviaConsulta $consulta): array
+    {
+        return $this->chamar('post', '/onr/pnb/criar', $consulta->paraContratoOficial());
+    }
+
+    /**
+     * Resultado de um pedido já pago. Grátis.
+     *
+     * É a ETAPA 2 do motor: o poll não pode depender de a chamada que pagou continuar viva — ela
+     * dura ~1 min e um worker preso nela é um worker que não atende mais ninguém.
+     *
+     * @return array<string, mixed>
+     */
+    public function resultadoPesquisa(string $slug): array
+    {
+        return $this->chamar('post', '/onr/pnb/resultado', ['slug' => $slug]);
+    }
+
+    /**
+     * Comprovante OFICIAL: a tela do relatório do ONR impressa em PDF. Grátis e read-only — o
+     * pedido já foi pago, isto só lê.
+     *
+     * 🔴 O PDF NÃO volta no corpo: o container grava no volume compartilhado e devolve
+     * `caminhoLaravel`, relativo ao disco `local`. Um relatório de centenas de cartórios em base64
+     * dentro de um JSON é megabytes atravessando a rede interna sem motivo.
+     *
+     * @return array<string, mixed>
+     */
+    public function comprovanteOficial(string $slug): array
+    {
+        // 🔴 TETO PRÓPRIO, menor que o do RPA. Esta chamada roda no FIM do job, que já pode ter
+        // gasto 180 s na espera de tela. Com o teto geral (180 s) o pior caso soma ~360 s — e o SSE
+        // do progresso vive 5 min, então a tela do cliente congelaria antes de o job terminar.
+        // A impressão medida leva ~45 s; 90 s dá folga de sobra e mantém a soma dentro da janela.
+        // Estourar aqui não perde nada: cai no comprovante sintético.
+        return $this->chamar(
+            'post', '/onr/pnb/comprovante', ['slug' => $slug],
+            (int) config('rpa.onr.comprovante_timeout', 90),
+        );
+    }
+
+    /**
+     * Só os números da origem — alcance da busca e recibo do emolumento —, sem imprimir nada.
+     *
+     * ~1 s contra ~10 s da impressão. Serve ao caminho crítico: estes números alimentam o card e o
+     * comprovante sintético, que na busca NEGATIVA é o documento final (o ONR não emite relatório
+     * sem achado). A impressão é peça de arquivo e vai por fora, em job próprio.
+     *
+     * @return array<string, mixed>
+     */
+    public function leiturasOficiais(string $slug): array
+    {
+        return $this->chamar(
+            'post', '/onr/pnb/comprovante', ['slug' => $slug, 'somenteLeituras' => true],
+            (int) config('rpa.onr.leituras_timeout', 30),
+        );
+    }
+
+    /**
+     * Ficha da cobrança no SIPE — "o dinheiro saiu?". Grátis e read-only.
+     *
+     * 🔴 Responde independente do PNB, que é o lado que cai. `status: "Efetivado"` com
+     * `vendorStatus: null` significa PAGO e serviço não iniciado — o caso que a reconciliação
+     * precisa distinguir de "pedido sumiu".
+     *
+     * @return array<string, mixed>
+     */
+    public function cobranca(string $cobrancaId): array
+    {
+        return $this->chamar('post', '/onr/pnb/cobranca', ['cobrancaId' => $cobrancaId]);
+    }
+
+    /**
+     * 🔴 PAGA um pedido que já existe (pendente). Custa emolumento — mesma trava do protocolo.
+     *
+     * Existe porque "criar-sem-pagar" é o risco REAL medido: o pedido nasce em "Aguardando
+     * pagamento" sem debitar, e retomar é mais barato e mais correto que protocolar de novo.
+     *
+     * @return array<string, mixed>
+     */
+    public function pagarPendente(string $slug, string $cobrancaId): array
+    {
+        return $this->chamar('post', '/onr/pnb/pagar', ['slug' => $slug, 'cobrancaId' => $cobrancaId]);
+    }
+
+    /**
+     * Cobertura por UF na origem: cartórios alcançados, indisponíveis e VALOR da pesquisa. Grátis.
+     *
+     * É com isto que `config('rpa.onr.cobertura_por_uf')` se atualiza — a vitrine mede a cobertura
+     * em vez de copiar texto de página. O preço varia por estado (16x entre SP e RJ), então quem
+     * for orçar uma busca nacional precisa desta tabela, não de uma lista de siglas.
+     *
+     * @return array<string, mixed>
+     */
+    public function cobertura(int $plataformaId = 2): array
+    {
+        return $this->chamar('post', '/onr/pnb/cobertura', ['plataformaId' => $plataformaId]);
+    }
+
+    /**
+     * Listagem de pedidos do PNB — a fonte de verdade da reconciliação (F3). Grátis.
+     *
+     * @return array<string, mixed>
+     */
+    public function listagem(array $filtros = []): array
+    {
+        return $this->chamar('post', '/onr/pnb/listagem', $filtros);
+    }
+
+    /**
+     * 🔴 PROTOCOLA E PAGA uma Pesquisa Prévia no PNB. Custa emolumento.
+     *
+     * O container cria o pedido, paga pelo saldo, faz o poll (~1 min) e devolve o resultado já
+     * estruturado. A trava `rpa.onr.permitir_protocolo` é conferida no ADAPTER antes de chegar aqui,
+     * e o container a confere de novo — duas travas, como manda a invariante.
+     *
+     * @return array<string, mixed>
+     */
+    public function protocolarPesquisaPrevia(\App\Services\Rpa\Dto\PesquisaPreviaConsulta $consulta): array
+    {
+        return $this->chamar('post', '/onr/pnb/pesquisa', $consulta->paraContratoOficial());
+    }
+
+    /**
+     * Print da tela de uma origem que não emite documento (CETESB, SIAM/MG).
+     *
+     * 🔴 **Não navega no portal.** O container renderiza o HTML que o Laravel já baixou e arquivou,
+     * a partir do volume compartilhado — a imagem tem de ser daqueles bytes, cujo SHA-256 vai
+     * impresso no comprovante, e não de uma segunda visita que poderia trazer outra tela (ou bater
+     * de novo num servidor público de graça).
+     *
+     * As imagens NÃO voltam no corpo, pelo mesmo motivo do comprovante do ONR: o container grava
+     * PNG no volume e devolve os caminhos, relativos à raiz `/dados` (= `storage/`).
+     *
+     * @param  list<array{titulo?:string,arquivo:string,base_url?:string}>  $paginas  caminhos relativos a `storage/`
+     * @return array<string, mixed>
+     */
+    public function capturarTelas(array $paginas, string $destino): array
+    {
+        $captura = (array) config('consultas.comprovantes.paginas_origem.captura', []);
+
+        return $this->chamar('post', '/captura', [
+            'paginas' => array_values($paginas),
+            'destino' => $destino,
+            // Quem carimbou a imagem. Vai daqui porque a marca é decisão do produto, não do
+            // container — trocar de marca não pode exigir rebuild da imagem do RPA.
+            'emissor' => \App\Support\Marca::nome(),
+            'largura' => (int) ($captura['largura'] ?? 1366),
+            'altura_fatia' => (int) ($captura['altura_fatia'] ?? 1700),
+            'max_fatias' => (int) ($captura['max_fatias'] ?? 4),
+        ], (int) ($captura['timeout'] ?? 120));
+    }
+
+    /** @return array<string, mixed> */
+    /**
+     * TJMG/RUPE — etapa 1: monta a solicitação de certidão e pede o código de verificação.
+     *
+     * 🔴 **Protocola de verdade** (com a trava ligada): abre uma solicitação num tribunal, assinada
+     * em nome de uma pessoa nossa. Não tem desfazer, e é por isso que há trava aqui e no container.
+     *
+     * O `captchaToken` é resolvido ANTES, pelo `CapSolver::resolverRecaptchaV3`, com a ação
+     * `submit` — o container não resolve captcha, recebe pronto. A aba fica aberta do outro lado
+     * esperando o código: quem não chamar `tjmgConfirmar` dentro do teto perde a sessão, e nenhum
+     * pedido chega a existir.
+     *
+     * O SOLICITANTE não vai daqui — é config do container. Quem assina perante o tribunal é decisão
+     * de produto (§7 do SDD), não parâmetro de chamada.
+     *
+     * @param  array<string, mixed>  $alvo  nomePesquisado, documento, natureza, comarcaId, (identidade, nomeMae, nomePai)
+     * @return array<string, mixed>
+     */
+    public function tjmgIniciarCertidao(array $alvo, string $captchaToken): array
+    {
+        if (! (bool) config('rpa.tjmg.permitir_protocolo', false)) {
+            return $this->falha(
+                self::CODIGO_TJMG_TRAVADO,
+                'protocolar no TJMG está travado (RPA_TJMG_PERMITIR_PROTOCOLO=false). '
+                .'Abrir solicitação num tribunal em nome nosso não tem desfazer.'
+            );
+        }
+
+        return $this->chamar('post', '/tjmg/certidao/iniciar', $alvo + ['captchaToken' => $captchaToken]);
+    }
+
+    /**
+     * TJMG/RUPE — etapa 2: devolve o código que chegou por e-mail e GRAVA a solicitação.
+     *
+     * O código só vale na sessão da etapa 1 — daí o `$sessao`, e daí não haver como reabrir a tela
+     * e tentar de novo. Falhou, o caminho é recomeçar do zero, nunca reenviar este.
+     *
+     * @return array<string, mixed>
+     */
+    public function tjmgConfirmarCertidao(string $sessao, string $codigo, string $captchaToken): array
+    {
+        return $this->chamar('post', '/tjmg/certidao/confirmar', [
+            'sessao' => $sessao,
+            'codigo' => $codigo,
+            'captchaToken' => $captchaToken,
+        ]);
+    }
+
+    /**
+     * TJMG/RUPE — andamento de uma solicitação já protocolada. Leitura pura: não protocola.
+     *
+     * É o poll da etapa 2 do `CertidaoPedido`. Sem trava, de propósito: perguntar como está um
+     * pedido que já existe não cria nada.
+     *
+     * @return array<string, mixed>
+     */
+    public function tjmgAndamentoCertidao(string $numeroSolicitacao, string $captchaToken): array
+    {
+        return $this->chamar('post', '/tjmg/certidao/andamento', [
+            'numeroSolicitacao' => $numeroSolicitacao,
+            'captchaToken' => $captchaToken,
+        ]);
+    }
+
+    /**
+     * PJe — relação de processos de uma parte, por CPF/CNPJ.
+     *
+     * LEITURA PURA: não protocola, não emite, não gasta emolumento. Por isso não há trava de ato,
+     * ao contrário do ONR e do TJMG.
+     *
+     * 🔴 **Por que passa pelo container e o e-SAJ não.** O e-SAJ devolve HTML pronto a `curl`. O PJe
+     * não: o botão faz `A4J.AJAX.Submit` SEM `reRender`, então o RichFaces responde só com o painel
+     * de mensagens e a tabela nunca chega. Pior, um POST sem `AJAXREQUEST` renderiza a listagem
+     * PADRÃO — 18,5 milhões de linhas no TJMG — que parece filtro ignorado e não é: é a ação de
+     * busca que não rodou. Contrato: `docs/plataforma/rpa/pje-consulta-publica.md`.
+     *
+     * `$abrirFichas` decide o custo: `false` é UMA navegação (a relação); `true` é uma navegação por
+     * processo, até `RPA_PJE_MAX_FICHAS`. O monitoramento por parte quer a relação; a consulta
+     * avulsa quer as fichas.
+     *
+     * @return array<string, mixed>
+     */
+    public function pjeProcessosPorDocumento(string $tribunal, string $documento, bool $abrirFichas = false): array
+    {
+        return $this->chamar('post', '/pje/processos', [
+            'tribunal' => $tribunal,
+            'documento' => $documento,
+            'fichas' => $abrirFichas,
+        ], $abrirFichas ? 300 : null);
+    }
+
+    /**
+     * PJe — UM processo pelo número CNJ, com a ficha completa. É o caminho do monitoramento de
+     * movimentações.
+     *
+     * @return array<string, mixed>
+     */
+    public function pjeProcessoPorNumero(string $tribunal, string $numero): array
+    {
+        return $this->chamar('post', '/pje/processo', [
+            'tribunal' => $tribunal,
+            'numero' => $numero,
+        ]);
+    }
+
+    /**
+     * Tribunais que o CONTAINER sabe consultar.
+     *
+     * 🔴 Existe para o Laravel não prometer cobertura que o container não tem. A lista vive de um
+     * lado só — mantê-la nos dois faria as duas divergirem, que é como se vende monitoramento de
+     * tribunal que nunca é consultado.
+     *
+     * @return array<string, mixed>
+     */
+    public function pjePortais(): array
+    {
+        return $this->chamar('post', '/pje/portais');
+    }
+
+    /**
+     * CNDT (TST) — etapa 1: abre a tela de emissão e devolve o captcha PRÓPRIO (imagem + token).
+     *
+     * Grátis (a tela é pública). A aba fica ABERTA do outro lado esperando a `resposta` do OCR —
+     * quem não chamar `cndtEmitirCertidao` dentro do teto perde a sessão, e nada foi emitido.
+     * Devolve `{sessao, imagemBase64, imagemMime, tokenDesafio, ramoCaptcha}`.
+     *
+     * @return array<string, mixed>
+     */
+    public function cndtAbrirDesafio(string $documento): array
+    {
+        return $this->chamar('post', '/cndt/desafio', ['documento' => preg_replace('/\D/', '', $documento)]);
+    }
+
+    /**
+     * CNDT (TST) — etapa 2: manda a `resposta` do OCR, emite e baixa o PDF.
+     *
+     * 🔴 **Emite de verdade** (com a trava ligada). A origem é gratuita, mas isto dirige um robô
+     * num sistema de tribunal e gasta OCR — daí a trava aqui e no container. Sessão é one-shot:
+     * falhou, o caminho é `cndtAbrirDesafio` de novo.
+     *
+     * @return array<string, mixed>
+     */
+    public function cndtEmitirCertidao(string $sessao, string $resposta): array
+    {
+        if (! (bool) config('rpa.cndt.permitir_emissao', false)) {
+            return $this->falha(
+                'CNDT_EMISSAO_TRAVADA',
+                'emitir CNDT está travado (RPA_CNDT_PERMITIR_EMISSAO=false). A origem é gratuita, '
+                .'mas emitir dirige um robô num sistema de tribunal e gasta OCR.'
+            );
+        }
+
+        return $this->chamar('post', '/cndt/emitir', ['sessao' => $sessao, 'resposta' => $resposta]);
+    }
+
+    /** CNDT (TST) — devolve a aba de desafio sem esperar o varredor. @return array<string, mixed> */
+    public function cndtDescartar(string $sessao): array
+    {
+        return $this->chamar('post', '/cndt/descartar', ['sessao' => $sessao]);
+    }
+
+    /** CNDT (TST) — canário: forma da tela pública + shape de GET /api. R$ 0. @return array<string, mixed> */
+    public function cndtCanario(): array
+    {
+        return $this->chamar('post', '/cndt/canario');
+    }
+
+    private function chamar(string $metodo, string $rota, array $corpo = [], ?int $timeout = null): array
+    {
+        if (! $this->configurado()) {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'RPA_TOKEN ausente — o container recusaria a chamada.');
+        }
+
+        try {
+            $resposta = $metodo === 'get'
+                ? $this->http($timeout, $rota)->get($rota)
+                : $this->http($timeout, $rota)->post($rota, $corpo);
+        } catch (\Throwable $e) {
+            // Conexão recusada é o container fora do ar — situação operacional, não resultado.
+            Log::warning('RPA inalcançável', ['rota' => $rota, 'erro' => $e->getMessage()]);
+
+            return $this->falha('RPA_INALCANCAVEL', $e->getMessage());
+        }
+
+        $json = $resposta->json();
+
+        if (! is_array($json)) {
+            return $this->falha('RESPOSTA_ILEGIVEL', "HTTP {$resposta->status()} sem JSON");
+        }
+
+        // O `estado` vem do container e é a fonte da verdade. `?? FALHA` porque resposta sem estado
+        // declarado é resposta que não se provou — e o default desta camada é sempre FALHA.
+        $json['estado'] = EstadoLeitura::de($json['estado'] ?? null)->value;
+        $json['http'] = $resposta->status();
+        $json['exige_humano'] = in_array($json['codigo'] ?? null, self::CODIGOS_HUMANOS, true);
+
+        // Sucesso fecha o disjuntor, falha de origem conta para abri-lo. Fica aqui e em nenhum outro
+        // lugar: registrar também no chamador contaria a MESMA falha duas vezes, e o "duas seguidas"
+        // que protege contra a chamada azarada viraria "abre na primeira".
+        //
+        // 🔴 SÓ para rotas do ONR. `RpaDisponibilidade` tem chave `rpa:onr:manutencao` e só o fluxo
+        // da Pesquisa Prévia chama `disponivel()`. Alimentá-lo com chamadas de CNDT/TJMG/JUCER
+        // acoplava alvos: um sucesso da CNDT chamava `fechar()` no disjuntor do ONR, e um `TIMEOUT`
+        // da CNDT sujava o streak do ONR. Cada alvo tem o seu (a CNDT usa `CndtDisponibilidade`).
+        if (str_starts_with($rota, '/onr/')) {
+            $this->disponibilidade->registrar($json);
+        }
+
+        return $json;
+    }
+
+    /**
+     * Endereço do nó de RPA que serve esta rota.
+     *
+     * 🔴 Existe porque a CND Federal exige um nó em **amd64** com Google Chrome de verdade, e a VPS
+     * principal é `aarch64` — onde o Google não publica Chrome e o placar contra o hCaptcha da
+     * Receita é 0/120 (contra 8/10 no Chrome amd64). Enquanto a VPS não migra, essa rota sai por um
+     * nó separado, alcançado por túnel SSH.
+     *
+     * ⚠️ **É por ROTA, não por alvo global.** ONR, JUCER e TJMG continuam no nó principal, e têm de
+     * continuar: a sessão do portal vive no volume `rpa_estado` e o certificado A1 está montado lá.
+     * Apontar tudo para o nó novo derrubaria os três.
+     *
+     * Sem `RPA_CND_FEDERAL_BASE_URL` no `.env`, cai no endereço padrão — então o dia em que a VPS
+     * for amd64 basta apagar a variável.
+     */
+    private function baseUrlDe(string $rota): string
+    {
+        if (str_starts_with($rota, '/cnd-federal/')) {
+            $proprio = (string) config('rpa.cnd_federal.base_url', '');
+
+            if ($proprio !== '') {
+                return $proprio;
+            }
+        }
+
+        return (string) config('rpa.base_url');
+    }
+
+    private function http(?int $timeout = null, string $rota = ''): PendingRequest
+    {
+        return Http::baseUrl($this->baseUrlDe($rota))
+            ->withToken((string) config('rpa.token'))
+            ->timeout($timeout ?? (int) config('rpa.timeout', 180))
+            ->acceptJson();
+    }
+
+    /** @return array<string, mixed> */
+    private function falha(string $codigo, string $mensagem): array
+    {
+        return [
+            'estado' => EstadoLeitura::FALHA->value,
+            'codigo' => $codigo,
+            'mensagem' => $mensagem,
+            'recuperavel' => true,
+            'exige_humano' => false,
+        ];
+    }
+}

@@ -1,0 +1,5837 @@
+<?php
+
+namespace App\Services\Consultas;
+
+use App\Models\Cliente;
+use App\Models\ConsultaResultado;
+use App\Models\Participante;
+use App\Services\Consultas\Contracts\FontePaginada;
+use App\Services\Investigacao\AlvosDoCadastro;
+use App\Services\Rfb\NomeCanonico;
+use App\Support\CertidaoBadge;
+use App\Support\Cnpj;
+use App\Support\Consultas\MetadadosFonte;
+use App\Support\Consultas\MotivoCepim;
+use App\Support\Cpf;
+use App\Support\DataBr;
+use App\Support\Documento;
+use App\Support\FonteSemVeredito;
+use App\Support\MensagemPublica;
+use App\Support\ParametrosConsulta;
+use App\Support\Parentesco;
+use App\Support\TelefoneBr;
+use App\Support\TextoOficial;
+use App\Support\Veiculo;
+
+/**
+ * Transforma o `resultado_dados` (jsonb por fonte) de um ConsultaResultado em blocos
+ * exibíveis no detalhe expansível por CNPJ. Cada fonte vira um card com badge, itens
+ * (label/valor/tooltip), listas (CNAEs, QSA...), mensagem oficial e
+ * link de comprovante quando houver.
+ *
+ * Objetivo: exibir TUDO que a consulta trouxe — inclusive fontes que a tabela resumida
+ * não mostra (CND Estadual/Municipal, SINTEGRA).
+ *
+ * Bloco:
+ *   ['chave','titulo','badge'(array|null),'itens'[],'listas'[],'mensagem'(?string),'comprovante_url'(?string),
+ *    'comprovante_rotulo'(string),'comprovante_entrega'(bool)]
+ */
+class ResultadoDetalhePresenter
+{
+    /**
+     * Documentos DESTE resultado que já estão no cadastro de quem consultou.
+     *
+     * 🔴 Preenchido uma vez por `blocos()`, em UMA query. Consultar por bloco faria três a cinco
+     * idas ao banco por card numa tela que desenha dezenas.
+     *
+     * ⚠️ `carregarCruzamento()` ZERA os dois campos na entrada, sempre. A mesma instância do
+     * presenter atende vários resultados no mesmo request (o detalhe do participante percorre a
+     * carteira), e um mapa que sobrevivesse de um alvo para o seguinte carimbaria "seu cliente"
+     * num documento que o resultado atual nem cita.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private array $cruzamentoCadastro = [];
+
+    /** Documento do ALVO do resultado — nunca é "cruzamento": o card inteiro já é dele. */
+    private ?string $documentoDoAlvo = null;
+
+    /** Ordem canônica dos blocos (cadastro sempre primeiro). */
+    private const ORDEM = [
+        // Antes de tudo, e antes até da ficha investigativa: é a única fonte que PRODUZ o documento
+        // em vez de partir dele. Lida de cima para baixo, a sequência é "quem é essa pessoa" → "o
+        // que se sabe do CPF dela" → "o CPF existe na Receita".
+        'busca_cpf_por_nome',
+        // As irmãs da busca por nome: partem de um contato e chegam à pessoa. Vêm juntas e antes da
+        // ficha, pela mesma razão — respondem "quem é", não "o que se sabe sobre".
+        'titular_telefone',
+        'titular_email',
+        'investigativa_cpf',
+        'cadastro_pf',
+        // Logo depois do cadastro: a sequência da leitura é "o CPF existe" → "o titular vive" →
+        // "quem são os parentes". Fora de `ORDEM` a fonte roda, cobra e não aparece no detalhe —
+        // o defeito das 10 fontes de [[project-fonte-dado-sem-veredito]].
+        'obito',
+        'obito_parentescos',
+        // Fecha a sequência: "o titular morreu" → "aqui está a certidão". Vem antes das
+        // CNDs porque é a leitura do MESMO fato, e não o começo do bloco de regularidade.
+        'obito_registro',
+        'certidao_obito',
+        'cnd_federal',
+        'cnd_estadual',
+        // Caminho DIRETO da `cnd_estadual` em MG (CDT da SEFAZ-MG). Fica ao lado dela porque é o
+        // mesmo produto — quem lê o detalhe vê "CND Estadual", não dois cards concorrentes.
+        'cnd_estadual_direta_mg',
+        'cnd_federal_direta',
+        'cnd_municipal',
+        'cnd_municipal_direta',
+        'crf_fgts',
+        'cndt',
+        'sintegra',
+        // Vertical advocacia (lote avulso) — shape de certidão/lista normalizado p/ o mesmo pipeline.
+        'certidao_stj',
+        'certidao_trf',
+        'certidao_trf3',
+        'ceat_trt',
+        'certidao_mpt',
+        'certidao_mpf',
+        'certidao_tjms',
+        'certidao_tjrj',
+        'certidao_tjsp',
+        // As 5 de distribuição do TJSP ficam ao lado da cível antiga: mesmo tribunal, mesma leitura.
+        // Fora de `ORDEM` a fonte roda, cobra e NÃO aparece no detalhe.
+        'certidao_tjsp_falencias',
+        'certidao_tjsp_inventarios',
+        'certidao_tjsp_civel',
+        'certidao_tjsp_criminal',
+        'certidao_tjsp_execucao_penal',
+        'certidao_tjsc',
+        'certidao_tcu',
+        'tcu_cnp',
+        'tcu_cni_inidoneo',
+        'tcu_cni_inabilitado',
+        'improbidade',
+        'cgu_cnc',
+        'cgu_cnc_agente_publico',
+        'ceis',
+        'cnep',
+        'protestos',
+        'falencias',
+        'pgfn_devedores',
+        'ibama_embargos',
+        'ibama_debitos',
+        'ibama_regularidade',
+        'ibama_autuacoes',
+        'cetesb_licenciamento',
+        'cetesb_areas_contaminadas',
+        'siam_processos',
+        'certidao_trf6_civel',
+        'certidao_trf6_criminal',
+        // Certidão ESTADUAL de Minas (TJMG/RUPE) — vem logo depois da federal do mesmo estado, que
+        // é como o advogado lê o par: primeiro a Justiça Federal, depois a Estadual.
+        'certidao_tjmg_civel',
+        'certidao_tjmg_criminal',
+        'tjmg_processos',
+        'sefaz_mg_cadin',
+        'certidao_florestal_mg',
+        'sefaz_mg_protesto',
+        'bcb_valores_receber',
+        'inpi_marcas_titular',
+        'sigef_parcelas',
+        'sigef_detalhes_parcela',
+        'vinculos_societarios',
+        // Veículo por CPF/CNPJ (Direct Data). Fora daqui a fonte roda, cobra e não aparece no
+        // detalhe — o defeito das 10 fontes de [[project-fonte-dado-sem-veredito]].
+        'historico_veicular',
+        // Logo depois dela, e nunca antes: a leitura é "que placas o documento puxa" → "de quem
+        // essa placa é hoje". Invertido, o card do veredito apareceria antes do bem que ele julga.
+        'confirmacao_veicular',
+        // Busca inversa pelo dump da RFB (`ParticipacaoSocietariaFonte`): responde a MESMA pergunta
+        // de `vinculos_societarios` — em que empresas o alvo é sócio — de graça e com resolução
+        // mensal. Estava registrada e fora daqui: rodava, cobrava e não aparecia no detalhe.
+        'participacao_societaria',
+        // Pesquisa Prévia do ONR: acha a MATRÍCULA pelo documento do titular. É a única fonte do
+        // catálogo que debita emolumento no ato, então aparecer no detalhe não é acabamento — é
+        // onde o cliente vê o que o dinheiro comprou.
+        'pesquisa_previa_bens',
+        'quitacao_eleitoral',
+        'antecedentes_pf',
+        'antecedentes_sp',
+        'mandado_prisao',
+        // Verticais São Paulo F7–F10. Mesmo gated, toda fonte já implementada precisa nascer
+        // renderizável: ao abrir o gate, 200/611/612 e falhas não podem sumir do detalhe pago.
+        'mte_certidao_debitos',
+        'sit_trabalho_escravo',
+        // Integridade (Portal da Transparência + TCE-SP), 2026-07-29/30.
+        'cepim',
+        'leniencia',
+        'ceaf',
+        'tce_sp_apenados',
+        'pref_sp_ccm',
+        'pref_sp_divida_ativa',
+        'pref_sp_cadin',
+        'cenprot_sp_protestos',
+        'mp_sp_inquerito_civil',
+        'pge_sp_divida_ativa',
+        'pge_sp_cndt',
+        'carf_processo',
+        'comprot_processo',
+        'cade_processos',
+        'cvm_processo_administrativo',
+        'cnj_seeu_processos',
+        'ofac_sancoes',
+        'onu_sancoes',
+        'icij_offshore_leaks',
+        'receita_situacao_fiscal',
+        // Processuais (relação de processos por parte).
+        'tse_processos',
+        'trf2_processos',
+        'trf5_processos',
+        'tjsp_primeiro_grau',
+        'tjsp_segundo_grau',
+        'tjrj_processos',
+        'tjrj_eproc_processos',
+        // TJSP lido DIRETO do e-SAJ público (R$ 0,00). Mesmo acervo do `tjsp_primeiro_grau`
+        // pago, mesmo bloco de resultado — o que muda é a origem, não o que o cliente vê.
+        'tjsp_esaj_primeiro_grau',
+        // O outro acervo do MESMO portal (`cposg`), pelo mesmo motivo: troca a origem de algo que
+        // já se vendia, sem mudar o que o cliente vê.
+        'tjsp_esaj_segundo_grau',
+        // TJAL pelo mesmo motor. Aqui a fonte não troca origem, ABRE cobertura: Alagoas não
+        // existe no catálogo do provedor pago.
+        'tjal_esaj_primeiro_grau',
+        // TJCE, TJAC e TJAM — 2026-09-02, mesma família, mesma natureza do TJAL: cobertura nova,
+        // nenhum deles existe no catálogo pago.
+        'tjce_esaj_primeiro_grau',
+        'tjac_esaj_primeiro_grau',
+        'tjam_esaj_primeiro_grau',
+        // 2º grau do mesmo motor (2026-09-02) — acervo separado, card próprio, como no TJSP.
+        'tjal_esaj_segundo_grau',
+        'tjce_esaj_segundo_grau',
+        'tjac_esaj_segundo_grau',
+        'tjam_esaj_segundo_grau',
+        // TJMS — tribunal novo. O 1º grau entra na ORDEM mesmo nascendo desligado: a fonte está
+        // registrada, e chave registrada fora daqui é resultado invisível no dia em que ligarem.
+        'tjms_esaj_primeiro_grau',
+        'tjms_esaj_segundo_grau',
+        // PJe pelo container de RPA — acervo eletrônico, distinto do que as fontes clássicas leem.
+        'tjmg_pje_processos',
+        'tjma_pje_processos',
+        'tjpe_pje_processos',
+        'trf1_pje_processos',
+        'trf6_pje_processos',
+        // TRF6 pelo eproc — acervo DIFERENTE do que a PJe do mesmo tribunal lê, não duplicata.
+        'trf6_eproc_processos',
+        // Histórico do CNJ: mesmo bloco das processuais — é relação de movimentos de UM processo.
+        'datajud_historico',
+        // Trabalhista: drill de UM processo pelo número, não relação por parte — por isso é fonte
+        // de DADO (sem veredito de regularidade), ao contrário das processuais acima.
+        'trt_processos',
+        // Vertical imóvel/rural — fontes de DADO, sem veredito de regularidade.
+        'pref_sp_valor_referencia',
+        'car_imovel',
+        'cafir_imovel',
+        'nirf_imovel',
+        'sncr_ccir',
+        // Societária, licenças e autorizações — fontes de DADO (2026-07-29/30).
+        'jucesp_ficha',
+        'jucesp_completa',
+        'jucesp_nire_socio',
+        'anvisa_empresa',
+        'pm_sp_licenca_bombeiros',
+        'sivisa_sp',
+        // Imóvel: registro, ambiental e patrimônio da União (2026-07-30).
+        'car_demonstrativo',
+        'onr_mapa_registro',
+        'spu_dados_imoveis',
+        'spu_certidao_imoveis',
+        // Visualização de matrícula (2026-08-11). É fonte de DADO por decisão de produto: o PDF sai
+        // carimbado "PARA SIMPLES CONSULTA — NÃO VALE COMO CERTIDÃO", então não pode ganhar veredito
+        // verde/vermelho nem alimentar alerta de vencimento.
+        'registradores_matricula',
+        // Certidão de inteiro teor (2026-08-12). Também entra como fonte de DADO, e não como
+        // certidão do motor: ela TEM fé pública, mas não emite veredito de regularidade
+        // (negativa/positiva) — é conteúdo. E o alerta de vencimento fica fora enquanto a VALIDADE
+        // do documento não for medida: ela está na camada de imagem do PDF.
+        'registradores_certidao',
+    ];
+
+    /**
+     * Fontes de DADO no strip da tabela. Não têm veredito (ficha societária, AFE, AVCB), então
+     * ganham chip NEUTRO com o `status_consulta` — nunca um verde/vermelho que insinuaria
+     * regularidade. Sem isto a coluna CERTIDÕES exibia "—" num lote que o cliente acabou de pagar,
+     * e a linha inteira parecia vazia (relato do lote 275).
+     */
+    private const SIGLAS_DADOS = [
+        'busca_cpf_por_nome' => 'NOME→CPF',
+        'titular_telefone' => 'TEL→CPF',
+        'titular_email' => 'MAIL→CPF',
+        'investigativa_cpf' => 'INVEST',
+        'jucesp_ficha' => 'JUCESP',
+        'jucesp_completa' => 'JUCESP-HIST',
+        'jucesp_nire_socio' => 'JUCESP-SÓC',
+        'anvisa_empresa' => 'ANVISA',
+        'pm_sp_licenca_bombeiros' => 'AVCB',
+        'sivisa_sp' => 'SIVISA',
+        'car_demonstrativo' => 'CAR-DEM',
+        'onr_mapa_registro' => 'ONR',
+        'spu_dados_imoveis' => 'SPU',
+        'sigef_detalhes_parcela' => 'SIGEF-REG',
+        'vinculos_societarios' => 'SOCIET',
+        'participacao_societaria' => 'SOCIET-RFB',
+        // 🔴 `SIGLAS_DADOS` e não `SIGLAS`: óbito é FATO sobre a pessoa, não certidão de
+        // regularidade. Em `SIGLAS` o `CertidaoBadge` leria `status: "Positiva"` e carimbaria
+        // **"Irregular" em vermelho** sobre um falecimento — pessoa morta não é irregular.
+        'obito' => 'ÓBITO',
+        'obito_parentescos' => 'ÓBITO-FAM',
+        'pesquisa_previa_bens' => 'IMÓVEL-ONR',
+        'pref_sp_ccm' => 'CCM',
+        'receita_situacao_fiscal' => 'SIT-FISCAL',
+        // 🔴 Ambientais estaduais: estavam em `SIGLAS`, a lista de REGULARIDADE, e o preço foi o
+        // lote 372 — 54 processos entregues, chip CINZA e a análise anunciando "1 sem fontes de
+        // regularidade" com a fonte na coluna N/Consult. `CertidaoBadge` não tem o que classificar
+        // aqui (não há `status`), e cinza é a cor de "nunca rodou". Licenciar e ter processo
+        // ambiental é o NORMAL de quem opera atividade regulada — é dado, não veredito.
+        'cetesb_licenciamento' => 'CETESB',
+        // Irmã do licenciamento e igualmente sem veredito: área contaminada casada por NOME
+        // não pode virar chip verde/vermelho sobre o documento consultado.
+        'cetesb_areas_contaminadas' => 'CETESB-AC',
+        'siam_processos' => 'SIAM-MG',
+        // Vertical imóvel/rural. Estavam de fora desde que foram escritas: todas dormentes atrás do
+        // gate, então nunca cobraram invisíveis — mas ligar qualquer uma sem a sigla repetiria o
+        // lote 275. `TodaFonteRenderizavelTest` não pegava porque só cobria a ORDEM.
+        'trt_processos' => 'TRT-PROC',
+        'pref_sp_valor_referencia' => 'VVR',
+        'car_imovel' => 'CAR',
+        'cafir_imovel' => 'CAFIR',
+        'sncr_ccir' => 'CCIR',
+        // Sigla por extenso: 'MATRIC' lia como abreviação cortada no chip da tabela. Cabe — o
+        // strip já carrega siglas maiores ('JUCESP-HIST', 'TJRJ-EPROC').
+        'registradores_matricula' => 'MATRÍCULA',
+        // Precisa distinguir da irmã na fita: as duas são do mesmo imóvel e no mesmo lote.
+        'registradores_certidao' => 'CERTIDÃO INT. TEOR',
+    ];
+
+    /** Fontes de regularidade exibidas no strip agrupado da tabela (sigla compacta). */
+    private const SIGLAS = [
+        'cnd_federal' => 'FED',
+        'cnd_estadual' => 'EST',
+        'cnd_municipal' => 'MUN',
+        'cnd_municipal_direta' => 'MUN',
+        'cnd_estadual_direta_mg' => 'EST',
+        // Mesma sigla da `cnd_federal`: para o cliente é a MESMA certidão, e o caminho não é
+        // assunto dele.
+        'cnd_federal_direta' => 'FED',
+        'crf_fgts' => 'FGTS',
+        'cndt' => 'CNDT',
+        'sintegra' => 'SINT',
+        'certidao_stj' => 'STJ',
+        'certidao_trf' => 'TRF',
+        'ceat_trt' => 'CEAT',
+        'certidao_tjms' => 'TJMS',
+        'certidao_florestal_mg' => 'IEF-MG',
+        'obito_registro' => 'ÓBITO-REG',
+        'certidao_obito' => 'ÓBITO-CERT',
+        'certidao_tjsp' => 'TJSP-CERT',
+        'certidao_tjsp_falencias' => 'TJSP-FAL',
+        'certidao_tjsp_inventarios' => 'TJSP-INV',
+        'certidao_tjsp_civel' => 'TJSP-CIV',
+        'certidao_tjsp_criminal' => 'TJSP-CRIM',
+        'certidao_tjsp_execucao_penal' => 'TJSP-EXEC',
+        'certidao_tjsc' => 'TJSC',
+        'certidao_mpt' => 'MPT',
+        'certidao_mpf' => 'MPF',
+        'certidao_tcu' => 'TCU',
+        'tcu_cnp' => 'TCU-CNP',
+        'tcu_cni_inidoneo' => 'TCU-INID',
+        'tcu_cni_inabilitado' => 'TCU-INAB',
+        'improbidade' => 'IMPR',
+        'cgu_cnc' => 'CGU-CNC',
+        'cgu_cnc_agente_publico' => 'CGU-AGP',
+        'ceis' => 'CEIS',
+        'cnep' => 'CNEP',
+        'protestos' => 'PROT',
+        'falencias' => 'FALÊN',
+        'pgfn_devedores' => 'PGFN',
+        'ibama_embargos' => 'IBAMA-EMB',
+        'ibama_debitos' => 'IBAMA-DEB',
+        'ibama_regularidade' => 'IBAMA-REG',
+        'ibama_autuacoes' => 'IBAMA-AUT',
+        'certidao_trf6_civel' => 'TRF6-CIV',
+        'certidao_trf6_criminal' => 'TRF6-CRI',
+        'certidao_tjmg_civel' => 'TJMG-CIV',
+        'certidao_tjmg_criminal' => 'TJMG-CRI',
+        'tjmg_processos' => 'TJMG',
+        'sefaz_mg_cadin' => 'CADIN-MG',
+        'sefaz_mg_protesto' => 'PROT-MG',
+        'bcb_valores_receber' => 'BCB',
+        'inpi_marcas_titular' => 'INPI',
+        'historico_veicular' => 'VEÍC',
+        'confirmacao_veicular' => 'PLACA',
+        'sigef_parcelas' => 'SIGEF',
+        'cadastro_pf' => 'CPF',
+        'quitacao_eleitoral' => 'TSE',
+        'antecedentes_pf' => 'ANT',
+        'mandado_prisao' => 'BNMP',
+        'mte_certidao_debitos' => 'MTE',
+        'sit_trabalho_escravo' => 'SIT',
+        'pref_sp_divida_ativa' => 'DA-SP',
+        'pref_sp_cadin' => 'CADIN',
+        'mp_sp_inquerito_civil' => 'MP-SP',
+        'pge_sp_divida_ativa' => 'PGE-DA',
+        'pge_sp_cndt' => 'PGE-CND',
+        'carf_processo' => 'CARF',
+        'comprot_processo' => 'COMPROT',
+        'cade_processos' => 'CADE',
+        'cvm_processo_administrativo' => 'CVM',
+        'cnj_seeu_processos' => 'SEEU',
+        'ofac_sancoes' => 'OFAC',
+        'onu_sancoes' => 'ONU',
+        'icij_offshore_leaks' => 'ICIJ',
+        'tjsp_primeiro_grau' => 'TJSP-1',
+        'tjsp_esaj_primeiro_grau' => 'TJSP-1',
+        'tjsp_esaj_segundo_grau' => 'TJSP-2',
+        'tjal_esaj_primeiro_grau' => 'TJAL-1',
+        'tjce_esaj_primeiro_grau' => 'TJCE-1',
+        'tjal_esaj_segundo_grau' => 'TJAL-2',
+        'tjce_esaj_segundo_grau' => 'TJCE-2',
+        'tjac_esaj_segundo_grau' => 'TJAC-2',
+        'tjam_esaj_segundo_grau' => 'TJAM-2',
+        'tjms_esaj_primeiro_grau' => 'TJMS-1',
+        'tjms_esaj_segundo_grau' => 'TJMS-2',
+        'tjac_esaj_primeiro_grau' => 'TJAC-1',
+        'tjam_esaj_primeiro_grau' => 'TJAM-1',
+        // O sufixo PJE separa do acervo clássico do MESMO tribunal: em Minas as duas convivem.
+        'tjmg_pje_processos' => 'TJMG-PJE',
+        'tjma_pje_processos' => 'TJMA-PJE',
+        'tjpe_pje_processos' => 'TJPE-PJE',
+        'trf1_pje_processos' => 'TRF1-PJE',
+        'trf6_pje_processos' => 'TRF6-PJE',
+        // O sufixo diz o SISTEMA de propósito: os dois são TRF6 e leem acervos distintos, e a
+        // fita precisa mostrar por qual porta a resposta veio.
+        'trf6_eproc_processos' => 'TRF6-EPR',
+        'datajud_historico' => 'CNJ-HIST',
+        'tjsp_segundo_grau' => 'TJSP-2',
+        'tjrj_processos' => 'TJRJ-PROC',
+        'tjrj_eproc_processos' => 'TJRJ-EPROC',
+        // 2026-07-30: sem estarem aqui, a coluna CERTIDÕES da tabela mostrava "—" e a análise do
+        // lote dizia "1 sem fontes de regularidade" para quem acabou de PAGAR por uma delas. O card
+        // aparecia, mas o resumo da linha negava a consulta.
+        'cepim' => 'CEPIM',
+        'leniencia' => 'LENIÊNCIA',
+        'ceaf' => 'CEAF',
+        'tce_sp_apenados' => 'TCE-SP',
+        'cenprot_sp_protestos' => 'PROT-SP',
+        'antecedentes_sp' => 'ANTEC-SP',
+        // 2026-07-30, mesma varredura: estas nunca tiveram sigla desde que foram escritas. Todas
+        // dormentes atrás do gate — `certidao_tjrj` está liberada mas PAUSADA na origem
+        // (`CONSULTAS_FONTES_PAUSADAS`), então nenhuma chegou a cobrar invisível. Guard novo em
+        // `TodaFonteRenderizavelTest` impede a próxima.
+        'certidao_tjrj' => 'TJRJ',
+        'certidao_trf3' => 'TRF3',
+        'trf2_processos' => 'TRF2-PROC',
+        'trf5_processos' => 'TRF5-PROC',
+        // `quitacao_eleitoral` já ocupa 'TSE' — esta é a busca de PROCESSOS no TSE, outra fonte.
+        'tse_processos' => 'TSE-PROC',
+        'nirf_imovel' => 'NIRF',
+        // Certidão da SPU: documento com código de controle, não ficha (a ficha é `spu_dados_imoveis`).
+        'spu_certidao_imoveis' => 'SPU-CERT',
+    ];
+
+    // Órgão oficial dono de cada fonte — nomeado na mensagem de falha p/ deixar claro que a
+    // indisponibilidade é na ORIGEM (governo/Caixa/etc.), não no OficialData. Público: fonte
+    // única também do campo `orgao` do registro de certidões (CertidaoRegistro).
+    public const ORGAO = [
+        'cnd_federal' => 'A Receita Federal/PGFN',
+        'cnd_estadual' => 'A Secretaria da Fazenda Estadual (SEFAZ)',
+        'cnd_municipal' => 'A Prefeitura',
+        'cnd_municipal_direta' => 'A Prefeitura',
+        'cnd_estadual_direta_mg' => 'A Secretaria de Estado de Fazenda de Minas Gerais (SEFAZ-MG)',
+        'cnd_federal_direta' => 'A Receita Federal/PGFN',
+        'cndt' => 'O Tribunal Superior do Trabalho (TST)',
+        'crf_fgts' => 'A Caixa Econômica Federal',
+        'sintegra' => 'O SINTEGRA (SEFAZ)',
+        'certidao_stj' => 'O Superior Tribunal de Justiça (STJ)',
+        'certidao_trf' => 'A Justiça Federal (TRFs)',
+        'ceat_trt' => 'O Tribunal Regional do Trabalho (TRT)',
+        'certidao_tjms' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
+        'certidao_florestal_mg' => 'O Instituto Estadual de Florestas de Minas Gerais (IEF)',
+        'obito_registro' => 'A base nacional do registro civil (CRC/ON-RCPN)',
+        'certidao_obito' => 'O cartório de registro civil das pessoas naturais (CRC/ON-RCPN)',
+        'certidao_tjsp' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_falencias' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_inventarios' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_civel' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_criminal' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_execucao_penal' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsc' => 'O Tribunal de Justiça de Santa Catarina (TJSC)',
+        'certidao_mpt' => 'O Ministério Público do Trabalho (MPT)',
+        'certidao_mpf' => 'O Ministério Público Federal (MPF)',
+        'certidao_tcu' => 'O Tribunal de Contas da União (TCU)',
+        'tcu_cnp' => 'O Tribunal de Contas da União (TCU)',
+        'tcu_cni_inidoneo' => 'O Tribunal de Contas da União (TCU)',
+        'tcu_cni_inabilitado' => 'O Tribunal de Contas da União (TCU)',
+        // Quem emite a certidão de inteiro teor é o CARTÓRIO, não um tribunal — o ONR só é o portal
+        // por onde ela é pedida. Sem esta linha, o registro canônico ficava sem órgão e o aviso de
+        // "origem fora do ar" dizia "o órgão oficial responsável".
+        'registradores_certidao' => 'O Registro de Imóveis (RI Digital/ONR)',
+        'improbidade' => 'O Conselho Nacional de Justiça (CNJ)',
+        'cgu_cnc' => 'A Controladoria-Geral da União (CGU)',
+        'cgu_cnc_agente_publico' => 'A Controladoria-Geral da União (CGU)',
+        'ceis' => 'O Portal da Transparência (CGU)',
+        'cnep' => 'O Portal da Transparência (CGU)',
+        'protestos' => 'O IEPTB (cartórios de protesto)',
+        // Quem registra óbito é o CARTÓRIO de registro civil — a base consultada é revendida, mas
+        // o aviso de "origem fora do ar" tem de nomear quem detém o registro, não o revendedor.
+        'obito' => 'O cartório de registro civil (base nacional de óbitos)',
+        'obito_parentescos' => 'A base cadastral de pessoas físicas e o registro civil',
+        'falencias' => 'O Tribunal Superior do Trabalho (TST)',
+        'pgfn_devedores' => 'A Procuradoria-Geral da Fazenda Nacional (PGFN)',
+        'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
+        'ibama_debitos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
+        'ibama_regularidade' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
+        'ibama_autuacoes' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
+        'cetesb_licenciamento' => 'A CETESB (órgão ambiental de São Paulo)',
+        'cetesb_areas_contaminadas' => 'A CETESB (órgão ambiental de São Paulo)',
+        'siam_processos' => 'O SIAM/MG (sistema ambiental de Minas Gerais)',
+        'certidao_trf6_civel' => 'A Justiça Federal de Minas Gerais (TRF6)',
+        'certidao_trf6_criminal' => 'A Justiça Federal de Minas Gerais (TRF6)',
+        'certidao_tjmg_civel' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
+        'certidao_tjmg_criminal' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
+        'tjmg_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
+        'sefaz_mg_cadin' => 'O CADIN de Minas Gerais (SEFAZ-MG)',
+        'sefaz_mg_protesto' => 'A Fazenda de Minas Gerais (SEFAZ-MG)',
+        'bcb_valores_receber' => 'O Banco Central do Brasil (BCB)',
+        'inpi_marcas_titular' => 'O Instituto Nacional da Propriedade Industrial (INPI)',
+        'sigef_parcelas' => 'O INCRA (SIGEF)',
+        'sigef_detalhes_parcela' => 'O INCRA (SIGEF)',
+        'vinculos_societarios' => 'A base de vínculos societários',
+        // Sem nome de órgão de propósito: a origem é FORNECEDOR EXTERNO, base revendida, e
+        // não o RENAVAM. Escrever "O DETRAN" aqui daria fé pública a um agregador.
+        'historico_veicular' => 'A base nacional de veículos por documento',
+        // Mesma regra da linha acima: o dado nasce no Detran, mas chega por agregador. Escrever
+        // "O DETRAN" daria fé pública a quem revende — e é justamente a fé pública que falta aqui.
+        'confirmacao_veicular' => 'O registro de veículos consultado por placa',
+        // Mesma regra das duas linhas acima, e aqui não há sequer um órgão por trás para tentar
+        // nomear: quem responde é uma base agregada de cadastro de pessoas físicas.
+        'busca_cpf_por_nome' => 'A base de cadastro de pessoas físicas consultada por nome',
+        'titular_telefone' => 'A base de titularidade de linhas telefônicas',
+        'titular_email' => 'A base de cadastro consultada por e-mail',
+        'participacao_societaria' => 'A base de sócios da Receita Federal',
+        'pesquisa_previa_bens' => 'O Operador Nacional do Registro de Imóveis (ONR)',
+        'cadastro_pf' => 'A Receita Federal',
+        'quitacao_eleitoral' => 'O Tribunal Superior Eleitoral (TSE)',
+        'antecedentes_pf' => 'A Polícia Federal',
+        'mandado_prisao' => 'O Conselho Nacional de Justiça (CNJ/BNMP)',
+        'mte_certidao_debitos' => 'O Ministério do Trabalho e Emprego (MTE)',
+        'sit_trabalho_escravo' => 'A Secretaria de Inspeção do Trabalho (SIT/MTE)',
+        'pref_sp_ccm' => 'A Prefeitura de São Paulo',
+        'pref_sp_divida_ativa' => 'A Prefeitura de São Paulo',
+        'pref_sp_cadin' => 'A Prefeitura de São Paulo',
+        'mp_sp_inquerito_civil' => 'O Ministério Público do Estado de São Paulo (MP-SP)',
+        'pge_sp_divida_ativa' => 'A Procuradoria-Geral do Estado de São Paulo (PGE-SP)',
+        'pge_sp_cndt' => 'A Procuradoria-Geral do Estado de São Paulo (PGE-SP)',
+        'sivisa_sp' => 'A Vigilância Sanitária do Estado de São Paulo (SIVISA)',
+        'carf_processo' => 'O Conselho Administrativo de Recursos Fiscais (CARF)',
+        'comprot_processo' => 'O sistema COMPROT do Ministério da Fazenda',
+        'cade_processos' => 'O Conselho Administrativo de Defesa Econômica (CADE)',
+        'cvm_processo_administrativo' => 'A Comissão de Valores Mobiliários (CVM)',
+        'cnj_seeu_processos' => 'O Sistema Eletrônico de Execução Unificado (SEEU/CNJ)',
+        'ofac_sancoes' => 'O serviço de sanções do Tesouro dos Estados Unidos (OFAC)',
+        'onu_sancoes' => 'O Conselho de Segurança das Nações Unidas (ONU)',
+        'icij_offshore_leaks' => 'A base Offshore Leaks do ICIJ',
+        'tjsp_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjsp_esaj_primeiro_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjsp_esaj_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjal_esaj_primeiro_grau' => 'O Tribunal de Justiça de Alagoas (TJAL)',
+        'tjce_esaj_primeiro_grau' => 'O Tribunal de Justiça do Ceará (TJCE)',
+        'tjac_esaj_primeiro_grau' => 'O Tribunal de Justiça do Acre (TJAC)',
+        'tjam_esaj_primeiro_grau' => 'O Tribunal de Justiça do Amazonas (TJAM)',
+        'tjmg_pje_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG — acervo PJe)',
+        'tjma_pje_processos' => 'O Tribunal de Justiça do Maranhão (TJMA — acervo PJe)',
+        'tjpe_pje_processos' => 'O Tribunal de Justiça de Pernambuco (TJPE — acervo PJe)',
+        // As federais dizem o ALCANCE: "TRF1" não diz a um advogado de Goiás que ele está incluído.
+        'trf1_pje_processos' => 'O Tribunal Regional Federal da 1ª Região (13 estados e o DF)',
+        'trf6_pje_processos' => 'O Tribunal Regional Federal da 6ª Região (Minas Gerais)',
+        'datajud_historico' => 'A base processual do Conselho Nacional de Justiça (DataJud)',
+        'tjsp_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'tjrj_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ)',
+        'tjrj_eproc_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ — acervo eproc)',
+    ];
+
+    /**
+     * Certidões de regularidade que viram badge (CertidaoBadge) no resumo/situação geral.
+     * Distinta de SIGLAS: exclui `sintegra` (inscrição estadual, não certidão de regularidade).
+     */
+    /**
+     * Fontes renderizadas por `blocoConsultaPublica` que NÃO admitem badge de regularidade.
+     *
+     * 🔴 `CertidaoBadge` lê `status: "Positiva"` como dívida, e nestas fontes achar é o produto —
+     * ou não é notícia nenhuma. Sem o badge, `analiseLote` cai no ramo de fonte de DADO e a fonte
+     * conta em "Consultada"; com ele, ela caía em `neutro` (cinza) e o lote anunciava
+     * "sem fontes de regularidade" sobre uma consulta paga que respondeu (lotes 275 e 372).
+     */
+    /**
+     * Fonte de DADO cujo chip na fita mostra a CONTAGEM do que a origem devolveu.
+     * `[campo do total, singular, plural]`.
+     */
+    private const CONTAGEM_STRIP = [
+        'siam_processos' => ['total_processos', 'processo', 'processos'],
+        'cetesb_licenciamento' => ['total_unidades', 'unidade', 'unidades'],
+        'cetesb_areas_contaminadas' => ['total_areas', 'área', 'áreas'],
+        // 🔴 Óbito entra AQUI e não em `CONTAGEM_LISTA` por causa da COR. A `CONTAGEM_LISTA` pinta
+        // verde no achado e âmbar no zero, e aqui achar não é boa notícia nem não achar é má: o
+        // chip é teal nos dois desfechos e quem separa é o texto — a mesma regra que os ambientais
+        // já usam. Verde sobre "1 óbito registrado" seria o sinal invertido do lote 401 ao avesso.
+        'obito' => ['total_registros', 'óbito registrado', 'óbitos registrados'],
+    ];
+
+    /**
+     * Fonte de LISTA (`FonteListaInfoSimples` e irmãs) cujo chip mostra QUANTOS achados vieram.
+     * `[singular, plural, frase do zero]` — o total sai sempre de `total_registros`, e o gatilho é
+     * `nada_consta`, porque estas fontes não falam o vocabulário `status_consulta` de
+     * `CONTAGEM_STRIP`. A frase do zero é escrita à mão: derivar o gênero do substantivo produz
+     * "Nenhuma veículo".
+     *
+     * 🔴 Aqui achar é o produto: verde no achado, âmbar na ausência, NUNCA vermelho. Sem este ramo
+     * elas caíam no `default` e saíam "Consultada" em cinza — a cor de "não sei se rodou" — sobre
+     * uma consulta paga que respondeu.
+     */
+    private const CONTAGEM_LISTA = [
+        // Homônimo é o normal, não a exceção: o chip precisa dizer QUANTOS vieram, senão "Consultada"
+        // esconde a diferença entre um CPF único (que se pode seguir) e onze (que exigem escolha).
+        'busca_cpf_por_nome' => ['CPF encontrado', 'CPFs encontrados', 'Nenhum CPF encontrado'],
+        // "cadastro", não "titular": a origem não declara COMO ligou o e-mail à pessoa, e o smoke
+        // de 2026-08-27 devolveu quem não era o dono do endereço. O substantivo é o teto do que a
+        // fonte pode afirmar.
+        'titular_email' => ['cadastro associado', 'cadastros associados', 'Nenhum cadastro associado'],
+        'participacao_societaria' => ['participação', 'participações', 'Nenhuma participação'],
+        'inpi_marcas_titular' => ['marca', 'marcas', 'Nenhuma marca'],
+        'sigef_parcelas' => ['parcela', 'parcelas', 'Nenhuma parcela'],
+        'vinculos_societarios' => ['vínculo', 'vínculos', 'Nenhum vínculo'],
+        'historico_veicular' => ['veículo', 'veículos', 'Nenhum veículo'],
+        // Aqui achar É o produto (é o que abre a sucessão), então vale a regra verde/âmbar. O
+        // total soma parentes e sociedades — a linha diz "vínculo" porque é o que as duas são.
+        'obito_parentescos' => ['vínculo', 'vínculos', 'Nenhum parente ou sociedade'],
+    ];
+
+    /**
+     * Campos cujo valor é NOME de gente, empresa ou órgão — passam pelo `TextoOficial::nomeProprio()`
+     * na leitura. A lista é do CAMPO, não da fonte: origem legada grita em qualquer vertical, e o
+     * helper só age quando não há minúscula nenhuma, então quem já vem bem escrito nunca é tocado.
+     *
+     * `convenio` fica FORA de propósito: `CV FNMA 019/2005` é código, e vira "Cv Fnma 019/2005".
+     */
+    private const CAMPOS_NOME_PROPRIO = [
+        'nome_informado', 'cadastro_receita', 'razao_social', 'empresas',
+        'orgao', 'orgao_sancionador', 'orgao_superior', 'orgao_responsavel', 'orgao_apenador',
+        'nome_beneficiario', 'empregador', 'detentor', 'titular',
+    ];
+
+    /**
+     * Campos que são TRANSCRIÇÃO de texto oficial longo — só espaço normalizado, grafia intocada.
+     * Ver `TextoOficial::transcricao()` para o porquê de não reescrever.
+     */
+    private const CAMPOS_TRANSCRICAO = [
+        'convenio_objeto', 'fundamentacao_legal', 'condenacao', 'objeto',
+    ];
+
+    /**
+     * A lista canônica mora em {@see FonteSemVeredito} — ela também governa o e-mail de entrega
+     * do lote, que carimbava "Apontamentos encontrados" sobre a ficha investigativa que o cliente
+     * pagou para encontrar. Alias local para não reescrever os usos (e a reflexão dos testes).
+     */
+    private const SEM_VEREDITO = FonteSemVeredito::CHAVES;
+
+    /**
+     * Chave VENDIDA → chave do caminho de execução DIRETO (portal do órgão, sem provedor).
+     *
+     * 🔴 São UM produto com DOIS caminhos, e quem escolhe é o alvo, no `ProcessarConsultaJob`. Sem
+     * este mapa o detalhe mostrava OS DOIS: o card real, entregue pela via direta, e ao lado o card
+     * vazio da chave vendida dizendo *"ainda não foi realizada"* — mais um chip cinza na fita, do
+     * mesmo nome. O cliente pediu uma certidão, recebeu uma, e a tela dizia que faltava.
+     *
+     * Visto no lote 451 (2026-08-28) na CND Estadual de MG. Vale igual para a municipal, que tinha
+     * o mesmo defeito desde 2026-08-27 e nunca fora renderizada num teste.
+     *
+     * 🔴 A federal repetiu o MESMO defeito no lote 553 (2026-09-04), o terceiro caso: o robô
+     * entregou a certidão (`via: segunda-via`, "Positiva com efeitos de negativa"), a consulta levou
+     * 6 min — e a tela não mostrou NADA, porque `cnd_federal_direta` não existia em nenhum dos
+     * registros deste presenter. Fonte que entrega e não aparece é pior que fonte que falha: o
+     * cliente esperou, foi cobrado e concluiu que o produto não funciona.
+     *
+     * O mapa em si mora no `CaminhoDiretoResolver`, que é quem DECIDE a troca. Aqui era uma cópia,
+     * e cópia de pareamento envelhece torto: o lote 571 (2026-09-04) mostrou um terceiro lugar
+     * precisando do mesmo mapa (o preço da reconsulta), com a tela certa e o preço R$ 0,00.
+     */
+    private const CAMINHOS_DIRETOS = CaminhoDiretoResolver::CAMINHOS_DIRETOS;
+
+    private const CERTIDOES_BADGE = ['cnd_federal', 'cnd_federal_direta', 'cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta', 'crf_fgts', 'cndt'];
+
+    /**
+     * Certidões de regularidade (dentre as canônicas) que um plano inclui — usar como
+     * `$esperadas` em blocos()/certidoes() para não marcar como "erro na integração" uma
+     * certidão que nunca fez parte do plano contratado (nunca foi consultada). Fonte única
+     * do filtro: chamadores não devem repetir a lista de certidões inline.
+     *
+     * @param  array<int, string>|null  $consultasIncluidas  ex.: $lote->plano?->consultas_incluidas
+     * @return array<int, string>
+     */
+    public function esperadasDoPlano(?array $consultasIncluidas): array
+    {
+        return array_values(array_intersect($consultasIncluidas ?? [], self::ORDEM));
+    }
+
+    /**
+     * Universo de TODAS as consultas de regularidade que o partial sabe renderizar (chaves de
+     * SIGLAS/ORDEM). Passar isto como `esperadas` faz o detalhe mostrar TODA consulta possível —
+     * as consultadas com dado, as não-consultadas como placeholder "disponível". No modelo à la
+     * carte substitui o `consultas_incluidas` do plano (que morreu). Intersecção opcional com
+     * `$restringirA` (ex.: só as fontes prontas/à venda do catálogo) pra não listar fonte pausada.
+     *
+     * @param  array<int,string>|null  $restringirA
+     * @return array<int,string>
+     */
+    public function esperadasTodas(?array $restringirA = null): array
+    {
+        $todas = self::ORDEM;
+
+        return $restringirA === null
+            ? $todas
+            : array_values(array_intersect($todas, $restringirA));
+    }
+
+    /**
+     * Atalho de esperadasDoPlano() a partir do próprio resultado (via lote->plano). Sem
+     * lote/plano associado (dado legado) devolve vazio: fonte ausente fica neutra, não erro.
+     *
+     * @return array<int, string>
+     */
+    public function esperadasDoResultado(ConsultaResultado $resultado): array
+    {
+        return $this->esperadasDoPlano($resultado->lote?->plano?->consultas_incluidas);
+    }
+
+    /**
+     * Detalhe COMPLETO da última consulta bem-sucedida de um participante, no contrato do partial
+     * `autenticado.consulta.partials.detalhe-blocos` — o mesmo conteúdo do "Ver detalhes" da
+     * Consulta CNPJ e do Score Fiscal.
+     *
+     * FONTE ÚNICA: quem precisa mostrar o resultado de um CNPJ (Consulta CNPJ, Score Fiscal,
+     * Clearance completo) monta por aqui e renderiza o MESMO partial — as telas não podem divergir
+     * na leitura de `consulta_resultados` (ver memory feedback_fonte_unica_entre_features).
+     *
+     * Null = participante nunca consultado com sucesso.
+     *
+     * @param  bool  $somenteConsultadas  true = mostra APENAS as fontes que trouxeram dado.
+     *                                    Por padrão (false) as fontes que o PLANO pedia mas que não
+     *                                    voltaram viram placeholder de falha — é o que o Score Fiscal
+     *                                    quer (distinguir "pediu e falhou" de "não pediu").
+     * @param  array<int,string>|null  $somenteFontes  Restringe a estas chaves de fonte (o `cadastro`
+     *                                                 entra sempre — é a identidade do CNPJ). Serve pra um produto
+     *                                                 não exibir fonte que ELE não cobre: a última consulta do
+     *                                                 participante pode ser de uma Consulta CNPJ de plano maior,
+     *                                                 e o Clearance completo (3 fontes) mostraria EST/MUN/FGTS/CNDT
+     *                                                 que ele nunca consultou.
+     * @return array{blocos: array, resumo: ?string, certidoes: array, cabecalho: array}|null
+     */
+    public function detalheDoParticipante(Participante $participante, bool $somenteConsultadas = false, ?array $somenteFontes = null, ?array $esperadasOverride = null): ?array
+    {
+        $ultima = ConsultaResultado::where('participante_id', $participante->id)
+            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereHas('lote', fn ($query) => $query->where('user_id', $participante->user_id))
+            ->with('lote.plano')
+            ->orderByDesc('consultado_em')
+            ->first();
+
+        if (! $ultima) {
+            return null;
+        }
+
+        return $this->montarDetalhe(
+            $ultima,
+            [
+                'razao' => $participante->razao_social,
+                'documento' => $participante->cnpj_formatado ?? $participante->documento,
+                'uf' => $participante->uf,
+                'situacao' => $participante->situacao_cadastral
+                    ?? ($ultima->resultado_dados['situacao_cadastral']
+                    ?? ($ultima->resultado_dados['cadastro_pf']['situacao_cadastral'] ?? null)),
+            ],
+            $somenteConsultadas,
+            $somenteFontes,
+            $esperadasOverride,
+        );
+    }
+
+    /**
+     * Detalhe montado a partir do REGISTRO canônico de certidões (`certidoes`), para o alvo que
+     * não tem resultado de lote.
+     *
+     * 🔴 Por que existe: `detalheDoParticipante`/`detalheDoCliente` partem de `ConsultaResultado`,
+     * ou seja, de um LOTE. Certidão que chegou por outro caminho — pedido de 2 etapas cujo lote foi
+     * apagado, trilha de e-mail do tribunal, ou emissão avulsa — fica registrada em `certidoes`,
+     * com PDF em Meus Arquivos e alerta de vencimento ativo, e mesmo assim a ficha do alvo dizia
+     * "nenhuma consulta". O documento pago existia e o produto não o mostrava.
+     *
+     * Não substitui o caminho do lote: só responde quando ele não tem o que dizer. Onde há lote, o
+     * mosaico continua vindo dele, que é mais rico (traz também o que falhou e o que não foi
+     * consultado). Aqui só existe o que foi de fato EMITIDO.
+     *
+     * @return array{blocos: array, resumo: ?string, certidoes: array, cabecalho: array, consultado_em: mixed}|null
+     */
+    public function detalheDoRegistro(string $alvoTipo, int $alvoId, int $userId): ?array
+    {
+        $coluna = $alvoTipo === 'participante' ? 'participante_id' : 'cliente_id';
+
+        $registros = \App\Models\Certidao::query()
+            ->where('user_id', $userId)
+            ->where($coluna, $alvoId)
+            ->orderByDesc('emitida_em')
+            ->orderByDesc('id')
+            ->get();
+
+        if ($registros->isEmpty()) {
+            return null;
+        }
+
+        $blocos = [];
+        $chips = [];
+        $maisRecente = null;
+
+        // A ORDEM canônica do mosaico manda aqui também: o registro guarda uma linha por
+        // (alvo, tipo), e ordenar por data de emissão poria a CND Federal depois de uma judicial
+        // só porque saiu primeiro. `ORDEM` é a sequência de leitura que o resto do produto usa.
+        $porChave = $registros->keyBy('tipo');
+
+        foreach (self::ORDEM as $chave) {
+            $registro = $porChave->get($chave);
+            if ($registro === null) {
+                continue;
+            }
+
+            $dados = $this->certidaoRegistroComoBloco($registro);
+            $blocos[] = $this->blocoCertidao($chave, $dados);
+
+            $badge = CertidaoBadge::classificar($dados, true);
+            $chips[] = [
+                'chave' => $chave,
+                // Fonte que se autodescreve responde antes do truncamento em 4 letras — sem isso,
+                // um tribunal novo apareceria ao cliente como `TJCE` virando `TJCE` por acaso, ou
+                // como `CERT` no caso geral. Ver `MetadadosFonte`.
+                'sigla' => self::SIGLAS[$chave] ?? MetadadosFonte::sigla($chave) ?? mb_strtoupper(mb_substr($chave, 0, 4)),
+                'titulo' => $this->tituloCertidao($chave),
+                'label' => $badge['label'] ?? ($registro->status ?: '—'),
+                'hex' => $badge['hex'] ?? CertidaoBadge::HEX_NEUTRO,
+                'estado' => $this->bucketHex($badge['hex'] ?? null),
+                'motivo' => $badge['motivo'] ?? null,
+                'descricao' => 'Documento emitido e arquivado em Meus Arquivos.',
+            ];
+
+            $emitida = $registro->emitida_em;
+            if ($emitida !== null && ($maisRecente === null || $emitida->gt($maisRecente))) {
+                $maisRecente = $emitida;
+            }
+        }
+
+        if ($blocos === []) {
+            return null;
+        }
+
+        return [
+            'blocos' => $blocos,
+            // Sem parecer: o parecer resume uma CONSULTA (o que se pediu, o que falhou, o que
+            // ficou de fora). Aqui não houve consulta — há documentos guardados, e afirmar
+            // regularidade a partir de um recorte do acervo seria dizer mais do que se sabe.
+            'resumo' => null,
+            'certidoes' => $chips,
+            'cabecalho' => [],
+            'consultado_em' => $maisRecente,
+        ];
+    }
+
+    /**
+     * Completa um detalhe vindo do LOTE com os documentos do registro canônico que ele não tem.
+     *
+     * 🔴 O caso que forçou isto: certidão de 2 etapas fecha DIAS depois do lote que a pediu. Se o
+     * cliente consultar o mesmo alvo de novo, a ficha passa a mostrar o lote mais recente — e a
+     * certidão emitida, paga e vigente, volta a aparecer como **"Não consultada"**. O produto
+     * afirmando que não existe um documento que ele próprio emitiu e guardou.
+     *
+     * O registro só preenche o que o lote deixou VAZIO (placeholder "Não consultada" ou chave
+     * ausente). Onde o lote tem dado, o lote vence: ele é a leitura daquela consulta, com o que
+     * falhou e o que ficou indeterminado, e sobrescrever isso com o registro apagaria a diferença
+     * entre "consultei e deu isto" e "tenho um documento guardado".
+     */
+    public function complementarComRegistro(array $detalhe, string $alvoTipo, int $alvoId, int $userId): array
+    {
+        $registro = $this->detalheDoRegistro($alvoTipo, $alvoId, $userId);
+        if ($registro === null) {
+            return $detalhe;
+        }
+
+        $vazio = fn (?string $label) => $label === null || $label === 'Não consultada';
+
+        $blocosRegistro = collect($registro['blocos'])->keyBy('chave');
+        $blocos = collect($detalhe['blocos'] ?? [])
+            ->map(function (array $bloco) use ($blocosRegistro, $vazio) {
+                $doRegistro = $blocosRegistro->get($bloco['chave'] ?? '');
+
+                return $doRegistro !== null && $vazio($bloco['badge']['label'] ?? null)
+                    ? $doRegistro
+                    : $bloco;
+            });
+
+        $jaPresentes = $blocos->pluck('chave')->all();
+        $blocos = $blocos
+            ->concat($blocosRegistro->reject(fn ($b, $chave) => in_array($chave, $jaPresentes, true))->values())
+            ->sortBy(fn (array $b) => array_search($b['chave'] ?? '', self::ORDEM, true) ?: PHP_INT_MAX)
+            ->values()
+            ->all();
+
+        $chipsRegistro = collect($registro['certidoes'])->keyBy('chave');
+        $chips = collect($detalhe['certidoes'] ?? [])
+            ->map(function (array $chip) use ($chipsRegistro, $vazio) {
+                $doRegistro = $chipsRegistro->get($chip['chave'] ?? '');
+
+                return $doRegistro !== null && $vazio($chip['label'] ?? null) ? $doRegistro : $chip;
+            });
+
+        $chavesChips = $chips->pluck('chave')->all();
+        $chips = $chips
+            ->concat($chipsRegistro->reject(fn ($c, $chave) => in_array($chave, $chavesChips, true))->values())
+            ->values()
+            ->all();
+
+        return ['blocos' => $blocos, 'certidoes' => $chips] + $detalhe;
+    }
+
+    /**
+     * Linha de `certidoes` no shape que `blocoCertidao()`/`CertidaoBadge` esperam.
+     *
+     * O comprovante aponta para Meus Arquivos (o id do arquivo é o base64url do path, mesma
+     * convenção do `ArquivoUsuarioService`), e não para a rota de comprovante do lote: sem
+     * resultado de lote aquela rota não tem o que endereçar.
+     *
+     * @return array<string,mixed>
+     */
+    public function blocoDoRegistro(\App\Models\Certidao $registro): array
+    {
+        return $this->certidaoRegistroComoBloco($registro);
+    }
+
+    private function certidaoRegistroComoBloco(\App\Models\Certidao $registro): array
+    {
+        $path = trim((string) $registro->arquivo_path);
+
+        return [
+            'status' => $registro->status,
+            'nada_consta' => mb_strtolower((string) $registro->status) === 'negativa',
+            'certidao_codigo' => $registro->certidao_codigo,
+            'emissao_data' => $registro->emitida_em?->format('d/m/Y'),
+            'data_validade' => $registro->valida_ate?->format('d/m/Y'),
+            'comprovante' => $path !== ''
+                ? route('app.arquivos.download', ['arquivo' => rtrim(strtr(base64_encode($path), '+/', '-_'), '=')])
+                : null,
+        ];
+    }
+
+    /**
+     * Detalhe da consulta mais recente do cliente. Considera tanto resultados vinculados
+     * diretamente ao cliente quanto o participante equivalente pelo mesmo CNPJ.
+     *
+     * @param  array<int,string>|null  $somenteFontes
+     * @return array{blocos: array, resumo: ?string, certidoes: array, cabecalho: array, consultado_em: mixed}|null
+     */
+    public function detalheDoCliente(Cliente $cliente, bool $somenteConsultadas = false, ?array $somenteFontes = null, ?array $esperadasOverride = null): ?array
+    {
+        $documento = Cnpj::digitos((string) $cliente->documento);
+        $participanteIds = strlen($documento) === 14
+            ? Participante::query()
+                ->where('user_id', $cliente->user_id)
+                ->where('documento', $documento)
+                ->pluck('id')
+            : collect();
+
+        $ultima = ConsultaResultado::query()
+            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereHas('lote', fn ($query) => $query->where('user_id', $cliente->user_id))
+            ->where(function ($query) use ($cliente, $participanteIds) {
+                $query->where('cliente_id', $cliente->id);
+
+                if ($participanteIds->isNotEmpty()) {
+                    $query->orWhereIn('participante_id', $participanteIds);
+                }
+            })
+            ->with('lote.plano')
+            ->orderByDesc('consultado_em')
+            ->first();
+
+        if (! $ultima) {
+            return null;
+        }
+
+        return $this->montarDetalhe(
+            $ultima,
+            [
+                'razao' => $cliente->razao_social ?? $cliente->nome,
+                'documento' => $cliente->documento_formatado ?? $cliente->documento,
+                'uf' => $cliente->uf,
+                'situacao' => $cliente->situacao_cadastral
+                    ?? ($ultima->resultado_dados['situacao_cadastral']
+                    ?? ($ultima->resultado_dados['cadastro_pf']['situacao_cadastral'] ?? null)),
+            ],
+            $somenteConsultadas,
+            $somenteFontes,
+            $esperadasOverride,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $cabecalho
+     * @param  array<int,string>|null  $somenteFontes
+     * @return array{blocos: array, resumo: ?string, certidoes: array, cabecalho: array, consultado_em: mixed}
+     */
+    private function montarDetalhe(
+        ConsultaResultado $ultima,
+        array $cabecalho,
+        bool $somenteConsultadas,
+        ?array $somenteFontes,
+        ?array $esperadasOverride = null,
+    ): array {
+        // esperadas vazio = fonte sem dado simplesmente não aparece (nem card, nem chip).
+        // Override (ex.: "todas as consultas possíveis" da tela de seleção) vence o do plano.
+        $esperadas = $esperadasOverride
+            ?? ($somenteConsultadas ? [] : $this->esperadasDoResultado($ultima));
+
+        return [
+            'blocos' => $this->filtrarPorFonte($this->blocos($ultima, $esperadas), $somenteFontes),
+            'resumo' => $this->resumoTextual($ultima),
+            'certidoes' => $this->filtrarPorFonte($this->certidoes($ultima, $esperadas), $somenteFontes),
+            'cabecalho' => $cabecalho,
+            'consultado_em' => $ultima->consultado_em,
+        ];
+    }
+
+    /**
+     * Mantém só os itens (blocos ou certidões) cujas chaves de fonte o produto cobre.
+     * `cadastro` nunca é filtrado: é a identidade do CNPJ, não uma certidão.
+     *
+     * @param  array<int, array<string, mixed>>  $itens
+     * @param  array<int, string>|null  $fontes  null = não filtra
+     * @return array<int, array<string, mixed>>
+     */
+    private function filtrarPorFonte(array $itens, ?array $fontes): array
+    {
+        if ($fontes === null) {
+            return $itens;
+        }
+
+        $permitidas = array_merge(['cadastro'], $fontes);
+
+        return array_values(array_filter(
+            $itens,
+            fn (array $item) => in_array($item['chave'] ?? null, $permitidas, true),
+        ));
+    }
+
+    /**
+     * @param  array<int, string>  $esperadas  chaves de fonte que o plano do lote inclui.
+     *                                         Quando informado, certidões pedidas mas ausentes
+     *                                         no resultado viram placeholder de erro (em vez de
+     *                                         sumir) — separando erro interno × falha na integração.
+     * @return array<int, array<string, mixed>>
+     */
+    /**
+     * A chave vendida foi entregue pelo CAMINHO DIRETO? Então ela não é uma pendência — é a mesma
+     * consulta, saída por outra porta, e o card dela já está na tela.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function entregueViaCaminhoDireto(string $chave, array $dados): bool
+    {
+        $direta = self::CAMINHOS_DIRETOS[$chave] ?? null;
+
+        return $direta !== null && is_array($dados[$direta] ?? null) && $dados[$direta] !== [];
+    }
+
+    public function blocos(ConsultaResultado $resultado, array $esperadas = []): array
+    {
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+        $blocos = [];
+
+        // "Este documento é gente minha?" — perguntado UMA vez, para todos os documentos que as
+        // fontes deste resultado nomearam. Ver `carregarCruzamento()`.
+        $this->carregarCruzamento($resultado, $dados);
+
+        // UF do alvo (endereço cadastral) p/ completar certidões cuja resposta vem sem UF
+        // (ex.: SEFAZ/CND Estadual costuma retornar uf=null, mas foi consultada para a UF do alvo).
+        $ufFallback = trim((string) ($dados['endereco']['uf'] ?? $dados['uf'] ?? '')) ?: null;
+        $errosFonte = is_array($dados['_fontes_erro'] ?? null) ? $dados['_fontes_erro'] : [];
+        // Quando o alvo é filial, a CND Federal é emitida para a matriz (regra RFB) — explica no card.
+        $notaFederal = $this->notaMatrizFederal($resultado);
+
+        if ($cadastro = $this->blocoCadastro($dados)) {
+            $blocos[] = $cadastro;
+        }
+
+        foreach (self::ORDEM as $chave) {
+            $temDado = array_key_exists($chave, $dados) && is_array($dados[$chave]) && ! empty($dados[$chave]);
+
+            if (! $temDado) {
+                if (in_array($chave, $esperadas, true) && ! $this->entregueViaCaminhoDireto($chave, $dados)) {
+                    // Distingue FALHA real de NUNCA CONSULTADA: só há falha quando existe registro
+                    // de erro (`_fontes_erro`). Sem ele, a fonte esperada nunca foi de fato pedida
+                    // (caso do "todas as consultas possíveis" da tela de seleção) → card neutro.
+                    // Também aqui: no card de FALHA os parâmetros são o que mais importa — é onde
+                    // o cliente pergunta "de qual matrícula você está falando?". O `605` do lote
+                    // #354 não dizia.
+                    $blocos[] = $this->comParametros(
+                        isset($errosFonte[$chave])
+                            ? $this->blocoFalhou($chave, $errosFonte[$chave])
+                            : $this->blocoNaoConsultada($chave),
+                        $chave,
+                        $dados,
+                    );
+                }
+
+                continue;
+            }
+
+            $bloco = match ($chave) {
+                // 🔴 O `$resultadoId` é o que dá acesso ao comprovante. Estas cinco fontes não
+                // recebem documento da ORIGEM, então o PDF é o sintético que o job arquiva — e
+                // sem o id ele ficava no disco sem link nenhum no card: o cliente pagava, o
+                // arquivo existia e a tela não oferecia. Medido em 2026-09-03 (lotes 507 e 520).
+                'busca_cpf_por_nome' => $this->blocoBuscaCpfPorNome($dados[$chave], $resultado->getKey()),
+                'titular_telefone' => $this->blocoTitularTelefone($dados[$chave], $resultado->getKey()),
+                'titular_email' => $this->blocoTitularEmail($dados[$chave], $resultado->getKey()),
+                'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey()),
+                'confirmacao_veicular' => $this->blocoConfirmacaoVeicular($dados[$chave], $resultado->getKey()),
+                'sintegra' => $this->blocoSintegra($dados[$chave], $ufFallback, $resultado->getKey()),
+                'cadastro_pf' => $this->blocoCadastroPf($dados[$chave], $resultado->getKey()),
+                'quitacao_eleitoral' => $this->blocoQuitacaoEleitoral($dados[$chave], $resultado->getKey()),
+                'mandado_prisao' => $this->blocoMandadoPrisao($dados[$chave]),
+                'pref_sp_ccm',
+                'pref_sp_valor_referencia',
+                'car_imovel',
+                'cafir_imovel',
+                'sncr_ccir',
+                'jucesp_ficha',
+                'jucesp_completa',
+                'jucesp_nire_socio',
+                'anvisa_empresa',
+                'pm_sp_licenca_bombeiros',
+                'sivisa_sp',
+                'car_demonstrativo',
+                'onr_mapa_registro',
+                'spu_dados_imoveis',
+                'registradores_matricula',
+                'registradores_certidao',
+                // 🔴 Fonte de DADO, nunca certidão. No `default` ela caía em `blocoCertidao`, e o
+                // vocabulário de certidão inverte o sinal deste produto: `CertidaoBadge` lê
+                // `status: "Positiva"` como dívida e carimbava **"Irregular" em vermelho** sobre o
+                // resultado que o cliente pagou para obter — achar o imóvel. Aqui achar é a boa
+                // notícia, e não achar não é irregularidade de ninguém.
+                'pesquisa_previa_bens',
+                'trt_processos',
+                'receita_situacao_fiscal' => $this->blocoFonteDados(
+                    $chave,
+                    $dados[$chave],
+                    $resultado->getKey(),
+                    $resultado,
+                ),
+                // Societária do dump da RFB: 15 campos por empresa (ficha, quadro societário,
+                // endereço) que o renderizador genérico achatava numa linha só, DESCARTANDO tudo
+                // o que não tivesse rótulo — a qualificação saía como o código cru "49" e o
+                // "Sócio-Administrador" ao lado dele ia para o lixo.
+                'participacao_societaria' => $this->blocoParticipacaoSocietaria(
+                    $dados[$chave],
+                    $resultado->getKey(),
+                ),
+                'tcu_cnp',
+                'tcu_cni_inidoneo',
+                'tcu_cni_inabilitado',
+                'pgfn_devedores',
+                'ibama_embargos',
+                'ibama_debitos',
+                'ibama_regularidade',
+                'ibama_autuacoes',
+                // Licenciamento da CETESB: `registros[]` é unidade × solicitação achatada. Sem
+                // estar aqui cai no `blocoCertidao`, que descarta a relação inteira.
+                'cetesb_licenciamento',
+                // Áreas contaminadas da CETESB: `registros[]` é uma linha por área. Mesma
+                // armadilha da linha acima — fora daqui o card sai sem nenhuma das áreas.
+                'cetesb_areas_contaminadas',
+                // SIAM/MG: `registros[]` é a união achatada dos dois papéis (empreendedor e
+                // empreendimento). Mesma armadilha da linha acima.
+                'siam_processos',
+                'bcb_valores_receber',
+                // Óbito: fato booleano, como o `bcb_valores_receber` logo acima. No `default`
+                // cairia em `blocoCertidao`, que fala o vocabulário de regularidade.
+                'obito',
+                // `registros[]` é a união achatada de parentes e sociedades. No `default` a
+                // relação inteira seria DESCARTADA — e a relação é o que se comprou.
+                'obito_parentescos',
+                'inpi_marcas_titular',
+                'sigef_parcelas',
+                'sigef_detalhes_parcela',
+                'vinculos_societarios',
+                // `registros[]` é uma linha por VEÍCULO. No `default` cairia no
+                // `blocoCertidao`, que descarta a relação — e a relação de placas É o produto.
+                'historico_veicular',
+                // Lista de imóveis (`imoveis[]`) — sem estar aqui cairia no `blocoCertidao`, que
+                // descarta os registros e mostraria um card sem as matrículas pagas.
+                'pesquisa_previa_bens',
+                'sit_trabalho_escravo',
+                // Fontes de LISTA de 2026-07-29/30. Sem estarem aqui caem no `default`
+                // (`blocoCertidao`), que renderiza badge + situação e DESCARTA `registros` — o card
+                // saía sem os apontamentos que o cliente pagou para ver (lote 275).
+                'cepim',
+                'leniencia',
+                'ceaf',
+                // CEIS e CNEP entram aqui pelo MESMO motivo, e só em 2026-09-02: até então nenhuma
+                // consulta de sanção tinha voltado `200` (17 chamadas de CEIS, 17 `612`), então
+                // ninguém viu que no `default` o `blocoCertidao` descartava a relação inteira — o
+                // card diria "Positiva" sem UMA linha do impedimento que o cliente pagou para ver.
+                'ceis',
+                'cnep',
+                // Improbidade (CNJ) pelo mesmo motivo, e achado pela mesma medição: no `default` o
+                // `blocoCertidao` descarta `registros`, então uma condenação por improbidade — o
+                // apontamento mais grave do kit — apareceria como badge sem UMA linha do processo.
+                'improbidade',
+                'tce_sp_apenados',
+                'cenprot_sp_protestos',
+                // IEPTB nacional (Direct Data): `registros[]` é uma linha por TÍTULO protestado.
+                // No `default` cairia em `blocoCertidao`, que descarta a relação — e a relação É o
+                // produto: sem ela o card diz "Positiva" sem dizer onde nem quanto.
+                'protestos',
+                'tjmg_processos',
+                'sefaz_mg_cadin',
+                'sefaz_mg_protesto',
+                'pref_sp_divida_ativa',
+                'pref_sp_cadin',
+                'mp_sp_inquerito_civil',
+                'pge_sp_divida_ativa',
+                'carf_processo',
+                'comprot_processo',
+                'cade_processos',
+                'cvm_processo_administrativo',
+                'cnj_seeu_processos',
+                'ofac_sancoes',
+                'onu_sancoes',
+                'tse_processos',
+                'trf2_processos',
+                'trf5_processos',
+                'tjsp_primeiro_grau',
+                'tjsp_esaj_primeiro_grau',
+                'tjsp_esaj_segundo_grau',
+                'tjal_esaj_primeiro_grau',
+                'tjce_esaj_primeiro_grau',
+                'tjac_esaj_primeiro_grau',
+                'tjam_esaj_primeiro_grau',
+                'tjmg_pje_processos',
+                'tjma_pje_processos',
+                'tjpe_pje_processos',
+                'trf1_pje_processos',
+                'trf6_pje_processos',
+                'datajud_historico',
+                'tjsp_segundo_grau',
+                'tjrj_processos',
+                'tjrj_eproc_processos',
+                'icij_offshore_leaks' => $this->blocoConsultaPublica(
+                    $chave,
+                    $dados[$chave],
+                    $resultado->getKey(),
+                ),
+                default => $this->blocoCertidao(
+                    $chave,
+                    $dados[$chave],
+                    $ufFallback,
+                    in_array($chave, ['cnd_federal', 'cnd_federal_direta'], true) ? $notaFederal : null,
+                    $resultado->getKey(),
+                ),
+            };
+
+            if ($bloco) {
+                // 🔴 Painel de espera para CERTIDÃO em fila — aqui, e não dentro de
+                // `blocoCertidao()`, porque aquele construtor não recebe o `ConsultaResultado` (só
+                // o id) e a próxima etapa vive no `certidao_pedidos`. Enganchado no ponto em que
+                // TODA fonte passa: as de dado já ganhavam o painel dentro de `blocoFonteDados`, e
+                // as certidões ficavam só com o banner "aguardando emissão" — sem data nenhuma,
+                // inclusive nas de 30 dias. `??=` para não sobrescrever quem já montou o seu.
+                // O badge "Em andamento" vale como gate junto do `status_consulta`: os blocos já
+                // PERSISTIDOS antes de as fontes de e-mail passarem a gravar `EM_EMISSAO` não têm o
+                // campo, e sem esta segunda porta o cliente que já estava esperando ficaria com o
+                // card mudo até o fim do pedido — justamente quem mais precisa do painel.
+                $emFila = ($dados[$chave]['status_consulta'] ?? null) === 'EM_EMISSAO'
+                    || ($dados[$chave]['status'] ?? null) === CertidaoBadge::STATUS_EM_ANDAMENTO;
+
+                if ($emFila && ! isset($bloco['acompanhamento'])) {
+                    $acompanhamento = $this->acompanhamentoPedido($chave, $dados[$chave], $resultado);
+
+                    if ($acompanhamento !== null) {
+                        $bloco['acompanhamento'] = $acompanhamento;
+                    }
+                }
+
+                $blocos[] = $this->comParametros($bloco, $chave, $dados);
+            }
+        }
+
+        return array_map(fn (array $bloco) => $this->comLapide($bloco, $dados), $blocos);
+    }
+
+    /**
+     * O arquivo foi apagado pelo próprio cliente na central de arquivos — o card conta isso.
+     *
+     * Passa por AQUI, e não por cada `bloco*()`, porque a lápide é a mesma pergunta em qualquer
+     * fonte ("cadê o documento que estava neste card?") e há uma dúzia de construtores de bloco.
+     *
+     * 🔴 Some o link JUNTO com a lápide. Sem isso `comprovanteUrl()` cairia de volta na
+     * `comprovante` da origem — ressuscitando, no card, o arquivo que o cliente acabou de apagar, e
+     * apontando para uma URL assinada que morre em 7 dias. Silêncio também não serve: numa conta
+     * com equipe, quem não apagou merece saber por que o botão sumiu.
+     */
+    private function comLapide(array $bloco, array $dados): array
+    {
+        $fonte = $dados[$bloco['chave'] ?? ''] ?? null;
+
+        if (! is_array($fonte) || empty($fonte['comprovante_excluido_em'])) {
+            return $bloco;
+        }
+
+        $quando = $this->dataHoraBr((string) $fonte['comprovante_excluido_em']) ?? '';
+        $quem = trim((string) ($fonte['comprovante_excluido_por_nome'] ?? ''));
+
+        $bloco['comprovante_url'] = null;
+        $bloco['comprovante_excluido'] = $quem !== ''
+            ? "Arquivo excluído por {$quem} em {$quando}."
+            : "Arquivo excluído em {$quando}.";
+
+        return $bloco;
+    }
+
+    /**
+     * Anexa ao card O QUE FOI PEDIDO — os parâmetros que endereçaram esta consulta.
+     *
+     * Pedido do dono do produto (2026-08-21): *"no resultado da consulta deixa ver também os
+     * parâmetros usados na consulta junto com o resultado"*. Serve a três coisas que hoje exigem
+     * abrir o banco: conferir que o pedido saiu com o dado certo, diagnosticar uma falha (o `605` do
+     * lote #354 não dizia de qual matrícula falava) e saber o que redigitar ao pedir de novo.
+     *
+     * 🔴 **Não sai de `params()`.** Aquele array é o que vai ao provedor e carrega CREDENCIAL
+     * (`email`/`senha` do portal do ONR, `login_cpf`/senha do GOV.BR): renderizá-lo na tela vazaria
+     * a senha da conta da empresa num card que também é export e PDF. Aqui a fonte da verdade é
+     * outra e é segura por construção — `advocacia.requisitos_alvo`/`requisitos_pf` listam apenas
+     * campos de ALVO, e os valores vêm do `_alvo_contexto`, que nunca guardou credencial.
+     *
+     * Efeito colateral bom: os rótulos são os MESMOS de `advocacia.rotulos_campos` usados pelo
+     * formulário e pelas mensagens de validação, então o cliente lê no resultado a mesma palavra que
+     * leu em cima do input — e `RotulosCamposCompletosTest` já garante que todo requisito tem rótulo.
+     *
+     * @param  array<string, mixed>  $dados  `resultado_dados` inteiro (traz o `_alvo_contexto`)
+     */
+    private function comParametros(array $bloco, string $chave, array $dados): array
+    {
+        $contexto = (array) ($dados['_alvo_contexto'] ?? []);
+
+        // Fonte única com o modal do "Consultar novamente" (App\Support\ParametrosConsulta): as
+        // duas telas respondem à mesma pergunta — "com que dados isto saiu / vai sair?" — e
+        // divergirem seria o pior tipo de divergência, a que só aparece quando o cliente compara.
+        $campos = ParametrosConsulta::campos($chave);
+
+        // Fonte que não endereça por parâmetro (a maioria consulta só pelo CPF/CNPJ do alvo) não
+        // ganha bloco nenhum — nem os valores, nem a nota de ausência. Não há o que explicar.
+        if ($campos === []) {
+            return $bloco;
+        }
+
+        $parametros = array_map(
+            fn (array $par) => ['label' => $par['label'], 'valor' => $par['valor']],
+            ParametrosConsulta::daFonte($chave, $contexto),
+        );
+
+        if ($parametros !== []) {
+            $bloco['parametros'] = $parametros;
+
+            return $bloco;
+        }
+
+        // 🔴 O VAZIO PRECISA SE EXPLICAR. A fonte endereça por parâmetro, o pedido saiu com algum
+        // valor — e o card não tem nenhum para mostrar. Omitir em silêncio deixa quem olha sem
+        // saber se é defeito da tela ou dado que nunca existiu, e a pergunta cai no suporte.
+        //
+        // É o caso de todo lote anterior a 2026-08-21: os `imovel_*` só passaram a entrar no
+        // `_alvo_contexto` naquele dia (antes, `PersistenciaCnpj::gravarContextoAlvo` gravava só
+        // identidade). Conferido no lote #354 — a matrícula pedida não sobreviveu em lugar nenhum:
+        // nem no contexto, nem no log de produção (que não grava body), nem na trilha de conta (só
+        // rota), nem em `cartorio_documentos_pedidos` (nada foi protocolado), nem no cache (expirou).
+        // Irrecuperável, e inventar um valor plausível seria pior que admitir a lacuna.
+        // Texto que afirma sobre o COMPORTAMENTO NOVO, não sobre esta consulta. Dizer "esta consulta
+        // é anterior a 21/08" seria um diagnóstico que este método não tem como fazer: o contexto
+        // vazio é o sintoma, e a data do lote não chega aqui. Um lote novo que perdesse o contexto
+        // por outro motivo receberia uma explicação falsa.
+        $bloco['parametros_ausentes'] = 'O que foi pedido não ficou guardado nesta consulta. '
+            .'Consultas feitas a partir de 21/08/2026 mostram os parâmetros aqui.';
+
+        return $bloco;
+    }
+
+    /**
+     * Strip compacto de certidões pra coluna agrupada da tabela do lote: 1 mini-badge por
+     * fonte de regularidade (sigla + glyph + cor). Inclui o estado "Falhou" pra fonte que o
+     * plano pediu mas que não retornou (sem isso a coluna fica "—", indistinguível de "fora
+     * do plano"). Reusa a MESMA classificação dos cards (CertidaoBadge) p/ não divergir.
+     *
+     * @param  array<int, string>  $esperadas  chaves de fonte que o plano do lote inclui
+     * @return array<int, array{chave: string, sigla: string, titulo: string, label: string, hex: string, estado: string, tooltip: string, motivo: ?string}>
+     */
+    public function certidoes(ConsultaResultado $resultado, array $esperadas = []): array
+    {
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+        $ufFallback = trim((string) ($dados['endereco']['uf'] ?? $dados['uf'] ?? '')) ?: null;
+        $errosFonte = is_array($dados['_fontes_erro'] ?? null) ? $dados['_fontes_erro'] : [];
+
+        $strip = [];
+
+        foreach (self::SIGLAS as $chave => $sigla) {
+            $temDado = array_key_exists($chave, $dados) && is_array($dados[$chave]) && ! empty($dados[$chave]);
+
+            if (! $temDado) {
+                if (! in_array($chave, $esperadas, true)) {
+                    continue; // fora do universo esperado e ausente → não mostra
+                }
+
+                // Entregue pela via direta: o chip dela já está na fita, com o mesmo nome e a mesma
+                // sigla. Um segundo chip cinza ao lado só contradiz o primeiro.
+                if ($this->entregueViaCaminhoDireto($chave, $dados)) {
+                    continue;
+                }
+
+                // Sem registro de erro = nunca consultada (neutra), não falha.
+                if (! isset($errosFonte[$chave])) {
+                    $strip[] = [
+                        'chave' => $chave,
+                        'sigla' => $sigla,
+                        'titulo' => $this->tituloCertidao($chave),
+                        'label' => 'Não consultada',
+                        'hex' => '#9ca3af',
+                        'estado' => 'neutro',
+                        'motivo' => null,
+                        'descricao' => 'Esta consulta ainda não foi realizada para este documento.',
+                    ];
+
+                    continue;
+                }
+
+                $erro = $this->erroCert($errosFonte[$chave], $chave);
+                $strip[] = [
+                    'chave' => $chave,
+                    'sigla' => $sigla,
+                    'titulo' => $this->tituloCertidao($chave),
+                    'label' => $erro['label'],
+                    'hex' => $erro['hex'],
+                    'estado' => $erro['estado'],
+                    'motivo' => $erro['descricao'],
+                    'descricao' => $erro['descricao'],
+                ];
+
+                continue;
+            }
+
+            $d = $dados[$chave];
+
+            // 🔴 Fonte de LISTA que mora em `SIGLAS` por acidente de catalogação (INPI, veículo,
+            // SIGEF): ela NÃO é certidão e não pode receber o vocabulário de regularidade.
+            // O ramo é o mesmo do loop de `SIGLAS_DADOS` logo abaixo — repetido aqui, e não
+            // resolvido movendo a chave de mapa, porque `SIGLAS` também alimenta `ORDEM` e as
+            // `esperadas` do plano. Sem ele o chip do INPI saía **"Regular"** por o titular não ter
+            // marca nenhuma, e "Irregular" vermelho quando tinha.
+            if (isset(self::CONTAGEM_LISTA[$chave]) && array_key_exists('nada_consta', $d)) {
+                $strip[] = $this->chipContagemLista($chave, $sigla, $d);
+
+                continue;
+            }
+
+            // aplicarIndeterminado em TODA certidão: fonte que não emitiu (conseguiu_emitir=false,
+            // sem documento) é INDETERMINADA, nunca irregular — mesma regra canônica da Federal.
+            $badge = $chave === 'sintegra'
+                ? CertidaoBadge::classificar(['situacao' => $d['situacao'] ?? null])
+                : CertidaoBadge::classificar($d, true);
+
+            $estado = $this->bucketHex($badge['hex'] ?? null);
+            $uf = in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true)
+                ? (trim((string) ($d['uf'] ?? '')) ?: $ufFallback)
+                : null;
+
+            // Pesquisa processual mora neste strip porque o resultado É útil de relance (achou ou
+            // não achou processo), mas não pode falar como certidão: "Negativa" + "Situação
+            // regular, sem pendências" é o vocabulário que fez o usuário 533 tomar o espelho do
+            // e-SAJ por certidão do TJSP. Cor e `estado` ficam como estão — o veredito de fundo não
+            // muda, só o texto que o descreve.
+            $labelProcessual = $this->ehPesquisaProcessual($chave)
+                ? $this->rotuloPesquisaProcessual($d, $badge)
+                : null;
+
+            if ($labelProcessual !== null) {
+                $total = (int) ($d['total_registros'] ?? $d['total_processos'] ?? 0);
+                $label = $labelProcessual;
+                $strip[] = [
+                    'chave' => $chave,
+                    'sigla' => $sigla,
+                    'titulo' => $this->nomeFonte($chave),
+                    'label' => $label,
+                    'hex' => $badge['hex'] ?? CertidaoBadge::HEX_NEUTRO,
+                    'estado' => $estado,
+                    'motivo' => $badge['motivo'] ?? null,
+                    'descricao' => 'Pesquisa no acervo do órgão, não certidão. '
+                        .($total === 0
+                            ? 'Nenhum processo localizado para este documento.'
+                            : $label.' em que o documento figura como parte.'),
+                ];
+
+                continue;
+            }
+
+            $strip[] = [
+                'chave' => $chave,
+                'sigla' => $sigla,
+                'titulo' => $this->tituloCertidao($chave, $uf),
+                'label' => $badge['label'] ?? '—',
+                'hex' => $badge['hex'] ?? CertidaoBadge::HEX_NEUTRO,
+                'estado' => $estado,
+                'motivo' => $badge['motivo'] ?? null,
+                'descricao' => $this->descricaoCert($estado, $badge['label'] ?? '', $badge['motivo'] ?? null, $d['mensagem'] ?? null),
+            ];
+        }
+
+        foreach (self::SIGLAS_DADOS as $chave => $sigla) {
+            $d = $dados[$chave] ?? null;
+
+            if (! is_array($d) || $d === []) {
+                // Ausente e fora do que o lote pediu: nada a mostrar.
+                if (! in_array($chave, $esperadas, true)) {
+                    continue;
+                }
+
+                // Fonte de dado PEDIDA que não voltou. Sem este ramo a linha ficava sem etiqueta
+                // nenhuma — a mesma falha silenciosa que este strip existe para corrigir, e pior
+                // que na certidão: aqui não havia nem o "Não consultada" cinza.
+                if (! isset($errosFonte[$chave])) {
+                    $strip[] = [
+                        'chave' => $chave,
+                        'sigla' => $sigla,
+                        'titulo' => $this->nomeFonte($chave),
+                        'label' => 'Não consultada',
+                        'hex' => '#9ca3af',
+                        'estado' => 'neutro',
+                        'motivo' => null,
+                        'descricao' => 'Esta consulta ainda não foi realizada para este documento.',
+                    ];
+
+                    continue;
+                }
+
+                $erro = $this->erroCert($errosFonte[$chave], $chave);
+                $strip[] = [
+                    'chave' => $chave,
+                    'sigla' => $sigla,
+                    'titulo' => $this->nomeFonte($chave),
+                    'label' => $erro['label'],
+                    'hex' => $erro['hex'],
+                    // Falha de integração é falha, não veredito de regularidade — mas também não é
+                    // "neutro": some da contagem de risco e continua visível como problema.
+                    'estado' => $erro['estado'],
+                    'motivo' => $erro['descricao'],
+                    'descricao' => $erro['descricao'],
+                ];
+
+                continue;
+            }
+
+            // `status_consulta` é o vocabulário das fontes de dado (FonteDadosInfoSimples).
+            $situacao = (string) ($d['status_consulta'] ?? '');
+
+            // 🔴 Busca de BENS inverte o sinal das certidões, e o vocabulário genérico erra os dois
+            // lados. Numa certidão, "nada consta" é a boa notícia; aqui o cliente pagou para ACHAR,
+            // e voltar de mãos vazias é o desfecho que ele não queria — sem ser irregularidade de
+            // ninguém, então nunca vermelho. Verde no achado, âmbar na ausência.
+            //
+            // O rótulo genérico também mentia: `NAO_ENCONTRADO` renderiza "Sem cadastro", frase que
+            // não descreve imóvel nenhum — a busca varreu 328 cartórios e não achou matrícula, que
+            // é outra coisa.
+            if ($chave === 'pesquisa_previa_bens' && in_array($situacao, ['SUCESSO', 'NAO_ENCONTRADO'], true)) {
+                $achou = $situacao === 'SUCESSO';
+                $total = (int) ($d['total_registros'] ?? 0);
+
+                $strip[] = [
+                    'chave' => $chave,
+                    'sigla' => $sigla,
+                    'titulo' => $this->nomeFonte($chave),
+                    'label' => $achou
+                        ? $total.' '.($total === 1 ? 'matrícula' : 'matrículas')
+                        : 'Nenhuma matrícula',
+                    'estado' => 'neutro',
+                    'hex' => $achou ? '#047857' : '#b45309',
+                ];
+
+                continue;
+            }
+
+            // 🔴 Societária do dump da RFB: mesma inversão de sinal da Pesquisa Prévia, e o mesmo
+            // motivo de ter ramo próprio — ela não fala o vocabulário `status_consulta` da
+            // InfoSimples, então caía no `default` e saía CINZA CLARO ("Consultada", #9ca3af), que
+            // é a cor de "não sei se rodou". Uma consulta paga, concluída e com empresa achada
+            // aparecia na fita igual a uma que nunca aconteceu.
+            //
+            // Verde no achado, âmbar na ausência, nunca vermelho: aqui o cliente pagou para ACHAR,
+            // e não ter empresa não é irregularidade de ninguém.
+            if (isset(self::CONTAGEM_LISTA[$chave]) && array_key_exists('nada_consta', $d)) {
+                $strip[] = $this->chipContagemLista($chave, $sigla, $d);
+
+                continue;
+            }
+
+            // 🔴 Ambiental estadual: o chip mostra a CONTAGEM, não "Consultada". Um lote com 54
+            // processos e outro com zero saíam com a mesma etiqueta — e a fita existe justamente
+            // para dizer de relance o que a fonte apurou. Sem veredito nos dois casos: nem achar
+            // nem não achar processo ambiental é irregularidade de ninguém, então a cor é a mesma
+            // (teal de "consultada") e quem separa os desfechos é o texto.
+            if (isset(self::CONTAGEM_STRIP[$chave]) && in_array($situacao, ['SUCESSO', 'NAO_ENCONTRADO'], true)) {
+                [$campo, $singular, $plural] = self::CONTAGEM_STRIP[$chave];
+                $total = (int) ($d[$campo] ?? 0);
+
+                $strip[] = [
+                    'chave' => $chave,
+                    'sigla' => $sigla,
+                    'titulo' => $this->nomeFonte($chave),
+                    'label' => $total > 0
+                        ? $total.' '.($total === 1 ? $singular : $plural)
+                        : 'Nenhum registro',
+                    'hex' => '#0f766e',
+                    'estado' => 'neutro',
+                    'motivo' => null,
+                    'descricao' => (string) ($d['mensagem'] ?? ''),
+                ];
+
+                continue;
+            }
+
+            [$label, $hex] = match ($situacao) {
+                'SUCESSO' => ['Consultada', '#0f766e'],
+                // Documento PAGO e ainda não entregue (certidão de inteiro teor: ~4 h úteis de fila
+                // no cartório). Sem este caso o `default` pintava "Consultada" em cinza — dizendo ao
+                // cliente que acabou, sobre um pedido que ainda está correndo.
+                'EM_EMISSAO' => ['Em emissão', '#b45309'],
+                // 🔴 Mesma cor de `SUCESSO`: a consulta CONCLUIU e a origem respondeu "não há
+                // cadastro". Isso é resultado, não falha — e o cinza `#9ca3af` é o do `default`
+                // ("não sei"), o que fazia uma consulta bem-sucedida parecer que não rodou.
+                // Quem de fato não concluiu já tem âmbar próprio (INDETERMINADO, AUTORIZACAO).
+                // A distinção continua no RÓTULO; a cor diz só que a consulta terminou — não
+                // insinua regularidade, que é o que a regra da fonte de DADO proíbe.
+                'NAO_ENCONTRADO' => ['Sem cadastro', '#0f766e'],
+                'AUTORIZACAO_PENDENTE' => ['Autorizar', '#b45309'],
+                'INDETERMINADO' => ['Não concluiu', '#b45309'],
+                // 🔴 Chegar aqui significa que o bloco TEM conteúdo — o ramo de ausência já ficou
+                // para trás. Pintar isso de `#9ca3af` era dizer "não sei se rodou" sobre uma
+                // consulta paga que rodou e respondeu, e deixava a fita cinza para toda fonte que
+                // não fala o vocabulário `status_consulta` da InfoSimples (o dump da RFB, entre
+                // outras). Quem de fato não concluiu tem âmbar próprio logo acima.
+                default => array_key_exists('nada_consta', $d)
+                    // Fonte de DESCOBERTA: achar é a boa notícia (verde), não achar é âmbar —
+                    // nunca vermelho, porque ausência não é irregularidade de ninguém.
+                    ? (empty($d['nada_consta']) ? ['Com registros', '#047857'] : ['Sem registros', '#b45309'])
+                    : ['Consultada', '#0f766e'],
+            };
+
+            $strip[] = [
+                'chave' => $chave,
+                'sigla' => $sigla,
+                'titulo' => $this->nomeFonte($chave),
+                'label' => $label,
+                // `estado` neutro de propósito: fonte de dado não afirma regularidade, então não
+                // entra na contagem de risco nem colore a linha como certidão.
+                'estado' => 'neutro',
+                'hex' => $hex,
+                'motivo' => null,
+                'descricao' => (string) ($d['mensagem'] ?? 'Consulta cadastral, sem veredito de regularidade.'),
+            ];
+        }
+
+        // Normalização única dos DOIS campos que toda view do chip consome.
+        //
+        // 🔴 `descricao` vinha capada (140) só no ramo das certidões; o ramo das fontes de dado
+        // passava a mensagem crua, e a de um pedido em emissão tem 400+ caracteres. Cada consumidor
+        // remendava por conta: o card mobile com um `Str::limit` na view, o balão e o `aria-label`
+        // com nada — este último lido inteiro em voz alta. Capar aqui conserta os quatro de uma vez.
+        //
+        // O `tooltip` existe porque as duas views montavam o próprio, divergindo: a do lote sem a
+        // descrição e sem `aria-label`, a do detalhe com ambos. Uma fonte só, e sem o separador
+        // solto de "CND Federal ·" quando o label vem vazio (`??` não pega string vazia).
+        return array_map(function (array $item) {
+            $item['descricao'] = $this->trecho($item['descricao'] ?? null) ?? '';
+
+            $item['tooltip'] = trim(implode(' · ', array_filter([
+                trim((string) ($item['titulo'] ?? '')),
+                trim((string) ($item['label'] ?? '')),
+            ], fn ($p) => $p !== ''))
+                .($item['descricao'] !== '' ? "\n".$item['descricao'] : ''));
+
+            return $item;
+        }, $strip);
+    }
+
+    /**
+     * Classifica a falha de uma fonte pedida que não retornou. Default = integração: no pipeline
+     * atual a chave só fica ausente quando a fonte externa falhou (retry/fatal). 'interno' só
+     * quando o job registra exceção nossa (mapa `_fontes_erro`).
+     *
+     * O TEXTO em si não mora mais aqui: a tabela global e o override por fonte vivem no
+     * `DiagnosticoFonteResolver`. Era um `const DIAGNOSTICO_CODIGO` chaveado SÓ pelo código, o que
+     * fazia toda origem que reinterpreta um número entregar orientação errada ao cliente que já
+     * pagou a consulta (docs/plataforma/camada-consultas/diagnostico-por-fonte.md).
+     *
+     * @return array{estado: string, label: string, hex: string, descricao: string}
+     */
+    private function erroCert(string|array|null $origem, ?string $chave = null): array
+    {
+        // _fontes_erro migrou pra objeto {origem, codigo, status, tentativas} (feature de retry);
+        // aceita tanto o objeto quanto a string legada.
+        $codigo = is_array($origem) ? (int) ($origem['codigo'] ?? 0) : 0;
+        $status = is_array($origem) ? (string) ($origem['status'] ?? '') : '';
+        // O registro fino inteiro segue para o override da fonte: além de `codigo`, ele carrega
+        // `reconciliado` — o veredito da origem sobre o emolumento —, e é o que separa "o cartório
+        // pode ter registrado o pedido" de "conferimos e não registrou".
+        $registro = is_array($origem) ? $origem : [];
+        $origem = is_array($origem) ? ($origem['origem'] ?? null) : $origem;
+
+        if ($origem === 'interno') {
+            return [
+                'estado' => 'erro_interno',
+                'label' => 'Erro interno',
+                'hex' => CertidaoBadge::HEX_ERRO_INTERNO,
+                'descricao' => 'Erro interno no processamento desta consulta.',
+            ];
+        }
+
+        // A FONTE tem a palavra final sobre o que o código significa NELA (`FonteComDiagnostico`):
+        // o mesmo número muda de sentido entre origens — o `620` do GOV.BR é "autorize uma vez no
+        // portal", o `620` da certidão de imóvel rural é "a Receita não tem dados suficientes", e
+        // mandar o cliente autorizar num portal que não existe é orientação errada depois de uma
+        // consulta PAGA. Fonte sem override cai no global, byte a byte igual ao de sempre.
+        //
+        // Vem ANTES do ramo de "órgão fora do ar" porque foi aqui que morava o `if ($codigo === 608)`
+        // hardcoded, que também precedia — precedência preservada na migração.
+        $diagnostico = app(DiagnosticoFonteResolver::class);
+        if ($override = $diagnostico->override($chave, $codigo, $registro)) {
+            return [
+                // Override muda TEXTO e AÇÃO, nunca ESTADO: o estado do bloco é decisão do
+                // `normalizar()` da fonte, que é quem persiste. Card de falha segue falha.
+                'estado' => 'erro_integracao',
+                'label' => $override['rotulo'],
+                'hex' => CertidaoBadge::HEX_FALHOU,
+                'descricao' => $override['texto'],
+            ];
+        }
+
+        // 615 (e demais códigos de retry da InfoSimples) = o site do órgão oficial está fora do ar.
+        // Nomeia o órgão dono da fonte e deixa claro que a indisponibilidade é NA ORIGEM (governo/
+        // Caixa/etc.), não no OficialData. Mantém estado/hex de falha de integração p/ o rollup do lote.
+        if ($status === 'retry' || $codigo === 615) {
+            // A fonte responde por si antes de cairmos no genérico — um tribunal novo diz o
+            // próprio nome em vez de virar "O órgão oficial responsável".
+            $orgao = self::ORGAO[$chave] ?? MetadadosFonte::origem($chave) ?? 'O órgão oficial responsável';
+
+            return [
+                'estado' => 'erro_integracao',
+                'label' => 'Órgão fora do ar',
+                'hex' => CertidaoBadge::HEX_FALHOU,
+                'descricao' => $orgao.' está fora do ar no momento — a indisponibilidade é no '
+                    .'sistema do próprio órgão, não no OficialData. Já tentamos algumas vezes '
+                    .'automaticamente sem retorno. Refaça a consulta mais tarde; se o problema '
+                    .'persistir, entre em contato com o suporte.',
+            ];
+        }
+
+        $global = $diagnostico->globalDe($codigo) ?? $diagnostico->generico();
+
+        return [
+            'estado' => 'erro_integracao',
+            'label' => $global['rotulo'],
+            'hex' => CertidaoBadge::HEX_FALHOU,
+            'descricao' => $global['texto'],
+        ];
+    }
+
+    /** Texto curto p/ o tooltip rápido do badge (status + breve resumo). */
+    private function descricaoCert(string $estado, string $label, ?string $motivo, ?string $mensagem): string
+    {
+        $msg = $this->trecho($mensagem);
+
+        return match ($estado) {
+            'regular' => $msg ?: 'Situação regular, sem pendências.',
+            'atencao' => $msg ?: 'Pendência identificada na consulta.',
+            'indeterminado' => $motivo ?: ($msg ?: 'Não foi possível emitir a certidão.'),
+            default => $motivo ?: ($msg ?: ($label !== '' ? $label : 'Sem informação disponível.')),
+        };
+    }
+
+    private function trecho(?string $texto): ?string
+    {
+        $t = $this->limpar($texto);
+
+        return $t !== null ? \Illuminate\Support\Str::limit($t, 140) : null;
+    }
+
+    private function blocoFalhou(string $chave, string|array|null $origem = null): array
+    {
+        $erro = $this->erroCert($origem, $chave);
+
+        $bloco = $this->bloco(
+            $chave,
+            $this->tituloCertidao($chave),
+            ['label' => $erro['label'], 'hex' => $erro['hex']],
+            [],
+            [],
+            $erro['descricao'],
+        );
+
+        // 🔴 Falha de fonte cuja repetição gasta na ORIGEM não pode sair em cinza-itálico.
+        //
+        // O card monta a mensagem de falha no mesmo ramo discreto de qualquer observação — foi o
+        // defeito que o `EM_EMISSAO` já corrigiu logo acima dele ("nenhum aviso, nenhum motivo,
+        // nenhuma saída"). Aqui o texto explica que houve COBRANÇA e ESTORNO, e é a única coisa na
+        // tela que diz ao cliente o que houve com o dinheiro dele: itálico cinza é a tipografia
+        // errada para a informação mais cara do card.
+        //
+        // A marca também carrega a AÇÃO. "Não repetimos sozinho" nunca significou "você não pode
+        // repetir" — significa que repetir é COMPRA NOVA, com preço cheio, e por isso não entra no
+        // fluxo de reconsulta com desconto.
+        if ($this->registry()->get($chave) instanceof \App\Services\Consultas\Contracts\FonteNaoIdempotente) {
+            // Sem `acao_rotulo`: o rótulo é do botão que JÁ existe ("Consultar novamente") e mora na
+            // view junto dele. Um segundo nome para a mesma ação, definido em outro arquivo, é
+            // exatamente como as duas variantes divergem depois.
+            $bloco['falha_destacada'] = ['titulo' => $erro['label']];
+        }
+
+        return $bloco;
+    }
+
+    private function registry(): FonteRegistry
+    {
+        return app(FonteRegistry::class);
+    }
+
+    /**
+     * Card NEUTRO de fonte que nunca foi consultada (esperada no universo "todas as consultas",
+     * mas sem registro de resultado nem de erro). Diferente de FALHA: é oferta, não problema.
+     */
+    private function blocoNaoConsultada(string $chave): array
+    {
+        return $this->bloco(
+            $chave,
+            $this->tituloCertidao($chave),
+            ['label' => 'Não consultada', 'hex' => '#9ca3af'],
+            [],
+            [],
+            'Esta consulta ainda não foi realizada para este documento.',
+        );
+    }
+
+    /** Buckets canônicos por cor do badge (usados na análise agregada e no rollup por CNPJ). */
+    private const RANK = ['atencao' => 3, 'indeterminado' => 2, 'regular' => 1, 'neutro' => 0, 'falha' => 0];
+
+    /**
+     * Resumo escrito (1 parágrafo) da situação de UM participante — leitura rápida do que a
+     * consulta apurou: situação cadastral e regularidade das certidões.
+     */
+    public function resumoTextual(ConsultaResultado $resultado): ?string
+    {
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+        if (empty($dados)) {
+            return null;
+        }
+
+        $frases = [];
+
+        $situacao = trim((string) ($dados['situacao_cadastral'] ?? ''));
+        if ($situacao !== '') {
+            $regime = trim((string) $this->regimeDisplay($dados));
+            $frase = "Situação cadastral {$situacao} na Receita Federal";
+            $frase .= $regime !== '' ? " ({$regime})." : '.';
+            $frases[] = $frase;
+        }
+
+        // Certidões/fontes com veredito PRESENTES no resultado → regulares × pendência ×
+        // indeterminadas. Lê os mesmos blocos de "Certidões & comprovantes" (não uma lista fixa
+        // de 5 chaves fiscais) — cobre qualquer vertical: fiscal (CND/FGTS/CNDT), advocacia
+        // (TJSP/CEIS/protestos...) ou imobiliária (CAR/SPU...) sem precisar listar chave aqui.
+        $regulares = [];
+        $pendencias = [];
+        $indeterminadas = [];
+        foreach ($this->blocos($resultado) as $bloco) {
+            if (empty($bloco['badge']) || ($bloco['chave'] ?? null) === 'cadastro') {
+                continue;
+            }
+            $bucket = $this->bucketHex($bloco['badge']['hex'] ?? null);
+            $nome = $bloco['titulo'] ?? $this->tituloCertidao((string) $bloco['chave']);
+            match ($bucket) {
+                'regular' => $regulares[] = $nome,
+                'atencao' => $pendencias[] = $nome,
+                'indeterminado' => $indeterminadas[] = $nome,
+                default => null,
+            };
+        }
+
+        if ($pendencias) {
+            $frases[] = 'Pendências em: '.implode(', ', $pendencias).'.';
+        }
+        if ($regulares && ! $pendencias) {
+            $frases[] = 'Certidões consultadas regulares ('.implode(', ', $regulares).').';
+        } elseif ($regulares) {
+            $frases[] = 'Regulares: '.implode(', ', $regulares).'.';
+        }
+        if ($indeterminadas) {
+            $frases[] = 'Sem emissão (indeterminada): '.implode(', ', $indeterminadas).'.';
+        }
+
+        $texto = trim(implode(' ', array_filter($frases)));
+
+        return $texto !== '' ? $texto : null;
+    }
+
+    /**
+     * Deriva a situação geral (regular/atencao/irregular) e se há pendências
+     * a partir do resultado_dados, reusando a mesma classificação de certidões
+     * (CertidaoBadge) do resumo. Usado pelo monitoramento contínuo.
+     *
+     * @return array{situacao_geral: string, tem_pendencias: bool}
+     */
+    public function situacaoGeral(ConsultaResultado $resultado): array
+    {
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+
+        $temPendencia = false;      // certidão com pendência (atenção)
+        $temIndeterminada = false;  // certidão sem emissão
+        foreach (self::CERTIDOES_BADGE as $chave) {
+            if (! isset($dados[$chave]) || ! is_array($dados[$chave])) {
+                continue;
+            }
+            $bucket = $this->bucketHex(CertidaoBadge::classificar($dados[$chave], true)['hex'] ?? null);
+            if ($bucket === 'atencao') {
+                $temPendencia = true;
+            } elseif ($bucket === 'indeterminado') {
+                $temIndeterminada = true;
+            }
+        }
+
+        // Situações cadastrais irregulares da Receita Federal (null/ATIVA não contam).
+        $cadastral = strtoupper(trim((string) ($dados['situacao_cadastral'] ?? '')));
+        $cadastralIrregular = in_array($cadastral, ['BAIXADA', 'INAPTA', 'SUSPENSA', 'NULA'], true);
+
+        $situacaoGeral = match (true) {
+            $temPendencia || $cadastralIrregular => 'irregular',
+            $temIndeterminada => 'atencao',
+            default => 'regular',
+        };
+
+        return [
+            'situacao_geral' => $situacaoGeral,
+            'tem_pendencias' => $temPendencia,
+        ];
+    }
+
+    /**
+     * Análise agregada do lote: contagem por fonte (regular/atenção/indeterminado/neutro),
+     * rollup por CNPJ (pior status) e uma frase-resumo. Alimenta tabela + gráfico do topo.
+     *
+     * @param  iterable<array{detalhe_blocos?: array}>  $rows  linhas de detalhe (com detalhe_blocos)
+     */
+    public function analiseLote(iterable $rows): array
+    {
+        $rows = is_array($rows) ? $rows : iterator_to_array($rows);
+        $total = count($rows);
+
+        $fonteAgg = [];
+        // `dados` existe porque nem toda fonte tem veredito: JUCESP, ANVISA, AVCB, CCM e situação
+        // fiscal entregam CADASTRO, não regularidade. Sem este bucket elas caíam em `sem_info`, e o
+        // lote de quem acabou de pagar uma ficha da JUCESP anunciava "1 sem fontes de regularidade"
+        // — verdade literal, leitura de "nada foi consultado" (lote 275, 2026-07-30).
+        // `aguardando` = documento PAGO e ainda na fila da origem (certidão de inteiro teor: ~4 h
+        // úteis no cartório). Ficava dentro de `dados` pelo `default` do match abaixo, e o lote
+        // anunciava "1 com dados cadastrais consultados" — verde, barra cheia, coluna Consultada —
+        // sobre um documento que ainda não existe. O cliente lê "pronto" e vai procurar o download.
+        $cnpjs = ['regular' => 0, 'pendencia' => 0, 'indeterminado' => 0, 'dados' => 0, 'aguardando' => 0, 'sem_info' => 0];
+        // Falhas de integração (retry/fatal/erro interno) são contadas por FONTE, não por CNPJ:
+        // não dizem nada sobre regularidade (consulta nem rodou), mas precisam aparecer no gráfico
+        // distintas de "não consultado". O rollup por CNPJ (regular/pendência/...) ignora falha.
+        $falhasFontes = 0;
+        // Falhas de fonte cuja repetição gasta dinheiro NA ORIGEM (emolumento de cartório). Elas
+        // NÃO podem ser anunciadas como "podem ser reconsultadas": o `RetryConsultaService` as marca
+        // inelegíveis (`nao_idempotente`) e o painel logo abaixo diz "Não repetimos sozinho" — o
+        // texto do resumo prometia o oposto do que a própria tela entrega (lote #354).
+        $falhasNaoRepetiveis = 0;
+
+        foreach ($rows as $row) {
+            $blocos = $row['detalhe_blocos'] ?? [];
+            $piorRank = -1;
+            $temDados = false;
+            $temAguardando = false;
+
+            foreach ($blocos as $b) {
+                $chave = $b['chave'] ?? null;
+                if ($chave === null || $chave === 'cadastro') {
+                    continue;
+                }
+
+                // Fonte de DADO (sem badge): não entra no rollup de regularidade, mas ENTRA na
+                // tabela por fonte. Sem isso o lote comprado só de JUCESP/ANVISA/AVCB exibia a
+                // "Análise da Consulta" vazia — a fonte paga não aparecia em lugar nenhum do resumo.
+                if (empty($b['badge'])) {
+                    $bucket = match ($b['status_consulta'] ?? null) {
+                        // Rodou e respondeu. "Não encontrado" também respondeu: a ausência de
+                        // cadastro é o achado, e foi cobrada.
+                        'SUCESSO', 'NAO_ENCONTRADO' => 'dados',
+                        // Pago, protocolado, ainda em fila na origem. NÃO é resultado entregue.
+                        'EM_EMISSAO' => 'aguardando',
+                        // Gate de saúde da origem: não rodou e não cobrou.
+                        'INDISPONIVEL' => 'neutro',
+                        // `INDETERMINADO` NÃO pode virar o bucket de regularidade homônimo: é o
+                        // retorno do caso MAJORITÁRIO da JUCESP (a Junta acha a empresa e não emite
+                        // a ficha — 3 de 4 CNPJs medidos), e mandava o lote anunciar
+                        // "1 indeterminado", veredito de regularidade que fonte cadastral não dá.
+                        default => $this->blocoTemConteudo($b) ? 'dados' : 'neutro',
+                    };
+
+                    $temDados = $temDados || $bucket === 'dados';
+                    $temAguardando = $temAguardando || $bucket === 'aguardando';
+                } else {
+                    $bucket = $this->bucketHex($b['badge']['hex'] ?? null);
+                }
+
+                if (! isset($fonteAgg[$chave])) {
+                    $fonteAgg[$chave] = [
+                        'chave' => $chave,
+                        'titulo' => $b['titulo'] ?? $this->nomeFonte($chave),
+                        'regular' => 0, 'atencao' => 0, 'indeterminado' => 0, 'dados' => 0,
+                        'aguardando' => 0, 'falha' => 0, 'neutro' => 0, 'total' => 0,
+                    ];
+                }
+                $fonteAgg[$chave][$bucket]++;
+                $fonteAgg[$chave]['total']++;
+
+                if ($bucket === 'falha') {
+                    $falhasFontes++;
+
+                    if (app(FonteRegistry::class)->get($chave) instanceof \App\Services\Consultas\Contracts\FonteNaoIdempotente) {
+                        $falhasNaoRepetiveis++;
+                    }
+                }
+
+                // `dados` e `aguardando` ficam FORA do rollup de regularidade: uma ficha da JUCESP
+                // não torna o CNPJ regular nem irregular, e uma certidão ainda em emissão não
+                // afirma nada sobre ele. O rollup só cai neles quando nenhuma fonte de veredito
+                // participou (o match do bucket por CNPJ, abaixo).
+                if (! in_array($bucket, ['dados', 'aguardando'], true)) {
+                    $piorRank = max($piorRank, self::RANK[$bucket]);
+                }
+            }
+
+            $cnpjs[match (true) {
+                // 🔴 ANTES de qualquer veredito. Enquanto um documento pago está na fila da origem,
+                // a consulta deste alvo NÃO terminou, e todo veredito é provisório. Ranqueado
+                // abaixo de `regular`, um alvo com CND regular + certidão em emissão era anunciado
+                // como "1 totalmente regular" enquanto a própria linha da tabela dizia "Em emissão"
+                // — duas afirmações contraditórias na mesma tela.
+                $temAguardando => 'aguardando',
+                $piorRank === self::RANK['atencao'] => 'pendencia',
+                $piorRank === self::RANK['indeterminado'] => 'indeterminado',
+                $piorRank === self::RANK['regular'] => 'regular',
+                $temDados => 'dados',
+                default => 'sem_info',
+            }]++;
+        }
+
+        // Ordena por_fonte na ordem canônica.
+        $porFonte = [];
+        foreach (self::ORDEM as $chave) {
+            if (isset($fonteAgg[$chave])) {
+                $porFonte[] = $fonteAgg[$chave];
+            }
+        }
+
+        return [
+            'total' => $total,
+            'por_fonte' => $porFonte,
+            'cnpjs' => $cnpjs,
+            'falhas' => $falhasFontes,
+            'texto' => $this->textoAnalise($total, $cnpjs, $falhasFontes, $falhasNaoRepetiveis),
+        ];
+    }
+
+    /**
+     * O bloco entregou algo ao usuário? Item com valor ou lista com linha. Distingue a fonte de
+     * dado que RESPONDEU da que veio vazia — a segunda não pode virar "consultada" no resumo.
+     */
+    private function blocoTemConteudo(array $bloco): bool
+    {
+        foreach ((array) ($bloco['itens'] ?? []) as $item) {
+            if (($item['valor'] ?? null) !== null && $item['valor'] !== '') {
+                return true;
+            }
+        }
+
+        foreach ((array) ($bloco['listas'] ?? []) as $lista) {
+            if ((array) ($lista['linhas'] ?? []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function textoAnalise(int $total, array $cnpjs, int $falhas = 0, int $falhasNaoRepetiveis = 0): string
+    {
+        if ($total === 0) {
+            return 'Nenhum documento consultado neste lote.';
+        }
+
+        $plural = $total > 1 ? 'documentos consultados' : 'documento consultado';
+        $partes = [];
+        if ($cnpjs['regular'] > 0) {
+            $partes[] = $cnpjs['regular'].' totalmente '.($cnpjs['regular'] > 1 ? 'regulares' : 'regular');
+        }
+        if ($cnpjs['pendencia'] > 0) {
+            $partes[] = $cnpjs['pendencia'].' com '.($cnpjs['pendencia'] > 1 ? 'pendências' : 'pendência');
+        }
+        if ($cnpjs['indeterminado'] > 0) {
+            $partes[] = $cnpjs['indeterminado'].' '.($cnpjs['indeterminado'] > 1 ? 'indeterminados' : 'indeterminado');
+        }
+        if (($cnpjs['dados'] ?? 0) > 0) {
+            $partes[] = $cnpjs['dados'].' com dados cadastrais consultados';
+        }
+        if (($cnpjs['aguardando'] ?? 0) > 0) {
+            $partes[] = $cnpjs['aguardando'].' com documento em emissão no cartório';
+        }
+        if ($cnpjs['sem_info'] > 0) {
+            $partes[] = $cnpjs['sem_info'].' sem fontes de regularidade';
+        }
+
+        $detalhe = $partes ? ': '.$this->juntar($partes).'.' : '.';
+
+        // "por instabilidade e podem ser reconsultadas" só vale quando repetir é de fato uma opção
+        // que o sistema oferece. Numa fonte cuja repetição paga emolumento de cartório, prometer
+        // isso contradiz o painel de reconsulta da MESMA tela, que a lista como inelegível.
+        $sufixoFalha = match (true) {
+            $falhas === 0 => '',
+            $falhasNaoRepetiveis >= $falhas => ' '.$falhas.' '.($falhas > 1 ? 'consultas não foram concluídas' : 'consulta não foi concluída')
+                .' e '.($falhas > 1 ? 'tiveram' : 'teve').' o valor devolvido ao saldo — veja o motivo no detalhe.',
+            $falhasNaoRepetiveis > 0 => ' '.$falhas.' consultas falharam; '.$falhasNaoRepetiveis
+                .' não são repetidas automaticamente (cobrança da origem) — veja o motivo no detalhe.',
+            default => ' '.$falhas.' '.($falhas > 1 ? 'consultas falharam' : 'consulta falhou').' por instabilidade e podem ser reconsultadas.',
+        };
+
+        return "{$total} {$plural}{$detalhe}{$sufixoFalha}";
+    }
+
+    private function juntar(array $partes): string
+    {
+        if (count($partes) <= 1) {
+            return implode('', $partes);
+        }
+        $ultimo = array_pop($partes);
+
+        return implode(', ', $partes).' e '.$ultimo;
+    }
+
+    private function bucketHex(?string $hex): string
+    {
+        return match ($hex) {
+            CertidaoBadge::HEX_REGULAR => 'regular',
+            CertidaoBadge::HEX_IRREGULAR => 'atencao',
+            CertidaoBadge::HEX_INDETERMINADO => 'indeterminado',
+            CertidaoBadge::HEX_FALHOU, CertidaoBadge::HEX_ERRO_INTERNO => 'falha',
+            default => 'neutro',
+        };
+    }
+
+    private function nomeFonte(string $chave): string
+    {
+        return \App\Support\NomeFonte::de($chave);
+    }
+
+    private function bloco(string $chave, string $titulo, ?array $badge, array $itens, array $listas = [], ?string $mensagem = null, ?string $comprovante = null, ?string $nota = null): array
+    {
+        return [
+            'chave' => $chave,
+            'titulo' => $titulo,
+            'badge' => $badge,
+            'itens' => array_values(array_filter($itens, fn ($i) => ($i['valor'] ?? null) !== null && $i['valor'] !== '')),
+            'listas' => array_values(array_filter($listas, fn ($l) => ! empty($l['linhas']))),
+            'mensagem' => $this->limpar($mensagem),
+            'comprovante_url' => $this->urlValida($comprovante),
+            'comprovante_rotulo' => self::ROTULO_COMPROVANTE[$chave] ?? 'Ver comprovante',
+            // O card mostra o botão "Baixar" ao lado do "Ver" só quando o arquivo é a ENTREGA — quem
+            // pagou veio buscar este PDF. No comprovante comum um link basta: ali o arquivo prova
+            // que a consulta aconteceu, e ninguém guarda recibo no celular.
+            //
+            // Quem responde é a própria fonte (`FonteDocumentoEntrega`), pelo mesmo motivo que o
+            // teto de bytes: uma segunda lista de chaves aqui envelheceria calada na primeira fonte
+            // de cartório nova.
+            'comprovante_entrega' => \App\Services\Consultas\ComprovanteArquivador::ehDocumentoEntrega($chave),
+            'nota' => $this->limpar($nota),
+            // Aviso de INTERPRETAÇÃO do resultado — não é a nota didática azul do rodapé.
+            // Mora no topo do corpo do card, antes dos itens, porque a leitura errada acontece
+            // na primeira olhada: o cliente vê "18 matrículas" e conclui "18 imóveis" antes de
+            // chegar ao rodapé. Ver `ALERTA_INTERPRETACAO`.
+            'alerta_interpretacao' => self::ALERTA_INTERPRETACAO[$chave] ?? null,
+        ];
+    }
+
+    /**
+     * Aviso de INTERPRETAÇÃO, no topo do card e antes de qualquer número.
+     *
+     * Existe para a Pesquisa Prévia do ONR e nasceu de um caso real (lote 353, 2026-08-21): 18
+     * matrículas devolvidas para uma senhora que tem um imóvel. As duas coisas são verdadeiras ao
+     * mesmo tempo, e a tela não dizia isso em lugar nenhum que o olho alcançasse primeiro.
+     *
+     * A forma resolve o conflito entre "o cliente PRECISA saber tudo" e "não poluir a tela":
+     *   - `titulo` + `resumo` ficam SEMPRE à vista (duas linhas, faixa âmbar, ícone);
+     *   - `papeis` são as etiquetas do que aquele nome pode ser ali — é o que converte o aviso
+     *     abstrato em algo concreto sem gastar parágrafo;
+     *   - `detalhes` e `saida` abrem em um clique, e só então ocupam altura.
+     *
+     * O texto corrido equivalente continua em `NOTA_FONTE_DADOS`, que é o que vai para o PDF do
+     * lote e para a API — lá não existe "abrir".
+     */
+    private const ALERTA_INTERPRETACAO = [
+        'pesquisa_previa_bens' => [
+            'titulo' => 'Aparecer aqui NÃO significa ser dono do imóvel',
+            'resumo' => 'A lista mostra as matrículas em que o CPF/CNPJ aparece — em qualquer '
+                .'papel e de qualquer época. É indício, não prova de propriedade.',
+            'papeis_titulo' => 'O nome pode estar ali como',
+            'papeis' => [
+                'proprietário atual',
+                'ex-proprietário',
+                'cônjuge que deu anuência',
+                'fiador',
+                'usufrutuário',
+                'credor de hipoteca',
+                'herdeiro em inventário',
+                'parte em penhora',
+            ],
+            'detalhes' => [
+                [
+                    'titulo' => 'Por que o nome fica depois da venda',
+                    'texto' => 'A busca lê o Indicador Pessoal (Livro nº 5), índice dos nomes de '
+                        .'todos que figuram nos livros do cartório, "ativa ou passivamente" (Lei '
+                        .'6.015/73, art. 180). O nome entra na compra e não sai na venda.',
+                ],
+                [
+                    'titulo' => 'Não há data de ato',
+                    'texto' => 'O ONR não informa quando cada apontamento nasceu. A data no '
+                        .'relatório é a da pesquisa, não a do registro.',
+                ],
+                [
+                    'titulo' => 'Muitas matrículas para um imóvel é normal',
+                    'texto' => 'Quem comprou, vendeu, assinou como cônjuge ou foi fiador acumula '
+                        .'apontamentos. Uma pessoa com um imóvel hoje pode aparecer em dezenas.',
+                ],
+            ],
+            'saida_titulo' => 'Como confirmar a titularidade de hoje',
+            'saida' => [
+                'Pesquisa Qualificada no cartório indicado — responde por direitos ainda vigentes, '
+                    .'até 5 dias úteis, alcança registros desde 01/01/1976.',
+                'Certidão de inteiro teor — mostra a cadeia de atos e o proprietário atual.',
+            ],
+        ],
+    ];
+
+    /**
+     * Rótulo do botão do arquivo, quando "comprovante" descreve mal o que o cliente vai baixar.
+     *
+     * Na matrícula o arquivo **é a entrega** — não o recibo de uma consulta feita, e sim o documento
+     * de R$ 44,00 que motivou o pedido. "Ver comprovante" fazia o produto parecer um anexo
+     * secundário do card.
+     *
+     * 🔴 O verbo é VER, não "baixar". O clique abre o visualizador (modal no desktop, aba nativa no
+     * celular) — quem prometia download e abria uma prévia estava mentindo sobre o próprio botão. O
+     * download continua a um toque, no botão "Baixar" ao lado, que aparece nas fontes marcadas
+     * {@see \App\Services\Consultas\Contracts\FonteDocumentoEntrega}.
+     */
+    private const ROTULO_COMPROVANTE = [
+        'registradores_matricula' => 'Ver matrícula (PDF)',
+        'registradores_certidao' => 'Ver certidão (PDF)',
+        'pesquisa_previa_bens' => 'Ver relatório da pesquisa (PDF)',
+    ];
+
+    /**
+     * Nota didática permanente da fonte de dado — o slot azul do card, que já existia para traduzir
+     * mensagem oficial.
+     *
+     * A visualização de matrícula precisa desta: o PDF sai carimbado "PARA SIMPLES CONSULTA — NÃO
+     * VALE COMO CERTIDÃO", e quem leva um documento sem fé pública ao tabelião ou ao banco descobre
+     * isso no balcão. Antes o aviso vivia na `mensagem`, em itálico cinza-claro no rodapé do card:
+     * a informação mais cara de errar estava na tipografia mais apagada da tela.
+     */
+    private const NOTA_FONTE_DADOS = [
+        'registradores_matricula' => 'Este PDF é uma VISUALIZAÇÃO: serve para conferir o teor da '
+            .'matrícula (proprietário, ônus, penhoras, cadeia de atos), mas sai carimbado "para '
+            .'simples consulta" e NÃO tem fé pública. Para escritura, financiamento, processo '
+            .'judicial ou qualquer ato que precise de documento oponível a terceiros, peça a '
+            .'certidão de inteiro teor — é outro produto do cartório, com validade e custo próprios.',
+        // A afirmativa da irmã. Aqui o risco é o inverso: o cliente subestimar o que tem na mão e
+        // pedir de novo, pagando outro emolumento não estornável por um documento que já serve.
+        'registradores_certidao' => 'Esta é a CERTIDÃO DE INTEIRO TEOR: documento oficial do '
+            .'cartório, com fé pública e assinatura digital, conferível no validador do ONR. Vale '
+            .'para escritura, financiamento e processo judicial — não é preciso pedir nada além '
+            .'dela. O conteúdo vem digitalizado do livro de registro, para leitura humana.',
+        // 🔴 A nota mais importante do produto, e a que faltava.
+        //
+        // O cliente lê uma lista de matrículas e conclui "o alvo tem N imóveis". Está errado, e o
+        // erro é caro nos dois sentidos: leva a executar bem que não é do devedor, e leva a
+        // desmentir uma pessoa que sabe quantos imóveis tem. Caso real (lote 353): 18 matrículas
+        // para uma senhora com um imóvel — as duas coisas verdadeiras ao mesmo tempo.
+        //
+        // A causa é legal, não é defeito do ONR: a busca lê o Indicador Pessoal, Livro nº 5, que a
+        // Lei 6.015/73, art. 180 define como "o repositório dos nomes de todas as pessoas que,
+        // individual ou coletivamente, ATIVA OU PASSIVAMENTE, direta ou indiretamente, figurarem
+        // nos demais livros". É índice de nomes, não cadastro de donos, e nada apaga o nome quando
+        // a pessoa vende. O próprio ONR publica a ressalva no portal.
+        'pesquisa_previa_bens' => 'LEIA ANTES DE CONCLUIR: esta lista NÃO é uma lista de imóveis do '
+            .'pesquisado. Ela mostra as matrículas em que o CPF/CNPJ APARECE, e o ONR não qualifica '
+            .'em que papel ele aparece — pode ser proprietário atual, mas também ex-proprietário '
+            .'que vendeu há décadas, cônjuge que apenas assinou dando anuência, fiador, '
+            .'usufrutuário, credor de hipoteca, herdeiro em inventário ou parte em penhora. A busca '
+            .'lê o Indicador Pessoal do cartório (Livro nº 5), que por lei guarda o nome de TODAS '
+            .'as pessoas que já figuraram nos livros, ativa ou passivamente, e o nome nunca é '
+            .'apagado depois da venda. Some-se que o retorno NÃO traz a data do ato: não há como '
+            .'saber, por aqui, se o apontamento é de 1980 ou de ontem — a data que aparece no '
+            .'relatório é a da pesquisa. Por isso é normal um alvo com um único imóvel devolver '
+            .'muitas matrículas. Para saber o que ainda está em nome dele HOJE, peça a Pesquisa '
+            .'Qualificada no cartório indicado (responde "direitos ainda vigentes", até 5 dias '
+            .'úteis, alcança registros a partir de 01/01/1976) ou a certidão de inteiro teor de '
+            .'cada matrícula, que mostra a cadeia completa de atos.',
+    ];
+
+    /**
+     * Nota do card das PESQUISAS PROCESSUAIS. Elas vivem no mesmo detalhe das certidões e a origem
+     * devolve o ESPELHO da tela de consulta do tribunal (o TJSP manda `.html`, que o
+     * `ComprovanteArquivador` converte em PDF) — visualmente indistinguível de uma certidão baixada.
+     *
+     * Mesmo remédio já aplicado à visualização de matrícula em NOTA_FONTE_DADOS, e pelo mesmo
+     * motivo: quem leva um documento sem fé pública ao balcão descobre no balcão. Caso concreto:
+     * usuário 533, lote 324 (2026-08-17), comprou `tjsp_primeiro_grau` esperando a certidão do TJSP.
+     */
+    private const NOTA_PESQUISA_PROCESSUAL = 'Esta consulta é uma PESQUISA no acervo do órgão, '
+        .'não uma certidão. O arquivo é o espelho da tela de consulta: não tem número de certidão, '
+        .'validade nem fé pública, e não serve para instruir processo, licitação ou cartório. Para '
+        .'documento oficial, use a certidão do próprio tribunal, quando disponível no catálogo.';
+
+    /**
+     * Nota do card da participação societária. Diz os três limites que a fonte tem, e nenhum deles
+     * é evidente olhando para uma lista de empresas com CNPJ e razão social — que é justamente o
+     * que faz esta tela parecer mais definitiva do que ela é:
+     *
+     * 1. o casamento é máscara de CPF + nome, então é indício e não prova;
+     * 2. a base é republicada uma vez por mês, então movimento recente não está aqui;
+     * 3. a saída sai do diff entre snapshots, com resolução mensal — não é a data do arquivamento.
+     *
+     * E fecha apontando o caminho da prova, que existe: a ficha da junta comercial.
+     */
+    private const NOTA_PARTICIPACAO_SOCIETARIA = 'A Receita Federal publica o CPF do sócio '
+        .'mascarado, então este resultado é INDÍCIO: o casamento é feito por máscara mais nome '
+        .'completo, e homônimo de nome comum pode aparecer. A base é republicada uma vez por mês — '
+        .'entrada ou saída recente pode ainda não constar, e a data de saída é a competência em que '
+        .'a linha sumiu, não a do arquivamento na junta. Para elevar uma participação a registro '
+        .'oficial, use a ficha da junta comercial do estado da empresa.';
+
+    /**
+     * Fonte de pesquisa processual (relação de processos por parte). Deriva do GRUPO da vitrine —
+     * `advocacia.grupos.processual` — em vez de uma segunda lista aqui: as duas divergiriam, e a
+     * vitrine já é a autoridade sobre o que é pesquisa e o que é certidão.
+     */
+    private function ehPesquisaProcessual(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.grupos.processual.fontes', []), true);
+    }
+
+    /**
+     * Rótulo do veredito de uma pesquisa processual: diz o ACHADO ("Sem processos", "3 processos"),
+     * não a regularidade. "Regular"/"Negativa" no card e no chip é o vocabulário de certidão, e é
+     * o que fazia a pesquisa passar por uma. A COR não muda junto — quem classifica risco lê o
+     * `hex` do badge (`bucketHex`, `analiseLote`), e o veredito de fundo continua o mesmo.
+     */
+    private function rotuloPesquisaProcessual(array $d, ?array $badge): ?string
+    {
+        // 🔴 Só quando a consulta CONCLUIU. `Indeterminada` (a origem não respondeu / não conseguiu
+        // pesquisar) virando "Sem processos" afirmaria um achado que ninguém fez — troca de
+        // vocabulário que mente pior do que a que se está corrigindo. Pego pelo
+        // ResultadoDetalhePresenterTest no `mp_sp_inquerito_civil`.
+        if (! in_array($this->bucketHex($badge['hex'] ?? null), ['regular', 'atencao'], true)) {
+            return null;
+        }
+
+        $total = (int) ($d['total_registros'] ?? $d['total_processos'] ?? 0);
+
+        return $total === 0
+            ? 'Sem processos'
+            : $total.' '.($total === 1 ? 'processo' : 'processos');
+    }
+
+    /**
+     * Chip de fita de uma fonte de LISTA: diz QUANTO a origem achou, nunca se o alvo é regular.
+     *
+     * Verde no achado, âmbar no zero, NUNCA vermelho — nestas fontes achar é o produto, e não
+     * achar não é irregularidade de ninguém. Vive num método só porque os dois loops de
+     * `certidoes()` (`SIGLAS` e `SIGLAS_DADOS`) precisam do MESMO chip: duas cópias divergiriam,
+     * e foi exatamente uma ausência dessas que deixou o INPI carimbado de "Regular".
+     *
+     * @param  array<string, mixed>  $d
+     * @return array<string, mixed>
+     */
+    private function chipContagemLista(string $chave, string $sigla, array $d): array
+    {
+        [$singular, $plural, $vazio] = self::CONTAGEM_LISTA[$chave];
+        $total = (int) ($d['total_registros'] ?? 0);
+
+        return [
+            'chave' => $chave,
+            'sigla' => $sigla,
+            'titulo' => $this->nomeFonte($chave),
+            'label' => $total > 0
+                ? $total.' '.($total === 1 ? $singular : $plural)
+                : $vazio,
+            'estado' => 'neutro',
+            'hex' => $total > 0 ? '#047857' : '#b45309',
+            'motivo' => null,
+            'descricao' => (string) ($d['mensagem'] ?? ''),
+        ];
+    }
+
+    /**
+     * Quem, entre os documentos que as fontes deste resultado NOMEARAM, já é gente do usuário.
+     *
+     * 🔴 **É a mesma lacuna que a placa tinha até 2026-09-04, uma camada antes.** A
+     * `titular_telefone` devolve o CPF do titular da linha, a `titular_email` devolve uma lista de
+     * cadastros e a `investigativa_cpf` devolve os parentes com CPF — e os três só eram impressos.
+     * Ninguém perguntava se aquele documento já é cliente, participante ou empresa própria de quem
+     * está consultando, que é a pergunta que decide a diligência.
+     *
+     * ⚠️ **O selo diz QUEM é, nunca o quanto vale.** A força de cada afirmação continua vindo do
+     * rótulo em volta: "CPF/CNPJ do titular" é a origem nomeando UMA pessoa; "Pessoas ligadas a
+     * este e-mail" é uma lista sem método declarado, que o smoke de 2026-08-27 provou trazer quem
+     * não é o titular. Um selo idêntico nos dois seria a tela achatando essa diferença.
+     *
+     * @param  array<string,mixed>  $dados
+     */
+    private function carregarCruzamento(ConsultaResultado $resultado, array $dados): void
+    {
+        $this->cruzamentoCadastro = [];
+        $this->documentoDoAlvo = null;
+
+        // 🔴 A conta sai do ALVO, não do resultado: `consulta_resultados` não tem `user_id` — a
+        // dona da consulta é a ficha (participante ou cliente), que é de onde
+        // `PatrimonioService::persistir()` também tira o escopo. Ler uma coluna inexistente
+        // devolvia 0 e o cruzamento nunca acontecia, em silêncio.
+        $alvo = $resultado->participante ?: $resultado->cliente;
+        $userId = (int) ($alvo->user_id ?? 0);
+
+        if ($userId === 0) {
+            return;
+        }
+
+        $this->documentoDoAlvo = Documento::normalizar((string) ($alvo->documento ?? '')) ?: null;
+
+        $docs = [];
+
+        foreach ([
+            $dados['titular_telefone']['titular_documento'] ?? null,
+            $dados['busca_cpf_por_nome']['documento'] ?? null,
+        ] as $doc) {
+            $docs[] = $doc;
+        }
+
+        foreach ((array) ($dados['titular_email']['candidatos'] ?? []) as $candidato) {
+            $docs[] = $candidato['documento'] ?? null;
+        }
+
+        foreach ((array) ($dados['investigativa_cpf']['parentes'] ?? []) as $parente) {
+            $docs[] = $parente['cpf'] ?? null;
+        }
+
+        $docs = array_values(array_filter(array_map(
+            fn ($d) => Documento::normalizar((string) ($d ?? '')) ?: null,
+            $docs,
+        )));
+
+        if ($docs === []) {
+            return;
+        }
+
+        $this->cruzamentoCadastro = app(AlvosDoCadastro::class)->porDocumento($userId, $docs);
+    }
+
+    /**
+     * "MARIA SILVA (seu cliente)" — ou `null` quando o documento não é ninguém do cadastro.
+     *
+     * 🔴 O documento do PRÓPRIO alvo nunca devolve selo: o card inteiro já é dele, e escrever
+     * "seu participante FULANO" ao lado do nome dele é ruído que ensina o leitor a ignorar o selo
+     * justamente onde ele significa alguma coisa.
+     */
+    private function seloCadastro(mixed $documento, mixed $nomeDaOrigem = null): ?string
+    {
+        $doc = Documento::normalizar((string) ($documento ?? '')) ?: null;
+
+        if ($doc === null || $doc === $this->documentoDoAlvo) {
+            return null;
+        }
+
+        $alvo = $this->cruzamentoCadastro[$doc] ?? null;
+
+        if ($alvo === null) {
+            return null;
+        }
+
+        $papel = match (true) {
+            (bool) $alvo['empresa_propria'] => 'sua empresa',
+            $alvo['tipo'] === 'cliente' => 'seu cliente',
+            default => 'seu participante',
+        };
+
+        // ⚠️ Nome repetido é ruído. Medido em produção (resultado 1358): a linha saía
+        // "Nome: JOAO VICTOR ... · No seu cadastro: JOAO VICTOR ... (seu cliente)" — o campo novo
+        // gastava metade da linha para dizer o que a linha já dizia. Quando os dois nomes são o
+        // mesmo, só o PAPEL é informação nova; quando divergem, o nome do cadastro é justamente o
+        // que o leitor precisa ver, porque a base abrevia e ele não reconheceria a pessoa.
+        $daOrigem = trim((string) ($nomeDaOrigem ?? ''));
+
+        if ($daOrigem !== '' && NomeCanonico::normalizar($daOrigem) === NomeCanonico::normalizar($alvo['nome'])) {
+            return $papel;
+        }
+
+        return $alvo['nome'].' ('.$papel.')';
+    }
+
+    private function item(string $label, mixed $valor, ?string $tooltip = null): array
+    {
+        return ['label' => $label, 'valor' => $this->texto($valor), 'tooltip' => $this->limpar($tooltip)];
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Cadastro (minhareceita)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private function blocoCadastro(array $d): ?array
+    {
+        $temCadastro = isset($d['razao_social']) || isset($d['situacao_cadastral']) || isset($d['cnaes']) || isset($d['qsa']);
+        if (! $temCadastro) {
+            return null;
+        }
+
+        $situacao = trim((string) ($d['situacao_cadastral'] ?? ''));
+        $motivo = trim((string) ($d['motivo_situacao_cadastral'] ?? ''));
+
+        $itens = [
+            $this->item('Nome fantasia', $d['nome_fantasia'] ?? null),
+            $this->item('Situação cadastral', $situacao !== '' ? $situacao : null, $motivo !== '' ? "Motivo: {$motivo}" : null),
+            $this->item('Natureza jurídica', $d['natureza_juridica'] ?? null),
+            $this->item('Porte', $d['porte'] ?? null),
+            $this->item('Capital social', $this->moeda($d['capital_social'] ?? null)),
+            $this->item('Matriz/Filial', isset($d['matriz_filial']) ? ucfirst((string) $d['matriz_filial']) : null),
+            $this->item('Início de atividade', $d['data_inicio_atividade'] ?? null),
+            $this->item('Regime tributário', $this->regimeDisplay($d), match ($d['regime_tributario_origem'] ?? null) {
+                'matriz' => 'Publicado pela RFB no CNPJ da matriz (regime é da empresa).',
+                'estimado' => (string) ($d['regime_tributario_nota'] ?? 'Estimado pelo sistema — a RFB não publica o regime deste CNPJ.'),
+                default => null,
+            }),
+            $this->item('Endereço', $this->endereco($d['endereco'] ?? null)),
+            $this->item('Telefone', $d['telefone_1'] ?? null),
+        ];
+
+        $listas = [
+            $this->lista('CNAEs', array_map(function ($c) {
+                $cod = trim((string) ($c['codigo'] ?? ''));
+                $desc = trim((string) ($c['descricao'] ?? ''));
+                $marca = ! empty($c['principal']) ? ' (principal)' : '';
+
+                return trim(($cod !== '' ? "{$cod} — " : '').$desc).$marca;
+            }, is_array($d['cnaes'] ?? null) ? $d['cnaes'] : [])),
+            $this->lista('Quadro societário (QSA)', array_map(function ($s) {
+                $nome = trim((string) ($s['nome'] ?? ''));
+                $qual = trim((string) ($s['qualificacao'] ?? ''));
+                $entrada = trim((string) ($s['data_entrada'] ?? ''));
+                $extra = array_filter([$qual, $entrada !== '' ? "desde {$entrada}" : '']);
+
+                return $nome.(! empty($extra) ? ' — '.implode(', ', $extra) : '');
+            }, is_array($d['qsa'] ?? null) ? $d['qsa'] : [])),
+            $this->lista('Histórico de regime (RFB)', array_map(function ($r) {
+                $ano = trim((string) ($r['ano'] ?? ''));
+                $forma = trim((string) ($r['forma'] ?? ''));
+
+                return trim("{$ano} — {$forma}", ' —');
+            }, is_array($d['regime_tributario_historico'] ?? null) ? $d['regime_tributario_historico'] : [])),
+        ];
+
+        // Badge da situação cadastral — mesma régua do RiskScoreService::scoreCadastral
+        // (ATIVA=0, SUSPENSA=50, INAPTA/BAIXADA/NULA=100): a situação já pesa 15% no
+        // score, então ganha badge em "Regularidade & Score" como as certidões.
+        $badge = null;
+        if ($situacao !== '') {
+            $badge = match (mb_strtoupper($situacao)) {
+                'ATIVA' => ['label' => 'Ativa', 'hex' => CertidaoBadge::HEX_REGULAR],
+                'SUSPENSA' => ['label' => 'Suspensa', 'hex' => CertidaoBadge::HEX_INDETERMINADO],
+                'INAPTA', 'BAIXADA', 'NULA' => ['label' => ucfirst(mb_strtolower($situacao)), 'hex' => CertidaoBadge::HEX_IRREGULAR],
+                default => ['label' => mb_strtoupper($situacao), 'hex' => CertidaoBadge::HEX_OUTRO],
+            };
+        }
+
+        return $this->bloco('cadastro', 'Dados cadastrais', $badge, $itens, $listas);
+    }
+
+    private function blocoCadastroPf(array $d, int|string|null $resultadoId = null): array
+    {
+        $situacao = trim((string) ($d['situacao_cadastral'] ?? $d['status'] ?? ''));
+        $badge = ! empty($d['falecido'])
+            ? ['label' => 'Óbito informado', 'hex' => CertidaoBadge::HEX_IRREGULAR]
+            : CertidaoBadge::classificar(['status' => $situacao], true);
+
+        return $this->bloco(
+            'cadastro_pf',
+            'Cadastro e situação do CPF',
+            $badge,
+            [
+                $this->item('Nome', $d['nome'] ?? null),
+                $this->item('Nome civil', $d['nome_civil'] ?? null),
+                $this->item('Nome social', $d['nome_social'] ?? null),
+                $this->item('CPF', isset($d['cpf']) ? Cpf::formatar((string) $d['cpf']) : null),
+                $this->item('Situação cadastral', $situacao !== '' ? $situacao : null),
+                $this->item('Nascimento', $d['data_nascimento'] ?? null),
+                $this->item('Inscrição no CPF', $d['data_inscricao'] ?? null),
+                $this->item('Ano do óbito', $d['ano_obito'] ?? null),
+                $this->item('Consulta realizada em', $d['consulta_em'] ?? null),
+                // Código de controle da RFB: é o que valida o comprovante no site oficial.
+                // Vinha persistido em `comprovante` (onde era lixo, porque não é URL) e não
+                // aparecia em lugar nenhum da ficha. O fallback resgata os resultados ANTIGOS,
+                // gravados antes da correção: lá o código ainda está em `comprovante`.
+                $this->item('Código de controle', $d['certidao_codigo'] ?? $this->codigoNaoUrl($d['comprovante'] ?? null)),
+            ],
+            [],
+            // O ANO entra na frase: o card do canvas mostra só ela, e "informa ano de óbito"
+            // sem dizer o ano obrigava a abrir a ficha para a única informação que importa.
+            ! empty($d['falecido'])
+                ? (trim((string) ($d['ano_obito'] ?? '')) !== ''
+                    ? 'A Receita Federal informa óbito em '.trim((string) $d['ano_obito']).' para este CPF.'
+                    : 'A Receita Federal informa óbito para este CPF.')
+                : null,
+            $this->comprovanteUrl($resultadoId, 'cadastro_pf', $d),
+        );
+    }
+
+    /**
+     * Os CPFs que correspondem ao nome pesquisado.
+     *
+     * 🔴 **Vai como LISTA, e cada linha carrega nascimento e sexo junto do documento.** Homônimo é
+     * o caso normal desta busca, não a exceção: sem os desempatadores na mesma linha, o card
+     * ofereceria três CPFs indistinguíveis e o usuário escolheria no chute — gastando a fonte
+     * seguinte no documento errado. Os campos que a origem manda de graça são exatamente os que
+     * fazem a escolha, e é por isso que nenhum deles é acabamento.
+     *
+     * ⚠️ **O total da origem é item próprio, e não some quando bate com o exibido.** Ele é a única
+     * coisa que separa "estes são todos" de "estes são os primeiros de quarenta" — e a segunda
+     * leitura, se ficar implícita, vira a conclusão errada de que o homônimo procurado não existe.
+     */
+    private function blocoBuscaCpfPorNome(array $d, int|string|null $resultadoId = null): array
+    {
+        $candidatos = (array) ($d['candidatos'] ?? []);
+        $total = (int) ($d['total_origem'] ?? count($candidatos));
+        $situacao = match (strtoupper(trim((string) ($d['status_consulta'] ?? $d['status'] ?? '')))) {
+            'SUCESSO', 'POSITIVA' => 'Busca concluída',
+            'NAO_ENCONTRADO', 'NAO_ENCONTRADA', 'NEGATIVA' => 'Nenhum resultado',
+            'INDISPONIVEL', 'NAO_CONSULTADA' => 'Não concluída',
+            default => null,
+        };
+
+        $itens = [
+            $this->item('Situação da busca', $situacao),
+            $this->item('CPFs correspondentes', count($candidatos) === 0 ? null : (string) count($candidatos)),
+            $this->item(
+                'Resultados na origem',
+                $total > count($candidatos) ? (string) $total : null,
+                'A origem informou mais resultados do que devolveu na resposta. Um nome mais '
+                    .'específico reduz a lista; a busca não tem paginação.',
+            ),
+        ];
+
+        $listas = [$this->lista('Pessoas com este nome', array_map(function ($candidato): string {
+            return $this->camposEmLinha([
+                'Nome' => $candidato['nome'] ?? null,
+                'CPF' => $candidato['cpf_formatado'] ?? null,
+                'Nascimento' => $candidato['nascimento'] ?? null,
+                'Sexo' => $candidato['sexo'] ?? null,
+            ]);
+        }, $candidatos))];
+
+        return $this->bloco(
+            'busca_cpf_por_nome',
+            $this->nomeFonte('busca_cpf_por_nome'),
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'busca_cpf_por_nome', $d),
+            'Busca por nome em base agregada privada, sem fé pública e sem documento anexável. '
+                .'Nome igual não é a mesma pessoa: confirme o CPF por outra fonte antes de usá-lo.',
+        );
+    }
+
+    /**
+     * O titular de um telefone e onde ele mora.
+     *
+     * 🔴 **O endereço aparece duas vezes de propósito: montado numa linha e depois campo a campo.**
+     * A linha é para ler e copiar para a petição; os campos são para conferir e para o dossiê, que
+     * endereça ofício por CEP e município. Uma só das duas formas obrigaria a tela a remontar a
+     * outra — e remontar endereço em cada tela é como as três telas divergem.
+     *
+     * ⚠️ A nota do rodapé não é acabamento: a base não declara COMO o número foi vinculado, e
+     * linha portada produz exatamente o mesmo registro que linha ativa há dez anos.
+     */
+    private function blocoTitularTelefone(array $d, int|string|null $resultadoId = null): array
+    {
+        $itens = [
+            $this->item('Situação da busca', $d['status'] ?? null),
+            $this->item('Telefone consultado', $d['telefone'] ?? null),
+            $this->item('Titular', $d['titular_nome'] ?? null),
+            $this->item('CPF/CNPJ do titular', $this->documento($d['titular_documento'] ?? null)),
+            // 🔴 Aqui a origem nomeia UMA pessoa, com endereço — é o indício que
+            // `ResolverAlvoPorSemente::promoveSozinha()` aceita. Se ela já está no cadastro de
+            // quem consultou, isso é o achado da consulta, não um detalhe do rodapé.
+            $this->item(
+                'No seu cadastro',
+                $this->seloCadastro($d['titular_documento'] ?? null, $d['titular_nome'] ?? null),
+                'Este documento já está no seu cadastro. Quem afirma a titularidade da linha é a '
+                    .'base; o seu cadastro só diz quem é a pessoa.',
+            ),
+            $this->item(
+                'Endereço',
+                $d['endereco'] ?? null,
+                'O endereço vem do cadastro associado à linha, não de registro público. Serve para '
+                    .'localizar e conferir; a citação exige a diligência de sempre.',
+            ),
+            $this->item('Logradouro', $d['logradouro'] ?? null),
+            $this->item('Número', $d['numero'] ?? null),
+            $this->item('Complemento', $d['complemento'] ?? null),
+            $this->item('Bairro', $d['bairro'] ?? null),
+            $this->item('Município', $this->municipioUf($d['municipio'] ?? null, $d['uf'] ?? null)),
+            $this->item('CEP', $d['cep'] ?? null),
+        ];
+
+        return $this->bloco(
+            'titular_telefone',
+            $this->nomeFonte('titular_telefone'),
+            null,
+            $itens,
+            [],
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'titular_telefone', $d),
+            'Busca reversa em base agregada privada, sem fé pública e sem documento anexável. A '
+                .'origem não informa desde quando a linha é do titular: número portado ou '
+                .'reaproveitado gera o mesmo registro.',
+        );
+    }
+
+    /**
+     * Os cadastros associados a um e-mail.
+     *
+     * 🔴 **Vai como LISTA, e nunca promove o primeiro a "titular".** É a diferença de natureza para
+     * o `titular_telefone` e a `confirmacao_veicular`: lá existe um registro que nomeia UMA pessoa,
+     * aqui existe uma associação sem método declarado. O smoke de 2026-08-27 devolveu, para um
+     * endereço pessoal conhecido, alguém que não é o titular — um nome sozinho num campo chamado
+     * "titular" seria lido como fato.
+     */
+    private function blocoTitularEmail(array $d, int|string|null $resultadoId = null): array
+    {
+        $candidatos = (array) ($d['candidatos'] ?? []);
+        $total = (int) ($d['total_origem'] ?? count($candidatos));
+
+        $itens = [
+            $this->item('Situação da busca', $d['status'] ?? null),
+            $this->item('Cadastros associados', count($candidatos) === 0 ? null : (string) count($candidatos)),
+            $this->item(
+                'Resultados na origem',
+                $total > count($candidatos) ? (string) $total : null,
+                'A origem informou mais resultados do que devolveu na resposta. A busca não tem paginação.',
+            ),
+        ];
+
+        $listas = [$this->lista('Pessoas ligadas a este e-mail', array_map(function ($candidato): string {
+            return $this->camposEmLinha([
+                'Nome' => $candidato['nome'] ?? null,
+                'CPF/CNPJ' => $this->documento($candidato['documento'] ?? null),
+                'Nascimento' => $candidato['nascimento'] ?? null,
+                'Sexo' => $candidato['sexo'] ?? null,
+                // ⚠️ Vai como CAMPO da linha, e não como selo do bloco: a lista continua sendo
+                // lista. Destacar o candidato que está no cadastro promoveria a "titular" quem a
+                // origem não chamou de titular — o defeito que este bloco existe para evitar.
+                'No seu cadastro' => $this->seloCadastro($candidato['documento'] ?? null, $candidato['nome'] ?? null),
+            ]);
+        }, $candidatos))];
+
+        return $this->bloco(
+            'titular_email',
+            $this->nomeFonte('titular_email'),
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'titular_email', $d),
+            'Busca reversa em base agregada privada, sem fé pública e sem documento anexável. A '
+                .'origem não declara como o endereço foi vinculado a cada cadastro — é o indício '
+                .'mais fraco do catálogo, e serve para orientar a diligência, não para identificar.',
+        );
+    }
+
+    /** Ficha agregada de descoberta: sem badge de regularidade e sem promessa de fé pública. */
+    private function blocoInvestigativaCpf(array $d, int|string|null $resultadoId = null): array
+    {
+        $itens = [
+            $this->item('Situação da busca', $d['status'] ?? null),
+            $this->item('Nome', $d['nome'] ?? null),
+            $this->item('Nascimento', $d['nascimento'] ?? null),
+            // 🔴 `idade` NÃO é exibida, embora a origem mande e o acervo guarde: é número derivado
+            // que APODRECE. O resultado é lido meses depois — no aniversário seguinte o card
+            // afirmaria uma idade errada, ao lado da data de nascimento que a desmente. Quem quer
+            // a idade tem a data logo acima, e ela nunca envelhece.
+            $this->item('Sexo', $d['sexo'] ?? null),
+            $this->item('Mãe', $d['mae'] ?? null),
+            $this->item('Pai', $d['pai'] ?? null),
+            $this->item('Estado civil', $d['estado_civil'] ?? null),
+            $this->item('Profissão', $d['profissao'] ?? null),
+            // Persistidos desde sempre e nunca exibidos. `status_receita` e `titulo_eleitoral` são
+            // os que fazem trabalho: o primeiro adianta se o CPF está regular antes de comprar a
+            // `cadastro_pf`, o segundo é o parâmetro que a Quitação Eleitoral pede.
+            $this->item('Situação na Receita', $d['status_receita'] ?? null),
+            $this->item('Título eleitoral', $d['titulo_eleitoral'] ?? null),
+            // Renda presumida saiu daqui em 2026-08-27 e não volta como item escondido: resultado
+            // antigo pode ter a chave no jsonb, e não exibi-la é justamente o ponto.
+        ];
+
+        $listas = [];
+        $listas[] = $this->lista('Endereços associados', array_map(
+            fn ($endereco) => (string) $endereco,
+            (array) ($d['enderecos'] ?? []),
+        ));
+        $listas[] = $this->lista('Telefones associados', $this->telefonesInvestigativos((array) ($d['telefones'] ?? [])));
+        $listas[] = $this->lista('E-mails associados', array_map(
+            fn ($email) => (string) $email,
+            (array) ($d['emails'] ?? []),
+        ));
+        $listas[] = $this->lista('Possíveis parentes', array_map(function ($parente): string {
+            $cpf = Cpf::digitos((string) ($parente['cpf'] ?? ''));
+
+            return $this->camposEmLinha([
+                'Nome' => $parente['nome'] ?? null,
+                'Parentesco' => $this->parentesco($parente['parentesco'] ?? null),
+                'CPF' => Cpf::valido($cpf) ? Cpf::formatar($cpf) : null,
+                // Parentesco é indício de base agregada; o cadastro é fato do usuário. Os dois na
+                // mesma linha porque a pergunta que o leitor faz é uma só: "eu já conheço essa
+                // pessoa?".
+                'No seu cadastro' => $this->seloCadastro($parente['cpf'] ?? null, $parente['nome'] ?? null),
+            ]);
+        }, (array) ($d['parentes'] ?? [])));
+
+        return $this->bloco(
+            'investigativa_cpf',
+            $this->nomeFonte('investigativa_cpf'),
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'investigativa_cpf', $d),
+            'Fonte privada de descoberta, sujeita a desatualização. Os dados não têm fé pública e devem ser conferidos antes de uso probatório.',
+        );
+    }
+
+    /**
+     * Confirmação de proprietário pela placa.
+     *
+     * 🔴 **O proprietário vai por extenso, nome e documento, e isso é o produto — não um vazamento
+     * colateral.** É a mesma posição que o card de `/cpf3` já pratica com os parentes: quem pagou
+     * esta consulta pagou exatamente para saber de quem o carro é hoje, e em fraude à execução
+     * (art. 792 CPC) o adquirente é PARTE. Mascarar o CPF ao lado do nome completo não protegeria
+     * ninguém — protegeria a aparência. O controle real está antes: a fonte é sensível
+     * (`advocacia.fontes_sensiveis`) e exige finalidade declarada e registrada.
+     *
+     * ⚠️ A emissão do CRV leva tooltip obrigatório. Sem ele a data lida sozinha vira "data da
+     * venda" na cabeça de quem lê, e ela não é isso — é o teto da posse do dono atual.
+     */
+    private function blocoConfirmacaoVeicular(array $d, int|string|null $resultadoId = null): array
+    {
+        // Resultado já gravado guarda o enum cru do bot (`EM_CIRCULACAO`). A tradução é de leitura:
+        // o `resultado_dados` é o que a origem respondeu e não se reescreve.
+        $d = Veiculo::detalhesLegiveis($d);
+
+        $itens = [
+            $this->item('Situação da busca', $d['status'] ?? null),
+            $this->item('Placa', $d['placa'] ?? null),
+            $this->item('Proprietário atual', $d['proprietario_nome'] ?? null),
+            $this->item('CPF/CNPJ do proprietário', $this->documento($d['proprietario_documento'] ?? null)),
+            // Só aparece quando DIVERGE do proprietário — a fonte já resolve isso e manda `null`
+            // caso contrário. Divergência é alienação fiduciária, leasing ou consórcio: é o caso em
+            // que o carro está com o alvo e não é dele, e a penhora não presta.
+            $this->item('Possuidor', $d['possuidor_nome'] ?? null),
+            $this->item('CPF/CNPJ do possuidor', $this->documento($d['possuidor_documento'] ?? null)),
+            $this->item(
+                'Emissão do último CRV',
+                $d['emissao_ultimo_crv'] ?? null,
+                'O Certificado de Registro do Veículo é reemitido a cada transferência — mas também '
+                    .'em segunda via, mudança de característica e mudança de município. A data diz '
+                    .'que o proprietário atual detém o veículo desde, no máximo, esse dia. É indício '
+                    .'de transferência, não prova: a prova é o prontuário do Detran.',
+            ),
+            $this->item('Situação do veículo', $d['situacao'] ?? null),
+            $this->item('Marca e modelo', $d['marca_modelo'] ?? null),
+            $this->item('Ano de fabricação', $d['ano_fabricacao'] ?? null),
+            $this->item('Ano do modelo', $d['ano_modelo'] ?? null),
+            $this->item('Cor', $d['cor'] ?? null),
+            $this->item('Município', $this->municipioUf($d['municipio'] ?? null, $d['uf'] ?? null)),
+            $this->item('Chassi', $d['chassi'] ?? null),
+            $this->item('RENAVAM', $d['renavam'] ?? null),
+            $this->item('Tipo de veículo', $d['tipo_veiculo'] ?? null),
+            $this->item('Espécie', $d['especie'] ?? null),
+            $this->item('Combustível', $d['combustivel'] ?? null),
+            $this->item('Origem do veículo', $d['origem'] ?? null),
+            $this->item('Base atualizada em', $d['atualizado_em'] ?? null),
+        ];
+
+        // Restrição é o que decide se o bem presta: alienação fiduciária significa que o dono é o
+        // banco, e bloqueio judicial significa que outro credor chegou antes. Vai como LISTA porque
+        // são várias e nenhuma resume as outras.
+        $listas = [$this->lista('Restrições no registro', array_map(
+            fn ($restricao) => (string) $restricao,
+            (array) ($d['restricoes'] ?? []),
+        ))];
+
+        return $this->bloco(
+            'confirmacao_veicular',
+            $this->nomeFonte('confirmacao_veicular'),
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'confirmacao_veicular', $d),
+            'Consulta por placa em base privada, sem fé pública e sem documento anexável. '
+                .'Confirma quem consta como proprietário hoje; a prova de titularidade é o '
+                .'prontuário do Detran.',
+        );
+    }
+
+    /** CPF ou CNPJ formatado, conforme o tamanho. Documento que não é nenhum dos dois some. */
+    private function documento(mixed $bruto): ?string
+    {
+        $digitos = Documento::normalizar((string) ($bruto ?? '')) ?? '';
+
+        return match (strlen($digitos)) {
+            11 => Cpf::valido($digitos) ? Cpf::formatar($digitos) : $digitos,
+            14 => Cnpj::valido($digitos) ? Cnpj::formatar($digitos) : $digitos,
+            default => null,
+        };
+    }
+
+    /** `DOURADOS/MS`, ou só o que existir. */
+    private function municipioUf(mixed $municipio, mixed $uf): ?string
+    {
+        $partes = array_filter([$this->texto($municipio), $this->texto($uf)]);
+
+        return $partes === [] ? null : implode('/', $partes);
+    }
+
+    /**
+     * Grau de parentesco em português de gente.
+     *
+     * Delega à peça canônica: o MESMO grau é impresso no card do canvas, na aresta, no drawer do nó
+     * e aqui, e quando o mapa vivia privado nesta classe só o relatório saía bonito — o canvas
+     * mostrava o `MAE` cru da origem ao lado do `Mãe` que a filiação escrevia à mão.
+     */
+    private function parentesco(?string $bruto): ?string
+    {
+        return Parentesco::rotulo($bruto);
+    }
+
+    /**
+     * Telefones da ficha investigativa, sem repetir o mesmo aparelho.
+     *
+     * 🔴 A origem guarda o celular nas DUAS formas — antes e depois do nono dígito — e a lista
+     * saía com `(67) 98162-5058 · CLARO` e `(67) 8162-5058 · VIVO`: um número só, duas linhas e
+     * duas operadoras conflitantes. `TelefoneBr::canonico` é a chave da dedupe, e a primeira
+     * ocorrência vence (a forma de hoje vem antes na resposta).
+     *
+     * `proprietario` sai do rótulo por ser o tipo PADRÃO: repetido em toda linha, vira ruído que
+     * empurra a operadora para fora do olho. Comercial e referencial ficam, porque aí o tipo
+     * informa de quem é o telefone.
+     *
+     * @param  list<array<string, mixed>>  $telefones
+     * @return list<string>
+     */
+    private function telefonesInvestigativos(array $telefones): array
+    {
+        $linhas = [];
+
+        foreach ($telefones as $telefone) {
+            $canonico = TelefoneBr::canonico((string) ($telefone['numero'] ?? ''));
+
+            if ($canonico === '' || isset($linhas[$canonico])) {
+                continue;
+            }
+
+            $tipo = (string) ($telefone['tipo'] ?? '');
+
+            $linhas[$canonico] = $this->camposEmLinha([
+                'Telefone' => TelefoneBr::formatar($canonico),
+                'Vínculo' => $tipo === 'proprietario' ? null : ucfirst($tipo),
+                'Operadora' => $telefone['operadora'] ?? null,
+            ]);
+        }
+
+        return array_values($linhas);
+    }
+
+    private function blocoQuitacaoEleitoral(array $d, int|string|null $resultadoId = null): array
+    {
+        $domicilio = is_array($d['domicilio_eleitoral'] ?? null) ? $d['domicilio_eleitoral'] : [];
+        $domicilioTexto = $this->juntar(array_values(array_filter([
+            $domicilio['municipio'] ?? null,
+            $domicilio['uf'] ?? null,
+            isset($domicilio['zona']) ? 'Zona '.$domicilio['zona'] : null,
+            isset($domicilio['secao']) ? 'Seção '.$domicilio['secao'] : null,
+        ])));
+
+        return $this->bloco(
+            'quitacao_eleitoral',
+            'Quitação Eleitoral (TSE)',
+            CertidaoBadge::classificar($d, true),
+            [
+                $this->item('Situação informada', $d['status'] ?? null),
+                $this->item('Nome', $d['nome'] ?? null),
+                $this->item('Nascimento', $d['data_nascimento'] ?? null),
+                $this->item('Título eleitoral', $d['titulo_eleitoral'] ?? null),
+                $this->item('Biometria coletada', $this->simNao($d['biometria_coletada'] ?? null)),
+                $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
+                $this->item('Emissão', $d['emissao_data'] ?? null),
+                $this->item('Domicílio eleitoral', $domicilioTexto),
+            ],
+            [],
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'quitacao_eleitoral', $d),
+        );
+    }
+
+    private function blocoMandadoPrisao(array $d): array
+    {
+        $registros = is_array($d['registros'] ?? null) ? $d['registros'] : [];
+        $linhas = array_map(function (array $registro): string {
+            $linha = $this->camposEmLinha([
+                'Mandado' => trim((string) ($registro['mandado'] ?? '')),
+                'Processo' => trim((string) ($registro['processo'] ?? '')),
+                'Situação' => $registro['situacao'] ?? null,
+                'Órgão' => $registro['tribunal'] ?? $registro['orgao_judicial'] ?? null,
+                'Espécie de prisão' => $registro['especie_prisao'] ?? null,
+                'Validade' => $registro['normalizado_validade_data'] ?? $registro['validade_data'] ?? null,
+            ]);
+
+            return $linha !== '' ? $linha : 'Mandado';
+        }, $registros);
+
+        return $this->bloco(
+            'mandado_prisao',
+            'Mandados de Prisão vigentes (CNJ/BNMP)',
+            CertidaoBadge::classificar($d, true),
+            [
+                $this->item('Situação informada', $d['status'] ?? null),
+                $this->item('Mandados vigentes', $d['total_registros'] ?? count($registros)),
+            ],
+            [$this->lista('Mandados encontrados', $linhas)],
+            $d['mensagem'] ?? null,
+        );
+    }
+
+    /**
+     * Card comum das fontes públicas de expansão. Preserva totais/paginação e transforma os
+     * subconjuntos normalizados de registros em linhas legíveis, sem expor o payload bruto.
+     */
+    private function blocoConsultaPublica(
+        string $chave,
+        array $d,
+        int|string|null $resultadoId = null,
+    ): array {
+        // 🔴 A chave da lista varia por fonte, e ler só duas fazia a relação PAGA sumir do card:
+        // `vinculos_societarios` devolve `relacionamentos`, `sigef_parcelas` devolve `parcelas`.
+        // Sem estas, "Registros encontrados" renderizava vazio num bloco que o cliente comprou.
+        $registros = [];
+        // `participacoes`: dump de sócios da RFB. Mesma armadilha do comentário acima — a fonte
+        // roda, cobra e o bloco sairia sem uma linha sequer.
+        foreach (['registros', 'processos', 'relacionamentos', 'parcelas', 'participacoes'] as $chaveLista) {
+            if (is_array($d[$chaveLista] ?? null) && $d[$chaveLista] !== []) {
+                $registros = $d[$chaveLista];
+                break;
+            }
+        }
+        $rotulos = [
+            // Colunas de `vinculos_societarios` e do SIGEF. Chave sem rótulo é DESCARTADA pelo
+            // presenter — campo pago que não aparece ([[project-portal-transparencia-sancoes]]).
+            'nome' => 'Nome',
+            'documento' => 'Documento',
+            'cargo' => 'Cargo',
+            'nivel' => 'Nível',
+            'codigo_parcela' => 'Parcela',
+            // Colunas do dump de sócios da RFB. Chave sem rótulo é DESCARTADA pelo presenter.
+            'razao_social' => 'Empresa',
+            'qualificacao' => 'Qualificação',
+            'entrada_sociedade' => 'Entrada',
+            // Chave real gravada pelo dump da RFB (`ParticipacaoSocietaria::linhasAtivas`) e pelo
+            // SIGEF. Sem rótulo aqui a data de entrada na sociedade era DESCARTADA da linha, e o
+            // card mostrava a empresa sem dizer desde quando o alvo é sócio.
+            'data_entrada' => 'Entrada',
+            'saida_detectada_em' => 'Saída detectada',
+            'matricula' => 'Matrícula',
+            'cns' => 'CNS',
+            'area_ha' => 'Área (ha)',
+            'detentor' => 'Detentor',
+            'numero' => 'Nº',
+            'numero_processo' => 'Processo',
+            'numero_mp' => 'Nº MP',
+            'numero_documento' => 'Documento',
+            'processo' => 'Processo',
+            'acordao' => 'Acórdão',
+            'marca' => 'Marca',
+            'registro' => 'Registro',
+            'tipo' => 'Tipo',
+            'type' => 'Tipo',
+            'data' => 'Data',
+            'data_registro' => 'Registro',
+            'data_distribuicao' => 'Distribuição',
+            'data_informacoes' => 'Informações',
+            'ano_acao' => 'Ano da ação',
+            'decisao_data' => 'Decisão',
+            'inclusao_data' => 'Inclusão',
+            'lista_data' => 'Lista',
+            'prioridade' => 'Prioridade',
+            'situacao' => 'Situação',
+            // Colunas do licenciamento da CETESB. Chave sem rótulo é DESCARTADA pelo presenter.
+            'unidade' => 'Unidade',
+            // Colunas das áreas contaminadas da CETESB (as demais — área, município, endereço,
+            // bairro, atividade — já existem acima). `coordenadas` não é enfeite: num casamento
+            // por NOME, é o que permite conferir no mapa se a área é mesmo a do alvo.
+            'cep' => 'CEP',
+            'classificacao' => 'Classificação',
+            'classificacao_em' => 'Classificada em',
+            'grupo_contaminante' => 'Contaminante',
+            'meios_impactados' => 'Meios impactados',
+            'coordenadas' => 'Coordenadas',
+            'atualizado_em' => 'Atualizado em',
+            'endereco' => 'Endereço',
+            'atividade' => 'Atividade',
+            'cadastro_cetesb' => 'Cadastro CETESB',
+            // Colunas do SIAM/MG. `papel` é o que separa o documento que RESPONDE pelo
+            // empreendimento (empreendedor) daquele que É o empreendimento — a origem responde as
+            // duas perguntas com conjuntos diferentes, e sem esta coluna as linhas se confundem.
+            'papel' => 'Papel',
+            // Colunas de `obito_parentescos` e `obito`. Chave sem rótulo é DESCARTADA pelo
+            // presenter: sem estas, a linha do parente sairia só com nome e CPF — sem o GRAU, que
+            // é o que ordena a sucessão (art. 1.829 CC), e sem a data do óbito do pré-morto.
+            'grau_parentesco' => 'Grau',
+            'data_nascimento' => 'Nascimento',
+            'data_obito' => 'Óbito',
+            'ano_obito' => 'Ano do óbito',
+            'situacao_origem' => 'Situação na origem',
+            'empreendedor' => 'Empreendedor',
+            'empreendimento' => 'Empreendimento',
+            'processos_vinculados' => 'Processos vinculados',
+            'sd' => 'SD',
+            'objeto' => 'Objeto',
+            'desde' => 'Desde',
+            'status_debito' => 'Débito',
+            'valor_multa' => 'Multa',
+            'valor_atualizado' => 'Valor atualizado',
+            'encargos' => 'Encargos',
+            'estado' => 'UF',
+            'uf' => 'UF',
+            'municipio' => 'Município',
+            'classe' => 'Classe',
+            'classe_processual' => 'Classe processual',
+            // Relação processual (TJSP 1º/2º grau, TRF2/TRF5): sem estes rótulos a linha do
+            // processo saía só com o número, escondendo assunto, polos e vara.
+            'assunto' => 'Assunto',
+            'foro' => 'Foro',
+            'vara' => 'Vara',
+            'juiz' => 'Juiz',
+            'relator' => 'Relator',
+            'orgao_julgador' => 'Órgão julgador',
+            'secao' => 'Seção',
+            'distribuicao' => 'Distribuição',
+            'valor_acao' => 'Valor da ação',
+            'autor' => 'Autor',
+            'reu' => 'Réu',
+            'reqte' => 'Requerente',
+            'reqdo' => 'Requerido',
+            'exectdo' => 'Executado',
+            'indiciado' => 'Indiciado',
+            'fiadterc' => 'Fiador/terceiro',
+            'ultimo_evento' => 'Último evento',
+            'ultimo_movimento' => 'Último movimento',
+            'datahora_movimento' => 'Data do movimento',
+            'cnae' => 'CNAE',
+            'cnpj' => 'CNPJ',
+            'cpf' => 'CPF',
+            'nome' => 'Nome',
+            'name' => 'Nome',
+            'contribuinte' => 'Contribuinte',
+            'interessado' => 'Interessado',
+            'interessados' => 'Interessados',
+            'acusados' => 'Acusados',
+            'estabelecimento' => 'Estabelecimento',
+            'trabalhadores_envolvidos' => 'Trabalhadores',
+            'notificacao' => 'Notificação',
+            'exercicio' => 'Exercício',
+            'tipo_debito' => 'Tipo de débito',
+            'data_infracao' => 'Infração',
+            'nr_divida' => 'Dívida',
+            'orgao_responsavel' => 'Órgão responsável',
+            'pendencias' => 'Pendências',
+            'local_para_regularizacao' => 'Regularização',
+            'unidade_administrativa' => 'Unidade',
+            'area' => 'Área',
+            'assuntos' => 'Assuntos',
+            'origem' => 'Origem',
+            'cda' => 'CDA',
+            'inscricao_estadual' => 'IE',
+            'observacao' => 'Observação',
+            'tributo' => 'Tributo',
+            'andamentos' => 'Andamentos',
+            'recursos' => 'Recursos',
+            'documento_origem' => 'Documento de origem',
+            'eprocesso' => 'e-Processo',
+            'movimento_data' => 'Último movimento',
+            'movimentos' => 'Movimentos',
+            'orgao' => 'Órgão',
+            'orgao_origem' => 'Órgão de origem',
+            'posicionamentos' => 'Posicionamentos',
+            'procedencia' => 'Procedência',
+            'protocolo_data' => 'Protocolo',
+            'protocolos' => 'Protocolos',
+            'objeto' => 'Objeto',
+            'ementa' => 'Ementa',
+            'partes' => 'Partes',
+            'address' => 'Endereço',
+            'program' => 'Programa',
+            'list' => 'Lista',
+            'score' => 'Score',
+            'search_score' => 'Score',
+            'first_name' => 'Primeiro nome',
+            'second_name' => 'Segundo nome',
+            'third_name' => 'Terceiro nome',
+            'fourth_name' => 'Quarto nome',
+            'reference_number' => 'Referência',
+            'listed_on' => 'Listagem',
+            'nationality' => 'Nacionalidade',
+            'aliases' => 'Aliases',
+            'designation' => 'Designação',
+            'descricao' => 'Descrição',
+            // Sanções do Portal da Transparência (CEPIM, leniência, CEAF): o `data[0]` é o próprio
+            // registro e estes campos dizem quem sancionou e por quê. Sem rótulo aqui a linha sai
+            // só com a etiqueta do tipo — ver Concerns\SancaoPortalTransparencia.
+            'orgao_sancionador' => 'Órgão sancionador',
+            'motivo' => 'Motivo',
+            'convenio' => 'Convênio',
+            'orgao_superior' => 'Órgão superior',
+            'convenio_objeto' => 'Objeto do convênio',
+            'empresas' => 'Empresas no acordo',
+            // CEIS/CNEP: a relação é uma linha por SANÇÃO (ver Concerns\RelacaoSancaoCgu). O nome
+            // informado pelo órgão sancionador nem sempre é a razão social atual, e a fundamentação
+            // legal é o que separa um impedimento da Lei 14.133 de uma inidoneidade — sem rótulo
+            // aqui os dois campos pagos sumiriam da linha.
+            'nome_informado' => 'Nome informado',
+            'fundamentacao_legal' => 'Fundamentação legal',
+            // Improbidade (CNJ): o item de `registros_lista` traz o documento do condenado e a
+            // condenação em si. Sem rótulo aqui a linha sairia só com nome e processo.
+            'cpf_cnpj' => 'CPF/CNPJ',
+            'condenacao' => 'Condenação',
+            // CENPROT-SP: uma linha por cartório de protesto (o mapa por UF é achatado na fonte).
+            'comarca' => 'Comarca',
+            'cidade' => 'Cidade',
+            'bairro' => 'Bairro',
+            'endereco' => 'Endereço',
+            'telefone' => 'Telefone',
+            'codigo' => 'Código',
+            'quantidade' => 'Títulos',
+            'valor' => 'Valor',
+            'titulos' => 'Títulos protestados',
+            // IEPTB nacional (Direct Data): a linha é o TÍTULO, e data + valor são o que mede o
+            // passivo e data a inadimplência. `codigo_ibge` fica DE FORA a propósito — a fonte o
+            // grava no jsonb para casar município sem depender de grafia, mas na linha do card ele
+            // seria um número mudo. Chave sem rótulo é descartada pelo presenter, que é o efeito
+            // desejado aqui (e o defeito quando a chave importa).
+            'data_protesto' => 'Protesto em',
+            'valor_protestado' => 'Valor protestado',
+            // Histórico Veicular (Direct Data): a linha é o VEÍCULO. Sem estes rótulos o presenter
+            // descartava os quatro campos e imprimia "Registro retornado pela fonte." três vezes —
+            // o cliente pagou, a origem devolveu placa e chassi, e a tela não mostrou nenhum dos
+            // dois (lote 401). Chave sem rótulo é descartada em silêncio: é o efeito desejado para
+            // `codigo_ibge` e o defeito aqui.
+            'placa' => 'Placa',
+            'chassi' => 'Chassi',
+            'marca_modelo' => 'Marca e modelo',
+            // `ano` é o ano do VEÍCULO — medido no lote 401 (2020/2016/2019 em três carros do mesmo
+            // CPF). `ano_competencia` é o nome que a fonte gravou ANTES dessa medição: fica no mapa
+            // para o resultado 1291, já pago, não perder a coluna.
+            'ano' => 'Ano',
+            'ano_competencia' => 'Ano',
+            'municipio' => 'Município',
+            'uf' => 'UF',
+            // TCE-SP apenados: impedimento de licitação (tipo 1) e de repasse (tipo 2).
+            'nome_beneficiario' => 'Beneficiário',
+            'cnpj_cpf' => 'CNPJ/CPF',
+            'orgao_apenador' => 'Órgão apenador',
+            'data_publicacao_sentenca' => 'Publicação da sentença',
+            'data_transito_julgado' => 'Trânsito em julgado',
+            'tipo_apenacao' => 'Tipo de apenação',
+            'data_inicio' => 'Início',
+            'data_termino' => 'Término',
+            'endereco_pais' => 'País/endereço',
+            'entrada_cadastro' => 'Entrada',
+            'saida_cadastro' => 'Saída',
+        ];
+        $linhas = array_map(function ($registro) use ($rotulos): string {
+            $partes = [];
+            foreach ($rotulos as $campo => $rotulo) {
+                $valor = $this->textoRegistro(((array) $registro)[$campo] ?? null);
+
+                // O grau também é normalizado na LEITURA, e não só quando a fonte grava: resultado
+                // já pago antes de 2026-08-29 tem `Irmão(A)` no jsonb, e regravar consulta paga
+                // para corrigir grafia não é opção.
+                if ($campo === 'grau_parentesco' && $valor !== null) {
+                    $valor = Parentesco::rotulo($valor);
+                }
+
+                // Origem que GRITA (CGU, TCE-SP, cadastros legados de largura fixa) devolve nome de
+                // empresa e de órgão em caixa alta e sem acento. `TextoOficial` só age em texto sem
+                // nenhuma minúscula, então campo que já vem bem escrito passa intacto e a regra é
+                // idempotente — por isso é seguro num mapa compartilhado por dezenas de fontes.
+                // Normaliza na LEITURA, como o grau acima: o lote 557 já foi pago com o valor cru.
+                if ($valor !== null && in_array($campo, self::CAMPOS_NOME_PROPRIO, true)) {
+                    $valor = TextoOficial::nomeProprio($valor) ?? $valor;
+                }
+
+                // Vocabulário FECHADO do CEPIM (21 valores medidos): a tabela devolve o que o campo
+                // de 45 caracteres cortou (`FIS.` → física, `C/PROG TRAB` → com o programa de
+                // trabalho). Motivo fora do mapa cai na regra genérica, nunca é inventado.
+                if ($campo === 'motivo' && $valor !== null) {
+                    $valor = MotivoCepim::rotulo($valor) ?? $valor;
+                }
+
+                // Transcrição de registro público federal: só colapsa espaço. A grafia NÃO é
+                // tocada — as quebras (`RELEVAN-TES`, `PANCADADO CAMAIPI`) são do cadastro de
+                // origem e não têm original recuperável; reescrevê-las seria editorializar.
+                if ($valor !== null && in_array($campo, self::CAMPOS_TRANSCRICAO, true)) {
+                    $valor = TextoOficial::transcricao($valor) ?? $valor;
+                }
+
+                // Data ISO na tela de um produto brasileiro. `DataBr::formatar` reconhece por FORMA
+                // (nunca `Carbon::parse` solto, que faz data de qualquer número), devolve intacto o
+                // que já está em d/m/Y e o que não é data — então roda sem lista de campos.
+                // 🔴 Regressão do caminho nativo da CGU: a revenda gravava `08/10/2025` e o
+                // `SancaoCguV1` normaliza para ISO ao persistir, que é o certo no banco e errado
+                // na tela. Aqui é a leitura, então o lote 559 já pago sai corrigido.
+                if ($valor !== null) {
+                    $valor = DataBr::formatar($valor) ?? $valor;
+                }
+
+                if ($valor !== null) {
+                    $partes[] = "{$rotulo}: {$valor}";
+                }
+            }
+
+            return $partes !== [] ? implode(' · ', $partes) : 'Registro retornado pela fonte.';
+        }, $registros);
+
+        // 🔴 Fonte de PATRIMÔNIO/VÍNCULO não tem veredito de regularidade, e o `CertidaoBadge` lê
+        // `status: "Positiva"` como dívida: achar as empresas do alvo — que é exatamente o que o
+        // cliente pagou para descobrir — saía carimbado **"Irregular" em vermelho**. Mesmo motivo
+        // do `bcb_valores_receber`: sem badge é melhor que badge invertido.
+        $badge = in_array($chave, self::SEM_VEREDITO, true)
+            ? null
+            : CertidaoBadge::classificar($d, true);
+
+        // Só o TEXTO do badge. "Regular" em cima de um card que avisa "não é certidão" era
+        // contradição na mesma caixa — e o badge é o que se lê primeiro.
+        if ($badge !== null && $this->ehPesquisaProcessual($chave)) {
+            $badge['label'] = $this->rotuloPesquisaProcessual($d, $badge) ?? $badge['label'];
+        }
+        $itens = [
+            $this->item('Situação informada', $d['status'] ?? null),
+            $this->item('Nome', $d['nome'] ?? $d['interessado'] ?? null),
+            $this->item('Documento', $d['documento'] ?? $d['cpf_cnpj'] ?? $d['numero_documento'] ?? null),
+            $this->item('Empregador', $d['empregador'] ?? null),
+            $this->item('Placa', $d['placa'] ?? null),
+            $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
+            $this->item('Emissão', $d['emissao_data'] ?? null),
+            $this->item('Validade', $d['data_validade'] ?? null),
+            $this->item('Total de registros', $this->totalRegistrosComPaginas($d)),
+            $this->item('Total de pendências', $d['total_pendencias'] ?? null),
+            // CENPROT-SP: cartórios envolvidos e se a origem devolveu a relação completa.
+            $this->item('Cartórios', $d['total_cartorios'] ?? null),
+            $this->item(
+                'Relação completa da origem',
+                array_key_exists('relacao_completa', $d) ? $this->simNao($d['relacao_completa']) : null,
+            ),
+            $this->item('Protocolo da consulta', $d['protocolo_consulta'] ?? null),
+            // Dinheiro sempre formatado: as fontes gravam float (CENPROT: 30304.86) e o card exibia
+            // o número cru. `valorMonetario` deixa passar string já formatada em pt-BR.
+            $this->item('Valor total', $this->valorMonetario($d['valor_total'] ?? $d['valor_infracoes'] ?? $d['total_divida'] ?? null)),
+            $this->item('Valor ajuizado', $this->valorMonetario($d['valor_ajuizado'] ?? null)),
+            $this->item('Valor das dívidas', $this->valorMonetario($d['valor_dividas'] ?? null)),
+            $this->item('Valor dos encargos', $this->valorMonetario($d['valor_encargos'] ?? null)),
+            $this->item('Data das informações', $d['data_informacoes'] ?? null),
+            $this->item('Consulta', $d['inquerito_civil'] ?? null),
+            $this->item('Contagem informada pela origem', $d['contagem_origem'] ?? null),
+            $this->item(
+                'Requer revisão manual',
+                array_key_exists('requer_revisao_manual', $d)
+                    ? $this->simNao($d['requer_revisao_manual'])
+                    : null,
+            ),
+            $this->item('Resumo oficial', $d['resumo_url'] ?? null),
+            $this->item('Site de origem', $d['site_origem'] ?? null),
+            $this->item(
+                'Possui valores a receber',
+                array_key_exists('possui_valores_receber', $d)
+                    ? $this->simNao($d['possui_valores_receber'])
+                    : null,
+            ),
+            // Óbito. Estas fontes estão em `SEM_VEREDITO` — não há badge para carregar o veredito,
+            // então é AQUI que o fato aparece. Sem estas linhas o card do `obito` sairia sem uma
+            // única informação: ele não tem relação para renderizar, só o fato.
+            $this->item(
+                'Consta óbito',
+                array_key_exists('consta_obito', $d) && $d['consta_obito'] !== null
+                    ? $this->simNao($d['consta_obito'])
+                    : null,
+            ),
+            $this->item('Data do óbito', $d['data_obito'] ?? null),
+            $this->item('Ano do óbito', $d['ano_obito'] ?? null),
+            $this->item('Data de nascimento', $d['data_nascimento'] ?? null),
+            $this->item('Situação na origem', $d['situacao_origem'] ?? null),
+            $this->item('Parentescos localizados', $d['total_parentescos'] ?? null),
+            $this->item('Sociedades vinculadas', $d['total_sociedades'] ?? null),
+            $this->item(
+                'Pessoa exposta politicamente',
+                array_key_exists('pep', $d) && $d['pep'] !== null ? $this->simNao($d['pep']) : null,
+            ),
+        ];
+
+        $listas = [$this->lista('Registros encontrados', $linhas)];
+        foreach ([
+            'cda_detalhe' => 'Detalhes da CDA',
+            'primeiro_processo_listado' => 'Detalhes do primeiro processo',
+            'primeiro_processo' => 'Detalhes do primeiro processo',
+            // TJSP 2º grau: a origem detalha UM processo, sem declarar que é o primeiro da lista.
+            'processo_detalhado' => 'Processo detalhado pela origem',
+        ] as $campo => $titulo) {
+            $detalhe = $this->textoRegistro($d[$campo] ?? null);
+            if ($detalhe !== null) {
+                $listas[] = $this->lista($titulo, [$detalhe]);
+            }
+        }
+
+        // Só uma fonte que honra o contrato de paginação pode oferecer uma nova compra. O SIGEF,
+        // por exemplo, informa que há mais resultados, mas ainda não tem o parâmetro de página
+        // homologado; exibir o seletor ali prometia uma ação que o servidor corretamente recusava.
+        $expansao = $this->ofertaPaginas($chave, $d, $resultadoId);
+
+        // A nota da natureza da fonte vem PRIMEIRO e a da paginação depois: o slot azul é um só, e
+        // "isto não é certidão" decide o que o cliente faz com o arquivo — a paginação só diz que
+        // há mais do mesmo. Sem concatenar, uma calava a outra na fonte paginada (o TJSP é as duas).
+        $notas = array_filter([
+            $this->ehPesquisaProcessual($chave) ? self::NOTA_PESQUISA_PROCESSUAL : null,
+            $this->notaPaginacao($chave, $d, $expansao),
+        ]);
+
+        $bloco = $this->bloco(
+            $chave,
+            $this->nomeFonte($chave),
+            $badge,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, $chave, $d),
+            $notas !== [] ? implode(' ', $notas) : null,
+        );
+
+        // Sem badge, `analiseLote` classifica a fonte pelo `status_consulta` do BLOCO — e sem esta
+        // linha ele lia `null` e caía no fallback "tem conteúdo?", que trata `INDISPONIVEL` (não
+        // rodou, não cobrou) igual a consulta entregue.
+        $bloco['status_consulta'] = $d['status_consulta'] ?? null;
+        // Estado semântico da resposta para fontes de DADO que deliberadamente não recebem badge
+        // de regularidade. A view usa isto apenas no acento: Positiva/Negativa = consulta entregue.
+        $bloco['status_fonte'] = $d['status'] ?? null;
+
+        // "Ver comprovante", no meio de um detalhe cheio de certidões, prometia documento. O que
+        // se baixa aqui é o print da tela do tribunal — o rótulo passa a dizer isso.
+        if ($this->ehPesquisaProcessual($chave)) {
+            $bloco['comprovante_rotulo'] = 'Ver espelho da consulta';
+        }
+
+        // Oferta de expansão: só aqui o preço das páginas restantes é EXATO (o total de páginas
+        // veio na resposta). docs/plataforma/camada-consultas/paginacao-sob-demanda.md.
+        if ($expansao !== null) {
+            $bloco['expansao_paginas'] = $expansao;
+        }
+
+        return $bloco;
+    }
+
+    /**
+     * Participação societária pelo dump da RFB — card próprio, e não o renderizador genérico.
+     *
+     * 🔴 O genérico (`blocoConsultaPublica`) monta UMA linha por registro concatenando só as chaves
+     * que constam do seu mapa de rótulos, e **descarta silenciosamente o resto**. Nesta fonte isso
+     * significava: `qualificacao: 49` impresso como o código cru enquanto o
+     * `qualificacao_descricao: "Sócio-Administrador"` — que estava gravado, ao lado — ia para o
+     * lixo; `nome_fantasia`, `situacao_cadastral`, porte, capital, CNAE e quadro societário
+     * idem. O cliente pagava a consulta e via a empresa sem saber se ela está ativa.
+     *
+     * Aqui a linha é montada na ordem em que se lê uma ficha: quem é a empresa, o vínculo do alvo
+     * com ela, o estado dela, e só então o acessório. Nada é descartado por falta de rótulo — campo
+     * novo que a minhareceita passe a devolver entra em `ParticipacaoSocietariaFonte`, não aqui.
+     *
+     * @param  array<string,mixed>  $d
+     */
+    private function blocoParticipacaoSocietaria(array $d, int|string|null $resultadoId): array
+    {
+        $ativas = array_values((array) ($d['participacoes'] ?? []));
+        $encerradas = array_values((array) ($d['encerradas'] ?? []));
+        $detalhadas = (int) ($d['detalhadas'] ?? 0);
+        $total = count($ativas) + count($encerradas);
+
+        $itens = [
+            $this->item('Situação informada', $d['status'] ?? null),
+            $this->item('Competência da base (Receita Federal)', $this->competenciaBr($d['competencia'] ?? null)),
+            $this->item('Participações ativas', count($ativas) ?: null),
+            $this->item('Participações encerradas', count($encerradas) ?: null),
+            // 🔴 O teto do que esta fonte pode afirmar, dito no card e não só no rodapé: a Receita
+            // publica o CPF do sócio mascarado, e o casamento é máscara + nome completo.
+            $this->item(
+                'Grau de confiança',
+                ($d['confianca'] ?? null) === 'INDICIO'
+                    ? 'Indício — casamento por máscara de CPF e nome completo'
+                    : ($d['confianca'] ?? null),
+            ),
+            // Só aparece quando FALTA ficha: dizer "8 de 8" em toda consulta seria ruído, e omitir
+            // o corte faria a empresa sem ficha parecer empresa sem dados na origem.
+            $this->item(
+                'Empresas com ficha completa',
+                $total > 0 && $detalhadas < $total ? "{$detalhadas} de {$total}" : null,
+            ),
+        ];
+
+        $listas = array_values(array_filter([
+            $ativas !== [] ? $this->lista('Participações ativas', array_map(
+                fn ($p) => $this->linhaParticipacao((array) $p),
+                $ativas,
+            )) : null,
+            $encerradas !== [] ? $this->lista('Participações encerradas', array_map(
+                fn ($p) => $this->linhaParticipacao((array) $p, true),
+                $encerradas,
+            )) : null,
+            $this->listaQuadroSocietario($ativas),
+        ]));
+
+        return $this->bloco(
+            'participacao_societaria',
+            $this->nomeFonte('participacao_societaria'),
+            // Sem badge de propósito: `CertidaoBadge` lê `status: "Positiva"` como dívida, e achar
+            // as empresas do alvo — o que o cliente pagou para descobrir — sairia carimbado
+            // "Irregular" em vermelho. Mesmo motivo do `bcb_valores_receber`.
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, 'participacao_societaria', $d),
+            self::NOTA_PARTICIPACAO_SOCIETARIA,
+        );
+    }
+
+    /**
+     * Uma empresa por linha, na ordem em que se lê uma ficha: identidade, vínculo do alvo, estado
+     * da empresa, depois o acessório. A saída vem no fim da linha da encerrada porque é o que a
+     * distingue — e ela é a competência do diff, não o dia do arquivamento na junta.
+     *
+     * @param  array<string,mixed>  $p
+     */
+    private function linhaParticipacao(array $p, bool $encerrada = false): string
+    {
+        $nome = trim((string) ($p['razao_social'] ?? ''));
+        $fantasia = trim((string) ($p['nome_fantasia'] ?? ''));
+        if ($fantasia !== '' && mb_strtoupper($fantasia) !== mb_strtoupper($nome)) {
+            $nome = trim($nome.' ('.$fantasia.')');
+        }
+
+        $cnpj = \App\Support\Cnpj::digitos((string) ($p['cnpj'] ?? ''));
+        $qualificacao = trim((string) ($p['qualificacao_descricao'] ?? ''));
+        // Código cru só quando a descrição não veio: "49" sozinho não diz nada a ninguém, mas
+        // esconder o vínculo inteiro é pior — a tabela `rfb_qualificacao` pode não ter a linha.
+        if ($qualificacao === '') {
+            $codigo = trim((string) ($p['qualificacao'] ?? ''));
+            $qualificacao = $codigo !== '' ? "Qualificação {$codigo}" : '';
+        }
+
+        $entrada = $this->dataBr($p['data_entrada'] ?? null);
+        if ($qualificacao !== '' && $entrada !== null) {
+            $qualificacao .= " desde {$entrada}";
+        } elseif ($qualificacao === '' && $entrada !== null) {
+            $qualificacao = "Sócio desde {$entrada}";
+        }
+
+        $regime = implode(' e ', array_filter([
+            ! empty($p['simples_nacional']) ? 'Simples Nacional' : null,
+            ! empty($p['mei']) ? 'MEI' : null,
+        ]));
+
+        // Campos, não frase: a empresa abre como título do registro e o resto vira grade
+        // rótulo/valor. Ver `camposEmLinha()` — foi este card que motivou a regra.
+        $linha = $this->camposEmLinha([
+            'Empresa' => $nome !== '' ? $nome : null,
+            'CNPJ' => $cnpj !== '' ? \App\Support\Cnpj::formatar($cnpj) : null,
+            'Vínculo' => $qualificacao !== '' ? $qualificacao : null,
+            'Situação cadastral' => $this->texto($p['situacao_cadastral'] ?? null),
+            // A minhareceita devolve "matriz"/"filial" em caixa baixa; ao lado de "ATIVA" e
+            // "MICRO EMPRESA" isso lê como erro de digitação.
+            'Estabelecimento' => ucfirst((string) ($this->texto($p['matriz_filial'] ?? null) ?? '')) ?: null,
+            'Porte' => $this->texto($p['porte'] ?? null),
+            'Natureza jurídica' => $this->texto($p['natureza_juridica'] ?? null),
+            'Capital social' => is_numeric($p['capital_social'] ?? null)
+                ? \App\Support\Dinheiro::brl((float) $p['capital_social'])
+                : null,
+            'Abertura' => $this->texto($p['data_inicio_atividade'] ?? null) !== null
+                ? $this->dataBr($p['data_inicio_atividade'])
+                : null,
+            'Regime' => $regime !== '' ? $regime : null,
+            'CNAE principal' => $this->texto($p['cnae_principal'] ?? null),
+            'Endereço' => $this->texto($p['endereco'] ?? null) ?? $this->cidadeUf($p),
+            'Saída detectada' => $encerrada && $this->texto($p['saida_detectada_em'] ?? null) !== null
+                ? $this->competenciaBr($p['saida_detectada_em'])
+                : null,
+        ]);
+
+        return $linha !== '' ? $linha : 'Participação retornada pela base da Receita.';
+    }
+
+    /**
+     * Quem MAIS está dentro das empresas do alvo.
+     *
+     * Vem de graça na mesma resposta que traz a razão social, e é o que transforma a linha de "o
+     * alvo tem uma empresa" em material de trabalho: sócio oculto, cônjuge no quadro, o mesmo
+     * terceiro repetido entre empresas diferentes do mesmo alvo. O CPF sai como a Receita publica
+     * — mascarado.
+     *
+     * @param  list<mixed>  $ativas
+     * @return array{titulo: string, linhas: list<string>}|null
+     */
+    private function listaQuadroSocietario(array $ativas): ?array
+    {
+        $linhas = [];
+
+        foreach ($ativas as $participacao) {
+            $p = (array) $participacao;
+            $socios = (array) ($p['socios'] ?? []);
+
+            if ($socios === []) {
+                continue;
+            }
+
+            $empresa = trim((string) ($p['razao_social'] ?? ''));
+            if ($empresa === '') {
+                $empresa = \App\Support\Cnpj::formatar(\App\Support\Cnpj::digitos((string) ($p['cnpj'] ?? '')));
+            }
+
+            $pessoas = array_values(array_filter(array_map(
+                fn ($socio) => (array) $socio,
+                $socios,
+            ), fn (array $s) => trim((string) ($s['nome'] ?? '')) !== ''));
+
+            if ($pessoas === []) {
+                continue;
+            }
+
+            // O quadro pode ter sido cortado pelo teto (`rfb.socios_max_por_empresa`): o número
+            // cheio vai junto para a lista não passar por completa quando não é.
+            $totalSocios = (int) ($p['total_socios'] ?? count($pessoas));
+            $mostrados = count($pessoas);
+            $cortado = $totalSocios > $mostrados;
+
+            // Um sócio por linha, e não a empresa inteira numa frase: com 5 sócios a linha antiga
+            // passava de 200 caracteres e o celular a entregava como parágrafo.
+            foreach ($pessoas as $s) {
+                $linhas[] = $this->camposEmLinha([
+                    'Sócio' => trim((string) ($s['nome'] ?? '')),
+                    'Empresa' => $empresa,
+                    'Qualificação' => $this->texto($s['qualificacao'] ?? null),
+                    'CPF/CNPJ' => $this->texto($s['cpf_cnpj'] ?? null),
+                    'Entrada' => $this->texto($s['data_entrada'] ?? null) !== null
+                        ? $this->dataBr($s['data_entrada'])
+                        : null,
+                    'Quadro societário' => $cortado ? "mostrando {$mostrados} de {$totalSocios}" : null,
+                ]);
+            }
+        }
+
+        return $linhas !== [] ? $this->lista('Quadro societário das empresas', $linhas) : null;
+    }
+
+    /** "2026-07" da carga mensal da RFB vira "07/2026"; qualquer outra coisa passa como veio. */
+    private function competenciaBr(mixed $valor): ?string
+    {
+        $texto = $this->texto($valor);
+
+        if ($texto === null) {
+            return null;
+        }
+
+        return preg_match('/^(\d{4})-(\d{2})$/', $texto, $m) === 1 ? "{$m[2]}/{$m[1]}" : $texto;
+    }
+
+    /** Data ISO da base da RFB em pt-BR; devolve o original quando não é data legível. */
+    private function dataBr(mixed $valor): ?string
+    {
+        $texto = $this->texto($valor);
+
+        if ($texto === null) {
+            return null;
+        }
+
+        return \App\Support\DataBr::parse($texto)?->format('d/m/Y') ?? $texto;
+    }
+
+    /** Fallback de localização quando o endereço completo não veio: "DOURADOS/MS". */
+    private function cidadeUf(array $p): ?string
+    {
+        $texto = trim(implode('/', array_filter([
+            trim((string) ($p['municipio'] ?? '')),
+            trim((string) ($p['uf'] ?? '')),
+        ])));
+
+        return $texto !== '' ? $texto : null;
+    }
+
+    /**
+     * "140 em 6 de 40 páginas" — a contagem sozinha não diz se a relação está completa. Em fonte
+     * paginada, o número de registros só significa alguma coisa junto com quantas páginas ele
+     * cobre. Fonte de página única devolve só o total: o resto seria ruído.
+     */
+    private function totalRegistrosComPaginas(array $d): int|string|null
+    {
+        $total = $d['total_registros'] ?? $d['total_processos'] ?? null;
+        if ($total === null) {
+            return null;
+        }
+
+        $totalPaginas = (int) ($d['total_paginas'] ?? 1);
+        if ($totalPaginas < 2) {
+            return $total;
+        }
+
+        $coletadas = is_array($d['paginas_coletadas'] ?? null)
+            ? count($d['paginas_coletadas'])
+            : 1;
+
+        return "{$total} em {$coletadas} de {$totalPaginas} páginas";
+    }
+
+    /**
+     * Dados do seletor "quantas páginas buscar". Null quando não há o que expandir. O preço
+     * mostrado é derivado da quantidade escolhida na tela, mas quem decide o valor cobrado é o
+     * servidor (`ExpansaoPaginasService::orcamento`) — aqui é só vitrine.
+     *
+     * @return array{paginas: int, disponiveis: int, max_por_vez: int, total_paginas_origem: int, total_paginas_consultaveis: int, paginas_fora_limite: int, itens_por_pagina: int, item_singular: string, item_plural: string, preco_pagina: float, preco: float, preco_label: string, url: string}|null
+     */
+    private function ofertaPaginas(string $chave, array $d, int|string|null $resultadoId): ?array
+    {
+        if (empty($d['tem_mais_paginas']) || $resultadoId === null) {
+            return null;
+        }
+
+        $fonte = app(FonteRegistry::class)->get($chave);
+        if (! $fonte instanceof FontePaginada) {
+            return null;
+        }
+
+        $totalPaginas = (int) ($d['total_paginas'] ?? 0);
+        $paginaMaxima = min($totalPaginas, $fonte->paginaMaximaConsultavel() ?? $totalPaginas);
+        $coletadas = array_values(array_unique(array_map('intval', array_merge(
+            [(int) ($d['pagina_atual'] ?? 1)],
+            (array) ($d['paginas_coletadas'] ?? []),
+        ))));
+
+        $coletadasConsultaveis = array_values(array_intersect($coletadas, range(1, max(1, $paginaMaxima))));
+        $restantes = max(0, $paginaMaxima - count($coletadasConsultaveis));
+        if ($restantes === 0) {
+            return null;
+        }
+
+        // Fallbacks espelham `config/advocacia.php` — divergir faria a tela anunciar um preço e o
+        // serviço cobrar outro se a config sumisse.
+        $maxPorVez = min($restantes, max(1, (int) config('advocacia.paginacao.max_paginas', 20)));
+        $precoPagina = (float) config('advocacia.paginacao.preco_pagina_adicional', 1.00);
+        $preco = round($maxPorVez * $precoPagina, 2);
+
+        return [
+            // Sugestão inicial do seletor = tudo o que cabe numa execução; o usuário reduz.
+            'paginas' => $maxPorVez,
+            'disponiveis' => $restantes,
+            'max_por_vez' => $maxPorVez,
+            'total_paginas_origem' => $totalPaginas,
+            'total_paginas_consultaveis' => $paginaMaxima,
+            'paginas_fora_limite' => max(0, $totalPaginas - $paginaMaxima),
+            'itens_por_pagina' => $fonte->paginasPorChamada(),
+            'item_singular' => $fonte->itemPaginadoSingular(),
+            'item_plural' => $fonte->itemPaginadoPlural(),
+            'preco_pagina' => $precoPagina,
+            'preco' => $preco,
+            'preco_label' => 'R$ '.number_format($preco, 2, ',', '.'),
+            'url' => route('app.consulta.paginas.expandir', ['resultado' => $resultadoId, 'fonte' => $chave]),
+        ];
+    }
+
+    /** @param array<string,mixed>|null $expansao */
+    private function notaPaginacao(string $chave, array $d, ?array $expansao): ?string
+    {
+        if (empty($d['tem_mais_paginas'])) {
+            return null;
+        }
+
+        if ($expansao !== null) {
+            return 'Há mais páginas disponíveis. Carregue somente as necessárias; cada página adicional tem cobrança separada.';
+        }
+
+        $fonte = app(FonteRegistry::class)->get($chave);
+        if ($fonte instanceof FontePaginada && $fonte->paginaMaximaConsultavel() !== null) {
+            $limite = $fonte->paginaMaximaConsultavel();
+            $coletadas = array_values(array_unique(array_map('intval', array_merge(
+                [(int) ($d['pagina_atual'] ?? 1)],
+                (array) ($d['paginas_coletadas'] ?? []),
+            ))));
+
+            if (count(array_intersect($coletadas, range(1, $limite))) >= $limite) {
+                return "A API da origem limita a coleta às {$limite} primeiras páginas. Os registros recebidos estão exibidos; páginas fora desse limite não foram cobradas.";
+            }
+        }
+
+        return 'A origem informou mais resultados do que entregou nesta consulta. Esta tela mostra somente os registros recebidos; nenhuma página adicional foi cobrada.';
+    }
+
+    /**
+     * Oferta de emissão da ficha da JUCESP. Só existe quando a consulta por CNPJ trouxe NIREs mas
+     * NÃO a ficha — situação medida em 3 de 4 CNPJs (2026-07-30): a origem faz busca por CNPJ e só
+     * emite a ficha quando endereçada por NIRE.
+     *
+     * A escolha do NIRE é do usuário, não nossa: um CNPJ pode ter dois registros na Junta (antigo e
+     * novo) e emitir a ficha do errado é pior do que pedir um clique. Preço decidido no servidor
+     * (`FichaJucespService`) — aqui é vitrine.
+     *
+     * @return array{nires: list<array{nire: string, nome: string|null}>, preco: float, preco_label: string, url: string}|null
+     */
+    private function ofertaFichaJucesp(string $chave, array $d, int|string|null $resultadoId): ?array
+    {
+        // A oferta vale nos DOIS blocos: a completa é a que passou a ser emitida, e a simples segue
+        // aparecendo em resultado comprado antes de 2026-07-30 (ver `FichaJucespService::FONTES_ORIGEM`).
+        if (! in_array($chave, \App\Services\Consultas\FichaJucespService::FONTES_ORIGEM, true) || $resultadoId === null) {
+            return null;
+        }
+
+        // Ficha já em mãos (veio direto ou foi emitida antes): não há o que vender.
+        if ((array) ($d['dados'] ?? []) !== [] || (array) ($d['participantes'] ?? []) !== []) {
+            return null;
+        }
+
+        $nires = app(\App\Services\Consultas\FichaJucespService::class)->niresDisponiveis($d);
+        if ($nires === []) {
+            return null;
+        }
+
+        $preco = (float) config('advocacia.jucesp.preco_ficha_nire', 0.50);
+
+        return [
+            'nires' => $nires,
+            'preco' => round($preco, 2),
+            // `Dinheiro::brl` é a fonte única de formatação de dinheiro do produto (usa NBSP entre
+            // símbolo e número). Montar "R$ " à mão divergia do resto da tela.
+            'preco_label' => \App\Support\Dinheiro::brl($preco),
+            'url' => route('app.consulta.ficha-jucesp.emitir', ['resultado' => $resultadoId]),
+        ];
+    }
+
+    /**
+     * Valor monetário no shape `{valor, moeda}` (capital da JUCESP, participação do sócio) em texto
+     * legível. Sem isto, `textoRegistro()` serializava o array e o card pago exibia
+     * "moeda: R$; valor: 10000" — visto no lote 275.
+     */
+    private function valorMonetario(mixed $bruto): ?string
+    {
+        if (is_numeric($bruto)) {
+            return \App\Support\Dinheiro::brl((float) $bruto);
+        }
+
+        if (! is_array($bruto) || ! is_numeric($bruto['valor'] ?? null)) {
+            return $this->textoRegistro($bruto);
+        }
+
+        $valor = (float) $bruto['valor'];
+        $moeda = trim((string) ($bruto['moeda'] ?? ''));
+
+        // Moeda estrangeira mantém o símbolo da origem; sem símbolo ou em R$, formata como real.
+        // A JUCESP grava a participação do sócio com moeda "$" — é real, não dólar: a ficha é de
+        // junta comercial brasileira e o capital do mesmo registro vem em R$.
+        return $moeda === '' || $moeda === 'R$' || $moeda === '$'
+            ? \App\Support\Dinheiro::brl($valor)
+            : $moeda.' '.number_format($valor, 2, ',', '.');
+    }
+
+    /**
+     * Uma linha por sócio da ficha da JUCESP, na ordem em que se lê um contrato: quem é, qual
+     * documento, o que exerce, quanto integralizou, se assina — e só então o acessório (RG,
+     * nacionalidade, endereço). NADA é descartado: são campos pagos, e campo pago que não aparece é
+     * dinheiro que o cliente gastou e não recebeu.
+     */
+    /**
+     * Um ato arquivado na JUCESP: "28/05/2013 · doc 111.111/11-1 · redistribuicao-capital, admissao
+     * · Fulano (CPF …, SÓCIO)". A data vem primeiro porque é o que se procura no histórico — quando
+     * o sócio saiu, quando o capital mudou.
+     *
+     * As pessoas do ato entram resumidas (nome + documento + situação): a linha completa do sócio
+     * repetiria endereço e RG em cada um dos N eventos e afogaria a data, que é o dado útil aqui.
+     */
+    /**
+     * Atos do mais recente para o mais antigo. A origem não garante ordem (o exemplo do painel e o
+     * retorno real vêm embaralhados), e `Último ato` já é a MAIOR data — a lista precisa concordar
+     * com ele. Ato sem data legível vai para o fim, sem sumir: é registro pago.
+     */
+    private function arquivamentosOrdenados(mixed $atos): array
+    {
+        $atos = array_values((array) $atos);
+
+        usort($atos, function ($a, $b) {
+            $ta = is_array($a) ? \App\Support\DataBr::parse($a['sessao'] ?? null)?->getTimestamp() : null;
+            $tb = is_array($b) ? \App\Support\DataBr::parse($b['sessao'] ?? null)?->getTimestamp() : null;
+
+            return match (true) {
+                $ta === $tb => 0,
+                $ta === null => 1,
+                $tb === null => -1,
+                default => $tb <=> $ta,
+            };
+        });
+
+        return $atos;
+    }
+
+    /**
+     * O tipo do evento vem em slug da origem (`alteracao-dados-cadastrais`) e era exibido cru.
+     * Rótulo conhecido é traduzido; slug novo vira texto legível em vez de sumir — a origem pode
+     * emitir tipo que ainda não vimos, e esconder ato arquivado é pior que exibi-lo sem tradução.
+     */
+    private function tiposArquivamento(string $tipos): string
+    {
+        $rotulos = [
+            'admissao' => 'Admissão',
+            'retirada' => 'Retirada',
+            'redistribuicao-capital' => 'Redistribuição de capital',
+            'alteracao-endereco-sede' => 'Alteração de endereço da sede',
+            'alteracao-nome-empresarial' => 'Alteração de nome empresarial',
+            'alteracao-dados-cadastrais' => 'Alteração de dados cadastrais',
+        ];
+
+        $partes = array_filter(array_map(function (string $tipo) use ($rotulos) {
+            $tipo = trim($tipo);
+
+            return $rotulos[$tipo] ?? ($tipo === '' ? '' : ucfirst(str_replace('-', ' ', $tipo)));
+        }, explode(',', $tipos)), fn ($p) => $p !== '');
+
+        return implode(', ', $partes);
+    }
+
+    private function linhaArquivamento(mixed $ato): ?string
+    {
+        if (! is_array($ato)) {
+            return $this->textoRegistro($ato);
+        }
+
+        $pessoas = [];
+        foreach ((array) ($ato['eventos'] ?? []) as $evento) {
+            if (! is_array($evento)) {
+                continue;
+            }
+
+            // Evento de EMPRESA, não de pessoa: a fonte separa o endereço novo e a razão social nova
+            // em chaves próprias justamente porque a origem os entrega dentro de `nome` (smoke
+            // 2026-07-30). Renderizar como pessoa dizia que um sócio chamado "Rodovia SP 613" entrou.
+            foreach (['endereco_informado', 'nome_empresarial'] as $campo) {
+                $valor = trim((string) ($evento[$campo] ?? ''));
+                if ($valor !== '') {
+                    $pessoas[$campo.$valor] = $valor;
+                }
+            }
+
+            $nome = trim((string) ($evento['nome'] ?? ''));
+            if ($nome === '') {
+                continue;
+            }
+
+            $documento = trim((string) ($evento['cpf'] ?? '')) ?: trim((string) ($evento['cnpj'] ?? ''));
+            $situacao = trim((string) ($evento['situacao'] ?? ''));
+            // A participação do EVENTO era descartada, embora `linhaSocio()` já a exiba no quadro
+            // societário: "quem saiu" sem "quanto tinha" é metade do que separa saída regular de
+            // fraude à execução — e é exatamente o dado pelo qual esta fonte é comprada.
+            $participacao = $this->valorMonetario($evento['participacao'] ?? null);
+            $detalhe = implode(', ', array_filter([
+                $documento,
+                $situacao,
+                $participacao !== null ? 'participação '.$participacao : '',
+            ], fn ($p) => $p !== ''));
+
+            $pessoas[$nome.$detalhe] = $detalhe === '' ? $nome : "{$nome} ({$detalhe})";
+        }
+
+        $linha = $this->camposEmLinha([
+            'Sessão' => trim((string) ($ato['sessao'] ?? '')),
+            'Documento' => trim((string) ($ato['numdoc'] ?? '')),
+            'Ato' => $this->tiposArquivamento(trim((string) ($ato['tipos'] ?? ''))),
+            // Pessoas do evento separadas por ';' e não por ' · ': o separador de CAMPO é o ponto
+            // médio, e uma lista de nomes dentro de um campo não pode fingir ser campo novo.
+            'Envolvidos' => implode('; ', array_values($pessoas)),
+        ]);
+
+        return $linha === '' ? null : $linha;
+    }
+
+    private function linhaSocio(mixed $socio): ?string
+    {
+        if (! is_array($socio)) {
+            return $this->textoRegistro($socio);
+        }
+
+        // `campos_extraidos` é o envelope da origem em parte dos retornos.
+        $s = is_array($socio['campos_extraidos'] ?? null) ? $socio['campos_extraidos'] : $socio;
+
+        // `?:` e não `??`: a origem emite a chave `cpf` mesmo em sócio PJ, com string VAZIA. Com
+        // `??` o CNPJ era silenciosamente descartado ("HOLDING X · SÓCIO" sem documento) — campo
+        // pago que desaparece. E o rótulo sai da chave que REALMENTE trouxe o valor, não de `isset`.
+        $cpf = trim((string) ($s['cpf'] ?? ''));
+        $cnpj = trim((string) ($s['cnpj'] ?? ''));
+        $documento = $cpf !== '' ? $cpf : $cnpj;
+        $rotuloDocumento = $cpf !== '' ? 'CPF' : 'CNPJ';
+        $participacao = $this->valorMonetario($s['participacao'] ?? null);
+
+        $texto = $this->camposEmLinha([
+            'Nome' => trim((string) ($s['nome'] ?? '')),
+            $rotuloDocumento => $documento,
+            'Cargo' => trim((string) ($s['situacao'] ?? ($s['cargo'] ?? ''))),
+            'Participação' => $participacao,
+            'Assina pela empresa' => array_key_exists('assina', $s) ? ($s['assina'] ? 'Sim' : 'Não') : null,
+            'RG/RNE' => trim((string) ($s['rg_rne'] ?? ($s['rg'] ?? ''))),
+            'Nacionalidade' => trim((string) ($s['nacionalidade'] ?? '')),
+            'Endereço' => is_array($s['endereco'] ?? null)
+                ? (string) $this->endereco($s['endereco'])
+                : trim((string) ($s['endereco'] ?? '')),
+        ]);
+
+        return $texto !== '' ? $texto : null;
+    }
+
+    /**
+     * Linha do tempo de um documento PAGO e ainda em fila na origem.
+     *
+     * 🔴 O problema que isto resolve não é estético. Quem comprou uma certidão de R$ 98,00 fica
+     * horas olhando um card que diz "Aguardando emissão" e não diz mais nada — não sabe se está
+     * andando, quando vence, se alguém está olhando, nem o que acontece se não chegar. Espera cega
+     * é o que faz o cliente pedir de novo (outro emolumento de R$ 76,98, não estornável) ou abrir
+     * chamado. O antídoto é horário: quando o cartório abre, quando vence o prazo dele, quando é a
+     * próxima conferência automática e a partir de quando o dinheiro volta sozinho.
+     *
+     * Devolve instantes em ISO/UTC. O relógio de expediente fica no SERVIDOR: o navegador só conta
+     * regressivamente até instantes que já vieram calculados, senão a regra de feriado e fim de
+     * semana teria que ser reimplementada em JS — duas fontes de verdade para o mesmo prazo.
+     */
+    private function acompanhamentoPedido(string $chave, array $d, ConsultaResultado $resultado): ?array
+    {
+        $fonte = app(FonteRegistry::class)->get($chave);
+
+        // Espera de MINUTOS CORRIDOS (Pesquisa Prévia do ONR): mesmo painel, outro relógio. Não dá
+        // para reaproveitar o caminho de baixo — ele mede tudo em minuto de EXPEDIENTE e conta
+        // conferências de `certidao_pedidos`, e nenhuma das duas coisas existe aqui: o PNB responde
+        // de madrugada e quem confere é a varredura de um minuto.
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteEsperaCurta) {
+            return $this->acompanhamentoRelogio($fonte, $d);
+        }
+
+        // Espera de DIAS CORRIDOS, entregue por e-mail (CJF; certidão florestal do IEF, que é
+        // atendimento assistido). Não cabe no caminho de baixo: não há expediente de cartório para
+        // pausar o relógio, não há conferência paga para racionar, e o prazo é do ÓRGÃO, publicado
+        // em portaria. O que sobrevive é o que responde a quem já pagou — até quando, e o que
+        // acontece se não chegar.
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteEntregaEmail) {
+            return $this->acompanhamentoEntregaEmail($fonte, $chave, $d, $resultado);
+        }
+
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis
+            || ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas) {
+            return null;
+        }
+
+        $janela = $fonte->expediente();
+        $expediente = \App\Services\Consultas\Cartorio\ExpedienteCartorio::de($janela);
+        $fuso = $expediente->timezone();
+        $agora = \Carbon\CarbonImmutable::now();
+
+        $protocolado = $this->instante($d['consultado_em'] ?? null) ?? $this->instante($resultado->consultado_em);
+        $previsao = $this->instante($d['previsao_entrega_em'] ?? null);
+
+        if ($protocolado === null || $previsao === null) {
+            return null;
+        }
+
+        $pedido = $this->pedidoDoLote($resultado, $chave);
+
+        // Prazo do cartório DESTE pedido, congelado na etapa 1. Antes de qualquer leitura de prazo:
+        // a fonte é instância única do registry, e a barra de progresso, a janela de conferências e
+        // a frase "prazo dele" saem todas daqui. Sem isto, um pedido de 5 dias úteis desenharia a
+        // barra contra as 4 h publicadas em config e ela nasceria em 100%.
+        $fonte->usarPrazoEntregaMinutos($this->prazoCongelado($pedido));
+
+        $aberto = $expediente->aberto($agora);
+        $abertura = $aberto ? null : $expediente->proximaAbertura($agora);
+        $fechamento = $expediente->fechamentoDe($agora);
+
+        // Fim da janela de conferências: passado ele o motor desiste e DEVOLVE o valor ao cliente.
+        // É a informação que transforma "e se não chegar?" em uma data.
+        $totalConferencias = $fonte->prazoInicialMinutos();
+        for ($t = 1; $t < $fonte->maxVerificacoes(); $t++) {
+            $totalConferencias += $fonte->intervaloVerificacaoMinutos($t);
+        }
+        $limite = $expediente->somarMinutosUteis($protocolado, $totalConferencias);
+
+        $proximaConferencia = $this->instante($pedido?->proxima_verificacao_em);
+        $feitas = (int) ($pedido?->tentativas ?? 0);
+
+        $uteisTotal = max(1, $fonte->prazoEntregaMinutos());
+        $uteisFeitos = min($uteisTotal, $expediente->minutosUteisEntre($protocolado, $agora));
+
+        $eventos = $this->emOrdem(array_filter([
+            $abertura ? [
+                'em' => $abertura->toIso8601String(),
+                'rotulo' => 'Cartório abre em',
+                'nota' => 'O prazo só corre com ele aberto.',
+            ] : null,
+            $proximaConferencia && $proximaConferencia->isFuture() ? [
+                'em' => $proximaConferencia->toIso8601String(),
+                'rotulo' => 'Próxima conferência automática em',
+                'nota' => 'Perguntamos ao cartório sozinhos — você não precisa fazer nada.',
+            ] : null,
+            // 🔴 O fechamento entra como marco para o contador NUNCA mostrar um número de relógio
+            // de parede sobre um prazo de hora útil. Sem ele, às 15h de uma quinta com previsão
+            // para as 11h de sexta, a tela diria "vence em 20h" — 20 horas das quais 16 são de
+            // cartório fechado. Foi o número que confundiu na primeira versão.
+            $fechamento !== null && $previsao->greaterThan($fechamento) ? [
+                'em' => $fechamento->toIso8601String(),
+                'rotulo' => 'Cartório fecha em',
+                'nota' => 'O prazo pausa no fechamento e volta a correr amanhã.',
+            ] : null,
+            $previsao->isFuture() ? [
+                'em' => $previsao->toIso8601String(),
+                'rotulo' => 'Prazo do cartório vence em',
+                'nota' => 'Prazo dele, não nosso.',
+            ] : null,
+            $limite->isFuture() ? [
+                'em' => $limite->toIso8601String(),
+                'rotulo' => 'Devolução automática do valor a partir de',
+                'nota' => 'Se não chegar até lá, o valor volta ao seu saldo sozinho.',
+            ] : null,
+        ]), 'em');
+
+        // `desde` = o marco anterior. É o que deixa a barra ENCHER durante a espera em vez de ficar
+        // parada: o navegador desenha (agora − desde) / (em − desde) a cada segundo. Sem ela a única
+        // barra possível seria o prazo consumido, que de madrugada não se mexe — e barra imóvel é
+        // exatamente a leitura de "travou" que este painel existe para evitar.
+        $anterior = $protocolado;
+        foreach ($eventos as $i => $evento) {
+            $eventos[$i]['desde'] = $anterior->toIso8601String();
+            $anterior = \Carbon\CarbonImmutable::parse($evento['em']);
+        }
+
+        // Largura inicial da barra, já calculada: sem ela a barra abre em 0% e ANIMA até a posição
+        // real no primeiro tick — meio segundo de "vazio" logo no elemento que existe para dizer
+        // que a espera está andando.
+        $barraInicial = 3;
+        if ($eventos !== []) {
+            $ini = \Carbon\CarbonImmutable::parse($eventos[0]['desde'])->getTimestamp();
+            $fim = \Carbon\CarbonImmutable::parse($eventos[0]['em'])->getTimestamp();
+            $barraInicial = $fim > $ini
+                ? (int) min(100, max(3, round(($agora->getTimestamp() - $ini) / ($fim - $ini) * 100)))
+                : 100;
+        }
+
+        return [
+            'protocolo' => $d['identificadores']['numero_pedido'] ?? null,
+            // Com o painel na tela, o item "Previsão de entrega" volta a ser só a data: o "cartório
+            // fechado agora, abre 9h" que ele carregava passa a ser dito pelo contador, com mais
+            // contexto e sem repetir a mesma frase dois centímetros acima.
+            'previsao_label' => $previsao->setTimezone($fuso)->format('d/m/Y \à\s H\hi'),
+            'aberto_agora' => $aberto,
+            'expediente_label' => $expediente->rotulo(),
+            'fuso' => $fuso,
+            'progresso' => (int) round($uteisFeitos / $uteisTotal * 100),
+            'prazo_de_label' => 'do cartório',
+            'barra_inicial' => $barraInicial,
+            // Contador já formatado: sem ele o elemento abre com "—" até o primeiro tick do JS, e o
+            // primeiro quadro da tela é justamente o que diz se a espera está viva.
+            'contador_inicial' => $eventos === []
+                ? null
+                : $this->contagem(\Carbon\CarbonImmutable::parse($eventos[0]['em'])->getTimestamp() - $agora->getTimestamp()),
+            'prazo_vencido' => $previsao->isPast(),
+            // Ordem cronológica: o navegador conta até o PRIMEIRO que ainda não passou e, quando
+            // ele passa, recarrega a página — que é exatamente quando há algo novo para mostrar.
+            // 🔴 Ordenado, não montado na ordem: uma conferência já agendada pode cair ANTES da
+            // abertura (pedido feito sob a regra antiga), e o contador miraria o evento errado.
+            'eventos' => $eventos,
+            // Rótulo curto + uma frase de POR QUÊ. Sem a frase, a trilha é uma lista de horários que
+            // não explica a regra que os produziu — e a regra ("o prazo só corre em hora útil") é
+            // justamente a que faz o cliente achar que travou quando nada se move de madrugada.
+            'linha' => $this->emOrdem(array_filter([
+                $this->etapaPedido(
+                    'Pedido protocolado', $protocolado, $fuso, $agora,
+                    'Pago e registrado no cartório. Não é preciso pedir de novo.',
+                ),
+                // Conferências JÁ FEITAS que voltaram sem documento. É a prova de que alguém está
+                // olhando: sem elas a trilha só promete futuro, e uma espera longa sem sinal de
+                // trabalho é o que faz o cliente pedir de novo — outro emolumento não estornável.
+                $this->etapaConferenciasFeitas($pedido, $fonte->maxVerificacoes(), $fuso, $agora),
+                $abertura ? $this->etapaPedido(
+                    'Cartório abre', $abertura, $fuso, $agora,
+                    'O prazo só corre com ele aberto — '.$expediente->rotulo().'.',
+                ) : null,
+                $proximaConferencia ? $this->etapaPedido(
+                    // Número da conferência: "a 3ª de até 24" responde de uma vez "estão olhando?"
+                    // e "até quando?" — as duas perguntas de quem espera sem saber.
+                    'Conferência automática nº '.($feitas + 1),
+                    $proximaConferencia, $fuso, $agora,
+                    // Intervalo REAL da próxima, não o inicial: o backoff espaça depois que o prazo
+                    // publicado vence, e a tela prometia "de 30 em 30" para um cliente que já estava
+                    // esperando de hora em hora — justamente o que está em atraso e olhando o painel
+                    // para decidir se repede a certidão.
+                    'Perguntamos ao cartório sozinhos, a cada '
+                        .$fonte->intervaloVerificacaoMinutos($feitas).' minutos de expediente. São até '
+                        .$fonte->maxVerificacoes().' conferências no total.',
+                ) : null,
+                $this->etapaPedido(
+                    'Prazo do cartório', $previsao, $fuso, $agora,
+                    // Rótulo do relógio, não divisão por 60: o cartório publica prazo em dias para
+                    // vários tipos, e "35 horas úteis" é a mesma espera que ninguém lê.
+                    'Prazo dele: '.$expediente->rotuloPrazo($fonte->prazoEntregaMinutos()).', não nosso.',
+                ),
+                $this->etapaPedido(
+                    'Devolvemos o valor', $limite, $fuso, $agora,
+                    // "a partir de", não uma hora exata: este instante é um PISO. A desistência real
+                    // é `tentativas >= maxVerificacoes()`, e cada reagendamento parte de `now()`
+                    // (sempre ≥ o horário previsto), então o estorno acontece nesta data ou depois.
+                    // Prometer a hora cravada seria prometer errado sobre dinheiro do cliente.
+                    'Se não chegar até lá, o valor volta ao seu saldo sem você pedir — a partir desta data.',
+                ),
+            ]), 'iso'),
+        ];
+    }
+
+    /**
+     * Painel de espera das entregas por E-MAIL — a certidão que a origem manda quando quiser.
+     *
+     * 🔴 Nasceu do pior banner do produto: "Pedido em andamento — aguardando emissão", sem data
+     * nenhuma, num pedido de **30 dias**. Espera cega em prazo longo é a que mais gera abandono e
+     * ticket: quem pagou e não vê horizonte conclui que travou. Aqui tudo é data concreta —
+     * quando pedimos, quando protocolamos no órgão, até quando ele tem para emitir e a partir de
+     * quando o valor volta sozinho.
+     *
+     * 🔴 A previsão sai do PEDIDO (`proxima_verificacao_em`), não de `prazo + hoje`: é o mesmo
+     * instante em que o sweep desiste e estorna, e ele **anda** quando o operador protocola (o
+     * prazo do art. 12 conta do requerimento, não da compra). Recalcular aqui faria a tela
+     * prometer uma data e o motor devolver o dinheiro em outra.
+     */
+    private function acompanhamentoEntregaEmail(
+        \App\Services\Consultas\Contracts\FonteEntregaEmail $fonte,
+        string $chave,
+        array $d,
+        ConsultaResultado $resultado,
+    ): ?array {
+        $pedido = $this->pedidoDoLote($resultado, $chave);
+
+        $pedidoEm = $this->instante($pedido?->solicitado_em)
+            ?? $this->instante($d['consultado_em'] ?? null)
+            ?? $this->instante($resultado->consultado_em);
+
+        if ($pedidoEm === null) {
+            return null;
+        }
+
+        $agora = \Carbon\CarbonImmutable::now();
+        $fuso = 'America/Sao_Paulo';
+
+        // O limite REAL do pedido. Sem pedido em banco (lote antigo), cai no prazo publicado da
+        // fonte — pior aproximação, mas nunca uma data inventada mais curta que a do motor.
+        $limite = $this->instante($pedido?->proxima_verificacao_em)
+            ?? $pedidoEm->addDays(max(1, $fonte->prazoEmailDias()));
+
+        $correlacao = (array) ($pedido?->correlacao ?? []);
+        $protocoloEm = $this->instante($correlacao['protocolado_em'] ?? null);
+        $protocolo = trim((string) ($correlacao['protocolo'] ?? ''));
+        // Protocolo interno (`AS-…`) é nosso número de fila, não o do órgão: exibi-lo como
+        // "protocolo no órgão" faria o cliente citá-lo num balcão que nunca ouviu falar dele.
+        $protocoloOrgao = $protocoloEm !== null && $protocolo !== '' && ! str_starts_with($protocolo, 'AS-')
+            ? $protocolo
+            : null;
+
+        $sigla = $this->siglaDoOrgao($chave);
+        $doOrgao = $sigla !== null ? 'do '.$sigla : 'da origem';
+        $noOrgao = $sigla !== null ? 'no '.$sigla : 'na origem';
+
+        $eventos = $this->emOrdem(array_filter([
+            $limite->isFuture() ? [
+                'em' => $limite->toIso8601String(),
+                'rotulo' => 'Prazo '.$doOrgao.' termina em',
+                'nota' => 'Avisamos assim que o documento sair — e se não sair, o valor volta sozinho.',
+            ] : null,
+        ]), 'em');
+
+        foreach ($eventos as $i => $evento) {
+            $eventos[$i]['desde'] = $pedidoEm->toIso8601String();
+        }
+
+        $total = max(1, $limite->getTimestamp() - $pedidoEm->getTimestamp());
+        $corrido = max(0, min($total, $agora->getTimestamp() - $pedidoEm->getTimestamp()));
+        $progresso = (int) round($corrido / $total * 100);
+
+        return [
+            'protocolo' => $protocoloOrgao,
+            'previsao_label' => $limite->setTimezone($fuso)->format('d/m/Y'),
+            // Origem sem balcão de horário: não existe "aberto" nem "fechado" para anunciar, e
+            // inventar o par faria o cliente esperar o expediente de uma caixa de e-mail.
+            'expediente_label' => '',
+            'fuso' => $fuso,
+            'progresso' => $progresso,
+            'prazo_de_label' => $doOrgao,
+            // A barra deste painel mede o PRAZO consumido, não a distância até o próximo evento:
+            // com um marco só, "quanto falta para o único marco" e "quanto do prazo já correu" são
+            // a mesma coisa — e o número que o cliente quer é o segundo.
+            'barra_inicial' => max(3, $progresso),
+            'contador_inicial' => $eventos === []
+                ? null
+                : $this->contagem(\Carbon\CarbonImmutable::parse($eventos[0]['em'])->getTimestamp() - $agora->getTimestamp()),
+            'prazo_vencido' => $limite->isPast(),
+            'eventos' => $eventos,
+            'linha' => $this->emOrdem(array_filter([
+                $this->etapaPedido(
+                    'Pedido recebido', $pedidoEm, $fuso, $agora,
+                    'Pago e registrado. Não é preciso pedir de novo.',
+                ),
+                $protocoloEm !== null ? $this->etapaPedido(
+                    'Protocolado '.$noOrgao, $protocoloEm, $fuso, $agora,
+                    $protocoloOrgao !== null
+                        ? 'Protocolo '.$protocoloOrgao.' — é a partir daqui que o prazo do órgão corre.'
+                        : 'É a partir daqui que o prazo do órgão corre.',
+                ) : null,
+                // 🔴 Prazo e devolução são o MESMO instante nesta trilha (o sweep falha o pedido na
+                // deadline), então são UMA etapa. Duas linhas com a mesma data leem como bug e
+                // gastam a atenção que o cliente tem para a única data que importa.
+                $this->etapaPedido(
+                    'Prazo '.$doOrgao, $limite, $fuso, $agora,
+                    'Prazo de '.$fonte->prazoEmailDias().' dias do próprio órgão, não nosso. '
+                        .'Se o documento não chegar até lá, o valor volta ao seu saldo sem você pedir.',
+                ),
+            ]), 'iso'),
+        ];
+    }
+
+    /**
+     * Sigla do órgão para caber nas frases da trilha ("Prazo do IEF-MG", "Protocolado no IEF-MG").
+     * Sai da mesma tabela que a fita de consultas usa — sem ela a frase cai em "da origem", que é
+     * verdadeiro em qualquer caso e não inventa nome de repartição.
+     */
+    private function siglaDoOrgao(string $chave): ?string
+    {
+        return self::SIGLAS[$chave] ?? self::SIGLAS_DADOS[$chave] ?? MetadadosFonte::sigla($chave);
+    }
+
+    /**
+     * O mesmo painel de espera da certidão, com o relógio de PAREDE.
+     *
+     * A Pesquisa Prévia do ONR responde em cerca de um minuto e atende de madrugada: aqui não há
+     * expediente para pausar o prazo, não há conferência paga para racionar e o cliente não espera
+     * horas — espera minutos. O que sobrevive do painel original é o que responde às perguntas de
+     * quem já pagou: está andando, quando exatamente, e o que acontece se não chegar.
+     *
+     * 🔴 A promessa de devolução aqui não é enfeite: ela é cumprida por
+     * `rpa:pesquisa-previa-entregar`, que estorna o cliente quando o prazo vence. Mexer no
+     * `prazo_devolucao_minutos` do config muda as duas coisas juntas — a data na tela e o estorno.
+     */
+    private function acompanhamentoRelogio(\App\Services\Consultas\Contracts\FonteEsperaCurta $fonte, array $d): ?array
+    {
+        $protocolado = $this->instante($d['consultado_em'] ?? null);
+        $previsao = $this->instante($d['previsao_entrega_em'] ?? null);
+
+        if ($protocolado === null || $previsao === null) {
+            return null;
+        }
+
+        $agora = \Carbon\CarbonImmutable::now();
+        // Mesmo fuso de exibição do painel da certidão (`ExpedienteCartorio::timezone`): o cliente lê
+        // os dois cards na mesma tela, e horário em fuso diferente entre eles é bug de leitura.
+        $fuso = 'America/Sao_Paulo';
+        $limite = $protocolado->addMinutes(max(1, (int) config('rpa.onr.prazo_devolucao_minutos', 60)));
+
+        // A varredura roda de minuto em minuto: a próxima é o próximo minuto cheio. Prometer isso é
+        // honesto e é o marco que faz o contador andar quando a previsão já passou — sem ele, um
+        // pedido atrasado mostraria um contador zerado, que lê como abandonado.
+        $proxima = $agora->addMinute()->startOfMinute();
+
+        $eventos = $this->emOrdem(array_filter([
+            [
+                'em' => $proxima->toIso8601String(),
+                'rotulo' => 'Próxima conferência automática em',
+                'nota' => 'Perguntamos ao ONR sozinhos, a cada minuto — você não precisa fazer nada.',
+            ],
+            $previsao->isFuture() ? [
+                'em' => $previsao->toIso8601String(),
+                'rotulo' => 'Resultado previsto para',
+                'nota' => 'A varredura do estado costuma responder bem antes disso.',
+            ] : null,
+            $limite->isFuture() ? [
+                'em' => $limite->toIso8601String(),
+                'rotulo' => 'Devolução automática do valor a partir de',
+                'nota' => 'Se não chegar até lá, o valor volta ao seu saldo sozinho.',
+            ] : null,
+        ]), 'em');
+
+        $anterior = $protocolado;
+        foreach ($eventos as $i => $evento) {
+            $eventos[$i]['desde'] = $anterior->toIso8601String();
+            $anterior = \Carbon\CarbonImmutable::parse($evento['em']);
+        }
+
+        $barraInicial = 3;
+        if ($eventos !== []) {
+            $ini = \Carbon\CarbonImmutable::parse($eventos[0]['desde'])->getTimestamp();
+            $fim = \Carbon\CarbonImmutable::parse($eventos[0]['em'])->getTimestamp();
+            $barraInicial = $fim > $ini
+                ? (int) min(100, max(3, round(($agora->getTimestamp() - $ini) / ($fim - $ini) * 100)))
+                : 100;
+        }
+
+        $totalEspera = max(1, $previsao->getTimestamp() - $protocolado->getTimestamp());
+        $corrido = max(0, min($totalEspera, $agora->getTimestamp() - $protocolado->getTimestamp()));
+
+        return [
+            'protocolo' => $d['identificadores']['numero_pedido'] ?? null,
+            'previsao_label' => $previsao->setTimezone($fuso)->format('d/m/Y \à\s H\hi'),
+            // Não existe "fechado" numa origem que responde de madrugada — e dizer que existe faria
+            // o cliente esperar o dia amanhecer por um resultado que sai em um minuto.
+            'aberto_agora' => true,
+            'expediente_label' => 'o ONR responde 24 h por dia',
+            'fuso' => $fuso,
+            'progresso' => (int) round($corrido / $totalEspera * 100),
+            'prazo_de_label' => 'do ONR',
+            'barra_inicial' => $barraInicial,
+            'contador_inicial' => $eventos === []
+                ? null
+                : $this->contagem(\Carbon\CarbonImmutable::parse($eventos[0]['em'])->getTimestamp() - $agora->getTimestamp()),
+            'prazo_vencido' => $previsao->isPast(),
+            'eventos' => $eventos,
+            'linha' => $this->emOrdem(array_filter([
+                $this->etapaPedido(
+                    'Pedido protocolado', $protocolado, $fuso, $agora,
+                    'Pago no ONR e registrado. Pedir de novo é outro emolumento.',
+                ),
+                $this->etapaPedido(
+                    'Conferência automática', $proxima, $fuso, $agora,
+                    'Perguntamos ao ONR a cada minuto até o resultado sair.',
+                ),
+                $this->etapaPedido(
+                    'Resultado previsto', $previsao, $fuso, $agora,
+                    'Prazo típico da origem: cerca de '.$fonte->prazoEntregaMinutos().' minutos.',
+                ),
+                $this->etapaPedido(
+                    'Devolvemos o valor', $limite, $fuso, $agora,
+                    'Se não chegar até lá, o valor volta ao seu saldo sem você pedir.',
+                ),
+            ]), 'iso'),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $itens
+     * @return array<int, array<string, mixed>>
+     */
+    private function emOrdem(array $itens, string $campo): array
+    {
+        $itens = array_values($itens);
+        usort($itens, fn ($a, $b) => strtotime((string) $a[$campo]) <=> strtotime((string) $b[$campo]));
+
+        return $itens;
+    }
+
+    /**
+     * Pedido de 2 etapas deste alvo, com o LOTE INTEIRO carregado de uma vez.
+     *
+     * 🔴 A busca era feita por linha. `blocos()` roda uma vez por documento da página, então um lote
+     * de 20 alvos com certidão em fila fazia 20 `SELECT` em `certidao_pedidos` — N+1 clássico, e
+     * ele cresce com a paginação, não com o dado. Uma consulta por lote, indexada em memória.
+     *
+     * O cache vive na INSTÂNCIA (o controller reusa o mesmo presenter para todas as linhas) e é
+     * chaveado por lote: dois lotes na mesma requisição não se misturam.
+     */
+    private function pedidoDoLote(ConsultaResultado $resultado, string $chave): ?\App\Models\CertidaoPedido
+    {
+        $loteId = $resultado->consulta_lote_id;
+
+        if ($loteId === null) {
+            return null;
+        }
+
+        if (! array_key_exists($loteId, $this->pedidosPorLote)) {
+            $this->pedidosPorLote[$loteId] = \App\Models\CertidaoPedido::query()
+                ->where('consulta_lote_id', $loteId)
+                ->orderBy('id')
+                ->get()
+                // `orderBy('id')` + sobrescrita = o ÚLTIMO pedido de cada alvo/tipo fica no mapa,
+                // que é o que o `latest('id')` da versão por linha devolvia.
+                ->keyBy(fn ($p) => $p->tipo.'|'.($p->participante_id ?? 'c'.$p->cliente_id));
+        }
+
+        $mapa = $this->pedidosPorLote[$loteId];
+
+        return $mapa->get($chave.'|'.($resultado->participante_id ?? 'c'.$resultado->cliente_id));
+    }
+
+    /** @var array<int, \Illuminate\Support\Collection<string, \App\Models\CertidaoPedido>> */
+    private array $pedidosPorLote = [];
+
+    /**
+     * Prazo publicado que a etapa 1 congelou neste pedido, em minutos úteis. `null` (pedido antigo,
+     * anterior ao congelamento, ou cartório sem prazo na tabela) volta ao publicado em config.
+     */
+    private function prazoCongelado(?\App\Models\CertidaoPedido $pedido): ?int
+    {
+        $minutos = ((array) ($pedido?->alvo_contexto ?? []))['prazo_minutos'] ?? null;
+
+        return is_numeric($minutos) ? (int) $minutos : null;
+    }
+
+    /**
+     * Etapa "já conferimos N vezes", agregada.
+     *
+     * Agregada e não uma linha por conferência porque o histórico não é persistido: `certidao_pedidos`
+     * guarda o CONTADOR (`tentativas`) e o instante da última mexida, não a lista. Guardar cada
+     * conferência exigiria coluna nova — vale a pena quando alguém precisar auditar hora a hora;
+     * para o cliente, "3 conferências, a última às 11h30" já responde "vocês estão olhando?".
+     */
+    private function etapaConferenciasFeitas(?\App\Models\CertidaoPedido $pedido, int $teto, string $fuso, \Carbon\CarbonImmutable $agora): ?array
+    {
+        $feitas = (int) ($pedido?->tentativas ?? 0);
+
+        if ($pedido === null || $feitas < 1) {
+            return null;
+        }
+
+        $ultima = $this->instante($pedido->updated_at);
+
+        if ($ultima === null) {
+            return null;
+        }
+
+        // O texto do último erro diz se foi "ainda em fila" (esperado) ou instabilidade (também
+        // esperado, mas é outra história). Sem mensagem, não inventa motivo.
+        $erro = (string) ($pedido->erro ?? '');
+        $motivo = match (true) {
+            $erro === '' => 'O cartório ainda não tinha o documento pronto.',
+            (bool) preg_match('/em aberto|ainda est[áa] com o status/iu', $erro) => 'Resposta do cartório: o pedido ainda está em fila.',
+            default => 'A origem não respondeu com o documento; seguimos tentando.',
+        };
+
+        // "Restam N" é a outra metade da resposta: sem ela o cliente vê o trabalho acontecendo mas
+        // não sabe se tem fim — e é o fim (a devolução automática) que tira a ansiedade.
+        $restam = max(0, $teto - $feitas);
+        $motivo .= $restam > 0
+            ? ' Restam até '.$restam.' conferências antes da devolução automática.'
+            : ' Foi a última conferência da janela.';
+
+        return array_merge($this->etapaPedido(
+            'Já conferimos '.$feitas.'× de até '.$teto,
+            $ultima, $fuso, $agora, $motivo,
+        ), [
+            // `feito` fixo: isto JÁ aconteceu, por definição. Derivar de `isPast()` faria a
+            // conferência recém-terminada aparecer como "futuro" no segundo em que termina.
+            'estado' => 'feito',
+            // Única etapa passada que mantém a explicação à vista: nas outras a nota vira ruído,
+            // aqui ela É a informação — o que o cartório respondeu na última vez.
+            'nota_em_feito' => true,
+        ]);
+    }
+
+    /**
+     * Mesma forma do contador em JS (`formatar()` do partial): dias só quando existem, senão
+     * `HhMMmSSs`. As duas implementações precisam bater — o primeiro quadro é servidor, os
+     * seguintes são navegador, e um pulo de formato entre eles lê como defeito.
+     */
+    private function contagem(int $segundos): string
+    {
+        $s = max(0, $segundos);
+        $d = intdiv($s, 86400);
+        $s -= $d * 86400;
+        $h = intdiv($s, 3600);
+        $s -= $h * 3600;
+        $m = intdiv($s, 60);
+        $s -= $m * 60;
+        $pad = fn (int $n) => str_pad((string) $n, 2, '0', STR_PAD_LEFT);
+
+        return match (true) {
+            $d > 0 => $d.'d '.$pad($h).'h '.$pad($m).'m',
+            $h > 0 => $h.'h '.$pad($m).'m '.$pad($s).'s',
+            default => $m.'m '.$pad($s).'s',
+        };
+    }
+
+    /** @return array{label: string, nota: string, quando: string, iso: string, estado: string} */
+    private function etapaPedido(string $label, \Carbon\CarbonImmutable $em, string $fuso, \Carbon\CarbonImmutable $agora, string $nota = ''): array
+    {
+        $local = $em->setTimezone($fuso);
+        $hoje = $agora->setTimezone($fuso);
+
+        return [
+            'label' => $label,
+            'nota' => $nota,
+            // "hoje/amanhã" em vez de data crua: o cliente lê a trilha para saber se é hoje. Fora
+            // disso, o dia da semana entra porque "17/08" não diz sozinho que é uma segunda — e é
+            // o fim de semana no meio que explica por que a data está tão longe.
+            // Dia por índice, não `isoFormat('ddd')`: o locale da app é `en` e saía "Mon 17/08".
+            'quando' => match (true) {
+                $local->isSameDay($hoje) => 'hoje, '.$local->format('H\hi'),
+                $local->isSameDay($hoje->addDay()) => 'amanhã, '.$local->format('H\hi'),
+                default => (['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][$local->dayOfWeekIso - 1] ?? '')
+                    .' '.$local->format('d/m, H\hi'),
+            },
+            'iso' => $em->toIso8601String(),
+            'estado' => $em->isPast() ? 'feito' : 'futuro',
+        ];
+    }
+
+    private function instante(mixed $valor): ?\Carbon\CarbonImmutable
+    {
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+
+        try {
+            return \Carbon\CarbonImmutable::parse($valor);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Previsão de entrega de documento que ficou PAGO e em fila na origem: só a DATA.
+     *
+     * Só aparece enquanto o pedido está em emissão: depois de entregue vira ruído, e num pedido que
+     * falhou seria promessa sobre algo que não vem mais. O horário é o do CARTÓRIO, que é o relógio
+     * da promessa — mostrar em UTC diria 16h sobre um prazo que vence às 13h.
+     *
+     * 🔴 Aqui é SÓ a data de propósito. Este método já montou três variantes ricas ("faltam 3h20 de
+     * expediente", "cartório fechado agora, abre 09h00") que o painel de acompanhamento sobrescrevia
+     * logo adiante — trabalho jogado fora a cada render, e uma segunda implementação da mesma regra
+     * de expediente para manter em dia. O contexto mora no painel, que tem espaço para ele.
+     */
+    private function previsaoEntrega(string $chave, array $d): ?string
+    {
+        if (($d['status_consulta'] ?? null) !== 'EM_EMISSAO') {
+            return null;
+        }
+
+        $iso = trim((string) ($d['previsao_entrega_em'] ?? ''));
+        if ($iso === '') {
+            return null;
+        }
+
+        $fonte = app(FonteRegistry::class)->get($chave);
+        // Fuso vem do relógio da origem, não de um literal repetido pela quarta vez.
+        $fuso = $fonte instanceof \App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis
+            ? \App\Services\Consultas\Cartorio\ExpedienteCartorio::de($fonte->expediente())->timezone()
+            : (new \App\Services\Consultas\Cartorio\ExpedienteCartorio)->timezone();
+
+        try {
+            return \Carbon\CarbonImmutable::parse($iso)->setTimezone($fuso)->format('d/m/Y \\à\\s H\\hi');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** Card de fontes cadastrais/de dado, sem inferir regularidade ou pendência. */
+    private function blocoFonteDados(
+        string $chave,
+        array $d,
+        int|string|null $resultadoId = null,
+        ?ConsultaResultado $resultado = null,
+    ): array {
+        $identificadores = (array) ($d['identificadores'] ?? []);
+        $dados = (array) ($d['dados'] ?? []);
+        $endereco = (array) ($dados['endereco'] ?? []);
+        // `documentos` é um MAPA (autenticidade, ficha_emitida, datahora), não lista de registros:
+        // tratá-lo como lista jogava os 3 valores soltos e sem rótulo numa seção "Documentos"
+        // ("296974469 / Sim / 30/07/2026 02:31:42"). Viram itens rotulados.
+        $documentos = (array) ($d['documentos'] ?? []);
+        $status = match ($d['status_consulta'] ?? null) {
+            'SUCESSO' => 'Consulta concluída',
+            'EM_EMISSAO' => 'Aguardando emissão pelo cartório',
+            // "Cadastro não encontrado" não descreve uma busca de imóveis: a varredura RODOU, em
+            // centenas de cartórios, e o que faltou foi matrícula — não cadastro do alvo.
+            'NAO_ENCONTRADO' => $chave === 'pesquisa_previa_bens'
+                ? 'Nenhuma matrícula encontrada'
+                : 'Cadastro não encontrado',
+            'INDETERMINADO' => 'Resultado indeterminado',
+            'INDISPONIVEL' => 'Indisponível',
+            default => $d['status_consulta'] ?? null,
+        };
+
+        $itens = [
+            $this->item('Status da consulta', $status),
+            $this->item('CCM', $identificadores['ccm'] ?? null),
+            $this->item('CCM normalizado', $identificadores['ccm_normalizado'] ?? null),
+            $this->item('CCM centralizador', $identificadores['ccm_centralizador'] ?? null),
+            // Máscara pela fonte única (`Cnpj`/`Cpf`): parte das origens manda formatado e parte
+            // manda 14 dígitos crus (SIVISA), e o card exibia os dois jeitos lado a lado. Ambos os
+            // helpers devolvem o valor original quando não reconhecem o tamanho.
+            $this->item('CNPJ', ($v = trim((string) ($identificadores['cnpj'] ?? ''))) !== '' ? \App\Support\Cnpj::formatar($v) : null),
+            $this->item('CPF', ($v = trim((string) ($identificadores['cpf'] ?? ''))) !== '' ? \App\Support\Cpf::formatar($v) : null),
+            $this->item('IPTU', $identificadores['iptu_numero'] ?? null),
+            // Valor Venal de Referência da Prefeitura de SP: é a base do ITBI, não o preço de
+            // mercado nem o valor venal do IPTU. Sem estas duas linhas o card saía com endereço e
+            // mais nada — e o valor É a consulta (medido no smoke de 2026-08-31).
+            $this->item('SQL do imóvel', $identificadores['sql'] ?? null),
+            $this->item(
+                'Valor venal de referência (ITBI)',
+                ($v = trim((string) ($dados['valor_referencia'] ?? ''))) !== '' ? 'R$ '.$v : null,
+            ),
+            // Identidade ANTES dos atributos: `Razão social`/`Nome fantasia` foram acrescentadas no
+            // fim da lista e por isso caíam depois de situação, licença e atividade — na SIVISA o
+            // nome da empresa era o 6º campo do card.
+            $this->item('Nome', $dados['nome'] ?? $identificadores['nome'] ?? null),
+            $this->item('Razão social', $identificadores['razao_social'] ?? null),
+            $this->item('Nome fantasia', $identificadores['nome_fantasia'] ?? null),
+            // JUCESP: identificação e dados societários da ficha.
+            $this->item('NIRE', $identificadores['nire'] ?? null),
+            $this->item('Inscrição estadual', $identificadores['inscricao_estadual'] ?? null),
+            $this->item('Tipo societário', $dados['tipo_societario'] ?? null),
+            $this->item('Objeto social', $dados['objeto_social'] ?? null),
+            $this->item('Capital social', $this->valorMonetario($dados['capital'] ?? null)),
+            $this->item('Constituição', $dados['data_constituicao'] ?? null),
+            $this->item('Sócios', $dados['total_participantes'] ?? null),
+            $this->item('Empresas encontradas', $dados['total_empresas'] ?? null),
+            // ANVISA (AFE) e AVCB do endereço.
+            $this->item('Autorizações', $dados['total_autorizacoes'] ?? null),
+            $this->item(
+                'Possui autorização ativa',
+                array_key_exists('possui_autorizacao_ativa', $dados)
+                    ? $this->simNao($dados['possui_autorizacao_ativa'])
+                    : null,
+            ),
+            $this->item('Licença nº', $identificadores['numero_licenca'] ?? null),
+            $this->item('Tipo de licença', $identificadores['tipo_licenca'] ?? null),
+            $this->item('Ocupação', $dados['ocupacao'] ?? null),
+            // JUCESP ficha COMPLETA: o histórico é o produto, então os totais vêm antes do resto.
+            $this->item('Atos arquivados', $dados['total_arquivamentos'] ?? null),
+            $this->item('Último ato', $dados['ultimo_arquivamento'] ?? null),
+            $this->item('Procuradores', $dados['total_procuradores'] ?? null),
+            // SIVISA-SP: licença sanitária estadual. `situacao_licenca` é chave própria porque
+            // `situacao` já está rotulada "Situação cadastral" (CCM) e licença não é cadastro.
+            $this->item('Situação da licença', $dados['situacao_licenca'] ?? null),
+            $this->item('Licença sanitária', $dados['licenca_sanitaria'] ?? null),
+            $this->item('Atividade econômica', $dados['atividade_economica'] ?? null),
+            $this->item('Vencimento', $dados['vencimento'] ?? null),
+            $this->item(
+                'Licença vencida',
+                array_key_exists('licenca_vencida', $d) && $d['licenca_vencida'] !== null
+                    ? $this->simNao($d['licenca_vencida'])
+                    : null,
+            ),
+            $this->item('Observações', $dados['observacoes'] ?? null),
+            // CAR — imóvel: o cadastro ambiental do polígono. `status_cadastro` é do CADASTRO
+            // (Ativo/Pendente/Cancelado), não regularidade ambiental do titular — quem responde por
+            // embargo e autuação é o `ibama_*`. Sem estas linhas o card saía só com a área
+            // (medido no smoke de 2026-08-31, imóvel de Araçuaí/MG).
+            $this->item('Município do imóvel', $dados['municipio'] ?? null),
+            $this->item('Tipo de imóvel', $dados['tipo'] ?? null),
+            $this->item('Situação do cadastro (CAR)', $dados['status_cadastro'] ?? null),
+            $this->item('Vértices do polígono', $dados['coordenadas_total'] ?? null),
+            // CAR — demonstrativo: as áreas ambientais são o motivo da consulta.
+            $this->item('Condição do cadastro', $dados['condicao_cadastro'] ?? null),
+            // Áreas em hectare, no formato brasileiro: a origem manda `817.4817`, que um leitor
+            // daqui lê como "817 mil" (visto no render de 2026-07-30). Unidade explícita porque o
+            // número sozinho não diz se é ha, m² ou alqueire.
+            $this->item('Área do imóvel', $this->hectares($dados['area'] ?? null)),
+            $this->item('Módulos fiscais', $this->numeroBr($dados['modulos_fiscais'] ?? null)),
+            $this->item('APP', $this->hectares($dados['area_preservacao_permanente'] ?? null)),
+            $this->item('APP — vegetação nativa', $this->hectares($dados['app_remanescente_vegetacao_nativa'] ?? null)),
+            $this->item('APP — área consolidada', $this->hectares($dados['app_area_rural_consolidada'] ?? null)),
+            $this->item('Área de uso restrito', $this->hectares($dados['area_uso_restrito'] ?? null)),
+            $this->item('Reserva legal', $dados['reserva_legal_situacao'] ?? null),
+            $this->item('Reserva legal declarada', $this->hectares($dados['reserva_legal_declarada'] ?? null)),
+            $this->item('Reserva legal proposta', $this->hectares($dados['reserva_legal_proposta'] ?? null)),
+            $this->item('Reserva legal averbada', $this->hectares($dados['reserva_legal_averbada'] ?? null)),
+            $this->item('Reserva legal não averbada', $this->hectares($dados['reserva_legal_nao_averbada'] ?? null)),
+            // Sinal invertido de propósito no RÓTULO: a origem manda negativo para EXCEDENTE, e
+            // "passivo: -171,84" é ilegível para quem não conhece a convenção do SICAR.
+            $this->item('Passivo de reserva legal', $this->passivoReservaLegal($dados['passivo_reserva_legal'] ?? null)),
+            $this->item('Reserva legal a recompor', $this->hectares($dados['reserva_legal_recompor'] ?? null)),
+            $this->item('APP a recompor', $this->hectares($dados['app_recompor'] ?? null)),
+            $this->item('Vegetação nativa', $this->hectares($dados['solo_area_nativa'] ?? null)),
+            $this->item('Área em uso', $this->hectares($dados['solo_area_uso'] ?? null)),
+            $this->item('Servidão administrativa', $this->hectares($dados['solo_servidao_administrativa'] ?? null)),
+            $this->item('Restrições', $this->textoRegistro($dados['restricoes'] ?? null)),
+            $this->item('Registro do CAR', $dados['registro_data'] ?? null),
+            $this->item('Retificação', $dados['retificacao_data'] ?? null),
+            $this->item('Análise', $dados['analise_data'] ?? null),
+            // SNCR/CCIR — o cadastro do IMÓVEL rural no INCRA. Nada aqui fala do titular: o CCIR
+            // certifica o imóvel, e quem responde por regularidade de quem o detém é outra fonte.
+            $this->item('Imóvel rural', $dados['denominacao_imovel'] ?? null),
+            $this->item('Município da sede', $dados['municipio_sede'] ?? null),
+            $this->item('UF do imóvel', $dados['uf'] ?? null),
+            $this->item('Localização', $dados['localizacao_imovel'] ?? null),
+            $this->item('Classificação fundiária', $dados['classificacao_fundiaria'] ?? null),
+            // Área em hectares como a origem publica (formato brasileiro) — não reformatar: o
+            // número vem do certificado e é o que o cliente confere contra o papel.
+            $this->item('Área total', $this->comUnidade($dados['area_total_ha'] ?? null, 'ha')),
+            // 🔴 `0,0000` num imóvel de 15 mil ha NÃO é falha de leitura: é o INCRA dizendo que
+            // nada ali tem georreferenciamento certificado. Sem o rótulo próprio, o zero passaria
+            // por área faltando.
+            $this->item('Área certificada (georreferenciada)', $this->comUnidade($dados['area_certificada_ha'] ?? null, 'ha')),
+            $this->item('Módulo fiscal', $this->comUnidade($dados['modulo_fiscal_ha'] ?? null, 'ha')),
+            $this->item('Nº de módulos fiscais', $dados['numero_modulos_fiscais'] ?? null),
+            $this->item('Módulo rural', $this->comUnidade($dados['modulo_rural_ha'] ?? null, 'ha')),
+            $this->item('Nº de módulos rurais', $dados['numero_modulos_rurais'] ?? null),
+            $this->item('Fração mínima de parcelamento', $this->comUnidade($dados['fracao_minima_parcelamento_ha'] ?? null, 'ha')),
+            $this->item('Última declaração processada', $dados['ultima_declaracao'] ?? null),
+            $this->item('Situação do CCIR', $dados['situacao_ccir'] ?? null),
+            $this->item('Situação de pagamento', $dados['situacao_pagamento'] ?? null),
+            $this->item('CCIR gerado em', $dados['data_geracao_ccir'] ?? null),
+            $this->item('Lançamento', $dados['data_lancamento'] ?? null),
+            $this->item('Vencimento da taxa', ($v = trim((string) ($dados['data_vencimento'] ?? ''))) !== '' && $v !== '-' ? $v : null),
+            $this->item('Declarante', $dados['declarante_nome'] ?? null),
+            $this->item('Documento do declarante', $dados['declarante_documento'] ?? null),
+            $this->item('Pessoas relacionadas ao imóvel', $dados['total_pessoas_relacionadas'] ?? null),
+            $this->item('Taxa de serviços cadastrais', $dados['taxa_valor_total'] ?? null),
+            // Pesquisa Prévia do ONR — a conferência que só o cliente pode fazer: a origem diz QUEM
+            // ela pesquisou, e nome ou documento divergentes invalidam a busca inteira. Ficavam só
+            // no banco; na tela não havia como perceber.
+            // 🔴 `$d`, não `$dados`: `$dados` é a SUB-array `$d['dados']` das fontes InfoSimples, e
+            // esta fonte grava na raiz do bloco. Lendo do lugar errado os quatro campos saíam null
+            // e o `item()` os descartava — o card ficava com dois itens e nenhum dado da pesquisa.
+            $this->item('Buscado por (nome informado + documento)', $this->pesquisadoPrevia($d)),
+            $this->item('UF pesquisada', $d['uf'] ?? null),
+            $this->item('Ocorrência', $this->ocorrenciaPrevia($d)),
+            // 🔴 O ALCANCE VAI PARA A TELA, não só para o PDF.
+            //
+            // No positivo a matrícula é o produto e o alcance é contexto. No NEGATIVO o alcance é o
+            // produto inteiro: "nenhuma matrícula encontrada" sozinho não diz nada, e o cliente
+            // teria de abrir o comprovante para descobrir que 328 cartórios foram varridos — ou
+            // seja, para descobrir o que comprou.
+            $this->item('Alcance da busca', $this->alcancePrevia($d)),
+            // Resultado que a origem ainda não fechou não pode parecer definitivo na tela.
+            $this->item('Situação', ($d['provisorio'] ?? false)
+                ? 'PROVISÓRIA — a origem ainda tem cartório para retentar'
+                : null),
+            $this->item('Data da pesquisa', $this->dataHoraBr($d['data_pesquisa'] ?? null)),
+            // ONR — cartório e matrícula do imóvel.
+            $this->item('Cartório (CNS)', $identificadores['cns_serventia'] ?? null),
+            $this->item('Matrículas', $this->textoRegistro($dados['matriculas'] ?? null)),
+            $this->item('Certificado', $identificadores['numero_certificado'] ?? null),
+            $this->item('Data do certificado', $dados['data_certificado'] ?? null),
+            $this->item('Área (ha)', $dados['area_hectares'] ?? null),
+            $this->item('Área (km²)', $dados['area_km2'] ?? null),
+            $this->item('Condição', $dados['condicao'] ?? null),
+            // Visualização de matrícula (RI Digital/ONR). `numero_pedido` é o protocolo do cartório:
+            // é por ele que se reconcilia um emolumento pago, então precisa estar VISÍVEL no card,
+            // não só no banco.
+            $this->item('Protocolo do pedido', $identificadores['numero_pedido'] ?? null),
+            // Documento PAGO e ainda na fila do cartório: sem uma data aqui o card fica em "Aguardando
+            // emissão" por horas e o cliente lê como travado — ele acabou de pagar R$ 98,00 e não tem
+            // como saber se o silêncio é normal. A previsão foi congelada no protocolo pela própria
+            // fonte (em horas ÚTEIS), não é recalculada aqui.
+            $this->item('Previsão de entrega', $this->previsaoEntrega($chave, $d)),
+            $this->item('Matrícula', $identificadores['matricula'] ?? null),
+            $this->item('Cartório', $dados['cartorio'] ?? null),
+            // Certidão de inteiro teor: o código de conferência da assinatura no ONR, extraído da
+            // camada de texto do PDF. É a PROVA de fé pública, e é o que permite conferir o
+            // documento sem abri-lo — quem recebe a certidão por fora (anexo de processo, e-mail
+            // encaminhado) confere por este código. Vai com o endereço junto: número solto é
+            // identificador que ninguém sabe usar.
+            $this->item('Código de validação (ONR)', $this->codigoComValidador($identificadores)),
+            // Só aparece quando o ONR CONFIRMOU o documento — nunca por inferência nossa. Sem
+            // resposta da origem, a linha some em vez de afirmar autenticidade.
+            $this->item('Autenticidade', $identificadores['autenticidade'] ?? null),
+            // Emissão e validade vêm publicadas pela origem na mesma conferência. É o que permite
+            // ao cliente saber até quando a certidão serve — antes, dado nenhum.
+            $this->item('Emitida em', $d['emissao_data'] ?? null),
+            $this->item('Válida até', $d['data_validade'] ?? null),
+            // O card mostra o TOTAL e só. A quebra (quanto é emolumento do cartório, quanto é nossa
+            // taxa) fica em `certidao_pedidos.alvo_contexto`, para nota e contabilidade — decisão
+            // comercial de 2026-08-12, não esquecimento.
+            $this->item('Total pago', $dados['total_pago'] ?? null),
+            // SPU — imóvel da União.
+            $this->item('RIP', $identificadores['rip'] ?? null),
+            $this->item('Denominação da área', $identificadores['denominacao_area'] ?? null),
+            $this->item('Processo', $identificadores['numero_processo'] ?? $dados['numero_processo'] ?? null),
+            $this->item('Tipo de ocupação', $dados['tipo_ocupacao'] ?? null),
+            $this->item('Natureza do terreno', $dados['natureza_terreno'] ?? null),
+            $this->item('Tipo de terreno', $dados['tipo_terreno'] ?? null),
+            $this->item('Conceituação', $dados['conceituacao'] ?? null),
+            $this->item('Área total do terreno', $dados['area_terreno_total'] ?? null),
+            $this->item('Área da União', $dados['area_terreno_uniao'] ?? null),
+            $this->item('Fração', $dados['fracao_terreno'] ?? null),
+            $this->item('Responsável', $dados['responsavel'] ?? null),
+            $this->item('Imóveis da União', $dados['total_imoveis'] ?? null),
+            $this->item('Situação da área', $dados['situacao_area'] ?? null),
+            $this->item('Nome da área', $dados['nome_area'] ?? null),
+            $this->item('Situação cadastral', $dados['situacao'] ?? null),
+            $this->item('Pessoa jurídica', $dados['pessoa_juridica'] ?? null),
+            $this->item('Cancelada', array_key_exists('cancelada', $dados) ? $this->simNao($dados['cancelada']) : null),
+            $this->item('Atualização', $dados['atualizacao_data'] ?? null),
+            $this->item('Cancelamento', $dados['cancelamento_data'] ?? null),
+            $this->item('Início da atividade', $dados['inicio_data'] ?? null),
+            $this->item('Inscrição', $dados['inscricao_data'] ?? null),
+            $this->item('Telefone', $dados['telefone'] ?? null),
+            $this->item('Tipo de unidade', $dados['tipo_unidade'] ?? null),
+            $this->item('Endereço', $this->endereco($endereco) ?? $this->textoRegistro($endereco)),
+            // Comprovante da JUCESP: código de autenticidade para conferir a ficha na origem.
+            $this->item('Autenticidade', $documentos['autenticidade'] ?? null),
+            $this->item('Autenticado em', $documentos['autenticidade_datahora'] ?? null),
+            $this->item('Emitido em', $documentos['data_emissao'] ?? null),
+            // A origem manda ISO 8601 (`2026-07-30T15:52:00.000-03:00`) e o card exibia isso cru —
+            // visto no render de 2026-07-30. Formata para o padrão brasileiro do resto da tela.
+            $this->item('Consultado em', $this->dataHoraBr($d['consultado_em'] ?? null)),
+        ];
+
+        $listas = [];
+
+        // Pesquisa Prévia do ONR: as matrículas achadas, uma por linha. É o que o cliente leva para
+        // o passo seguinte — com matrícula + cartório + CNS em mãos ele pede a visualização ou a
+        // certidão de inteiro teor. Sem o CNS, a serventia é um nome comprido que não endereça
+        // pedido nenhum. As ressalvas vêm coladas na linha DAQUELE cartório: um achado vindo de
+        // acervo incompleto vale menos que um achado de acervo íntegro, e o total somado na
+        // cobertura não diz de qual dos dois se trata.
+        $imoveis = array_values(array_filter(array_map(function ($i) {
+            $i = (array) $i;
+            $matricula = trim((string) ($i['matricula'] ?? ''));
+            $cns = trim((string) ($i['cns'] ?? ''));
+            $uf = trim((string) ($i['uf'] ?? ''));
+
+            // A matrícula primeiro e sozinha antes do travessão: é o dado que o cliente copia para
+            // pedir a certidão. O resto é endereçamento da serventia, e vem depois.
+            $cartorio = $this->nomeCartorio((string) ($i['cartorio'] ?? ''), $uf);
+            if ($cartorio !== '' && $uf !== '') {
+                $cartorio .= '/'.$uf;
+            }
+
+            $ressalvas = array_filter([
+                ($i['acervo_incompleto'] ?? false) ? 'acervo incompleto' : '',
+                ($i['indisponivel'] ?? false) ? 'serventia indisponível na busca' : '',
+            ]);
+
+            return $this->camposEmLinha([
+                'Matrícula' => $matricula,
+                'Cartório' => $cartorio,
+                // O CNS é o código que endereça o pedido no ONR — campo próprio, não sufixo do
+                // nome do cartório.
+                'CNS' => $cns,
+                'Ressalva' => $ressalvas === [] ? null : '⚠ '.implode('; ', $ressalvas),
+            ]);
+        }, (array) ($d['imoveis'] ?? []))));
+
+        if ($imoveis !== []) {
+            $listas[] = $this->lista('Matrículas encontradas', $imoveis);
+        }
+
+        // Quadro societário da JUCESP: fica no topo porque é o motivo da consulta. Linha formatada
+        // à mão — o textoRegistro() genérico serializava o registro inteiro ("cpf: ...; nome: ...;
+        // assina: Sim; rg rne: ..."), ilegível justo no dado mais caro do card.
+        $socios = array_values(array_filter(array_map(
+            fn ($socio) => $this->linhaSocio($socio),
+            (array) ($d['participantes'] ?? []),
+        )));
+        if ($socios !== []) {
+            $listas[] = $this->lista('Quadro societário', $socios);
+        }
+
+        // Procuradores só existem na ficha COMPLETA. Mesmo shape do sócio, mesma linha formatada.
+        $procuradores = array_values(array_filter(array_map(
+            fn ($pessoa) => $this->linhaSocio($pessoa),
+            (array) ($d['procuradores'] ?? []),
+        )));
+        if ($procuradores !== []) {
+            $listas[] = $this->lista('Procuradores', $procuradores);
+        }
+
+        // Histórico de atos da Junta: o dado exclusivo da ficha completa. Linha própria porque
+        // `textoRegistro()` serializaria os eventos aninhados num parágrafo ilegível.
+        //
+        // Ordenado AQUI, e não no normalizador: a origem entrega fora de ordem (visto no render de
+        // 2026-07-31 — 2015, 2019, 2013), e uma linha do tempo que anda para trás se lê como tela
+        // quebrada. Ordenar na exibição também conserta o que já está persistido.
+        $atos = array_values(array_filter(array_map(
+            fn ($ato) => $this->linhaArquivamento($ato),
+            $this->arquivamentosOrdenados($d['arquivamentos'] ?? []),
+        )));
+        if ($atos !== []) {
+            $listas[] = $this->lista('Histórico de atos na Junta', $atos);
+        }
+
+        // CCIR: uma linha por MATRÍCULA que compõe o imóvel. O `textoRegistro` genérico despejaria
+        // "matricula: 4971; cartorio uf municipio: MS/SONORA; cns oficio: 61606; …" 28 vezes —
+        // legível para quem escreveu o normalizador, não para quem vai pedir a certidão.
+        $registrosCcir = array_values(array_filter(array_map(
+            fn ($registro) => $this->linhaRegistroCcir($registro),
+            (array) ($dados['registros'] ?? []),
+        )));
+        if ($registrosCcir !== []) {
+            $listas[] = $this->lista('Matrículas que compõem o imóvel', $registrosCcir);
+        }
+
+        foreach ([
+            'cnaes' => 'Atividades econômicas',
+            'tributos' => 'Tributos municipais',
+            // CCIR: quem o INCRA registra como detentor, com a fração de detenção.
+            'titulares' => 'Titulares no cadastro do INCRA',
+            // Busca inversa: cada linha é uma empresa e, na prática, um alvo em potencial.
+            'empresas' => 'Empresas em que consta como sócio',
+            // ANVISA: uma linha por autorização de funcionamento.
+            'autorizacoes' => 'Autorizações de funcionamento',
+            // SPU: um alvo pode ocupar vários imóveis da União — cada linha é um deles.
+            'imoveis' => 'Imóveis da União',
+            'representantes' => 'Representantes',
+        ] as $campo => $titulo) {
+            // A Pesquisa Prévia também usa `imoveis`, com outro significado (matrículas de cartório,
+            // não bens da União) e já renderizada acima com rótulos próprios. Sem este desvio o
+            // card mostrava a MESMA matrícula duas vezes, a segunda como despejo cru de campos
+            // ("uf: SP; cns: 113498; ...") sob um título que fala de outro produto.
+            if ($campo === 'imoveis' && $chave === 'pesquisa_previa_bens') {
+                continue;
+            }
+
+            $linhas = array_values(array_filter(array_map(
+                fn ($item) => $this->textoRegistro($item),
+                (array) (in_array($campo, ['empresas', 'autorizacoes', 'imoveis'], true)
+                    ? ($d[$campo] ?? [])
+                    : ($dados[$campo] ?? [])),
+            )));
+            if ($linhas !== []) {
+                $listas[] = $this->lista($titulo, $linhas);
+            }
+        }
+
+        $bloco = $this->bloco(
+            $chave,
+            $this->nomeFonte($chave),
+            null,
+            $itens,
+            $listas,
+            $d['mensagem'] ?? null,
+            $this->comprovanteUrl($resultadoId, $chave, $d),
+            self::NOTA_FONTE_DADOS[$chave] ?? null,
+        );
+
+        // Estado legível por máquina, para a Análise da Consulta poder contar a fonte de dado sem
+        // reinterpretar o texto do item "Status da consulta".
+        $bloco['status_consulta'] = $d['status_consulta'] ?? null;
+
+        // JUCESP: a busca por CNPJ devolve NIREs, não a ficha. A emissão é 2ª chamada paga.
+        $emissao = $this->ofertaFichaJucesp($chave, $d, $resultadoId);
+        if ($emissao !== null) {
+            $bloco['emissao_ficha'] = $emissao;
+        }
+
+        // Documento pago e em fila: o card ganha linha do tempo e contador em vez de um "aguardando"
+        // mudo. Só com `$resultado` — a próxima conferência vive no `certidao_pedidos`.
+        if ($resultado !== null && ($d['status_consulta'] ?? null) === 'EM_EMISSAO') {
+            $acompanhamento = $this->acompanhamentoPedido($chave, $d, $resultado);
+
+            if ($acompanhamento !== null) {
+                $bloco['acompanhamento'] = $acompanhamento;
+
+                foreach ($bloco['itens'] as $i => $item) {
+                    if (($item['label'] ?? null) === 'Previsão de entrega') {
+                        $bloco['itens'][$i]['valor'] = $acompanhamento['previsao_label'];
+                    }
+                }
+            }
+        }
+
+        return $bloco;
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Certidões (CND Federal/Estadual/Municipal, FGTS, CNDT)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private function blocoCertidao(
+        string $chave,
+        array $d,
+        ?string $ufFallback = null,
+        ?string $nota = null,
+        int|string|null $resultadoId = null,
+    ): array {
+        $badge = CertidaoBadge::classificar($d, true);
+
+        // CND Estadual/Municipal: a resposta pode vir sem UF — completa com a UF do alvo.
+        $uf = trim((string) ($d['uf'] ?? '')) ?: (in_array($chave, ['cnd_estadual', 'cnd_estadual_direta_mg', 'cnd_municipal', 'cnd_municipal_direta'], true) ? $ufFallback : null);
+
+        // O `status` das certidões sem `tipo` é DERIVADO por nós de conseguiu_emitir=false
+        // ("Positiva") — quando a classificação é INDETERMINADA (nada foi emitido), exibir
+        // "Positiva" engana; mostra o fato real: a fonte não emitiu online.
+        // "Sem emissão online" é vocabulário de certidão FISCAL (a fonte recusou emitir pela
+        // internet, e há algo que o contribuinte resolve). Na certidão JUDICIAL de 2 etapas o fato é
+        // outro: o tribunal não concluiu um pedido nosso, e não há nada do lado do usuário —
+        // trocado após ler o card renderizado em 2026-07-31, onde era a PRIMEIRA linha do card.
+        $situacaoInformada = ! empty($badge['indeterminado'])
+            ? ($this->ehCertidaoDuasEtapas($chave) ? 'Não emitida pelo tribunal' : 'Sem emissão online')
+            : ($d['status'] ?? null);
+
+        $itens = [
+            $this->item('Situação informada', $situacaoInformada),
+            $this->item('UF', $uf),
+            $this->item('Município', $d['municipio'] ?? null),
+            // Quem a certidão certifica. As certidões do PROVEDOR não trazem isto (o alvo já é o
+            // que foi pedido), mas as de origem PRÓPRIA trazem — e é o que confirma, olhando o
+            // card, que o documento emitido é do alvo certo e não de um homônimo.
+            $this->item('Contribuinte', $d['contribuinte'] ?? null),
+            $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
+            // Fica ao lado do número porque é o par que VALIDA: com os dois, um terceiro confere o
+            // documento no site do emissor. O número sozinho não abre a conferência.
+            $this->item('Chave de autenticidade', $d['chave_autenticidade'] ?? null),
+            // Origem própria (CNDT/TST): o endereço onde o número acima se confere. Só aparece
+            // quando a fonte o forneceu ({@see \App\Services\Consultas\Contracts\FonteCodigoNoPdf}).
+            $this->item('Conferir autenticidade', $d['validador_url'] ?? null),
+            $this->item('Emissão', $d['emissao_data'] ?? null),
+            $this->item('Validade', $d['data_validade'] ?? null),
+        ];
+
+        // ⚠️ `debitos_rfb`/`debitos_pgfn` são campos que SÓ a InfoSimples devolve — o PDF da Receita
+        // não os separa. No caminho direto eles vêm nulos, e `item()` já omite nulo, então a linha
+        // simplesmente não aparece em vez de mostrar um "—" sem sentido.
+        if (in_array($chave, ['cnd_federal', 'cnd_federal_direta'], true)) {
+            $itens[] = $this->item('Débitos RFB', $this->simNao($d['debitos_rfb'] ?? null));
+            $itens[] = $this->item('Débitos PGFN', $this->simNao($d['debitos_pgfn'] ?? null));
+        }
+
+        // FGTS sem CRF emitido: a Caixa responde com DOIS vereditos (PGFN e FGTS) que podem
+        // divergir — o caso comum é regular na PGFN e impedido na Caixa. `CrfFgtsFonte` lê os dois
+        // do `620` parcial; sem estas linhas, "Situação informada: Sem emissão online" seria tudo
+        // que o cliente veria de uma consulta que a origem de fato respondeu. Só aparecem quando a
+        // fonte os leu (item() nulo é filtrado em bloco()).
+        if ($chave === 'crf_fgts') {
+            $itens[] = $this->item('Situação na PGFN', $d['situacao_pgfn'] ?? null);
+            $itens[] = $this->item('Situação no FGTS', $d['situacao_fgts'] ?? null);
+        }
+
+        // Certidões CONSOLIDADAS (CGU CNC tipo1/tipo2 e TCU): a resposta é uma lista de bases
+        // verificadas, não de apontamentos. Sem dizer QUAIS bases entraram e qual acusou, o
+        // usuário vê um vermelho sem causa — o veredito é a conjunção delas.
+        $listas = [];
+        if (in_array($chave, ['cgu_cnc', 'cgu_cnc_agente_publico', 'certidao_tcu'], true)) {
+            $itens[] = $this->item('Bases consultadas', $d['total_bases'] ?? null);
+
+            foreach ([
+                'bases_com_apontamento' => 'Bases com apontamento',
+                'bases_nao_classificadas' => 'Bases sem resultado legível',
+            ] as $campo => $rotulo) {
+                $valores = array_values(array_filter((array) ($d[$campo] ?? [])));
+                if ($valores !== []) {
+                    $itens[] = $this->item($rotulo, implode(', ', array_map('strval', $valores)));
+                }
+            }
+
+            // `registros` é o fallback dos resultados gravados ANTES da correção de 2026-07-29,
+            // quando o TCU ainda era tratado como fonte de lista.
+            $linhasBases = array_values(array_filter(array_map(
+                fn ($base) => $this->textoRegistro($base),
+                (array) ($d['bases_consultadas'] ?? $d['registros'] ?? []),
+            )));
+            if ($linhasBases !== []) {
+                $listas[] = $this->lista('Bases verificadas pela certidão', $linhasBases);
+            }
+        }
+
+        // SPU — certidão de imóvel da União: os campos do imóvel não existem em nenhuma outra
+        // certidão, e sem estes rótulos a linha sairia só com "Situação" num card pago.
+        if ($chave === 'spu_certidao_imoveis') {
+            foreach ([
+                'rip' => 'RIP',
+                'responsavel' => 'Responsável',
+                'regime_utilizacao' => 'Regime de utilização',
+                'natureza' => 'Natureza',
+                'conceituacao' => 'Conceituação',
+                'fracao_ideal' => 'Fração ideal',
+                'area_total_terreno' => 'Área total do terreno',
+                'area_total_uniao' => 'Área da União',
+                'endereco' => 'Endereço',
+            ] as $campo => $rotulo) {
+                $itens[] = $this->item($rotulo, $d[$campo] ?? null);
+            }
+        }
+
+        $mensagem = $d['mensagem'] ?? ($badge['motivo'] ?? null);
+        // FGTS/Caixa não devolve a frase da certidão (só `situacao`); compõe uma linha-resumo
+        // equivalente à das demais certidões, a partir do status + validade do CRF.
+        if (! $mensagem && $chave === 'crf_fgts') {
+            $mensagem = $this->resumoFgts($d, $badge);
+        }
+
+        // Certidão INDETERMINADA (fonte recusou a emissão online): a mensagem oficial é jurídica
+        // e crua — a nota traduz o que significa, onde o contribuinte verifica e o que NÃO prova.
+        if (! empty($badge['indeterminado'])) {
+            $notaSemEmissao = $this->notaSemEmissao($chave, $uf);
+            $nota = trim(($nota ? $nota.' ' : '').$notaSemEmissao) ?: null;
+        }
+
+        return $this->bloco(
+            $chave,
+            $this->tituloCertidao($chave, $uf),
+            $badge,
+            $itens,
+            $listas,
+            $mensagem,
+            $this->comprovanteUrl($resultadoId, $chave, $d),
+            $nota,
+        );
+    }
+
+    /** Linha-resumo do CRF FGTS (a Caixa não devolve frase pronta como as demais certidões). */
+    private function resumoFgts(array $d, ?array $badge): ?string
+    {
+        if (($badge['label'] ?? null) === 'Regular') {
+            $validade = $d['data_validade'] ?? null;
+
+            return 'Empregador em situação regular perante o FGTS'
+                .($validade ? " — Certificado de Regularidade (CRF) válido até {$validade}." : '.');
+        }
+
+        return 'Empregador sem Certificado de Regularidade do FGTS válido perante a Caixa.';
+    }
+
+    /**
+     * Texto explicativo (retrátil) para a CND Federal quando o CNPJ consultado é uma filial:
+     * a certidão federal (RFB/PGFN) é unificada por base e só emite para a matriz (regra da Receita).
+     * Retorna null quando o alvo é matriz ou o documento não é um CNPJ completo.
+     */
+    private function notaMatrizFederal(ConsultaResultado $resultado): ?string
+    {
+        $cnpj = $resultado->participante?->documento ?: $resultado->cliente?->documento;
+        if (! $cnpj) {
+            return null;
+        }
+
+        // Indicador oficial (RFB) tem prioridade sobre a ORDEM do CNPJ — já vimos matriz real
+        // fora de 0001 (ver lote #220), o que faria a ordem sozinha mostrar a nota errada.
+        $matrizFilial = $resultado->getDado('matriz_filial');
+        $ehFilial = $matrizFilial !== null ? $matrizFilial === 'filial' : Cnpj::ehFilial((string) $cnpj);
+        if (! $ehFilial) {
+            return null;
+        }
+
+        $matriz = Cnpj::formatar(Cnpj::matriz((string) $cnpj));
+
+        return "A CND Federal foi emitida para o CNPJ da matriz ({$matriz}), não para a filial consultada. "
+            .'É uma exigência da Receita Federal: a certidão de débitos federais (RFB/PGFN) é unificada por base de CNPJ '
+            .'e só é emitida para a matriz, valendo para a empresa inteira (matriz e filiais). '
+            .'Os demais dados desta consulta — cadastro, CND estadual/municipal, FGTS, SINTEGRA — referem-se ao CNPJ consultado.';
+    }
+
+    /**
+     * Tradução didática do caso "Indeterminada — sem emissão": por que a fonte oficial recusou
+     * a certidão online, onde o CONTRIBUINTE verifica o detalhe (que não é público) e o aviso de
+     * que a recusa, sozinha, não comprova irregularidade. Complementa a mensagem oficial do órgão.
+     */
+    private function notaSemEmissao(string $chave, ?string $uf): string
+    {
+        $ufU = $uf ? strtoupper($uf) : null;
+
+        return match ($chave) {
+            // 🔴 A mensagem da SEFAZ é GENÉRICA: ela não diz a causa, e afirmar uma era inventar
+            // fato sobre o consultado. Medido em 2026-08-25 (lote 382, SEFAZ-SP): um CNPJ de
+            // agência de viagens (CNAE 7911-2 — serviço, sem ICMS, portanto sem inscrição estadual)
+            // recebeu palavra por palavra o mesmo texto que um devedor recebe, e o card afirmava
+            // "o sistema estadual acusa pendência". Do lado de fora as duas causas são
+            // indistinguíveis, então a nota lista as duas e não escolhe nenhuma.
+            'cnd_estadual' => 'O que isso significa: a própria SEFAZ'.($ufU ? "-{$ufU}" : '').' recusou a emissão '
+                .'online e não publica o motivo — a mensagem é a mesma para causas diferentes. As duas comuns são: '
+                .'pendência no estado (débito em aberto ou obrigação acessória, como declaração não entregue, em '
+                .'qualquer estabelecimento, pois a regra considera matriz e filiais em conjunto); ou alvo sem '
+                .'inscrição estadual ativa na UF — o caso de quem não é contribuinte de ICMS, como as empresas '
+                .'de serviço, que não têm o que certificar ali. Qual das duas, só o contribuinte vê: '
+                .$this->ondeVerificarEstadual($ufU)
+                .' Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
+            'cnd_municipal' => 'O que isso significa: a prefeitura não emitiu a certidão pela internet — pode haver pendência '
+                .'ou situação cadastral municipal que exige verificação. O detalhe é restrito ao contribuinte, no portal da '
+                .'prefeitura ou no atendimento presencial. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
+            'cnd_federal', 'cnd_federal_direta' => 'O que isso significa: a Receita Federal/PGFN não conseguiu emitir a certidão pela internet — '
+                .'normalmente há pendência ou dados em análise que exigem verificação do próprio contribuinte, pelo e-CAC '
+                .'(cav.receita.fazenda.gov.br) ou em uma unidade da RFB. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
+            'crf_fgts' => 'O que isso significa: a Caixa recusou a emissão do CRF FGTS pela internet, geralmente por constar '
+                .'impedimento junto à Caixa e/ou à PGFN. O detalhe é restrito ao empregador, no Conectividade Social '
+                .'(conectividadesocialv2.caixa.gov.br) ou no Regularize da PGFN (regularize.pgfn.gov.br). '
+                .'Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
+            default => $this->ehCertidaoDuasEtapas($chave)
+                // Certidão JUDICIAL de 2 etapas: o texto fiscal genérico estava errado nos dois
+                // sentidos (render conferido em 2026-07-31). Falava em "irregularidade FISCAL" numa
+                // certidão de processos, e mandava o usuário ao "atendimento presencial" por um
+                // problema que é do pedido, não dele — nada há para ele resolver no balcão. E,
+                // desde o estorno, o valor VOLTA: omitir isso deixa o crédito aparecendo no extrato
+                // sem explicação, que confunde mais que o silêncio anterior.
+                ? 'O que isso significa: o tribunal não concluiu a emissão desta certidão. '
+                    .'Não é uma resposta sobre o consultado — não afirma nem nega a existência de '
+                    .'processos, e não há nada que você precise resolver. '
+                    .'O valor foi devolvido ao seu saldo automaticamente. Você pode pedir de novo '
+                    .'quando quiser.'
+                : 'O que isso significa: a fonte oficial não emitiu a certidão pela internet. O detalhe do motivo é '
+                    .'restrito ao próprio contribuinte, no portal do órgão ou no atendimento presencial. Sem certidão emitida, '
+                    .'a recusa por si só não comprova irregularidade fiscal.',
+        };
+    }
+
+    /**
+     * Certidão pedida em 2 etapas (pedido → obter). Autoridade é o `FonteRegistry`, não uma lista
+     * paralela: fonte nova de 2 etapas entra sozinha, sem ninguém lembrar de editar aqui.
+     */
+    private function ehCertidaoDuasEtapas(string $chave): bool
+    {
+        return app(FonteRegistry::class)->get($chave) instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas;
+    }
+
+    /** Onde o contribuinte verifica o motivo da recusa estadual — orientação específica por UF quando conhecida. */
+    private function ondeVerificarEstadual(?string $uf): string
+    {
+        return match ($uf) {
+            'MS' => 'só o contribuinte logado no Portal e-Fazenda (efazenda.servicos.ms.gov.br) ou uma Agência Fazendária consegue vê-lo.',
+            'SP' => 'só o contribuinte, no "Relatório de Pendências Fiscais" do portal da SEFAZ-SP (acesso com certificado digital), '
+                .'consegue vê-lo — e a certidão pode ser pedida em papel pelo SIPET, com análise manual.',
+            default => 'só o próprio contribuinte, no portal da SEFAZ (com login ou certificado digital) ou no atendimento presencial, consegue vê-lo.',
+        };
+    }
+
+    private function tituloCertidao(string $chave, ?string $uf = null): string
+    {
+        // SEFAZ é estadual: mostrar a UF no título dá contexto imediato (ex.: "CND Estadual (SEFAZ-MS)").
+        $sufixoUf = $uf ? '-'.strtoupper($uf) : '';
+
+        return match ($chave) {
+            'cnd_federal' => 'CND Federal (Receita/PGFN)',
+            'cnd_estadual' => 'CND Estadual (SEFAZ'.$sufixoUf.')',
+            'cnd_municipal' => 'CND Municipal'.($uf ? ' ('.strtoupper($uf).')' : ''),
+            'cnd_estadual_direta_mg' => 'CND Estadual (SEFAZ-MG)',
+            // Mesmo título da paga: o cliente comprou "CND Federal" e recebeu exatamente isso.
+            'cnd_federal_direta' => 'CND Federal (Receita/PGFN)',
+            'cnd_municipal_direta' => 'CND Municipal'.($uf ? ' ('.strtoupper($uf).')' : ''),
+            'crf_fgts' => 'CRF FGTS (Caixa)',
+            'cndt' => 'CNDT (débitos trabalhistas)',
+            default => $this->nomeFonte($chave),
+        };
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // SINTEGRA
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private function blocoSintegra(
+        array $d,
+        ?string $ufFallback = null,
+        int|string|null $resultadoId = null,
+    ): array {
+        $badge = CertidaoBadge::classificar(['situacao' => $d['situacao'] ?? null]);
+
+        $itens = [
+            $this->item('Situação', $d['situacao'] ?? null),
+            $this->item('Inscrição estadual', $d['inscricao_estadual'] ?? null),
+            $this->item('UF', trim((string) ($d['uf'] ?? '')) ?: $ufFallback),
+            $this->item('Regime de apuração', $d['regime_apuracao'] ?? null),
+            $this->item('Atividade econômica', $d['atividade_economica'] ?? null),
+            $this->item('Data da situação', $d['data_situacao'] ?? null),
+        ];
+
+        $uf = trim((string) ($d['uf'] ?? '')) ?: $ufFallback;
+        // SINTEGRA tb não traz frase pronta — compõe a partir de situação/UF/IE.
+        $mensagem = $d['mensagem'] ?? $this->resumoSintegra($d, $uf);
+
+        return $this->bloco(
+            'sintegra',
+            'SINTEGRA',
+            $badge,
+            $itens,
+            [],
+            $mensagem,
+            $this->comprovanteUrl($resultadoId, 'sintegra', $d),
+        );
+    }
+
+    /** Linha-resumo do SINTEGRA (o provedor não devolve frase; deriva de situação/UF/IE). */
+    private function resumoSintegra(array $d, ?string $uf): ?string
+    {
+        $sit = trim((string) ($d['situacao'] ?? ''));
+        if ($sit === '') {
+            return null;
+        }
+
+        $ufTxt = $uf ? '-'.strtoupper($uf) : '';
+        $ie = trim((string) ($d['inscricao_estadual'] ?? ''));
+        $ieTxt = $ie !== '' ? " (IE {$ie})" : '';
+
+        return "Contribuinte {$sit} no cadastro SINTEGRA{$ufTxt}{$ieTxt}.";
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Helpers
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Nome de serventia legível: o ONR devolve tudo em CAIXA ALTA e com a UF colada no fim
+     * ("4º OFICIAL DE REGISTRO DE IMÓVEIS DA COMARCA DE SÃO PAULO - SP").
+     *
+     * Caixa alta de 50 caracteres no meio de uma linha é o que fazia a matrícula — o dado que
+     * importa — desaparecer dentro dela. E o " - SP" final repete a UF que já vai logo adiante.
+     */
+    private function nomeCartorio(string $cartorio, string $uf): string
+    {
+        $nome = trim($cartorio);
+
+        if ($nome === '') {
+            return '';
+        }
+
+        if ($uf !== '') {
+            $nome = (string) preg_replace('/\s*[-–]\s*'.preg_quote($uf, '/').'\s*$/iu', '', $nome);
+        }
+
+        // Só reescreve o que veio TODO em maiúsculas: serventia já grafada normalmente fica intacta.
+        if (mb_strtoupper($nome, 'UTF-8') !== $nome) {
+            return $nome;
+        }
+
+        $menores = ['de', 'da', 'do', 'das', 'dos', 'e', 'a', 'o', 'em'];
+        $palavras = preg_split('/\s+/u', mb_strtolower($nome, 'UTF-8')) ?: [];
+
+        $palavras = array_map(function (string $p, int $i) use ($menores) {
+            // Ordinal ("4º", "1ª") não recebe maiúscula — e `mb_convert_case` o quebraria.
+            if (preg_match('/^\d+[ºª°]?$/u', $p) === 1) {
+                return $p;
+            }
+
+            return $i > 0 && in_array($p, $menores, true)
+                ? $p
+                : mb_convert_case($p, MB_CASE_TITLE, 'UTF-8');
+        }, $palavras, array_keys($palavras));
+
+        return implode(' ', $palavras);
+    }
+
+    /**
+     * "JOAO PEDRO ... · CPF 442.273.048-73" — o que foi PEDIDO, para conferência humana.
+     *
+     * 🔴 O nome NÃO é confirmação de identidade. O ONR repete no resultado exatamente o nome que
+     * mandamos no pedido (conferido no lote 351: enviamos "Joao Salomão", voltou idêntico, sem
+     * sequer normalizar o acento) e não o confere contra o documento. A única chave da busca é o
+     * CPF/CNPJ: um dígito trocado devolve as matrículas de OUTRA pessoa, com o nome certo ao lado.
+     * O rótulo do item diz isso — antes dizia "Pesquisado", que se lê como identidade verificada.
+     */
+    private function pesquisadoPrevia(array $d): ?string
+    {
+        $nome = trim((string) ($d['pesquisado_nome'] ?? ''));
+        $doc = trim((string) ($d['pesquisado_documento'] ?? ''));
+
+        if ($doc !== '') {
+            $doc = (strlen(Documento::normalizar($doc) ?? '') === 11 ? 'CPF ' : 'CNPJ ').$doc;
+        }
+
+        return implode(' · ', array_filter([$nome, $doc])) ?: null;
+    }
+
+    /**
+     * "Sim — 1 matrícula" / "Não".
+     *
+     * 🔴 Só existe quando a chave `ocorrencia` está presente. Um `?? false` aqui faria TODA fonte
+     * sem o campo exibir "Não" — afirmação sobre imóveis que ninguém procurou.
+     */
+    /**
+     * Alcance da busca em uma linha: cartórios, cidades e as ressalvas que enfraquecem um negativo.
+     *
+     * 🔴 Prefere os números da ORIGEM (`origem_estatisticas`) sobre a nossa contagem. São os mesmos
+     * que o relatório oficial do ONR imprime — divergir do documento que o cliente baixa seria
+     * pior que não mostrar nada.
+     *
+     * 🔴 `acervo_incompleto` NÃO sai do `estatisticas`: a origem não agrega esse número, nós
+     * contamos. E ele importa justamente no negativo — medido no lote 351, os 5 cartórios com
+     * acervo incompleto estavam TODOS dentro dos 323 "sem ocorrência". Quer dizer: 5 dos negativos
+     * vêm de acervo não digitalizado por completo, onde pode haver matrícula que a busca não
+     * alcança. Sem essa ressalva o "nada consta" parece mais forte do que é.
+     */
+    private function alcancePrevia(array $d): ?string
+    {
+        $cobertura = (array) ($d['cobertura'] ?? []);
+        $origem = (array) ($d['origem_estatisticas'] ?? []);
+
+        $cartorios = $origem['qtd_cartorios_pesquisados'] ?? ($cobertura['cartorios_consultados'] ?? null);
+        if ($cartorios === null) {
+            return null;
+        }
+
+        // Cartórios e cidades formam UMA frase ("328 cartórios em 281 cidades"); o separador só
+        // entra entre as ressalvas, que são itens independentes.
+        $escopo = $cartorios.' cartórios';
+        if (($origem['qtd_cidades_pesquisadas'] ?? null) !== null) {
+            $escopo .= ' em '.$origem['qtd_cidades_pesquisadas'].' cidades';
+        }
+
+        $partes = [$escopo];
+
+        $indisponiveis = $origem['qtd_cartorios_indisponiveis'] ?? ($cobertura['indisponiveis'] ?? 0);
+        if ((int) $indisponiveis > 0) {
+            $partes[] = $indisponiveis.' indisponíveis';
+        }
+
+        if ((int) ($cobertura['acervo_incompleto'] ?? 0) > 0) {
+            $partes[] = $cobertura['acervo_incompleto'].' com acervo incompleto';
+        }
+
+        if ($cobertura['leitura_parcial'] ?? false) {
+            $partes[] = 'LEITURA INCOMPLETA — reconfira';
+        }
+
+        return implode(' · ', $partes);
+    }
+
+    private function ocorrenciaPrevia(array $d): ?string
+    {
+        if (! array_key_exists('ocorrencia', $d)) {
+            return null;
+        }
+
+        $total = (int) ($d['total_registros'] ?? 0);
+
+        // "Sim — 18 matrículas" era lido como "tem 18 imóveis". O verbo resolve: o documento
+        // APARECE nelas, o que não diz de quem é o imóvel nem em que época. A nota do card explica.
+        return $d['ocorrencia']
+            ? 'Sim — o documento aparece em '.$total.' '.($total === 1 ? 'matrícula' : 'matrículas')
+            : 'Não';
+    }
+
+    private function lista(string $titulo, array $linhas): array
+    {
+        return ['titulo' => $titulo, 'linhas' => array_values(array_filter(array_map('trim', $linhas), fn ($l) => $l !== ''))];
+    }
+
+    /**
+     * Uma linha de lista escrita como CAMPOS, não como frase.
+     *
+     * 🔴 É o contrato que faz o registro sair estruturado na tela. `_registro-estruturado.blade.php`
+     * quebra a linha em ` · ` e só monta a grade (rótulo em cima, valor embaixo, 1 coluna no
+     * celular) quando encontra ao menos DOIS trechos no formato `Rótulo: valor`. Linha sem rótulo
+     * cai no ramo de texto corrido: no lote 464 a participação societária saiu como um parágrafo
+     * único de catorze dados colados — ilegível no celular e no desktop.
+     *
+     * Por isso todo produtor de linha passa por aqui em vez de concatenar `implode(' · ', ...)`.
+     *
+     * @param  array<string,mixed>  $campos  rótulo => valor (nulo/vazio some)
+     */
+    private function camposEmLinha(array $campos): string
+    {
+        $partes = [];
+
+        foreach ($campos as $rotulo => $valor) {
+            $texto = is_string($valor) ? trim($valor) : $this->texto($valor);
+
+            if ($texto === null || $texto === '') {
+                continue;
+            }
+
+            // O separador e os dois-pontos são a gramática da linha: um valor que os contenha
+            // inventaria um campo fantasma na leitura. Vale para endereço com " · " e para
+            // descrição de CNAE com ponto-e-vírgula.
+            $texto = str_replace([' · ', ' ; '], [' - ', ' - '], $texto);
+
+            $partes[] = trim((string) $rotulo).': '.$texto;
+        }
+
+        return implode(' · ', $partes);
+    }
+
+    private function texto(mixed $v): ?string
+    {
+        if ($v === null || $v === '' || (is_array($v) && empty($v))) {
+            return null;
+        }
+        if (is_bool($v)) {
+            return $v ? 'Sim' : 'Não';
+        }
+
+        return is_scalar($v) ? trim((string) $v) : null;
+    }
+
+    /** Converte apenas o payload já normalizado/whitelisted em texto legível para os cards. */
+    /** Valor da origem com a unidade ao lado — o número sozinho não diz se é ha, m² ou alqueire. */
+    private function comUnidade(mixed $valor, string $unidade): ?string
+    {
+        $texto = trim((string) ($valor ?? ''));
+
+        return $texto === '' ? null : $texto.' '.$unidade;
+    }
+
+    /** Uma matrícula do CCIR em uma linha: número, cartório, data e área. */
+    private function linhaRegistroCcir(mixed $registro): ?string
+    {
+        if (! is_array($registro)) {
+            return $this->texto($registro);
+        }
+
+        $campo = fn (string $chave) => trim((string) ($registro[$chave] ?? ''));
+        $data = $campo('data_registro');
+        $area = $campo('area');
+
+        $linha = $this->camposEmLinha([
+            'Matrícula' => $campo('matricula'),
+            'Cartório' => $campo('cartorio_uf_municipio'),
+            'CNS' => $campo('cns_oficio'),
+            'Registro' => $data !== '' && $data !== '-' ? $data : null,
+            'Área' => $area !== '' ? $area.' ha' : null,
+        ]);
+
+        return $linha !== '' ? $linha : null;
+    }
+
+    private function textoRegistro(mixed $valor, int $nivel = 0): ?string
+    {
+        $simples = $this->texto($valor);
+        if ($simples !== null || ! is_array($valor)) {
+            return $simples;
+        }
+
+        $partes = [];
+        foreach ($valor as $chave => $item) {
+            $texto = $nivel >= 2 && is_array($item)
+                ? null
+                : $this->textoRegistro($item, $nivel + 1);
+            if ($texto === null) {
+                continue;
+            }
+
+            $partes[] = array_is_list($valor)
+                ? $texto
+                : ucfirst(str_replace('_', ' ', (string) $chave)).': '.$texto;
+        }
+
+        // 🔴 No primeiro nível o separador é ' · ' porque é ele que a tela lê como fim de CAMPO
+        // (`_registro-estruturado`): com '; ' colado no valor o registro inteiro saía como uma
+        // frase só dentro do card. Dentro de um valor aninhado o ponto-e-vírgula continua, para
+        // não inventar campo onde há sub-registro.
+        return $partes !== [] ? implode($nivel === 0 ? ' · ' : '; ', $partes) : null;
+    }
+
+    private function simNao(mixed $v): ?string
+    {
+        if ($v === null) {
+            return null;
+        }
+
+        return $v ? 'Sim' : 'Não';
+    }
+
+    private function moeda(mixed $v): ?string
+    {
+        if ($v === null || $v === '' || ! is_numeric($v)) {
+            return null;
+        }
+
+        return 'R$ '.number_format((float) $v, 2, ',', '.');
+    }
+
+    /** Regime estimado nunca se apresenta como dado oficial — o valor carrega a marca. */
+    private function regimeDisplay(array $d): ?string
+    {
+        $regime = trim((string) ($d['regime_tributario'] ?? ''));
+        if ($regime === '') {
+            return null;
+        }
+
+        return ($d['regime_tributario_origem'] ?? null) === 'estimado'
+            ? $regime.' (estimado)'
+            : $regime;
+    }
+
+    private function endereco(mixed $e): ?string
+    {
+        if (! is_array($e)) {
+            return null;
+        }
+
+        $logradouro = trim(implode(' ', array_filter([
+            trim((string) ($e['tipo_logradouro'] ?? '')),
+            // AVCB dos Bombeiros devolve a rua na chave `endereco`, já com o número embutido; a
+            // minhareceita usa `logradouro`. Sem este fallback o array caía no textoRegistro() e o
+            // card exibia "uf: SP; cep: ...; bairro: ..." em vez de um endereço.
+            trim((string) ($e['logradouro'] ?? ($e['endereco'] ?? ''))),
+        ])));
+        $partes = array_filter([
+            $logradouro,
+            trim((string) ($e['numero'] ?? '')),
+            trim((string) ($e['complemento'] ?? '')),
+            trim((string) ($e['bairro'] ?? '')),
+            trim(implode('/', array_filter([trim((string) ($e['municipio'] ?? '')), trim((string) ($e['uf'] ?? ''))]))),
+            trim((string) ($e['cep'] ?? '')),
+        ], fn ($p) => $p !== '');
+
+        $texto = implode(', ', $partes);
+
+        return $texto !== '' ? $texto : null;
+    }
+
+    private function limpar(?string $texto): ?string
+    {
+        if ($texto === null) {
+            return null;
+        }
+        // Neutraliza qualquer referência ao provedor terceirizado antes de exibir.
+        $texto = preg_replace('/\s+/u', ' ', trim((string) MensagemPublica::neutralizar($texto)));
+
+        return $texto !== '' ? $texto : null;
+    }
+
+    private function urlValida(?string $url): ?string
+    {
+        if ($url === null || trim($url) === '') {
+            return null;
+        }
+
+        return filter_var($url, FILTER_VALIDATE_URL) ? $url : null;
+    }
+
+    /** Área em hectares, formato brasileiro. Não-numérico volta como veio (nunca inventar unidade). */
+    private function hectares(mixed $valor): ?string
+    {
+        if (! is_numeric($valor)) {
+            $texto = trim((string) ($valor ?? ''));
+
+            return $texto === '' ? null : $texto;
+        }
+
+        return number_format((float) $valor, 2, ',', '.').' ha';
+    }
+
+    /** Número simples em formato brasileiro (módulos fiscais, frações). */
+    private function numeroBr(mixed $valor): ?string
+    {
+        if (! is_numeric($valor)) {
+            $texto = trim((string) ($valor ?? ''));
+
+            return $texto === '' ? null : $texto;
+        }
+
+        return rtrim(rtrim(number_format((float) $valor, 2, ',', '.'), '0'), ',');
+    }
+
+    /**
+     * Passivo de reserva legal no vocabulário do usuário. O SICAR manda NEGATIVO para excedente
+     * (sobra de vegetação) e positivo para déficit — "passivo: -171,84" não se lê sem conhecer a
+     * convenção, e é justamente o número que trava financiamento rural.
+     */
+    private function passivoReservaLegal(mixed $valor): ?string
+    {
+        if (! is_numeric($valor)) {
+            return null;
+        }
+
+        $n = (float) $valor;
+        $abs = number_format(abs($n), 2, ',', '.');
+
+        return match (true) {
+            $n < 0 => "Excedente de {$abs} ha",
+            $n > 0 => "Déficit de {$abs} ha",
+            default => 'Sem passivo',
+        };
+    }
+
+    /**
+     * `consultado_em` em data/hora brasileira. As fontes divergem no formato: o CAR manda ISO 8601
+     * (`2026-07-30T15:52:00.000-03:00`) e o CAFIR manda `d/m/Y H:i:s` — passar os dois pelo
+     * `Carbon::parse` cru leria "30/07" como MÊS 30 (o bug de [[project-databr-parse-icone-painel]]).
+     *
+     * Regra: o que já está em formato brasileiro é devolvido como veio (só apara os segundos); o
+     * resto passa pelo parse canônico. Valor irreconhecível volta intacto — nunca inventar data.
+     */
+    private function dataHoraBr(?string $valor): ?string
+    {
+        $valor = trim((string) $valor);
+        if ($valor === '') {
+            return null;
+        }
+
+        if (preg_match('#^(\d{2}/\d{2}/\d{4})(?:\s+(\d{2}:\d{2}))?#', $valor, $m)) {
+            return trim($m[1].' '.($m[2] ?? ''));
+        }
+
+        return \App\Support\DataBr::parse($valor)?->format('d/m/Y H:i') ?? $valor;
+    }
+
+    /**
+     * O código de validação com o endereço onde conferi-lo, numa linha só.
+     *
+     * Junto de propósito: o item do card é texto simples (o `item()` não renderiza link), e um
+     * código de 23 caracteres sem dizer onde usar é ruído. Com o endereço, ele vira o que o produto
+     * vende — prova de autenticidade conferível por qualquer um que receba o PDF.
+     */
+    private function codigoComValidador(array $identificadores): ?string
+    {
+        $codigo = trim((string) ($identificadores['codigo_validador'] ?? ''));
+
+        if ($codigo === '') {
+            return null;
+        }
+
+        $url = trim((string) ($identificadores['validador_url'] ?? ''));
+
+        return $url === '' ? $codigo : $codigo.' — confira em '.$url;
+    }
+
+    /** Valor de `comprovante` que NÃO é link — nesse caso é o código de controle da origem. */
+    private function codigoNaoUrl(?string $valor): ?string
+    {
+        $valor = trim((string) $valor);
+
+        return $valor !== '' && $this->urlValida($valor) === null ? $valor : null;
+    }
+
+    private function comprovanteUrl(int|string|null $resultadoId, string $fonte, array $dados): ?string
+    {
+        // Apagado pelo cliente: nem o local (que não existe mais) nem o da origem. Ver comLapide().
+        if (! empty($dados['comprovante_excluido_em'])) {
+            return null;
+        }
+
+        if ($resultadoId !== null && ! empty($dados['comprovante_arquivo'])) {
+            return route('app.consulta.comprovante', [
+                'resultado' => $resultadoId,
+                'fonte' => $fonte,
+            ]);
+        }
+
+        return $this->urlValida($dados['comprovante'] ?? null);
+    }
+}

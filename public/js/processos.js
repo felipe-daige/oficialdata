@@ -1,0 +1,1637 @@
+/**
+ * Monitoramento de movimentações processuais — tela /app/processos.
+ *
+ * Spec: docs/produtos/monitoramento-processos/README.md
+ */
+(function () {
+    'use strict';
+
+    function csrf() {
+        return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    }
+
+    function post(url, body, method) {
+        return fetch(url, {
+            method: method || 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf(),
+                'X-Requested-With': 'XMLHttpRequest',
+                Accept: 'application/json',
+            },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+    }
+
+    // Navegação pelo SPA quando ele existe. `location.reload()` aqui seria full-page load: perde o
+    // scroll, devolve o topo da lista e joga fora o estado da tela — e o usuário acabou de agir.
+    function irPara(url) {
+        if (typeof window.navigateTo === 'function') {
+            window.navigateTo(url);
+            return;
+        }
+        window.location.href = url;
+    }
+
+    /**
+     * Abre/fecha um dos painéis-modais desta tela.
+     *
+     * Delega ao `window.modalPainel` do componente canônico (`x-modal-painel`), que trava o scroll
+     * do corpo, centraliza sobre a área de conteúdo em vez da janela (a sidebar desloca 256px) e
+     * só destrava quando nenhum outro painel continua aberto — a cobertura abre POR DENTRO do
+     * modal de busca. O fallback existe para a tela que renderize um modal sem o componente.
+     */
+    function painel(id, abrir) {
+        if (typeof window.modalPainel === 'function') {
+            window.modalPainel(id, abrir);
+            return;
+        }
+
+        var caixa = document.getElementById(id);
+
+        if (!caixa) return;
+
+        caixa.classList.toggle('hidden', !abrir);
+        caixa.classList.toggle('flex', abrir);
+    }
+
+    /** Devolve o scroll do corpo, respeitando os painéis que continuam abertos. */
+    function devolverScrollDoCorpo() {
+        if (typeof window.modalPainelScroll === 'function') {
+            window.modalPainelScroll();
+            return;
+        }
+
+        var aberto = document.querySelector('[data-cobertura-modal]:not(.hidden), [data-trava-scroll]:not(.hidden)') !== null;
+
+        document.body.style.overflow = aberto ? 'hidden' : '';
+    }
+
+    function brl(v) {
+        return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // Máscara CNJ — NNNNNNN-DD.AAAA.J.TR.OOOO (20 dígitos). O número é longo e o usuário digita
+    // olhando o papel: sem os separadores no lugar certo, ele perde a conta e erra o dígito
+    // verificador, o que só apareceria como "tribunal não atendido" na verificação de cobertura.
+    var GRUPOS_CNJ = [[0, 7, ''], [7, 9, '-'], [9, 13, '.'], [13, 14, '.'], [14, 16, '.'], [16, 20, '.']];
+    var GRUPOS_CPF = [[0, 3, ''], [3, 6, '.'], [6, 9, '.'], [9, 11, '-']];
+    var GRUPOS_CNPJ = [[0, 2, ''], [2, 5, '.'], [5, 8, '.'], [8, 12, '/'], [12, 14, '-']];
+
+    function formatarPorGrupos(digitos, grupos) {
+        var out = '';
+
+        for (var i = 0; i < grupos.length; i++) {
+            var trecho = digitos.slice(grupos[i][0], grupos[i][1]);
+            if (!trecho) break;
+            out += grupos[i][2] + trecho;
+        }
+        return out;
+    }
+
+    function mascaraCnj(digitos) {
+        return formatarPorGrupos(digitos.slice(0, 20), GRUPOS_CNJ);
+    }
+
+    // CPF e CNPJ compartilham o campo: o usuário não deve ter de dizer de antemão qual está
+    // digitando. O 12º dígito é o que decide — até lá, formatar como CPF é o palpite certo.
+    function mascaraDocumento(digitos) {
+        var d = digitos.slice(0, 14);
+
+        return formatarPorGrupos(d, d.length <= 11 ? GRUPOS_CPF : GRUPOS_CNPJ);
+    }
+
+    // Caret é reposicionado por CONTAGEM DE DÍGITOS, não por offset de string: o reformatador
+    // insere/remove separadores e um offset cru jogaria o cursor para o fim a cada tecla.
+    function posicaoAposDigitos(texto, quantos) {
+        if (quantos <= 0) return 0;
+
+        for (var i = 0, contados = 0; i < texto.length; i++) {
+            if (/\d/.test(texto[i]) && ++contados === quantos) return i + 1;
+        }
+        return texto.length;
+    }
+
+    function aplicarMascara(campo, formatador) {
+        var caret = campo.selectionStart || 0;
+        var digitosAntes = (campo.value.slice(0, caret).match(/\d/g) || []).length;
+        var formatado = (formatador || mascaraCnj)(campo.value.replace(/\D/g, ''));
+
+        if (formatado === campo.value) return;
+
+        campo.value = formatado;
+        var pos = posicaoAposDigitos(formatado, digitosAntes);
+        campo.setSelectionRange(pos, pos);
+    }
+
+    /**
+     * Backspace em cima de separador precisa comer o DÍGITO anterior. Sem isto o reformatador
+     * recoloca o separador na hora e a tecla parece morta.
+     */
+    function ligarBackspaceDeMascara(campo, formatador) {
+        campo.addEventListener('keydown', function (e) {
+            if (e.key !== 'Backspace') return;
+
+            var pos = campo.selectionStart;
+            if (pos === null || pos !== campo.selectionEnd || pos === 0) return;
+            if (/\d/.test(campo.value[pos - 1])) return;
+
+            var alvo = pos;
+            while (alvo > 0 && !/\d/.test(campo.value[alvo - 1])) alvo--;
+            if (alvo === 0) return;
+
+            e.preventDefault();
+            campo.value = campo.value.slice(0, alvo - 1) + campo.value.slice(pos);
+            campo.setSelectionRange(alvo - 1, alvo - 1);
+            aplicarMascara(campo, formatador);
+            campo.dispatchEvent(new Event('input'));
+        });
+    }
+
+    window.initProcessosPage = function () {
+        var page = document.getElementById('processos-page');
+        if (!page || page.dataset.bound === '1') return;
+        page.dataset.bound = '1';
+
+        var modal = document.getElementById('modal-novo-processo');
+        var input = document.getElementById('input-numero-processo');
+        var feedback = document.getElementById('feedback-cobertura');
+        var confirmar = document.getElementById('btn-confirmar-processo');
+        var selectCliente = document.getElementById('select-cliente-processo');
+        var selectPeriodo = document.getElementById('select-periodo-processo');
+        var avisoPeriodo = document.getElementById('aviso-periodo');
+
+        // Risco MEDIDO por período (corpus de 147 processos): a fonte devolve só as 5 últimas
+        // movimentações, e quanto maior o intervalo, maior a chance de a janela estourar entre
+        // duas verificações. O número precisa estar visível na hora da escolha.
+        function mostrarRiscoPeriodo() {
+            var opt = selectPeriodo.options[selectPeriodo.selectedIndex];
+            var risco = opt ? parseInt(opt.dataset.risco || '0', 10) : 0;
+
+            if (!risco || risco <= 1) {
+                avisoPeriodo.classList.add('hidden');
+                return;
+            }
+
+            avisoPeriodo.classList.remove('hidden');
+            avisoPeriodo.textContent =
+                'Neste intervalo, cerca de ' + risco + '% dos processos podem ter movimentação ' +
+                'que não conseguiremos listar — o tribunal devolve apenas as 5 últimas por consulta.';
+            avisoPeriodo.style.color = risco >= 11 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)';
+        }
+
+        selectPeriodo?.addEventListener('change', mostrarRiscoPeriodo);
+
+        // O botão "Monitorar processo" nasce desabilitado. Sem uma linha de estado sempre visível,
+        // não há como o usuário saber que ele destrava ao digitar um número de tribunal atendido —
+        // por isso o feedback nunca é escondido, só troca de texto e de cor.
+        function feedbackNeutro() {
+            feedback.textContent = 'Conferimos o tribunal antes de cobrar qualquer coisa.';
+            feedback.style.color = 'var(--ui-text-muted)';
+        }
+
+        function abrirModal() {
+            painel('modal-novo-processo', true);
+            input.value = '';
+            feedbackNeutro();
+            confirmar.disabled = true;
+            input.focus();
+        }
+
+        function fecharModal() {
+            painel('modal-novo-processo', false);
+        }
+
+        document.getElementById('btn-novo-processo')?.addEventListener('click', abrirModal);
+        document.getElementById('btn-cancelar-processo')?.addEventListener('click', fecharModal);
+        document.getElementById('btn-fechar-processo')?.addEventListener('click', fecharModal);
+
+        // Esc fecha. O listener mora em `document` (a tecla não chega ao modal), então precisa de
+        // flag GLOBAL: `page.dataset.bound` só protege o nó atual, e cada navegação SPA traz um nó
+        // novo — sem a flag, empilharia um listener por visita à tela.
+        if (!window.__processosEscBound) {
+            window.__processosEscBound = true;
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape') return;
+
+                // Um modal desta tela abre POR DENTRO de outro (a cobertura, z-60, sobre a busca,
+                // z-50). O Esc que fecha o de cima não pode levar o de baixo junto — o usuário
+                // perderia o documento já digitado. As marcas cobrem as duas ordens possíveis de
+                // listener: o handler do componente correu antes (deixou a marca no evento) ou vai
+                // correr depois (o modal ainda está aberto agora).
+                if (e.__coberturaFechou || e.__painelFechou) return;
+                if (document.querySelector('[data-cobertura-modal]:not(.hidden)')) return;
+
+                var abertos = ['modal-novo-processo', 'modal-busca-documento', 'modal-parar-monitoramento', 'modal-chave-eproc']
+                    .map(function (id) { return document.getElementById(id); })
+                    .filter(function (m) { return m && !m.classList.contains('hidden'); });
+
+                abertos.forEach(function (m) { painel(m.id, false); });
+
+                // Painel fechado por aqui passa por fora do `fecharModal` de cada tela; sem isto a
+                // página ficaria presa com a trava de scroll ligada.
+                devolverScrollDoCorpo();
+            });
+        }
+        modal?.addEventListener('click', function (e) {
+            if (e.target === modal) fecharModal();
+        });
+
+        // Cobertura ANTES de cobrar. A cobertura NÃO é nacional (7 de 27 tribunais estaduais), e
+        // deixar o usuário assinar um tribunal não atendido seria vender silêncio — ele só
+        // descobriria ao perder um prazo.
+        if (input) ligarBackspaceDeMascara(input, mascaraCnj);
+
+        var timer = null;
+        input?.addEventListener('input', function () {
+            aplicarMascara(input);
+            clearTimeout(timer);
+            confirmar.disabled = true;
+
+            var numero = input.value.replace(/\D/g, '');
+            if (numero.length < 20) {
+                // Progresso explícito enquanto o número está incompleto: 20 dígitos é longo, e
+                // "faltam N" evita que o usuário ache que o campo travou.
+                if (numero.length === 0) {
+                    feedbackNeutro();
+                } else {
+                    var faltam = 20 - numero.length;
+                    feedback.textContent = faltam === 1 ? 'Falta 1 dígito.' : 'Faltam ' + faltam + ' dígitos.';
+                    feedback.style.color = 'var(--ui-text-muted)';
+                }
+                return;
+            }
+
+            feedback.textContent = 'Verificando o tribunal…';
+            feedback.style.color = 'var(--ui-text-muted)';
+
+            timer = setTimeout(function () {
+                post('/app/processos/verificar-cobertura', { numero: numero })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (d.coberto) {
+                            feedback.textContent = d.numero_formatado + ' — tribunal atendido.';
+                            feedback.style.color = 'var(--ui-tint-green-text)';
+                            confirmar.disabled = false;
+                        } else {
+                            feedback.textContent = d.motivo;
+                            feedback.style.color = 'var(--ui-tint-amber-text)';
+                            confirmar.disabled = true;
+                        }
+                    })
+                    .catch(function () {
+                        feedback.textContent = 'Não foi possível verificar agora. Tente de novo.';
+                        feedback.style.color = 'var(--ui-tint-amber-text)';
+                    });
+            }, 350);
+        });
+
+        confirmar?.addEventListener('click', function () {
+            // Rótulo de progresso no próprio botão: a requisição cobra saldo, e um botão que só
+            // apaga deixa dúvida se o clique pegou — dúvida que leva a clicar de novo. O texto
+            // original volta em caso de erro.
+            var rotulo = confirmar.textContent;
+            confirmar.disabled = true;
+            confirmar.textContent = 'Ativando…';
+
+            post('/app/processos/monitorar', {
+                numero: input.value,
+                cliente_id: selectCliente.value || null,
+                periodo: selectPeriodo.value || null,
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (!res.ok) {
+                        feedback.textContent = res.d.erro || 'Não foi possível monitorar este processo.';
+                        feedback.style.color = 'var(--ui-tint-amber-text)';
+                        confirmar.disabled = false;
+                        confirmar.textContent = rotulo;
+                        return;
+                    }
+
+                    // O modal decidiu; a espera é da tela de destino. O detalhe é onde a linha de
+                    // base vai aparecer, então é para lá que o usuário vai — e o banner de lá
+                    // explica a timeline vazia em vez de deixá-la parecer defeito.
+                    fecharModal();
+                    irPara('/app/processos/' + res.d.processo_id);
+                })
+                .catch(function () {
+                    confirmar.disabled = false;
+                    confirmar.textContent = rotulo;
+                });
+        });
+
+        // Troca de período direto no detalhe do processo.
+        page.addEventListener('change', function (e) {
+            var sel = e.target.closest('[data-periodo-processo]');
+            if (!sel) return;
+
+            post('/app/processos/' + sel.dataset.periodoProcesso + '/periodo', { periodo: sel.value })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    var hint = document.getElementById('hint-periodo');
+                    if (!hint || !d.ok) return;
+
+                    hint.textContent = d.automatico
+                        ? 'Automático — verificamos diariamente e afrouxamos se o processo ficar parado.'
+                        : 'Verificando a cada ' + d.frequencia_dias +
+                          (d.frequencia_dias === 1 ? ' dia.' : ' dias.');
+                });
+        });
+
+        var pararMonitoramento = ligarPararMonitoramento();
+        ligarChaveEproc();
+
+        page.addEventListener('click', function (e) {
+            var parar = e.target.closest('[data-desmonitorar]');
+            if (parar) {
+                pararMonitoramento(parar.dataset.desmonitorar);
+                return;
+            }
+
+            var monitorarUm = e.target.closest('[data-monitorar]');
+            if (monitorarUm) {
+                post('/app/processos/monitorar', { numero: monitorarUm.dataset.monitorar })
+                    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                    .then(function (res) {
+                        if (!res.ok) {
+                            banner('Não foi possível monitorar este processo.', res.d.erro || '',
+                                { parado: true, tom: 'atencao', rotulo: 'Não concluído' });
+                            return;
+                        }
+
+                        // O abatimento sai do `alert()`: é a confirmação de uma promessa feita na
+                        // tela de busca ("devolvemos no primeiro processo") e o usuário precisa
+                        // poder CONFERIR. Alerta nativo fecha e não deixa rastro.
+                        if (res.d.abatido > 0) {
+                            guardarAviso({
+                                titulo: 'Devolvemos ' + brl(res.d.abatido) + ' da busca ao seu saldo.',
+                                detalhe: 'A busca que encontrou este processo é abatida na primeira '
+                                    + 'assinatura da parte.',
+                            });
+                        }
+
+                        irPara('/app/processos/' + res.d.processo_id);
+                    });
+            }
+        });
+
+        ligarSelecaoEmLote(page);
+        ligarBuscaPorDocumento(page);
+        ligarGruposClientes(page);
+        // Desfecho guardado tem precedência sobre a espera: quem acabou de ativar quer ler o que
+        // aconteceu, não "coletando…". Se houver espera em curso, o próprio poll repinta.
+        ligarBannerProgresso(mostrarAvisoGuardado());
+    };
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Parar de monitorar.
+    //
+    // Era um `confirm()` nativo — e num produto de PRAZO ele errava as três coisas que decidem o
+    // clique: não dizia QUAL processo (numa lista de 25 linhas, "este processo" é indistinguível
+    // entre a linha certa e a de cima), não dizia que o que se perde é a movimentação FUTURA (a
+    // frase "o histórico continua disponível" responde o medo errado) e não dizia o que acontece
+    // com o dinheiro.
+    //
+    // Os números vêm todos do servidor (`/desmonitorar/previa`, leitura de banco, sem custo): o
+    // ritmo de verificação e o gasto estimado deste processo não existem no DOM da linha clicada.
+    // As duas perguntas antigas — faixa de volume perdida e ciclo já pago — saíram em 2026-08-18
+    // com o preço por verificação: não há escada de volume nem mês adiantado.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Desliga de fato e deixa o recibo atravessar a recarga. */
+    function desmonitorarProcesso(id, previa) {
+        return post('/app/processos/' + id + '/monitorar', null, 'DELETE')
+            .then(function () {
+                guardarAviso({
+                    titulo: 'Monitoramento parado.',
+                    detalhe: 'O acervo deste processo continua na sua conta e a cobrança para '
+                        + 'agora. Você pode voltar a monitorar quando quiser.',
+                });
+                irPara(window.location.pathname + window.location.search);
+            });
+    }
+
+    /**
+     * Chave de acesso do eproc — o processo INTEIRO, autorizado pelo cliente. BETA.
+     *
+     * 🔴 O salvamento TESTA a chave na hora e mostra o desfecho. É de propósito: o caminho de
+     * sucesso nunca foi medido (sem chave válida o eproc devolve o formulário com `200`,
+     * indistinguível de campo faltando), então a primeira chave real de um cliente é o nosso
+     * smoke — e ela só vira medição se alguém vir o resultado no instante em que cola.
+     *
+     * ⚠️ O input é limpo ao abrir e NUNCA pré-preenchido com a chave guardada: credencial que
+     * volta no HTML vaza para cache de navegador e para quem olhar a tela por cima do ombro. A
+     * tela diz que existe uma chave; qual é, só o banco sabe.
+     */
+    function ligarChaveEproc() {
+        var modal = document.getElementById('modal-chave-eproc');
+        if (!modal) return;
+
+        var input = document.getElementById('input-chave-eproc');
+        var salvar = document.getElementById('btn-salvar-chave');
+        var resultado = document.getElementById('chave-resultado');
+        var alvo = null;
+
+        function fechar() {
+            painel('modal-chave-eproc', false);
+        }
+
+        function mostrarResultado(texto, abriu) {
+            resultado.textContent = texto;
+            resultado.classList.remove('hidden');
+            // Verde/âmbar do design system: "não abriu" é AVISO, não erro — a consulta pública
+            // segue funcionando e o usuário não perdeu nada.
+            resultado.style.cssText = abriu
+                ? 'background-color:#ecfdf5;border:1px solid #a7f3d0;color:#065f46'
+                : 'background-color:#fffbeb;border:1px solid #fde68a;color:#92400e';
+        }
+
+        document.addEventListener('click', function (e) {
+            var botao = e.target.closest('[data-chave-eproc]');
+            if (botao) {
+                alvo = botao.dataset.chaveEproc;
+                document.getElementById('chave-numero').textContent = botao.dataset.numero || '';
+                input.value = '';
+                resultado.classList.add('hidden');
+                salvar.disabled = false;
+                salvar.textContent = 'Salvar e testar';
+                painel('modal-chave-eproc', true);
+                input.focus();
+                return;
+            }
+
+            if (e.target.closest('#btn-fechar-chave') || e.target.closest('#btn-cancelar-chave')) fechar();
+        });
+
+        salvar.addEventListener('click', function () {
+            if (!alvo) return;
+
+            // A consulta ao tribunal leva alguns segundos e resolve um captcha do nosso lado.
+            // Botão sem estado de espera faria o usuário clicar de novo e pagar dois.
+            salvar.disabled = true;
+            salvar.textContent = 'Testando no tribunal…';
+            resultado.classList.add('hidden');
+
+            post('/app/processos/' + alvo + '/chave-eproc', { chave: input.value })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    salvar.disabled = false;
+                    salvar.textContent = 'Salvar e testar';
+
+                    if (!d.ok) {
+                        mostrarResultado('Não foi possível salvar agora. Tente de novo.', false);
+                        return;
+                    }
+
+                    if (!d.tem_chave) {
+                        fechar();
+                        irPara(window.location.pathname);
+                        return;
+                    }
+
+                    mostrarResultado(d.mensagem || '', !!d.abriu);
+
+                    // Só recarrega quando ABRIU: a trilha muda (o horizonte some, os atos antigos
+                    // aparecem). Se não abriu, recarregar apagaria a explicação que o usuário
+                    // acabou de receber.
+                    if (d.abriu) setTimeout(function () { irPara(window.location.pathname); }, 1800);
+                })
+                .catch(function () {
+                    salvar.disabled = false;
+                    salvar.textContent = 'Salvar e testar';
+                    mostrarResultado('Não foi possível falar com o tribunal agora. Tente de novo.', false);
+                });
+        });
+    }
+
+    /**
+     * @return {function(string): void}  abre o modal para um id de processo
+     */
+    function ligarPararMonitoramento() {
+        var modal = document.getElementById('modal-parar-monitoramento');
+
+        // Botão morto é pior que diálogo feio: tela que renderize a linha do acervo sem o partial
+        // do modal continua desligando pelo caminho antigo.
+        function semModal(id) {
+            // O mês já pago não volta (não há proration). Dizer isso no confirm é o que evita o
+                // cancelamento feito na expectativa de estorno.
+                if (!confirm('Parar de monitorar este processo? O histórico já coletado continua '
+                    + 'disponível, e o mês já pago não é devolvido.')) return;
+            desmonitorarProcesso(id, null);
+        }
+
+        if (!modal) return semModal;
+
+        var confirmar = document.getElementById('btn-confirmar-parar');
+        var alvo = null;
+        var previaAtual = null;
+
+        function fechar() {
+            painel('modal-parar-monitoramento', false);
+        }
+
+        function texto(id, valor) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = valor;
+        }
+
+        function preencher(d) {
+            texto('parar-numero', d.numero);
+            texto('parar-classe', [d.classe || 'Classe não informada', d.tribunal].filter(Boolean).join(' · '));
+
+            var fica = d.movimentacoes === 1
+                ? 'A movimentação já coletada, a linha do tempo e os cálculos deste processo continuam na sua conta.'
+                : 'As ' + d.movimentacoes + ' movimentações já coletadas, a linha do tempo e os '
+                  + 'cálculos deste processo continuam na sua conta.';
+
+            // Prazo já detectado não desaparece da agenda — e dizer isso separado do resto é o que
+            // impede o usuário de achar que parar apaga o compromisso que ele já anotou.
+            if (d.prazos_futuros > 0) {
+                fica += ' Os ' + d.prazos_futuros + ' prazo' + (d.prazos_futuros > 1 ? 's já marcados seguem' : ' já marcado segue')
+                    + ' na agenda.';
+            }
+            texto('parar-fica', fica);
+
+            // O bloco de FAIXA morreu em 2026-08-18 junto com a escada de volume: tirar um
+            // processo não encarece mais os outros, porque o preço nunca dependeu da carteira.
+            // O elemento continua no blade escondido para não quebrar quem tiver HTML em cache.
+            document.getElementById('parar-faixa')?.classList.add('hidden');
+
+            var vig = document.getElementById('parar-vigilancia');
+            if (vig) {
+                vig.classList.toggle('hidden', !d.vigilancia_parte);
+                if (d.vigilancia_parte) {
+                    vig.textContent = 'A vigilância de ' + d.vigilancia_parte + ' continua ativa e é '
+                        + 'cobrada à parte: ela procura processos NOVOS contra essa parte, não '
+                        + 'movimentação neste.';
+                }
+            }
+
+            // Sem resíduo de ciclo: paga-se por verificação, então parar interrompe a cobrança
+            // na hora e não há mês pago sobrando para "aproveitar até dia tal".
+            var ritmo = d.frequencia_dias === 1
+                ? 'verificado todo dia'
+                : 'verificado a cada ' + d.frequencia_dias + ' dias';
+
+            texto('parar-cobranca', 'Este processo vinha sendo ' + ritmo + ' a '
+                + brl(d.preco_varredura) + ' por verificação (cerca de ' + brl(d.mensal_estimado)
+                + '/mês). A cobrança para agora — não há ciclo pago a perder, e voltar a monitorar '
+                + 'depois só cobra a partir da próxima verificação.');
+        }
+
+        document.getElementById('btn-fechar-parar')?.addEventListener('click', fechar);
+        document.getElementById('btn-cancelar-parar')?.addEventListener('click', fechar);
+        modal.addEventListener('click', function (e) { if (e.target === modal) fechar(); });
+
+        confirmar?.addEventListener('click', function () {
+            if (!alvo) return;
+
+            // Rótulo de progresso no próprio botão: um botão que só apaga deixa dúvida se o clique
+            // pegou — e clicar de novo aqui é pedir uma segunda requisição de desligamento.
+            var rotulo = confirmar.textContent;
+            confirmar.disabled = true;
+            confirmar.textContent = 'Parando…';
+
+            desmonitorarProcesso(alvo, previaAtual)
+                .then(fechar)
+                .catch(function () {
+                    confirmar.disabled = false;
+                    confirmar.textContent = rotulo;
+                });
+        });
+
+        return function abrir(id) {
+            alvo = id;
+            previaAtual = null;
+
+            pedirJson('/app/processos/' + id + '/desmonitorar/previa')
+                .then(function (d) {
+                    previaAtual = d;
+                    preencher(d);
+                    confirmar.disabled = false;
+                    confirmar.textContent = 'Parar de monitorar';
+                    painel('modal-parar-monitoramento', true);
+                    // Foco no botão SEGURO: Enter logo depois de abrir não pode desligar
+                    // monitoramento sem o usuário ter lido uma linha.
+                    document.getElementById('btn-cancelar-parar')?.focus();
+                })
+                // Prévia é conveniência, não requisito: se ela falhar, o usuário ainda precisa
+                // conseguir parar de pagar por um processo que não quer mais.
+                .catch(function () { semModal(id); });
+        };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Acervo por cliente — o grupo abre sob demanda.
+    //
+    // Renderizar os processos de todos os clientes já na primeira carga seria trazer o acervo
+    // inteiro para mostrar 25 linhas. Abrir um grupo é leitura de banco (`/app/processos/grupo`),
+    // NUNCA consulta paga: quem paga é o botão de páginas restantes, que tem modal próprio.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+
+    function ligarGruposClientes(page) {
+        page.addEventListener('click', function (e) {
+            var botao = e.target.closest('[data-abrir-grupo]');
+            if (!botao) return;
+
+            var corpo = document.getElementById(botao.dataset.grupoAlvo);
+            if (!corpo) return;
+
+            var abrindo = corpo.classList.contains('hidden');
+            corpo.classList.toggle('hidden', !abrindo);
+            botao.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+
+            // Rotação por style inline: `rotate-90` condicional exigiria classe montada em runtime,
+            // que o Tailwind não gera porque varre o TEXTO dos arquivos.
+            var seta = botao.querySelector('[data-grupo-seta]');
+            if (seta) seta.style.transform = abrindo ? 'rotate(90deg)' : '';
+
+            // O slot é o filho que o servidor deixou vazio para o AJAX. Trocar o `innerHTML` do
+            // CORPO varreria junto o rodapé "Fim dos N processos de X", que só o servidor sabe
+            // montar (nome e contagem do grupo não viajam no partial da lista).
+            var slot = corpo.querySelector('[data-grupo-slot]') || corpo;
+
+            // Uma busca por grupo, e só na primeira abertura: fechar e reabrir não repete a
+            // requisição, e o conteúdo já carregado continua na tela.
+            if (!abrindo || corpo.dataset.carregado === '1') return;
+            corpo.dataset.carregado = '1';
+
+            var chave = botao.dataset.abrirGrupo;
+            // Processo sem vínculo é a AUSÊNCIA de parte, não uma parte de id vazio — o endpoint
+            // recusa alvo em branco justamente para não devolver o acervo inteiro por engano.
+            var params = chave === 'sem-vinculo'
+                ? 'grupo=sem-vinculo'
+                : 'alvo=' + encodeURIComponent(chave);
+
+            // Os filtros da tela viajam junto: sem eles o grupo abriria um conjunto diferente do
+            // que ele próprio contou no badge, e o usuário veria 8 processos numa linha que diz 3.
+            var atual = new URLSearchParams(window.location.search);
+            ['busca', 'filtro'].forEach(function (chaveFiltro) {
+                var valor = atual.get(chaveFiltro);
+                if (valor) params += '&' + chaveFiltro + '=' + encodeURIComponent(valor);
+            });
+
+            fetch('/app/processos/grupo?' + params, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+                credentials: 'same-origin',
+            })
+                .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error(r.status)); })
+                .then(function (html) { slot.innerHTML = html; })
+                .catch(function () {
+                    // Volta ao estado "não carregado" para o próximo clique tentar de novo: erro
+                    // que trava o grupo para sempre é pior que erro que pede um segundo clique.
+                    corpo.dataset.carregado = '';
+                    slot.innerHTML = '<div class="py-2 text-[11px]" style="color:#b45309">'
+                        + 'Não foi possível carregar os processos desta parte. Clique de novo para tentar.</div>';
+                });
+        });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Banner de progresso — a espera que saiu do modal.
+    //
+    // Duas esperas, um elemento: a busca por documento rodando na fila (listagem, `data-lote`) e a
+    // linha de base do processo recém-assinado (detalhe, `data-ids`). Ambas perguntam a mesma
+    // coisa ao servidor — "já chegou?" — e nenhuma das duas rotas custa dinheiro: leem o que já
+    // está persistido.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+
+    // 1,5s nas duas esperas porque as duas movem uma STRIP, não um spinner: a 2,5s uma etapa que
+    // dura 3s piscaria direto de "aguardando" para "pronto". É leitura de banco + cache, sem
+    // chamada externa.
+    var BANNER_INTERVALO_MS = 1500;
+    var BUSCA_INTERVALO_MS = 1500;
+
+    // A varredura emperrou sem desfecho (worker derrubado no meio, fila parada): o banner para de
+    // girar e passa a dizer a verdade. A idade vem do SERVIDOR — relógio de navegador não serve
+    // de árbitro. Não cancela nada: a assinatura segue e a varredura volta no próximo ciclo.
+    var LINHA_BASE_IDADE_MAX_S = 240;
+
+    // Frase do desfecho da ação (abatimento devolvido, quantos ficaram de fora) que sobrevive aos
+    // repintes do poll. Não é estado da espera — é o recibo do que o usuário acabou de fazer.
+    var avisoFixado = null;
+
+    function bannerNos() {
+        var el = document.getElementById('banner-progresso');
+
+        return el ? {
+            raiz: el,
+            titulo: document.getElementById('banner-progresso-titulo'),
+            detalhe: document.getElementById('banner-progresso-detalhe'),
+            spinner: document.getElementById('banner-progresso-spinner'),
+            acoes: document.getElementById('banner-progresso-acoes'),
+            linhas: document.getElementById('banner-progresso-linhas'),
+            tarja: document.getElementById('banner-progresso-tarja'),
+            estado: document.getElementById('banner-progresso-estado'),
+        } : null;
+    }
+
+    /**
+     * Guarda um desfecho para depois da recarga.
+     *
+     * Ativar processo obriga a recarregar a lista (a linha precisa aparecer monitorada), e a
+     * recarga levaria junto qualquer aviso pintado agora. O que o usuário precisa CONFERIR —
+     * o abatimento devolvido, os processos que falharam — atravessa no sessionStorage.
+     */
+    function guardarAviso(aviso) {
+        try {
+            sessionStorage.setItem('proc-aviso', JSON.stringify(aviso));
+        } catch (e) { /* modo privado: perder o aviso não pode quebrar a ativação */ }
+    }
+
+    function mostrarAvisoGuardado() {
+        var bruto;
+
+        try {
+            bruto = sessionStorage.getItem('proc-aviso');
+            sessionStorage.removeItem('proc-aviso');
+        } catch (e) { return false; }
+
+        if (!bruto) return false;
+
+        try {
+            var aviso = JSON.parse(bruto);
+
+            // O que o usuário precisa CONFERIR fica grudado: o poll repinta o banner quando o
+            // estado da espera muda, e sem isto o "Devolvemos R$ 15,00" seria substituído por
+            // "Buscando as movimentações…" antes de alguém ler. Dinheiro devolvido em silêncio é
+            // promessa não cumprida do ponto de vista de quem pagou.
+            avisoFixado = aviso.detalhe || null;
+            banner(aviso.titulo, aviso.detalhe, { parado: true, linhas: aviso.linhas || [] });
+
+            return true;
+        } catch (e) { return false; }
+    }
+
+    /**
+     * Mostra o banner. `opcoes.parado` desliga o spinner — banner girando depois de pronto é o
+     * mesmo defeito do modal, só que na página.
+     *
+     * `opcoes.rotulo` e `opcoes.tom` ('ok' | 'atencao') mudam a tarja do topo: espera concluída
+     * anunciando "EM ANDAMENTO" logo acima do texto que diz que acabou é a mesma mentira do
+     * spinner que não para.
+     */
+    function banner(titulo, detalhe, opcoes) {
+        var n = bannerNos();
+        if (!n) return;
+
+        opcoes = opcoes || {};
+        n.raiz.classList.remove('hidden');
+        if (n.titulo) n.titulo.textContent = titulo;
+
+        // O recibo da ação é concatenado, não substituído: o repinte descreve a espera, e a espera
+        // não apaga o que já aconteceu.
+        var texto = detalhe || '';
+        if (avisoFixado && texto.indexOf(avisoFixado) === -1) {
+            texto = texto ? avisoFixado + ' ' + texto : avisoFixado;
+        }
+        if (n.detalhe) n.detalhe.textContent = texto;
+
+        // `style.display`, não `classList.toggle('hidden')`: no CSS compilado `.hidden` vem ANTES
+        // de `.inline-block` com a mesma especificidade, então a classe perde e o spinner
+        // continuava girando depois de pronto — o defeito que fazia o usuário dar F5.
+        if (n.spinner) n.spinner.style.display = opcoes.parado ? 'none' : '';
+
+        // Tarja do topo acompanha o desfecho. Verde é fim bem-sucedido; âmbar cobre tanto "ainda
+        // rodando" quanto "acabou sem resposta" — os dois pedem atenção, nenhum é erro do usuário.
+        if (n.estado) {
+            n.estado.textContent = opcoes.rotulo || (opcoes.parado ? 'Concluído' : 'Em andamento');
+        }
+        if (n.tarja && n.estado) {
+            var ok = opcoes.parado && opcoes.tom !== 'atencao';
+            // Hex inline: classe Tailwind de cor para fundo não renderiza em todo browser (a v4
+            // compila para oklch()) — regra dura do design system.
+            n.tarja.style.backgroundColor = ok ? 'var(--ui-tint-green-bg)' : 'var(--ui-tint-amber-bg)';
+            n.estado.style.color = ok ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-amber-text)';
+        }
+
+        if (n.acoes) n.acoes.innerHTML = '';
+
+        if (n.linhas) {
+            n.linhas.innerHTML = '';
+            n.linhas.classList.toggle('hidden', !(opcoes.linhas || []).length);
+
+            (opcoes.linhas || []).forEach(function (texto) {
+                var li = document.createElement('li');
+                li.className = 'text-[11px] text-gray-500';
+                li.textContent = '• ' + texto;
+                n.linhas.appendChild(li);
+            });
+        }
+
+        (opcoes.acoes || []).forEach(function (acao) {
+            var a = document.createElement(acao.href ? 'a' : 'button');
+            a.className = 'text-xs text-gray-600 hover:text-gray-900 hover:underline';
+            a.textContent = acao.rotulo;
+
+            if (acao.href) {
+                a.href = acao.href;
+                if (acao.spa !== false) a.setAttribute('data-link', '');
+            } else {
+                a.type = 'button';
+                a.addEventListener('click', acao.onClick);
+            }
+            n.acoes.appendChild(a);
+        });
+    }
+
+    function pedirJson(url) {
+        return fetch(url, {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        }).then(function (r) { return r.json(); });
+    }
+
+    /**
+     * Desenha a strip de progresso: um badge por passo, com o estado de cada um.
+     *
+     * Existe porque spinner sozinho não distingue "no 2º de 3" de "travado" — o usuário fica
+     * olhando uma animação sem saber se algo acontece, e cada passo pode levar dezenas de segundos.
+     * Estado por posição: o que já passou está pronto, o da vez está em curso, o resto espera.
+     *
+     * Uma função para as DUAS esperas: na busca cada badge é um tribunal cobrado (`fonte_indice`
+     * do job); na linha de base é uma etapa da varredura (`etapa` do `ProgressoVarredura`). O
+     * índice vem sempre do backend — nunca é adivinhado aqui.
+     *
+     * @param  {Array}   itens  [{nome}] na ordem
+     * @param  {number}  atual  posição 1-based em curso (0 = nada começou)
+     * @param  {number}  pct    barra; null cai na fração de itens concluídos
+     */
+    function renderStrip(itens, atual, pct) {
+        var caixa = document.getElementById('banner-progresso-etapas');
+        var badges = document.getElementById('banner-progresso-badges');
+        var barra = document.getElementById('banner-progresso-barra');
+        if (!caixa || !badges) return;
+
+        if (!itens || !itens.length) {
+            caixa.classList.add('hidden');
+            return;
+        }
+
+        caixa.classList.remove('hidden');
+        atual = parseInt(atual || 0, 10);
+        badges.innerHTML = '';
+
+        itens.forEach(function (f, i) {
+            var pos = i + 1;
+            var estado = atual === 0 ? 'espera' : (pos < atual ? 'pronto' : (pos === atual ? 'agora' : 'espera'));
+            // Hex inline: badge com classe Tailwind de cor não renderiza em todo browser (a v4
+            // compila para oklch()) — regra dura do design system.
+            var cor = { pronto: ['#ecfdf5', '#047857'], agora: ['#fffbeb', '#b45309'], espera: ['#f9fafb', '#9ca3af'] }[estado];
+            var marca = { pronto: '✓', agora: '•', espera: '' }[estado];
+
+            var el = document.createElement('span');
+            el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium';
+            el.style.backgroundColor = cor[0];
+            el.style.color = cor[1];
+            el.textContent = (marca ? marca + ' ' : '') + f.nome;
+            badges.appendChild(el);
+        });
+
+        // A barra segue o % do job. Sem número, cai na fração de itens concluídos — nunca volta
+        // para trás, porque a UI não tem trava anti-retrocesso.
+        var largura = pct !== null && pct !== undefined
+            ? parseInt(pct, 10)
+            : Math.round((Math.max(0, atual - 1) / itens.length) * 100);
+
+        if (barra) {
+            barra.style.width = Math.max(0, Math.min(100, largura)) + '%';
+            // Verde só quando TODOS os passos ficaram para trás: barra cheia e âmbar num desfecho
+            // que parou no meio leria como "terminou bem".
+            barra.style.backgroundColor = atual > itens.length ? '#047857' : '#b45309';
+        }
+    }
+
+    /** Badges da busca: um por tribunal cobrado, com o índice que o job emitiu. */
+    function renderEtapasBusca(fontes, p) {
+        p = p || {};
+        renderStrip(fontes, p.fonte_indice, p.pct === null || p.pct === undefined ? null : p.pct);
+    }
+
+    /**
+     * Recarrega UMA vez por espera.
+     *
+     * A tela foi renderizada antes de o job persistir, então a recarga é inevitável; sem a marca,
+     * o poll recarregaria a cada passada seguinte.
+     */
+    function recarregarUmaVez(marca) {
+        try {
+            if (sessionStorage.getItem(marca)) return;
+            sessionStorage.setItem(marca, '1');
+        } catch (e) { /* modo privado: recarregar mesmo assim é melhor que tela parada */ }
+
+        window.location.reload();
+    }
+
+    /** Espera da busca por documento: o lote roda na fila e a listagem recarrega quando fecha. */
+    function acompanharBusca(loteId, alvo, tab) {
+        var qs = [];
+        if (alvo) qs.push('alvo=' + encodeURIComponent(alvo));
+        if (tab) qs.push('tab=' + encodeURIComponent(tab));
+        var url = '/app/processos/busca/' + loteId + (qs.length ? '?' + qs.join('&') : '');
+
+        function tick() {
+            pedirJson(url)
+                .then(function (d) {
+                    if (!d.concluido) {
+                        renderEtapasBusca(d.fontes, d.progresso);
+
+                        // A frase da vez vem do job ("Consultando TJSP 1º Grau (1 de 2)"), e o
+                        // aviso de origem lenta junto: dizer que a demora é do órgão é o que evita
+                        // o usuário fechar a página achando que travou.
+                        if (d.progresso && d.progresso.mensagem) {
+                            banner(
+                                d.progresso.mensagem,
+                                d.progresso.aviso_lento || 'Pode deixar esta página aberta — ela se atualiza sozinha.',
+                            );
+                        }
+
+                        setTimeout(tick, BUSCA_INTERVALO_MS);
+                        return;
+                    }
+
+                    // Fechou: todos os tribunais viram "pronto" antes de sumir. Deixar a strip no
+                    // penúltimo estado sugeriria que a última chamada não terminou.
+                    renderEtapasBusca(d.fontes, { fonte_indice: (d.fontes || []).length + 1, pct: 100 });
+
+                    if (d.erro) {
+                        banner(
+                            'A consulta ao tribunal falhou.',
+                            'Nada foi cobrado por esta tentativa. Você pode buscar de novo.',
+                            {
+                                parado: true,
+                                tom: 'atencao',
+                                rotulo: 'Sem resposta',
+                                acoes: [{ rotulo: 'Ver a consulta', href: '/app/consulta/lote/' + loteId }],
+                            },
+                        );
+                        return;
+                    }
+
+                    // A tabela foi renderizada ANTES de o job persistir a relação, então uma
+                    // recarga é inevitável. Uma só: a marca no sessionStorage é o que impede o
+                    // poll de recarregar de novo a cada passada depois que o lote fechou.
+                    var marca = 'proc-busca-' + loteId;
+
+                    if (!sessionStorage.getItem(marca)) {
+                        sessionStorage.setItem(marca, '1');
+                        window.location.reload();
+                        return;
+                    }
+
+                    // Consulta encerrada: a strip descrevia a espera e não tem mais o que dizer.
+                    document.getElementById('banner-progresso-etapas')?.classList.add('hidden');
+
+                    // `tem_mais_paginas` é o aviso que mais vale: carteira com mais de 25
+                    // processos no mesmo tribunal é justamente a que o escritório quer inteira, e
+                    // sem esta linha ela desce da tela parecendo completa. Cada página é chamada
+                    // PAGA, então continuar é decisão explícita — nunca fan-out automático.
+                    banner(
+                        d.encontrados + (d.encontrados === 1 ? ' processo encontrado.' : ' processos encontrados.'),
+                        d.tem_mais_paginas
+                            ? 'O tribunal indicou que há mais processos além desta primeira página — '
+                              + 'buscar o restante é uma nova consulta cobrada.'
+                            : 'Selecione os que quer acompanhar e confirme no rodapé.',
+                        { parado: true, acoes: [{ rotulo: 'Ver a consulta', href: '/app/consulta/lote/' + loteId }] },
+                    );
+                })
+                .catch(function () { setTimeout(tick, BUSCA_INTERVALO_MS); });
+        }
+
+        tick();
+    }
+
+    /**
+     * Espera da linha de base: `VarrerProcessosJob` traz as movimentações do processo assinado.
+     *
+     * É a espera que o usuário encara logo DEPOIS de pagar, então ela mostra as mesmas etapas da
+     * busca (assinatura → consultando o tribunal → registrando) e termina por DESFECHO EXPLÍCITO
+     * do job, nunca por dedução. Antes a tela inferia "acabou" da contagem de movimentações: uma
+     * varredura que voltava sem movimentação nova — desfecho legítimo — deixava o spinner girando
+     * até o teto do poll, e o usuário precisava dar F5 para a tela dizer a verdade.
+     */
+    function acompanharLinhaDeBase(ids) {
+        var semSinal = 0;
+
+        function etapasDe(d) {
+            return (d.etapas || []).map(function (nome) { return { nome: nome }; });
+        }
+
+        /**
+         * O processo cuja espera vale mostrar: o primeiro que ainda não coletou. Com vários ids
+         * (lote), mostrar o mais atrasado é o que impede a strip de dizer "pronto" enquanto ainda
+         * falta processo.
+         */
+        function progressoDaVez(lista) {
+            var pendente = lista.find(function (p) { return !p.coletado && p.progresso; });
+
+            return (pendente || lista.find(function (p) { return p.progresso; }) || {}).progresso || null;
+        }
+
+        /**
+         * Fecha a espera. `opcoes.atual` controla a strip: ausente marca TUDO pronto (desfecho
+         * bem-sucedido), um número para a strip na etapa em que a varredura morreu, e `null` não
+         * mexe nela. Marcar ✓ numa etapa que não aconteceu — tribunal fora do ar — seria a tela
+         * mentindo do mesmo jeito que o spinner eterno mentia.
+         */
+        function encerrar(etapas, titulo, detalhe, opcoes) {
+            opcoes = opcoes || {};
+            var ate = opcoes.atual === undefined ? etapas.length + 1 : opcoes.atual;
+
+            if (ate !== null) renderStrip(etapas, ate, opcoes.pct === undefined ? 100 : opcoes.pct);
+
+            banner(titulo, detalhe, Object.assign({ parado: true }, opcoes));
+        }
+
+        function tick() {
+            pedirJson('/app/processos/status?ids=' + encodeURIComponent(ids))
+                .then(function (d) {
+                    var lista = d.processos || [];
+                    var etapas = etapasDe(d);
+                    var p = progressoDaVez(lista);
+                    var faltam = lista.filter(function (x) { return !x.coletado; });
+
+                    if (p) {
+                        semSinal = 0;
+                        renderStrip(etapas, p.etapa, p.pct);
+                    }
+
+                    // Movimentação no banco é o melhor desfecho possível: a tela precisa reaparecer
+                    // com a timeline preenchida, e isso só acontece com uma recarga.
+                    if (lista.length > 0 && faltam.length === 0) {
+                        renderStrip(etapas, etapas.length + 1, 100);
+                        banner('Movimentações coletadas.', 'Atualizando a tela…', { parado: true });
+                        recarregarUmaVez('proc-base-' + ids);
+                        return;
+                    }
+
+                    var pausado = lista.find(function (x) { return x.pausado_motivo === 'cobertura'; });
+                    if (pausado) {
+                        encerrar(
+                            etapas,
+                            'O tribunal está fora do ar no momento.',
+                            'O monitoramento segue ativo e tentamos de novo automaticamente. '
+                                + 'Nada foi cobrado por esta tentativa.',
+                            { tom: 'atencao', rotulo: 'Sem resposta', atual: null },
+                        );
+                        return;
+                    }
+
+                    // Desfecho declarado pelo job. `concluido` sem movimentação nova NÃO é falha —
+                    // é processo sem publicação no período, e a espera precisa parar do mesmo
+                    // jeito que pararia com dez movimentações.
+                    if (p && p.concluido) {
+                        var ok = p.estado === 'concluido';
+
+                        encerrar(
+                            etapas,
+                            ok
+                                ? 'Consulta ao tribunal concluída.'
+                                : (p.estado === 'indisponivel'
+                                    ? 'O tribunal está fora do ar no momento.'
+                                    : 'A consulta ao tribunal foi interrompida.'),
+                            p.mensagem || '',
+                            ok
+                                ? {}
+                                : { tom: 'atencao', rotulo: 'Sem resposta', atual: p.etapa, pct: p.pct },
+                        );
+                        return;
+                    }
+
+                    if (p) {
+                        // A frase da vez vem do job ("Consultando TJSP · 1º grau…"): dizer que a
+                        // demora é do órgão é o que evita o usuário fechar a página achando que
+                        // travou — ou clicar de novo achando que o pagamento não pegou.
+                        banner(
+                            p.etapa_label || 'Consultando o tribunal…',
+                            p.mensagem || 'Pode deixar esta página aberta — ela se atualiza sozinha.',
+                        );
+
+                        // Varredura emperrada sem desfecho: o worker caiu no meio ou a fila parou.
+                        // Continuar girando seria mentir; a página inteira segue utilizável.
+                        if ((p.idade_segundos || 0) > LINHA_BASE_IDADE_MAX_S) {
+                            encerrar(
+                                etapas,
+                                'Ainda buscando no tribunal.',
+                                'Pode fechar esta página — as movimentações aparecem aqui quando '
+                                    + 'você voltar. Nada foi cobrado a mais por esta espera.',
+                                { tom: 'atencao', rotulo: 'Continua em segundo plano',
+                                    atual: p.etapa, pct: p.pct },
+                            );
+                            return;
+                        }
+                    } else if (++semSinal > 40) {
+                        // Sem progresso nenhum (cache vencido, varredura antiga): não há o que
+                        // acompanhar. Desistir de PERGUNTAR não tira nada do usuário.
+                        encerrar(
+                            etapas,
+                            'Ainda buscando no tribunal.',
+                            'Pode fechar esta página — as movimentações aparecem aqui quando você voltar.',
+                            { tom: 'atencao', rotulo: 'Continua em segundo plano', atual: null },
+                        );
+                        return;
+                    }
+
+                    setTimeout(tick, BANNER_INTERVALO_MS);
+                })
+                .catch(function () {
+                    // Endpoint falhando não pode virar spinner eterno: sem este teto, um 500 no
+                    // status deixava a tela girando para sempre.
+                    if (++semSinal > 40) {
+                        banner(
+                            'Não foi possível acompanhar a coleta agora.',
+                            'O monitoramento segue ativo. Recarregue a página para ver o que já chegou.',
+                            { parado: true, tom: 'atencao', rotulo: 'Sem resposta' },
+                        );
+                        return;
+                    }
+
+                    setTimeout(tick, BANNER_INTERVALO_MS);
+                });
+        }
+
+        tick();
+    }
+
+    /**
+     * @param  {boolean}  houveAviso  o usuário acabou de agir sobre a relação (monitorou em lote).
+     */
+    function ligarBannerProgresso(houveAviso) {
+        var el = document.getElementById('banner-progresso');
+        if (!el || el.dataset.ligado === '1') return;
+        el.dataset.ligado = '1';
+
+        // Ter um aviso guardado significa que a relação da busca já foi USADA. Reabrir o
+        // acompanhamento do lote repintaria "N processos encontrados. Selecione os que quer
+        // acompanhar" por cima de "N processos monitorados" — instrução vencida por cima do
+        // recibo, mandando o usuário refazer o que ele acabou de fazer.
+        if (houveAviso && el.dataset.lote) return;
+
+        if (el.dataset.lote) {
+            acompanharBusca(el.dataset.lote, el.dataset.alvo || '', el.dataset.tab || '');
+        } else if (el.dataset.ids) {
+            acompanharLinhaDeBase(el.dataset.ids);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Seleção em lote — o desfecho da busca por documento.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+
+    function ligarSelecaoEmLote(page) {
+        var barra = document.getElementById('barra-lote');
+        if (!barra) return;
+
+        var resumo = document.getElementById('barra-lote-resumo');
+        var detalhe = document.getElementById('barra-lote-detalhe');
+        var confirmar = document.getElementById('barra-lote-confirmar');
+
+        // Preço ÚNICO por verificação (2026-08-18). Antes havia uma escada de volume aqui, com o
+        // JS repetindo o `unitario()` do servidor para achar a faixa resultante; hoje o unitário
+        // não depende da carteira e o total é uma multiplicação. Quem cobra continua sendo o
+        // servidor — isto só informa.
+        var precoVarredura = Number(barra.dataset.precoVarredura || '0') || 0;
+        var varredurasMes = parseInt(barra.dataset.varredurasMes || '30', 10) || 30;
+        var jaMonitorados = parseInt(barra.dataset.monitorados || '0', 10) || 0;
+
+        function selecionados() {
+            return Array.prototype.slice
+                .call(page.querySelectorAll('[data-selecionar-processo]:checked'))
+                .map(function (cb) { return cb.dataset.selecionarProcesso; });
+        }
+
+        function atualizar() {
+            var sel = selecionados();
+
+            if (!sel.length) {
+                barra.classList.add('hidden');
+                page.style.paddingBottom = '';
+                return;
+            }
+
+            barra.classList.remove('hidden');
+            // A barra é fixa no rodapé e cobriria a última linha da lista.
+            page.style.paddingBottom = '96px';
+
+            // O número anunciado é o que sai do saldo AGORA — uma verificação por processo. A
+            // projeção mensal vem depois e marcada como estimativa: processo novo nasce diário,
+            // mas a cadência afrouxa sozinha e a conta real fica abaixo disto.
+            var imediato = sel.length * precoVarredura;
+            var mensal = imediato * varredurasMes;
+
+            resumo.textContent = sel.length + (sel.length === 1 ? ' processo selecionado' : ' processos selecionados')
+                + ' — ' + brl(imediato) + ' agora';
+
+            detalhe.textContent = brl(precoVarredura) + ' por verificação, debitado do saldo. '
+                + 'Verificando todo dia dá cerca de ' + brl(mensal) + '/mês; processo parado é '
+                + 'verificado menos vezes e custa menos. Você pode parar quando quiser.';
+        }
+
+        page.addEventListener('change', function (e) {
+            if (e.target.matches('[data-selecionar-processo]')) atualizar();
+        });
+
+        document.getElementById('check-todos-processos')?.addEventListener('change', function (e) {
+            page.querySelectorAll('[data-selecionar-processo]').forEach(function (cb) {
+                cb.checked = e.target.checked;
+            });
+            atualizar();
+        });
+
+        /**
+         * Pré-marca os processos que movimentaram sem acompanhamento.
+         *
+         * Roda quando a lista chega pelo recorte `?filtro=travados` — o banner de oferta manda para
+         * lá e o usuário espera achar a seleção pronta. Marcar é TUDO que isto faz: a barra do
+         * rodapé aparece com o total e ele desmarca antes de confirmar. Assinar direto daqui seria
+         * dois cliques virando centenas de reais por mês, que é a receita do estorno.
+         *
+         * `data-travadas` já viaja em cada checkbox (contado na mesma query da linha), então a
+         * regra de "quem movimentou" não é reimplementada aqui — o servidor continua sendo a fonte.
+         */
+        function marcarTravados() {
+            var marcou = false;
+
+            page.querySelectorAll('[data-selecionar-processo]').forEach(function (cb) {
+                if ((parseInt(cb.dataset.travadas || '0', 10) || 0) > 0) {
+                    cb.checked = true;
+                    marcou = true;
+                }
+            });
+
+            if (marcou) atualizar();
+        }
+
+        // O recorte vem do SERVIDOR (`data-filtro` no container), não de `window.location.search`:
+        // na navegação SPA o init da página pode rodar antes do `pushState`, e aí a URL ainda é a
+        // anterior — a seleção chegaria vazia exatamente na vez em que o usuário clicou na oferta.
+        if (page.dataset.filtro === 'travados') {
+            marcarTravados();
+        }
+
+        document.getElementById('barra-lote-limpar')?.addEventListener('click', function () {
+            page.querySelectorAll('[data-selecionar-processo]').forEach(function (cb) { cb.checked = false; });
+            var todos = document.getElementById('check-todos-processos');
+            if (todos) todos.checked = false;
+            atualizar();
+        });
+
+        /**
+         * A parte a vincular no lote. Sai do recorte `?alvo=` quando existe; caso contrário é
+         * DEDUZIDA da seleção, porque na visão por cliente o usuário pode marcar processos de
+         * grupos diferentes — e aí não há uma parte só a afirmar.
+         *
+         * Seleção mista ou com processo sem vínculo devolve null: mandar o cliente do primeiro
+         * marcado vincularia os outros à parte errada, e vínculo errado num produto de prazo é o
+         * defeito que faz o aviso chegar ao advogado errado. O servidor só preenche vínculo vazio
+         * (`??=`), então null nunca desfaz o que já existe.
+         */
+        function alvoDaSelecao() {
+            if (barra.dataset.alvoTipo) {
+                return { tipo: barra.dataset.alvoTipo, id: barra.dataset.alvoId };
+            }
+
+            var marcados = Array.prototype.slice.call(
+                page.querySelectorAll('[data-selecionar-processo]:checked'),
+            );
+            var alvo = null;
+
+            for (var i = 0; i < marcados.length; i++) {
+                var tipo = marcados[i].dataset.parteTipo || '';
+                var id = marcados[i].dataset.parteId || '';
+
+                if (!tipo || !id) return null;
+                if (alvo === null) { alvo = { tipo: tipo, id: id }; continue; }
+                if (alvo.tipo !== tipo || alvo.id !== id) return null;
+            }
+
+            return alvo;
+        }
+
+        confirmar?.addEventListener('click', function () {
+            var numeros = selecionados();
+            if (!numeros.length) return;
+
+            var rotulo = confirmar.textContent;
+            confirmar.disabled = true;
+            confirmar.textContent = 'Ativando…';
+
+            var alvo = alvoDaSelecao();
+
+            post('/app/processos/monitorar-lote', {
+                numeros: numeros,
+                periodo: document.getElementById('barra-lote-periodo').value || null,
+                cliente_id: alvo && alvo.tipo === 'cliente' ? alvo.id : null,
+                participante_id: alvo && alvo.tipo === 'participante' ? alvo.id : null,
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (!res.ok || !res.d.ok) {
+                        banner(
+                            'Não foi possível monitorar os processos selecionados.',
+                            res.d.erro || '',
+                            { parado: true, tom: 'atencao', rotulo: 'Não concluído' },
+                        );
+                        confirmar.disabled = false;
+                        confirmar.textContent = rotulo;
+                        return;
+                    }
+
+                    // Falha individual não aborta o lote — mas o usuário precisa saber QUAL ficou
+                    // de fora, senão sai da tela achando que assinou todos. E o abatimento da
+                    // busca precisa ser VISTO: promessa de devolução que ninguém confere não vale
+                    // como promessa. Os dois atravessam a recarga (a lista precisa reaparecer com
+                    // as linhas monitoradas) em vez de morrer num `alert()`.
+                    var titulo = res.d.ativados
+                        + (res.d.ativados === 1 ? ' processo monitorado.' : ' processos monitorados.');
+                    var detalhe = res.d.abatido > 0
+                        ? 'Devolvemos ' + brl(res.d.abatido) + ' da busca ao seu saldo.'
+                        : '';
+                    var linhas = (res.d.falhas || []).map(function (f) {
+                        return f.numero + ' — ' + f.erro;
+                    });
+
+                    if (linhas.length) {
+                        detalhe = (detalhe ? detalhe + ' ' : '') + 'Não foi possível monitorar:';
+                    }
+
+                    guardarAviso({ titulo: titulo, detalhe: detalhe, linhas: linhas });
+                    irPara(window.location.pathname + window.location.search);
+                })
+                .catch(function () {
+                    confirmar.disabled = false;
+                    confirmar.textContent = rotulo;
+                });
+        });
+
+        atualizar();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Busca por CPF/CNPJ.
+    //
+    // A consulta em si NÃO tem endpoint próprio: é o motor à la carte do painel de consulta
+    // (`/app/consulta/nova/alvo/resolver` + `/app/consulta/nova/fontes/executar`), porque é
+    // chamada paga ao provedor e um segundo caminho de cobrança seria a pior duplicação possível.
+    // Daqui saem só o alvo, a espera e a aterrissagem na listagem filtrada pela parte.
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+
+    function ligarBuscaPorDocumento(page) {
+        var modal = document.getElementById('modal-busca-documento');
+        if (!modal) return;
+
+        var tabId = null;
+
+        var abrir = document.getElementById('btn-buscar-documento');
+        var campo = document.getElementById('input-documento-busca');
+        var feedback = document.getElementById('feedback-documento');
+        var confirmar = document.getElementById('btn-confirmar-busca');
+        var custo = document.getElementById('custo-busca');
+        var blocoAssoc = document.getElementById('bloco-associacao-busca');
+        var selAssoc = document.getElementById('select-associacao-busca');
+        var selCliente = document.getElementById('select-cliente-busca');
+        var inputNome = document.getElementById('input-nome-busca');
+        var blocoFinalidade = document.getElementById('bloco-finalidade-busca');
+        var inputFinalidade = document.getElementById('input-finalidade-busca');
+
+        // Enquanto false, a seleção padrão (todos os tribunais) se reimpõe a cada filtro por tipo
+        // de pessoa. Vira true no primeiro clique em checkbox de fonte.
+        var fontesTocadas = false;
+
+        function digitos() {
+            return campo.value.replace(/\D/g, '');
+        }
+
+        function documentoCompleto() {
+            var d = digitos().length;
+            return d === 11 || d === 14;
+        }
+
+        function linhasDeFonte() {
+            return Array.prototype.slice.call(modal.querySelectorAll('[data-fonte-linha]'));
+        }
+
+        function fontesMarcadas() {
+            return linhasDeFonte()
+                .filter(function (l) { return !l.classList.contains('hidden'); })
+                .map(function (l) { return l.querySelector('[data-fonte-busca]'); })
+                .filter(function (cb) { return cb && cb.checked; });
+        }
+
+        // Fonte que não atende o tipo de pessoa digitado some da lista em vez de recusar depois do
+        // clique: consultar PF numa fonte só-PJ gastaria a chamada para devolver nada.
+        //
+        // A seleção padrão é TUDO marcado (a blade já nasce assim). Como esconder uma linha a
+        // desmarca, sem religar ao reaparecer a troca CPF→CNPJ deixava a lista inteira em branco:
+        // o usuário via "escolha ao menos um tribunal" logo depois de não ter escolhido nada.
+        // `fontesTocadas` é a fronteira — assim que o usuário mexe num checkbox, a escolha é dele
+        // e o padrão para de se reimpor.
+        function filtrarPorTipoPessoa() {
+            var tipo = digitos().length === 11 ? 'PF' : (digitos().length === 14 ? 'PJ' : null);
+
+            linhasDeFonte().forEach(function (linha) {
+                var aceita = (linha.dataset.tiposPessoa || '').split(',');
+                var serve = tipo === null || aceita.indexOf(tipo) !== -1;
+                var cb = linha.querySelector('[data-fonte-busca]');
+
+                linha.classList.toggle('hidden', !serve);
+
+                // Linha escondida NUNCA vai marcada: `fontesMarcadas()` já a ignora, mas deixá-la
+                // marcada faria o custo do rodapé cobrar um tribunal que não será consultado.
+                if (!serve) cb.checked = false;
+                else if (!fontesTocadas) cb.checked = true;
+            });
+        }
+
+        function atualizar() {
+            filtrarPorTipoPessoa();
+
+            var servem = linhasDeFonte().filter(function (l) { return !l.classList.contains('hidden'); });
+            var marcadas = fontesMarcadas();
+            var total = marcadas.reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
+
+            custo.textContent = brl(total);
+            confirmar.disabled = !documentoCompleto() || marcadas.length === 0;
+
+            // Estado sempre visível: sem isto, o botão desabilitado não explica o que falta.
+            if (!digitos().length) {
+                feedback.textContent = 'O tribunal devolve os processos em que esse documento figura como parte.';
+                feedback.style.color = 'var(--ui-text-muted)';
+            } else if (!documentoCompleto()) {
+                var faltam = (digitos().length < 11 ? 11 : 14) - digitos().length;
+                feedback.textContent = 'Faltam ' + faltam + ' dígito' + (faltam === 1 ? '' : 's') + '.';
+                feedback.style.color = 'var(--ui-text-muted)';
+            } else if (!servem.length) {
+                // Nenhuma fonte atende este TIPO de pessoa (o gate de PF é por fonte, e uma origem
+                // pode ser pausada a qualquer momento). Mandar "escolha um tribunal" quando não há
+                // nenhum para escolher culpa o usuário por um limite nosso.
+                feedback.textContent = digitos().length === 11
+                    ? 'Ainda não buscamos por CPF nos tribunais que atendemos — só por CNPJ.'
+                    : 'Nenhum tribunal disponível para este documento no momento.';
+                feedback.style.color = 'var(--ui-tint-amber-text)';
+            } else if (!marcadas.length) {
+                feedback.textContent = 'Escolha ao menos um tribunal onde procurar.';
+                feedback.style.color = 'var(--ui-tint-amber-text)';
+            } else {
+                feedback.textContent = digitos().length === 11 ? 'CPF válido para busca.' : 'CNPJ válido para busca.';
+                feedback.style.color = 'var(--ui-tint-green-text)';
+            }
+
+            // Finalidade só é exigida ao CRIAR cadastro de pessoa física (LGPD art. 11, II, d).
+            blocoFinalidade.classList.toggle('hidden', digitos().length !== 11);
+        }
+
+        function abrirModal() {
+            painel('modal-busca-documento', true);
+            campo.value = '';
+            blocoAssoc.classList.add('hidden');
+            selCliente.classList.add('hidden');
+            inputNome.value = '';
+            inputFinalidade.value = '';
+            confirmar.textContent = 'Buscar processos';
+            // Modal reaberto volta ao padrão: o desmarque da busca anterior não é escolha desta.
+            fontesTocadas = false;
+            atualizar();
+            campo.focus();
+        }
+
+        function fecharModal() {
+            painel('modal-busca-documento', false);
+        }
+
+        abrir?.addEventListener('click', abrirModal);
+        document.getElementById('btn-cancelar-busca')?.addEventListener('click', fecharModal);
+        document.getElementById('btn-fechar-busca')?.addEventListener('click', fecharModal);
+        modal.addEventListener('click', function (e) { if (e.target === modal) fecharModal(); });
+
+        ligarBackspaceDeMascara(campo, mascaraDocumento);
+        campo.addEventListener('input', function () {
+            aplicarMascara(campo, mascaraDocumento);
+            atualizar();
+        });
+
+        modal.addEventListener('change', function (e) {
+            if (e.target.matches('[data-fonte-busca]')) {
+                fontesTocadas = true;
+                atualizar();
+            }
+            if (e.target === selAssoc) selCliente.classList.toggle('hidden', selAssoc.value !== 'cliente');
+        });
+
+        function erro(mensagem) {
+            feedback.textContent = mensagem;
+            feedback.style.color = 'var(--ui-tint-amber-text)';
+            confirmar.disabled = false;
+            confirmar.textContent = 'Buscar processos';
+        }
+
+        /** Resolve o documento em alvo (participante/cliente), pedindo a associação se for novo. */
+        function resolverAlvo() {
+            var corpo = { documento: digitos() };
+
+            if (!blocoAssoc.classList.contains('hidden')) {
+                corpo.associacao = selAssoc.value;
+                // A porta é a resposta: o alvo criado aqui vira parte de um processo em seguida.
+                // O backend valida contra o enum e reaplica o padrão se vier lixo.
+                corpo.papel = 'parte_processual';
+                corpo.nome = inputNome.value || null;
+                corpo.finalidade = inputFinalidade.value || null;
+                if (selAssoc.value === 'cliente') corpo.cliente_id = selCliente.value || null;
+            }
+
+            return post('/app/consulta/nova/alvo/resolver', corpo)
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+        }
+
+        confirmar?.addEventListener('click', function () {
+            // Select sem opção vazia pré-seleciona a primeira — que hoje é "propria". Com a opção
+            // vazia à frente (obrigatória), um clique sem escolher chega aqui com `value === ''`;
+            // recusar ANTES da chamada evita arquivar documento pago na associação errada por
+            // omissão silenciosa. O backend (`resolverAlvo`) também recusa — defesa em profundidade.
+            if (!blocoAssoc.classList.contains('hidden') && !selAssoc.value) {
+                erro('Escolha onde arquivar este documento.');
+                return;
+            }
+
+            // Nome obrigatório na criação, como no modal de /app/consultas. Sem ele o alvo nasce
+            // anônimo e reaparece como "Sem razão social" na lista, no PDF e no e-mail de alerta.
+            // O backend recusa igual — defesa em profundidade, e aqui evita a ida ao servidor.
+            if (!blocoAssoc.classList.contains('hidden') && !(inputNome.value || '').trim()) {
+                erro('Informe o nome ou a razão social desta parte.');
+                inputNome.focus();
+                return;
+            }
+
+            confirmar.disabled = true;
+            confirmar.textContent = 'Buscando…';
+            feedback.textContent = 'Identificando a parte…';
+            feedback.style.color = 'var(--ui-text-muted)';
+
+            resolverAlvo()
+                .then(function (res) {
+                    if (!res.ok || !res.d.success) {
+                        erro(res.d.error || 'Não foi possível usar este documento.');
+                        return null;
+                    }
+
+                    // Documento novo: o cadastro precisa de dono antes de virar consulta. Revela o
+                    // bloco e devolve o controle — o próximo clique já leva a escolha junto.
+                    if (res.d.requer_associacao) {
+                        blocoAssoc.classList.remove('hidden');
+                        erro('Este documento ainda não está cadastrado. Escolha onde arquivar e busque de novo.');
+                        return null;
+                    }
+
+                    feedback.textContent = 'Iniciando a consulta…';
+                    feedback.style.color = 'var(--ui-text-muted)';
+
+                    // O tab_id é o canal do progresso vivo (`progresso:{user}:{tab}` no cache, que
+                    // o ProcessarConsultaJob alimenta). Guardado fora do corpo porque precisa
+                    // viajar na URL da aterrissagem — sem ele a tela recebe "está consultando" mas
+                    // não sabe QUAL tribunal, e a espera volta a ser um spinner cego.
+                    tabId = 'proc-' + Math.random().toString(36).slice(2, 12);
+
+                    var corpo = {
+                        fontes: fontesMarcadas().map(function (cb) { return cb.dataset.fonteBusca; }),
+                        tab_id: tabId,
+                    };
+                    corpo[res.d.tipo === 'cliente' ? 'cliente_ids' : 'participante_ids'] = [res.d.id];
+
+                    return post('/app/consulta/nova/fontes/executar', corpo)
+                        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d, alvo: res.d }; }); });
+                })
+                .then(function (res) {
+                    if (!res) return;
+
+                    if (!res.ok || !res.d.success) {
+                        erro(res.d.error || 'Não foi possível iniciar a consulta.');
+                        return;
+                    }
+
+                    // O modal decidiu e sai de cena. A espera vira estado da listagem recortada:
+                    // com o lote na URL ela sobrevive a reload, ao voltar do SPA e à aba fechada —
+                    // e a página continua utilizável enquanto o tribunal responde.
+                    // Aterrissa no ACERVO, não no painel: o que o usuário acabou de comprar é uma
+                    // relação de processos, e o painel não lista processo nenhum.
+                    fecharModal();
+                    window.location.href = '/app/processos/acervo?alvo='
+                        + encodeURIComponent(res.alvo.tipo + ':' + res.alvo.id)
+                        + '&lote=' + res.d.consulta_lote_id
+                        + '&tab=' + encodeURIComponent(tabId);
+                })
+                .catch(function () {
+                    erro('Não foi possível concluir agora. Tente de novo.');
+                });
+        });
+    }
+
+    // Primeira carga (hit direto na URL E primeira navegação SPA da sessão): o mapa
+    // `_spaScriptInitializers` do spa.js só reexecuta o init quando o arquivo JÁ está em
+    // `_scriptsCarregados` — na carga inicial ele apenas injeta o <script> e não chama nada.
+    // Sem esta auto-invocação, nenhum botão desta tela responderia na primeira visita.
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', window.initProcessosPage);
+    } else {
+        window.initProcessosPage();
+    }
+})();

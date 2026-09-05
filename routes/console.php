@@ -1,0 +1,145 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('alertas:recalcular')->dailyAt('06:00');
+Schedule::command('trial:expirar-saldo')->dailyAt('01:00');
+
+// Caixa nos provedores externos. DUAS vezes por dia, não de hora em hora: o alerta é preventivo
+// (o saldo ainda atende), a trava de reenvio é de 12 h, e checar mais vezes só produziria o mesmo
+// aviso engolido pela trava. Quem precisa de reação imediata é o saldo ESGOTADO, e esse já avisa
+// no ato pelo `FilaCreditoService`.
+Schedule::command('provedores:verificar-saldo')->twiceDaily(9, 16);
+Schedule::command('importacao:expirar-travadas')->everyMinute();
+// 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
+// driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
+// deixa para trás: o comando some do agendador por 24 h e ninguém é avisado. Aconteceu em
+// 2026-09-03: `consultas:reprocessar-pendencias` parou às 05:32 UTC e ficou 14 h fora, com a
+// pendência de uma cliente vencida às 17:56 sem uma única tentativa e o valor retido parado.
+// Por isso todo comando de cadência curta declara o TTL: alguns múltiplos da própria duração,
+// o bastante para não cortar uma passada legítima e pouco para se curar sozinho.
+// Gêmeo do acima para o lote de CONSULTA. O lote só fecha pelo `finally` do `Bus::batch`: worker
+// reciclado no meio, job sem tentativa ou exceção fora do try derrubam o callback e o lote fica
+// ABERTO para sempre — cobrado, sem estorno e exibindo "Aguardando resultados" indefinidamente.
+// A cada 5 min basta: a janela é de 20 (`consultas.lote.stale_minutos`) e o fechamento mexe em
+// saldo. withoutOverlapping porque a passada estorna.
+Schedule::command('consultas:expirar-travados')->everyFiveMinutes()->withoutOverlapping(15);
+// Fase 4 advocacia: ÚNICO dispatcher do follow-up das certidões de 2 etapas. everyMinute (não
+// hourly) porque o retry técnico agenda re-conferências em 15s/30s; a chamada externa só acontece
+// pros pedidos realmente vencidos (claim atômico), então o tick de 1 min é barato. withoutOverlapping
+// evita dois sweeps concorrentes empilhando dispatches.
+Schedule::command('certidoes:verificar-pedidos')->everyMinute()->withoutOverlapping(10);
+
+// Reteste das consultas penduradas por indisponibilidade da origem (docs/plataforma/camada-consultas/saude-fontes.md).
+// everyMinute porque o 1º degrau da escada é de 5 min e a sonda de fonte fora precisa reabrir a
+// venda assim que o órgão volta; `withoutOverlapping` porque o ciclo faz chamadas externas lentas.
+Schedule::command('consultas:reprocessar-pendencias')->everyMinute()->withoutOverlapping(10);
+
+// Dúvidas de "o cartório protocolou ou não?" que a reconciliação em processo não fechou porque a
+// origem estava muda. Cada dúvida não resolvida é um emolumento possivelmente pago e um documento
+// órfão — o pior desfecho do `605`, e o único que sobrou depois de 2026-08-21.
+//
+// A cada 30 min, não everyMinute: o que se espera aqui é a ORIGEM VOLTAR, e isso leva minutos ou
+// horas. `withoutOverlapping` porque a chamada é externa.
+//
+// 🔴 Custo zero no dia normal: sem dúvida na fila o comando sai antes de tocar na origem. Quando há,
+// UMA chamada (~R$ 0,20) confere a fila inteira — o `matric/lista` é da conta, não do imóvel. E o
+// teto de tentativas impede que uma dúvida insolúvel fique cobrando R$ 0,20 para sempre.
+Schedule::command('consulta:reconciliar-cartorio')->everyThirtyMinutes()->withoutOverlapping(60);
+
+// Trilha de atividade das contas: ganha 1 linha por página aberta desde que a auditoria de
+// equipe passou a cobrir navegação. Duas réguas dentro do comando (navegação curta, equipe e
+// consumo longos) — docs/plataforma/multiusuario.md.
+Schedule::command('trilha:podar')->dailyAt('02:20');
+// Trilha de saúde ganha 1 linha por falha de origem — sem poda a tabela só cresce.
+Schedule::command('saude:podar-eventos')->dailyAt('02:40');
+// Trilha e-mail das certidões de 2 etapas: lê a caixa de sistema (IMAP) e ingere os PDFs. No-op
+// enquanto o reader não estiver disponível (sem ext-imap ou sem creds) — barato. everyFiveMinutes
+// basta (o tribunal entrega em ~6h). docs/verticais/advocacia/certidoes.md.
+Schedule::command('certidoes:ler-inbox')->everyFiveMinutes()->withoutOverlapping(15);
+Schedule::command('assinatura:conceder-saldo')->dailyAt('03:30');
+Schedule::command('monitoramento:executar-pendentes')->dailyAt('04:00')->withoutOverlapping();
+// Monitoramento de movimentações processuais. HOURLY e não diário porque a varredura de cada
+// processo é agendada para as 6h do dia dela (cadência adaptativa 1→4 dias): rodar de hora em hora
+// só pega o que venceu e dá margem de recuperação se o worker cair — sem a rodada perder o dia.
+// Cadência diária é requisito de CORREÇÃO: a fonte devolve só as 5 últimas movimentações, e em 11%
+// dos processos essa janela cobre menos de 7 dias (medido). docs/produtos/monitoramento-processos/README.md
+Schedule::command('monitoramento:varrer-processos')->hourly()->withoutOverlapping(90);
+// Digest do monitoramento: 18h, depois da varredura das 6h e do dia inteiro de recuperação dos
+// ticks horários. Carrega o que NÃO é urgente (movimentação relevante e mudança cadastral de
+// severidade baixa); prazo e decisão saem na hora e nunca esperam aqui. Fim de tarde e não manhã
+// de propósito: é resumo do que aconteceu, não pauta do dia — quem precisa agir hoje já foi
+// avisado. docs/verticais/advocacia/feats/digest-e-alertas.md
+Schedule::command('monitoramento:digest')->dailyAt('18:00')->withoutOverlapping();
+// Vigilância da parte (processo NOVO contra o cliente). Hourly pelo mesmo motivo da varredura de
+// processos: cada vigilância é agendada para o dia dela, então o tick só pega o que venceu. O
+// comando sai cedo quando a feature está desligada — docs/verticais/advocacia/feats/vigilancia-da-parte.md
+Schedule::command('monitoramento:varrer-vigilancias')->hourly()->withoutOverlapping(90);
+// Extrato MENSAL da vigilância ("vigiamos X, nada novo"). Dia 1 às 09:00. Existe porque a
+// vigilância, funcionando bem, fica calada — e para quem paga, silêncio é indistinguível de
+// serviço parado. Mensal e não semanal de propósito: é prova de trabalho, não fila de trabalho, e
+// um e-mail rotineiro demais treinaria o usuário a filtrar justamente o canal do alerta real. Só
+// sai para quem NÃO teve processo novo no período. docs/verticais/advocacia/feats/vigilancia-da-parte.md
+Schedule::command('monitoramento:relatorio-vigilancia')->monthlyOn(1, '09:00')->withoutOverlapping();
+// LGPD fase 2.3: DRY-RUN diário (sem --force) — só lista/loga quem seria anonimizado.
+// A anonimização real é irreversível em prod, então continua manual (`--force`) de propósito.
+Schedule::command('lgpd:processar-exclusoes')->dailyAt('05:30');
+// Resumo semanal: segunda 08:00, depois do recalcular de 06:00 daquele dia.
+Schedule::command('alertas:enviar-resumo-semanal')->weeklyOn(1, '08:00')->withoutOverlapping();
+// Resumo semanal do MONITORAMENTO PROCESSUAL, por cliente — só para quem escolheu a cadência
+// `semanal`. Segunda 07:00 e não 18h como o digest: este e-mail é pauta da semana (e o repasse ao
+// cliente final), não fechamento do dia. Vem ANTES do resumo da conta das 08:00 para o e-mail de
+// trabalho chegar primeiro. docs/verticais/advocacia/feats/digest-e-alertas.md
+Schedule::command('monitoramento:resumo-semanal')->weeklyOn(1, '07:00')->withoutOverlapping();
+// Canário da camada RPA (docs/plataforma/rpa/README.md). Diário e não horário porque o que ele
+// vigia — layout de portal ASPX — muda em deploy do ONR, não em minutos; e às 07:20 de propósito,
+// dentro do expediente cartorário e antes do primeiro pedido do dia, para a quebra ser descoberta
+// com o operador acordado. Custo R$ 0: o canário não faz login e não protocola pedido.
+// 🔴 `timezone()` explícito: `config('app.timezone')` é UTC (e continua sendo, por causa dos
+// timestamps persistidos), então `dailyAt('07:20')` sem isto disparava às 04:20 de São Paulo — o
+// aviso de 2026-08-22 chegou de madrugada, que é justamente o contrário do que este horário quer.
+Schedule::command('rpa:canario')->dailyAt('07:20')->timezone('America/Sao_Paulo')->withoutOverlapping();
+
+// Quadro societário da RFB (dados abertos do CNPJ). Mensal, dia 15: a RFB publica entre os dias 9 e
+// 12, e a carga inteira leva ~10 min. 03:00 porque o snapshot novo convive com o atual até a troca
+// e o pico de disco é de ~9 GB — hora em que ninguém mais está escrevendo neste servidor.
+// docs/produtos/busca-de-bens/estado-atual.md §11.4
+Schedule::command('rfb:socios-sync')->monthlyOn(15, '03:00')->withoutOverlapping();
+// E-mails e telefones vêm do mesmo dump, mas de `Estabelecimentos*.zip`. Começa depois da carga
+// societária para não disputar rede, disco e CPU com ela; a view anterior segue respondendo até a
+// publicação atômica do snapshot novo.
+Schedule::command('rfb:estabelecimentos-sync')->monthlyOn(15, '04:00')->withoutOverlapping();
+// Mantém viva a sessão do RI Digital aberta por humano. HORÁRIO porque a janela do portal é de 4 h
+// e ROLANTE (medido 2026-08-19): tocar a sessão renova, e renovar é muito mais barato — e mais
+// seguro — que relogar, já que o login é onde o captcha aparece. De hora em hora dá 4 chances de
+// acertar dentro de cada janela: sobrevive a container reiniciado, fila travada e portal fora do ar
+// por um tempo. É no-op barato quando não há sessão importada.
+Schedule::command('rpa:sessao-manter')->hourly()->withoutOverlapping(90);
+
+// Reconciliação da Pesquisa Prévia: confere na origem o que as nossas linhas dizem. Só LÊ — nunca
+// paga. Duas vezes ao dia porque o pendente do portal vence em 5 dias e o caso ruim (dinheiro fora
+// sem serviço) tem de aparecer no mesmo dia, não na semana seguinte.
+Schedule::command('rpa:reconciliar')->twiceDaily(9, 16)->withoutOverlapping();
+
+// F3 — a MESMA reconciliação no sentido contrário: pedido pago no PNB sobre o qual não temos linha
+// nenhuma. `rpa:reconciliar` sozinho nunca acha esses, porque parte da nossa linha; foi assim que
+// dois pedidos (R$ 15,24) saíram do saldo em 2026-08-19 sem nada do nosso lado saber que existiam.
+//
+// Uma vez por dia, e não duas: a listagem é grátis mas percorre 90 dias, e o achado aqui não é
+// prazo — é dinheiro parado, que espera algumas horas sem piorar. `--aplicar` grava o protocolo no
+// pedido nosso que perdeu o vínculo e avisa os admins do órfão de verdade; nenhum dos dois
+// caminhos paga ou protocola coisa nenhuma.
+Schedule::command('rpa:reconciliar --listagem --aplicar')->dailyAt('06:40')->withoutOverlapping();
+
+// Entrega tardia da Pesquisa Prévia: o que passou da espera de tela (3 min) e ficou no card como
+// acompanhamento. A cada minuto porque a origem responde em ~1 min — de meia em meia hora, um
+// resultado pronto ficaria invisível por meia hora com o cliente já cobrado. Leitura grátis, e a
+// varredura é vazia quando não há pedido esperando.
+Schedule::command('rpa:pesquisa-previa-entregar')->everyMinute()->withoutOverlapping(10);

@@ -1,0 +1,61 @@
+LICENÇA DE SOFTWARE PROPRIETÁRIO
+
+Copyright (c) 2026 Felipe Daige. Todos os direitos reservados.
+
+Este software e sua documentação associada ("Software") são propriedade
+exclusiva do titular dos direitos autorais acima identificado e estão
+protegidos pela Lei nº 9.610/1998 (Direitos Autorais), pela Lei nº 9.609/1998
+(Programa de Computador) e por tratados internacionais aplicáveis.
+
+1. RESERVA DE DIREITOS
+
+   Nenhuma licença, expressa ou implícita, é concedida por este documento.
+   São expressamente proibidos, sem autorização prévia e por escrito do
+   titular:
+
+   a) uso, execução ou operação do Software, em qualquer ambiente;
+   b) cópia, reprodução ou armazenamento, total ou parcial;
+   c) modificação, adaptação, tradução ou criação de obras derivadas;
+   d) distribuição, sublicenciamento, locação, empréstimo ou comercialização;
+   e) engenharia reversa, descompilação ou desmontagem, ressalvadas as
+      hipóteses legalmente irrenunciáveis;
+   f) remoção ou alteração de avisos de titularidade, marcas ou atribuições.
+
+2. ACESSO AO CÓDIGO-FONTE
+
+   A eventual disponibilidade pública do código-fonte, inclusive em
+   repositórios de hospedagem de código, destina-se exclusivamente a fins de
+   inspeção, avaliação técnica e auditoria. Tal disponibilidade NÃO constitui
+   licença de uso, publicação sob licença de código aberto, nem renúncia a
+   qualquer direito do titular.
+
+3. COMPONENTES DE TERCEIROS
+
+   O Software incorpora bibliotecas de terceiros distribuídas sob suas
+   próprias licenças, cujos termos permanecem integralmente aplicáveis a
+   esses componentes. As dependências e respectivas licenças estão declaradas
+   em `composer.json`, `composer.lock`, `package.json` e `package-lock.json`.
+   Esta licença aplica-se exclusivamente ao código original do OficialData.
+
+4. AUSÊNCIA DE GARANTIA
+
+   O SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIA DE
+   QUALQUER NATUREZA, EXPRESSA OU IMPLÍCITA, INCLUINDO, SEM LIMITAÇÃO,
+   GARANTIAS DE COMERCIALIZAÇÃO, ADEQUAÇÃO A FINALIDADE ESPECÍFICA E NÃO
+   VIOLAÇÃO. O Software não substitui análise fiscal, contábil ou jurídica
+   profissional, e seus resultados dependem de dados fornecidos por fontes
+   externas sobre as quais o titular não exerce controle.
+
+5. LIMITAÇÃO DE RESPONSABILIDADE
+
+   Em nenhuma hipótese o titular responderá por danos diretos, indiretos,
+   incidentais, especiais, punitivos ou emergentes, incluindo perda de lucros,
+   de dados ou de oportunidade comercial, decorrentes do uso ou da
+   impossibilidade de uso do Software.
+
+6. LEI APLICÁVEL E FORO
+
+   Esta licença é regida pelas leis da República Federativa do Brasil.
+
+Para autorizações de uso, licenciamento comercial ou aquisição, contate o
+titular dos direitos autorais.

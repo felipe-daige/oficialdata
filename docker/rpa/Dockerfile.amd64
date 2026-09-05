@@ -1,0 +1,103 @@
+# Camada RPA em amd64, com GOOGLE CHROME de verdade — o nó que a CND Federal exige.
+#
+# 🔴 Existe por UM motivo medido, não por preferência: o hCaptcha do portal de certidões da Receita
+# recusa o chromium do Debian em arm64 em **120 de 120** tentativas, e aceita o Chrome oficial em
+# amd64 em **8 de 10**. Caíram, uma a uma, todas as outras hipóteses — perfil do navegador, egresso
+# (residencial E datacenter), marca anunciada, GPU, histórico de perfil e o disfarce inteiro. Sobrou
+# o binário, e o Google não publica Chrome para Linux arm64.
+# Medições: docs/plataforma/rpa/cnd-federal.md.
+#
+# ⚠️ **Enquanto a VPS principal for `aarch64`, esta imagem NÃO roda lá.** Ela existe para um nó
+# separado em amd64 (hoje uma instância Oracle Cloud em São Paulo, alcançada por túnel SSH), e some
+# quando a VPS migrar para o Brasil em amd64 — aí o `Dockerfile` normal ganha o `.deb` do Google e
+# este arquivo é apagado.
+#
+# O que NÃO muda em relação ao `Dockerfile`: fontes, locale pt-BR, Xvfb com display fixo e o usuário
+# não-root. Aquilo é a escada anti-detecção, e vale para todo alvo — não é específico do binário.
+FROM node:22-bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PUPPETEER_SKIP_DOWNLOAD=true \
+    NODE_ENV=production \
+    TZ=America/Sao_Paulo
+
+# As 374 fontes e o Xvfb não são enfeite: são metade do disfarce contra pontuação de risco. Um slim
+# tem 22 fontes contra centenas numa máquina real, e o `screen` do headless nasce 800×600 — as duas
+# marcas mais baratas de detectar do lado do cliente. Racional completo no `Dockerfile`.
+#
+# ⚠️ NADA de comentário DENTRO da lista: `#` em linha de continuação já derrubou o `xvfb` e tudo o
+# que vinha depois dele, com a build passando verde.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      wget \
+      gnupg \
+      ca-certificates \
+      tzdata \
+      locales \
+      libnss3-tools \
+      xvfb \
+      xauth \
+      fonts-liberation \
+      fonts-dejavu \
+      fonts-noto-core \
+      fonts-noto-cjk \
+      fonts-noto-color-emoji \
+      fonts-freefont-ttf \
+      fonts-croscore \
+      fonts-crosextra-carlito \
+      fonts-crosextra-caladea \
+      fonts-cantarell \
+ && wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+ && apt-get install -y --no-install-recommends /tmp/chrome.deb \
+ && rm /tmp/chrome.deb \
+ && sed -i 's/^# *pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen \
+ && locale-gen pt_BR.UTF-8 \
+ && fc-cache -f \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV LANG=pt_BR.UTF-8 \
+    LANGUAGE=pt_BR:pt \
+    LC_ALL=pt_BR.UTF-8
+
+# 🔴 O `.deb` do Google instala em `/opt/google/chrome/`, não em `/usr/bin/chromium`. O
+# `config.js` lê `RPA_CHROMIUM`, então basta a env — nenhuma linha de código muda entre os dois nós.
+ENV RPA_CHROMIUM=/usr/bin/google-chrome
+
+# Política de certificado de cliente: escrita como ROOT porque depois do `USER` não seria possível.
+# Sem ela o chromium abre o SELETOR de certificado — modal nativo, invisível ao puppeteer, que trava
+# a corrida até o timeout sem erro legível. O `CN` é o do EMISSOR e bate letra por letra.
+RUN mkdir -p /etc/opt/chrome/policies/managed \
+ && printf '%s\n' \
+    '{' \
+    '  "AutoSelectCertificateForUrls": [' \
+    '    "{\"pattern\":\"https://certificado.sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://[*.]sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
+    '  ]' \
+    '}' \
+    > /etc/opt/chrome/policies/managed/oficialdata-a1.json
+
+WORKDIR /app
+
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY seletores.json ./
+COPY src ./src
+COPY testes ./testes
+
+# `www-data` (uid 33) é o mesmo uid do PHP — mas neste nó não há volume compartilhado com o Laravel,
+# então o que importa é apenas não rodar como root. `HOME` próprio e gravável: o `HOME` da imagem
+# base é `/var/www`, que não existe aqui, e o chromium morre antes de abrir a primeira aba.
+RUN mkdir -p /estado /dados /home/rpa \
+ && chown -R www-data:www-data /app /estado /dados /home/rpa
+ENV HOME=/home/rpa
+USER www-data
+
+EXPOSE 3000
+
+# Headful dentro da tela virtual que o entrypoint abre em `:99`. `DISPLAY` no ENV (e não no
+# `xvfb-run`) é o que faz `docker exec` enxergar a mesma tela — sonda e depuração nascem com display.
+ENV DISPLAY=:99
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["node", "src/servidor.js"]

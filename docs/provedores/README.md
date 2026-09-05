@@ -1,0 +1,98 @@
+---
+status: em-andamento
+atualizado: 2026-08-26
+owner: Claude
+tags: [provedor, integracao, pago, contrato]
+---
+
+# Provedores externos
+
+> **1 diretório por fornecedor de dado.** Este bucket existe porque o produto deixou de ter um
+> provedor só: a InfoSimples era a origem única até 2026-08, e DirectData/Skynet entraram depois. Cada
+> novo fornecedor é um diretório com o mesmo molde de 3 arquivos — nada em `plataforma/` precisa
+> mudar para plugar um.
+
+## Provedores
+
+Estado **medido no código em 2026-08-26**, não declarado.
+
+| Provedor | Dir | Papel | Estado |
+|---|---|---|---|
+| **InfoSimples** | [`infosimples/`](infosimples/README.md) | Origem principal — certidões, processos, cadastros, protestos, DF-e | **Em produção.** `CONSULTAS_INFOSIMPLES_ATIVO=true` + `INFOSIMPLES_TOKEN` no `.env`. 77 classes `Fonte` registradas |
+| **DirectData** | [`directdata/`](directdata/README.md) | 2º provedor. Base agregada de **descoberta** (revendida, sem comprovante oficial) — acha, não prova | **Implementado e commitado, gate DESLIGADO.** Token no `.env`; `CONSULTAS_DIRECTDATA_ATIVO=false` até o 1º smoke pago. Ver bloco abaixo |
+| **Skynet** | [`skynet/`](skynet/README.md) | Agregador privado de descoberta via bot Telegram; nome e ficha investigativa PF | **Em produção na investigação.** `/nome` e `/cpf3` ligados; R$ 1,00 cada |
+| **MinhaReceita** | *(sem dir)* | Cadastral gratuito (`minhareceita.org`) | **Em produção** via `MinhaReceitaProvider`. Sem contrato pago a documentar — se um dia cobrar, ganha dir |
+| **CNDT/TST** | [`cndt-tst/`](cndt-tst/README.md) | CNDT própria, por RPA sobre `cndt-certidao.tst.jus.br` — no lugar da revenda InfoSimples | **F2 provada 2026-09-01** (`RpaCndtProvider`, emissão real). Origem gratuita; custo = OCR (`RPA_CNDT_OCR_PROVIDER=2captcha`, o CapSolver só acerta ~25%). Gate `CONSULTAS_CNDT_PROVIDER` ainda em `infosimples` até a F3 |
+
+### DirectData — o que existe hoje (medido 2026-08-27)
+
+| Peça | Onde | Estado |
+|---|---|---|
+| Provider | `app/Services/Consultas/Providers/DirectDataProvider.php` | Implementa `ConsultaProvider`; mapa `STATUS_POR_HTTP` com **`404` = nada consta, não erro** |
+| Resolução | `app/Services/Consultas/ProviderResolver.php` | `'directdata'` no `match`; sai envolvido em `ProviderObservado` ⇒ **herda breaker e pendura de graça** |
+| Base de fonte | `app/Services/Consultas/Fontes/FonteDirectDataBase.php` | `pronta()` = `consultas.directdata_ativo` **e** token preenchido |
+| Fonte | `VinculosSocietariosFonte` (`vinculos_societarios`, slug `VinculosSocietarios`, PF+PJ) | Registrada em `AppServiceProvider`, no presenter (4 pontos, sigla `SOCIET`), no `PatrimonioService`; **preço em `config/consultas.php`** (`fontes`), metadata de vitrine em `config/advocacia.php` |
+| Fonte | `ProtestosFonte` (`protestos`, slug `ProtestosOnline`, PF+PJ) | **Migrada da InfoSimples em 2026-08-27**, mantendo a chave. Já estava registrada em todos os pontos (presenter, esfera `cartorio`, sigla `PROT`) — a troca mexeu no provedor, não no lugar do produto |
+| Preço | `CONSULTA_CREDITOS_VINCULOS_SOCIETARIOS` R$ 3,00 (custo R$ 1,84) · `CONSULTA_CREDITOS_PROTESTOS` R$ 3,50 de custo, venda R$ 5,90 | As duas ficam em `advocacia.preco_plano_excecoes`: no preço fixo por plano (piso R$ 0,40) seriam vendidas abaixo do custo |
+| Teste | `tests/Unit/Advocacia/DirectDataTest.php` (8 casos) + `ProtestosNacionalFonteTest.php` (9 casos) | 🔴 payloads derivados do OpenAPI, **nenhum validado contra a API real** |
+| Ledger | [`directdata/smokes.md`](directdata/smokes.md) | **Vazio.** Enquanto estiver, o gate fica `false` |
+
+🔴 **Um bloqueio, fora do código.** Os dois de 2026-08-15 caíram: os arquivos foram commitados e o
+`DIRECTDATA_TOKEN` está no `.env`. Falta o que o dinheiro responde:
+
+- **`CONSULTAS_DIRECTDATA_ATIVO=false`** ⇒ `pronta()` é falso, nenhuma fonte Direct Data aparece na
+  vitrine nem gera débito. Ligar é env, não deploy — mas só depois do 1º smoke pago, porque
+  **nenhum campo de resposta foi visto na API real** e há uma pergunta de dinheiro em aberto:
+  **`404` (nada consta) cobra?** Ver [`directdata/smokes.md`](directdata/smokes.md).
+- Ligar também exige liberar a chave em `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` (gate por fonte, além
+  do gate por provedor) e — no caso de `protestos` — **tirá-la de `CONSULTAS_FONTES_PAUSADAS`**, onde
+  entrou em 2026-07-22 por causa do `615` da InfoSimples, que não é mais a origem.
+
+**Por que a fonte de vínculos importa:** `historicos[].dataInicio`/`dataFim` datam entrada e saída de sócio —
+a linha do tempo de fraude à execução (art. 792 CPC). Nenhum slug do catálogo InfoSimples tem isso;
+o QSA da Receita mostra só o quadro **atual** e quem saiu some. Contrapartida: base revendida, sem
+`GERARCOMPROVANTE` ⇒ o bem sai como `INDICIO`, nunca `REGISTRO_OFICIAL`.
+
+## O molde — 3 arquivos, 3 responsabilidades
+
+Não misturar. Foi exatamente a mistura que fez o README da InfoSimples chegar a 154 KB.
+
+| Arquivo | Responde | Regra dura |
+|---|---|---|
+| `catalogo.md` | *Que endpoint existe? Quanto custa? Qual o slug?* | Serve para **localizar e precificar**. **Nunca inferir contrato daqui** — catálogo comercial mostra exemplo como imagem ou prosa, não como schema |
+| `README.md` | *Como autentico? Qual o envelope? Que código significa o quê? Qual a grafia exata do param?* | **Fonte canônica do contrato.** Ler ISTO antes de abrir o site/painel do provedor. Descobrir param na marra custa chamada paga |
+| `smokes.md` | *Isso já foi provado numa chamada real? Quanto custou? Qual foi a resposta?* | Ledger append-only. Toda chamada paga de descoberta entra aqui com data, alvo, custo e conclusão |
+
+## Rito para plugar provedor novo
+
+1. **Antes de qualquer chamada paga**, criar `provedores/<nome>/README.md` com o que já se sabe do
+   contrato (auth, base URL, envelope, códigos). Contrato vazio é sinal de que ainda não se
+   entendeu a API — não sair chamando.
+2. Levantar o catálogo em `catalogo.md`. Se o provedor publica OpenAPI, derivar dali — é de graça e
+   é verdade. Cardápio comercial é material de venda: serve para preço, não para schema.
+3. **Smoke pago com a saída salva em arquivo.** `comando > smoke.txt 2>&1`. Reler é grátis;
+   repetir cobra outra chamada. Registrar em `smokes.md`.
+4. Implementar a classe `Fonte` + normalizer + registro + teste. O contrato do lado OficialData
+   (`Fonte`, `FonteRegistry`, breaker, estorno, pendura) está em
+   [`../plataforma/camada-consultas/`](../plataforma/camada-consultas/README.md) e
+   **não muda por provedor** — é o que torna o passo 4 barato.
+5. Registrar o provedor na tabela acima.
+
+## Invariantes que valem para qualquer provedor
+
+Aprendidas caro na InfoSimples; presumir que valem no próximo até prova em contrário.
+
+- **Código de erro ≠ falha da origem.** O sinal de "a origem caiu" é o flag de *billable* (o
+  provedor admitindo que não entregou), não o número do código. Código billable = origem viva,
+  problema é o dado do alvo — nunca vota no breaker, nunca auto-retesta.
+- **Fonte de lista × certidão consolidada são coisas diferentes.** Consolidada lista as **bases
+  verificadas**, não apontamentos — tratar como lista faz a fonte acusar todo alvo consultado. Já
+  aconteceu em produção (`certidao_tcu`, 2026-07-29).
+- **Relação ausente ≠ relação vazia.** O sinal é a **presença** do campo na resposta, não o valor.
+  Confundir os dois absolve todo alvo.
+- **Paginação é chamada paga.** Trazer só a página 1 e expor "tem mais"; buscar o resto é ação
+  explícita e cobrada. Nunca fan-out automático.
+- **Origem fora do ar é gate por env, não código.** A fonte fica INDISPONÍVEL sem cobrar, e reabre
+  sem deploy. Remover o slug do catálogo é pior: devolve erro fatal e não volta.
+- **Alvo limpo nunca prova fonte de lista.** Se todo mundo dá "nada consta", o smoke não provou
+  nada — precisa de alvo com ocorrência conhecida e pública.

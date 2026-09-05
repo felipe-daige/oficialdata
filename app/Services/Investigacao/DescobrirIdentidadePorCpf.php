@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Services\Investigacao;
+
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\PreconsultaCpfStore;
+use App\Services\PrivCpfDataService;
+use App\Services\SaldoService;
+use App\Services\Telegram\SkynetService;
+use App\Support\Cpf;
+use App\Support\DataBr;
+use App\Support\Telegram\ComandoSkynet;
+use App\Support\Telegram\RespostaSkynet;
+use Illuminate\Support\Facades\Cache;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Descobre NOME e DATA DE NASCIMENTO a partir de um CPF inteiro, antes de a investigação existir.
+ *
+ * 🔴 **Por que isto não é uma `Fonte` do catálogo.** A `InvestigativaCpfFonte` faz a mesma chamada
+ * (`/cpf3`), mas o executor canônico precifica CONTRA um alvo — um `Cliente` ou `Participante` já
+ * cadastrado. Aqui o alvo ainda não existe: é justamente o nome dele que está faltando para
+ * cadastrá-lo. Chamar a fonte exigiria criar o cadastro anônimo primeiro, que é exatamente o que a
+ * abertura passou a recusar. É o mesmo motivo pelo qual este caminho resolve preço e cobrança
+ * diretamente, inclusive a inclusão no plano Corporativo.
+ *
+ * **Não cadastra ninguém.** Devolve os campos para a tela preencher; quem grava é o POST de
+ * abertura, com o usuário tendo visto o que veio. O único efeito durável é o perfil PF
+ * (`priv_cpf_cadastro`), para uma segunda tentativa não cobrar de novo pelo mesmo dado.
+ */
+class DescobrirIdentidadePorCpf
+{
+    public function __construct(
+        private readonly SkynetService $skynet,
+        private readonly SaldoService $saldo,
+        private readonly PrivCpfDataService $identidadesPf,
+        private readonly CatalogoFontesAvulsas $catalogo,
+        private readonly PreconsultaCpfStore $preconsultas,
+    ) {}
+
+    /**
+     * @return array{preco: float, cpf: string, nome: ?string, nascimento: ?string, sexo: ?string,
+     *               mae: ?string, pai?: ?string, do_cache: bool, preconsulta_token?: string}
+     */
+    public function executar(
+        User $user,
+        string $cpf,
+        string $finalidade,
+        string $idempotencia,
+        ?string $tabId = null,
+    ): array
+    {
+        $cpf = Cpf::digitos($cpf);
+
+        if (! Cpf::valido($cpf)) {
+            throw new RuntimeException('Informe um CPF válido.');
+        }
+
+        $preco = round($this->catalogo->precoDe(
+            'investigativa_cpf',
+            [],
+            $user->accountOwner()->id,
+        ), 2);
+
+        $chave = 'investigacao:identidade-cpf:'.hash('sha256', implode('|', [
+            $user->accountOwner()->id,
+            $cpf,
+            $idempotencia,
+            $tabId ?? 'sem-preconsulta',
+        ]));
+
+        // 🔴 O retry da MESMA chave vem antes do atalho do perfil, e a ordem importa: o perfil
+        // durável guarda nome, nascimento e filiação, mas não o sexo. Consultado primeiro, ele
+        // faria um retry HTTP devolver uma resposta MENOR que a original — a tela perderia um
+        // campo que o usuário já tinha visto, sem nada explicando.
+        if (is_array($anterior = Cache::get($chave))) {
+            return $anterior;
+        }
+
+        // O que já se sabe não se compra de novo. O perfil PF é durável e escopado por CPF: quem
+        // pagou uma vez pela identidade não paga na segunda tentativa de abrir o mesmo quadro,
+        // nem que ela venha com uma chave de idempotência nova.
+        $conhecida = $this->identidadesPf->identidadeConhecida($cpf);
+
+        if (trim((string) ($conhecida['nome'] ?? '')) !== '') {
+            return [
+                'preco' => 0.0,
+                'cpf' => $cpf,
+                'nome' => $conhecida['nome'],
+                'nascimento' => $conhecida['birthdate'] ?? null,
+                'sexo' => null,
+                'mae' => $conhecida['nome_mae'] ?? null,
+                'do_cache' => true,
+            ];
+        }
+
+        $lock = Cache::lock($chave.':lock', (int) config('telegram.skynet.timeout', 90) + 30);
+
+        if (! $lock->get()) {
+            throw new RuntimeException('Esta busca já está em andamento. Aguarde a resposta antes de tentar novamente.');
+        }
+
+        try {
+            if (is_array($anterior = Cache::get($chave))) {
+                return $anterior;
+            }
+
+            if ($preco > 0 && ! $this->saldo->deduct(
+                $user,
+                $preco,
+                'consulta_lote',
+                'Descoberta de identidade por CPF na abertura de investigação',
+            )) {
+                throw new RuntimeException($this->saldo->motivoIndisponibilidade($user, $preco)
+                    ?? 'Não foi possível descontar o saldo desta consulta.');
+            }
+
+            try {
+                $resposta = $this->skynet->consultar(
+                    ComandoSkynet::Cpf,
+                    $cpf,
+                    $finalidade,
+                    (int) config('telegram.skynet.timeout', 90),
+                );
+
+                if (! $resposta['respondeu']) {
+                    throw new RuntimeException('O bot não respondeu dentro do prazo.');
+                }
+            } catch (Throwable $e) {
+                // O cliente não assume o risco da ponte: recusa, indisponibilidade e silêncio
+                // devolvem o valor. Sem retry automático — a mensagem pode ter saído.
+                if ($preco > 0) {
+                    $this->saldo->add(
+                        $user,
+                        $preco,
+                        'consulta_refund',
+                        'Estorno da descoberta de identidade por CPF: consulta não concluída',
+                    );
+                }
+
+                throw $e;
+            }
+
+            $lida = RespostaSkynet::cpf($resposta['texto']);
+            // 🔴 A origem devolve `d/m/Y` e o cadastro guarda `Y-m-d`. `Carbon::parse('10/04/1959')`
+            // leria abril como DIA — `DataBr::parse` é o único caminho de data pt-BR do projeto.
+            $nascimento = DataBr::parse($lida['nascimento'] ?? null)?->format('Y-m-d');
+            $nome = trim((string) ($lida['nome'] ?? '')) ?: null;
+
+            if ($nome === null) {
+                // Pago e sem nome: a origem não conhece este CPF. Não estorna (a consulta foi
+                // executada), mas a tela precisa dizer isso em vez de mostrar um campo vazio.
+                throw new RuntimeException('A origem não devolveu o nome deste CPF. Informe o nome manualmente.');
+            }
+
+            $this->identidadesPf->lembrarIdentidade($cpf, [
+                'nome' => $nome,
+                'birthdate' => $nascimento,
+                'nome_mae' => $lida['mae'] ?? null,
+                'nome_pai' => $lida['pai'] ?? null,
+            ]);
+
+            $resultado = [
+                'preco' => $preco,
+                'cpf' => $cpf,
+                'nome' => $nome,
+                'nascimento' => $nascimento,
+                'sexo' => $lida['sexo'] ?? null,
+                'mae' => $lida['mae'] ?? null,
+                'pai' => $lida['pai'] ?? null,
+                'do_cache' => false,
+            ];
+
+            if ($tabId !== null) {
+                $resultado['preconsulta_token'] = $this->preconsultas->criar(
+                    $user,
+                    $cpf,
+                    $tabId,
+                    ['texto' => (string) ($resposta['texto'] ?? ''), 'estruturado' => $lida],
+                );
+            }
+
+            // Repetir o mesmo POST devolve o mesmo resultado sem cobrar outra vez.
+            Cache::put($chave, $resultado, now()->addMinutes(10));
+
+            return $resultado;
+        } finally {
+            $lock->release();
+        }
+    }
+}

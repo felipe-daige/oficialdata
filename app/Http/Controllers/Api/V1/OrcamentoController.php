@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Account;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
+use App\Services\Consultas\Aplicabilidade\Modo;
+use App\Support\Api\CamposDeAlvo;
+use App\Support\Api\RespostaApi;
+use App\Support\Cnpj;
+use App\Support\Cpf;
+use App\Support\Documento;
+use App\Support\EscopoConsulta;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * `POST /v1/orcamento/{slug}` — quanto custa, e sai mesmo? Sem executar e sem cobrar.
+ *
+ * §3.1 de docs/plataforma/api/padrao-de-implementacao.md: **é obrigatório**, e não conveniência.
+ * O preço da Pesquisa Prévia varia 16× entre UFs (SP R$ 7,62 × RJ R$ 122,39) — sem orçamento, o
+ * cliente só descobre o custo na fatura, e fonte de preço dinâmico fica invendável por API.
+ *
+ * 🔴 O slug está na ROTA, não no payload: quem responde por um escopo é o endpoint, e escopo
+ * derivado do que o cliente manda é escopo que o cliente escolhe. Uma rota por fonte é registrada
+ * a partir do {@see CatalogoApisProprias} em `routes/api_publica.php`.
+ *
+ * A pergunta "roda neste alvo?" é respondida pela MESMA matriz de aplicabilidade da tela
+ * ({@see AplicabilidadeMatriz}) e o preço pelo MESMO `precificar()` que debita. Uma segunda conta
+ * aqui divergiria da fatura na primeira mudança de margem — que é o defeito que o orçamento
+ * existe para não ter.
+ */
+class OrcamentoController extends Controller
+{
+    public function __construct(
+        private readonly CatalogoApisProprias $catalogo,
+        private readonly CatalogoFontesAvulsas $fontes,
+        private readonly AplicabilidadeMatriz $matriz,
+    ) {}
+
+    public function __invoke(Request $request, string $slug): JsonResponse
+    {
+        $spec = $this->catalogo->porSlug($slug);
+        $chaveFonte = $spec?->chaveFonte();
+
+        if ($spec === null || $chaveFonte === null) {
+            // Rota registrada para uma API que saiu do catálogo (ou nasceu sem fonte no motor).
+            // 404 de ROTA, que é transporte — não é "nada consta".
+            return RespostaApi::erroTransporte(404, 'Consulta não encontrada.', [
+                "Não existe API publicada com o slug `{$slug}`.",
+            ], $request);
+        }
+
+        // Mesmo gate do endpoint que cobra: orçar uma consulta que não se pode pedir é responder
+        // preço de porta fechada. Ver `EspecificacaoApi::integravel()`.
+        if (! $spec->integravel()) {
+            return RespostaApi::erroTransporte(404, 'Consulta ainda não integrável.', [
+                "A API `{$slug}` está publicada no catálogo, mas ainda não tem endpoint de consulta.",
+                'O preço dela já está publicado em /app/apis — esta rota só responde quando a consulta abrir.',
+            ], $request);
+        }
+
+        /** @var Account $conta */
+        $conta = Auth::guard('sanctum')->user();
+        $userId = (int) $conta->owner_user_id;
+
+        $validado = $request->validate($this->regras());
+
+        $documento = Documento::normalizar((string) $validado['cpf_cnpj']) ?? '';
+        $tipoPessoa = strlen($documento) === 14 ? 'PJ' : 'PF';
+        $valido = $tipoPessoa === 'PJ' ? Cnpj::valido($documento) : Cpf::valido($documento);
+
+        if (! $valido) {
+            // Passo 2 da §1.3: payload malformado morre ANTES de qualquer efeito. Documento
+            // inválido que passasse daqui viraria um `606` FATURADO na origem.
+            return RespostaApi::erroTransporte(422, 'Documento inválido.', [
+                'O `cpf_cnpj` precisa ser um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.',
+            ], $request);
+        }
+
+        $alvo = $this->alvoDoPayload($request, $documento, $tipoPessoa, $spec);
+
+        // 🔴 `Modo::EXECUCAO`: é o único modo que cota preço real na origem e enxerga pedido
+        // vigente. Orçar em `PREVIEW` devolveria o piso de vitrine — e um piso é exatamente o que
+        // este endpoint existe para não entregar a quem vai pagar o valor cheio.
+        $matriz = $this->matriz->montar([$chaveFonte], [$alvo], Modo::EXECUCAO);
+        $exclusoes = $matriz->exclusoesDe($alvo);
+        $aplicavel = in_array($chaveFonte, $matriz->fontesDe($alvo), true);
+
+        $preco = $aplicavel ? $this->fontes->precificar([$chaveFonte], $userId, $alvo) : null;
+
+        return RespostaApi::sucessoSemCobranca([[
+            'consulta' => [
+                'slug' => $spec->slug(),
+                'nome' => $spec->nome(),
+                'estado' => $spec->estado(),
+                'metodo' => $spec->metodo(),
+                'caminho' => $spec->caminho(),
+                'versao' => $spec->versao(),
+            ],
+            'alvo' => [
+                // Nunca o documento inteiro de volta: a resposta vai para log de cliente também.
+                // Os 4 últimos bastam para ele casar o orçamento com o pedido que fez.
+                'documento' => '***'.substr($documento, -4),
+                'tipo_pessoa' => $tipoPessoa,
+                'uf' => $alvo[EscopoConsulta::CAMPO_UF] ?: null,
+            ],
+            // A resposta do orçamento é 200 mesmo quando NÃO se vende: a pergunta foi respondida.
+            // Quem diz o desfecho é este par, e não o status HTTP (invariante 2).
+            'disponivel' => $aplicavel,
+            'motivo' => $aplicavel ? null : $this->motivo($exclusoes),
+            'motivo_codigo' => $aplicavel ? null : ($exclusoes[$chaveFonte]['motivo'] ?? null),
+            'campos_faltando' => $aplicavel ? [] : array_values((array) ($exclusoes[$chaveFonte]['campos'] ?? [])),
+            'preco' => [
+                // `null` quando não se vende. Zero seria "de graça", que é a leitura errada — e é
+                // a mesma confusão do emolumento R$ 0,00 do MA, que significa DESCONHECIDO.
+                'total' => $preco === null ? null : (float) $preco['total'],
+                'moeda' => 'BRL',
+                // Preço de repasse sem cotação vira piso; a resposta diz qual dos dois é.
+                'estimado' => $preco !== null && $this->fontes->temPrecoDinamico([$chaveFonte]),
+                'desconto_plano_percentual' => (float) ($preco['desconto_plano_percentual'] ?? 0),
+            ],
+            // Invariante 7: o que não foi medido é `null`, e a doc escreve "não medido".
+            'limites' => $spec->limites(),
+            'idempotencia' => [
+                'header' => (string) config('api.idempotencia.header', 'Idempotency-Key'),
+                'janela_horas' => (int) config('api.idempotencia.janela_horas', 24),
+                'formato' => 'UUID. Nunca CPF/CNPJ: documento pessoal em header fica em log de acesso.',
+            ],
+        ]], $request);
+    }
+
+    /**
+     * Regras do payload. `cpf_cnpj` é o único obrigatório universal; o resto do alvo é opcional
+     * aqui porque a matriz já responde, com nome e campo, o que faltou — e responder "falta a UF"
+     * com um orçamento é mais útil ao cliente do que um 422 seco.
+     *
+     * @return array<string, mixed>
+     */
+    private function regras(): array
+    {
+        return [
+            'cpf_cnpj' => ['required', 'string', 'max:20'],
+            'uf' => ['nullable', 'string', \App\Support\Uf::regra('UF da consulta')],
+            'municipio' => ['nullable', 'string', 'max:80'],
+        ];
+    }
+
+    /**
+     * Monta o alvo no formato que a matriz e o `precificar()` já entendem — o MESMO de
+     * `ConsultaController::contextoDePreco`, porque orçar num formato próprio é orçar outra coisa.
+     *
+     * 🔴 Os campos de endereçamento saem do {@see CamposDeAlvo}, a mesma lista que o endpoint que
+     * COBRA usa. Enquanto os dois montavam a sua, o parâmetro OPCIONAL publicado pela spec (o
+     * `imovel_finalidade` das duas do RI Digital) chegava ao executar e sumia aqui: o orçamento
+     * respondia sobre um alvo que não era o que seria executado.
+     *
+     * @return array<string, mixed>
+     */
+    private function alvoDoPayload(Request $request, string $documento, string $tipoPessoa, ?EspecificacaoApi $spec = null): array
+    {
+        $alvo = [
+            // `tipo`/`id` são a identidade do alvo DENTRO da matriz (`Matriz::chaveDe`). Aqui não
+            // há cadastro: o orçamento não cria participante nem cliente.
+            'tipo' => 'orcamento',
+            'id' => 0,
+            'documento' => $documento,
+            'tipo_pessoa' => $tipoPessoa,
+        ];
+
+        // 🔴 As chaves decididas pelo SERVIDOR entram DEPOIS do payload, nunca antes. `array_merge`
+        // deixa o segundo vencer, e `canal`/`user_id` decidem QUANTO se cobra e de QUEM: se um dia
+        // uma spec publicar um parâmetro com um desses nomes, o cliente escolheria a própria margem
+        // (ou o próprio pagador) mandando um campo. Nenhuma publica hoje — e é justamente por isso
+        // que a ordem tem de ser esta, antes de alguém publicar sem perceber.
+        return array_merge($alvo, CamposDeAlvo::daRequisicao($request, $spec), [
+            // Sem `user_id` o orçamento sairia no tier mais caro — e o cliente veria um preço acima
+            // do que a fatura dele cobra.
+            'user_id' => (int) (Auth::guard('sanctum')->user()?->owner_user_id ?? 0),
+            // 🔴 O MESMO canal do endpoint que cobra. É esta linha que faz o orçamento e a fatura
+            // dizerem o mesmo número.
+            'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
+        ]);
+    }
+
+    /** @param  array<string, array{motivo: string, detalhe: string, campos: list<string>}>  $exclusoes */
+    private function motivo(array $exclusoes): string
+    {
+        $detalhe = trim((string) (reset($exclusoes)['detalhe'] ?? ''));
+
+        return $detalhe !== '' ? $detalhe : 'Esta consulta não se aplica ao alvo informado.';
+    }
+}

@@ -1,0 +1,47 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Ambiente
+.env
+.env.*
+
+# Arquivos sensiveis / internos
+.claude/
+CLAUDE.md
+GEMINI.md
+docs/
+
+# IDEs
+.fleet
+.idea
+.nova
+.vscode
+.zed
+.phpactor.json
+
+# Dependencias (instaladas no build)
+node_modules
+vendor
+
+# Build artifacts
+public/build
+public/hot
+public/storage
+storage/*.key
+storage/pail
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Testes
+.phpunit.cache
+.phpunit.result.cache
+
+# Docker
+docker-compose*.yml
+docker-stack-resolved.yml
+Dockerfile

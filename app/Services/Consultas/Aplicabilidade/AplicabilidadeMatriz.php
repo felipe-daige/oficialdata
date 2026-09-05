@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Services\Consultas\Aplicabilidade;
+
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Support\Documento;
+
+/**
+ * Monta a matriz FONTE × ALVO de um lote — ver `Matriz` para o motivo de a célula ser a unidade.
+ *
+ * 🔴 Este é o ÚNICO lugar que decide se um par (fonte, alvo) roda. Antes a mesma pergunta era
+ * respondida em quatro pontos (`executarFontes`, `precificarFontes`, `reconsultaTudoPorFontes` e o
+ * `atualizarCompatibilidade` do JS), cada um com uma regra própria — foi exatamente por isso que
+ * as respostas divergiram. Quem precisar da resposta chama aqui; ninguém recalcula.
+ */
+class AplicabilidadeMatriz
+{
+    public function __construct(private CatalogoFontesAvulsas $catalogo) {}
+
+    /**
+     * @param  list<string>  $fontes  chaves selecionadas pelo usuário
+     * @param  iterable<array<string, mixed>>  $alvos  alvos já montados (com `tipo`, `id` e, quando houver, `tipo_pessoa`)
+     * @param  Modo  $modo  quanto exigir do alvo e a que custo — ver `Modo`
+     */
+    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO): Matriz
+    {
+        $fontes = array_values(array_unique(array_map('strval', $fontes)));
+        $disponiveis = $this->catalogo->chavesDisponiveis();
+
+        $linhas = [];
+        $ordem = [];
+
+        foreach ($alvos as $alvo) {
+            $alvo = (array) $alvo;
+            $chaveAlvo = Matriz::chaveDe($alvo);
+            $ordem[] = $chaveAlvo;
+
+            $tipoPessoa = $this->tipoPessoaDe($alvo);
+            $exclusoes = [];
+            $aplicaveis = [];
+
+            foreach ($fontes as $chave) {
+                $motivo = $this->motivoLocal($chave, $alvo, $tipoPessoa, $disponiveis, $modo->avaliaEntrada());
+                if ($motivo === null) {
+                    $aplicaveis[] = $chave;
+
+                    continue;
+                }
+                $exclusoes[$chave] = $motivo;
+            }
+
+            if ($modo->consultaRede()) {
+                // 🔴 Os dois gates abaixo SAEM PARA A REDE (cotação de emolumento no portal do ONR;
+                // pedido vigente na origem), por isso rodam num modo só e sobre quem já passou nos
+                // testes locais. Perguntar o preço de uma fonte que nem aceita o tipo do alvo seria
+                // uma rajada contra um terceiro do qual dependemos para cobrar.
+                foreach ($this->catalogo->fontesSemPrecoPara($aplicaveis, $alvo) as $chave => $detalhe) {
+                    $exclusoes[$chave] = $this->exclusao(Matriz::SEM_PRECO, (string) $detalhe);
+                }
+                $aplicaveis = array_values(array_diff($aplicaveis, array_keys($exclusoes)));
+
+                foreach ($this->catalogo->fontesComVendaBloqueada($aplicaveis, $alvo) as $chave => $detalhe) {
+                    $exclusoes[$chave] = $this->exclusao(Matriz::VENDA_BLOQUEADA, (string) $detalhe);
+                }
+                $aplicaveis = array_values(array_diff($aplicaveis, array_keys($exclusoes)));
+            }
+
+            $linhas[$chaveAlvo] = [
+                'alvo' => $alvo,
+                'aplicaveis' => $aplicaveis,
+                'exclusoes' => $exclusoes,
+            ];
+        }
+
+        return new Matriz($fontes, $linhas, $ordem);
+    }
+
+    /**
+     * Motivos que se resolvem sem sair da máquina, na ordem em que fazem a melhor mensagem: a
+     * fonte fora do ar não é culpa do alvo, o tipo errado não é culpa do dado faltando.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @param  list<string>  $disponiveis
+     * @return array{motivo: string, detalhe: string, campos: list<string>}|null
+     */
+    private function motivoLocal(
+        string $chave,
+        array $alvo,
+        string $tipoPessoa,
+        array $disponiveis,
+        bool $exigirEntradaCompleta,
+    ): ?array {
+        $nome = \App\Support\NomeFonte::de($chave);
+
+        if (! in_array($chave, $disponiveis, true)) {
+            return $this->exclusao(
+                Matriz::INDISPONIVEL,
+                $nome.' está indisponível no momento e não será consultada.',
+            );
+        }
+
+        if ($tipoPessoa !== '' && ! $this->catalogo->aceitaTipo($chave, $tipoPessoa)) {
+            $documento = $tipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
+
+            return $this->exclusao(
+                Matriz::INCOMPATIVEL_TIPO,
+                $nome.' não aceita '.$documento.'.',
+            );
+        }
+
+        $faltantes = $exigirEntradaCompleta ? $this->camposFaltantes($chave, $alvo, $tipoPessoa) : [];
+        if ($faltantes !== []) {
+            return $this->exclusao(
+                Matriz::FALTA_DADO,
+                $nome.' precisa de: '.$this->rotular($faltantes).'.',
+                $faltantes,
+            );
+        }
+
+        // Cobertura por alvo — de graça e em TODOS os modos, preview inclusive: a fonte responde
+        // com o que o alvo já carrega, sem chamada externa. Fica por último porque é o motivo mais
+        // específico dos quatro: dizer "Maceió não entra" antes de "não aceita CPF" descreveria o
+        // caso raro e esconderia o comum. Ver `Contracts\FonteCoberturaAlvo`.
+        $fonte = $this->catalogo->fonteDe($chave);
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteCoberturaAlvo
+            && ($motivo = $fonte->foraDeCobertura($alvo)) !== null) {
+            return $this->exclusao(Matriz::FORA_DE_COBERTURA, $motivo);
+        }
+
+        return null;
+    }
+
+    /**
+     * Campos que ESTA fonte exige e ESTE alvo não tem.
+     *
+     * `requisitos_pf` só vale para alvo PF (são dados de identidade da pessoa); `requisitos_alvo`
+     * endereça o BEM ou o período (matrícula, CAR, SQL, ano) e vale para os dois tipos.
+     *
+     * Campo ausente conta como faltando, igual a campo vazio — na `OFERTA` o alvo é o contexto
+     * PERSISTIDO do lote, e o que não foi gravado é exatamente o que não temos. Quem não tem
+     * resposta para dar sobre entrada é o `PREVIEW`, e ele não chega aqui: `Modo::avaliaEntrada()`
+     * o dispensa antes, porque o contexto de preço não carrega identidade PF de propósito
+     * (minimização, LGPD art. 6º III) e julgar essa ausência faria o preview mostrar MENOS do que
+     * o débito cobra.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @return list<string>
+     */
+    private function camposFaltantes(string $chave, array $alvo, string $tipoPessoa): array
+    {
+        $requisitos = $this->catalogo->requisitosAlvoDe($chave);
+        if ($tipoPessoa === 'PF') {
+            $requisitos = array_merge($requisitos, $this->catalogo->requisitosPfDe($chave));
+        }
+
+        return array_values(array_filter(
+            array_unique($requisitos),
+            fn (string $campo) => trim((string) ($alvo[$campo] ?? '')) === '',
+        ));
+    }
+
+    /**
+     * Nomeia o campo como ele aparece NA TELA: a chave crua (`imovel_matricula`) não existe em
+     * nenhum rótulo visível, e o usuário lia o motivo sem saber onde clicar.
+     *
+     * @param  list<string>  $campos
+     */
+    private function rotular(array $campos): string
+    {
+        return implode(', ', array_map(
+            fn (string $campo) => (string) config("advocacia.rotulos_campos.{$campo}", $campo),
+            $campos,
+        ));
+    }
+
+    /**
+     * Tipo do alvo. O `tipo_pessoa` já vem montado no fluxo de execução; a reconsulta monta alvo
+     * só com `documento`, então o comprimento decide — mesmo fallback do `ProcessarConsultaJob`.
+     *
+     * @param  array<string, mixed>  $alvo
+     */
+    private function tipoPessoaDe(array $alvo): string
+    {
+        $informado = strtoupper(trim((string) ($alvo['tipo_pessoa'] ?? '')));
+        if ($informado === 'PF' || $informado === 'PJ') {
+            return $informado;
+        }
+
+        $documento = Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? ''));
+        if (strlen((string) $documento) === 11) {
+            return 'PF';
+        }
+
+        return strlen((string) $documento) === 14 ? 'PJ' : '';
+    }
+
+    /**
+     * @param  list<string>  $campos
+     * @return array{motivo: string, detalhe: string, campos: list<string>}
+     */
+    private function exclusao(string $motivo, string $detalhe, array $campos = []): array
+    {
+        return ['motivo' => $motivo, 'detalhe' => $detalhe, 'campos' => $campos];
+    }
+}

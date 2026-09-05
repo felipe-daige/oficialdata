@@ -1,0 +1,647 @@
+<?php
+
+namespace App\Providers;
+
+use App\View\Composers\TopbarComposer;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Tiers cujo PDF sai com marca d'água. Fonte única da regra — quem exibe plano lê `nome`,
+     * quem decide permissão lê `codigo` (ver SubscriptionPlanSeeder).
+     *
+     * @var list<string>
+     */
+    public const TIERS_COM_MARCA_DAGUA = ['free', 'essencial'];
+
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        // SINGLETON obrigatório: o serviço carrega o buffer `$coleta`, que é o que transforma N
+        // alertas de uma mesma execução em 1 e-mail. Com uma instância por injeção, quem abre a
+        // janela de agrupamento (`agruparEnvios`, na varredura de processos) e quem registra o
+        // alerta (`NotificadorMovimentacoes`) recebiam objetos DIFERENTES — o agrupamento não
+        // acontecia e a carteira voltava a mandar um e-mail por processo, em silêncio.
+        // O `recalcular` já assumia reuso de instância ("o loop de usuários do command reusa a
+        // mesma instância"); isto só torna a premissa verdadeira. O buffer sempre volta a `null`
+        // no `flushColeta`, inclusive em exceção (try/finally), então não vaza entre usuários.
+        $this->app->singleton(\App\Services\AlertaCentralService::class);
+
+        // SINGLETON obrigatório pelo mesmo motivo do serviço acima: o registro de custo carrega o
+        // CONTEXTO da chamada (origem, lote), marcado por quem inicia a operação e lido lá na
+        // ponta pelo `ProviderObservado`. Com uma instância por injeção, quem marca e quem grava
+        // receberiam objetos diferentes e todo gasto entraria no ledger sem origem — justamente o
+        // eixo que separa o custo da VENDA do custo da varredura horária.
+        $this->app->singleton(\App\Services\Provedores\RegistroCustoProvedor::class);
+
+        // ── Memos de request (todos medidos em 2026-08-29, abrindo o canvas da investigação 20,
+        // 135 nós). Nenhum guarda dado de usuário: os três leem configuração ou estado global, e é
+        // por isso que reusar a instância é seguro. `scoped` (e não `singleton`) porque o worker é
+        // processo longo — o container reseta estes entre jobs, e o breaker de fontes precisa disso.
+
+        // 104 leituras de `comercial_parametros` numa tela só: o serviço já tinha cache de
+        // instância, mas cada `app()` devolvia instância NOVA e o cache nunca era reusado.
+        $this->app->scoped(\App\Services\Admin\ComercialParametroService::class);
+
+        // 28 `SUM(custo_reais)` na mesma tela: `PreviaLocalizacao` pergunta o freio de gasto uma vez
+        // por nó de endereço, e o memo de `tetoAtingido()` só vale se a instância sobreviver.
+        $this->app->scoped(\App\Services\Mapas\ConsumoMapasService::class);
+
+        // 105 leituras do mapa de saúde das fontes. O memo dele é ESTÁTICO (o `FonteRegistry`
+        // resolve por `app()` a cada pergunta e nem sempre passaria por aqui); este binding é o
+        // reuso da instância, e `IntegracaoStatus` invalida o memo em toda escrita.
+        $this->app->scoped(\App\Services\Consultas\Saude\FonteSaudeService::class);
+
+        // `ConsultaProvider` é interface e NÃO tinha binding: qualquer serviço que a injetasse via
+        // container estourava `Target [...] is not instantiable`. O consumo normal passa pelo
+        // `ProviderResolver` (a Fonte declara `provider()` e o resolver instancia), mas a varredura
+        // processual injeta o provider direto — e por isso `monitoramento:varrer-processos` falhava
+        // TODA hora no scheduler desde 2026-08-01, sem varrer nem cobrar nada (29 falhas nos logs).
+        //
+        // O default é InfoSimples porque toda fonte PROCESSUAL é InfoSimples; a `minhareceita` só
+        // serve ao cadastro grátis e nunca é alvo desta injeção. Quem precisa escolher continua
+        // usando o `ProviderResolver`, que segue sendo a fonte única do mapa nome→classe.
+        //
+        // Resolvido pelo `ProviderResolver` (e não pela classe concreta) para a injeção também sair
+        // ENVOLVIDA em `ProviderObservado`: `VarreduraProcessos` e `VigilanciaPartes` recebem o
+        // provider por esta injeção, e sem isto a varredura horária PAGA — a que mais sofre com
+        // tribunal fora do ar — seria a única a não alimentar o breaker.
+        $this->app->bind(
+            \App\Services\Consultas\Contracts\ConsultaProvider::class,
+            fn () => app(\App\Services\Consultas\ProviderResolver::class)->resolver('infosimples'),
+        );
+
+        // Handlers de pendência (docs/plataforma/camada-consultas/saude-fontes.md). Feature nova que quiser reteste
+        // automático implementa PendenciaHandler e entra nesta lista — o motor não conhece feature.
+        $this->app->singleton(
+            \App\Services\Consultas\Saude\PendenciaHandlerRegistry::class,
+            fn ($app) => new \App\Services\Consultas\Saude\PendenciaHandlerRegistry([
+                $app->make(\App\Services\Consultas\Saude\Handlers\ConsultaCnpjPendenciaHandler::class),
+            ]),
+        );
+
+        $this->app->singleton(\App\Services\Consultas\FonteRegistry::class, fn () => new \App\Services\Consultas\FonteRegistry([
+            new \App\Services\Consultas\Fontes\CadastroFonte,
+            // Análise Fiscal: chave LEGADA (o raio-X tributário voltou para o cadastro grátis em
+            // 2026-09-03). Continua registrada só para lote/kit antigo não virar atributo órfão.
+            new \App\Services\Consultas\Fontes\AnaliseFiscalFonte,
+            new \App\Services\Consultas\Fontes\CndFederalFonte,
+            new \App\Services\Consultas\Fontes\CndtFonte,
+            new \App\Services\Consultas\Fontes\CrfFgtsFonte,
+            new \App\Services\Consultas\Fontes\CndEstadualFonte,
+            new \App\Services\Consultas\Fontes\SintegraFonte,
+            new \App\Services\Consultas\Fontes\CndMunicipalFonte,
+            // Vertical advocacia (consulta à la carte) — docs/verticais/advocacia/certidoes.md.
+            // Fora de consultas_incluidas de qualquer plano: só entram em lote via seleção avulsa.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CeatTrtFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CenprotSpProtestosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\FalenciasFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ImprobidadeFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CeisFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CnepFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CguCncFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CguCncAgentePublicoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CepimFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\LenienciaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CeafFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TceSpApenadosFonte,
+            // Expansão pública: código pronto, mas `pronta()` exige validação/smoke por chave.
+            // Enquanto não liberadas, aparecem na vitrine e no admin como "Em manutenção".
+            new \App\Services\Consultas\Fontes\Advocacia\PgfnDevedoresFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TcuCnpFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TcuCniInidoneoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TcuCniInabilitadoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\BcbValoresReceberFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\InpiMarcasTitularFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ParticipacaoSocietariaFonte,
+            // Pesquisa Prévia do ONR: acha imóvel pelo CPF/CNPJ. Custa emolumento por UF e vive
+            // atrás da trava `rpa.onr.permitir_protocolo` — ver PesquisaPreviaBensFonte.
+            new \App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\IbamaEmbargosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\IbamaDebitosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\IbamaRegularidadeFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\IbamaAutuacoesFonte,
+            // Verticais São Paulo F7–F10: scaffolds de veredito. Contratos ainda pendentes;
+            // `pronta()` exige liberação explícita por chave após smoke autorizado.
+            new \App\Services\Consultas\Fontes\Advocacia\MteCertidaoDebitosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SitTrabalhoEscravoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PrefSpValorReferenciaFonte,
+            // Vertical rural: contratos vindos da doc PÚBLICA da InfoSimples (2026-07-28), sem
+            // chamada de descoberta. Nascem gated — smoke autorizado abre cada chave.
+            new \App\Services\Consultas\Fontes\Advocacia\SncrCcirFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CafirImovelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\NirfImovelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CarImovelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PrefSpDividaAtivaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PrefSpCadinFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\MpSpInqueritoCivilFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PgeSpDividaAtivaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PgeSpCndtFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CarfProcessoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ComprotProcessoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CadeProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CvmProcessoAdministrativoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CnjSeeuProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\OfacSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\OnuSancoesFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\IcijOffshoreLeaksFonte,
+            // GOV.BR (login do solicitante obrigatório) — credencial de sistema na fase de validação.
+            new \App\Services\Consultas\Fontes\Advocacia\SigefParcelasFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SigefDetalhesParcelaFonte,
+            // Direct Data (2º provedor) — gated por consultas.directdata_ativo + token.
+            new \App\Services\Consultas\Fontes\Advocacia\VinculosSocietariosFonte,
+            // Veículo por CPF/CNPJ nacional: a única busca reversa vendável fora do RENAVAM.
+            new \App\Services\Consultas\Fontes\Advocacia\HistoricoVeicularFonte,
+            // Óbito por CPF. O par é intencional: `obito` é a triagem de R$ 0,36 (sim/não +
+            // data) e `obito_parentescos` é o inventário (mesma resposta + parentescos com CPF e
+            // grau). A segunda é SENSÍVEL (parente é terceiro que não é parte) e tem gate próprio.
+            new \App\Services\Consultas\Fontes\Advocacia\ObitoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ObitoParentescosFonte,
+            // O degrau 3 do mesmo fato: a CERTIDÃO, com fé pública, que as duas acima não são (são
+            // base revendida, sem comprovante da origem). Etapa 1 HUMANA — o portal do Registro
+            // Civil tem endpoints, mas o termo de uso veda acesso fora da interface, e toda chamada
+            // carrega o nosso CNPJ. Gate próprio em `crc.habilitado`, além do gate público.
+            // O par da certidão, no mesmo desenho do ONR (a prévia ACHA o imóvel, a certidão
+            // EMITE): esta acha o assento — cartório, livro e folha — sem emitir documento. É
+            // também o que sobrou de resposta BARATA para "esta pessoa morreu?" depois da
+            // descontinuação das duas da Direct Data.
+            new \App\Services\Consultas\Fontes\Advocacia\ObitoRegistroFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoObitoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\JucespFichaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\JucespCompletaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\AnvisaEmpresaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\PmSpLicencaBombeirosFonte,
+            // Vigilância sanitária estadual (sem credencial, mas exige município do cadastro).
+            new \App\Services\Consultas\Fontes\Advocacia\SivisaSpFonte,
+            // Imóvel: registro, ambiental e patrimônio da União (contratos da doc pública 2026-07-30).
+            new \App\Services\Consultas\Fontes\Advocacia\CarDemonstrativoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\OnrMapaRegistroImoveisFonte,
+            // Visualização de matrícula no RI Digital do ONR. Única fonte cujo custo é EMOLUMENTO
+            // de cartório (R$ 22,95 em SP capital), pago da nossa conta pré-paga no portal — não é
+            // crédito de API. Gated; sem crédito no portal o pedido é represado, não falhado.
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
+            // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
+            // sensíveis ficam registradas, mas `pronta()` exige flag LGPD explícita.
+            new \App\Services\Consultas\Fontes\Advocacia\CadastroPfFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\QuitacaoEleitoralFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\AntecedentesPfFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\AntecedentesSpFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\MandadoPrisaoFonte,
+            // Agregador privado via Telegram/Skynet. Sensível, R$ 1,00 fixo e sem fé pública.
+            new \App\Services\Consultas\Fontes\Investigacao\InvestigativaCpfFonte,
+            // Mesma ponte, entrada por NOME: a pergunta inversa da vitrine — em vez de partir de um
+            // documento, produz um. É a venda avulsa da mesma chamada que o canvas já usa no nó
+            // mascarado (`App\Services\Investigacao\BuscarCpfPorNome`), sem a lógica de máscara.
+            new \App\Services\Consultas\Fontes\Investigacao\BuscaCpfPorNomeFonte,
+            // As outras duas pontas soltas de um processo: o telefone (única das quatro que devolve
+            // ENDEREÇO) e o e-mail (o indício mais fraco — o smoke devolveu pessoa que não era a
+            // titular). Entrada por campo extra do alvo, como a placa.
+            new \App\Services\Consultas\Fontes\Investigacao\TitularTelefoneFonte,
+            new \App\Services\Consultas\Fontes\Investigacao\TitularEmailFonte,
+            // Mesma ponte, entrada por PLACA: confirma de quem é o veículo HOJE. É o passo que
+            // fecha o `historico_veicular`, cuja base anual não separa dono de ex-dono.
+            new \App\Services\Consultas\Fontes\Advocacia\ConfirmacaoVeicularFonte,
+            // Certidão de 2 etapas (fase 4). Registrada p/ o follow-up job resolvê-la; fica oculta
+            // da tela via `consultas.fontes_pausadas` até o smoke validar comarca/modelo.
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsPedidoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjPedidoFonte,
+            // TJSP: etapa 1 exige credencial do solicitante (GOV.BR/A1); a etapa 2 não. Gated
+            // em advocacia.fontes_publicas_liberadas até o smoke confirmar `pais`/`finalidade`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspPedidoCertidaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjscPedidoCertidaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CetesbAreasContaminadasFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalFonte,
+            // TJMG/RUPE — a certidão ESTADUAL de Minas, que não existe em fornecedor nenhum. Roda
+            // pelo contêiner de RPA e é POR COMARCA (298), não pelo estado. A criminal nasce em
+            // `advocacia.fontes_sensiveis`. Provada em produção 2026-08-27 (R$ 0,00 de origem).
+            //
+            // 🔴 ESTA LISTA DERRUBA O BOOT INTEIRO, e custou ~6 minutos de produção em 500 no dia
+            // 2026-08-27: as duas linhas abaixo foram registradas enquanto `CertidaoTjmgFonte`
+            // ainda declarava `FonteDocumentoVigente, FonteNaoIdempotente` sem implementar
+            // `blocoCertidao()` e `motivoSemReteste()`. `php -l` passa — o erro é de instanciação,
+            // não de sintaxe — e o `FonteRegistry` é construído no BOOT, então o container de
+            // serviços não monta e **a aplicação toda** responde 500, não só a fonte nova.
+            //
+            // Mesma classe de armadilha de `[[feedback-dependencia-nova-quebra-prod]]`. Regra:
+            // fonte nova só entra aqui depois de `php -l` **E** de instanciar a classe uma vez
+            // (`new X` no tinker). Religadas em 2026-08-27 com os dois métodos implementados no
+            // PAI, que é quem declara os contratos.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjmgCivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjmgCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmgProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SefazMgCadinFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SefazMgProtestoFonte,
+            // SIAM/MG: processos ambientais de Minas (SEMAD/FEAM/IEF/IGAM), origem pública grátis.
+            new \App\Services\Consultas\Fontes\Advocacia\SiamProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte,
+            // CND estadual de MG emitida DIRETO no CDT da SEFAZ-MG, com certificado A1 por mTLS.
+            // Caminho de EXECUÇÃO da `cnd_estadual`, não produto novo — quem escolhe é a UF do
+            // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista
+            // (ver o aviso acima: erro de instanciação aqui derruba a aplicação INTEIRA em 500).
+            new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte,
+            // CND Federal emitida DIRETO no portal da Receita, por robô em nó amd64. Caminho de
+            // EXECUÇÃO da `cnd_federal`, não produto novo — quem escolhe é o `CaminhoDiretoResolver`.
+            //
+            // 🔴 Ela FUNCIONAVA sem estar aqui, porque o resolver a instancia direto — e por isso o
+            // buraco passou despercebido até o lote 553 (2026-09-04): fora do registry, a fonte é
+            // invisível a tudo que percorre a lista (o presenter do detalhe entre eles), e a
+            // certidão entregue não aparecia na tela. Contratos exercidos antes de entrar nesta
+            // lista, como manda o aviso acima.
+            new \App\Services\Consultas\Fontes\CndFederalDiretaFonte,
+
+            // As 5 certidões de DISTRIBUIÇÃO do TJSP (família `pedido-certidao` → `obter-certidao`,
+            // sem GOV.BR). Gated em `advocacia.fontes_publicas_liberadas` até o smoke pago: as 5
+            // aparecem na vitrine como manutenção, `pronta()` = false, zero cobrança.
+            // Instanciadas antes de entrar aqui — o aviso acima vale igual: erro de instanciação
+            // nesta lista derruba a aplicação INTEIRA em 500.
+            // Certidão de Regularidade Florestal do IEF/MG — atendimento ASSISTIDO (a origem só
+            // emite por requerimento no SEI). Instanciada e exercida antes de entrar aqui.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoFlorestalMgFonte,
+
+            new \App\Services\Consultas\Fontes\Advocacia\TjspFalenciasFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspInventariosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCivelDistribuicaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalFonte,
+
+            // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
+            // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada
+            // PRIMEIRO. Esta lê o TJSP direto do e-SAJ público por R$ 0,00; a
+            // `TjspPrimeiroGrauFonte` logo abaixo lê o MESMO acervo pela InfoSimples a R$ 0,20.
+            // Registrada antes, a varredura sai de graça; a paga fica atrás como rede de
+            // segurança, e volta a valer sozinha se esta for desligada em
+            // `advocacia.fontes_publicas_liberadas`.
+            //
+            // Instanciada e exercida ponta a ponta antes de entrar nesta lista — o aviso acima
+            // vale igual: erro de instanciação aqui derruba a aplicação INTEIRA em 500.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte,
+            // O outro acervo do MESMO portal (`cposg`), pelo mesmo motivo e com a mesma ordem: à
+            // frente da `TjspSegundoGrauFonte` paga, que fica atrás como rede de segurança.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte,
+            // TJAL: aqui a família não troca origem, ABRE cobertura — Alagoas não existe no
+            // catálogo da InfoSimples, então não havia como monitorar processo daqui a preço
+            // nenhum. Exige o proxy BR (`via_proxy` na config); o TJSP não.
+            new \App\Services\Consultas\Fontes\Advocacia\TjalEsajPrimeiroGrauFonte,
+            /*
+             * TJCE, TJAC e TJAM — 2026-09-02, mesmo motor e mesma natureza do TJAL: cobertura
+             * NOVA, não troca de origem. Nenhum dos três existe no catálogo da InfoSimples.
+             *
+             * 🔴 Os três estavam VETADOS na config por medição feita só do host alemão. Pelo proxy
+             * BR respondem `200` com o formulário completo e o contador de processos na mesma
+             * classe CSS do TJSP (TJCE 665 · TJAC 106 · TJAM 8 na relação medida). O veto do TJAM
+             * ("sem contador") vinha de uma resposta de RESULTADO ÚNICO, que no e-SAJ redireciona
+             * para a ficha e legitimamente não tem contador.
+             *
+             * ⚠️ O "só 1º grau nos três" que ficava anotado aqui CAIU em 2026-09-02: o `503`/`404`
+             * era do caminho antigo (`cposg`), e a busca de teste ia por NÚMERO num acervo que
+             * responde por DOCUMENTO. Ver o bloco de 2º grau logo abaixo.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjceEsajPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjacEsajPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjamEsajPrimeiroGrauFonte,
+
+            /*
+             * 2º GRAU do mesmo motor — 2026-09-02. Acervo separado, como no TJSP.
+             *
+             * `DOCPARTE` num só CNPJ, via proxy BR, sem captcha: TJAM 1.857 · TJMS 783 ·
+             * TJAL 456 · TJCE 431 · TJAC 10. O caminho é `cposg5` (SAJ6) e `cposgcr` no TJAM,
+             * declarado em `consultas.providers.esaj.portais.*.cadernos`.
+             *
+             * 🔴 Instanciar AQUI, no boot, é o que faz método abstrato faltando derrubar a
+             * aplicação em vez de virar 500 numa consulta qualquer — `php -l` não pega isso.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjalEsajSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjceEsajSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjacEsajSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjamEsajSegundoGrauFonte,
+
+            /*
+             * TJMS — tribunal NOVO. O veto ("`200` de 5,7 KB, indisponibilidade") era o shell
+             * Next.js do portal SAJ6, servido para qualquer rota inexistente: o caminho real
+             * (`cpopg5`/`cposg5`) está no menu que o próprio portal publica.
+             *
+             * ⚠️ O 1º grau é registrado mas nasce DESLIGADO: exige reCAPTCHA v3 e o solve não está
+             * plugado no provider. `pronta()` cobra um segundo interruptor além da liberação da
+             * família, para que ligar o TJMS em série com os outros não acenda uma fonte que
+             * responde formulário — e formulário, para o parser, é "nada consta".
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsEsajSegundoGrauFonte,
+
+            /*
+             * TRF6 pelo eproc — 2026-09-02. NÃO é tribunal novo: é o MESMO tribunal, lido no
+             * acervo certo. A fonte `trf6_pje_processos` continua registrada e devolve
+             * `nao_encontrado` para processo nativo do TRF6 (0 de 3 no censo, contra 2 de 2 nos
+             * herdados do TRF1), enquanto 232 de 250 publicações do DJEN saem pelo eproc.
+             *
+             * 🔴 **Registrada ANTES da `Trf6PjeProcessosFonte` de propósito, e a ordem é o
+             * roteamento.** `TribunalRouter::fonteDoDestino()` devolve a PRIMEIRA fonte `pronta()`
+             * do tribunal, e as duas atendem `4.06` no grau 1 — então quem vem antes vence. O
+             * eproc vence porque no censo ele achou o processo que a PJe não achou, e porque
+             * entrega 79 movimentações contra 15.
+             *
+             * ⚠️ A PJe fica registrada logo atrás como QUEDA: se o eproc sair do ar (captcha,
+             * WAF, solver), `pronta()` volta `false` e o roteador cai nela sozinho. É queda
+             * estática, decidida aqui — o roteador não tenta duas em runtime.
+             *
+             * ⚠️ Esta é a única fonte processual com CUSTO por chamada (~R$ 0,015 de 2Captcha).
+             * As e-SAJ e as PJe custam R$ 0,00.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\Trf6EprocProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsEsajPrimeiroGrauFonte,
+
+            /*
+             * PJe pelo container de RPA — 2026-09-02.
+             *
+             * 🔴 **CORRIGIDO em 2026-09-03.** Este bloco afirmava que no TJMG o `tjmg_processos`
+             * pago e este PJe eram "sistemas diferentes e um não enxerga o outro, como `/processo`
+             * e `/processo-eproc` no TJRJ". **Era falso, e nunca tinha sido medido:**
+             * `pje.tjmg.jus.br/pje/ConsultaPublica` REDIRECIONA para
+             * `pje-consulta-publica.tjmg.jus.br` — mesma página, mesmos 49.305 bytes, mesmo portal.
+             * O duelo na mesma parte deu interseção 25 de 25, divergência ZERO.
+             *
+             * A analogia com o TJRJ segue valendo LÁ (`/processo` e `/processo-eproc` são mesmo
+             * dois acervos) — o erro foi estendê-la a Minas sem medir. Por causa dessa frase a
+             * fonte gratuita ficou fora da prateleira, e o cliente comprou por R$ 0,20 do nosso
+             * caixa uma resposta com 1 ficha onde esta entrega 25.
+             *
+             * ⚠️ Só DOIS tribunais, e não os 8 que tinham os campos na tela: TJBA/TRF1/TRF6 estão
+             * com reCAPTCHA LIGADO e TJRR/TRF5 numa versão sem `executarReCaptcha()`. Medido na
+             * busca real — presença de campo no HTML não é smoke.
+             *
+             * 🔴 As duas foram INSTANCIADAS e exercidas antes de entrar aqui. O aviso no topo desta
+             * lista é literal: em 2026-09-02 estas classes entraram sem `normalizar()` e
+             * `colunasComprovante()` implementados e derrubaram a aplicação inteira em 500 — o
+             * `php -l` passa, porque método abstrato faltando só estoura na instanciação.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\TjmgPjeProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmaPjeProcessosFonte,
+            // Segunda leva do PJe, 2026-09-02: os três que a primeira medição reprovou por engano.
+            // TJPE e TRF1/TRF6 estavam com o captcha DESLIGADO o tempo todo — só que via `hcaptcha`
+            // e não `grecaptcha`, família que o guard não conhecia. TRF1 sozinho cobre 13 estados
+            // mais o DF. Instanciadas e exercidas antes de entrar aqui.
+            new \App\Services\Consultas\Fontes\Advocacia\TjpePjeProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf6PjeProcessosFonte,
+
+            /*
+             * DataJud do CNJ — o HISTÓRICO por número, que fecha a janela de 15 movimentos da
+             * consulta pública do PJe (699 movimentos no processo medido, contra 15 exibidos).
+             *
+             * 🔴 NÃO é `FonteProcessual`, de propósito: o `TribunalRouter` só enxerga essa
+             * interface, então o monitoramento nunca a escolhe. A base do CNJ tem 2 a 4 semanas de
+             * atraso (170 dias no TJSP) — alertar por ela avisaria o cliente depois do prazo.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\DataJudHistoricoFonte,
+
+            /*
+             * Justiça do Trabalho pela API pública do `pjekz` — 2026-09-02. **22 TRTs × 2 graus**,
+             * o maior salto de cobertura do produto: antes disto a Justiça do Trabalho inteira era
+             * UM tribunal (TRT2), por fonte PAGA que só devolve o número.
+             *
+             * Contrato: `docs/produtos/monitoramento-processos/proxy-residencial-e-os-24-trts.md`.
+             *
+             * ⚠️ Não competem com nenhuma fonte registrada: `trt_processos` (InfoSimples) atende só
+             * o `5.02` e continua atrás como queda estática, e o `TribunalRouter` prefere a
+             * `pronta()`. Nos outros 21 segmentos não havia nada antes.
+             *
+             * ⚠️ Todas nascem APAGADAS mesmo estando liberadas: `pronta()` exige
+             * `RPA_PROXY_RESIDENCIAL_ATIVO=true`, e sem IP residencial a origem devolve `403`.
+             *
+             * 🔴 As 44 foram INSTANCIADAS e exercidas antes de entrar aqui. O aviso no topo desta
+             * lista é literal: método abstrato faltando derruba a aplicação inteira em 500, e o
+             * `php -l` passa — ele só estoura na instanciação.
+             */
+            new \App\Services\Consultas\Fontes\Advocacia\Trt1PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt1PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt2PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt2PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt4PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt4PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt5PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt5PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt6PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt6PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt7PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt7PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt8PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt8PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt9PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt9PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt10PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt10PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt11PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt11PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt13PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt13PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt14PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt14PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt15PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt15PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt16PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt16PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt17PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt17PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt18PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt18PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt19PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt19PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt20PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt20PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt21PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt21PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt22PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt22PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt23PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt23PjeConsultaApiSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt24PjeConsultaApiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trt24PjeConsultaApiSegundoGrauFonte,
+
+            /*
+             * PJe pelo container de RPA — 2026-09-02.
+             *
+             * 🔴 **CORRIGIDO em 2026-09-03.** Este bloco afirmava que no TJMG o `tjmg_processos`
+             * pago e este PJe eram "sistemas diferentes e um não enxerga o outro, como `/processo`
+             * e `/processo-eproc` no TJRJ". **Era falso, e nunca tinha sido medido:**
+             * `pje.tjmg.jus.br/pje/ConsultaPublica` REDIRECIONA para
+             * `pje-consulta-publica.tjmg.jus.br` — mesma página, mesmos 49.305 bytes, mesmo portal.
+             * O duelo na mesma parte deu interseção 25 de 25, divergência ZERO.
+             *
+             * A analogia com o TJRJ segue valendo LÁ (`/processo` e `/processo-eproc` são mesmo
+             * dois acervos) — o erro foi estendê-la a Minas sem medir. Por causa dessa frase a
+             * fonte gratuita ficou fora da prateleira, e o cliente comprou por R$ 0,20 do nosso
+             * caixa uma resposta com 1 ficha onde esta entrega 25.
+             *
+             * ⚠️ Só DOIS tribunais, e não os 8 que tinham os campos na tela: TJBA/TRF1/TRF6 estão
+             * com reCAPTCHA LIGADO e TJRR/TRF5 numa versão sem `executarReCaptcha()`. Medido na
+             * busca real — presença de campo no HTML não é smoke.
+             */
+
+            // Consultas processuais (lista de processos por parte). Gated em
+            // advocacia.fontes_publicas_liberadas até smoke pago confirmar params/preço.
+            new \App\Services\Consultas\Fontes\Advocacia\Trf2ProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TseProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf5ProcessosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspSegundoGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjProcessosFonte,
+            // Acervo eproc do TJRJ — outro sistema, outro contrato: aceita cnpj SEM exigir
+            // comarca/competência, ao contrário da `/processo` bloqueada em `600`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocProcessosFonte,
+
+            // Justiça do Trabalho unificada: drill por NÚMERO, sem busca por parte. Serve ao
+            // monitoramento, não ao lote à la carte — ver docblock de TrtProcessosFonte.
+            new \App\Services\Consultas\Fontes\Advocacia\TrtProcessosFonte,
+        ]));
+
+        $this->app->bind(
+            \App\Support\Monitoramento\MonitoramentoNotifier::class,
+            \App\Support\Monitoramento\AlertaCentralNotifier::class,
+        );
+
+        // Leitor da caixa de certidões (trilha e-mail 2 etapas). IMAP por padrão; `disponivel()`
+        // devolve false enquanto ext-imap/creds não existirem, então a ingestão é no-op (gated).
+        $this->app->bind(
+            \App\Services\Consultas\Inbox\InboxReader::class,
+            \App\Services\Consultas\Inbox\ImapInboxReader::class,
+        );
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // Força https na geração de URLs/Assets em produção (evita Mixed Content
+        // quando o TLS termina no Traefik e a app recebe HTTP internamente).
+        if (config('app.env') === 'production') {
+            URL::forceScheme('https');
+        }
+
+        // ---- API pública (docs/plataforma/api/padrao-de-implementacao.md) -------------------
+
+        // O model do Sanctum passa a ser o nosso: é onde vivem prefixo, últimos 4 e autoria.
+        // Sem esta linha o `Guard` resolveria `Laravel\Sanctum\PersonalAccessToken` e as
+        // colunas extras ficariam invisíveis para a autenticação.
+        // ⚠️ `class_exists` porque o vendor de PROD vem da IMAGEM, e `app/` vem de bind-mount:
+        // um pacote novo no composer.json chega ao código vivo ANTES de existir no vendor, e uma
+        // chamada estática solta aqui derruba toda requisição em 500 até a imagem ser rebuildada.
+        // Foi o que aconteceu em 2026-08-21. A guarda fica: ela custa uma checagem e transforma
+        // "site inteiro fora" em "API pública indisponível até o deploy".
+        if (class_exists(Sanctum::class)) {
+            Sanctum::usePersonalAccessTokenModel(\App\Models\ApiToken::class);
+        }
+
+        // 🔴 Rate limit da API é POR TOKEN, não por IP. Dez clientes atrás do mesmo NAT
+        // dividiriam um balde só, e um deles derrubaria os outros nove. O fallback por IP
+        // existe só para a requisição que nem chegou a se autenticar.
+        RateLimiter::for('api', function (Request $request) {
+            // `user('sanctum')`, não `user()`: o guard padrão é o `web`, e ele devolveria
+            // `null` em toda chamada de API — jogando todo mundo no balde por IP.
+            $token = $request->user('sanctum')?->currentAccessToken();
+
+            return Limit::perMinute((int) config('api.rate_limit.por_minuto', 60))
+                ->by($token?->id ? 'api-token:'.$token->id : 'api-ip:'.$request->ip())
+                // 🔴 O 2º argumento do callback são os HEADERS que o `ThrottleRequests` montou
+                // (`Retry-After`, `X-RateLimit-*`). Ignorá-los devolve um 429 mudo: o cliente não
+                // tem como saber quando repetir, e a única saída dele é ficar martelando — o
+                // oposto do que o rate limit existe para conseguir. A §Fase 5 do padrão exige o
+                // `Retry-After` junto do 429.
+                ->response(fn ($request, array $headers = []) => \App\Support\Api\RespostaApi::erroTransporte(
+                    429,
+                    'Limite de requisições excedido.',
+                    ['Reduza a cadência e tente de novo depois do intervalo em `Retry-After`.'],
+                    $request,
+                    $headers,
+                ));
+        });
+
+        // A topbar (e o bloco de ações que ela compartilha com a faixa mobile) carrega o estado
+        // global: trilha, saldo, alertas e novidades. O sino saiu da sidebar em 2026-08-17, e com
+        // ele a contagem — que agora nasce aqui. docs/plataforma/topbar.md
+        View::composer(
+            ['autenticado.partials.topbar', 'autenticado.partials.topbar-acoes'],
+            TopbarComposer::class
+        );
+
+        // Todos os PDFs gerados pela OficialData estendem reports.layout. A marca d'água depende
+        // exclusivamente do tier: os de ENTRADA sempre recebem; trial e assinaturas de Pro para
+        // cima recebem o documento limpo. O header executivo segue a capability.
+        View::composer('reports.layout', function ($view) {
+            $user = auth()->user();
+            $ent = app(\App\Services\Entitlements\EntitlementService::class);
+            $plan = $user !== null ? $ent->planFor($user) : null;
+
+            // Regra comercial global: um controller/view não pode retirar a marca do tier de
+            // entrada. `essencial` entrou em 2026-08-20 — o PDF é o único export universal
+            // (os tabulares são capability), então ele é justamente o que sai da OficialData
+            // para o cliente final do assinante; documento limpo é do Pro para cima.
+            $view->with('marcaDagua', in_array($plan?->codigo, self::TIERS_COM_MARCA_DAGUA, true)
+                && ! $user?->hasActiveTrial());
+            if (! $view->offsetExists('pdfExecutivo')) {
+                $view->with('pdfExecutivo', $user !== null && $ent->permits($user, 'pdf_executivo'));
+            }
+        });
+
+        Blade::directive('brl', fn ($e) => "<?php echo \App\Support\Dinheiro::brl($e); ?>");
+
+        ResetPassword::toMailUsing(function (object $notifiable, string $token) {
+            $url = route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ]);
+
+            return \App\Support\Mail\Blocos::comEtiqueta(new MailMessage, 'Segurança da conta')
+                ->subject('Redefinir a senha da sua conta')
+                ->greeting('Olá, '.$notifiable->name.'.')
+                ->line('Recebemos um pedido para redefinir a senha da sua conta OficialData.')
+                ->action('Criar uma nova senha', $url)
+                ->line('O link vale por 60 minutos e só pode ser usado uma vez.')
+                ->line('Se não foi você, ignore este e-mail — sua senha continua a mesma e ninguém teve acesso à conta.');
+        });
+
+        VerifyEmail::toMailUsing(function (object $notifiable, string $url) {
+            $minutos = (int) config('auth.verification.expire', 60);
+
+            return \App\Support\Mail\Blocos::comEtiqueta(new MailMessage, 'Confirmação de e-mail')
+                ->subject('Confirme seu e-mail para não perder avisos')
+                ->greeting('Falta um passo, '.$notifiable->name.'.')
+                ->line('Confirme este endereço para garantir a entrega dos avisos que não podem se perder na sua caixa:')
+                ->line(\App\Support\Mail\Blocos::destaque(
+                    '<strong>·</strong> mudança de situação cadastral e certidão positiva de CNPJ que você monitora<br>'
+                    .'<strong>·</strong> comprovantes de pagamento e falha de cobrança<br>'
+                    .'<strong>·</strong> recuperação de senha (sem e-mail confirmado, você depende do suporte)'
+                ))
+                ->action('Confirmar meu e-mail', $url)
+                ->line('O link vale por '.$minutos.' minutos.')
+                ->line('Se você não criou conta no OficialData, ignore este e-mail.');
+        });
+    }
+}

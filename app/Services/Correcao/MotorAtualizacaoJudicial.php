@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Services\Correcao;
+
+use App\Services\Correcao\Regime\RegimeCalculo;
+use App\Services\Correcao\Regime\RegimeTaxaLegal;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+
+class MotorAtualizacaoJudicial
+{
+    /** Vigência da Taxa Legal (Lei 14.905/2024). */
+    private const VIGENCIA_TAXA_LEGAL = '2024-08-30';
+
+    /**
+     * @param  array<int,array{tipo:string,descricao?:string,valor_cents:int|string,data:?string,data_inicio_juros?:?string}>  $lancamentos
+     * @param  array<string,mixed>  $opcoes
+     * @return array<string,mixed>
+     */
+    public function calcular(RegimeCalculo $regime, array $lancamentos, ?CarbonInterface $ate, array $opcoes): array
+    {
+        $linhas = [];
+        $debitosCorrigido = 0;
+        $creditosCorrigido = 0;
+        $jurosDebitos = 0;
+        $jurosCreditos = 0;
+        $custasCorrigido = 0;
+        $defasado = false;
+        $corrigidoAte = null;
+        $erro = null;
+        $avisos = [];
+
+        foreach ($lancamentos as $l) {
+            $tipo = $l['tipo'];
+            $valor = (int) $l['valor_cents'];
+            $de = ! empty($l['data']) ? Carbon::parse($l['data']) : null;
+            $deJuros = ! empty($l['data_inicio_juros']) ? Carbon::parse($l['data_inicio_juros']) : null;
+            $rendeJuros = in_array($tipo, ['debito', 'credito'], true);
+
+            if ($ate !== null && $de !== null) {
+                $r = $regime->aplicar($valor, $de, $ate, $rendeJuros, $deJuros);
+            } else {
+                $r = ['correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => '',
+                    'defasado' => false, 'corrigido_ate' => null, 'erro' => null];
+            }
+
+            $corrigido = $valor + $r['correcao_cents'];
+            $juros = $r['juros_cents'];
+            $defasado = $defasado || $r['defasado'];
+            $corrigidoAte = $r['corrigido_ate'] ?? $corrigidoAte;
+            if ($r['erro'] !== null) {
+                $erro = $r['erro'];
+            }
+            if ($de !== null && $regime instanceof RegimeTaxaLegal && $de->lessThan(Carbon::parse(self::VIGENCIA_TAXA_LEGAL))) {
+                $avisos['taxa_legal'] = 'A Taxa Legal (Lei 14.905) só vale a partir de 30/08/2024; para o período anterior considere o Tema 810.';
+            }
+
+            $linhas[] = [
+                'descricao' => $l['descricao'] ?? '',
+                'tipo' => $tipo,
+                'data' => $de?->toDateString(),
+                'data_inicio_juros' => $deJuros?->toDateString(),
+                'valor_original_cents' => $valor,
+                'indice_label' => $r['indice_label'],
+                'correcao_cents' => $r['correcao_cents'],
+                'valor_corrigido_cents' => $corrigido,
+                'juros_cents' => $juros,
+                'subtotal_cents' => $corrigido + $juros,
+            ];
+
+            match ($tipo) {
+                'credito' => [$creditosCorrigido += $corrigido, $jurosCreditos += $juros],
+                'custas', 'despesas' => $custasCorrigido += $corrigido,
+                default => [$debitosCorrigido += $corrigido, $jurosDebitos += $juros],
+            };
+        }
+
+        $totalDebitos = $debitosCorrigido + $jurosDebitos;
+        $totalCreditos = $creditosCorrigido + $jurosCreditos;
+        $principal = $totalDebitos - $totalCreditos;
+        $principalSemJuros = $debitosCorrigido - $creditosCorrigido;
+
+        // Multa
+        $multaPct = (float) ($opcoes['multa_pct'] ?? 0);
+        $baseMulta = ($opcoes['multa_sobre_juros'] ?? true) ? $principal : $principalSemJuros;
+        $multa = (int) round(max(0, $baseMulta) * $multaPct / 100);
+
+        // Honorários (separados, nunca somados). Base nunca negativa (pagamento
+        // maior que o débito não gera honorário negativo) — espelha a multa acima.
+        $baseHon = max(0, $principal) + (($opcoes['honorarios_sobre_multa'] ?? false) ? $multa : 0);
+        $honorario = fn (string $tipoKey, string $pctKey, string $fixoKey): int => ($opcoes[$tipoKey] ?? 'percentual') === 'fixo'
+                ? (int) ($opcoes[$fixoKey] ?? 0)
+                : (int) round($baseHon * (float) ($opcoes[$pctKey] ?? 0) / 100);
+        $sucumbenciais = $honorario('tipo_sucumbenciais', 'pct_sucumbenciais', 'sucumbenciais_fixo_cents');
+        $contratados = $honorario('tipo_contratados', 'pct_contratados', 'contratados_fixo_cents');
+
+        return [
+            'linhas' => $linhas,
+            'total_debitos_cents' => $totalDebitos,
+            'total_creditos_cents' => $totalCreditos,
+            'total_custas_cents' => $custasCorrigido,
+            'juros_total_cents' => $jurosDebitos - $jurosCreditos,
+            'multa_cents' => $multa,
+            'principal_atualizado_cents' => $principal,
+            'sucumbenciais_cents' => $sucumbenciais,
+            'contratados_cents' => $contratados,
+            'total_geral_cents' => $principal + $multa + $custasCorrigido,
+            'regime_label' => $regime->rotulo(),
+            'base_legal' => $regime->baseLegal(),
+            'defasado' => $defasado,
+            'corrigido_ate' => $corrigidoAte,
+            'avisos' => array_values($avisos),
+            'erro' => $erro,
+        ];
+    }
+}

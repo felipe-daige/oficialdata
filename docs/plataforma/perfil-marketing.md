@@ -1,0 +1,244 @@
+# Perfil de marketing
+
+Terceiro perfil de acesso, criado em 2026-09-03. Até então o sistema era binário: `users.is_admin`
+ou cliente. Quem cuida de marketing não cabia em nenhum dos dois — precisa ver quem se cadastrou
+para conversar, e não pode chegar perto de saldo, crédito, impersonação ou do que o cliente
+consultou.
+
+## O eixo do perfil
+
+`users.perfil` (`cliente` | `marketing`) é o eixo do FUNCIONÁRIO. `users.is_admin` continua sendo
+o eixo do OPERADOR e vence sempre:
+
+| is_admin | perfil | Enxerga |
+|---|---|---|
+| `false` | `cliente` | só a própria conta |
+| `false` | `marketing` | `/app/marketing` + a própria conta |
+| `true`  | qualquer | `/app/admin/*` e `/app/marketing` (herda) |
+
+Dois booleanos independentes admitiriam "admin e marketing ao mesmo tempo", estado que ninguém sabe
+resolver na tela. Por isso `AdminAcaoService::definirMarketing()` **recusa** promover quem é admin:
+tire o admin primeiro, conscientemente.
+
+Quem trabalha aqui continua tendo a própria conta de cliente, com saldo e consultas. Virar
+marketing não muda nada disso — só acrescenta o painel e manda o login para ele
+(`AccountContext::ROTA_MARKETING`).
+
+## Onde o gate mora
+
+- `App\Http\Middleware\EnsureMarketing` — aplicado por FQCN nas rotas `app.marketing.*` (mesma razão
+  do `EnsureAdmin`: `bootstrap/app.php` não monta alias para gate de painel). Lê o `actor` do
+  `AccountContext` quando ele existe, para impersonação decidir pela permissão de quem dirige.
+- `EnforceAccountAccess` deixa `app.marketing.*` passar como já deixava `app.admin.*`: o painel tem
+  autorização própria pelo ator real. Sem isso, o `isReadOnly()` do papel na conta comum do
+  funcionário engoliria o registro de contato.
+- `PaletteRegistry` ganhou o gate `marketing` (Ctrl+K e, por tabela, o rótulo da trilha da topbar).
+
+## A fronteira de dados
+
+🔴 `App\Services\Marketing\MarketingClientesService::COLUNAS` é a fronteira, e ela é uma **projeção
+fechada** — não um `select *` com a Blade escondendo coluna. View que só esconde continua carregando
+o dado, e a próxima tela copiada dessa esquece de esconder.
+
+Entra: nome, e-mail, telefone, empresa, cargo, o que respondeu no cadastro (persona, objetivo,
+volume, faturamento declarado, desafios), opt-in de marketing, verificação de e-mail, data de
+cadastro e situação do trial.
+
+**Não** entra: saldo, consumo, consultas feitas, CPF, CNPJ, plano, faturas, `is_admin`,
+`bloqueado_em`. Não existe impersonação nem qualquer escrita sobre a conta do cliente.
+
+A lista também exclui funcionários (admin e marketing) e contas anonimizadas: pedido de exclusão
+atendido não volta como lead. Um `GET` na ficha de quem está fora responde 404, não 403 — não se
+confirma nem que aquele id existe.
+
+## Conversar é fora do sistema
+
+O painel **não envia mensagem**. O botão abre `wa.me` (via `TelefoneBr::linkWhatsapp()`, que devolve
+`null` quando o número não tem forma de telefone brasileiro) ou o cliente de e-mail da própria
+pessoa. O que o sistema guarda é o desfecho, em `contatos_marketing`: canal, resultado, anotação,
+quando e quem.
+
+Sem esse registro, a lista de clientes novos não teria como parar de oferecer quem já foi abordado
+ontem — dois cadastros por dia viram dois contatos duplicados por semana. `resultado = pendente` é o
+contato ABERTO: já se falou, ainda não se sabe o desfecho.
+
+Só o autor apaga o próprio registro (o admin apaga qualquer um): registro de conversa é memória
+compartilhada da equipe.
+
+Quando existir disparo automático, ele entra como uma segunda aba do painel
+(`autenticado/marketing/partials/nav.blade.php` já é de dois níveis por isso) — a tela de clientes
+não vira raiz de tudo.
+
+## O chapéu da navegação
+
+Acrescentado em 2026-09-03. O chapéu decide o que a **sidebar monta**, e sai da **rota** — não é
+preferência e não tem seletor:
+
+| Onde a pessoa está | Sidebar | Faixa de visão |
+|---|---|---|
+| qualquer tela do produto | menu do produto, como sempre | aparece |
+| `/app/marketing*` | só `Clientes novos` | some |
+| `/app/admin*` | os 6 grupos do console (`App\Support\AdminNav`), com o badge da fila | some |
+
+🔴 Não existe controle para trocar de chapéu, e isso é a decisão, não uma etapa que faltou. Um
+seletor seria um segundo estado dizendo a mesma coisa que a URL, e os dois divergem no primeiro
+deep link: abrir `/app/admin` com o chapéu Cliente gravado dá o menu errado sobre a tela certa.
+Sem seletor não há o que lembrar, sincronizar ou gravar. A entrada continua sendo os links
+**Marketing** e **Admin** no menu do usuário, no rodapé da sidebar.
+
+**Chapéu não é visão.** As visões (`User::VISOES` — advogado, contador, imobiliária) são verticais
+do produto: mesmo trabalho, público diferente, e continuam sendo escolha da pessoa. Chapéu é o
+PAPEL, e quem escolhe é o endereço. Por isso a faixa de visão some no console e no painel de
+marketing: lá não há menu de produto para ela reorganizar.
+
+`User::chapeuParaCaminho()` é **empacotamento de menu, nunca permissão** — mas checa `is_admin` /
+`podeAcessarMarketing()` mesmo assim: sem isso, um caminho começado em `/app/admin` faria a sidebar
+montar o console para qualquer um que chegasse lá. Quem barra a ROTA segue sendo `EnsureAdmin` /
+`EnsureMarketing` / `EnforceAccountAccess`.
+
+### Navegar dentro do console
+
+Dois níveis, um em cada lugar:
+
+- **Sidebar = o grupo** (os 6). `admin/partials/nav.blade.php` **não renderiza mais o 1º nível**:
+  duas faixas com os mesmos seis destinos, na mesma tela, seriam dois controles para o mesmo estado.
+- **Faixa da página = as telas do grupo ativo** (`Pendências · Certidões por e-mail · …`). Fica onde
+  estava, porque a sidebar não desce até lá.
+
+A **trilha da topbar** ganhou o caso do console (`Breadcrumb::trilhaDoConsole`): `Home › Admin ›
+<tela>`. 🔴 Pelo catálogo do Ctrl+K o crumb do meio saía "Visão Geral" em toda tela do console — o
+prefixo mais longo que casa `/app/admin/pendencias` é `/app/admin`, cujo rótulo é o nome da tela
+inicial —, e "Home › Admin › Visão Geral › Pendências" dizia que Pendências fica dentro da Visão
+Geral. Três níveis e não quatro: o grupo já está dito na sidebar, no item ativo.
+
+O mesmo caso existe em `public/js/topbar.js`, porque o SPA recalcula a trilha depois do swap. Os
+rótulos chegam lá por `window.topbarConsole` (`AdminNav::telasParaTrilha()`, só para admin) em vez
+de uma segunda cópia da árvore no JS.
+
+### Rótulos que a trilha nomeia
+
+Dois defeitos que só apareceram quando estas telas ganharam trilha própria:
+
+- **A tela que É a rota inicial de alguém** caía no atalho `Home › <tela>` com o rótulo CRU do
+  catálogo — o perfil de marketing via `Home › Marketing — Clientes novos`. `rotuloDoDestino()`
+  agora tira o prefixo do grupo, como o crumb da tela já fazia.
+- **A ficha vive em `/app/marketing/ficha/{id}`**, não `/clientes/{id}`: o segmento vira crumb, e
+  "Clientes" ali colidia com o módulo Clientes do produto — outra tela, outro assunto.
+  `Breadcrumb::ROTULOS` nomeia o segmento como "Ficha do cliente".
+
+Os dois casos existem em dobro, no PHP e em `public/js/topbar.js`: o SPA recalcula a trilha depois
+do swap, e regra só no servidor volta ao errado no primeiro clique.
+
+### Sair do console (e do marketing)
+
+O último item das duas sidebars é **← Voltar ao painel**, separado por uma borda: é ação de SAIR
+dali, não mais um destino da lista. Sem ele, a única volta ao produto era a logo — que não se
+anuncia como botão de voltar — ou o menu do usuário no rodapé, e quem entrava no console ficava
+sem porta de saída visível.
+
+🔴 O destino é `AccountContext::rotaInicialDoProduto()`, **não** `rotaInicial()`: para quem tem
+perfil de marketing a rota inicial É `/app/marketing`, e o botão devolveria a pessoa exatamente
+para onde ela está. `rotaInicial()` continua sendo o do login e o da logo.
+
+### Cruzar a fronteira recarrega a página
+
+🔴 A sidebar mora **fora do `#app`** e sobrevive ao swap do SPA, exatamente como a topbar. Sem
+tratamento, clicar em "Voltar ao painel" trocava só o conteúdo: dashboard na tela com o menu do
+console ainda em cima.
+
+`resources/js/spa.js` força **full load** quando o chapéu do destino difere do atual, no mesmo
+ponto onde já forçava ao cruzar autenticado ↔ público. Vale para clique, Ctrl+K e `navigateTo`
+programático — todos passam por aquele funil. Dentro do mesmo chapéu a navegação segue SPA.
+
+Medido no navegador: produto → console e console → produto disparam `pagehide` (navegação nativa);
+`/app/admin/usuarios` → `/app/admin/fontes` não dispara. **Mexer nesse arquivo exige
+`npm run build`** — ele é servido pelo Vite.
+
+## A fila de retorno (2026-09-04)
+
+O registro de contato virou **fila** com `contatos_marketing.proximo_contato_em`. Antes o painel
+só sabia dizer quem nunca tinha sido contatado: um lead marcado `pendente` sumia da tela no dia
+seguinte e ninguém era lembrado do combinado ("me liga terça").
+
+- O retorno mora no CONTATO, não no cliente — é o desfecho daquela conversa que marca a volta. O
+  retorno vigente do lead é o do último contato, como o resultado vigente.
+- O formulário oferece **atalho em dias** (amanhã, 2, 3, 7, 15, 30) e não um calendário: quem
+  trabalha a fila combina "semana que vem", não uma data. Cai às **09h de São Paulo** — retorno
+  marcado às 23h vence com a equipe fora e some da fila do dia seguinte.
+- 🔴 **Lead encerrado não guarda retorno.** `convertido` e `descartado` (`RESULTADOS_ENCERRADOS`)
+  saem da fila; um retorno pendurado ali reapareceria como trabalho a fazer para sempre.
+- Duas filas novas na faixa de situações: **Retorno atrasado** e **Retorno hoje**, e uma
+  ordenação nova (`proximo_retorno_em asc nulls last`).
+
+### O dia é o de São Paulo
+
+🔴 Laravel e Postgres rodam em UTC. "Cadastros hoje" contado em UTC começa às 21h do dia anterior
+para quem lê a tela — o número da manhã já vinha com os cadastros da noite passada dentro. Toda
+janela do `MarketingClientesService` nasce em `HoraBr::FUSO` e é convertida para UTC na comparação,
+e a tela imprime por `HoraBr::de()`.
+
+O mesmo vale na ESCRITA: o `datetime-local` entrega a hora do relógio de quem digitou, e sem fuso
+explícito "falei às 20h" virava 20h UTC — 17h na tela do colega, três horas antes da conversa.
+
+## Registrar sem sair da lista
+
+A lista tem uma **gaveta** (um formulário só para a tabela inteira, com o `action` trocado por JS).
+Quem trabalha a fila registra dez seguidos, e abrir/fechar ficha em cada um era o atrito que
+mantinha `contatos_marketing` vazio. Ao salvar, a volta é para a lista **com o mesmo filtro**.
+
+🔴 O destino da volta é remontado pela rota nomeada a partir dos filtros conhecidos
+(`origem=lista`), nunca `redirect()->to($request->input('voltar'))` — isso seria um open redirect
+esperando um forjador de formulário. Há teste para isso.
+
+## Modelos de mensagem
+
+`config/marketing.php` guarda os modelos; `MensagensMarketing` preenche com o que a pessoa
+respondeu no cadastro. Quem escreve a abordagem é marketing, e trocar uma frase não pode exigir
+mexer em Blade.
+
+- Placeholders: `{primeiro_nome}`, `{nome}`, `{empresa}`, `{objetivo}`, `{perfil}`.
+- 🔴 **Frase sem buraco:** o modelo que usa um campo que aquele cadastro não tem é DESCARTADO, não
+  renderizado com um espaço no meio. `personas` restringe o modelo a um perfil declarado.
+- Na ficha, trocar o modelo troca o texto e os DOIS links (wa.me e mailto); o texto é editável e os
+  links seguem a edição — quem ajustou a frase espera que o WhatsApp abra com o que está na tela.
+
+## A aba Funil
+
+`/app/marketing/funil` — a lista responde "com quem falo agora", o funil responde "o que a conversa
+virou". Janela própria (`?dias=`), separada da janela da lista: trocar uma não pode mexer na outra.
+
+- Etapas **acumuladas** (cadastraram › contatados › responderam › agendaram › viraram clientes), com
+  a proporção sempre contra o total de cadastros. A etapa olha se o desfecho já aconteceu alguma
+  vez, não o último resultado: um lead que agendou e voltou para "aguardando" continua tendo
+  agendado.
+- Cobertura, taxa de resposta, conversão e a média de horas até o 1º contato.
+- Cadastros × contatos por dia (barras em CSS puro), quebra por perfil declarado e por origem
+  (`users.trial_source`), e o que cada pessoa da equipe registrou na janela.
+- 🔴 Os agregados **não passam pela projeção da lista**, então os três predicados de privacidade
+  (`is_admin = false`, `perfil = cliente`, `anonimizado_em is null`) vivem em
+  `somenteClientes()` — repeti-los à mão é como um funil acaba contando o e-mail da própria equipe
+  como lead.
+
+## Exportar
+
+`/app/marketing/exportar.csv` leva os MESMOS filtros da tela e sai da MESMA projeção: o que não
+pode ser lido no painel não sai no arquivo (teste cobre saldo e CPF). `;` e BOM porque o destino é
+o Excel em português. Fora do SPA de propósito — a resposta é um arquivo, e `data-link` jogaria o
+CSV dentro do `#app`.
+
+## Operar
+
+Definir/remover o perfil: `/app/admin/usuarios/{id}` › **Perfil marketing** (motivo obrigatório,
+grava em `admin_action_logs` como `promover_marketing` / `rebaixar_marketing`).
+
+Testes: `tests/Feature/Marketing/PainelMarketingTest.php`,
+`tests/Feature/Marketing/FunilMarketingTest.php` e
+`tests/Feature/Marketing/ChapeuNavegacaoTest.php`.
+
+⚠️ O banco de teste é compartilhado entre sessões: falha em massa de "relation does not exist" é
+colisão, não regressão. Para uma medição limpa, rode com um config próprio apontando outro
+database.
+
+⚠️ `@php($x = $a ?? $b)` **não compila** — o Blade devolve `<?php(` sem fechar e o erro aponta para
+a linha errada, dezenas de linhas abaixo. Dentro de `@php(...)` nada de `??` nem de parêntese
+abrindo a expressão; use o bloco `@php … @endphp`.

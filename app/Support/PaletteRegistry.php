@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\User;
+
+/**
+ * Registro estático de destinos da command palette (Ctrl+K).
+ * Montado server-side: gates de admin e feature flags decididos AQUI —
+ * nunca expor rota escondida pro front decidir.
+ */
+class PaletteRegistry
+{
+    /**
+     * Todos os destinos conhecidos, SEM gate nenhum aplicado.
+     *
+     * Existe porque o rótulo de uma tela passou a ter dois consumidores: o Ctrl+K (que precisa
+     * do gate) e o breadcrumb da topbar (que só precisa do NOME de onde o usuário já está).
+     * Manter duas tabelas de "caminho → nome de tela" era garantir que uma envelhecesse — a
+     * outra vive em `App\Support\Breadcrumb`, que lê daqui.
+     *
+     * A chave `gate` marca quem o `build()` derruba; quem só quer rótulo ignora o campo.
+     *
+     * @return list<array{label: string, href: string, grupo: string, keywords: list<string>, gate?: string}>
+     */
+    public static function catalogo(): array
+    {
+        $itens = [
+            ['label' => 'Dashboard', 'href' => '/app/dashboard', 'grupo' => 'Painel', 'keywords' => ['inicio', 'home', 'painel']],
+            ['label' => 'Alertas', 'href' => '/app/alertas', 'grupo' => 'Painel', 'keywords' => ['avisos', 'notificacoes', 'prazos']],
+            ['label' => 'Status dos serviços', 'href' => '/app/status', 'grupo' => 'Painel', 'keywords' => ['integracoes', 'disponibilidade']],
+            ['label' => 'Notas Fiscais — Listagem', 'href' => '/app/notas', 'grupo' => 'Documentos', 'keywords' => ['nf', 'nfe', 'documentos']],
+            ['label' => 'Notas Fiscais — Dashboard', 'href' => '/app/notas/dashboard', 'grupo' => 'Documentos', 'keywords' => ['graficos', 'cfop', 'tributario']],
+            ['label' => 'Catálogo (EFD)', 'href' => '/app/catalogo', 'grupo' => 'Documentos', 'keywords' => ['itens', 'produtos', 'ncm']],
+            ['label' => 'Importar EFD', 'href' => '/app/importacao/efd', 'grupo' => 'Documentos', 'keywords' => ['sped', 'upload', 'icms', 'pis', 'cofins']],
+            ['label' => 'Importar XML', 'href' => '/app/importacao/xml', 'grupo' => 'Documentos', 'keywords' => ['nfe', 'upload', 'zip']],
+            ['label' => 'Histórico de importações', 'href' => '/app/importacao/historico', 'grupo' => 'Documentos', 'keywords' => ['importacao', 'arquivos']],
+            ['label' => 'Meus Arquivos', 'href' => '/app/arquivos', 'grupo' => 'Documentos', 'keywords' => ['upload', 'download', 'comprovantes', 'armazenamento', 'espaco']],
+            ['label' => 'Clearance — Dashboard', 'href' => '/app/clearance/dashboard', 'grupo' => 'Inteligência', 'keywords' => ['sefaz', 'kpi']],
+            ['label' => 'Clearance — Verificar Notas', 'href' => '/app/clearance/notas', 'grupo' => 'Inteligência', 'keywords' => ['validar', 'sefaz', 'situacao']],
+            ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard', 'grupo' => 'Inteligência', 'keywords' => ['business intelligence', 'graficos', 'saldo']],
+            ['label' => 'Catálogo de Itens (BI)', 'href' => '/app/bi/catalogo-itens', 'grupo' => 'Inteligência', 'keywords' => ['xml', 'efd', 'unificado', 'divergencia']],
+            ['label' => 'Cruzamentos', 'href' => '/app/bi/cruzamentos', 'grupo' => 'Inteligência', 'keywords' => ['fornecedor', 'irregular', 'certidão']],
+            ['label' => 'Resumo Fiscal', 'href' => '/app/resumo-fiscal', 'grupo' => 'Inteligência', 'keywords' => ['fechamento', 'apuracao', 'recolher']],
+            ['label' => 'Nova consulta', 'href' => '/app/consultas', 'grupo' => 'Consultas', 'keywords' => ['cnpj', 'cpf', 'cnd', 'certidao', 'compliance', 'consultar', 'fontes']],
+            ['label' => 'Histórico de consultas', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
+            // Uma entrada só desde 2026-08-17: `/app/monitoramento` é o painel, e a vitrine de
+            // contratação saiu daqui de propósito enquanto espera a F2 (o toggle de recorrência na
+            // revisão de `/app/consultas`). Anunciar `/contratar` no Ctrl+K seria oferecer a porta
+            // que estamos fechando; quem já a conhece continua chegando pelo botão do painel.
+            ['label' => 'Monitoramento', 'href' => '/app/monitoramento', 'grupo' => 'Consultas', 'keywords' => ['monitorar', 'recorrente', 'automatico', 'assinar', 'vigiar cnpj', 'monitorados', 'pausar', 'cancelar', 'assinatura', 'freio', 'limite de consumo']],
+            ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Consultas', 'keywords' => ['risco', 'nota', 'rating']],
+            // O canvas responde "quem se liga a quem" — a pergunta é digitada como "sócio",
+            // "grupo econômico" ou "laranja", quase nunca como "investigação".
+            ['label' => 'Canvas de investigação', 'href' => '/app/investigacao', 'grupo' => 'Consultas', 'keywords' => ['investigacao', 'socio', 'socios', 'quadro societario', 'qsa', 'grupo economico', 'holding', 'rede', 'grafo', 'mapa', 'laranja', 'vinculo', 'participacao societaria', 'quem e socio']],
+            // Acervo transversal do que já foi localizado. A busca nova começa no canvas.
+            ['label' => 'Patrimônio localizado', 'href' => '/app/bens', 'grupo' => 'Consultas', 'keywords' => ['patrimonio', 'bens localizados', 'acervo patrimonial', 'imovel', 'penhora', 'execucao', 'marca', 'inpi', 'spu', 'sigef', 'valores a receber']],
+            ['label' => 'Processos', 'href' => '/app/processos', 'grupo' => 'Consultas', 'keywords' => ['movimentacao', 'andamento', 'processo judicial', 'intimacao', 'prazo', 'tribunal', 'cnj', 'monitorar processo', 'publicacao', 'despacho']],
+            ['label' => 'Acervo de processos', 'href' => '/app/processos/acervo', 'grupo' => 'Consultas', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
+            ['label' => 'Prazos e audiências', 'href' => '/app/prazos', 'grupo' => 'Consultas', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
+            ['label' => 'Vigilância de partes', 'href' => '/app/vigilancia', 'grupo' => 'Consultas', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
+            // Listagem única + atalho direto para cada calculadora. O palette ignora
+            // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
+            ['label' => 'Cálculos', 'href' => '/app/calculos', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'calculadora', 'honorarios', 'correcao', 'juros', 'selic', 'tema810', 'advocacia', 'liquidacao', 'atualizar divida', 'custo', 'orcamento', 'salvos']],
+            ['label' => 'Nova atualização de débito judicial', 'href' => '/app/atualizacao-judicial/novo', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'honorarios', 'correcao monetaria', 'causa', 'memoria de calculo', 'atualizar divida', 'selic', 'tema810']],
+            ['label' => 'Novo cálculo de custo de processo', 'href' => '/app/custo-processo/novo', 'grupo' => 'Consultas', 'keywords' => ['custo', 'orcamento', 'viabilidade', 'aceitar processo', 'quanto vou gastar', 'hora advogado', 'custas', 'escritorio', 'despesas', 'equipe', 'pericia', 'reembolsavel']],
+            ['label' => 'Minha Empresa', 'href' => '/app/minha-empresa', 'grupo' => 'Cadastros', 'keywords' => ['empresa propria', 'cnpj']],
+            ['label' => 'Clientes', 'href' => '/app/clientes', 'grupo' => 'Cadastros', 'keywords' => ['cadastro', 'carteira']],
+            ['label' => 'Participantes', 'href' => '/app/participantes', 'grupo' => 'Cadastros', 'keywords' => ['fornecedores', 'contrapartes']],
+            ['label' => 'Perfil', 'href' => '/app/perfil', 'grupo' => 'Conta', 'keywords' => ['senha', 'dados', 'email', 'minha conta']],
+            ['label' => 'Notificações', 'href' => '/app/perfil/configuracoes', 'grupo' => 'Conta', 'keywords' => ['preferencias', 'configuracoes', 'email', 'resumo']],
+            ['label' => 'Privacidade', 'href' => '/app/perfil/privacidade', 'grupo' => 'Conta', 'keywords' => ['lgpd', 'dados', 'exclusao']],
+            ['label' => 'Suporte', 'href' => '/app/suporte', 'grupo' => 'Conta', 'keywords' => ['ajuda', 'whatsapp', 'contato']],
+            ['label' => 'Planos', 'href' => '/app/planos', 'grupo' => 'Financeiro', 'keywords' => ['assinatura', 'upgrade', 'precos']],
+            ['label' => 'Saldo', 'href' => '/app/saldo', 'grupo' => 'Financeiro', 'keywords' => ['creditos', 'recarga', 'extrato']],
+            ['label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
+        ];
+
+        $itens[] = ['label' => 'Clearance — Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Inteligência', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
+        $itens[] = ['label' => 'Equipe e acessos', 'href' => '/app/perfil/equipe', 'grupo' => 'Conta', 'keywords' => ['membros', 'convite', 'papel', 'colaborador', 'assento'], 'gate' => 'equipe'];
+        // Mesmo gate da aba: entra no catálogo também porque é dele que a topbar e a TRILHA
+        // tiram o nome da tela — destino ausente aqui aparece na auditoria como caminho cru.
+        $itens[] = ['label' => 'Atividade da equipe', 'href' => '/app/perfil/equipe/atividade', 'grupo' => 'Conta', 'keywords' => ['trilha', 'auditoria', 'log', 'historico', 'acesso', 'quem fez', 'download'], 'gate' => 'equipe'];
+        // Aba "API e consumo" de Minha conta. Mesmo gate da aba e do controller: dono com
+        // assinatura ativa Essencial ou superior. Também nomeia a trilha da topbar.
+        $itens[] = ['label' => 'API e consumo', 'href' => '/app/apis/tokens', 'grupo' => 'Conta', 'keywords' => ['token', 'integracao', 'bearer', 'webhook', 'chave', 'consumo', 'credencial'], 'gate' => 'dono_api'];
+
+        // Painel de marketing: gate próprio (`perfil = marketing`, com o admin herdando). Entra no
+        // catálogo também porque é dele que a TRILHA da topbar tira o nome da tela — sem esta
+        // linha, /app/marketing aparecia como "Dashboard" na trilha de quem começa o dia nela.
+        $itens[] = ['label' => 'Marketing — Clientes novos', 'href' => '/app/marketing', 'grupo' => 'Marketing', 'keywords' => ['lead', 'cadastro', 'novo cliente', 'contato', 'whatsapp', 'prospeccao'], 'gate' => 'marketing'];
+        $itens[] = ['label' => 'Marketing — Funil', 'href' => '/app/marketing/funil', 'grupo' => 'Marketing', 'keywords' => ['funil', 'conversao', 'origem', 'persona', 'metrica', 'lead'], 'gate' => 'marketing'];
+
+        $itens[] = ['label' => 'Admin — Visão Geral', 'href' => '/app/admin', 'grupo' => 'Admin', 'keywords' => ['console', 'analytics'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Usuários', 'href' => '/app/admin/usuarios', 'grupo' => 'Admin', 'keywords' => ['console', 'contas'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Comercial', 'href' => '/app/admin/comercial', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Planos', 'href' => '/app/admin/planos', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Preço por fonte', 'href' => '/app/admin/fontes', 'grupo' => 'Admin', 'keywords' => ['fonte precos', 'a la carte', 'consulta', 'ativar'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
+
+        return $itens;
+    }
+
+    /** @return list<array{label: string, href: string, grupo: string, keywords: list<string>}> */
+    public static function build(?User $user): array
+    {
+        $itens = array_filter(self::catalogo(), fn (array $item): bool => match ($item['gate'] ?? null) {
+            // Mesmo gate da sidebar: a aba de equipe aborta 403 pra quem não gere a conta, então o
+            // palette não pode oferecer o destino.
+            'equipe' => app()->bound(\App\Support\AccountContext::class)
+                && app(\App\Support\AccountContext::class)->canManageTeam(),
+            // Mesmo gate da aba e do controller: dono + assinatura ativa Essencial ou acima.
+            'dono_api' => app()->bound(\App\Support\AccountContext::class)
+                && app(\App\Support\AccountContext::class)->isOwner()
+                && \App\Support\AcessoApi::liberado(app(\App\Support\AccountContext::class)->account()),
+            'clearance_busca' => (bool) config('clearance.busca_avulsa.habilitada'),
+            'admin' => (bool) $user?->is_admin,
+            'marketing' => (bool) $user?->podeAcessarMarketing(),
+            default => true,
+        });
+
+        // Mesmo gate da sidebar: destino bloqueado pelo EnforceAccountAccess não pode ser
+        // oferecido aqui — o Ctrl+K é atalho de navegação, não porta lateral para o 403.
+        // (`/app/perfil/*` e `/app/admin/*` não têm módulo, então atravessam sem efeito.)
+        $itens = self::filtrarPorModulo(array_values($itens));
+
+        // `gate` é detalhe interno do registro: o front recebe só o que ele usa.
+        return array_values(array_map(function (array $item): array {
+            unset($item['gate']);
+
+            return $item;
+        }, $itens));
+    }
+
+    /**
+     * Remove os destinos que o EnforceAccountAccess barraria para este acesso.
+     * Fora do contexto de conta (fluxo legado) nada é filtrado.
+     *
+     * @param  list<array{label: string, href: string, grupo: string, keywords: list<string>}>  $itens
+     * @return list<array{label: string, href: string, grupo: string, keywords: list<string>}>
+     */
+    private static function filtrarPorModulo(array $itens): array
+    {
+        if (! app()->bound(\App\Support\AccountContext::class)) {
+            return $itens;
+        }
+
+        $contexto = app(\App\Support\AccountContext::class);
+
+        return array_values(array_filter($itens, function (array $item) use ($contexto): bool {
+            // Basta UM dos módulos que alcançam o destino (ModuloRotas::MODULOS_ALTERNATIVOS).
+            $modulos = ModuloRotas::modulosParaCaminho($item['href']);
+
+            if ($modulos !== [] && array_filter($modulos, fn ($m) => $contexto->permits($m)) === []) {
+                return false;
+            }
+
+            // Cobrança não tem módulo: é exclusiva do dono.
+            $cobranca = ['/app/planos', '/app/saldo', '/app/faixa-comercial', '/app/checkout'];
+            if (in_array($item['href'], $cobranca, true) && ! $contexto->isOwner()) {
+                return false;
+            }
+
+            // Dados e certificado da conta exigem gestão, igual à sidebar.
+            return ! ($item['href'] === '/app/minha-empresa' && ! $contexto->canManageTeam());
+        }));
+    }
+}

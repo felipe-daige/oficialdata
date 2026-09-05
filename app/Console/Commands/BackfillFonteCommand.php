@@ -1,0 +1,472 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\ConsultaResultado;
+use App\Services\Consultas\ComprovanteArquivador;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\ProviderResolver;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Re-executa UMA fonte sobre resultados JÁ PAGOS cujo bloco ficou sem veredito, e substitui o
+ * bloco no lugar — sem cobrar de novo, sem criar lote e sem mexer nas outras fontes da linha.
+ *
+ * Existe porque um defeito de LEITURA nossa não é falha da origem: a consulta foi paga, a origem
+ * respondeu, e só o normalizador não soube ler. O cliente não tem o que reprocessar — do lado dele
+ * a consulta "terminou". Nesses casos o conserto tem de ir até o dado que ele já comprou, senão o
+ * fix só vale para quem consultar depois.
+ *
+ * Aconteceu duas vezes em 2026-09-02, na mesma família:
+ *   - `ceis`/`cnep`: a relação é o `data[]` do topo, não uma chave do `data[0]`. Não gerou
+ *     backfill porque as 33 consultas da base caíram todas em `612` (o ramo quebrado nunca rodou).
+ *   - `improbidade`: `registros` é o CONTADOR e a relação é `registros_lista`. 16 consultas pagas,
+ *     16 INDETERMINADO sobre um `200` que dizia `certidao_negativa: true`.
+ *
+ * 🔴 NUNCA piora o que está gravado. Se a re-execução voltar no mesmo status ruim (ou a origem
+ * falhar), o bloco antigo fica como está e a linha entra no relatório. Substituir um veredito por
+ * outro igualmente vazio só trocaria a data e queimaria dinheiro.
+ *
+ *   php artisan consultas:backfill-fonte improbidade --dry-run
+ *   php artisan consultas:backfill-fonte improbidade --lote=516 --lote=517
+ *
+ * `--status=AUSENTE` cobre a OUTRA forma do mesmo estrago: a fonte foi VENDIDA e não deixou bloco
+ * nenhum. Aí o defeito não foi de leitura e sim de ESCRITA (param recusado, fonte que o worker não
+ * conhecia, origem fora do ar), mas a conclusão é a mesma — o cliente pagou, o conserto saiu depois
+ * e o dado comprado continua faltando. Medido em 2026-09-03: o `ceat_trt` do lote 478 morreu em
+ * `607` porque o TRT23 recusa `nome` junto do CNPJ, e o alvo tinha eleven ações trabalhistas que o
+ * cliente nunca viu.
+ */
+class BackfillFonteCommand extends Command
+{
+    protected $signature = 'consultas:backfill-fonte
+                            {chave : chave da fonte (ex.: improbidade)}
+                            {--status=INDETERMINADO : status do bloco que qualifica a linha; AUSENTE = linhas sem bloco nenhum}
+                            {--lote=* : restringe a estes lotes (default: todos)}
+                            {--limite=200 : teto de linhas nesta passagem}
+                            {--dry-run : lista o que seria re-executado, sem chamar a origem}
+                            {--alvo-corrigido : libera as linhas paradas em 608 — use SÓ depois de corrigir o cadastro do alvo}';
+
+    protected $description = 'Re-executa uma fonte em resultados já pagos que ficaram sem veredito, substituindo o bloco no lugar';
+
+    /** Sentinela de `--status`: linhas em que a fonte vendida não deixou bloco nenhum. */
+    private const SEM_BLOCO = 'AUSENTE';
+
+    public function handle(
+        FonteRegistry $registry,
+        ProviderResolver $resolver,
+        ComprovanteArquivador $arquivador,
+        \App\Services\Consultas\CaminhoDiretoResolver $caminhoDireto,
+    ): int {
+        $chave = (string) $this->argument('chave');
+        $statusAlvo = (string) $this->option('status');
+
+        $fonte = $registry->get($chave);
+        if ($fonte === null) {
+            $this->error("Fonte desconhecida: {$chave}");
+
+            return self::FAILURE;
+        }
+
+        $alvos = $this->linhasElegiveis($chave, $statusAlvo, $registry, $caminhoDireto);
+
+        if ($alvos === []) {
+            $this->info("Nada a fazer: nenhum resultado com {$chave} em {$statusAlvo}.");
+
+            return self::SUCCESS;
+        }
+
+        $this->info(sprintf(
+            '%d linha(s) elegíveis · fonte %s · custo estimado do provedor: %d chamada(s) paga(s).',
+            count($alvos), $chave, count($alvos),
+        ));
+
+        if ($this->option('dry-run')) {
+            foreach ($alvos as $item) {
+                $this->line("  res#{$item['id']} lote {$item['lote']} · {$item['documento']} ({$item['tipo_pessoa']})");
+            }
+            $this->comment('--dry-run: nenhuma chamada foi feita.');
+
+            return self::SUCCESS;
+        }
+
+        // Confirmação explícita: isto gasta dinheiro real e reescreve resultado de cliente.
+        if ($this->input->isInteractive() && ! $this->confirm(
+            sprintf('Re-executar %s em %d linha(s) e substituir o bloco? (sem cobrar o cliente)', $chave, count($alvos)),
+            false,
+        )) {
+            $this->comment('Abortado.');
+
+            return self::SUCCESS;
+        }
+
+        $trocados = 0;
+        $mantidos = 0;
+
+        foreach ($alvos as $item) {
+            $alvo = $item['contexto'];
+
+            // MESMA decisão que o job toma antes de rodar a fonte: onde existe caminho DIRETO que
+            // cobre o alvo, é ele quem roda. Sem isto o backfill de uma `cnd_estadual` de MG iria
+            // para `sefaz/mg/certidao-debitos`, que lá exige credencial GOV.BR e devolve erro
+            // BILLABLE — pagaríamos por linha para não entregar nada.
+            $efetiva = $caminhoDireto->efetiva($fonte, $alvo);
+            $provider = $resolver->resolver($efetiva->provider());
+
+            try {
+                $resposta = $provider->consultar($efetiva->slugPara($alvo), $efetiva->params($alvo));
+                $dadosNovos = $efetiva->normalizar($resposta->raw, $resposta->status);
+            } catch (\Throwable $e) {
+                $this->warn("  res#{$item['id']} · falhou: {$e->getMessage()}");
+                $mantidos++;
+
+                continue;
+            }
+
+            // 🔴 A chave de LEITURA é a de quem rodou, não a que foi vendida: o caminho direto
+            // normaliza sob a própria chave (`cnd_estadual_direta_mg`), e procurar sob
+            // `cnd_estadual` devolvia null — o backfill via `200` da origem e preservava o furo,
+            // achando que a origem não tinha respondido.
+            $chaveGravada = $efetiva->chave();
+            $blocoNovo = $dadosNovos[$chaveGravada] ?? null;
+            // Com `AUSENTE` qualquer bloco seria "melhor que nada" — menos um SEM VEREDITO, que
+            // reintroduziria na linha exatamente o furo que o backfill existe para tapar.
+            $vazio = $statusAlvo === self::SEM_BLOCO && ($blocoNovo['status'] ?? null) === null;
+            if (! is_array($blocoNovo) || $vazio || ($blocoNovo['status'] ?? null) === $statusAlvo) {
+                $this->warn(sprintf(
+                    '  res#%s · origem voltou %s (code %s) — bloco ANTIGO preservado.',
+                    $item['id'], $blocoNovo['status'] ?? 'sem bloco', $resposta->httpCode,
+                ));
+                $mantidos++;
+
+                continue;
+            }
+
+            if (! empty($blocoNovo['comprovante'])) {
+                $arquivo = $arquivador->arquivar(
+                    (string) $blocoNovo['comprovante'],
+                    $item['user_id'],
+                    ComprovanteArquivador::rotuloFonte($chave, $item['documento']),
+                    ComprovanteArquivador::tamanhoMaximoDe($chave),
+                );
+                if ($arquivo !== null) {
+                    $blocoNovo['comprovante_arquivo'] = $arquivo['path'];
+                    $blocoNovo['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
+                }
+            }
+
+            // 🔴 Documento que chega em BYTES, não em URL: o portal serve o PDF dentro da SESSÃO
+            // que o emitiu (SEFAZ-MG, WebCidadão, RFB direta), então a URL sozinha devolveria
+            // "sessão expirada" depois. O job arquiva desde sempre; o backfill não arquivava, e o
+            // efeito era pior que ficar sem peça: a certidão inteira em base64 ficava DENTRO do
+            // `resultado_dados` (jsonb), inchando a linha em ~350 KB por bloco, e a tela seguia
+            // sem PDF. Medido em 2026-09-03 nos res#1322/1323 (`cnd_estadual_direta_mg`).
+            //
+            // A chave sai do bloco SEMPRE, inclusive quando o arquivamento falha — mesma regra do
+            // `ProcessarConsultaJob`.
+            if (empty($blocoNovo['comprovante_arquivo']) && ! empty($blocoNovo['comprovante_bytes_base64'])) {
+                $bytes = base64_decode((string) $blocoNovo['comprovante_bytes_base64'], true);
+
+                if (is_string($bytes) && $bytes !== '') {
+                    $arquivo = $arquivador->arquivarBytes(
+                        $bytes,
+                        $item['user_id'],
+                        'pdf',
+                        ComprovanteArquivador::rotuloFonte($chave, $item['documento']),
+                        ComprovanteArquivador::tamanhoMaximoDe($chaveGravada),
+                    );
+
+                    if ($arquivo !== null) {
+                        $blocoNovo['comprovante_arquivo'] = $arquivo['path'];
+                        $blocoNovo['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
+                    }
+                }
+            }
+
+            unset($blocoNovo['comprovante_bytes_base64']);
+
+            // 🔴 Comprovante SINTÉTICO: quem gerava era só o `ProcessarConsultaJob`, e o backfill
+            // entregava o dado sem peça nenhuma. Medido em 2026-09-03 no lote 518: o
+            // `tjal_esaj_segundo_grau` voltou Positiva com 5 processos e comprovante nenhum,
+            // enquanto o 1º grau — que rodou pelo caminho normal — saiu com PDF. Quem paga não
+            // deve receber uma peça diferente por causa de qual caminho executou a fonte, então o
+            // critério aqui é o MESMO do job: origem que não emite documento (e-SAJ, CETESB,
+            // SIAM) e "nada consta" cobrado.
+            //
+            // A IMAGEM da tela fica de fora de propósito: o `CapturarTelaOrigemJob` endereça o
+            // card por lote+alvo e o backfill anda por linha de resultado. O PDF sai completo sem
+            // ela — o mesmo desfecho de uma captura que falhou no caminho normal.
+            $semDocumentoDaOrigem = $efetiva instanceof \App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem
+                && in_array($blocoNovo['status_consulta'] ?? null, ['SUCESSO', 'NAO_ENCONTRADO'], true);
+
+            if (empty($blocoNovo['comprovante_arquivo'])
+                && empty($blocoNovo['comprovante'])
+                && ($semDocumentoDaOrigem || ! empty($blocoNovo['nada_consta']))) {
+                $rotulo = ComprovanteArquivador::rotuloFonte($chave, $item['documento']);
+                $procedencia = $this->arquivarPaginasDaOrigem($resposta->paginas, $arquivador, $item['user_id'], $rotulo);
+
+                if ($procedencia !== []) {
+                    $blocoNovo['origem_paginas'] = $procedencia;
+                }
+
+                $arquivo = $arquivador->arquivarEvidenciaNadaConsta(
+                    $item['user_id'],
+                    $chaveGravada,
+                    $rotulo,
+                    [
+                        'documento' => $item['documento'],
+                        'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                        'mensagem' => (string) ($blocoNovo['mensagem'] ?? ''),
+                        'registros' => (array) ($blocoNovo['registros'] ?? []),
+                        // `colunasComprovante()` mora na interface, não na Fonte base: no ramo
+                        // do "nada consta" cobrado a fonte pode não implementá-la.
+                        'colunas' => $semDocumentoDaOrigem ? $efetiva->colunasComprovante() : [],
+                        'procedencia' => $procedencia,
+                        'fichas' => $efetiva instanceof \App\Services\Consultas\Contracts\FonteComprovanteFicha
+                            ? $efetiva->fichasComprovante($blocoNovo)
+                            : [],
+                        'codigo' => $resposta->httpCode ?: null,
+                    ],
+                );
+
+                if ($arquivo !== null) {
+                    $blocoNovo['comprovante_sintetico'] = true;
+                    $blocoNovo['comprovante_arquivo'] = $arquivo['path'];
+                    $blocoNovo['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
+                }
+            }
+
+            // Grava sob a chave de quem RODOU, igual ao job: é o que a tela e a dedup de retry
+            // esperam encontrar. `$chave` continua sendo a vendida, e é ela que sai de
+            // `_fontes_erro`.
+            $this->gravar($item['id'], $chaveGravada, $blocoNovo, $resposta, $statusAlvo, $chave);
+
+            $this->line(sprintf(
+                '  res#%s · %s → %s%s',
+                $item['id'], $statusAlvo.($chaveGravada !== $chave ? " (via {$chaveGravada})" : ''), $blocoNovo['status'],
+                isset($blocoNovo['total_registros']) ? " ({$blocoNovo['total_registros']} registro(s))" : '',
+            ));
+            $trocados++;
+        }
+
+        $this->newLine();
+        $this->info("Blocos substituídos: {$trocados} · preservados: {$mantidos}");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Arquiva as páginas cruas que a origem devolveu e devolve a PROCEDÊNCIA de cada uma —
+     * gêmeo do método de mesmo nome no `ProcessarConsultaJob`, e pelo mesmo motivo: o `html` vai
+     * para o disco, o ponteiro e o hash é que ficam no `resultado_dados`.
+     *
+     * @param  list<array<string, mixed>>  $paginas
+     * @return list<array<string, mixed>>
+     */
+    private function arquivarPaginasDaOrigem(array $paginas, ComprovanteArquivador $arquivador, int $userId, string $rotulo): array
+    {
+        $procedencia = [];
+
+        foreach (array_values($paginas) as $i => $pagina) {
+            if (! is_array($pagina)) {
+                continue;
+            }
+
+            $html = $pagina['html'] ?? null;
+            unset($pagina['html']);
+
+            if (is_string($html) && trim($html) !== '') {
+                $arquivo = $arquivador->arquivarPaginaOrigem($html, $userId, $rotulo.' pagina '.($i + 1));
+
+                if ($arquivo !== null) {
+                    $pagina['arquivo'] = $arquivo['path'];
+                    $pagina['arquivado_em'] = $arquivo['arquivado_em'];
+                }
+            }
+
+            $procedencia[] = $pagina;
+        }
+
+        return $procedencia;
+    }
+
+    /**
+     * Linhas cujo bloco da fonte está no status alvo. O filtro roda em PHP, e não em SQL, porque
+     * `resultado_dados` é jsonb com a fonte como chave de topo — um `->>` por chave dinâmica não
+     * usa índice aqui e a base de resultados é pequena.
+     *
+     * @return list<array{id:int,lote:int,user_id:int,documento:string,tipo_pessoa:string,contexto:array}>
+     */
+    private function linhasElegiveis(
+        string $chave,
+        string $statusAlvo,
+        FonteRegistry $registry,
+        \App\Services\Consultas\CaminhoDiretoResolver $caminhoDireto,
+    ): array {
+        $fonte = $registry->get($chave);
+
+        $lotes = array_filter((array) $this->option('lote'));
+        $limite = (int) $this->option('limite');
+
+        $query = ConsultaResultado::query()->orderBy('id');
+        if ($lotes !== []) {
+            $query->whereIn('consulta_lote_id', $lotes);
+        }
+
+        $elegiveis = [];
+        foreach ($query->cursor() as $resultado) {
+            if (count($elegiveis) >= $limite) {
+                break;
+            }
+
+            $dados = (array) $resultado->resultado_dados;
+            $contextoBruto = (array) ($dados['_alvo_contexto'] ?? []);
+
+            if ($statusAlvo === self::SEM_BLOCO) {
+                // Só linhas em que a fonte foi REALMENTE vendida: sem este recorte toda consulta
+                // casaria com toda fonte que ela não pediu, e o backfill sairia comprando dado que
+                // ninguém encomendou.
+                $pedidas = (array) ($resultado->lote->fontes_selecionadas ?? []);
+
+                if (! in_array($chave, $pedidas, true)) {
+                    continue;
+                }
+
+                // 🔴 "Sem bloco" tem de considerar a chave do CAMINHO DIRETO. Quando a troca de
+                // instância acontece, o bloco é gravado sob a chave de quem RODOU
+                // (`cnd_estadual_direta_mg`), e olhar só a chave vendida faz uma linha ENTREGUE
+                // parecer um furo. Medido em 2026-09-03: res#1341 e res#1342 (`cnd_estadual`, MG)
+                // estavam catalogadas como buraco silencioso no handoff e tinham sido entregues
+                // pelo caminho direto o tempo todo. Re-executar ali não seria backfill — seria
+                // emitir a certidão de novo, cobrada.
+                $direta = $caminhoDireto->efetiva($fonte, $contextoBruto)->chave();
+
+                if (array_key_exists($chave, $dados) || array_key_exists($direta, $dados)) {
+                    continue;
+                }
+
+                // 🔴 `608` é o único erro billable que o backfill NÃO pode tentar de novo. Ele diz
+                // que o dado do ALVO não confere na origem (nome, nascimento, filiação) — e o
+                // backfill remonta o alvo a partir do MESMO `_alvo_contexto` que já foi recusado,
+                // então a chamada falharia idêntica e seria cobrada de novo.
+                //
+                // A diferença para `606`/`607`/`620`, que ficam elegíveis: aqueles são sobre a
+                // NOSSA requisição e se consertam no código (foi assim que o `607` do TRT23 e o
+                // `620` do GOV.BR viraram backfill legítimo). O `608` só se resolve corrigindo o
+                // cadastro do alvo, que é decisão humana e muda o contexto.
+                // `--alvo-corrigido` é a saída que a própria mensagem abaixo manda tomar. Sem ela o
+                // conselho não tinha caminho: corrigido o cadastro, a única forma de entregar era
+                // o cliente comprar a consulta de novo — pagando pelo nosso dado errado. Com a
+                // flag, quem opera afirma que o `_alvo_contexto` mudou; o teto de linhas e o
+                // `--dry-run` continuam valendo. Medido em 2026-09-03: CPF 494…72 do lote 516
+                // estava com dia e mês do nascimento trocados (27/07 no lugar de 27/09).
+                if (! $this->option('alvo-corrigido')
+                    && (int) ($dados['_fontes_erro'][$chave]['codigo'] ?? 0) === 608) {
+                    $this->warn(
+                        "  res#{$resultado->getKey()} · `608` (dado do alvo não confere na origem): "
+                        .'o backfill repetiria o mesmo alvo e pagaria o mesmo erro. Corrija o '
+                        .'cadastro e reconsulte.'
+                    );
+
+                    continue;
+                }
+            } elseif (($dados[$chave]['status'] ?? null) !== $statusAlvo) {
+                continue;
+            }
+
+            $contexto = (array) ($dados['_alvo_contexto'] ?? []);
+            $documento = (string) ($contexto['documento'] ?? '');
+            if ($documento === '') {
+                $this->warn("  res#{$resultado->getKey()} · sem `_alvo_contexto`: não dá para remontar o alvo, pulando.");
+
+                continue;
+            }
+
+            $lote = $resultado->lote;
+            $userId = (int) ($lote->user_id ?? 0);
+
+            // 🔴 `_alvo_contexto` é uma ALLOWLIST e não guarda `cpf_solicitante`: ele não é dado do
+            // alvo, é a identidade de QUEM PEDE. O `ProcessarConsultaJob` o injeta do dono da conta
+            // no choke point do lote, e sem espelhar isso aqui o backfill mandaria o param vazio e
+            // compraria um `606` ("CPF do solicitante é obrigatório") — cobrado, e sem certidão.
+            if (! isset($contexto['cpf_solicitante']) && $userId > 0) {
+                $cpf = \App\Models\User::where('id', $userId)->value('cpf');
+                if (! empty($cpf)) {
+                    $contexto['cpf_solicitante'] = \App\Support\Cpf::digitos((string) $cpf);
+                }
+            }
+
+            $elegiveis[] = [
+                'id' => $resultado->getKey(),
+                'lote' => (int) $resultado->consulta_lote_id,
+                'user_id' => $userId,
+                'documento' => $documento,
+                'tipo_pessoa' => (string) ($contexto['tipo_pessoa'] ?? 'PJ'),
+                'contexto' => $contexto,
+            ];
+        }
+
+        return $elegiveis;
+    }
+
+    /**
+     * Substitui SÓ o bloco da fonte e o seu metadado, relendo a linha na hora da escrita.
+     *
+     * A releitura não é zelo teórico: a árvore e o banco são compartilhados entre sessões, e entre
+     * o `cursor()` da seleção e esta gravação outra fonte do MESMO resultado pode ter sido
+     * persistida (o `cnd_federal` deste mesmo lote está em reteste automático). Reescrever o
+     * `resultado_dados` inteiro a partir do que foi lido no começo apagaria essa gravação.
+     */
+    private function gravar(
+        int $id,
+        string $chave,
+        array $bloco,
+        $resposta,
+        string $statusAntigo,
+        ?string $chaveVendida = null,
+    ): void {
+        $resultado = ConsultaResultado::query()->find($id);
+        if ($resultado === null) {
+            return;
+        }
+
+        $dados = (array) $resultado->resultado_dados;
+        $dados[$chave] = $bloco;
+
+        // A fonte ENTREGOU agora: deixar a entrada de erro faria a linha seguir contando como falha
+        // (é o sinal que `ReprocessarPendenciasCommand::entregou()` e os relatórios leem) e o alvo
+        // apareceria ao mesmo tempo entregue e quebrado.
+        foreach (array_unique([$chave, $chaveVendida ?? $chave]) as $limpar) {
+            unset($dados['_fontes_erro'][$limpar]);
+        }
+
+        $meta = (array) ($dados['_fontes_meta'] ?? []);
+        $meta[$chave] = [
+            'em' => now()->toIso8601String(),
+            // Custo ZERO para o cliente: a consulta original já foi cobrada. O que este campo
+            // registra é que a linha não deve ser debitada de novo, não que a chamada foi grátis
+            // para nós.
+            'custo' => 0,
+            'codigo' => $resposta->httpCode,
+            'status' => $resposta->status,
+            'billable' => $resposta->billable,
+            'backfill' => [
+                'em' => now()->toIso8601String(),
+                'status_anterior' => $statusAntigo,
+                'motivo' => 'defeito de leitura corrigido; consulta original já paga',
+            ],
+        ];
+        $dados['_fontes_meta'] = $meta;
+
+        $resultado->resultado_dados = $dados;
+        $resultado->save();
+
+        Log::info('Backfill de fonte', [
+            'resultado_id' => $id,
+            'fonte' => $chave,
+            'status_anterior' => $statusAntigo,
+            'status_novo' => $bloco['status'] ?? null,
+        ]);
+    }
+}

@@ -1,0 +1,424 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Processo judicial no acervo do usuário. Entidade que persiste entre consultas e acumula
+ * histórico — diferente de `ConsultaResultado`, que é o evento de uma consulta.
+ *
+ * Spec: docs/produtos/monitoramento-processos/README.md
+ */
+class Processo extends Model
+{
+    use HasFactory;
+
+    protected $table = 'processos';
+
+    protected $fillable = [
+        'user_id', 'participante_id', 'cliente_id',
+        'numero_cnj', 'numero_formatado', 'tribunal', 'grau', 'fonte_chave',
+        'classe', 'assunto', 'area', 'foro', 'vara', 'juiz', 'valor_acao', 'polos', 'extras',
+        'numeros_alternativos', 'numeros_busca',
+        'distribuicao_em', 'primeira_vez_em', 'ultima_vez_visto_em', 'ultima_verificacao_em',
+        'visto_em',
+        'possivel_lacuna', 'lacuna_de', 'lacuna_ate', 'ativo', 'eproc_chave',
+        'monitorado', 'monitorado_desde', 'monitorado_ate', 'frequencia_dias', 'frequencia_escolhida',
+        'proxima_varredura_em', 'cobrado_ate', 'monitoramento_pausado_motivo',
+    ];
+
+    protected $casts = [
+        'polos' => 'array',
+        'extras' => 'array',
+        'numeros_alternativos' => 'array',
+        'valor_acao' => 'decimal:2',
+        'grau' => 'integer',
+        'distribuicao_em' => 'datetime',
+        'primeira_vez_em' => 'datetime',
+        'ultima_vez_visto_em' => 'datetime',
+        'ultima_verificacao_em' => 'datetime',
+        // Última abertura da tela pelo usuário. Não confundir com `ultima_vez_visto_em`, que é a
+        // última vez que a FONTE devolveu o processo. Um é leitura humana, o outro é varredura.
+        'visto_em' => 'datetime',
+        'lacuna_de' => 'date',
+        'lacuna_ate' => 'date',
+        'possivel_lacuna' => 'boolean',
+        // 🔴 Credencial: abre o processo INTEIRO na consulta pública do eproc para quem a tiver.
+        // `encrypted` para que um dump do banco não seja um molho de chaves de processo alheio.
+        'eproc_chave' => 'encrypted',
+        'ativo' => 'boolean',
+        'monitorado' => 'boolean',
+        'monitorado_desde' => 'datetime',
+        'monitorado_ate' => 'datetime',
+        'frequencia_dias' => 'integer',
+        'frequencia_escolhida' => 'integer',
+        'proxima_varredura_em' => 'datetime',
+        'cobrado_ate' => 'datetime',
+    ];
+
+    /**
+     * Teto da cadência adaptativa, em dias.
+     *
+     * 4 e não 7 porque o corpus mede: as 5 movimentações da janela cobrem menos de 7 dias em 11%
+     * dos processos. Processo dormente aguenta muito mais, mas dormente acorda — e quando acorda
+     * queima as 5 vagas em 2 dias.
+     */
+    public const FREQUENCIA_MAX_DIAS = 4;
+
+    /**
+     * Preço de venda por VARREDURA de um processo. Decidido em 2026-08-18.
+     *
+     * Fallback da constante de config (`monitoramento_processos.preco.por_varredura`), que é quem
+     * manda — ver `PrecoMonitoramento`. Substituiu a mensalidade regressiva de R$ 15/14/13/12 por
+     * processo/mês, que não era comparável com número nenhum em tela e obrigava o cliente a
+     * apostar um mês inteiro para descobrir o preço.
+     *
+     * ⚠️ A justificativa original citava um concorrente que cobraria "R$ 0,80 por processo
+     * verificado". Isso estava errado: o R$ 0,80 é por processo/MÊS com atualização diária
+     * inclusa (tabela de API da Judit). A unidade por verificação foi mantida assim mesmo em
+     * 2026-08-19 — ver o levantamento de mercado no cabeçalho de
+     * `config/monitoramento_processos.php`.
+     */
+    public const PRECO_VARREDURA = 0.60;
+
+    /**
+     * Períodos que o cliente pode escolher, com o RISCO MEDIDO de cada um.
+     *
+     * O risco não é estimativa: vem do corpus de 147 processos com a janela cheia (smoke pago de
+     * 2026-07-31) e é a fração cujas 5 últimas movimentações cobrem MENOS que o período — ou seja,
+     * onde a janela pode estourar entre duas varreduras e movimentação se perder.
+     *
+     * ⚠️ **Quinzenal (25%) e mensal (38%) foram REMOVIDOS em 2026-07-31, e continuam fora.** O
+     * argumento original caiu com o preço por varredura (2026-08-18): antes o valor era o mesmo em
+     * qualquer período e um intervalo longo trocava risco por NADA; hoje semanal custa 1/7 do
+     * diário, então a economia existe de verdade.
+     *
+     * O que mantém a remoção de pé é o outro motivo, que não dependia do preço: o dano não é
+     * proporcional ao percentual. O cliente não sente "38%", sente uma intimação perdida num caso
+     * específico. Oferecer a opção e se defender com nota de rodapé não é escolha informada, é
+     * armadilha — e agora seria pior, porque o desconto daria a ela cara de boa ideia.
+     *
+     * Monitoramento barato de processo dormente já existe, e não é um `<select>`: é a cadência
+     * adaptativa (`MonitorarProcessoService::agendarProxima`), que afrouxa sozinha até
+     * `FREQUENCIA_MAX_DIAS` quando nada se move e aperta de volta na primeira movimentação. Com o
+     * preço por varredura essa economia passou a ser do CLIENTE.
+     */
+    public const PERIODOS = [
+        1 => ['label' => 'Diário', 'risco' => 1, 'recomendado' => true],
+        2 => ['label' => 'A cada 2 dias', 'risco' => 3, 'recomendado' => false],
+        3 => ['label' => 'A cada 3 dias', 'risco' => 5, 'recomendado' => false],
+        7 => ['label' => 'Semanal', 'risco' => 11, 'recomendado' => false],
+    ];
+
+    /** Período válido (um dos de PERIODOS), ou null para o modo automático. */
+    public static function periodoValido(mixed $dias): ?int
+    {
+        $dias = is_numeric($dias) ? (int) $dias : null;
+
+        return $dias !== null && isset(self::PERIODOS[$dias]) ? $dias : null;
+    }
+
+    /**
+     * True quando o cliente fixou o período e o backoff automático não deve mexer.
+     *
+     * Exige que o valor salvo AINDA seja uma opção válida: quando uma faixa é retirada do catálogo
+     * (quinzenal e mensal saíram em 2026-07-31), quem a tinha escolhido volta ao automático em vez
+     * de ficar preso a um período que o produto não oferece mais — e que era justamente o de maior
+     * risco. Degradar para o modo seguro é a única saída aceitável aqui.
+     */
+    public function periodoFixadoPeloCliente(): bool
+    {
+        return self::periodoValido($this->frequencia_escolhida) !== null;
+    }
+
+    /**
+     * Só os dígitos do número CNJ — chave natural do processo dentro do usuário.
+     *
+     * O número chega das duas formas (a origem devolve formatado, o usuário digita como quiser),
+     * e comparar formatado contra não-formatado criaria processo duplicado no acervo.
+     */
+    public static function normalizarNumero(?string $numero): string
+    {
+        return preg_replace('/\D/', '', (string) $numero) ?? '';
+    }
+
+    /**
+     * Segmento `J.TR` do número CNJ — `NNNNNNN-DD.AAAA.J.TR.OOOO`.
+     *
+     * É o que o TribunalRouter usa para achar a Fonte que atende o processo. Devolve null quando
+     * o número não tem os 20 dígitos do padrão CNJ (processo antigo, numeração local).
+     */
+    public static function tribunalDoNumero(?string $numero): ?string
+    {
+        $d = self::normalizarNumero($numero);
+
+        if (strlen($d) !== 20) {
+            return null;
+        }
+
+        // posições: 0-6 sequencial | 7-8 DV | 9-12 ano | 13 segmento J | 14-15 tribunal TR
+        return $d[13].'.'.substr($d, 14, 2);
+    }
+
+    /** Aplica a máscara CNJ a um número só-dígitos. */
+    public static function formatarNumero(?string $numero): ?string
+    {
+        $d = self::normalizarNumero($numero);
+
+        if (strlen($d) !== 20) {
+            return $numero ?: null;
+        }
+
+        return sprintf(
+            '%s-%s.%s.%s.%s.%s',
+            substr($d, 0, 7), substr($d, 7, 2), substr($d, 9, 4),
+            $d[13], substr($d, 14, 2), substr($d, 16, 4),
+        );
+    }
+
+    /**
+     * Numerações alternativas com o tribunal de origem de cada uma.
+     *
+     * Nem toda numeração antiga é do MESMO tribunal: o corpus tem processo do TJSP cujo
+     * `outros_numeros` traz um número do TJPR — feito que migrou de competência ou que tramitou
+     * lá antes. Exibir os dois lado a lado como se fossem a mesma vara faz o advogado procurar
+     * andamento onde ele não vai existir.
+     *
+     * Só o segmento `J.TR` distingue: número sem os 20 dígitos do padrão CNJ (a numeração local
+     * pré-2010, que é a maioria) não tem tribunal observável e sai sem marca — dizer "outro
+     * tribunal" sobre o que não se sabe seria pior que calar.
+     *
+     * @return list<array{numero:string,segmento:?string,sigla:?string,outro_tribunal:bool}>
+     */
+    public function numerosAlternativosDetalhados(): array
+    {
+        return array_map(function (string $numero) {
+            $segmento = self::tribunalDoNumero($numero);
+            $outro = $segmento !== null && $this->tribunal !== null && $segmento !== $this->tribunal;
+
+            return [
+                'numero' => $numero,
+                'segmento' => $segmento,
+                'sigla' => $outro ? \App\Support\Monitoramento\TribunalCnj::sigla($segmento) : null,
+                'outro_tribunal' => $outro,
+            ];
+        }, array_values($this->numeros_alternativos ?? []));
+    }
+
+    /**
+     * Memo de `lidoDeCarona()`. Propriedade DECLARADA de propósito: atributo mágico do Eloquent
+     * passaria por `__get`/`__set` e cairia na resolução de coluna/relação, onde `??=` não guarda
+     * nada — o memo silenciosamente não memoizaria.
+     */
+    private ?bool $memoCarona = null;
+
+    /**
+     * Chave da chamada que cobre este processo na varredura: `(usuário, parte, tribunal, grau)`.
+     *
+     * Fonte ÚNICA do agrupamento — `VarreduraProcessos::agrupar()` monta os lotes por ela e
+     * `lidoDeCarona()` a usa para responder quem mais entra na mesma chamada. Divergir entre os
+     * dois faria a tela declarar cobertura que a varredura não pratica (ou o contrário).
+     *
+     * Processo sem parte fica sozinho: sem documento a consulta é pelo número, e ela cobre um só.
+     */
+    public function chaveDeVarredura(): string
+    {
+        $parte = $this->participante_id
+            ? "p{$this->participante_id}"
+            : ($this->cliente_id ? "c{$this->cliente_id}" : "avulso{$this->id}");
+
+        // Tribunal entra porque a fonte é por tribunal: mesma parte em dois tribunais são duas
+        // chamadas, inevitavelmente.
+        //
+        // GRAU entra pelo mesmo motivo, e faltava: `TribunalRouter::resolver()` escolhe a Fonte
+        // por `grausAtendidos()` e cada uma tem slug fixo (`tribunal/tjsp/primeiro-grau`). Num
+        // grupo misto o grau do PRIMEIRO processo escolhia a fonte de todos, então o de 2º grau
+        // nunca aparecia na resposta, caía no fallback por número — e era reconsultado ali no
+        // acervo ERRADO, com o slug de 1º grau. Resultado: uma chamada paga por varredura que não
+        // podia achar nada, para sempre, num processo cuja cobertura o cliente pagou.
+        return "{$this->user_id}|{$parte}|{$this->tribunal}|g{$this->grau}";
+    }
+
+    /**
+     * Este instante de DETECÇÃO caiu fora de toda cobertura que o usuário já pagou?
+     *
+     * As janelas pagas deste processo são duas, e as duas são bordas da mesma fronteira comercial:
+     *
+     *  - a **descoberta** (`primeira_vez_em` + tolerância) — o que veio na busca foi entregue por
+     *    ela, que já foi paga;
+     *  - a **última assinatura** (`monitorado_ate`) — o que chegou com o monitoramento de pé foi
+     *    comprado e já foi EXIBIDO.
+     *
+     * Mora aqui porque a janela é do PROCESSO, não do evento: movimentação e alteração cadastral
+     * fazem a mesma pergunta, e antes cada uma carregava sua cópia da conta. O espelho em SQL é
+     * `ProcessoMovimentacao::scopeForaDaCobertura()` (mais o trecho cru do `AcervoAgrupado`, que
+     * agrupa por parte e não passa pelo scope) — mudança de regra tem de tocar os três.
+     *
+     * Não olha `monitorado`: enquanto a assinatura está de pé nada trava, e isso é decisão do
+     * chamador.
+     */
+    /**
+     * A origem CORTOU o histórico deste processo, e há coisa do lado de lá?
+     *
+     * 🔴 Não é o mesmo que "a origem declara janela". A porta pública do eproc declara janela
+     * SEMPRE (`ultimos_10_eventos_publicos`), inclusive num processo novo cujos 6 eventos cabem
+     * todos nela — ali nada está escondido, e oferecer a chave de acesso seria pedir uma
+     * credencial ao cliente para comprar nada.
+     *
+     * A prova de que falta coisa vem por dois caminhos, nesta ordem:
+     *
+     *  1. **Contagem**, quando a origem numera os atos (o eproc numera): `total > visiveis` é
+     *     aritmética, não estimativa — 10 de 71 é conferível na tela do próprio tribunal.
+     *  2. **Data**, como rede de segurança: se o ato mais antigo visível é POSTERIOR à
+     *     distribuição, existiu movimentação entre as duas que não estamos vendo. Serve a origem
+     *     que declare janela sem numerar.
+     *
+     * Devolve `false` quando não dá para provar nenhum dos dois — afirmar corte sem prova é o
+     * mesmo defeito da cobertura falsa, só que do outro lado.
+     */
+    public function historicoTruncado(): bool
+    {
+        if (($this->extras['janela_movimentacoes'] ?? null) === null) {
+            return false;
+        }
+
+        $contagem = $this->extras['eventos_janela'] ?? null;
+
+        if (is_array($contagem) && isset($contagem['total'], $contagem['visiveis'])) {
+            return (int) $contagem['total'] > (int) $contagem['visiveis'];
+        }
+
+        if (! $this->distribuicao_em) {
+            return false;
+        }
+
+        $maisAntiga = $this->movimentacoes()->min('data');
+
+        return $maisAntiga !== null
+            && \App\Support\DataBr::parse((string) $maisAntiga)?->greaterThan($this->distribuicao_em) === true;
+    }
+
+    public function foraDaCobertura(mixed $detectadaEm): bool
+    {
+        if (! $detectadaEm instanceof \Carbon\CarbonInterface || $this->primeira_vez_em === null) {
+            return false;
+        }
+
+        $corte = $this->primeira_vez_em->copy()
+            ->addMinutes(ProcessoMovimentacao::TOLERANCIA_DESCOBERTA_MINUTOS);
+
+        return $detectadaEm->greaterThan($corte)
+            && ($this->monitorado_ate === null || $detectadaEm->greaterThan($this->monitorado_ate));
+    }
+
+    /**
+     * Este processo é LIDO DE CARONA: não tem assinatura, mas cai na mesma chamada de um irmão
+     * monitorado — a consulta por documento devolve até 25 processos da parte pelo preço de um.
+     *
+     * Existe porque a carona é indistinguível de cobertura na tela: `ultima_verificacao_em` avança,
+     * movimentação nova aparece, e o usuário conclui que este feito está coberto. Não está — ele
+     * para de ser lido no dia em que o IRMÃO deixa de ser monitorado, sem aviso nenhum. Dizer isso
+     * é o que impede a carona de virar cobertura falsa (mesma regra do `apensosDescobertos()`).
+     *
+     * Memoizado na instância: a tela do processo pergunta duas vezes (a linha do tempo monta a
+     * trava, o rodapé escreve a ressalva) e são dois `EXISTS` idênticos na mesma request. Assinar
+     * ou cancelar é sempre outra request, com outra instância — não há estado a invalidar aqui.
+     */
+    public function lidoDeCarona(): bool
+    {
+        if ($this->monitorado || ($this->participante_id === null && $this->cliente_id === null)) {
+            return false;
+        }
+
+        return $this->memoCarona ??= static::query()
+            ->where('monitorado', true)
+            ->where('user_id', $this->user_id)
+            ->where('tribunal', $this->tribunal)
+            // Grau também, espelhando `chaveDeVarredura()`: 1º e 2º grau são acervos separados na
+            // origem, então irmão monitorado em outro grau não dá carona nenhuma.
+            ->where('grau', $this->grau)
+            ->where('id', '!=', $this->id)
+            ->when(
+                $this->participante_id !== null,
+                fn ($q) => $q->where('participante_id', $this->participante_id),
+                // Espelha a precedência de `chaveDeVarredura()`: o participante manda quando
+                // existe, e o cliente só define o grupo na ausência dele.
+                fn ($q) => $q->whereNull('participante_id')->where('cliente_id', $this->cliente_id),
+            )
+            ->exists();
+    }
+
+    /**
+     * De quem é este processo, como a listagem o nomeia.
+     *
+     * Participante vence cliente: é a parte que a fonte devolveu no feito, e é a mesma precedência
+     * de `AcervoAgrupado::chaveParteSql()` — divergir faria a linha exibir um nome e o grupo que a
+     * contém exibir outro. (A agenda usa a precedência INVERSA de propósito, por espelhar o digest;
+     * ver `AgendaPrazos::comParte`.)
+     *
+     * Método no modelo porque três telas já resolviam isto inline com o mesmo `instanceof`.
+     */
+    public function nomeDaParte(): string
+    {
+        $parte = $this->participante ?? $this->cliente;
+
+        return $parte instanceof Cliente
+            ? $parte->nomeExibicao()
+            : trim((string) ($parte?->razao_social ?? ''));
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function participante(): BelongsTo
+    {
+        return $this->belongsTo(Participante::class);
+    }
+
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(Cliente::class);
+    }
+
+    public function movimentacoes(): HasMany
+    {
+        return $this->hasMany(ProcessoMovimentacao::class)->orderByDesc('data')->orderByDesc('id');
+    }
+
+    /** Trilha de alterações cadastrais detectadas entre varreduras (vara, juiz, valor…). */
+    public function alteracoes(): HasMany
+    {
+        return $this->hasMany(ProcessoAlteracao::class)->orderByDesc('detectada_em')->orderByDesc('id');
+    }
+
+    /** Apensos declarados pela fonte, nos dois sentidos. */
+    public function vinculos(): HasMany
+    {
+        return $this->hasMany(ProcessoVinculo::class)->orderBy('tipo')->orderByDesc('vinculado_em');
+    }
+
+    /**
+     * Apenso que NÃO está sendo monitorado, tendo este processo monitorado.
+     *
+     * É o buraco de cobertura que a tela precisa declarar: pagar por um feito e não pelo apenso em
+     * que a decisão sai é o defeito que a feature existe para expor.
+     *
+     * @return \Illuminate\Support\Collection<int, ProcessoVinculo>
+     */
+    public function apensosDescobertos(): \Illuminate\Support\Collection
+    {
+        if (! $this->monitorado) {
+            return collect();
+        }
+
+        return $this->vinculos
+            ->filter(fn (ProcessoVinculo $v) => ! ($v->ligado?->monitorado ?? false))
+            ->values();
+    }
+}

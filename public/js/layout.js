@@ -1,0 +1,910 @@
+// JavaScript do layout (menu mobile, sidebar BEM, etc.)
+let _layoutInitialized = false;
+let _mobileMenuHandler = null;
+let _dropdownClickHandler = null;
+let _dropdownHoverHandlers = [];
+let _sidebarOpenHandler = null;
+let _sidebarCloseHandler = null;
+let _sidebarOverlayHandler = null;
+let _sidebarLinkClickHandler = null;
+let _sidebarSummaryClickHandler = null;
+let _sidebarFocoHandlers = null;
+let _sidebarNavScrollHandler = null;
+// Um par de handlers POR formulário de visão — o seletor vive em duas posições (faixa da sidebar
+// e header do dashboard) e um par único só conseguia desvincular o primeiro.
+let _visaoFormsVinculados = [];
+// Último chip de visão clicado. O `submit` sabe QUAL botão foi só por `e.submitter` (Safari
+// < 15.4 não tem) ou por `:focus` — e o Safari não foca <button> no clique. Sem este registro,
+// nesses casos o handler desistia e caía no POST nativo: a troca virava um reload de página
+// inteira, que é justamente o "demora pra carregar" que a interceptação existe pra evitar.
+let _sidebarVisaoUltimoClique = null;
+let _sidebarGroupHandlers = [];
+let _sidebarUserHandler = null;
+let _mobileMenuLinkHandler = null;
+let _mobileMenuForaHandler = null;
+let _mobileMenuEscHandler = null;
+let _mobileMenuDesktopMql = null;
+let _mobileMenuDesktopHandler = null;
+const _dropdownOpenTimers = new WeakMap();
+const _dropdownCloseTimers = new WeakMap();
+const DROPDOWN_DELAY_MS = 100;
+
+function initLayout() {
+    // Mobile menu toggle
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    if (mobileMenuBtn && mobileMenu) {
+        // Abrir o menu PRENDE a rolagem do body (`overflow-hidden`). Isso faz de um menu aberto
+        // sem que a pessoa perceba uma página CONGELADA: o dedo arrasta e nada acontece, e só o
+        // F5 devolve a rolagem. Por isso todo caminho de saída passa por `fecharMenuMobile()`, e
+        // são quatro: o próprio botão, link de dentro, toque fora (é assim que o celular espera
+        // dispensar um menu) e cruzar para o desktop, onde o menu é `lg:hidden` e sumiria da
+        // tela deixando a trava para trás.
+        const fecharMenuMobile = function () {
+            if (mobileMenu.classList.contains('hidden')) return;
+            mobileMenu.classList.add('hidden');
+            mobileMenu.classList.remove('flex');
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            mobileMenuBtn.setAttribute('aria-label', 'Abrir menu');
+            document.body.classList.remove('overflow-hidden');
+        };
+
+        const abrirMenuMobile = function () {
+            mobileMenu.classList.remove('hidden');
+            mobileMenu.classList.add('flex');
+            mobileMenuBtn.setAttribute('aria-expanded', 'true');
+            mobileMenuBtn.setAttribute('aria-label', 'Fechar menu');
+            document.body.classList.add('overflow-hidden');
+        };
+
+        if (_mobileMenuHandler) {
+            mobileMenuBtn.removeEventListener('click', _mobileMenuHandler);
+            _mobileMenuHandler = null;
+        }
+
+        _mobileMenuHandler = function() {
+            if (mobileMenu.classList.contains('hidden')) {
+                abrirMenuMobile();
+            } else {
+                fecharMenuMobile();
+            }
+        };
+
+        mobileMenuBtn.addEventListener('click', _mobileMenuHandler);
+
+        // Close mobile-menu on link click (landing page)
+        if (_mobileMenuLinkHandler) {
+            mobileMenu.removeEventListener('click', _mobileMenuLinkHandler);
+            _mobileMenuLinkHandler = null;
+        }
+        _mobileMenuLinkHandler = function(e) {
+            if (e.target.closest('a')) {
+                fecharMenuMobile();
+            }
+        };
+        mobileMenu.addEventListener('click', _mobileMenuLinkHandler);
+
+        // Toque fora. Sem `capture` e sem `preventDefault`: o toque que fecha o menu continua
+        // valendo para quem está embaixo (um atalho do dossiê fecha o menu E navega), senão a
+        // pessoa precisaria tocar duas vezes no mesmo lugar.
+        if (_mobileMenuForaHandler) {
+            document.removeEventListener('click', _mobileMenuForaHandler);
+            _mobileMenuForaHandler = null;
+        }
+        _mobileMenuForaHandler = function (e) {
+            if (mobileMenu.classList.contains('hidden')) return;
+            if (mobileMenu.contains(e.target) || mobileMenuBtn.contains(e.target)) return;
+            fecharMenuMobile();
+        };
+        document.addEventListener('click', _mobileMenuForaHandler);
+
+        if (_mobileMenuEscHandler) {
+            document.removeEventListener('keydown', _mobileMenuEscHandler);
+            _mobileMenuEscHandler = null;
+        }
+        _mobileMenuEscHandler = function (e) {
+            if (e.key !== 'Escape' || mobileMenu.classList.contains('hidden')) return;
+            fecharMenuMobile();
+            mobileMenuBtn.focus();
+        };
+        document.addEventListener('keydown', _mobileMenuEscHandler);
+
+        // Girar o telefone ou arrastar a janela até >= 1024px esconde o menu por CSS
+        // (`lg:hidden`), mas a trava do body sobreviveria: página inteira sem rolagem e sem nada
+        // na tela explicando por quê.
+        if (_mobileMenuDesktopMql && _mobileMenuDesktopHandler) {
+            if (typeof _mobileMenuDesktopMql.removeEventListener === 'function') {
+                _mobileMenuDesktopMql.removeEventListener('change', _mobileMenuDesktopHandler);
+            }
+            _mobileMenuDesktopMql = null;
+            _mobileMenuDesktopHandler = null;
+        }
+        _mobileMenuDesktopMql = window.matchMedia('(min-width: 1024px)');
+        _mobileMenuDesktopHandler = function (e) {
+            if (e.matches) fecharMenuMobile();
+        };
+        if (typeof _mobileMenuDesktopMql.addEventListener === 'function') {
+            _mobileMenuDesktopMql.addEventListener('change', _mobileMenuDesktopHandler);
+        }
+        if (_mobileMenuDesktopMql.matches) fecharMenuMobile();
+    }
+
+    // Sidebar (authenticated area) - drawer on mobile, always expanded on desktop
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const sidebarOpenBtn = document.getElementById('sidebar-open-btn');
+    const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
+
+    const isDesktop = () => window.matchMedia('(min-width: 768px)').matches;
+
+    const openSidebarDrawer = () => {
+        if (!sidebar || !sidebarOverlay) return;
+        sidebar.classList.add('sidebar--open');
+        sidebarOverlay.classList.add('sidebar__overlay--visible');
+        sidebarOverlay.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+    };
+
+    const closeSidebarDrawer = () => {
+        if (!sidebar || !sidebarOverlay) return;
+        sidebar.classList.remove('sidebar--open');
+        sidebarOverlay.classList.remove('sidebar__overlay--visible');
+        sidebarOverlay.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    };
+
+    // Expose globally for SPA navigation
+    window.closeSidebarDrawer = closeSidebarDrawer;
+
+    // Open (mobile)
+    if (sidebarOpenBtn && sidebar) {
+        if (_sidebarOpenHandler) {
+            sidebarOpenBtn.removeEventListener('click', _sidebarOpenHandler);
+            _sidebarOpenHandler = null;
+        }
+        _sidebarOpenHandler = function () {
+            openSidebarDrawer();
+        };
+        sidebarOpenBtn.addEventListener('click', _sidebarOpenHandler);
+    }
+
+    // Close (mobile)
+    if (sidebarCloseBtn && sidebar) {
+        if (_sidebarCloseHandler) {
+            sidebarCloseBtn.removeEventListener('click', _sidebarCloseHandler);
+            _sidebarCloseHandler = null;
+        }
+        _sidebarCloseHandler = function () {
+            closeSidebarDrawer();
+        };
+        sidebarCloseBtn.addEventListener('click', _sidebarCloseHandler);
+    }
+
+    // Overlay click (mobile)
+    if (sidebarOverlay) {
+        if (_sidebarOverlayHandler) {
+            sidebarOverlay.removeEventListener('click', _sidebarOverlayHandler);
+            _sidebarOverlayHandler = null;
+        }
+        _sidebarOverlayHandler = function () {
+            closeSidebarDrawer();
+        };
+        sidebarOverlay.addEventListener('click', _sidebarOverlayHandler);
+    }
+
+    // Close drawer on link click (mobile)
+    if (sidebar) {
+        if (_sidebarLinkClickHandler) {
+            sidebar.removeEventListener('click', _sidebarLinkClickHandler);
+            _sidebarLinkClickHandler = null;
+        }
+        _sidebarLinkClickHandler = function (e) {
+            const link = e.target && e.target.closest ? e.target.closest('[data-link]') : null;
+            if (!link) return;
+            if (isDesktop()) return;
+            closeSidebarDrawer();
+        };
+        sidebar.addEventListener('click', _sidebarLinkClickHandler);
+    }
+
+    // Rail: expandir por TECLADO. O CSS não consegue fazer isso sozinho — `:focus-within`
+    // (a primeira versão) travava a sidebar aberta, porque clicar num item deixa o foco nele e
+    // foco não se perde quando o mouse vai embora: depois do primeiro clique no menu, o rail
+    // parava de retrair. Quem deve expandir é o foco vindo do teclado, e `:focus-visible-within`
+    // não existe. `:has(:focus-visible)` resolveria, mas na mesma regra do `:hover` ele leva a
+    // regra inteira junto onde não houver suporte — e aí nem o mouse abriria o menu.
+    // Sem JS, sobra o hover, que é o caminho principal. docs/plataforma/sidebar.md
+    if (sidebar) {
+        if (_sidebarFocoHandlers) {
+            sidebar.removeEventListener('focusin', _sidebarFocoHandlers.entrar);
+            sidebar.removeEventListener('focusout', _sidebarFocoHandlers.sair);
+            _sidebarFocoHandlers = null;
+        }
+        _sidebarFocoHandlers = {
+            entrar: function (e) {
+                // `:focus-visible` é o próprio critério do navegador para "foco que merece ser
+                // mostrado" — clique de mouse num link não casa, Tab casa. Em navegador sem
+                // suporte, `matches` lança e a gente cai no comportamento antigo (abre sempre).
+                let teclado = true;
+                try {
+                    teclado = e.target.matches(':focus-visible');
+                } catch (err) {
+                    teclado = true;
+                }
+                sidebar.classList.toggle('sidebar--teclado', teclado);
+            },
+            sair: function (e) {
+                // `relatedTarget` = quem VAI receber o foco. Se ainda é da sidebar, o Tab só
+                // andou de item e a expansão continua valendo.
+                const proximo = e.relatedTarget;
+                if (proximo && sidebar.contains(proximo)) return;
+                sidebar.classList.remove('sidebar--teclado');
+            },
+        };
+        sidebar.addEventListener('focusin', _sidebarFocoHandlers.entrar);
+        sidebar.addEventListener('focusout', _sidebarFocoHandlers.sair);
+    }
+
+    // Abrir/fechar grupo NA MÃO tira ele do controle da rota: o setActiveLink só fecha
+    // <details> com data-auto-open, então a partir daqui o estado é do usuário.
+    if (sidebar) {
+        if (_sidebarSummaryClickHandler) {
+            sidebar.removeEventListener('click', _sidebarSummaryClickHandler);
+            _sidebarSummaryClickHandler = null;
+        }
+        _sidebarSummaryClickHandler = function (e) {
+            const summary = e.target && e.target.closest ? e.target.closest('summary') : null;
+            if (!summary) return;
+            const details = summary.closest('details');
+            if (details) details.removeAttribute('data-auto-open');
+        };
+        sidebar.addEventListener('click', _sidebarSummaryClickHandler);
+    }
+
+    // Faixa de visão (contador/advogado/imobiliária): troca sem recarregar. O <form> continua
+    // real — sem JS ele posta e a página volta com o menu já reorganizado. Aqui a gente só
+    // evita perder a tela aberta (filtros, scroll, resultado de consulta) numa preferência que
+    // mexe apenas em qual seção nasce aberta. docs/plataforma/sidebar.md
+    //
+    // querySelectorALL e não querySelector: desde 2026-08-12 o mesmo seletor aparece em duas
+    // posições (faixa da sidebar + header do dashboard, ambos `x-visao-chips`). Vincular só o
+    // primeiro deixaria o outro caindo no POST nativo — que funciona, mas recarrega a página
+    // inteira e desfaz justamente o que este handler existe para preservar.
+    _visaoFormsVinculados.forEach(({ form, submit, click }) => {
+        form.removeEventListener('submit', submit);
+        form.removeEventListener('click', click);
+    });
+    _visaoFormsVinculados = [];
+
+    document.querySelectorAll('[data-sidebar-visao]').forEach((visaoForm) => {
+        const onClick = function (e) {
+            const alvo = e.target.closest ? e.target.closest('button[data-visao]') : null;
+            _sidebarVisaoUltimoClique = alvo && visaoForm.contains(alvo) ? alvo : null;
+        };
+        visaoForm.addEventListener('click', onClick);
+
+        const onSubmit = function (e) {
+            const botao =
+                e.submitter ||
+                visaoForm.querySelector('button[name="visao"]:focus') ||
+                (_sidebarVisaoUltimoClique && visaoForm.contains(_sidebarVisaoUltimoClique)
+                    ? _sidebarVisaoUltimoClique
+                    : null);
+            if (!botao) return; // origem do submit desconhecida: deixa o POST nativo acontecer
+            _sidebarVisaoUltimoClique = null; // consumido: submit posterior não herda este chip
+
+            e.preventDefault();
+
+            const escolhida = botao.value;
+            if (botao.getAttribute('aria-pressed') === 'true') return;
+
+            // Chip ativo ANTES de pintar: se o POST falhar, a faixa volta pro que o servidor
+            // ainda tem gravado em vez de ficar mentindo até o reload.
+            const anterior = visaoForm.querySelector('[data-visao][aria-pressed="true"]');
+
+            // Esta tela é montada pela visão (o dashboard é), então repintar o menu não basta:
+            // o conteúdo tem de ser buscado de novo. Lido ANTES do fetch porque a re-navegação
+            // troca o nó do formulário.
+            const recarregar = visaoForm.hasAttribute('data-visao-recarrega');
+
+            // Pinta na hora, sem esperar o roundtrip. Antes o chip e as seções só mudavam
+            // quando o POST voltava: um clique numa preferência de MENU ficava com cara de
+            // travada, porque a troca custava boot do Laravel + save + rede (relatado em
+            // 2026-08-11). O empacotamento não vem de uma cópia de VISOES_SEM_* aqui — vem do
+            // `data-secoes` que o blade estampa em cada chip (User::secoesAbertasPara), a mesma
+            // fonte que a resposta do POST usa.
+            const otimista = lerSecoesDoChip(botao);
+            aplicarVisao(escolhida, otimista);
+
+            const dados = new FormData(visaoForm);
+            dados.set('visao', escolhida);
+
+            fetch(visaoForm.action, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                body: dados,
+                credentials: 'same-origin',
+            })
+                .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+                .then((json) => {
+                    if (!json || !json.success) return Promise.reject(json);
+
+                    // Reconcilia só quando o servidor discorda do que já foi pintado (ou quando
+                    // o chip veio de um blade antigo, sem `data-secoes`). Reaplicar sempre
+                    // fecharia uma seção que o usuário abriu à mão durante o voo.
+                    const efetiva = json.visao || escolhida;
+                    if (efetiva !== escolhida || !Object.keys(otimista).length) {
+                        aplicarVisao(efetiva, json.secoes || {});
+                    }
+
+                    // Só DEPOIS da confirmação: re-navegar antes do save traria o painel antigo,
+                    // porque o servidor ainda não sabe da troca. `updateHistory: false` porque a
+                    // URL não muda — empilhar a mesma entrada faria o "voltar" do browser não sair
+                    // do lugar.
+                    if (recarregar && typeof window.navigateTo === 'function') {
+                        window.navigateTo(window.location.pathname + window.location.search, {
+                            updateHistory: false,
+                        });
+                    }
+                })
+                // Sessão expirada, 419 de CSRF, rede fora: desfaz o otimismo e deixa o form
+                // nativo resolver com um reload, que é o caminho antigo.
+                .catch(() => {
+                    if (anterior) aplicarVisao(anterior.value, lerSecoesDoChip(anterior));
+                    visaoForm.submit();
+                });
+        };
+
+        visaoForm.addEventListener('submit', onSubmit);
+        _visaoFormsVinculados.push({ form: visaoForm, submit: onSubmit, click: onClick });
+    });
+
+    // Scroll fade do nav — pista visual de que a navegação rola
+    const navWrap = document.querySelector('.sidebar__nav-wrap');
+    const navScroller = navWrap ? navWrap.querySelector('.sidebar__nav') : null;
+    if (navScroller) {
+        const atualizarNavFades = function () {
+            navWrap.classList.toggle('sidebar__nav-wrap--up', navScroller.scrollTop > 4);
+            navWrap.classList.toggle(
+                'sidebar__nav-wrap--down',
+                navScroller.scrollTop + navScroller.clientHeight < navScroller.scrollHeight - 4
+            );
+        };
+        if (_sidebarNavScrollHandler) {
+            navScroller.removeEventListener('scroll', _sidebarNavScrollHandler);
+        }
+        _sidebarNavScrollHandler = atualizarNavFades;
+        navScroller.addEventListener('scroll', _sidebarNavScrollHandler, { passive: true });
+        atualizarNavFades();
+    }
+
+    // O botão de fixar/retrair saiu em 2026-08-16: o rail deixou de ser preferência e virou O modo
+    // do desktop. A antiga chave de preferência no localStorage ficou órfã e nunca mais é lida
+    // — quem pinta o estado é a classe `sidebar-rail`, escrita incondicionalmente antes da primeira
+    // pintura pelo script inline do `app.blade.php`. docs/plataforma/sidebar.md
+
+    // Dropdown menu - close on outside click
+    if (_dropdownClickHandler) {
+        document.removeEventListener('click', _dropdownClickHandler);
+        _dropdownClickHandler = null;
+    }
+
+    _dropdownClickHandler = function(e) {
+        const dropdownGroups = document.querySelectorAll('.relative.group');
+        dropdownGroups.forEach(group => {
+            const dropdownMenu = group.querySelector('.dropdown-menu');
+            if (dropdownMenu && !group.contains(e.target)) {
+                if (!dropdownMenu.classList.contains('opacity-0')) {
+                    dropdownMenu.classList.add('opacity-0', 'invisible');
+                    dropdownMenu.classList.remove('opacity-100', 'visible');
+                }
+            }
+        });
+    };
+
+    document.addEventListener('click', _dropdownClickHandler);
+
+    // Dropdown with hover delay (Solucoes menu)
+    if (_dropdownHoverHandlers.length) {
+        _dropdownHoverHandlers.forEach(({ element, enterHandler, leaveHandler }) => {
+            element.removeEventListener('mouseenter', enterHandler);
+            element.removeEventListener('mouseleave', leaveHandler);
+        });
+        _dropdownHoverHandlers = [];
+    }
+
+    const dropdownGroups = document.querySelectorAll('.nav-dropdown-buffer');
+
+    const showPanel = (panel) => {
+        panel.classList.remove('opacity-0', 'invisible', 'pointer-events-none', 'translate-y-2');
+        panel.classList.add('opacity-100', 'visible', 'pointer-events-auto', 'translate-y-0');
+    };
+
+    const hidePanel = (panel) => {
+        panel.classList.add('opacity-0', 'invisible', 'pointer-events-none', 'translate-y-2');
+        panel.classList.remove('opacity-100', 'visible', 'pointer-events-auto', 'translate-y-0');
+    };
+
+    dropdownGroups.forEach(group => {
+        const panel = group.querySelector('.nav-dropdown-panel');
+        if (!panel) return;
+
+        panel.classList.remove('group-hover:translate-y-0', 'group-hover:visible', 'group-hover:opacity-100', 'group-hover:pointer-events-auto');
+
+        const enterHandler = () => {
+            const closeTimer = _dropdownCloseTimers.get(group);
+            if (closeTimer) {
+                clearTimeout(closeTimer);
+                _dropdownCloseTimers.delete(group);
+            }
+            const openTimer = setTimeout(() => {
+                showPanel(panel);
+            }, DROPDOWN_DELAY_MS);
+            _dropdownOpenTimers.set(group, openTimer);
+        };
+
+        const leaveHandler = () => {
+            const openTimer = _dropdownOpenTimers.get(group);
+            if (openTimer) {
+                clearTimeout(openTimer);
+                _dropdownOpenTimers.delete(group);
+            }
+            const closeTimer = setTimeout(() => {
+                hidePanel(panel);
+            }, DROPDOWN_DELAY_MS);
+            _dropdownCloseTimers.set(group, closeTimer);
+        };
+
+        hidePanel(panel);
+
+        group.addEventListener('mouseenter', enterHandler);
+        group.addEventListener('mouseleave', leaveHandler);
+
+        _dropdownHoverHandlers.push({ element: group, panel, enterHandler, leaveHandler });
+    });
+
+    // Update year
+    const currentYearElement = document.getElementById('current-year');
+    if (currentYearElement) {
+        currentYearElement.textContent = new Date().getFullYear();
+    }
+
+    // Active link
+    updateActiveLink();
+
+    // Native HTML5 <details> handles sidebar groups and user menu interactively.
+
+    _layoutInitialized = true;
+}
+
+function resetLayout() {
+    // Ensure no scroll lock from drawer/overlays after navigation
+    document.body.classList.remove('overflow-hidden');
+
+    // Close mobile-menu (landing page safety net)
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileMenu) {
+        mobileMenu.classList.add('hidden');
+        mobileMenu.classList.remove('flex');
+    }
+    const publicMenuBtn = document.getElementById('mobile-menu-btn');
+    if (publicMenuBtn) {
+        publicMenuBtn.setAttribute('aria-expanded', 'false');
+        publicMenuBtn.setAttribute('aria-label', 'Abrir menu');
+    }
+
+    // Close sidebar drawer on mobile (safety net)
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    if (sidebar) {
+        sidebar.classList.remove('sidebar--open');
+    }
+    if (sidebarOverlay) {
+        sidebarOverlay.classList.remove('sidebar__overlay--visible');
+        sidebarOverlay.classList.add('hidden');
+    }
+
+    if (_mobileMenuHandler) {
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        if (mobileMenuBtn) {
+            mobileMenuBtn.removeEventListener('click', _mobileMenuHandler);
+        }
+        _mobileMenuHandler = null;
+    }
+    if (_mobileMenuLinkHandler) {
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileMenu) {
+            mobileMenu.removeEventListener('click', _mobileMenuLinkHandler);
+        }
+        _mobileMenuLinkHandler = null;
+    }
+    if (_sidebarOpenHandler) {
+        const sidebarOpenBtn = document.getElementById('sidebar-open-btn');
+        if (sidebarOpenBtn) {
+            sidebarOpenBtn.removeEventListener('click', _sidebarOpenHandler);
+        }
+        _sidebarOpenHandler = null;
+    }
+    if (_sidebarCloseHandler) {
+        const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
+        if (sidebarCloseBtn) {
+            sidebarCloseBtn.removeEventListener('click', _sidebarCloseHandler);
+        }
+        _sidebarCloseHandler = null;
+    }
+    if (_sidebarOverlayHandler) {
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        if (sidebarOverlay) {
+            sidebarOverlay.removeEventListener('click', _sidebarOverlayHandler);
+        }
+        _sidebarOverlayHandler = null;
+    }
+    if (_sidebarLinkClickHandler) {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar) {
+            sidebar.removeEventListener('click', _sidebarLinkClickHandler);
+        }
+        _sidebarLinkClickHandler = null;
+    }
+    if (_dropdownClickHandler) {
+        document.removeEventListener('click', _dropdownClickHandler);
+        _dropdownClickHandler = null;
+    }
+
+    if (_dropdownHoverHandlers.length) {
+        _dropdownHoverHandlers.forEach(({ element, panel, enterHandler, leaveHandler }) => {
+            try {
+                element.removeEventListener('mouseenter', enterHandler);
+                element.removeEventListener('mouseleave', leaveHandler);
+                if (panel) {
+                    panel.classList.add('opacity-0', 'invisible', 'pointer-events-none', 'translate-y-2');
+                    panel.classList.remove('opacity-100', 'visible', 'pointer-events-auto', 'translate-y-0');
+                }
+                const openTimer = _dropdownOpenTimers.get(element);
+                if (openTimer) {
+                    clearTimeout(openTimer);
+                    _dropdownOpenTimers.delete(element);
+                }
+                const closeTimer = _dropdownCloseTimers.get(element);
+                if (closeTimer) {
+                    clearTimeout(closeTimer);
+                    _dropdownCloseTimers.delete(element);
+                }
+            } catch (e) {
+                // ignore
+            }
+        });
+        _dropdownHoverHandlers = [];
+    }
+    if (_sidebarGroupHandlers.length) {
+        _sidebarGroupHandlers.forEach(({ element, handler }) => {
+            if (element && handler) {
+                element.removeEventListener('click', handler);
+            }
+        });
+        _sidebarGroupHandlers = [];
+    }
+    if (_sidebarUserHandler) {
+        const userTrigger = document.querySelector('.sidebar__user-trigger');
+        if (userTrigger) {
+            userTrigger.removeEventListener('click', _sidebarUserHandler);
+        }
+        _sidebarUserHandler = null;
+    }
+    _layoutInitialized = false;
+}
+
+// Expose globally
+window.resetLayout = resetLayout;
+window.initLayout = initLayout;
+
+// Update active link
+function updateActiveLink() {
+    // Full-load passa pelo MESMO caminho da navegação SPA. Antes havia uma cópia quase
+    // idêntica aqui, que já divergia (sem aria-current, sem expansão do grupo pai): o menu
+    // ficava num estado diferente conforme você chegasse por reload ou por link interno.
+    setActiveLink(window.location.pathname);
+}
+
+// Empacotamento da visão como o servidor mandou no chip (`data-secoes`, de
+// User::secoesAbertasPara). Chip de blade antigo/cacheado não tem o atributo: devolve `{}`, e
+// quem chama cai de volta em aplicar o `secoes` da resposta do POST.
+function lerSecoesDoChip(botao) {
+    try {
+        return JSON.parse(botao.getAttribute('data-secoes') || '{}') || {};
+    } catch (_) {
+        return {};
+    }
+}
+
+// Aplica a visão sem reload: marca o chip ativo e reabre/colapsa as seções. `secoes` vem sempre
+// do servidor — no clique via `data-secoes` do chip, na confirmação via corpo do POST. Quem
+// decide o empacotamento é o User::secoesAbertasPara, não uma cópia da lista aqui.
+function aplicarVisao(visao, secoes) {
+    document.querySelectorAll('[data-sidebar-visao] [data-visao]').forEach((btn) => {
+        const ativa = btn.getAttribute('data-visao') === visao;
+        // 🔴 O chip tem DUAS variantes e cada uma tem a sua classe de ativo: `sidebar__visao-btn`
+        // na faixa da sidebar, `visao-chip` no header do dashboard (x-visao-chips variante
+        // "header"). Enquanto só a primeira era alternada aqui, clicar no seletor do DASHBOARD
+        // não movia a pílula azul — e no celular, onde a sidebar é gaveta e esse é o único
+        // seletor à vista, a troca parecia simplesmente não funcionar até o painel voltar do
+        // servidor. O `aria-pressed` já ia certo, então nem o leitor de tela batia com a tela.
+        btn.classList.toggle('sidebar__visao-btn--ativa', ativa && btn.classList.contains('sidebar__visao-btn'));
+        btn.classList.toggle('visao-chip--ativa', ativa && btn.classList.contains('visao-chip'));
+        btn.setAttribute('aria-pressed', ativa ? 'true' : 'false');
+    });
+
+    Object.keys(secoes).forEach((chave) => {
+        const secao = document.querySelector('[data-visao-secao="' + chave + '"]');
+        if (!secao) return;
+
+        // A visão pedida é aplicada LITERALMENTE, inclusive na seção que contém o item ativo.
+        //
+        // Aqui havia uma exceção ("a rota vence a visão") que mantinha aberta a seção onde o
+        // usuário está, para não esconder de onde ele veio. A intenção era boa e o efeito era o
+        // oposto: quem troca de visão está quase sempre NA tela do produto que está deixando —
+        // trocar para Imobiliária estando em /app/processos não fechava DIREITO, e a troca parecia
+        // simplesmente não funcionar (relatado em 2026-08-11).
+        //
+        // A proteção continua existindo onde ela faz sentido: em `fecharDetailsAutoAbertos`, no
+        // fechamento AUTOMÁTICO por navegação. Clicar no chip é ação explícita sobre o menu, e
+        // ação explícita ganha de heurística — o cabeçalho da página já diz onde o usuário está, a
+        // seção fechada mostra o hint do que tem dentro, e um clique reabre.
+        secao.open = !!secoes[chave];
+        secao.removeAttribute('data-auto-open');
+    });
+
+    // Abrir/fechar <details> muda o scrollHeight sem gerar scroll — sem isto os fades do nav
+    // mentem sobre haver conteúdo fora da vista.
+    const nav = document.querySelector('.sidebar__nav');
+    if (nav) nav.dispatchEvent(new Event('scroll'));
+}
+
+// ── <details> da sidebar: aberto pela ROTA × aberto pelo USUÁRIO ────────────────────────
+// `data-auto-open` marca quem abriu por causa da rota (o blade no full-load, estas funções na
+// navegação SPA). Só esses fecham quando o item ativo sai de dentro deles — antes o menu só
+// abria e nunca fechava, então os grupos iam acumulando abertos durante a sessão e a sidebar
+// voltava a estourar a altura da tela. Clicar no <summary> remove o atributo: a partir daí o
+// grupo é do usuário e o JS não encosta. docs/plataforma/sidebar.md
+function abrirDetailsAncestrais(el) {
+    if (!el) {
+        return;
+    }
+    let d = el.closest('details');
+    while (d && d.closest('.sidebar__nav')) {
+        if (!d.open) {
+            d.open = true;
+            d.setAttribute('data-auto-open', '');
+        }
+        d = d.parentElement ? d.parentElement.closest('details') : null;
+    }
+}
+
+function fecharDetailsAutoAbertos(ativo) {
+    document.querySelectorAll('.sidebar__nav details[data-auto-open]').forEach((d) => {
+        if (ativo && d.contains(ativo)) {
+            return;
+        }
+        d.open = false;
+        d.removeAttribute('data-auto-open');
+    });
+}
+
+// Rola SÓ o .sidebar__nav até o item ativo. Element.scrollIntoView() rolaria também os
+// ancestrais e a página — chegando por Ctrl+K num destino da metade de baixo, o destaque
+// ficava fora da área visível do menu.
+function garantirItemVisivel(el) {
+    const nav = document.querySelector('.sidebar__nav');
+    if (!nav) {
+        return;
+    }
+
+    // `nav.contains` é obrigatório: o botão de Alertas mora no brand (fora do nav) e também é
+    // data-sidebar-link — sem o guard, virar ativo lá em cima mandaria o nav rolar à toa.
+    if (el && nav.contains(el) && nav.scrollHeight > nav.clientHeight) {
+        const navBox = nav.getBoundingClientRect();
+        const elBox = el.getBoundingClientRect();
+        const margem = 8;
+
+        if (elBox.top < navBox.top + margem) {
+            nav.scrollTop -= (navBox.top + margem) - elBox.top;
+        } else if (elBox.bottom > navBox.bottom - margem) {
+            nav.scrollTop += elBox.bottom - (navBox.bottom - margem);
+        }
+    }
+
+    // Abrir/fechar <details> muda o scrollHeight sem gerar evento de scroll — sem isto o
+    // fade de topo/rodapé mente sobre haver conteúdo fora da vista.
+    nav.dispatchEvent(new Event('scroll'));
+}
+
+// Called by SPA when page changes
+function setActiveLink(path) {
+    const allLinks = document.querySelectorAll('[data-link]');
+    const sidebarLinks = document.querySelectorAll('[data-sidebar-link]');
+    const sidebarGroupItems = document.querySelectorAll('[data-sidebar-group-item]');
+    const sidebarUserLinks = document.querySelectorAll('[data-sidebar-user-link]');
+    const sidebarGroupTriggers = document.querySelectorAll('[data-sidebar-group-trigger]');
+    const userTriggers = document.querySelectorAll('.sidebar__user-trigger');
+    const isSidebarLink = (link) => link.matches('[data-sidebar-link], [data-sidebar-group-item], [data-sidebar-user-link]');
+    const normalizePath = (value) => {
+        if (!value) {
+            return '';
+        }
+
+        try {
+            const url = new URL(value, window.location.origin);
+            return url.pathname.replace(/\/+$/, '') || '/';
+        } catch (error) {
+            return String(value).replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+        }
+    };
+    const matchesSidebarPath = (href, currentPath) => {
+        const normalizedHref = normalizePath(href);
+        const normalizedPath = normalizePath(currentPath);
+
+        if (!normalizedHref || normalizedHref === '#') {
+            return false;
+        }
+
+        return normalizedPath === normalizedHref || normalizedPath.startsWith(normalizedHref + '/');
+    };
+    const sidebarMatchLength = (link, currentPath) => {
+        const paths = [
+            link.getAttribute('href'),
+            ...(link.dataset.activePaths || '').split(',').map(value => value.trim()).filter(Boolean),
+        ];
+
+        return paths.reduce((best, candidate) => {
+            if (!matchesSidebarPath(candidate, currentPath)) {
+                return best;
+            }
+
+            return Math.max(best, normalizePath(candidate).length);
+        }, -1);
+    };
+
+    allLinks.forEach(link => {
+        if (link.hasAttribute('data-no-active')) {
+            return;
+        }
+        if (isSidebarLink(link)) {
+            return;
+        }
+        const isButton = link.classList.contains('btn-accent') || link.classList.contains('btn-primary') || link.classList.contains('btn-secondary');
+        // 🔴 Link estilizado como botão só com utilitárias soltas (`bg-gray-800 text-white...`,
+        // sem nenhuma das 3 classes acima) caía no ramo "não é botão" e levava `text-gray-600`
+        // por cima do `text-white` explícito — em dark mode o catcher de `text-gray-600` gera
+        // uma cor clara-fraca que, sobre o fundo de ação vívido do botão, dá contraste ~2:1
+        // ("Novo Cliente" em clientes/index.blade.php era o caso). Se já tem `text-white`, é
+        // texto deliberadamente branco — não é candidato a virar cinza de link inativo.
+        const jaTemCorPropria = link.classList.contains('text-white');
+
+        if (isButton) {
+            link.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+        } else if (!jaTemCorPropria) {
+            link.classList.remove('text-blue-500', 'font-semibold');
+            link.classList.add('text-gray-600');
+        }
+    });
+
+    allLinks.forEach(link => {
+        if (link.hasAttribute('data-no-active')) {
+            return;
+        }
+        if (isSidebarLink(link)) {
+            return;
+        }
+        const linkHref = link.getAttribute('href');
+        if (linkHref && path.startsWith(linkHref)) {
+            const isButton = link.classList.contains('btn-accent') || link.classList.contains('btn-primary') || link.classList.contains('btn-secondary');
+
+            if (isButton) {
+                link.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+            } else {
+                link.classList.remove('text-gray-600');
+                link.classList.add('text-blue-500');
+            }
+
+            // If link is inside a submenu, expand the parent group
+            const groupMenu = link.closest('.sidebar__group-menu');
+            if (groupMenu) {
+                const group = groupMenu.closest('.sidebar__group');
+                if (group && group.tagName === 'DETAILS' && !group.open) {
+                    group.open = true;
+                }
+            }
+
+            // O menu do usuário NÃO se abre sozinho: desde que virou popover (app.css) ele fica
+            // por cima do nav, e abrir por causa da rota cobriria o rodapé do menu de navegação em
+            // toda tela de conta. Quem marca "você está aqui" é o `sidebar__user-trigger--active`.
+        }
+    });
+
+    sidebarLinks.forEach(link => {
+        link.classList.remove('sidebar__item--active');
+        link.removeAttribute('aria-current');
+    });
+    let bestSpaLink = null;
+    let bestSpaLinkLen = -1;
+    sidebarLinks.forEach(link => {
+        const len = sidebarMatchLength(link, path);
+        if (len > bestSpaLinkLen) {
+            bestSpaLinkLen = len;
+            bestSpaLink = link;
+        }
+    });
+    if (bestSpaLink) {
+        bestSpaLink.classList.add('sidebar__item--active');
+        bestSpaLink.setAttribute('aria-current', 'page');
+    }
+
+    sidebarGroupItems.forEach(link => {
+        link.classList.remove('sidebar__group-menu-item--active');
+        link.removeAttribute('aria-current');
+    });
+    sidebarGroupTriggers.forEach(trigger => {
+        trigger.classList.remove('sidebar__group-trigger--active');
+    });
+    let bestSpaGroupItem = null;
+    let bestSpaGroupItemLen = -1;
+    sidebarGroupItems.forEach(link => {
+        const len = sidebarMatchLength(link, path);
+        if (len > bestSpaGroupItemLen) {
+            bestSpaGroupItemLen = len;
+            bestSpaGroupItem = link;
+        }
+    });
+    if (bestSpaGroupItem) {
+        bestSpaGroupItem.classList.add('sidebar__group-menu-item--active');
+        bestSpaGroupItem.setAttribute('aria-current', 'page');
+
+        const group = bestSpaGroupItem.closest('[data-sidebar-group]');
+        const trigger = group ? group.querySelector('[data-sidebar-group-trigger]') : null;
+        if (trigger) {
+            trigger.classList.add('sidebar__group-trigger--active');
+        }
+    }
+
+    // Abre TODOS os <details> ancestrais do item ativo (seção + grupo, em qualquer
+    // profundidade) — é isso que mantém a seção colapsada utilizável: quem chega em rota
+    // fiscal pela palette ou por deep link vê o menu já aberto no lugar certo.
+    const ativoNaNav = bestSpaGroupItem || bestSpaLink;
+    abrirDetailsAncestrais(ativoNaNav);
+    fecharDetailsAutoAbertos(ativoNaNav);
+    garantirItemVisivel(ativoNaNav);
+
+    sidebarUserLinks.forEach(link => {
+        link.classList.remove('sidebar__user-menu-item--active');
+        link.removeAttribute('aria-current');
+    });
+    userTriggers.forEach(trigger => {
+        trigger.classList.remove('sidebar__user-trigger--active');
+    });
+    sidebarUserLinks.forEach(link => {
+        // `data-active-paths` vale aqui como já valia nos itens do nav (sidebarMatchLength): a
+        // família "Assinatura e saldo" mora em TRÊS raízes (/app/saldo, /app/faixa-comercial,
+        // /app/planos, as abas do AbasConta), e prefixo do href sozinho só acenderia numa delas.
+        if (sidebarMatchLength(link, path) >= 0) {
+            link.classList.add('sidebar__user-menu-item--active');
+            link.setAttribute('aria-current', 'page');
+
+            const userDetails = link.closest('details');
+            const userTrigger = userDetails ? userDetails.querySelector('.sidebar__user-trigger') : null;
+            // Sem `open` aqui: o popover ficaria aberto sobre o nav enquanto durasse a rota.
+            if (userTrigger) {
+                userTrigger.classList.add('sidebar__user-trigger--active');
+            }
+        }
+    });
+}
+
+// Initialize on first load
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        initLayout();
+    } catch (e) {
+        // ignore
+    }
+});

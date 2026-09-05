@@ -1,0 +1,480 @@
+<?php
+
+namespace App\Services\Entitlements;
+
+use App\Models\AccountSubscription;
+use App\Models\Cliente;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+
+class EntitlementService
+{
+    /** Capabilities tratadas como booleanas por can(). */
+    private const BOOLEAN_CAPS = ['pdf_executivo', 'api_tokens', 'clearance_lote', 'clearance_full', 'score_historico', 'agenda_ics'];
+
+    /** Rank de profundidade do auto-monitor (cadastral=gratuito é o mais raso). */
+    private const RANK_PROFUNDIDADE = [
+        'gratuito' => 0, 'cadastral' => 0, 'validacao' => 1,
+        'licitacao' => 2, 'compliance' => 3, 'due_diligence' => 4, 'enterprise' => 4,
+    ];
+
+    public function planFor(User $user): SubscriptionPlan
+    {
+        $user = $user->accountOwner();
+
+        $subscription = $user->relationLoaded('subscription')
+            ? $user->subscription
+            : $user->subscription()
+                ->where('status', AccountSubscription::STATUS_ATIVA)
+                ->with('plan')
+                ->first();
+
+        if ($subscription?->status !== AccountSubscription::STATUS_ATIVA) {
+            return SubscriptionPlan::free();
+        }
+
+        return $subscription->plan ?? SubscriptionPlan::free();
+    }
+
+    public function can(User $user, string $cap): bool
+    {
+        return $this->planFor($user)->capability($cap, false) === true;
+    }
+
+    /**
+     * Gate efetivo de acesso a um recurso pago.
+     *
+     * Política (definida 2026-06-16): **trial ativo libera tudo** — durante o
+     * trial o usuário experimenta os recursos pagos consumindo o saldo promocional;
+     * quando o trial expira e ele vira Free puro, o gate volta a valer pelo plano.
+     * `export` não é booleana (é lista de formatos) → permitida se houver ≥1 formato.
+     */
+    public function permits(User $user, string $cap): bool
+    {
+        if ($user->hasActiveTrial()) {
+            return true;
+        }
+
+        if ($cap === 'export') {
+            return $this->exportFormats($user) !== [];
+        }
+
+        if ($cap === 'bi_completo') {
+            return $this->capability($user, 'bi', 'basico') === 'completo';
+        }
+
+        return $this->can($user, $cap);
+    }
+
+    /**
+     * Gate fino de export por formato (`csv`, `excel`, `api`) — a lista da capability
+     * `export` do plano manda. Trial libera qualquer formato (política "trial libera tudo").
+     */
+    public function permitsExportFormat(User $user, string $formato): bool
+    {
+        if ($user->hasActiveTrial()) {
+            return true;
+        }
+
+        return in_array($formato, $this->exportFormats($user), true);
+    }
+
+    /**
+     * Retenção de histórico do tier em meses. null = ilimitada (planos pagos e trial ativo).
+     * Aplica ao HISTÓRICO de consultas (listagem) — o dado nunca é apagado, só sai da
+     * listagem até upgrade (guardrail 3 da spec CFO).
+     */
+    public function retencaoMeses(User $user): ?int
+    {
+        if ($user->hasActiveTrial()) {
+            return null;
+        }
+
+        $meses = $this->capability($user, 'retencao_meses', null);
+
+        return $meses === null ? null : (int) $meses;
+    }
+
+    public function capability(User $user, string $key, mixed $default = null): mixed
+    {
+        return $this->planFor($user)->capability($key, $default);
+    }
+
+    /** @return array<int, string> */
+    public function exportFormats(User $user): array
+    {
+        $formats = $this->capability($user, 'export', []);
+
+        return is_array($formats) ? $formats : [];
+    }
+
+    /**
+     * Desconto comercial do tier, em pontos percentuais (0–100).
+     *
+     * Incide sobre o que o cliente paga POR USO — hoje, na prática, só consultas avulsas por fonte
+     * fora do preço fixo (`CatalogoFontesAvulsas::precificar`). É o incentivo de subida dos tiers
+     * caros, no lugar de bloquear recurso operacional por plano.
+     *
+     * 🔴 **Nunca aplicar em fonte de repasse** (`FontePrecoDinamico`: matrícula e certidão de
+     * inteiro teor). Ali o preço é emolumento de cartório repassado — descontar é pagar a
+     * diferença do próprio caixa.
+     *
+     * 🔴 **Nem na vigilância da parte** (`CobrancaMonitoramento::cobrarVigilancia`, desde
+     * 2026-08-18). A tabela de lá — R$ 7 / 3 / 2 / 1 por cadência — foi montada com margem de
+     * ~R$ 1,00 sobre o custo real do provedor: 25% de desconto na diária dá R$ 5,25 contra custo de
+     * R$ 6,00.
+     *
+     * 🔴 **Nem no monitoramento de PROCESSO** (desde 2026-08-22). Migrou para preço FIXO por plano
+     * (`precoVarreduraProcesso()`, capability `preco_varredura_processo`) — mesmo padrão da
+     * vigilância e do InfoSimples avulsa. `PrecoMonitoramento::porVarreduraDe` não lê mais este
+     * método.
+     *
+     * Trial NÃO dá desconto (diferente das capabilities booleanas): o trial libera recurso,
+     * não muda preço. Free = 0.
+     */
+    public function descontoPercentual(User $user): float
+    {
+        $pct = (float) $this->capability($user, 'desconto_pct', 0);
+
+        return max(0.0, min(100.0, $pct));
+    }
+
+    /** Fator multiplicador do desconto do tier (1.0 = sem desconto, 0.88 = 12% off). */
+    public function descontoFator(User $user): float
+    {
+        return round((100.0 - $this->descontoPercentual($user)) / 100, 4);
+    }
+
+    /**
+     * Margem % sobre repasse ONR (emolumento de cartório + custo de API) — eixo PRÓPRIO, separado
+     * de `descontoPercentual()`. Escada 2026-08-21: Corporativo (R$3.000) 5% · Escritório (R$1.200)
+     * 10% · Equipe (R$799) 15% · demais 25%. Capability ausente cai no piso conservador
+     * (`MargemOnrResolver::PADRAO_PCT`) — nunca em 0, que devolveria o emolumento sem margem.
+     *
+     * Não reusar `descontoPercentual()` aqui: aquele é proibido em `FontePrecoDinamico` por
+     * desenho (repasse não desconta). Este é o número que efetivamente precifica o repasse.
+     */
+    public function margemOnrPercentual(User $user): float
+    {
+        $pct = (float) $this->capability($user, 'margem_onr_pct', \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT);
+
+        return max(0.0, min(100.0, $pct));
+    }
+
+    /**
+     * Preço FIXO por plano das fontes avulsas InfoSimples (`CatalogoFontesAvulsas`) — eixo PRÓPRIO,
+     * separado de `descontoPercentual()`. Decisão 2026-08-22: Corporativo R$0,40 · Escritório R$0,60
+     * · Equipe R$0,80 · demais R$1,00 (piso cheio). Capability ausente cai no piso conservador
+     * (`PrecoAvulsaInfosimplesResolver::PADRAO`) — nunca 0, que devolveria a fonte de graça.
+     *
+     * Não reusar `descontoPercentual()` aqui: para esta categoria de fonte o preço fixo SUBSTITUI o
+     * desconto percentual, não soma com ele (ver `CatalogoFontesAvulsas::precoDe/precificar`).
+     */
+    /**
+     * O plano deste usuário paga a consulta AO CUSTO, em vez do preço de tabela?
+     *
+     * Decisão de 2026-09-02: só o topo (`enterprise` = Corporativo, R$ 3.000). Vive em config
+     * porque é decisão comercial, e mora AQUI porque três cobranças diferentes precisam concordar
+     * sobre quem paga custo — varredura de processo, vigilância da parte e catálogo avulso. Cada
+     * uma com a sua cópia da regra seria a mesma divergência que fez a vigilância cobrar zero onde
+     * a varredura cobrava R$ 0,40.
+     */
+    public function planoAoCusto(User $user): bool
+    {
+        return in_array(
+            $this->planFor($user)->codigo,
+            (array) config('advocacia.planos_ao_custo', []),
+            true,
+        );
+    }
+
+    public function precoAvulsaInfosimples(User $user): float
+    {
+        return (float) $this->capability($user, 'preco_avulsa_infosimples', \App\Support\Consultas\PrecoAvulsaInfosimplesResolver::PADRAO);
+    }
+
+    /**
+     * Fontes que o plano INCLUI a preço zero (`CatalogoFontesAvulsas`), por CHAVE.
+     *
+     * Eixo separado do preço fixo por plano de propósito: `preco_avulsa_infosimples` é UM número
+     * para a categoria toda, então zerá-lo para dar uma fonte de brinde daria todas. Capability
+     * ausente = nada incluso; ausência nunca vira brinde por acidente.
+     *
+     * 🔴 Fonte de repasse (`FontePrecoDinamico`) fica de fora mesmo se alguém a listar aqui — o
+     * guard é do `CatalogoFontesAvulsas::inclusaNoPlano()`, que conhece o registry. Emolumento de
+     * cartório incluso no plano sairia do nosso caixa a cada pedido.
+     *
+     * @return array<int, string>
+     */
+    public function fontesInclusas(User $user): array
+    {
+        $chaves = $this->capability($user, 'fontes_inclusas', []);
+
+        if (! is_array($chaves)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            fn ($chave) => is_string($chave) ? trim($chave) : '',
+            $chaves,
+        )));
+    }
+
+    /**
+     * Preço FIXO por plano da VARREDURA de monitoramento processual (`PrecoMonitoramento`) — eixo
+     * PRÓPRIO, separado de `descontoPercentual()`. Decisão 2026-08-22 (3ª aplicação do mesmo
+     * padrão de `margemOnrPercentual`/`precoAvulsaInfosimples`): Corporativo R$0,40 · Escritório
+     * R$0,60 · Equipe R$0,80 · demais R$1,00 (piso cheio). Capability ausente cai no piso
+     * conservador `1.00` — nunca 0, que devolveria a varredura de graça.
+     *
+     * Não reusar `descontoPercentual()` aqui: o preço fixo SUBSTITUI o desconto do tier para esta
+     * cobrança, não soma com ele (ver `PrecoMonitoramento::porVarreduraDe`).
+     */
+    public function precoVarreduraProcesso(User $user): float
+    {
+        return (float) $this->capability($user, 'preco_varredura_processo', 1.00);
+    }
+
+    /** Aplica o desconto do tier a um preço em R$, já arredondado para 2 casas. */
+    public function comDesconto(User $user, float $preco): float
+    {
+        return round($preco * $this->descontoFator($user), 2);
+    }
+
+    public function limit(User $user, string $key): ?int
+    {
+        $value = $this->planFor($user)->{$key};
+
+        return $value === null ? null : (int) $value;
+    }
+
+    public function faixaFor(User $user): string
+    {
+        return $this->planFor($user)->faixa_slug;
+    }
+
+    public function consumptionCap(User $user): float
+    {
+        $subscription = $user->relationLoaded('subscription')
+            ? $user->subscription
+            : $user->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
+
+        if ($subscription?->status !== AccountSubscription::STATUS_ATIVA) {
+            $subscription = null;
+        }
+
+        if ($subscription !== null && $subscription->limite_consumo_automatico !== null) {
+            return round((float) $subscription->limite_consumo_automatico, 2);
+        }
+
+        // Sem valor explícito, não existe teto oculto do tier: o saldo é o limite real.
+        return 0;
+    }
+
+    // ---- Fase 5: freio de consumo do auto-monitor (§6.2) + gating de CNPJs monitorados ----
+
+    /** Início do ciclo de consumo do monitor: âncora do grant da assinatura, senão o mês corrente. */
+    public function cicloInicioMonitoramento(User $user): \Illuminate\Support\Carbon
+    {
+        $subscription = $user->relationLoaded('subscription')
+            ? $user->subscription
+            : $user->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
+
+        if ($subscription?->status !== AccountSubscription::STATUS_ATIVA) {
+            $subscription = null;
+        }
+
+        $anchor = $subscription?->ultimo_grant_em ?? $subscription?->iniciada_em;
+
+        return $anchor ? \Illuminate\Support\Carbon::parse($anchor) : now()->startOfMonth();
+    }
+
+    /** Fim do ciclo de consumo do monitor: início + 1 mês (próxima renovação/grant esperado). */
+    public function fimCicloMonitoramento(User $user): \Illuminate\Support\Carbon
+    {
+        return $this->cicloInicioMonitoramento($user)->copy()->addMonth();
+    }
+
+    /** Saldo já consumido pelo auto-monitor no ciclo corrente (deduções type=monitoramento_assinatura). */
+    public function consumoMonitoramentoNoCiclo(User $user): float
+    {
+        $desde = $this->cicloInicioMonitoramento($user);
+
+        return abs((float) \Illuminate\Support\Facades\DB::table('credit_transactions')
+            ->where('user_id', $user->id)
+            ->where('type', 'monitoramento_assinatura')
+            ->where('amount', '<', 0)
+            ->where('created_at', '>=', $desde)
+            ->sum('amount'));
+    }
+
+    /**
+     * Disparar um ciclo de custo `$custo` estouraria o cap de consumo automático do usuário?
+     * Cap <= 0 (ex.: Free sem inclusos) = sem freio — o saldo é o limite real (monitor grátis é custo 0).
+     */
+    public function monitoramentoCapEstourado(User $user, float $custo): bool
+    {
+        $cap = $this->consumptionCap($user);
+
+        if ($cap <= 0) {
+            return false;
+        }
+
+        return ($this->consumoMonitoramentoNoCiclo($user) + max(0, $custo)) > $cap;
+    }
+
+    /** Teto de CNPJs monitorados ativos do tier. null = ilimitado (inclui trial ativo). */
+    public function limiteCnpjsMonitorados(User $user): ?int
+    {
+        return null;
+    }
+
+    /** Pode ativar mais um monitoramento? `$ativos` = nº de assinaturas ativas/pausadas hoje. */
+    public function podeMonitorarMaisCnpj(User $user, int $ativos): bool
+    {
+        $limite = $this->limiteCnpjsMonitorados($user);
+
+        return $limite === null || $ativos < $limite;
+    }
+
+    /**
+     * Nº de CNPJs que ocupam slot do cap: assinaturas ativas ou pausadas, EXCETO as pausadas
+     * automaticamente por downgrade (essas ficam preservadas mas fora do cap). Fonte única da
+     * contagem de monitorados — usada no gating e na detecção de excedente pós-downgrade.
+     */
+    public function cnpjsMonitoradosOcupados(User $user): int
+    {
+        return \App\Models\MonitoramentoAssinatura::where('user_id', $user->id)
+            ->whereIn('status', ['ativo', 'pausado'])
+            ->where(function ($q) {
+                $q->whereNull('pausada_motivo')
+                    ->orWhere('pausada_motivo', '!=', \App\Models\MonitoramentoAssinatura::MOTIVO_DOWNGRADE);
+            })
+            ->count();
+    }
+
+    /**
+     * O usuário está acima do teto de CNPJs monitorados do tier corrente? Dispara logo após um
+     * downgrade (ou quando o admin baixa o limite do plano) e persiste até ele reconciliar.
+     * Retorna null quando dentro do limite (ou ilimitado / trial). Senão: { cap, ocupados, excedente }.
+     *
+     * @return array{cap:int, ocupados:int, excedente:int}|null
+     */
+    public function excedeLimiteMonitoramento(User $user): ?array
+    {
+        $limite = $this->limiteCnpjsMonitorados($user);
+        if ($limite === null) {
+            return null;
+        }
+
+        $ocupados = $this->cnpjsMonitoradosOcupados($user);
+        if ($ocupados <= $limite) {
+            return null;
+        }
+
+        return ['cap' => $limite, 'ocupados' => $ocupados, 'excedente' => $ocupados - $limite];
+    }
+
+    /**
+     * Teto de clientes cadastrados do tier (NÃO conta a empresa própria). null = ilimitado
+     * (inclui trial ativo). Espelha limiteCnpjsMonitorados — política "trial libera tudo".
+     */
+    public function limiteClientes(User $user): ?int
+    {
+        return null;
+    }
+
+    /** Clientes que contam pro cap (exclui a empresa própria, que é auto-criada). */
+    public function clientesAtuais(User $user): int
+    {
+        return Cliente::where('user_id', $user->id)
+            ->where('is_empresa_propria', false)
+            ->count();
+    }
+
+    /** Pode adicionar mais `$novos` cliente(s) não-própria sem estourar o teto do tier? */
+    public function podeAdicionarCliente(User $user, int $novos = 1): bool
+    {
+        $limite = $this->limiteClientes($user);
+
+        return $limite === null || $this->clientesAtuais($user) + $novos <= $limite;
+    }
+
+    /**
+     * firstOrCreate de cliente respeitando o cap do tier. Chokepoint dos fluxos que
+     * nascem cliente automaticamente (import XML, "decidir depois", salvar CNPJs):
+     * vincula a um existente (não conta), cria um novo se couber, ou devolve null quando
+     * o teto já foi atingido — deixando a nota sem dono (estado "decidir depois" válido).
+     */
+    public function firstOrCreateClienteComCap(int $userId, string $documento, array $atributos = []): ?Cliente
+    {
+        $existente = Cliente::where('user_id', $userId)->where('documento', $documento)->first();
+        if ($existente !== null) {
+            return $existente;
+        }
+
+        $user = User::find($userId);
+        if ($user === null || ! $this->podeAdicionarCliente($user)) {
+            return null;
+        }
+
+        return Cliente::create(array_merge($atributos, [
+            'user_id' => $userId,
+            'documento' => $documento,
+            'is_empresa_propria' => false,
+        ]));
+    }
+
+    // ---- Fase 5.1: gating de frequência e profundidade do auto-monitor por tier ----
+
+    /**
+     * Intervalo mínimo permitido entre execuções (dias) — quanto menor, mais frequente.
+     * Trial = 1 (sem teto). Usa a capability `frequencia_minima_dias` se houver; senão cai no
+     * `frequencia_padrao_dias` do plano (fallback gracioso enquanto o seeder não foi reaplicado).
+     *
+     * 🔴 **Estava hardcoded em `return 1` até 2026-08-20** — o gate da Fase 5.1 (`dc81e55b`)
+     * tinha sido stubado e a cadência virou promessa de vitrine sem cumprimento: a matriz de
+     * `/precos` anunciava "Gratuito mensal × pagos diária" lendo a capability, e o produto
+     * liberava diário para todo mundo. Voltou a ler o plano quando o Essencial passou a ter
+     * mínimo SEMANAL, que é hoje o degrau que o separa do Pro.
+     */
+    public function frequenciaMinimaMonitoramento(User $user): int
+    {
+        if ($user->hasActiveTrial()) {
+            return 1;
+        }
+
+        $plan = $this->planFor($user);
+
+        // ⚠️ O teto vale para quem ASSINA, não para quem só tem conta. O `frequencia_minima_dias`
+        // do Gratuito (30) descreve o monitor cadastral DE GRAÇA — e essa regra já é aplicada
+        // onde ela nasce (`$produtoGratuito && $frequenciaDias < 30`). Aplicá-la aqui também
+        // travaria em mensal o à la carte PAGO de quem não assina, que é justamente o caminho
+        // de entrada do produto: a pessoa paga por verificação e mesmo assim não escolheria a
+        // cadência. Sem plano pago, sem teto de plano.
+        if ($plan->codigo === SubscriptionPlan::CODIGO_FREE) {
+            return 1;
+        }
+
+        $capability = $this->capability($user, 'frequencia_minima_dias');
+
+        return max(1, (int) ($capability ?? $plan->frequencia_padrao_dias ?? 1));
+    }
+
+    public function permiteFrequenciaMonitoramento(User $user, int $dias): bool
+    {
+        return $dias >= $this->frequenciaMinimaMonitoramento($user);
+    }
+
+    /** Profundidade máxima do auto-monitor do tier (trial = due_diligence, libera tudo). */
+    public function profundidadeMaximaMonitoramento(User $user): string
+    {
+        return 'due_diligence';
+    }
+
+    /** O plano de monitoramento escolhido (`$codigoPlano`) cabe na profundidade do tier? */
+    public function permiteProfundidadeMonitoramento(User $user, string $codigoPlano): bool
+    {
+        return true;
+    }
+}

@@ -1,0 +1,1683 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "api_version": "v2",
+        "api_version_full": "2.2.38-20260731170554",
+        "product": "Consultas",
+        "service": "tribunal/tjsp/primeiro-grau",
+        "parameters": {
+            "cnpj": "02558157000162",
+            "pagina": 2
+        },
+        "client_name": "F. D. D. Servicos Ltda",
+        "token_name": "F. Devecchi Daige E Cia Ltda",
+        "billable": true,
+        "price": "0.2",
+        "requested_at": "2026-07-31T19:08:26.000-03:00",
+        "elapsed_time_in_milliseconds": 25618,
+        "remote_ip": "178.104.14.138",
+        "signature": "zvwUK0u/6wpJl7cgWKgrxtzZo+nD6j6aNi2F0p4u7ZgRNZC9Ed7M3erx0MFIsURbMzo0SEK8JSZTi98AmcmHWv50FobC4MkZ6COofg=="
+    },
+    "data_count": 1,
+    "data": [
+        {
+            "pagina_atual": 2,
+            "paginas": 40,
+            "processos": [
+                {
+                    "processo": "1514272-57.2023.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Taxa de Licenciamento de Estabelecimento",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/042245",
+                    "area": "Cível",
+                    "valor_acao": "R$ 2.360,38",
+                    "normalizado_valor_acao": 2360.38,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Decisão de 2ª Instância - Recurso Provido - Juntada APELAÇÃO – Decisão que extingue lote de execuções fiscais por falta de interesse de agir, nos termos da Resolução 547/2024, do CNJ, do Tema 1.184, do STF e do Provimento nº 2.738/2024, do CSM – Impossibilidade – Desatendimento dos critérios legais – Expediente administrativo que incluiu dezenas de processos com movimentação útil – Precedentes deste TJ/SP. Recurso provido."
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Extinto o Processo sem Resolução do Mérito por Ausência das Condições da Ação Vistos. Trata-se de Expediente Administrativo para concentração dos atos judiciais num único procedimento (art. 295 e 314, das NSCGJ), processo nº 0000012-76.2025.8.26.0377, para EXTINÇÃO EM LOTE dos feitos constantes na relação já liberada. Observadas as devidas cautelas e verificada a pertinência da fundamentação para todos os processos, a extinção ocorrerá pela sentença cujo inteiro teor é o seguinte: Vistos. A presente execução fiscal preenche os requisitos previstos no Tema 1.184 da Repercussão Geral e na Resolução nº 547, do Conselho Nacional de Justiça: É legítima a extinção de execução fiscal de baixo valor pela ausência de interesse de agir, tendo em vista o princípio constitucional da eficiência administrativa, respeitada a competência constitucional de cada ente federado. Deverão ser extintas as execuções fiscais de valor inferior a R$ 10.000,00 (dez mil reais) quando do ajuizamento, em que não haja movimentação útil há mais de um ano sem citação do executado ou, ainda que citado, não tenham sido localizados bens penhoráveis. A identificação foi feita via banco de dados e o caso admite a extinção em lote nos termos dos art. 5º e 6º, do Provimento 2.738/2024, do Conselho Superior da Magistratura, uma vez que já decorreu o prazo do art. 7º, sem a manifestação mencionada. Artigo 5º - As execuções fiscais que se enquadrem nas hipóteses do Tema 1.184 e da Resolução nº 547 poderão ser extintas por lote, conforme dispõe os artigos 295 e 314 das Normas de Serviço da Corregedoria Geral da Justiça, e o recurso interposto será julgado por lista em 2º grau, vedada impugnação individualizadas nos autos originais. Artigo 6º - A Presidência do Tribunal de Justiça providenciará a identificação das execuções fiscais que se enquadrem no § 1º do artigo 1º da Resolução nº 547 e, em conjunto com a Corregedoria Geral da Justiça, orientará os Juízes quanto à forma de extinção desses processos Artigo 7º - O prazo de 90 dias, estabelecido no art. 1º da Resolução nº 547, corre independentemente de intimação específica do exequente. Diante do exposto, julgo extinto o processo, sem resolução do mérito, com fundamento no art. 485, VI, do Código de Processo Civil. A parte exequente será intimada somente no expediente administrativo para onde deverá ser direcionado eventual recurso interposto, vedada a impugnação individualizada nos autos originais (art. 5º, Provimento CSM 2.738/2024). Havendo recurso, a execução deverá aguardar o desfecho na fila específica, restando prejudicada a análise de outras questões. Mantida a sentença, as movimentações decorrentes deverão ser lançadas via banco de dados, em lote em cada um dos processos da relação, ficando facultada a concentração de mais de um ato num mesmo lançamento, observadas as cautelas de praxe, com especial atenção aos protocolos de comunicação TJSP/DATAJUD. Considerando as movimentações em lote e sua disponibilização ordinária nos assentos cartorários, extratos e no portal E-SAJ, fica dispensado o lançamento de documentos na pasta digital dos processos eletrônicos e a impressão e juntada nos processos físicos ora extintos. Com efeito, para perfeita identificação da extinção deverá ser lançada, via banco de dados, pendência perene, em destaque e sem possibilidade de encerramento pelos usuários do SAJ. Nos campos destinados ao complemento das movimentações, deverá constar a íntegra desta decisão, assim como dos principais elementos das movimentações subsequentes. Desde logo, ficam indeferidos eventuais pedidos de expedição de ofícios para baixa nos cadastros de inadimplentes públicos ou privados, uma vez que a execução foi extinta sem resolução do mérito, mantida a higidez do lançamento e da CDA, devendo eventual discussão ser travada na esfera administrativa ou em ação autônoma no foro competente. Fica prejudicada a análise de eventual exceção de pré-executividade oposta, não sendo devido honorários advocatícios na espécie. Eventuais pendências posteriores à extinção e ulterior destruição dos processos físicos deverão ser trazidas ao Juízo pelos interessados e serão tratadas em expediente ou procedimento administrativo apartado, sendo desnecessária a juntada da petição no processo físico. Em se tratando de extinção sem resolução do mérito não há custas finais ou despesas processuais a serem recolhidas ou reembolsadas nos processos ora extintos. Oportunamente, arquive-se o expediente com baixa e cautelas de praxe. P. I. C."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1514274-27.2023.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Taxa de Licenciamento de Estabelecimento",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/042247",
+                    "area": "Cível",
+                    "valor_acao": "R$ 2.360,38",
+                    "normalizado_valor_acao": 2360.38,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Decisão de 2ª Instância - Recurso Provido - Juntada APELAÇÃO – Decisão que extingue lote de execuções fiscais por falta de interesse de agir, nos termos da Resolução 547/2024, do CNJ, do Tema 1.184, do STF e do Provimento nº 2.738/2024, do CSM – Impossibilidade – Desatendimento dos critérios legais – Expediente administrativo que incluiu dezenas de processos com movimentação útil – Precedentes deste TJ/SP. Recurso provido."
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Extinto o Processo sem Resolução do Mérito por Ausência das Condições da Ação Vistos. Trata-se de Expediente Administrativo para concentração dos atos judiciais num único procedimento (art. 295 e 314, das NSCGJ), processo nº 0000012-76.2025.8.26.0377, para EXTINÇÃO EM LOTE dos feitos constantes na relação já liberada. Observadas as devidas cautelas e verificada a pertinência da fundamentação para todos os processos, a extinção ocorrerá pela sentença cujo inteiro teor é o seguinte: Vistos. A presente execução fiscal preenche os requisitos previstos no Tema 1.184 da Repercussão Geral e na Resolução nº 547, do Conselho Nacional de Justiça: É legítima a extinção de execução fiscal de baixo valor pela ausência de interesse de agir, tendo em vista o princípio constitucional da eficiência administrativa, respeitada a competência constitucional de cada ente federado. Deverão ser extintas as execuções fiscais de valor inferior a R$ 10.000,00 (dez mil reais) quando do ajuizamento, em que não haja movimentação útil há mais de um ano sem citação do executado ou, ainda que citado, não tenham sido localizados bens penhoráveis. A identificação foi feita via banco de dados e o caso admite a extinção em lote nos termos dos art. 5º e 6º, do Provimento 2.738/2024, do Conselho Superior da Magistratura, uma vez que já decorreu o prazo do art. 7º, sem a manifestação mencionada. Artigo 5º - As execuções fiscais que se enquadrem nas hipóteses do Tema 1.184 e da Resolução nº 547 poderão ser extintas por lote, conforme dispõe os artigos 295 e 314 das Normas de Serviço da Corregedoria Geral da Justiça, e o recurso interposto será julgado por lista em 2º grau, vedada impugnação individualizadas nos autos originais. Artigo 6º - A Presidência do Tribunal de Justiça providenciará a identificação das execuções fiscais que se enquadrem no § 1º do artigo 1º da Resolução nº 547 e, em conjunto com a Corregedoria Geral da Justiça, orientará os Juízes quanto à forma de extinção desses processos Artigo 7º - O prazo de 90 dias, estabelecido no art. 1º da Resolução nº 547, corre independentemente de intimação específica do exequente. Diante do exposto, julgo extinto o processo, sem resolução do mérito, com fundamento no art. 485, VI, do Código de Processo Civil. A parte exequente será intimada somente no expediente administrativo para onde deverá ser direcionado eventual recurso interposto, vedada a impugnação individualizada nos autos originais (art. 5º, Provimento CSM 2.738/2024). Havendo recurso, a execução deverá aguardar o desfecho na fila específica, restando prejudicada a análise de outras questões. Mantida a sentença, as movimentações decorrentes deverão ser lançadas via banco de dados, em lote em cada um dos processos da relação, ficando facultada a concentração de mais de um ato num mesmo lançamento, observadas as cautelas de praxe, com especial atenção aos protocolos de comunicação TJSP/DATAJUD. Considerando as movimentações em lote e sua disponibilização ordinária nos assentos cartorários, extratos e no portal E-SAJ, fica dispensado o lançamento de documentos na pasta digital dos processos eletrônicos e a impressão e juntada nos processos físicos ora extintos. Com efeito, para perfeita identificação da extinção deverá ser lançada, via banco de dados, pendência perene, em destaque e sem possibilidade de encerramento pelos usuários do SAJ. Nos campos destinados ao complemento das movimentações, deverá constar a íntegra desta decisão, assim como dos principais elementos das movimentações subsequentes. Desde logo, ficam indeferidos eventuais pedidos de expedição de ofícios para baixa nos cadastros de inadimplentes públicos ou privados, uma vez que a execução foi extinta sem resolução do mérito, mantida a higidez do lançamento e da CDA, devendo eventual discussão ser travada na esfera administrativa ou em ação autônoma no foro competente. Fica prejudicada a análise de eventual exceção de pré-executividade oposta, não sendo devido honorários advocatícios na espécie. Eventuais pendências posteriores à extinção e ulterior destruição dos processos físicos deverão ser trazidas ao Juízo pelos interessados e serão tratadas em expediente ou procedimento administrativo apartado, sendo desnecessária a juntada da petição no processo físico. Em se tratando de extinção sem resolução do mérito não há custas finais ou despesas processuais a serem recolhidas ou reembolsadas nos processos ora extintos. Oportunamente, arquive-se o expediente com baixa e cautelas de praxe. P. I. C."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1514275-12.2023.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Taxa de Licenciamento de Estabelecimento",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/042248",
+                    "area": "Cível",
+                    "valor_acao": "R$ 2.360,38",
+                    "normalizado_valor_acao": 2360.38,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Decisão de 2ª Instância - Recurso Provido - Juntada APELAÇÃO – Decisão que extingue lote de execuções fiscais por falta de interesse de agir, nos termos da Resolução 547/2024, do CNJ, do Tema 1.184, do STF e do Provimento nº 2.738/2024, do CSM – Impossibilidade – Desatendimento dos critérios legais – Expediente administrativo que incluiu dezenas de processos com movimentação útil – Precedentes deste TJ/SP. Recurso provido."
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Extinto o Processo sem Resolução do Mérito por Ausência das Condições da Ação Vistos. Trata-se de Expediente Administrativo para concentração dos atos judiciais num único procedimento (art. 295 e 314, das NSCGJ), processo nº 0000012-76.2025.8.26.0377, para EXTINÇÃO EM LOTE dos feitos constantes na relação já liberada. Observadas as devidas cautelas e verificada a pertinência da fundamentação para todos os processos, a extinção ocorrerá pela sentença cujo inteiro teor é o seguinte: Vistos. A presente execução fiscal preenche os requisitos previstos no Tema 1.184 da Repercussão Geral e na Resolução nº 547, do Conselho Nacional de Justiça: É legítima a extinção de execução fiscal de baixo valor pela ausência de interesse de agir, tendo em vista o princípio constitucional da eficiência administrativa, respeitada a competência constitucional de cada ente federado. Deverão ser extintas as execuções fiscais de valor inferior a R$ 10.000,00 (dez mil reais) quando do ajuizamento, em que não haja movimentação útil há mais de um ano sem citação do executado ou, ainda que citado, não tenham sido localizados bens penhoráveis. A identificação foi feita via banco de dados e o caso admite a extinção em lote nos termos dos art. 5º e 6º, do Provimento 2.738/2024, do Conselho Superior da Magistratura, uma vez que já decorreu o prazo do art. 7º, sem a manifestação mencionada. Artigo 5º - As execuções fiscais que se enquadrem nas hipóteses do Tema 1.184 e da Resolução nº 547 poderão ser extintas por lote, conforme dispõe os artigos 295 e 314 das Normas de Serviço da Corregedoria Geral da Justiça, e o recurso interposto será julgado por lista em 2º grau, vedada impugnação individualizadas nos autos originais. Artigo 6º - A Presidência do Tribunal de Justiça providenciará a identificação das execuções fiscais que se enquadrem no § 1º do artigo 1º da Resolução nº 547 e, em conjunto com a Corregedoria Geral da Justiça, orientará os Juízes quanto à forma de extinção desses processos Artigo 7º - O prazo de 90 dias, estabelecido no art. 1º da Resolução nº 547, corre independentemente de intimação específica do exequente. Diante do exposto, julgo extinto o processo, sem resolução do mérito, com fundamento no art. 485, VI, do Código de Processo Civil. A parte exequente será intimada somente no expediente administrativo para onde deverá ser direcionado eventual recurso interposto, vedada a impugnação individualizada nos autos originais (art. 5º, Provimento CSM 2.738/2024). Havendo recurso, a execução deverá aguardar o desfecho na fila específica, restando prejudicada a análise de outras questões. Mantida a sentença, as movimentações decorrentes deverão ser lançadas via banco de dados, em lote em cada um dos processos da relação, ficando facultada a concentração de mais de um ato num mesmo lançamento, observadas as cautelas de praxe, com especial atenção aos protocolos de comunicação TJSP/DATAJUD. Considerando as movimentações em lote e sua disponibilização ordinária nos assentos cartorários, extratos e no portal E-SAJ, fica dispensado o lançamento de documentos na pasta digital dos processos eletrônicos e a impressão e juntada nos processos físicos ora extintos. Com efeito, para perfeita identificação da extinção deverá ser lançada, via banco de dados, pendência perene, em destaque e sem possibilidade de encerramento pelos usuários do SAJ. Nos campos destinados ao complemento das movimentações, deverá constar a íntegra desta decisão, assim como dos principais elementos das movimentações subsequentes. Desde logo, ficam indeferidos eventuais pedidos de expedição de ofícios para baixa nos cadastros de inadimplentes públicos ou privados, uma vez que a execução foi extinta sem resolução do mérito, mantida a higidez do lançamento e da CDA, devendo eventual discussão ser travada na esfera administrativa ou em ação autônoma no foro competente. Fica prejudicada a análise de eventual exceção de pré-executividade oposta, não sendo devido honorários advocatícios na espécie. Eventuais pendências posteriores à extinção e ulterior destruição dos processos físicos deverão ser trazidas ao Juízo pelos interessados e serão tratadas em expediente ou procedimento administrativo apartado, sendo desnecessária a juntada da petição no processo físico. Em se tratando de extinção sem resolução do mérito não há custas finais ou despesas processuais a serem recolhidas ou reembolsadas nos processos ora extintos. Oportunamente, arquive-se o expediente com baixa e cautelas de praxe. P. I. C."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "14/02/2025",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        },
+                        {
+                            "data": "31/03/2025",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1514277-79.2023.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/042249",
+                    "area": "Cível",
+                    "valor_acao": "R$ 4.412,82",
+                    "normalizado_valor_acao": 4412.82,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Decisão de 2ª Instância - Recurso Provido - Juntada APELAÇÃO – Decisão que extingue lote de execuções fiscais por falta de interesse de agir, nos termos da Resolução 547/2024, do CNJ, do Tema 1.184, do STF e do Provimento nº 2.738/2024, do CSM – Impossibilidade – Desatendimento dos critérios legais – Expediente administrativo que incluiu dezenas de processos com movimentação útil – Precedentes deste TJ/SP. Recurso provido."
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Extinto o Processo sem Resolução do Mérito por Ausência das Condições da Ação Vistos. Trata-se de Expediente Administrativo para concentração dos atos judiciais num único procedimento (art. 295 e 314, das NSCGJ), processo nº 0000012-76.2025.8.26.0377, para EXTINÇÃO EM LOTE dos feitos constantes na relação já liberada. Observadas as devidas cautelas e verificada a pertinência da fundamentação para todos os processos, a extinção ocorrerá pela sentença cujo inteiro teor é o seguinte: Vistos. A presente execução fiscal preenche os requisitos previstos no Tema 1.184 da Repercussão Geral e na Resolução nº 547, do Conselho Nacional de Justiça: É legítima a extinção de execução fiscal de baixo valor pela ausência de interesse de agir, tendo em vista o princípio constitucional da eficiência administrativa, respeitada a competência constitucional de cada ente federado. Deverão ser extintas as execuções fiscais de valor inferior a R$ 10.000,00 (dez mil reais) quando do ajuizamento, em que não haja movimentação útil há mais de um ano sem citação do executado ou, ainda que citado, não tenham sido localizados bens penhoráveis. A identificação foi feita via banco de dados e o caso admite a extinção em lote nos termos dos art. 5º e 6º, do Provimento 2.738/2024, do Conselho Superior da Magistratura, uma vez que já decorreu o prazo do art. 7º, sem a manifestação mencionada. Artigo 5º - As execuções fiscais que se enquadrem nas hipóteses do Tema 1.184 e da Resolução nº 547 poderão ser extintas por lote, conforme dispõe os artigos 295 e 314 das Normas de Serviço da Corregedoria Geral da Justiça, e o recurso interposto será julgado por lista em 2º grau, vedada impugnação individualizadas nos autos originais. Artigo 6º - A Presidência do Tribunal de Justiça providenciará a identificação das execuções fiscais que se enquadrem no § 1º do artigo 1º da Resolução nº 547 e, em conjunto com a Corregedoria Geral da Justiça, orientará os Juízes quanto à forma de extinção desses processos Artigo 7º - O prazo de 90 dias, estabelecido no art. 1º da Resolução nº 547, corre independentemente de intimação específica do exequente. Diante do exposto, julgo extinto o processo, sem resolução do mérito, com fundamento no art. 485, VI, do Código de Processo Civil. A parte exequente será intimada somente no expediente administrativo para onde deverá ser direcionado eventual recurso interposto, vedada a impugnação individualizada nos autos originais (art. 5º, Provimento CSM 2.738/2024). Havendo recurso, a execução deverá aguardar o desfecho na fila específica, restando prejudicada a análise de outras questões. Mantida a sentença, as movimentações decorrentes deverão ser lançadas via banco de dados, em lote em cada um dos processos da relação, ficando facultada a concentração de mais de um ato num mesmo lançamento, observadas as cautelas de praxe, com especial atenção aos protocolos de comunicação TJSP/DATAJUD. Considerando as movimentações em lote e sua disponibilização ordinária nos assentos cartorários, extratos e no portal E-SAJ, fica dispensado o lançamento de documentos na pasta digital dos processos eletrônicos e a impressão e juntada nos processos físicos ora extintos. Com efeito, para perfeita identificação da extinção deverá ser lançada, via banco de dados, pendência perene, em destaque e sem possibilidade de encerramento pelos usuários do SAJ. Nos campos destinados ao complemento das movimentações, deverá constar a íntegra desta decisão, assim como dos principais elementos das movimentações subsequentes. Desde logo, ficam indeferidos eventuais pedidos de expedição de ofícios para baixa nos cadastros de inadimplentes públicos ou privados, uma vez que a execução foi extinta sem resolução do mérito, mantida a higidez do lançamento e da CDA, devendo eventual discussão ser travada na esfera administrativa ou em ação autônoma no foro competente. Fica prejudicada a análise de eventual exceção de pré-executividade oposta, não sendo devido honorários advocatícios na espécie. Eventuais pendências posteriores à extinção e ulterior destruição dos processos físicos deverão ser trazidas ao Juízo pelos interessados e serão tratadas em expediente ou procedimento administrativo apartado, sendo desnecessária a juntada da petição no processo físico. Em se tratando de extinção sem resolução do mérito não há custas finais ou despesas processuais a serem recolhidas ou reembolsadas nos processos ora extintos. Oportunamente, arquive-se o expediente com baixa e cautelas de praxe. P. I. C."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2025",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        },
+                        {
+                            "data": "31/03/2025",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1003643-47.2024.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Dívida Ativa",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/043304",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.581,53",
+                    "normalizado_valor_acao": 5581.53,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "07/07/2026",
+                            "movimento": "Contrarrazões Juntada Nº Protocolo: WFN7.26.40002293-7 Tipo da Petição: Contrarrazões de Apelação Data: 07/07/2026 21:05"
+                        },
+                        {
+                            "data": "15/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0347/2026 Data da Publicação: 16/06/2026"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 0347/2026 Teor do ato: Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se. Advogados(s): Francisco Fellipe de Brito Ferraz Correa de Mello (OAB 477909/SP)"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Proferido Despacho de Mero Expediente Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "03/07/2024",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "29/04/2025",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "07/07/2026",
+                            "tipo": "Contrarrazões de Apelação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1005214-53.2024.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Dívida Ativa",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/043407",
+                    "area": "Cível",
+                    "valor_acao": "R$ 41.567,41",
+                    "normalizado_valor_acao": 41567.41,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/06/2026",
+                            "movimento": "Contrarrazões Juntada Nº Protocolo: WFN7.26.40002175-2 Tipo da Petição: Contrarrazões de Apelação Data: 29/06/2026 17:38"
+                        },
+                        {
+                            "data": "10/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0343/2026 Data da Publicação: 11/06/2026"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 0343/2026 Teor do ato: Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se. Advogados(s): Francisco Fellipe de Brito Ferraz Correa de Mello (OAB 477909/SP)"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Proferido Despacho de Mero Expediente Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "03/07/2024",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "07/04/2025",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "29/06/2026",
+                            "tipo": "Contrarrazões de Apelação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505899-42.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020521",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.176,76",
+                    "normalizado_valor_acao": 5176.76,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  Arystobulo de Oliveira Freitas   Advogada:  Silvia Leticia de Almeida Rocha",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "23/04/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "16/04/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0072/2024 Data da Publicação: 17/04/2024 Número do Diário: 3947"
+                        },
+                        {
+                            "data": "15/04/2024",
+                            "movimento": "Remetido ao DJE Relação: 0072/2024 Teor do ato: Vistos. Diante da manifestação do exequente (fls. 102), no sentido de que concorda com o seguro garantia (fls. 8/22), despachei nos autos dos Embargos à Execução Fiscal, processo 1004715-74.2021. Providencie o executado os documentos pertinentes ao seguro garantia ofertado. Fls. 103/104: anote-se. Int. Advogados(s): Silvia Leticia de Almeida (OAB 236637/SP), Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "24/08/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505903-79.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020525",
+                    "area": "Cível",
+                    "valor_acao": "R$ 4.604,92",
+                    "normalizado_valor_acao": 4604.92,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  Arystobulo de Oliveira Freitas   Advogada:  Silvia Leticia de Almeida Rocha",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "23/04/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "16/04/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0072/2024 Data da Publicação: 17/04/2024 Número do Diário: 3947"
+                        },
+                        {
+                            "data": "15/04/2024",
+                            "movimento": "Remetido ao DJE Relação: 0072/2024 Teor do ato: Vistos. Diante da manifestação do exequente (fls. 117), no sentido de que concorda com a apólice de garantia judicial, despachei nos autos dos Embargos à Execução Fiscal, processo 1004721-81.2021. Int. Advogados(s): Silvia Leticia de Almeida (OAB 236637/SP), Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "28/09/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/09/2022",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1508120-61.2021.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Taxa de Licenciamento de Estabelecimento",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/025077",
+                    "area": "Cível",
+                    "valor_acao": "R$ 2.131,31",
+                    "normalizado_valor_acao": 2131.31,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "Telefônica Brasil S/A Vivo Advogado:  Francisco Fellipe de Brito Ferraz Correa de Mello",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "13/02/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 21/01/2025 devido à alteração da tabela de feriados Prazo referente ao usuário foi alterado para 19/12/2024 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "11/11/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "01/11/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0499/2024 Data da Publicação: 04/11/2024 Número do Diário: 4084"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "26/11/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/04/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/06/2022",
+                            "tipo": "Pedido de Penhora"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "06/06/2024",
+                            "tipo": "Pedido de Extinção (ART. 26, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "14/10/2024",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "0000734-10.2012.8.26.0493",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Dívida Ativa",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Estaduais",
+                    "juiz": "JAMIL NAKAD JUNIOR",
+                    "apensado": "",
+                    "distribuicao": "12/08/2025 às 00:36 - Direcionada",
+                    "controle": "2025/012583",
+                    "area": "Cível",
+                    "valor_acao": "R$ 714.669,75",
+                    "normalizado_valor_acao": 714669.75,
+                    "outros_numeros": "0000734-10.2012.8.26.0493, 493.01.2012.000734",
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "Blinder Administração e Participações Ltda",
+                    "reqte": null,
+                    "reqdo": "Destilaria Santa Fany Ltda Advogada:  Maria Aparecida da Silva Sartorio   Advogado:  Bruno Staffuzza Carricondo",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "14/08/2025",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0031/2025 Data da Publicação: 15/08/2025"
+                        },
+                        {
+                            "data": "13/08/2025",
+                            "movimento": "Remetido ao DJE Relação: 0031/2025 Teor do ato: Oficie-se ao o 11º Registro de Imóveis da Capital solicitando informes acerca do cumprimento do ofício de fl. 1439. No mais, manifeste-se a exequente sobre a petição de fls. 1363/1364, conforme determinado à fl. 1429. Int. Advogados(s): Maria Aparecida da Silva Sartorio (OAB 150165/SP), Bruno Staffuzza Carricondo (OAB 294339/SP), Rogério de Vasconcelos Paulino (OAB 454471/SP), Francisco Fellipe de Brito Ferraz Correa de Mello (OAB 477909/SP)"
+                        },
+                        {
+                            "data": "13/08/2025",
+                            "movimento": "Proferido Despacho de Mero Expediente Oficie-se ao o 11º Registro de Imóveis da Capital solicitando informes acerca do cumprimento do ofício de fl. 1439. No mais, manifeste-se a exequente sobre a petição de fls. 1363/1364, conforme determinado à fl. 1429. Int."
+                        },
+                        {
+                            "data": "12/08/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "12/08/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/10/2013",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/05/2014",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/05/2014",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/07/2014",
+                            "tipo": "Ofício Ofício com Decisão de Agravo - Protocolo 493 FRFJ.14.00016310-3"
+                        },
+                        {
+                            "data": "29/07/2014",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/10/2014",
+                            "tipo": "Petições Diversas Protocolo Manual"
+                        },
+                        {
+                            "data": "03/02/2015",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/06/2015",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/08/2015",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/11/2015",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/06/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/10/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/04/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/04/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/02/2019",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/10/2019",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/03/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/08/2022",
+                            "tipo": "Petição Intermediária - Digitalização"
+                        },
+                        {
+                            "data": "01/08/2022",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "01/09/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/02/2023",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "10/08/2023",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "04/10/2023",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "31/07/2024",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "09/08/2024",
+                            "tipo": "Pedido de Juntada de Procuração/Substabelecimento"
+                        },
+                        {
+                            "data": "13/08/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/09/2024",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": [
+                        {
+                            "data": "04/05/2012",
+                            "tipo": "Inicial",
+                            "classe": "Execução Fiscal (em geral)",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "03/05/2012",
+                            "tipo": "Correção",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "27/06/2013",
+                            "tipo": "Evolução",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                },
+                {
+                    "processo": "1017959-24.2024.8.26.0002",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Práticas Abusivas",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000086",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.271,86",
+                    "normalizado_valor_acao": 1271.86,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "André Rodrigues de Almeida Advogado:  André Rodrigues Alvarez",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "04/05/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente à movimentação foi alterado para 14/10/2025 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "16/01/2025",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "01/10/2024",
+                            "movimento": "Autos no Prazo"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1017972-23.2024.8.26.0002",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Práticas Abusivas",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000087",
+                    "area": "Cível",
+                    "valor_acao": "R$ 802,39",
+                    "normalizado_valor_acao": 802.39,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "André Rodrigues de Almeida Advogado:  André Rodrigues Alvarez",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "14/01/2025",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "14/01/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "14/01/2025",
+                            "movimento": "Certidão de Cartório Expedida MJ - CERTIDÃO RECURSO ESPECIAL"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "09/04/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/04/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "04/06/2024",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1017977-45.2024.8.26.0002",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Práticas Abusivas",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000088",
+                    "area": "Cível",
+                    "valor_acao": "R$ 267,87",
+                    "normalizado_valor_acao": 267.87,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "André Rodrigues de Almeida Advogado:  André Rodrigues Alvarez",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "11/01/2025",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "11/01/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "11/01/2025",
+                            "movimento": "Certidão de Cartório Expedida Processo Digital - Certidão Genérica - Cível"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "05/04/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "29/04/2024",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1033905-36.2024.8.26.0002",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000096",
+                    "area": "Cível",
+                    "valor_acao": "R$ 24.163,94",
+                    "normalizado_valor_acao": 24163.94,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Sarah Pereira do Nascimento Soc. Advogados:  Gmendonca Sociedade Individual de Advocacia   Advogado:  Guilherme Mendonça Mendes de Oliveira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "04/05/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente à movimentação foi alterado para 14/10/2025 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "16/01/2025",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "01/10/2024",
+                            "movimento": "Autos no Prazo"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "18/05/2024",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "21/06/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "03/07/2024",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "18/07/2024",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "24/07/2024",
+                            "tipo": "Indicação de Provas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1083926-16.2024.8.26.0002",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Felipe Poyares Miranda",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000112",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.242,30",
+                    "normalizado_valor_acao": 5242.3,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Dayana Surianni da Silva Advogado:  André Rodrigues Alvarez",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "18/02/2025",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "18/02/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "18/02/2025",
+                            "movimento": "Certidão de Cartório Expedida MJ - CERTIDÃO RECURSO ESPECIAL"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "25/10/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "27/11/2024",
+                            "tipo": "Indicação de Provas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1083942-67.2024.8.26.0002",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Felipe Poyares Miranda",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000113",
+                    "area": "Cível",
+                    "valor_acao": "R$ 386,60",
+                    "normalizado_valor_acao": 386.6,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Dayana Surianni da Silva Advogado:  André Rodrigues Alvarez",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "15/01/2025",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "15/01/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "15/01/2025",
+                            "movimento": "Certidão de Cartório Expedida MJ - CERTIDÃO RECURSO ESPECIAL"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1029957-20.2023.8.26.0003",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000148",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.167,84",
+                    "normalizado_valor_acao": 1167.84,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Michele Santana dos Santos Advogado:  Márcio Antonio da Paz",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "06/05/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 05/08/2025 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "18/03/2025",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0232/2025 Data da Publicação: 19/03/2025 Número do Diário: 4165"
+                        },
+                        {
+                            "data": "17/03/2025",
+                            "movimento": "Remetido ao DJE Relação: 0232/2025 Teor do ato: Vistos. Mantenho a suspensão do processo, até o julgamento do recurso. Int. Advogados(s): Márcio Antonio da Paz (OAB 183583/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1013081-69.2023.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000280",
+                    "area": "Cível",
+                    "valor_acao": "R$ 844,63",
+                    "normalizado_valor_acao": 844.63,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Valdelice de Souza Barbosa de Lima Advogada:  Quéren Hapuque Gite dos Santos   Advogado:  Leandro Antonio dos Santos",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "16/05/2024",
+                            "movimento": "Processo Suspenso ou Sobrestado por Decisão Judicial"
+                        },
+                        {
+                            "data": "16/05/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0295/2024 Data da Publicação: 17/05/2024 Número do Diário: 3968"
+                        },
+                        {
+                            "data": "15/05/2024",
+                            "movimento": "Remetido ao DJE Relação: 0295/2024 Teor do ato: Fls. 58/78 e fls. 143/153: ciente do encarte da contestação e réplica espontânea. No mais, considerando a decisão proferida pelo Tribunal de Justiça de São Paulo, nos autos do IRDR Nº 2026575-11.2023.8.26.0000 (tema 51), da relatoria do DesembargadorEdson Luiz De Queiroz, visando à uniformização do entendimento acerca da \"abusividade ou nãona manutenção do nome de devedores em plataformas como Serasa Limpa Nome e similares, pordívida prescrita, bem como pacificação quanto à caracterização ou não do dano moral em virtudede tal manutenção\",suspendo o andamento do processo, até o julgamento do recurso, anotadarelevância da uniformização da jurisprudência para a devida segurança jurídica. Int. Advogados(s): Maria Flavia de Siqueira Ferrara (OAB 102491/SP), Ana Carolina Ramalho Teixeira (OAB 351362/SP), Leandro Antonio dos Santos (OAB 358211/SP), Quéren Hapuque Gite Botecchia (OAB 486483/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "23/11/2023",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "29/01/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "01/02/2024",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "05/03/2024",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1013362-25.2023.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000281",
+                    "area": "Cível",
+                    "valor_acao": "R$ 844,63",
+                    "normalizado_valor_acao": 844.63,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Valdelice de Souza Barbosa de Lima Advogada:  Quéren Hapuque Gite dos Santos",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "14/02/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita REPETIDA A MOVIMENTAÇÃO PARA REGULARIZAÇÃO DO GERENCIAL DA VARA"
+                        },
+                        {
+                            "data": "04/11/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regularização do gerencial da Vara."
+                        },
+                        {
+                            "data": "29/07/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regularização do gerencial da vara"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1015215-69.2023.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000282",
+                    "area": "Cível",
+                    "valor_acao": "R$ 318,98",
+                    "normalizado_valor_acao": 318.98,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Valdelice de Souza Barbosa de Lima Advogada:  Quéren Hapuque Gite dos Santos",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "30/04/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        },
+                        {
+                            "data": "16/01/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        },
+                        {
+                            "data": "14/10/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "23/11/2023",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1016759-92.2023.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "1001136-51.2024.8.26.0009",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000288",
+                    "area": "Cível",
+                    "valor_acao": "R$ 7.435,46",
+                    "normalizado_valor_acao": 7435.46,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "06/06/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0435/2024 Data da Publicação: 07/06/2024 Número do Diário: 3981"
+                        },
+                        {
+                            "data": "05/06/2024",
+                            "movimento": "Remetido ao DJE Relação: 0435/2024 Teor do ato: Vistos. 1. Fls.56: Recebo como emenda à inicial. Anote-se. 2. Aguarde-se nos termos da decisão de fls.53. Int. Advogados(s): Juliana Bazilio Marostica (OAB 392635/SP)"
+                        },
+                        {
+                            "data": "04/06/2024",
+                            "movimento": "Proferidas Outras Decisões não Especificadas Vistos. 1. Fls.56: Recebo como emenda à inicial. Anote-se. 2. Aguarde-se nos termos da decisão de fls.53. Int."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "17/01/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [
+                        {
+                            "numero": "1001138-21.2024.8.26.0009",
+                            "classe": "Procedimento Comum Cível",
+                            "apensamento": "05/03/2024",
+                            "motivo": "Conforme r. decisão de fls. 58 do processo 1001138-21.2024.8.26.0009"
+                        }
+                    ],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1016879-38.2023.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000292",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.116,91",
+                    "normalizado_valor_acao": 5116.91,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/06/2024",
+                            "movimento": "Processo Suspenso por Incidente de Resolução de Demandas Repetitivas"
+                        },
+                        {
+                            "data": "29/02/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Conforme determinação da decisão de fls. 67."
+                        },
+                        {
+                            "data": "29/02/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0082/2024 Data da Publicação: 01/03/2024 Número do Diário: 3916"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1000043-53.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000294",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.126,42",
+                    "normalizado_valor_acao": 5126.42,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "02/07/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "31/03/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regulrização do gerencial da Vara"
+                        },
+                        {
+                            "data": "19/12/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regularização do Gerencial da Vara."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "31/01/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1000470-50.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000296",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.138,96",
+                    "normalizado_valor_acao": 5138.96,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "02/07/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "31/03/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regulrização do gerencial da Vara"
+                        },
+                        {
+                            "data": "19/12/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regularização do Gerencial da Vara."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "31/01/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1001136-51.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000297",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.140,62",
+                    "normalizado_valor_acao": 5140.62,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "30/04/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        },
+                        {
+                            "data": "16/01/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        },
+                        {
+                            "data": "14/10/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/02/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [
+                        {
+                            "numero": "1016759-92.2023.8.26.0009",
+                            "classe": "Procedimento Comum Cível",
+                            "apensamento": "15/03/2024",
+                            "motivo": "Conforme item 1 da r. decisão de fls. 63."
+                        }
+                    ],
+                    "audiencias": [],
+                    "historico_classes": []
+                }
+            ],
+            "site_receipt": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/ltW7fDUGEWJr3uqI_quA3bJwfe2ta6gvjuNIAPtM76o=/1786140506/JuwVSk/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MDgyNi9PX1VhZFNHUHZJZ1dzOTlqa195YjF0RjhhSlBqamw5ZS9jOGNkOGY2Yzc2NjM1OWFjNTAzOWM3ZjEwNGU3YjUxY18wX1hiVQ==.html"
+        }
+    ],
+    "site_receipts": [
+        "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/ltW7fDUGEWJr3uqI_quA3bJwfe2ta6gvjuNIAPtM76o=/1786140506/JuwVSk/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MDgyNi9PX1VhZFNHUHZJZ1dzOTlqa195YjF0RjhhSlBqamw5ZS9jOGNkOGY2Yzc2NjM1OWFjNTAzOWM3ZjEwNGU3YjUxY18wX1hiVQ==.html"
+    ]
+}

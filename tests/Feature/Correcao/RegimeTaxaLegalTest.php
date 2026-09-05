@@ -1,0 +1,80 @@
+<?php
+
+use App\Models\IndiceEconomicoCache;
+use App\Services\Correcao\CorrecaoMonetaria;
+use App\Services\Correcao\IpeadataClient;
+use App\Services\Correcao\Regime\RegimeTaxaLegal;
+use App\Services\Correcao\RepositorioIndices;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+beforeEach(function () {
+    $this->mock(IpeadataClient::class)
+        ->shouldReceive('buscarSerie')->andThrow(new RuntimeException('offline'));
+
+    // Sem RefreshDatabase na suíte (ver tests/Pest.php): a unique
+    // (indice, mes_referencia) colidiria na 2ª rodada, e o array cache do
+    // RepositorioIndices sobrevive o processo inteiro.
+    Cache::flush();
+    IndiceEconomicoCache::truncate();
+
+    // IPCA número-índice: ago=100, set=100 (0%), out=110 (+10%), nov=110 (0%).
+    // SELIC número-índice: ago=100, set=105 (+5%), out=110 (+~4.76%), nov=110.
+    IndiceEconomicoCache::insert([
+        ['indice' => 'ipca', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-09-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'ipca', 'mes_referencia' => '2024-11-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-08-01', 'valor' => 100, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-09-01', 'valor' => 105, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-10-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+        ['indice' => 'selic', 'mes_referencia' => '2024-11-01', 'valor' => 110, 'created_at' => now(), 'updated_at' => now()],
+    ]);
+});
+
+it('Taxa Legal: correção IPCA + juros SELIC−IPCA, mês negativo zera', function () {
+    $regime = new RegimeTaxaLegal(app(CorrecaoMonetaria::class), app(RepositorioIndices::class));
+
+    // de 2024-09-01 a 2024-11-01:
+    //   correção IPCA set→nov: 110/100 = 1.1 → 100000 vira 110000 (correcao 10000).
+    //   juros set: SELIC 5% − IPCA 0% = 5%. out: SELIC 4.76% − IPCA 10% < 0 → 0%.
+    //   soma 5% sobre o corrigido: 110000 × 5% = 5500.
+    $r = $regime->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'), rendeJuros: true);
+
+    expect($r['correcao_cents'])->toBe(10000)
+        ->and($r['juros_cents'])->toBe(5500)
+        ->and($r['indice_label'])->toBe('IPCA');
+});
+
+it('Taxa Legal: custas só corrigem (sem juros)', function () {
+    $regime = new RegimeTaxaLegal(app(CorrecaoMonetaria::class), app(RepositorioIndices::class));
+
+    $r = $regime->aplicar(100000, Carbon::parse('2024-09-01'), Carbon::parse('2024-11-01'), rendeJuros: false);
+
+    expect($r['correcao_cents'])->toBe(10000)->and($r['juros_cents'])->toBe(0);
+});
+
+it('Taxa Legal: deJuros adia o início dos juros sem afetar a correção', function () {
+    $regime = new RegimeTaxaLegal(app(CorrecaoMonetaria::class), app(RepositorioIndices::class));
+
+    // Sem deJuros: juros de set(5%) + out(0%) = 5% sobre corrigido 110000 = 5500.
+    $semDeJuros = $regime->aplicar(
+        100000,
+        Carbon::parse('2024-09-01'),
+        Carbon::parse('2024-11-01'),
+        rendeJuros: true,
+    );
+    expect($semDeJuros['juros_cents'])->toBe(5500);
+
+    // Com deJuros = out: só computa out (SELIC 4.76% - IPCA 10% < 0 → zerado) = 0.
+    // A correção IPCA set→nov = 10% permanece igual.
+    $comDeJuros = $regime->aplicar(
+        100000,
+        Carbon::parse('2024-09-01'),
+        Carbon::parse('2024-11-01'),
+        rendeJuros: true,
+        deJuros: Carbon::parse('2024-10-01'),
+    );
+    expect($comDeJuros['juros_cents'])->toBe(0)
+        ->and($comDeJuros['correcao_cents'])->toBe(10000);
+});

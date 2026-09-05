@@ -1,0 +1,320 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Acervo processual do usuário + trilha de movimentações — base do monitoramento de movimentações
+ * (docs/produtos/monitoramento-processos/README.md).
+ *
+ * Separado de `consulta_resultados` de propósito: a consulta é um EVENTO (o que a fonte devolveu
+ * naquele instante, com comprovante e cobrança), enquanto o processo é uma ENTIDADE que persiste
+ * entre consultas e acumula histórico. Misturar os dois tornaria impossível o diff — que é a
+ * feature inteira.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('processos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            // A parte a que o processo se liga, quando conhecida. NULLABLE porque o monitoramento
+            // por NÚMERO não exige documento: `{"processo": "..."}` sozinho devolve 200 (provado
+            // em smoke 2026-07-31), então existe processo sem participante/cliente associado.
+            $table->foreignId('participante_id')->nullable()->constrained('participantes')->onDelete('set null');
+            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->onDelete('set null');
+
+            // Chave natural: só dígitos. O CNJ formatado é derivável, mas guardamos os dois porque
+            // a origem devolve formatado e a busca do usuário chega das duas formas.
+            $table->string('numero_cnj', 20);
+            $table->string('numero_formatado', 30)->nullable();
+            // Segmento `J.TR` do CNJ (ex.: '8.26' = TJSP). É por ele que o TribunalRouter resolve
+            // qual Fonte atende o processo — ver Contracts\FonteProcessual.
+            $table->string('tribunal', 8)->nullable();
+            $table->unsignedTinyInteger('grau')->nullable();
+            // Fonte que resolveu este processo. Guardada para reconsultar sem re-resolver o
+            // roteamento e para auditar de onde veio o dado.
+            $table->string('fonte_chave', 60)->nullable();
+
+            $table->string('classe', 180)->nullable();
+            $table->string('assunto', 180)->nullable();
+            // Área do feito (Cível, Criminal, Fazenda Pública…). Vem preenchida em 100% do corpus e
+            // é a única dimensão categórica confiável da fonte — vira coluna, e não `extras`,
+            // porque é filtro do acervo (o criminalista não quer a execução fiscal na lista).
+            // Guardada como a origem manda: mapa normalizador viraria dívida na expansão de
+            // tribunais. Ver docs/verticais/advocacia/feats/area-e-controle.md.
+            $table->string('area', 60)->nullable();
+            $table->string('foro', 180)->nullable();
+            $table->string('vara', 180)->nullable();
+            $table->string('juiz', 180)->nullable();
+            $table->decimal('valor_acao', 15, 2)->nullable();
+            // Polos conforme a classe processual — o e-SAJ nomeia o campo de formas diferentes
+            // (autor/reqte/reqdo/exectdo/indiciado/fiadterc) e manda null nos não aplicáveis.
+            $table->jsonb('polos')->nullable();
+            // Coleções que a MESMA chamada paga já traz e que seriam descartadas:
+            // `peticoes_diversas` (preenchida em 147/147 processos, ~53 itens cada — é o histórico
+            // profundo que a janela de 5 movimentações não dá), `audiencias`, `historico_classes`,
+            // `apensos`.
+            $table->jsonb('extras')->nullable();
+            // Numerações alternativas do MESMO feito (`outros_numeros`): numeração física antiga,
+            // número local do foro, às vezes o número em outro tribunal. Processo de 1995 vive na
+            // pasta do escritório pela numeração física — sem isto, digitar o número da pasta não
+            // acha o processo que está no acervo.
+            $table->jsonb('numeros_alternativos')->nullable();
+            // Desnormalização explícita para a BUSCA: os mesmos números só em dígitos, separados
+            // por vírgula, para um `LIKE` direto. Casar dentro do jsonb exigiria
+            // `jsonb_array_elements_text` + regexp por linha — caro e sem índice do mesmo jeito.
+            $table->text('numeros_busca')->nullable();
+            $table->timestamp('distribuicao_em')->nullable();
+
+            $table->timestamp('primeira_vez_em')->nullable();
+            // Última varredura em que a fonte DEVOLVEU este processo. Existe por causa da
+            // paginação instável do e-SAJ (~6% de omissão por varredura, medido): processo ausente
+            // numa passada NÃO é excluído — só fica com a data velha. A verdade é a união
+            // acumulada entre varreduras, nunca uma varredura isolada.
+            $table->timestamp('ultima_vez_visto_em')->nullable();
+            $table->timestamp('ultima_verificacao_em')->nullable();
+
+            // Lacuna: as 5 movimentações vieram TODAS inéditas, então não há âncora com o que já
+            // se conhecia e pode ter caído uma 6ª pela janela. Datável — entre a última conhecida
+            // e a mais antiga das novas. Não tem remédio (consultar por número também devolve 5),
+            // só prevenção: encurtar o intervalo. Ver README §"Regra da lacuna".
+            $table->boolean('possivel_lacuna')->default(false);
+            $table->date('lacuna_de')->nullable();
+            $table->date('lacuna_ate')->nullable();
+
+            // --- Assinatura de monitoramento ---
+            // Mora AQUI e não em tabela de assinatura à parte porque a unidade de cobrança é o
+            // próprio processo (R$ 15/processo/mês): 1 processo = 1 linha = 1 assinatura. Uma
+            // tabela de junção só acrescentaria join sem representar nada a mais.
+            $table->boolean('monitorado')->default(false);
+            $table->timestamp('monitorado_desde')->nullable();
+            // Fim da última cobertura paga — MARCO D'ÁGUA da trava comercial, não histórico de
+            // janelas. O que chegou até aqui foi comprado e já foi exibido, então continua aberto
+            // depois de parar de monitorar; só o que vier DEPOIS volta a travar. Sem esta coluna,
+            // desligar o monitoramento re-trancava meses de trilha já lidos dentro do cartão
+            // "Assine para ver" — vender de novo o que já tinha sido entregue.
+            $table->timestamp('monitorado_ate')->nullable();
+            // Cadência ADAPTATIVA. Default 1 (diário) porque é requisito de correção, não de
+            // preço: medido em 147 processos, 11% têm janela de 5 movimentações cobrindo menos de
+            // 7 dias. Sobe até o teto quando o processo fica seco — nunca além, porque dormente
+            // acorda e queima as 5 vagas em 2 dias.
+            $table->unsignedSmallInteger('frequencia_dias')->default(1);
+            // Período ESCOLHIDO pelo cliente. NULL = automático: o motor decide (diário quando há
+            // movimentação, afrouxando até o teto quando o processo seca). Preenchido = o cliente
+            // mandou, e o backoff automático não se aplica — respeitar a escolha é o ponto.
+            $table->unsignedSmallInteger('frequencia_escolhida')->nullable();
+            $table->timestamp('proxima_varredura_em')->nullable();
+            // Até quando o mês já pago cobre. A cobrança é MENSAL por processo e independe de
+            // quantas varreduras rodaram — a modulação de cadência é economia da casa, não
+            // desconto do cliente.
+            $table->timestamp('cobrado_ate')->nullable();
+            $table->string('monitoramento_pausado_motivo', 20)->nullable(); // saldo | manual | cobertura
+
+            $table->boolean('ativo')->default(true);
+            $table->timestamps();
+
+            $table->unique(['user_id', 'numero_cnj']);
+            $table->index(['user_id', 'ultima_vez_visto_em']);
+            $table->index(['user_id', 'participante_id']);
+            // Filtro por área dentro do acervo do usuário.
+            $table->index(['user_id', 'area']);
+            // Fila da varredura: o scheduler pega só o que venceu.
+            $table->index(['monitorado', 'proxima_varredura_em']);
+            // Fila da cobrança mensal.
+            $table->index(['monitorado', 'cobrado_ate']);
+        });
+
+        Schema::create('processo_movimentacoes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
+            $table->date('data');
+            $table->text('texto');
+            // sha1(data|texto normalizado). A idempotência é OBRIGATÓRIA, não otimização: com a
+            // paginação instável o MESMO processo aparece duas vezes na mesma varredura (medido:
+            // 5 dos 25 da página 2 também estavam na página 1).
+            $table->string('hash', 40);
+            // Classificação do filtro (CRITICO | RELEVANTE | RUIDO) — spec em
+            // docs/produtos/monitoramento-processos/filtro-movimentacoes.md. Nullable enquanto o
+            // classificador não roda (F2); o default de leitura é RELEVANTE (fail-open).
+            $table->string('tier', 12)->nullable();
+            // Prefixo normalizado do rótulo, chave da fila de triagem de rótulos desconhecidos.
+            $table->string('rotulo', 160)->nullable();
+            // Data de publicação extraída do texto (`Data da Publicação: dd/mm/aaaa`, presente em
+            // 38 dos 350 movimentos do corpus). É FUTURA em relação à movimentação — permite
+            // avisar antes de o prazo começar a correr.
+            $table->date('prazo_inicio_em')->nullable();
+
+            $table->timestamp('detectada_em')->nullable();
+            $table->timestamp('notificada_em')->nullable();
+            // Fila do aviso de VÉSPERA (um dia antes de `prazo_inicio_em`). Coluna separada de
+            // `notificada_em` porque são dois avisos sobre a mesma linha em momentos diferentes: a
+            // movimentação já foi notificada quando chegou, e o prazo dela só começa a correr dias
+            // depois. Reusar a mesma marca faria um aviso engolir o outro.
+            $table->timestamp('vespera_avisada_em')->nullable();
+            $table->timestamps();
+
+            // Duas movimentações idênticas no mesmo dia colapsam em uma. Perda mínima, aceita em
+            // troca de nunca alertar duas vezes a mesma coisa.
+            $table->unique(['processo_id', 'data', 'hash']);
+            $table->index(['processo_id', 'data']);
+            // Fila do notificador: o que foi detectado e ainda não avisado.
+            $table->index(['notificada_em', 'tier']);
+            // Fila da véspera: prazos que começam amanhã e ainda não foram avisados. O digest roda
+            // sobre a instalação inteira todo dia — sem índice é varredura de tabela diária.
+            //
+            // Nome EXPLÍCITO: o gerado pelo Laravel daria exatamente 63 caracteres, que é o teto do
+            // Postgres (NAMEDATALEN-1). Ficaria funcionando por sorte — renomear qualquer uma das
+            // duas colunas para algo um caractere maior truncaria o nome em silêncio, e o banco
+            // passaria a divergir da migration sem ninguém perceber.
+            $table->index(['prazo_inicio_em', 'vespera_avisada_em'], 'proc_mov_vespera_index');
+        });
+
+        // Vínculo entre processos: apensos e apensamentos declarados pela fonte.
+        //
+        // Existe porque monitorar o principal e NÃO o apenso é cobertura falsa — o usuário paga
+        // achando que está coberto, a decisão sai no apenso e o alerta nunca chega. A fonte conta
+        // o vínculo de graça (`apensos` lista objetos, `apensado` traz UM número), e o corpus prova
+        // que é recíproco: A lista B em `apensos` e B aponta A em `apensado`.
+        //
+        // Tabela própria, e não jsonb, porque o vínculo é CONSULTADO nos dois sentidos e precisa
+        // ligar-se ao processo do acervo quando ele existe. Ver
+        // docs/verticais/advocacia/feats/apensos-e-processos-ligados.md.
+        Schema::create('processo_vinculos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
+            // Número do processo ligado, só dígitos. É a chave natural: o ligado pode NÃO estar no
+            // acervo, e nesse caso não há id para apontar.
+            $table->string('numero_cnj', 20);
+            // `apenso` = o ligado está apensado a este · `apensado_a` = este está apensado ao ligado
+            $table->string('tipo', 16);
+            $table->string('classe', 180)->nullable();
+            $table->text('motivo')->nullable();
+            $table->date('vinculado_em')->nullable();
+            // Preenchido quando o ligado TAMBÉM está no acervo do usuário — é o que transforma o
+            // bloco "Processos ligados" em navegação e permite checar se ele está monitorado.
+            $table->foreignId('processo_ligado_id')->nullable()->constrained('processos')->onDelete('set null');
+            $table->timestamps();
+
+            // Revarredura não pode duplicar vínculo.
+            $table->unique(['processo_id', 'numero_cnj', 'tipo']);
+            $table->index('processo_ligado_id');
+        });
+
+        // Trilha de ALTERAÇÕES CADASTRAIS do processo (vara, juiz, classe, valor da ação, polos).
+        //
+        // Existe porque a fonte devolve apenas o ESTADO ATUAL do processo: quando o feito muda de
+        // vara ou troca de juiz, o campo é sobrescrito e a informação de que houve mudança some.
+        // Sem esta tabela o `UPDATE` apaga a própria evidência — e mudança de competência ou de
+        // valor da execução é fato processual, não metadado. A movimentação nem sempre narra isso
+        // (o e-SAJ redistribui sem publicar movimento correspondente).
+        //
+        // Fica separada de `processo_movimentacoes` porque a natureza é outra: movimentação é ato
+        // do tribunal com data própria; alteração é diff OBSERVADO por nós, datado pela varredura
+        // que o viu. Misturar faria a data significar duas coisas diferentes na mesma coluna.
+        Schema::create('processo_alteracoes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
+            // Nome da coluna de `processos` que mudou (classe, assunto, foro, vara, juiz,
+            // valor_acao, polos). Rótulo de exibição vem de ProcessoAlteracao::ROTULOS.
+            $table->string('campo', 40);
+            $table->text('de')->nullable();
+            $table->text('para')->nullable();
+            // Quando a varredura VIU a mudança — não quando o tribunal a fez (que é inobservável
+            // por esta via). A distinção está declarada na tela: "detectado em".
+            $table->timestamp('detectada_em');
+            // Fila de aviso: null = ainda não avisada. Mesmo contrato de `notificada_em` em
+            // `processo_movimentacoes` — é o que impede o digest de repetir o que já saiu e o que
+            // impede a alteração de ser reavaliada em toda varredura.
+            $table->timestamp('notificada_em')->nullable();
+            $table->timestamps();
+
+            $table->index(['processo_id', 'detectada_em']);
+            // Índice da fila do digest: varre "o que ainda não foi avisado" no acervo inteiro.
+            $table->index('notificada_em');
+        });
+
+        // Fila de triagem + overrides de classificação. O seed de tiers vive em PHP
+        // (ClassificadorMovimentacao) porque é regra de negócio; esta tabela guarda o que o admin
+        // reclassificou e os rótulos que nenhum padrão reconheceu. É o que mantém a expansão de
+        // tribunais desacoplada: vocabulário novo entra sozinho, sem deploy do monitoramento.
+        Schema::create('movimentacao_rotulos', function (Blueprint $table) {
+            $table->id();
+            $table->string('rotulo', 160)->unique();
+            $table->string('tier', 12);
+            // triagem = decisão do admin (vence o seed) | desconhecido = aguardando classificação
+            $table->string('origem', 16)->default('desconhecido');
+            $table->text('exemplo_texto')->nullable();
+            $table->unsignedInteger('visto_count')->default(0);
+            $table->timestamp('primeiro_visto_em')->nullable();
+            $table->timestamps();
+
+            $table->index(['origem', 'visto_count']);
+        });
+
+        // Vigilância da PARTE: assinatura que procura processo NOVO contra um cliente/participante.
+        //
+        // Produto diferente do monitoramento de processo (que responde "o que aconteceu no processo
+        // X?"). Aqui a pergunta é "entrou ação nova contra ela?" — que é o que gera revelia, porque
+        // quem não sabe que o processo existe também não sabe que não foi avisado.
+        //
+        // Tabela própria, e não `monitoramento_assinaturas`: aquela é da vertical de regularidade
+        // (tem `plano_id` e `fontes`), com outra cobrança e outro ciclo. Misturar produziria
+        // assinatura que dois motores acham que é sua.
+        //
+        // Spec: docs/verticais/advocacia/feats/vigilancia-da-parte.md
+        Schema::create('vigilancias_parte', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            // Alvo: um dos dois, nunca os dois. A chave canônica de parte no acervo é
+            // `participante:12` / `cliente:5` (AcervoAgrupado::chaveParteSql).
+            $table->foreignId('participante_id')->nullable()->constrained('participantes')->onDelete('cascade');
+            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->onDelete('cascade');
+            // Segmento `J.TR` vigiado. A cobertura NÃO é nacional (7 de 27 estaduais), então a
+            // vigilância é por tribunal e o alcance é declarado no ato da compra.
+            $table->string('tribunal', 8);
+            $table->unsignedTinyInteger('grau')->default(1);
+            $table->string('status', 16)->default('ativa');   // ativa | pausada | cancelada
+            $table->unsignedSmallInteger('frequencia_dias')->default(1);
+            // Teto de páginas por varredura. Página extra é chamada PAGA (R$ 0,50) e a relação
+            // pode ter 40 páginas — sem teto, uma parte grande torraria o saldo em um dia.
+            $table->unsignedSmallInteger('paginas_por_varredura')->default(1);
+            // Rodízio: de qual página a próxima varredura começa. A relação NÃO é ordenada por
+            // movimentação e a paginação é INSTÁVEL, então isto é amostragem declarada, não
+            // enumeração garantida.
+            $table->unsignedSmallInteger('proxima_pagina')->default(1);
+            $table->unsignedSmallInteger('paginas_conhecidas')->nullable();
+            $table->decimal('preco_mensal', 10, 2)->default(0);
+            $table->timestamp('proxima_varredura_em')->nullable();
+            $table->timestamp('ultima_varredura_em')->nullable();
+            $table->timestamp('cobrado_ate')->nullable();
+            $table->string('pausada_motivo', 24)->nullable();  // saldo | cobertura
+            // Quantas varreduras já rodaram nesta vigilância. Existe para o relatório periódico
+            // poder dizer o NÚMERO REAL de verificações — o produto, funcionando, fica calado, e
+            // um cliente que passa meses sem alerta cancela achando que não serve. Estimar o
+            // número (dias ÷ frequência) seria apresentar cálculo como fato, que é exatamente o
+            // que esta feature não faz. docs/verticais/advocacia/feats/vigilancia-da-parte.md
+            $table->unsignedInteger('varreduras_total')->default(0);
+            $table->timestamps();
+
+            // Uma vigilância por (parte, tribunal, grau): assinar duas vezes o mesmo alvo cobraria
+            // dobrado pela mesma chamada.
+            $table->unique(['user_id', 'participante_id', 'tribunal', 'grau'], 'vigilancia_participante_unica');
+            $table->unique(['user_id', 'cliente_id', 'tribunal', 'grau'], 'vigilancia_cliente_unica');
+            // Fila da varredura.
+            $table->index(['status', 'proxima_varredura_em']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('vigilancias_parte');
+        Schema::dropIfExists('movimentacao_rotulos');
+        Schema::dropIfExists('processo_alteracoes');
+        Schema::dropIfExists('processo_vinculos');
+        Schema::dropIfExists('processo_movimentacoes');
+        Schema::dropIfExists('processos');
+    }
+};

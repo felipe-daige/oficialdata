@@ -1,0 +1,2079 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "api_version": "v2",
+        "api_version_full": "2.2.38-20260731170554",
+        "product": "Consultas",
+        "service": "tribunal/tjsp/primeiro-grau",
+        "parameters": {
+            "cnpj": "02558157000162",
+            "pagina": 3
+        },
+        "client_name": "F. D. D. Servicos Ltda",
+        "token_name": "F. Devecchi Daige E Cia Ltda",
+        "billable": true,
+        "price": "0.2",
+        "requested_at": "2026-07-31T19:18:19.000-03:00",
+        "elapsed_time_in_milliseconds": 15793,
+        "remote_ip": "178.104.14.138",
+        "signature": "CT+fCRg76PnKE638JObNVY7+tkyqEtpdZJM+8TNzn005NwdB9J1AlOHjUoeRD6qi7Z1+ElTBSMtR6rcchs8Q7QOHMTURBYmGAJ4DJA=="
+    },
+    "data_count": 1,
+    "data": [
+        {
+            "pagina_atual": 3,
+            "paginas": 40,
+            "processos": [
+                {
+                    "processo": "1000043-53.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000294",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.126,42",
+                    "normalizado_valor_acao": 5126.42,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "02/07/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "31/03/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regulrização do gerencial da Vara"
+                        },
+                        {
+                            "data": "19/12/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regularização do Gerencial da Vara."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "31/01/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1000470-50.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000296",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.138,96",
+                    "normalizado_valor_acao": 5138.96,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "02/07/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "31/03/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regulrização do gerencial da Vara"
+                        },
+                        {
+                            "data": "19/12/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita Repetida a movimentação para regularização do Gerencial da Vara."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "31/01/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1001136-51.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000297",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.140,62",
+                    "normalizado_valor_acao": 5140.62,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "30/04/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        },
+                        {
+                            "data": "16/01/2025",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        },
+                        {
+                            "data": "14/10/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita repetida a movimentação para regularização do gerencial da Vara"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/02/2024",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [
+                        {
+                            "numero": "1016759-92.2023.8.26.0009",
+                            "classe": "Procedimento Comum Cível",
+                            "apensamento": "15/03/2024",
+                            "motivo": "Conforme item 1 da r. decisão de fls. 63."
+                        }
+                    ],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1001138-21.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Melissa Bertolucci",
+                    "apensado": "1016759-92.2023.8.26.0009",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000298",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.396,17",
+                    "normalizado_valor_acao": 5396.17,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Fernando Fernandes Advogada:  Juliana Bazilio Marostica",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "01/04/2024",
+                            "movimento": "Tema 51 - IRDR - Serasa - Limpa - Nome - Dívida - Prescrita"
+                        },
+                        {
+                            "data": "27/03/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0201/2024 Data da Publicação: 01/04/2024 Número do Diário: 3935"
+                        },
+                        {
+                            "data": "26/03/2024",
+                            "movimento": "Remetido ao DJE Relação: 0201/2024 Teor do ato: Vistos, etc. Em 19/09/2023 foi admitido o Incidente de Resolução de Demandas Repetitivas nº 2026575-11.2023.8.26.0000, com a seguinte ementa: \"Incidente de Resolução de Demandas Repetitivas. Questão de direito suscitada refere-se à abusividade ou não na manutenção do nome de devedores em plataformas como Serasa Limpa Nome e similares, por dívida prescrita, bem como pacificação quanto à caracterização ou não do dano moral em virtude de tal manutenção. Juízo de admissibilidade. Observância ao disposto pelo art. 976, incisos I e II e § 4º, e art. 978, parágrafo único, ambos do CPC. Caracterizado preenchimentos de requisitos positivos e negativos. Efetiva repetição de processos. Controvérsia sobre a mesma questão unicamente de direito. Precedentes que não admitem cobrança judicial e extrajudicial por dívida prescrita. Considerada a ilicitude de inclusão de nome do devedor em plataformas como Serasa Limpa Nome. Julgamentos que incluem ou não reparação por dano moral. Precedentes em sentido diverso em que se entende pela impossibilidade de cobrança exclusivamente pela via judicial, admitindo cobrança pela via extrajudicial. Evidenciado risco de ofensa à isonomia e à segurança jurídica. Aprovado Enunciado nº 11, pelo TJSP, sobre dívida prescrita. Persistência de controvérsia. Ausente afetação para definição de tese por tribunal superior. Instauração do incidente pressupõe a existência de causa pendente de julgamento no âmbito do respectivo tribunal. Pendente julgamento de apelação, suspensa até solução do incidente. Suspensão dos processos em trâmite que envolvam a presente matéria (inscrição do nome de devedores na plataforma Serasa Limpa Nome e outra similares, para cobrança de dívida prescrita), pela natureza da questão envolvida. Inteligência do art. 982, I, do CPC. Incidente admitido, com determinação de Suspensão.\" Isto posto, e com fundamento no artigo 982, parágrafos 1º e 5º do Novo Código de Processo Civil, suspendo o processo até ulterior deliberação. Advogados(s): Juliana Bazilio Marostica (OAB 392635/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1003791-93.2024.8.26.0009",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "Felipe Poyares Miranda",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000299",
+                    "area": "Cível",
+                    "valor_acao": "R$ 20.000,00",
+                    "normalizado_valor_acao": 20000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Cleonice Aparecida Dias Soc. Advogados:  Gmendonca Sociedade Individual de Advocacia   Advogado:  Guilherme Mendonça Mendes de Oliveira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "09/05/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial Tema S1264"
+                        },
+                        {
+                            "data": "20/01/2025",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial"
+                        },
+                        {
+                            "data": "24/09/2024",
+                            "movimento": "Tema S1264 - Serasa - Limpa - Nome - Dívida - Prescrita - Cobrança - Extrajudicial TEMA 1264"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "05/04/2024",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "27/06/2024",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "13/08/2024",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004049-58.2023.8.26.0197",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prescrição e Decadência",
+                    "foro": "Foro 8 - Núcleo 4.0",
+                    "vara": "Unidade 8 - Núcleo 4.0 Grandes Litigantes",
+                    "juiz": "SERGIO LUDOVICO MARTINS",
+                    "apensado": "",
+                    "distribuicao": "18/07/2025 às 01:41 - Direcionada",
+                    "controle": "2025/000363",
+                    "area": "Cível",
+                    "valor_acao": "R$ 20.000,00",
+                    "normalizado_valor_acao": 20000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Lourival Pacifico dos Santos Filho Soc. Advogados:  Gmendonca Sociedade Individual de Advocacia   Advogado:  Guilherme Mendonça Mendes de Oliveira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Portaria Conjunta n.º 10.500/2024"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "19/03/2025",
+                            "movimento": "Arquivado Provisoriamente"
+                        },
+                        {
+                            "data": "19/03/2025",
+                            "movimento": "Certidão de Cartório Expedida Certifico e dou fé que os autos estão SUSPENSOS por fundamento no TEMA 51 do IRDR, fls.46. Nada Mais"
+                        },
+                        {
+                            "data": "24/07/2024",
+                            "movimento": "Autos no Prazo"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "05/10/2023",
+                            "tipo": "Emenda à Inicial"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1106555-54.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "16ª Vara da Fazenda Pública",
+                    "juiz": "MARCIO FERRAZ NUNES",
+                    "apensado": "",
+                    "distribuicao": "13/07/2026 às 22:07 - Livre",
+                    "controle": "2026/001615",
+                    "area": "Cível",
+                    "valor_acao": "R$ 132.372.950,03",
+                    "normalizado_valor_acao": 132372950.03,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Michel Hernane Noronha Pires   Advogado:  Marcos Correia Piqueira Maia",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "26/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1155/2026 Data da Publicação: 27/07/2026"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Mandado de Citação Expedido Mandado nº: 053.2026/124601-2 Situação: Aguardando cumprimento em 23/07/2026 17:12:49 Local: Cartório da 16ª Vara da Fazenda Pública"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 1155/2026 Teor do ato: Vistos. Trata-se de ação anulatória de débito fiscal por meio da qual a instituição financeira autora pretende ver declarada inexigível a dívida fiscal questionada, sob alegação de que os valores de ICMS cobrados são indevidos. Para a concessão da liminar, apresenta apólice de seguro garantia. É o relatório. Decido. A suspensão do crédito tributário, nos moldes do 151 do CTN, depende de depósito em dinheiro do valor integral da dívida (tema 378 do STJ), de sorte que, sendo o crédito de natureza tributária, o seguro garantia não é suficiente à concessão da medida pretendida. AÇÃO ANULATÓRIA DE DÉBITO FISCAL. SUBSTITUIÇÃO DO DEPÓSITO EM DINHEIRO POR FIANÇA BANCÁRIA. IMPOSSIBILIDADE. \"A fiança bancária, não é equiparável ao depósito em dinheiro para fins de suspensão da exigibilidade do crédito tributário, ante a taxatividade do art. 151 do CTN e o teor da Súmula 112/STJ\" Tese firmada no julgamento do REsp nº 1.156.668/DF Tema 378 do STJ. Recurso improvido.(TJSP; Agravo de Instrumento 2180081-75.2021.8.26.0000; Relator (a):Moacir Peres; Órgão Julgador: 7ª Câmara de Direito Público; Foro de Ribeirão Preto -1ª Vara da Fazenda Pública; Data do Julgamento: 05/10/2021; Data de Registro: 05/10/2021) Contudo, à expedição de certidão positiva com efeitos negativos, a garantia é suficiente, conforme jurisprudência dominante. AGRAVO DE INSTRUMENTO Execução fiscal Prestação de seguro garantia idôneo a garantir a execução fiscal e possibilitar expedição de certidão positiva com efeito de negativa Entretanto, o seguro garantia não suspende a exigibilidade do crédito tributário nem a execução fiscal Suposta conexão com ação anulatória que, além de inadmissível, também não suspende a execução fiscal Continuidade da execução fiscal. RECURSO PROVIDO. (TJSP; Agravo de Instrumento 3005723-17.2021.8.26.0000; Relator (a):Vicente de Abreu Amadei; Órgão Julgador: 1ª Câmara de Direito Público; Foro de Cajamar -1ª Vara Judicial; Data do Julgamento: 28/10/2021; Data de Registro: 28/10/2021) Diante disso, defiro, parcialmente, a liminar pretendida, para, diante da garantia oferecida, determinar à requerida a expedição de certidão positiva com efeitos negativos, em relação ao débito ora questionado, sem suspender, contudo, a exigibilidade do crédito em si. Cópia da presente, digitalmente assinada, servirá como ofício a sr encaminhado pela parte interessada. Cite-se, nos moldes já determinados às fls. 2133/2134. Intime-se. São Paulo, 23 de julho de 2026. Advogados(s): Michel Hernane Noronha Pires (OAB 394180/SP), Marcos Correia Piqueira Maia (OAB 146276/RJ)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "23/07/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1086227-06.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Indenização por Dano Material",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "9ª Vara de Fazenda Pública",
+                    "juiz": "Vanessa Velloso Silva Saad Picoli",
+                    "apensado": "",
+                    "distribuicao": "10/06/2026 às 18:04 - Livre",
+                    "controle": "2026/001254",
+                    "area": "Cível",
+                    "valor_acao": "R$ 4.830,92",
+                    "normalizado_valor_acao": 4830.92,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Brendow Alessandro Silva de Paula Advogado:  Edmilson Jose da Silva",
+                    "reqdo": "Telefonica Brasil S. A.",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "16/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1830/2026 Data da Publicação: 17/06/2026"
+                        },
+                        {
+                            "data": "15/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 1830/2026 Teor do ato: Vistos. Fls. retro: Ciência às partes da certidão emitida pelo distribuidor. Nos termos do item 2 do Comunicado nº 435/2025, a parte autora deverá providenciar nova distribuição deste processo no EPROC, nos termos da decisão anteriormente proferida nos autos. Assim, providencie a z. serventia o cancelamento deste processo. Int. Advogados(s): Edmilson Jose da Silva (OAB 120154/SP)"
+                        },
+                        {
+                            "data": "15/06/2026",
+                            "movimento": "Determinado o cancelamento da distribuição Vistos. Fls. retro: Ciência às partes da certidão emitida pelo distribuidor. Nos termos do item 2 do Comunicado nº 435/2025, a parte autora deverá providenciar nova distribuição deste processo no EPROC, nos termos da decisão anteriormente proferida nos autos. Assim, providencie a z. serventia o cancelamento deste processo. Int."
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Documento Juntado"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "10/06/2026",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "11/06/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1084808-48.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "12ª Vara de Fazenda Pública",
+                    "juiz": "Adriano Marcos Laroca",
+                    "apensado": "",
+                    "distribuicao": "08/06/2026 às 23:02 - Livre",
+                    "controle": "2026/001283",
+                    "area": "Cível",
+                    "valor_acao": "R$ 941.828,59",
+                    "normalizado_valor_acao": 941828.59,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefonica Brasil S.a. Advogado:  Enio Zaha   Advogado:  Jorge Henrique Fernandes Facure",
+                    "reqdo": "FAZENDA DO ESTADO DE SÃO PAULO",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/07/2026",
+                            "movimento": "Réplica Juntada Nº Protocolo: WFPA.26.70836062-4 Tipo da Petição: Manifestação Sobre a Contestação Data: 28/07/2026 23:30"
+                        },
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "08/07/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "08/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70751462-8 Tipo da Petição: Petição Intermediária Data: 08/07/2026 12:13"
+                        },
+                        {
+                            "data": "03/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.80398871-6 Tipo da Petição: Petições Diversas Data: 03/07/2026 07:36"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "12/06/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/07/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/07/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "28/07/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1081132-92.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Execução Contratual",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "16ª Vara da Fazenda Pública",
+                    "juiz": "PATRICIA PERSICANO PIRES",
+                    "apensado": "",
+                    "distribuicao": "02/06/2026 às 00:02 - Livre",
+                    "controle": "2026/001247",
+                    "area": "Cível",
+                    "valor_acao": "R$ 7.232,17",
+                    "normalizado_valor_acao": 7232.17,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogado:  Renan Finamore Schroder",
+                    "reqdo": "Telefônica Brasil S.A. Advogado:  Fabio Rodrigues Juliano",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "22/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1138/2026 Data da Publicação: 23/07/2026"
+                        },
+                        {
+                            "data": "21/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 1138/2026 Teor do ato: Vistos. Fls. 411/416: Ciência às partes do v. acórdão proferido nos autos do agravo de instrumento nº 2150343-66.2026.8.26.0000, que não conheceu do recurso. No mais, aguarde-se o prazo para apresentação da réplica. Int. Advogados(s): Fabio Rodrigues Juliano (OAB 326440/SP), Renan Finamore Schroder (OAB 350338/SP)"
+                        },
+                        {
+                            "data": "21/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "21/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "21/07/2026",
+                            "movimento": "Proferido Despacho de Mero Expediente Vistos. Fls. 411/416: Ciência às partes do v. acórdão proferido nos autos do agravo de instrumento nº 2150343-66.2026.8.26.0000, que não conheceu do recurso. No mais, aguarde-se o prazo para apresentação da réplica. Int."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "02/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/06/2026",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "30/06/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "03/07/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1500334-87.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Indenização por Dano Moral",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "2ª Vara de Fazenda Pública",
+                    "juiz": "Erika Folhadella Costa",
+                    "apensado": "",
+                    "distribuicao": "29/05/2026 às 19:01 - Livre",
+                    "controle": "2026/001041",
+                    "area": "Cível",
+                    "valor_acao": "R$ 50.000,00",
+                    "normalizado_valor_acao": 50000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Marilene Rosa da Conceição Def. Púb:  Luiz Rascovski",
+                    "reqdo": "Telefônica Brasil S.a. (Nf: Vivo) (Nf: Vivo)",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "25/07/2026",
+                            "movimento": "AR Positivo Juntado Juntada de AR : AA838172925TJ Situação : Cumprido Modelo : Processo Digital - Carta - Citação - Rito Comum - Fazenda Pública - NOVO CPC Destinatário : Telefônica Brasil S.a. (Nf: Vivo) (Nf: Vivo) Diligência : 22/07/2026"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "movimento": "Certidão Juntada Certidão de Carta Recebida Pelos Correios"
+                        },
+                        {
+                            "data": "16/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "16/07/2026",
+                            "movimento": "Mandado de Citação Expedido Mandado nº: 053.2026/119383-0 Situação: Aguardando cumprimento em 16/07/2026 12:40:00 Local: Cartório da 2ª Vara de Fazenda Pública"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1078797-03.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Nulidade / Anulação",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "7ª Vara de Fazenda Pública",
+                    "juiz": "JULIANA BRESCANSIN DEMARCHI MOLINA",
+                    "apensado": "",
+                    "distribuicao": "28/05/2026 às 23:03 - Livre",
+                    "controle": "2026/001080",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.000,00",
+                    "normalizado_valor_acao": 1000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Jose Ferreira Boucinha Neto Advogado:  Fabio Roberto Moreira",
+                    "reqdo": "Brazil Tower Cessão de Infra-estruturas Ltda",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "28/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2032/2026 Data da Publicação: 29/07/2026"
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 2032/2026 Teor do ato: Providencie a z. Serventia a expedição de carta para nova tentativa de citação da requerida Brazil Tower Cessão de Infra-estruturas Ltda no endereço indicado na petição de fls. 224/225. Oportunamente, voltem conclusos. Advogados(s): Nathaly Campitelli Roque (OAB 162679/SP), Fabio Roberto Moreira (OAB 187513/SP)"
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Proferidas Outras Decisões não Especificadas Providencie a z. Serventia a expedição de carta para nova tentativa de citação da requerida Brazil Tower Cessão de Infra-estruturas Ltda no endereço indicado na petição de fls. 224/225. Oportunamente, voltem conclusos."
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "26/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/07/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "tipo": "Pedido de Citação - Endereço Localizado"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1067764-16.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "7ª Vara de Fazenda Pública",
+                    "juiz": "EVANDRO CARLOS DE OLIVEIRA",
+                    "apensado": "",
+                    "distribuicao": "26/05/2026 às 15:15 - Livre",
+                    "controle": "2026/001054",
+                    "area": "Cível",
+                    "valor_acao": "R$ 116.648.143,65",
+                    "normalizado_valor_acao": 116648143.65,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefônica Brasil S.a Advogado:  Rodrigo Corrêa Martone   Advogado:  Luiz Roberto Peroba Barbosa",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "31/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2072/2026 Data da Publicação: 03/08/2026"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 2072/2026 Teor do ato: Manifeste-se a parte autora em réplica acerca da contestação apresentada, no prazo de 15 dias, devendo a parte nomear sua petição no cadastramento como Manifestação sobre a contestação, a fim de facilitar o trabalhos da Serventia. Advogados(s): Luiz Roberto Peroba Barbosa (OAB 130824/SP), Rodrigo Corrêa Martone (OAB 206989/SP), Paulo Goncalves da Costa Jr (OAB 88384/SP)"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Proferidas Outras Decisões não Especificadas Manifeste-se a parte autora em réplica acerca da contestação apresentada, no prazo de 15 dias, devendo a parte nomear sua petição no cadastramento como Manifestação sobre a contestação, a fim de facilitar o trabalhos da Serventia."
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "29/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/07/2026",
+                            "tipo": "Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1069195-85.2026.8.26.0053",
+                    "classe": "Procedimento do Juizado Especial da Fazenda Pública",
+                    "assunto": "Indenização por Dano Material",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "3ª Vara do Juizado Especial da Fazenda Pública da Capital",
+                    "juiz": "Aléssio Martins Gonçalves",
+                    "apensado": "",
+                    "distribuicao": "15/05/2026 às 18:21 - Livre",
+                    "controle": "2026/012539",
+                    "area": "Cível",
+                    "valor_acao": "R$ 12.400,00",
+                    "normalizado_valor_acao": 12400,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Silvia Alves Ribeiro Advogado:  Lucas Vasconcelos de Lima Guirao Olivastro",
+                    "reqdo": "Telefonica Brasil Sa",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Contestação Juntada Nº Protocolo: WFPA.26.70765977-4 Tipo da Petição: Contestação Data: 13/07/2026 17:35"
+                        },
+                        {
+                            "data": "22/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1524/2026 Data da Publicação: 15/06/2026"
+                        },
+                        {
+                            "data": "11/06/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "11/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 1524/2026 Teor do ato: Vistos. 1. Toma-se como endereço residencial da parte aquele por ela assim declarado na petição inicial, caso não tenha trazido comprovante de endereço. Arcará a parte, contudo, com os ônus processuais, caso precise ser intimada no endereço declarado como residencial, e nele não seja encontrada (mesmo que seja o endereço funcional, declarado como residencial, por motivos de segurança). Aplica-se, no caso, o disposto no artigo 77, VII e 274 CPC 2. Cite-se a parte ré via portal eletrônico. Intime-se. Advogados(s): Lucas Vasconcelos de Lima Guirao Olivastro (OAB 429928/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "03/06/2026",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "13/07/2026",
+                            "tipo": "Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004492-53.2023.8.26.0053",
+                    "classe": "Ação Popular",
+                    "assunto": "Meio Ambiente",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "10ª Vara de Fazenda Pública",
+                    "juiz": "Ana Carolina Gusmão de Souza Costa",
+                    "apensado": "",
+                    "distribuicao": "12/05/2026 às 14:11 - Dependência (1002261-47.2022.8.26.0228)",
+                    "controle": "2026/000842",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.000.000,00",
+                    "normalizado_valor_acao": 1000000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Amauri Buoro Advogado:  Ricardo Augusto Marques Vilarouca   Advogada:  Lavinia Moraes de Almeida Nogueira Junqueira   Advogado:  Guilherme Lopez Mouaouad",
+                    "reqdo": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogada:  Laís Marques Cidreira Domitilo Costa",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "23/06/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70683563-3 Tipo da Petição: Petição Intermediária Data: 23/06/2026 14:53"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70618993-6 Tipo da Petição: Petição Intermediária Data: 09/06/2026 17:32"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70615833-0 Tipo da Petição: Petição Intermediária Data: 09/06/2026 12:59"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "08/06/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70612828-7 Tipo da Petição: Petições Diversas Data: 08/06/2026 19:42"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "01/02/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/02/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "28/02/2023",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "01/03/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "15/03/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "21/03/2023",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "08/05/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/06/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "04/07/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/08/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "28/08/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "30/08/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "30/08/2023",
+                            "tipo": "Pedido de Juntada de Procuração/Substabelecimento"
+                        },
+                        {
+                            "data": "18/11/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "20/11/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "24/11/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "19/12/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "14/03/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "15/03/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "03/06/2024",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "10/06/2024",
+                            "tipo": "Petição de Diligência em Novo Endereço"
+                        },
+                        {
+                            "data": "10/06/2024",
+                            "tipo": "Petição de Diligência em Novo Endereço"
+                        },
+                        {
+                            "data": "18/06/2024",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "26/06/2024",
+                            "tipo": "Pedido de Juntada de Procuração/Substabelecimento"
+                        },
+                        {
+                            "data": "02/07/2024",
+                            "tipo": "Pedido de Juntada de Procuração/Substabelecimento"
+                        },
+                        {
+                            "data": "26/08/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "03/09/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "21/10/2024",
+                            "tipo": "Petição de Diligência em Novo Endereço"
+                        },
+                        {
+                            "data": "31/10/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "05/12/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "10/03/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "10/04/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "04/06/2025",
+                            "tipo": "Pedido de Citação - Endereço Localizado"
+                        },
+                        {
+                            "data": "29/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/09/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "01/10/2025",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "06/10/2025",
+                            "tipo": "Renúncia de Mandato/Encargo"
+                        },
+                        {
+                            "data": "30/10/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "03/11/2025",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "21/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/11/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "28/11/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "01/12/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "01/12/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "01/12/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "02/12/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "18/03/2026",
+                            "tipo": "Parecer do MP"
+                        },
+                        {
+                            "data": "20/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/05/2026",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "28/05/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "03/06/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "05/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "23/06/2026",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1057197-23.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "12ª Vara de Fazenda Pública",
+                    "juiz": "FABRICIO FIGLIUOLO HORTA FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "05/05/2026 às 12:17 - Livre",
+                    "controle": "2026/000970",
+                    "area": "Cível",
+                    "valor_acao": "R$ 46.762.341,00",
+                    "normalizado_valor_acao": 46762341,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefonica Brasil S.a. Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/06/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "22/06/2026",
+                            "movimento": "Contestação Juntada Nº Protocolo: WFPA.26.80374231-8 Tipo da Petição: Contestação Data: 22/06/2026 18:51"
+                        },
+                        {
+                            "data": "01/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "22/05/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0852/2026 Data da Publicação: 25/05/2026"
+                        },
+                        {
+                            "data": "21/05/2026",
+                            "movimento": "Remetido ao DJE Relação: 0852/2026 Teor do ato: Vistos. Diante da r. decisão de fls. 881/885 de segundo grau, intime-se a Fazenda Pública para cumprimento nos moldes ali estabelecidos. Aguarde-se, no mais, a apresentação da contestação no prazo legal. Após, tornem os autos conclusos. Intime-se. Advogados(s): André Mendes Moreira (OAB 250627/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "19/05/2026",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "22/06/2026",
+                            "tipo": "Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1050409-90.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "2ª Vara de Fazenda Pública",
+                    "juiz": "Erika Folhadella Costa",
+                    "apensado": "",
+                    "distribuicao": "16/04/2026 às 16:09 - Livre",
+                    "controle": "2026/000693",
+                    "area": "Cível",
+                    "valor_acao": "R$ 31.330.444,40",
+                    "normalizado_valor_acao": 31330444.4,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefonica Brasil Sa Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2652/2026 Data da Publicação: 27/07/2026"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 2652/2026 Teor do ato: Vistos. Fl. 14515: Manifeste-se a parte requerente. Intime-se. Advogados(s): André Mendes Moreira (OAB 250627/SP)"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Determinada a Manifestação do Requerente/Exequente Vistos. Fl. 14515: Manifeste-se a parte requerente. Intime-se."
+                        },
+                        {
+                            "data": "22/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "29/04/2026",
+                            "tipo": "Pedido de Liminar/Antecipação de Tutela"
+                        },
+                        {
+                            "data": "08/06/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "19/06/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "16/07/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1030516-16.2026.8.26.0053",
+                    "classe": "Procedimento do Juizado Especial da Fazenda Pública",
+                    "assunto": "Indenização por Dano Moral",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "3ª Vara do Juizado Especial da Fazenda Pública da Capital",
+                    "juiz": "Alexandra Fuchs de Araujo",
+                    "apensado": "",
+                    "distribuicao": "17/03/2026 às 16:51 - Livre",
+                    "controle": "2026/005480",
+                    "area": "Cível",
+                    "valor_acao": "R$ 61.523,18",
+                    "normalizado_valor_acao": 61523.18,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Kelvin Willian da Silva Advogada:  Ana Carolina Lopes Calusni   Advogado:  José Vitor Araujo Sacramento Santos",
+                    "reqdo": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogada:  Ligia Villas Boas Gabbi",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "06/07/2026",
+                            "movimento": "Conclusos para Sentença"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Réplica Juntada Nº Protocolo: WFPA.26.70720045-3 Tipo da Petição: Manifestação Sobre a Contestação Data: 01/07/2026 15:06"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Especificação de Provas Juntada Nº Protocolo: WFPA.26.70718618-3 Tipo da Petição: Indicação de Provas Data: 01/07/2026 11:51"
+                        },
+                        {
+                            "data": "21/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "21/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "17/03/2026",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "19/03/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/04/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "11/05/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "11/06/2026",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": [
+                        {
+                            "data": "17/03/2026",
+                            "tipo": "Correção",
+                            "classe": "Procedimento do Juizado Especial da Fazenda Pública",
+                            "area": "Cível",
+                            "motivo": "conforme decisão fls 99/100"
+                        },
+                        {
+                            "data": "12/03/2026",
+                            "tipo": "Inicial",
+                            "classe": "Procedimento Comum Cível",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                },
+                {
+                    "processo": "1500131-28.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Concessão / Permissão / Autorização",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "15ª Vara da Fazenda Pública",
+                    "juiz": "Kenichi Koyama",
+                    "apensado": "",
+                    "distribuicao": "16/03/2026 às 03:08 - Livre",
+                    "controle": "2026/000461",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.000,00",
+                    "normalizado_valor_acao": 1000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "DEPARTAMENTO DE ESTRADAS DE RODAGEM - DER",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "16/07/2026",
+                            "movimento": "Agravo de Instrumento - Acórdão e Demais Peças Juntados - Com Trânsito em Julgado - Agravo Destruído"
+                        },
+                        {
+                            "data": "31/05/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "20/05/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "20/05/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0525/2026 Data da Publicação: 21/05/2026"
+                        },
+                        {
+                            "data": "19/05/2026",
+                            "movimento": "Remetido ao DJE Relação: 0525/2026 Teor do ato: Ante o exposto, julgo PROCEDENTE a ação, com supedâneo no artigo 487, inciso I, do Código de Processo Civil para confirmar a tutela de urgência e tornar definitiva a obrigação da ré de proceder à manutenção e remoção dos postes indicados na inicial, o que dou por satisfeito conforme prova de fl. 236. Custas e despesas ex lege. Por força do princípio da causalidade, condeno ainda a parte ré em honorários advocatícios, que dou por suspensa se concedida gratuidade judiciária em favor da parte sucumbente. A verba honorária fica fixada em 10% sobre o valor atualizado da causa, tudo conforme artigo 85 e §§, do Código de Processo Civil. P.R.I.C. Advogados(s): Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "19/03/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/04/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "24/04/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "24/04/2026",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "14/05/2026",
+                            "tipo": "Indicação de Provas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1042790-61.2016.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "8ª Vara de Fazenda Pública",
+                    "juiz": "Luis Eduardo Medeiros Grisolia",
+                    "apensado": "",
+                    "distribuicao": "04/03/2026 às 11:12 - Direcionada",
+                    "controle": "2026/000495",
+                    "area": "Cível",
+                    "valor_acao": "R$ 7.841.208,68",
+                    "normalizado_valor_acao": 7841208.68,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  SERGIO MACHADO TERRA   Advogada:  Vitória de Souza Torres",
+                    "reqdo": "PROCON - FUNDAÇÃO DE PROTEÇÃO E DEFESA DO CONSUMIDOR Advogado:  Vinicius Jose Alves Avanza   Advogada:  Maria Bernadete Bolsoni Pitton",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Arquivado Definitivamente"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Certidão de Cartório Expedida Certidão de Cartório - CUSTAS - Certidão de Pagamento de Custas e Arquivamento - Cível - 61615"
+                        },
+                        {
+                            "data": "04/03/2026",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) 8ª Vara de Fazenda Pública Determinação judicial de fls. 284/286 dos autos de cumprimento de sentença nº 0019086-60.2021.8.26.0053"
+                        },
+                        {
+                            "data": "04/03/2026",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "03/03/2026",
+                            "movimento": "Reativação do Processo Para possibilitar remessa ao Distribuidor"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "22/09/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "28/10/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/11/2016",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "14/11/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/12/2016",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "10/01/2017",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "07/02/2017",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "14/02/2017",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "15/02/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/06/2017",
+                            "tipo": "Rol de Testemunha"
+                        },
+                        {
+                            "data": "10/08/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "02/10/2017",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "02/10/2017",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "09/11/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/11/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/12/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/01/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "21/02/2018",
+                            "tipo": "Alegações Finais"
+                        },
+                        {
+                            "data": "03/05/2018",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "04/05/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/05/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/07/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/10/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/05/2021",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "14/07/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "15/12/2021",
+                            "tipo": "Pedido de Extinção do Processo"
+                        },
+                        {
+                            "data": "08/03/2022",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [
+                        {
+                            "data": "08/08/2017",
+                            "audiencia": "Instrução e Julgamento",
+                            "situacao": "Realizada",
+                            "quantidade_pessoas": "4"
+                        }
+                    ],
+                    "historico_classes": [
+                        {
+                            "data": "11/11/2016",
+                            "tipo": "Evolução",
+                            "classe": "Procedimento Comum Cível",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "23/09/2016",
+                            "tipo": "Inicial",
+                            "classe": "Tutela Cautelar Antecedente",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                },
+                {
+                    "processo": "1003754-60.2026.8.26.0053",
+                    "classe": "Tutela Cautelar Antecedente",
+                    "assunto": "Liminar",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "7ª Vara de Fazenda Pública",
+                    "juiz": "JULIANA BRESCANSIN DEMARCHI MOLINA",
+                    "apensado": "",
+                    "distribuicao": "15/01/2026 às 23:01 - Livre",
+                    "controle": "2026/000064",
+                    "area": "Cível",
+                    "valor_acao": "R$ 41.657,85",
+                    "normalizado_valor_acao": 41657.85,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefonica Brasil S.a. Advogado:  Enio Zaha   Advogado:  Jorge Henrique Fernandes Facure",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2013/2026 Data da Publicação: 28/07/2026"
+                        },
+                        {
+                            "data": "25/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 2013/2026 Teor do ato: Diante do exposto, JULGO PROCEDENTE o pedido formulado, para acolher o depósito judicial realizado pela autora, em antecipação à garantia da futura execução fiscal, de modo que não constituam óbices à expedição da Certidão Positiva com Efeitos de Negativa (salvo existentes outros óbices que não são objeto da presente demanda) e nem sejam causa para inscrição no CADIN e nos serviços de proteção ao crédito, frise-se, em relação aos débitos indicados na inicial; e assim o faço para extinguir o processo com resolução do mérito, com fundamento no artigo 487, inciso I, do Código de Processo Civil. Condeno o autor ao pagamento das custas já recolhidas. Consoante firme entendimento do C. Superior Tribunal de Justiça \"não pode ser imputado ao ente federativo, à luz do princípio da causalidade, a responsabilidade pelo pagamento de honorários advocatícios em razão do não ajuizamento da execução em prazo inferior ao limite legal. Falta-lhe causalidade, decorrendo a ação de interesse exclusivo da parte autora sem responsabilidade culposa imputável à Fazenda Pública\" (REsp 1.703.125/SP, Rel. Ministro HERMAN BENJAMIN, Segunda Turma, julgado em 21/11/2017, DJe 19/12/2017). P.R.I. Advogados(s): Enio Zaha (OAB 123946/SP), Jorge Henrique Fernandes Facure (OAB 236072/SP)"
+                        },
+                        {
+                            "data": "25/07/2026",
+                            "movimento": "Julgada Procedente a Ação Diante do exposto, JULGO PROCEDENTE o pedido formulado, para acolher o depósito judicial realizado pela autora, em antecipação à garantia da futura execução fiscal, de modo que não constituam óbices à expedição da Certidão Positiva com Efeitos de Negativa (salvo existentes outros óbices que não são objeto da presente demanda) e nem sejam causa para inscrição no CADIN e nos serviços de proteção ao crédito, frise-se, em relação aos débitos indicados na inicial; e assim o faço para extinguir o processo com resolução do mérito, com fundamento no artigo 487, inciso I, do Código de Processo Civil. Condeno o autor ao pagamento das custas já recolhidas. Consoante firme entendimento do C. Superior Tribunal de Justiça \"não pode ser imputado ao ente federativo, à luz do princípio da causalidade, a responsabilidade pelo pagamento de honorários advocatícios em razão do não ajuizamento da execução em prazo inferior ao limite legal. Falta-lhe causalidade, decorrendo a ação de interesse exclusivo da parte autora sem responsabilidade culposa imputável à Fazenda Pública\" (REsp 1.703.125/SP, Rel. Ministro HERMAN BENJAMIN, Segunda Turma, julgado em 21/11/2017, DJe 19/12/2017). P.R.I."
+                        },
+                        {
+                            "data": "20/04/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "19/04/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "19/01/2026",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "11/02/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "11/02/2026",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "26/03/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/04/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1001756-57.2026.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Contratos Administrativos",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "2ª Vara de Fazenda Pública",
+                    "juiz": "Erika Folhadella Costa",
+                    "apensado": "",
+                    "distribuicao": "09/01/2026 às 18:08 - Livre",
+                    "controle": "2026/000030",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.000,00",
+                    "normalizado_valor_acao": 1000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Eixo Sp Concessionária de Rodovias S/A Soc. Advogados:  Pasquini e Ajona Advogados Associados   Advogado:  Ricardo Ajona   Advogada:  Jackeline Belluzzo Malieno Nogueira   Advogada:  Katiana Lima Renzi",
+                    "reqdo": "Telefonica Brasil S.a. Advogado:  Arystobulo de Oliveira Freitas",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "07/05/2026",
+                            "movimento": "Certidão de Cartório Expedida Decurso - genérica"
+                        },
+                        {
+                            "data": "16/03/2026",
+                            "movimento": "Especificação de Provas Juntada Nº Protocolo: WFPA.26.70267286-1 Tipo da Petição: Indicação de Provas Data: 16/03/2026 17:43"
+                        },
+                        {
+                            "data": "09/03/2026",
+                            "movimento": "Réplica Juntada Nº Protocolo: WFPA.26.70234064-8 Tipo da Petição: Manifestação Sobre a Contestação Data: 09/03/2026 13:32"
+                        },
+                        {
+                            "data": "27/02/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70196833-3 Tipo da Petição: Petições Diversas Data: 27/02/2026 15:41"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "21/01/2026",
+                            "tipo": "Pedido de Juntada de Procuração/Substabelecimento"
+                        },
+                        {
+                            "data": "28/01/2026",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "20/02/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/02/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "27/02/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "09/03/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "16/03/2026",
+                            "tipo": "Indicação de Provas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1155853-49.2025.8.26.0053",
+                    "classe": "Embargos à Execução",
+                    "assunto": "Competência Territorial",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "4ª Vara de Fazenda Pública",
+                    "juiz": "Celina Kiyomi Toyoshima",
+                    "apensado": "",
+                    "distribuicao": "29/12/2025 às 17:04 - Dependência (1127675-90.2025.8.26.0053)",
+                    "controle": "2025/002831",
+                    "area": "Cível",
+                    "valor_acao": "R$ 555.081,59",
+                    "normalizado_valor_acao": 555081.59,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "14/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70770403-6 Tipo da Petição: Petição Intermediária Data: 14/07/2026 15:23"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Ato Ordinatório - Intimação - Portal Diga o Município de Araguari acerca do pedido de suspensão do presente feito (fls.757/758)."
+                        },
+                        {
+                            "data": "30/06/2026",
+                            "movimento": "Pedido de Prazo Juntada Nº Protocolo: WFPA.26.70715859-7 Tipo da Petição: Pedido de Prazo Data: 30/06/2026 18:34"
+                        },
+                        {
+                            "data": "19/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1363/2026 Data da Publicação: 22/06/2026"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "09/02/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "06/03/2026",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "16/03/2026",
+                            "tipo": "Pedido de Suspensão do Processo até 180 dias"
+                        },
+                        {
+                            "data": "30/06/2026",
+                            "tipo": "Pedido de Prazo"
+                        },
+                        {
+                            "data": "14/07/2026",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1152023-75.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "3ª Vara de Fazenda Pública",
+                    "juiz": "LUIS MANUEL FONSECA PIRES",
+                    "apensado": "",
+                    "distribuicao": "17/12/2025 às 13:12 - Livre",
+                    "controle": "2025/003553",
+                    "area": "Cível",
+                    "valor_acao": "R$ 426.458.282,02",
+                    "normalizado_valor_acao": 426458282.02,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefonica Brasil S.A. Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "28/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2150/2026 Data da Publicação: 29/07/2026"
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 2150/2026 Teor do ato: Vistos. Fls. 8957/8962: Concedo o prazo de 15 dias, conforme requerido pela autora. Intime-se. Advogados(s): Rafael Issa Obeid (OAB 204207/SP), André Mendes Moreira (OAB 250627/SP), Caio Marques Barreto da Silva (OAB 533279/SP)"
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Concedida a Dilação de Prazo Vistos. Fls. 8957/8962: Concedo o prazo de 15 dias, conforme requerido pela autora. Intime-se."
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "movimento": "Pedido de Prazo Juntada Nº Protocolo: WFPA.26.70819816-9 Tipo da Petição: Pedido de Prazo Data: 24/07/2026 14:56"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/01/2026",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "22/01/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "27/01/2026",
+                            "tipo": "Pedido de Liminar/Antecipação de Tutela"
+                        },
+                        {
+                            "data": "29/01/2026",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "29/01/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "31/01/2026",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "06/02/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "23/02/2026",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "05/03/2026",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "12/03/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "31/03/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "02/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "04/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/05/2026",
+                            "tipo": "Pedido de Prazo"
+                        },
+                        {
+                            "data": "08/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "21/05/2026",
+                            "tipo": "Petição - Comprovante de Depósito de Honorários de Perito"
+                        },
+                        {
+                            "data": "15/06/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "25/06/2026",
+                            "tipo": "Pedido de Prazo"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "tipo": "Pedido de Prazo"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1151378-50.2025.8.26.0053",
+                    "classe": "Procedimento do Juizado Especial da Fazenda Pública",
+                    "assunto": "Indenização por Dano Moral",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "3ª Vara do Juizado Especial da Fazenda Pública da Capital",
+                    "juiz": "Aléssio Martins Gonçalves",
+                    "apensado": "",
+                    "distribuicao": "16/12/2025 às 17:06 - Livre",
+                    "controle": "2025/019159",
+                    "area": "Cível",
+                    "valor_acao": "R$ 40.000,00",
+                    "normalizado_valor_acao": 40000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Adccont Serviços Contabeis Sociedade Simples Advogado:  LUCAS MICHERIF DE MORAES",
+                    "reqdo": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogada:  Julia Caiuby de Azevedo Antunes Oliveira",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "18/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70788899-4 Tipo da Petição: Petições Diversas Data: 17/07/2026 15:30"
+                        },
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70766292-9 Tipo da Petição: Petições Diversas Data: 13/07/2026 18:13"
+                        },
+                        {
+                            "data": "08/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1823/2026 Data da Publicação: 13/07/2026"
+                        },
+                        {
+                            "data": "07/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 1823/2026 Teor do ato: Vistos. Considerando a possibilidade de atribuição de efeitos infringentes aos embargos de declaração interpostos pela parte autora, fica a parte requerida intimada, no prazo legal, a se manifestar. Após, com ou sem manifestação, venham conclusos. Intimem-se. Advogados(s): Julia Caiuby de Azevedo Antunes Oliveira (OAB 207100/SP), Fabio Rodrigues Juliano (OAB 326440/SP), LUCAS MICHERIF DE MORAES (OAB 118714/MG)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "09/02/2026",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "20/03/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "30/03/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "14/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/05/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "13/07/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                }
+            ],
+            "site_receipt": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/5iNLahJyMqG_2OT7MrV9LeU0HIrHwkp9OrysuOnQSto=/1786141099/Avfaa3/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MTgxOS9Xb3d2eE51OGhzRW5rMTJHVFBiRkRmb3c1RjhqSjVIcy8zMjhjMTcxNTdhZDEyY2FlZjU0NjhjZjIxMzVmYjI2Y18wX0trbw==.html"
+        }
+    ],
+    "site_receipts": [
+        "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/5iNLahJyMqG_2OT7MrV9LeU0HIrHwkp9OrysuOnQSto=/1786141099/Avfaa3/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MTgxOS9Xb3d2eE51OGhzRW5rMTJHVFBiRkRmb3c1RjhqSjVIcy8zMjhjMTcxNTdhZDEyY2FlZjU0NjhjZjIxMzVmYjI2Y18wX0trbw==.html"
+    ]
+}

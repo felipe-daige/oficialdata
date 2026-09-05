@@ -1,0 +1,792 @@
+---
+status: em-andamento
+atualizado: 2026-09-04
+owner: OficialData
+tags: [plataforma, rpa, automacao, onr, busca-de-bens]
+---
+
+# Camada RPA — portal autenticado como fonte
+
+> ✅ **F1 ENTREGUE E PROVADA em 2026-08-18.** Container `oficialdata-rpa` no ar, contrato do Web
+> Service espelhado em DTO, sessão/mutex/canário construídos — e o **login funciona**: primeira
+> sessão real aberta, sem reCAPTCHA, reusada do cookie jar na chamada seguinte.
+> **Nenhuma chamada paga, nenhum pedido protocolado, nenhum emolumento gasto. Custo total: R$ 0.**
+>
+> **Alvo 1:** ONR / RI Digital — contrato medido, fluxos e riscos em
+> [`onr-ridigital.md`](onr-ridigital.md).
+> **Alvo 2 (2026-08-27): TJMG / RUPE** — certidão judicial cível e criminal de Minas, o primeiro
+> alvo que **não é o ONR**. Três rotas no contêiner (`/tjmg/certidao/{iniciar,confirmar,andamento}`),
+> trava dupla `RPA_TJMG_PERMITIR_PROTOCOLO`, e a única aba do sistema que fica **aberta entre duas
+> chamadas** (o código de verificação chega por e-mail e só vale na mesma sessão JSF — ver
+> `abrirContextoSolto()`). Origem GRATUITA: aqui a trava guarda um ATO, não dinheiro. Contrato,
+> decisões e citações da cartilha da Corregedoria em
+> [`../../verticais/advocacia/certidao-tjmg-rupe.md`](../../verticais/advocacia/certidao-tjmg-rupe.md).
+> ⛔ **Nenhuma solicitação protocolada até 2026-08-27; as telas de resposta seguem sem medição.**
+> **Consome:** [`../../produtos/busca-de-bens/estado-atual.md`](../../produtos/busca-de-bens/estado-atual.md) (doc vivo da feature) ·
+> [`../camada-consultas/README.md`](../camada-consultas/README.md) (motor onde a `Fonte` vive).
+
+## Documentos neste diretório
+
+**Método — vale para todo alvo, presente e futuro:**
+
+| Status | Doc | Assunto |
+|---|---|---|
+| — | [§ Perfil do navegador — a escada anti-detecção](#-perfil-do-navegador--a-escada-anti-detecção) | 🔴 **Leia ANTES de declarar um alvo inviável por captcha.** Destilado de 19 arranjos medidos: as 5 marcas que denunciam o navegador (WebGL ausente é a maior), a receita que passou, as 8 hipóteses que se provaram FALSAS, e quando o desenho certo é retentativa |
+| `vigente` | [`playbook-rpa-novo.md`](playbook-rpa-novo.md) | **Comece por aqui num alvo novo.** Método e armadilhas destilados da Pesquisa Prévia: recon grátis pelo bundle, sessão, browser, dinheiro, latência, integração no motor, e a **Fase 9 — nascer vendável** |
+| `em-andamento` | [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md) | **O que todo RPA declara para virar API.** Manifesto, DTO tipado versionado, envelope, catálogo de códigos com estorno, marcadores de borda, teto de capacidade. **1º piloto no ar: a fonte `cndt` (F4, 2026-09-01)** — `FonteComercial` + `ManifestoFonte` + `CndtResultadoV1` |
+| `vigente` | [`pesquisa-previa-arquitetura.md`](pesquisa-previa-arquitetura.md) | Desenho de um alvo pronto, ponta a ponta |
+
+**Alvo 1 — ONR / RI Digital:**
+
+| Status | Doc | Assunto |
+|---|---|---|
+| `pendente` | [`cetesb.md`](cetesb.md) | Alvo 2 — CETESB: levantamento inicial, perguntas em aberto e por que não há porta de provedor. **Não é RPA** — o licenciamento saiu por HTTP direto e está NO AR como `cetesb_licenciamento` |
+| `concluido` | [`cetesb-areas-contaminadas.md`](cetesb-areas-contaminadas.md) | **Passivo ambiental — NO AR desde 2026-08-26** (`cetesb_areas_contaminadas`, PF e PJ, R$ 0 de provedor). O cadastro de Áreas Contaminadas está em WFS aberto no **DataGEO da SIMA/SP**, não na CETESB: contrato medido (7.271 áreas), a sujeira da base, o fato de **não haver CNPJ nela** e o que ficou diferente do plano |
+| `concluido` | [`siam-mg.md`](siam-mg.md) | **Não é RPA** — SIAM/MG (ambiental de Minas) responde a HTTP direto, como a CETESB. Contrato dos 2 caminhos, a busca por substring e as armadilhas de parsing. NO AR como `siam_processos` |
+| — | [`../camada-consultas/sefaz-mg-cdt.md`](../camada-consultas/sefaz-mg-cdt.md) | **MUDOU DE CASA e deixou de ser RPA (2026-08-28).** A CND estadual de MG sai do portal do CDT com o certificado A1 por mTLS — e o login inteiro fecha em `curl`, do próprio `app-1`, com a consulta num `GET` que já traz o PDF em base64. O RPA chegou a ser montado (NSS + `AutoSelectCertificateForUrls`) e foi descartado; a receita de mTLS no chromium ficou registrada lá, na §7 |
+| `concluido` | [`cnd-federal.md`](cnd-federal.md) | **CND Federal (RFB/PGFN) por robô próprio — NO AR desde 2026-09-04** (`cnd_federal_direta`, R$ 0 de provedor, PJ e PF). A parede era o **binário**: o hCaptcha da Receita recusa o chromium arm64 em **120/120** e aceita o **Google Chrome amd64** em **8/10** — e o Google não publica Chrome para Linux arm64. Caíram por medição, uma a uma, todas as outras hipóteses: perfil do navegador, egresso (residencial E datacenter), marca anunciada, GPU, histórico de perfil e o **disfarce inteiro** (a receita que passa é `spawn` + CDP, **sem stealth**, com identidade honesta do binário). Como a VPS é `aarch64`, a fonte sai por um **nó amd64 separado** alcançado por túnel SSH, roteado POR ROTA (`RpaClient::baseUrlDe`) para não arrastar ONR/JUCER/TJMG. Contrato de 4 passos mapeado, só o `validar-contribuinte` tem captcha; `SemDireitoCertidao` = `611` = INDETERMINADO; `105` é cadência, nunca veredito. Fallback para a fonte paga nas ~2 de 10, e o preço é do PRODUTO (R$ 0,40) — gratuidade mora em `capabilities.fontes_inclusas` do Corporativo. 🔴 Três diagnósticos culparam hardware antes de alguém olhar o código; ver §"DOIS BUGS NOSSOS".
+| `pendente` | [`junta-comercial-ro.md`](junta-comercial-ro.md) | **Junta Comercial de RO (JUCER/Sigfácil) — recon medido em 2026-08-29, R$ 0,00.** Hosts, fluxo OIDC do gov.br e a parede: **hCaptcha em TODA operação de login, inclusive a do certificado A1** (desafio de imagem fotografado). Como a certidão cobra e identifica quem pede, a saída é convênio, não contorno. ES não entra: `simplifica.es.gov.br` recusa IP estrangeiro |
+| `pendente` | [`sintegra.md`](sintegra.md) | **SINTEGRA por integração própria — recon Fase 0 em 2026-09-04, R$ 0,00.** A `sintegra/unificada` da InfoSimples é ~27 raspadores por UF (pior taxa da escada fiscal, ~80%). Existe caminho oficial **sem captcha e sem login** para ~15 UFs: o WS `CadConsultaCadastro4` da NF-e, **mTLS com A1** — confirmado vivo (`Request CERT` + IIS 403 sem cert). A cauda (~12 UFs) não compensa RPA: o CCC saiu do ar público (agora login gov.br + hCaptcha) e portais estaduais têm reCAPTCHA (RS/SP) ou bloqueiam IP estrangeiro (SP/PR/BA dropam SYN de Hetzner). **Proxy iproyal do `.env` bloqueia `gov.br` — não serve.** Proposta: `SintegraWebservice` (SOAP+A1) para as 15 + InfoSimples paga de fallback, padrão `cnd_federal`. Egresso BR = Oracle-SP (confirmado). Trava: rodar o teste do A1 (`.pfx` é `root:root`, agente não lê) — kit pronto no doc; cert é do CNPJ `63112970000107` sem IE registrada |
+| `em-andamento` | [`crc-registro-civil/`](crc-registro-civil/README.md) | **CRC Nacional (ON-RCPN) — a porta da CERTIDÃO de óbito. Fase 0 medida em 2026-09-01, R$ 0,00.** Não é RPA por enquanto: a camada de serviço do portal é HTTP (`api-rc.registrocivil.org.br`) e os endpoints de referência e de PREÇO respondem **sem sessão**. Contrato do `busca/obito` saiu da validação com corpo vazio: busca por **nome + UF + janela de data** (não por CPF), pagamento no mesmo corpo, conta do portal obrigatória. Emolumento medido nas 27 UFs: R$ 18,60 (AL) a R$ 182,65 (PA), busca R$ 5,00 plana. **Termos LIDOS (2026-09-01): vedam robô fora da interface, com dever de indenizar da empresa** — e por isso a F3 saiu por atendimento ASSISTIDO, não por RPA. `certidao_obito` entregue em 2026-09-02, com a venda fechada por gate até haver conta PJ e operador. A certidão **não depende de convênio** (Lei 6.015/73, art. 17); o convênio gateia só a busca por nome na base |
+| `em-andamento` | [`handoff-cndt-commit-pendente.md`](handoff-cndt-commit-pendente.md) | **CNDT/TST: F1–F4 no ar em produção, FALTA COMMITAR.** Inventário do bloco a commitar (limpo × tangled com `Captcha/`, `config/rpa.php`, `CatalogoApisPropriasTest`), o que a F2 mediu (OCR 25% CapSolver vs 2Captcha, PDF do TST tem texto, 3 bugs de download do F1), decisões travadas. Descartável — apagar quando o commit sair |
+| `concluido` | [`cndt-tst.md`](cndt-tst.md) | **CNDT própria (TST) — F1–F4 entregues, ativa em produção desde 2026-09-01.** Emissão grátis na origem, OCR por 2Captcha, PDF arquivado, provider `rpa_cndt` atendendo fiscal + advocacia. F4 (2026-09-01): `CndtResultadoV1` tipado + `FonteComercial`/`manifesto()` — 1ª fonte do contrato comercial. Fallback InfoSimples por `CONSULTAS_CNDT_PROVIDER`. Residual: fixtures positiva/positiva-com-efeito e `latenciaP95` do manifesto. |
+| `em-andamento` | [`onr-ridigital.md`](onr-ridigital.md) | Contrato medido do portal e do Web Service, fluxos PO/CE/monitor, riscos |
+| `pendente` | [`f4-f5-multi-uf-e-qualificada.md`](f4-f5-multi-uf-e-qualificada.md) | **Handoff das duas fases que faltam.** Por que multi-UF não é trabalho de tela (`dados_pf` é uma entrada por alvo, e o escopo é do ALVO), os três desenhos possíveis com o descartado nomeado, e o maquinário de pedido represado que a Qualificada deve reusar em vez de reinventar. Traz também as pendências que não são de código — órfãos, conta com certificado, gate |
+| `em-andamento` | [`auditoria-15-24-onr.md`](auditoria-15-24-onr.md) | **Os R$ 15,24 pagos sem serviço (2026-08-19).** Causa estabelecida. ⚠️ **A conta era MAIOR:** a varredura da F3, em 2026-08-29, achou **4 pedidos e R$ 30,48** sem linha nossa — o dobro do que esta auditoria contou à mão, e a razão de a contagem ter virado varredura automática |
+
+## Contexto
+
+### Por que existe
+
+A busca reversa por CPF — "que imóveis esta pessoa tem" — **existe no Brasil e é sistematicamente
+reservada ao Estado**. Levantamento de 2026-08-18, três portas testadas e fechadas:
+
+| Base | O que faria | Por que não abre |
+|---|---|---|
+| **PNB** (Pesquisa Nacional de Bens, `ri.serp.registros.org.br`) | imóveis por CPF, cobertura nacional | é **Serp-Jud**. O catálogo do próprio app carimba `badgeTitle: "Poder Judiciário e Órgãos Públicos"` |
+| **SICAR** (`api-sicar-cpfcnpj` no Conecta gov.br) | imóvel rural por CPF/CNPJ, JSON, swagger público | público-alvo declarado: "órgãos e entidades da administração pública federal (…) e os demais Poderes da União". Exige cadastro de IP do órgão no firewall do SERPRO |
+| **WSDenatran** (SERPRO) | veículo por CPF, base RENAVAM oficial | exige credenciamento prévio no SENATRAN **publicado em DOU** como prestador de serviço do CTB |
+
+Sobra **uma** porta aberta a empresa privada: o **ONR / RI Digital**, onde já temos conta, crédito
+pré-pago e a `registradores_matricula` no ar. E ele abre por dois caminhos:
+
+1. **Web Service oficial** (`ws.onr.org.br`), destinado a *usuário corporativo* — depende de
+   `IDParceiro` + chave de hash concedidos pelo ONR. **É o destino.**
+2. **RPA sobre o portal** — mesmo portal, mesma conta, mesmo emolumento. **É a ponte.**
+
+### A regra que governa este diretório
+
+> **RPA é ponte, não destino.** Todo alvo de RPA nasce atrás do MESMO contrato que a integração
+> oficial vai ter. Quando o convênio sair, troca-se o adapter e nada acima percebe.
+
+Isso não é preferência de estilo: sem essa disciplina, o parser de HTML vaza para dentro da regra de
+negócio e a migração vira reescrita.
+
+### O que o RPA **não** economiza
+
+**Nada.** O emolumento é debitado do nosso saldo pré-pago nos dois caminhos, idêntico. RPA evita a
+negociação, não o custo. Quem decidir por RPA para "economizar" decidiu errado.
+
+## 🔴 Perfil do navegador — a escada anti-detecção
+
+> **Leia esta seção ANTES de declarar um alvo inviável por captcha.** Ela é o destilado de 19
+> arranjos medidos contra o hCaptcha da Receita Federal em 2026-09-01 — 18 fracassos e 1 acerto — e
+> vale para qualquer origem que pontue risco (hCaptcha, reCAPTCHA v3, Cloudflare, Akamai).
+> O caso completo: [`cnd-federal.md`](cnd-federal.md).
+
+### A lição de cima
+
+**Origem que pontua risco não te recusa por ser robô — te recusa por ser um navegador que não
+existe.** O gasto vai todo para proxy, solucionador e disfarce de automação, enquanto a denúncia
+está em contradições banais do ambiente. Antes de comprar qualquer coisa, **audite o seu próprio
+navegador** e pergunte de cada valor: *máquina de gente de verdade responderia isto?*
+
+```js
+await page.evaluate(() => ({
+  screen: [screen.width, screen.height, screen.colorDepth],
+  ua: navigator.userAgent,
+  chUa: navigator.userAgentData?.brands,
+  webdriver: navigator.webdriver,
+  langs: navigator.languages,
+  tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  cpu: navigator.hardwareConcurrency,
+  webgl: (() => { const g = document.createElement('canvas').getContext('webgl');
+    const d = g?.getExtension('WEBGL_debug_renderer_info');
+    return g ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'SEM CONTEXTO'; })(),
+}));
+// e no shell do contêiner:  fc-list | wc -l
+```
+
+### 🔴 Regra zero: audite o navegador que PRODUÇÃO serve
+
+As 18 primeiras sondas contra a Receita montavam o chromium por conta própria, sem passar por
+`src/navegador.js`. Mediram, corrida após corrida, um perfil que o contêiner não usava — e a
+conclusão tirada dali ("1 aprovação em ~19") não valia para o robô. Sonda de auditoria e sonda de
+ataque têm de entrar pelo MESMO caminho do serviço (`abrirContextoSolto` + `aplicarPerfil`).
+
+Junto com isso: **o serviço tem de rodar headful.** O módulo da CND pedia `1920×1080` enquanto o
+`servidor.js` subia `headless: true` — `screen` 800×600 no que ia para a origem. Hoje o `CMD` do
+Dockerfile é `xvfb-run … node src/servidor.js`.
+
+### 🔴 Regra um: coerência vence disfarce
+
+Diante da escolha entre **mentir melhor** e **parar de mentir**, pare de mentir. A forja de GPU
+vestia `Intel Iris OpenGL Engine` sobre um SwiftShader e se desmanchava sozinha em três lugares:
+`MAX_TEXTURE_SIZE` 8192 (uma Iris real dá 16384), a contagem de extensões, e os PIXELS — o
+`getParameter` não alcança a pintura. Um Chrome de Linux com SwiftShader **existe** (VM, VPS, GPU
+na lista negra) e passa; uma Intel impossível não existe em lugar nenhum.
+
+⚠️ **O `puppeteer-extra-plugin-stealth` é aditivo, mas não é neutro.** No padrão ele veste
+`user-agent-override` (identidade **Windows** inteira, `navigator.platform = Win32`), `webgl.vendor`
+(GPU Intel), `navigator.languages` e `navigator.hardwareConcurrency`. Num contêiner Debian com
+fontes DejaVu/Liberation e sem Segoe UI, isso produz um Windows que não existe — e duas camadas
+escrevendo o mesmo campo é como se chega a `language: en-US` convivendo com `languages[0]: pt-BR`.
+Desligue a evasão de tudo que você mesmo declara:
+
+```js
+const stealth = Stealth();
+for (const e of ['user-agent-override', 'webgl.vendor', 'navigator.languages',
+                 'navigator.hardwareConcurrency']) stealth.enabledEvasions.delete(e);
+```
+
+### As marcas que denunciam, em ordem de peso medido
+
+| # | Marca | Valor que denuncia | Como corrigir | Por que engana quem procura |
+|---|---|---|---|---|
+| 1 | 🔴 **WebGL ausente** | `getContext('webgl')` → **null** | `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` | **Foi a marca decisiva.** Duas corridas idênticas em tudo menos nela: sem GL `023`, com GL `200`. Sob Xvfb não há GPU e o contexto simplesmente não nasce — e máquina real **sempre** tem WebGL. **Contexto ausente é bandeira maior do que renderizador por software** |
+| 2 | **`screen` 800×600** | padrão do headless | headful sob `xvfb-run -a --server-args="-screen 0 1920x1080x24"` | 🔴 **`page.setViewport()` muda a JANELA, não o `screen`.** Catorze sondas "corrigiram a resolução" e nenhuma mexeu neste valor |
+| 3 | **Poucas fontes** | 22 num Debian slim | instalar `fonts-liberation fonts-dejavu fonts-noto-* fonts-croscore fonts-crosextra-*` (→ 374) | contagem de fontes é a impressão digital mais barata que existe do lado do cliente |
+| 4 | **Client Hints incoerentes** | `sec-ch-ua: Chromium 151` com UA dizendo `Chrome/131` | `page.setUserAgent(ua, userAgentMetadata)` — **o 2º argumento** | 🔴 `setUserAgent(ua)` **sozinho não toca nos Client Hints**. O UA nativo do contêiner é `HeadlessChrome/…`: trocar só a string cria uma contradição que só robô produz |
+| 5 | **`navigator.languages`** | `en-US,en` enquanto se anuncia `Chrome pt-BR` | `--lang=pt-BR` + override + `Accept-Language` | contradição de graça, e some com uma linha |
+| 6 | **Identidade de OUTRO sistema** | UA `Windows NT 10.0` num contêiner Debian | declare o OS que a imagem realmente é | as fontes entregam: Windows sem **Segoe UI**, com DejaVu e Liberation, não existe |
+| 7 | **Janela maior que o monitor** | `outerHeight` 1165, `screen.height` 1080; e `innerHeight` = tela inteira | `defaultViewport: null` + janela que caiba na área útil | emulação de viewport do puppeteer produz as duas de uma vez — um Chrome sem barra de abas nem de endereço |
+| 8 | **`screen.orientation`** | `portrait-primary` numa tela deitada | override para `landscape-primary`, ângulo 0 | o Xvfb não fala RandR e o chromium cai no padrão |
+| 9 | **`Intl` em outro idioma** | `locale: en-US` com Accept-Language `pt-BR` | `chromium-l10n` **e** `locale-gen pt_BR.UTF-8` + `ENV LANG` | o `Intl` padrão sai do locale do **glibc**, não do `--lang` nem do pacote de tradução |
+| 10 | **`connection.rtt = 0`** | zero | getter preguiçoso: devolve a medição real, e 50 só quando ela é zero | o Chrome quantiza o RTT em múltiplos de 25 ms e não emite zero em conexão em uso. Testar `rtt === 0` no início do documento decide antes de o Chrome medir |
+
+Some a isso **`puppeteer-extra-plugin-stealth`**: cobre ~20 evasões conhecidas, entre elas o
+vazamento de `Runtime.enable` do CDP, que **nenhum patch escrito à mão alcança**.
+
+### A receita que funcionou
+
+```js
+import puppeteerExtra from 'puppeteer-extra';
+import Stealth from 'puppeteer-extra-plugin-stealth';
+puppeteerExtra.use(Stealth());
+
+const browser = await puppeteerExtra.launch({
+  executablePath: '/usr/bin/chromium',
+  headless: false,                                  // Xvfb dá tela de verdade
+  ignoreDefaultArgs: ['--enable-automation'],
+  args: [
+    '--no-sandbox', '--disable-dev-shm-usage',
+    '--window-size=1920,1080', '--lang=pt-BR',
+    '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  ],
+});
+// sob: xvfb-run -a --server-args="-screen 0 1920x1080x24"
+// imagem: fontes + xvfb + xauth + puppeteer-extra (ver `cnd-federal.md` §receita)
+```
+
+⚠️ `xvfb-run` exige **`xauth`** junto — sem ele o erro é `xauth command not found` e parece falta do
+Xvfb.
+
+### O que NÃO era a causa — medido, para ninguém refazer
+
+Cada linha custou pelo menos uma corrida:
+
+| Hipótese | Como foi testada | Veredito |
+|---|---|---|
+| Reputação de IP | túnel SOCKS reverso (`ssh -N -R 1080`) para a máquina residencial do dono, saindo pelo IP onde o Chrome dele passa | ❌ `023` × 3. **Mesmo endereço, resultado oposto conforme o navegador** |
+| Proxy de datacenter BR | proxy próprio em SP | ❌ igual |
+| Token comprado pronto | `HCaptchaTask` **e** `HCaptchaTaskProxyless` | ❌ igual — 3ª repetição da lição já escrita em `TwoCaptcha.php` |
+| Outro motor | Firefox ESR por WebDriver BiDi | ❌ e o BiDi **força `navigator.webdriver = true`**; o pref `dom.webdriver.enabled` não segura |
+| Sem protocolo de automação | chromium dirigido por `xdotool` dentro do Xvfb | ❌ barrado antes: sem gerenciador de janelas, `xdotool windowactivate` falha |
+| Modo do widget | renderizar o mesmo sitekey como `size:"normal"` na página real | ❌ token em 5 s, `023` igual |
+| Perfil persistente | `userDataDir` reusado + aquecimento de navegação | ❌ (sem o perfil corrigido) |
+| Queima por rajada | 3 h de silêncio, uma tentativa só | ❌ `023` igual — não era rate limit |
+| Vozes de TTS | `speech-dispatcher` + `espeak-ng` instalados, daemon de pé | ❌ `getVoices()` fica em **0**: o chromium do Debian não é compilado com a ponte de TTS. Pacote removido da imagem |
+
+⚠️ **Armadilha de Dockerfile que custou uma build verde e enganosa:** comentário `#` DENTRO de uma
+continuação de linha come o resto do comando. A lista de `apt-get install` perdeu `xvfb` e tudo o
+que vinha depois, a build passou sem erro, e a falha só apareceu como `xvfb-run: not found` três
+passos adiante. Comentário de lista de pacotes vai ACIMA do `RUN`.
+
+### Duas coisas que se descobrem cedo e mudam o plano
+
+**1. Sitekeys diferentes têm limiares diferentes.** A mesma Receita recusou nosso token em
+`4a65992d-…` (certidões) e **aceitou** em `903db64c-…` (e-CAC, `success=1`). Se o alvo tem mais de
+uma porta, teste as duas antes de concluir que o ambiente é o problema.
+
+**2. Procure onde o servidor DIZ o motivo.** A tela de certidões devolve `023` e mais nada; o login
+do e-CAC devolve o erro cru do `siteverify` com IP e flag: `(IP - 0 - missing-input-response)`.
+Mandando token lixo de propósito, decodifica-se o formato de graça (`0` = recusado, `1` = aceito).
+**Uma porta que explica vale mais que a porta que interessa** — é lá que se depura.
+
+### O captcha guarda a PORTA, não o corredor
+
+Antes de investir em vencer o desafio, **mapeie quantas chamadas ele realmente protege**. Na CND
+Federal, o bundle da própria origem entregou isto:
+
+```js
+consultar(t)            → POST /consulta                        // sem captcha
+segundaVia(t)           → GET  /consulta/seg-via/{t}            // sem captcha
+infoAdicional(t)        → GET  /consulta/info-adicional/{t}     // sem captcha
+validaContribuinte(t,n) → POST /consulta/validar-contribuinte   // X-Captcha-Token 🔴
+```
+
+Um captcha abria uma sessão de ~5,7 h; dentro dela `POST /Emissao` entregou o PDF **sem token
+nenhum**. Ler o bundle (grátis) mostra isso em minutos e muda o custo do projeto inteiro.
+
+### Quando a taxa é baixa, o desenho é RETENTATIVA
+
+Com o perfil corrigido a aprovação ficou em **~1 em 19**. Isso **não** é motivo para desistir quando
+as três condições valem:
+
+1. **Tentar não custa nada** — sem chamada paga, sem solucionador, sem saldo do cliente em risco;
+2. **O documento tem validade longa** — CND vale 180 dias, então é uma emissão por semestre por alvo,
+   não uma por minuto;
+3. **Depois da porta não há mais captcha** — o resto do fluxo é determinístico.
+
+Falhando qualquer uma das três, retentar vira torneira. Nesse caso o caminho é convênio ou API
+oficial, e a decisão passa a ser comercial — **diga isso com a medição junto**, nunca "é inviável".
+
+⚠️ **Cada volta usa contexto NOVO** (`createBrowserContext()`): token de hCaptcha é de uso único, e
+aba reusada carrega o veredito anterior.
+
+### A escada, atualizada
+
+A escada de [[feedback-escada-fonte-faltante]] e do `reference-arsenal-rpa-integracao` ganha um
+degrau **antes** de tudo que custa dinheiro:
+
+1. `curl` direto;
+2. `curl` pelo proxy BR (resolve cerca de IP, custa zero);
+3. chromium do RPA pelo proxy BR (WAF por fingerprint TLS/JA3);
+4. 🔴 **auditar e corrigir o PERFIL do navegador** (esta seção) — grátis, e foi o que destravou;
+5. captcha (2Captcha/CapSolver) **junto com proxy** — e só quando o desafio VISUAL abre, porque
+   `GridTask` classifica grade, não vence pontuação passiva;
+6. IPRoyal, lembrando que `.gov` está barrado sem KYC.
+
+Só depois disso a origem é "inviável", e o motivo tem de vir com a medição.
+
+## Estado atual / Arquitetura
+
+**F1 e a integração da Pesquisa Prévia construídas.** O que existe:
+
+| Camada | Artefato |
+|---|---|
+| Container | [`docker/rpa/`](../../../docker/rpa/) — `Dockerfile` (node 22 + chromium do apt, arm64), `src/` (servidor, fila, navegador, sessão, comprovante, `onr/login.js`, `onr/canario.js`), `testes/` |
+| Seletores | `docker/rpa/seletores.json` — **arquivo único, versionado** (`versao: 2026-08-18.1`). Nenhum seletor solto no código |
+| Compose | serviço `rpa` em `docker-compose.yml`: `mem_limit: 1g`, `shm_size: 512m`, `init: true`, `profiles: [rpa]`, volumes `rpa_estado` (cookie jar) e `app_storage` (comprovante) |
+| Contrato | `app/Services/Rpa/Dto/{PesquisaPreviaConsulta,PesquisaPreviaResultado,OcorrenciaPesquisaPrevia}.php` — espelham `ConsultaPesquisaPrevia_v4` campo a campo |
+| Porta | `app/Services/Rpa/Contracts/PesquisaPreviaProvider.php` + `RpaPesquisaPreviaAdapter` — adapter RPA implementado; o futuro adapter do Web Service troca só esta borda |
+| Três estados | `app/Services/Rpa/EstadoLeitura.php` — enum `SUCESSO`/`VAZIO`/`FALHA` com `deMarcadores()` |
+| Cliente | `app/Services/Rpa/RpaClient.php` — única porta do Laravel para o container |
+| Comandos | `rpa:canario` (agendado 07:20 **de São Paulo** — `->timezone()` explícito, porque `app.timezone` é UTC; R$ 0) · `rpa:sessao` (operador; `--abrir` gasta um login) · `rpa:sessao-importar` (recebe sessão aberta por humano) · `rpa:sessao-manter` (agendado de hora em hora, mantém a janela rolante sem login) |
+| Aviso | `app/Notifications/RpaCanarioQuebrouAdmin.php`, com janela anti-repetição |
+| Config | `config/rpa.php` |
+
+**Limite original da F1:** ela nasceu sem adapter, parser, pedido ou cobrança. Isso mudou na F2;
+hoje `pesquisa_previa_bens` está ligada ao motor de consultas, mas protocolar continua condicionado
+ao gate operacional e à sessão forte do ONR.
+
+Subir e conferir:
+
+```bash
+docker compose --profile rpa up -d rpa          # não sobe no `up -d` normal, por causa do profile
+docker exec oficialdata-app-1 php artisan rpa:sessao     # leitura pura, não toca no portal
+docker exec oficialdata-app-1 php artisan rpa:canario    # R$ 0: não loga, não protocola
+docker exec oficialdata-rpa-1 sh -c 'cd /app && node --test "testes/*.test.js"'
+```
+
+### O login funciona — e a história de como quase não funcionou
+
+**Estado hoje:** sessão real aberta em `Acesso.aspx`, sem reCAPTCHA, persistida no jar e reusada sem
+novo login. Detalhe da medição em [`onr-ridigital.md`](onr-ridigital.md) §2.3.
+
+Chegar aqui passou por dois erros meus, e os dois valem mais registrados que apagados — porque a
+mesma armadilha espera o próximo alvo de RPA:
+
+**Erro 1 — confundir restrição de UI com regra de servidor.** `#txtSenha` declarava `maxlength="10"`
+e a senha da conta tem 14. Conclusão: "não cabe, o login está travado, troque a senha no ONR".
+Perigoso: é a credencial que a `registradores_matricula` usa em produção. `maxlength` restringe
+**digitação** — teclado e colagem — e não restringe atribuição; é o `value` que o POST serializa:
+
+```
+page.type('#s', senha14)   →  input.value com 10 caracteres   (truncou)
+input.value = senha14      →  input.value com 14 caracteres
+new FormData(form)         →  txtSenha com 14 caracteres      ← é isto que vai no POST
+```
+
+**Erro 2 — medir a página errada.** `LoginGeral.aspx` e `PO/DefaultPO.aspx` **não são a tela de
+login**: o painel de e-mail+senha delas vive em `.item--login.d-none`, invisível. O login é
+`Acesso.aspx`, e lá o `maxlength` da senha é **30** — a senha de 14 sempre coube, até digitando. O
+erro apareceu sozinho na primeira tentativa: o clique falhou com *"Node is either not clickable"*,
+sem enviar credencial nenhuma.
+
+O código ficou com a lição do erro 1 mesmo sem precisar dela: `preencher()` **atribui** e confere
+quantos caracteres o campo aceitou. `maxlength` de portal muda sem avisar, e `page.type()` truncaria
+em silêncio no dia em que mudar.
+
+Duas correções que vieram junto e que o canário sozinho não teria pego:
+
+- **`#captcha` não existe** na carga limpa de `Acesso.aspx` — o próprio `hideShowDiv()` testa a
+  existência antes de tocar nele. Ausente é normal; **presente e visível** é que manda parar.
+- **`#lblErrorMessage`** ("E-mail e/ou Senha incorretos") é marcador **positivo** de recusa, melhor
+  que inferir pela permanência do formulário. Está no canário com o texto esperado: se o ONR trocar
+  a frase, descobrimos antes de o RPA passar a insistir numa recusa que não reconhece.
+
+### O desenho, que a construção seguiu
+
+### Onde roda
+
+`chromium` e `node` vivem **no host**; o `oficialdata-app-1` **não tem nenhum dos dois** — é por isso
+que a captura da landing é orquestrada por script de host
+(`app/Console/Commands/CapturarTelasLandingCommand.php` documenta o arranjo). Esse arranjo **não se
+repete aqui**: script de host não tem fila, retry nem observabilidade, e aqui há dinheiro em jogo.
+
+**Container próprio `oficialdata-rpa`** (node + chromium). O Laravel fala com ele por HTTP na rede
+interna `postgres-internal` (não publicado no traefik) com `RPA_TOKEN` obrigatório — rede interna é
+topologia, não autenticação. A fila fica **dentro** do container, que é onde o recurso escasso está:
+
+| Trava | Valor | Motivo |
+|---|---|---|
+| `mem_limit` | `1g` | a VPS tem 7,7 GB com 3 workers + app + postgres + evolution; medido 4,3 GB livres em 2026-08-18. Chromium sem teto já derrubou esta máquina antes — ver [`../../operacao/observabilidade.md`](../../operacao/observabilidade.md) |
+| `shm_size` | `512m` | o padrão do Docker é 64 MB e chromium **quebra** nele |
+| concorrência | 1 browser, 1 aba, serial | sessão ASPX é única por conta: dois pedidos em paralelo se atropelam |
+| reciclagem | a cada N pedidos | vazamento de chromium é questão de quando, não de se |
+
+### O container também imprime tela de origem PÚBLICA (2026-08-25)
+
+`POST /captura` é a **primeira rota que não é ONR** — e não navega em portal nenhum. Ela recebe
+CAMINHOS de páginas que o Laravel já baixou e arquivou (origem sem documento próprio: CETESB,
+SIAM/MG), renderiza cada uma por `file://` com um `<base href>` injetado, e devolve PNG no volume
+compartilhado. O comprovante da consulta embute essas imagens.
+
+- 🔴 **Renderizar o arquivo, nunca revisitar a URL.** O comprovante imprime o SHA-256 dos bytes que
+  a consulta recebeu; uma segunda visita poderia trazer outra tela e o hash apontaria para coisa
+  diferente da imagem. De quebra, não bate de novo num servidor público de graça.
+- A injeção do `<base>` é feita em `latin1` — em Node esse encoding mapeia byte a byte, e o SIAM
+  responde ISO-8859-1 sem declarar charset. Decodificar como UTF-8 quebraria todo acento.
+- A interceptação de requisição libera **só o host da própria origem** (folha de estilo e logo do
+  portal, que é o que faz a imagem parecer a tela real) e barra o resto.
+- Fila própria (`captura`), não a da conta ONR: um pedido de cartório leva minutos, e a imagem de
+  uma consulta grátis não pode ficar atrás dele.
+- `caminhoSeguro()` recusa `..`: o container enxerga o `storage/` inteiro como `/dados`.
+
+**A imagem sai CARIMBADA e com o alvo destacado (2026-08-25).** Antes de fatiar, a captura prega no
+topo da página uma faixa com endereço, hora em que os bytes chegaram, alvo e o SHA-256, e pinta as
+ocorrências do documento e do nome. Print circula RECORTADO — sai do PDF e vai parar num e-mail,
+longe da tabela de procedência: sem o carimbo, a imagem solta não prova de onde veio. E o destaque
+existe porque a tela do SIAM devolve dezenas de linhas: sem ele o leitor caça o alvo no meio delas.
+
+- O carimbo entra **antes** de medir a altura, senão a faixa cobriria conteúdo da origem.
+- O destaque anda só em nó de TEXTO (`TreeWalker`), nunca no HTML cru: reescrever a marcação
+  acertaria `value=`, `href=` e `<script>`, e a imagem deixaria de ser a tela que a origem serviu.
+- Termo com menos de 4 caracteres é ignorado — destacar `S.A` pintaria a tela inteira.
+- O **nome** vai junto do documento porque em muita tela o CNPJ não aparece no corpo (o SIAM lista
+  os processos com a razão social no cabeçalho e o documento em lugar nenhum).
+
+Contrato do lado Laravel: `RpaClient::capturarTelas()` + `App\Jobs\CapturarTelaOrigemJob`.
+
+**Captura que não aconteceu se conserta sozinha:** `php artisan consulta:recapturar-tela --pendentes`
+lista o que ficou sem imagem e `--executar` reenfileira. Não custa nada e não toca na origem — a
+imagem sai do HTML arquivado. Existe porque a captura falha em silêncio de propósito, e sem o
+comando o comprovante ficaria mais fraco para sempre sem ninguém saber.
+
+### Contrato primeiro, navegador depois
+
+O DTO nasce espelhando o método oficial `ConsultaPesquisaPrevia_v4` (campos exatos em
+[`onr-ridigital.md`](onr-ridigital.md)), e o RPA é apenas **uma** implementação dele.
+
+🔴 **Campo que o RPA não conseguiu raspar é `null`, nunca zero.** Um `vlTaxaISS` ausente que virar
+`0.00` fecha a conta do cliente errada e ninguém percebe até o fechamento do mês.
+
+### Invariantes — as cinco regras que valem dinheiro
+
+**1. Três estados, nunca dois.** `SUCESSO` exige marcador positivo na página; `VAZIO` exige o texto
+explícito de "nenhuma ocorrência"; **qualquer outra coisa é `FALHA`**. Sem isso, tela quebrada vira
+"nada consta" — a mesma classe de defeito já corrigida em
+[`../../produtos/busca-de-bens/README.md`](../../produtos/busca-de-bens/README.md) §1, e aqui o
+resultado sai num laudo patrimonial que o advogado leva para execução.
+
+**2. Reconciliação antes de criar.** Crash no meio do fluxo = pedido possivelmente protocolado e
+**pago**, sem registro nosso. A listagem de pedidos do portal é a fonte de verdade: job de varredura
+casa órfãos, e a listagem é consultada **antes** de protocolar de novo. Precedente:
+`janela_bloqueio_dias` em `config/consultas.php` existe porque o portal **cobra a recusa**.
+
+**3. Cobrança do cliente só depois do parse confirmado.** O crédito sai do nosso saldo no protocolo;
+a cobrança do cliente é gatilhada pelo resultado lido. Ordem invertida reabre o ciclo
+cobrar–recusar–estornar dos lotes #298–#300.
+
+**4. Comprovante sempre.** HTML bruto + captura de tela de toda corrida. É prova para o cliente e é
+o **único** meio de diagnosticar mudança de layout depois do fato.
+✅ **F1:** `docker/rpa/src/comprovante.js` grava em `storage/app/rpa/<conta>/` — o container monta o
+mesmo `app_storage` do Laravel, então o `ComprovanteArquivador` que já existe
+(`config/consultas.php` → `comprovantes`) adota o arquivo na F2 sem transferir nada. O campo de
+senha é zerado **antes** da captura.
+
+**5. Sessão é recurso único.** Mutex por conta, cookie jar persistido, renovação proativa. Login é a
+parte cara e frágil: faz uma vez, usa muitas.
+✅ **F1:** `src/fila.js` (serial global **+** mutex por conta — os dois, e não é redundância: a
+serial é trava de recurso, o mutex é trava de correção) e `src/sessao.js` (jar em volume próprio,
+modo `0600`, renovação aos 70 % do TTL). O identificador da conta é um hash: o e-mail nunca vira
+nome de arquivo nem chave de log.
+
+O login é **e-mail + senha** — as mesmas `CONSULTAS_REGISTRADORES_LOGIN`/`SENHA` que a
+`registradores_matricula` já usa via InfoSimples (conferidas preenchidas no `.env` em 2026-08-18).
+O reCAPTCHA do formulário é servido oculto (`hideShowDiv(false)` emitido pelo servidor no
+carregamento, confirmado no HTML em 2026-08-18) e só aparece por decisão do servidor, tipicamente
+após falha de senha. O RPA trata a aparição como caso de exceção — detecta, alerta e para — em vez
+de assumir que nunca ocorre. A checagem é de **visibilidade renderizada**, não de presença: o widget
+está sempre no DOM.
+
+✅ **Provado em 2026-08-18:** "certificado A1 não é pré-requisito" está confirmado no campo — o
+login por e-mail+senha abriu sessão real, sem reCAPTCHA. Ver §"O login funciona".
+
+### Detecção de quebra
+
+- Seletores num **único** arquivo de configuração, versionado. Nenhum seletor solto no código.
+  ✅ `docker/rpa/seletores.json`, com `versao`, `medidoEm` e a origem de cada medição.
+- **Canário diário**: alvo conhecido, valida a **forma** do retorno (campos presentes e tipados), não
+  o valor. Quebra é descoberta pelo canário, não pelo cliente.
+  ✅ `rpa:canario`, agendado às **07:20 de São Paulo** (dentro do expediente cartorário, antes do
+  primeiro pedido do dia). 🔴 O `->timezone('America/Sao_Paulo')` é obrigatório: `app.timezone` é
+  UTC — sem ele o `dailyAt('07:20')` dispara **04:20** daqui, e o alerta chega para operador
+  dormindo (foi o que aconteceu em 2026-08-22). **11 checagens, R$ 0 por corrida** — não faz login e não protocola: abre `Acesso.aspx` em
+  contexto **anônimo** e confere seletor crítico, `maxlength` de e-mail e senha, `__VIEWSTATE`, o
+  reCAPTCHA **não exigido** (ausente ou oculto) e o texto do modal de recusa. Falha abre alerta ao
+  admin, com janela anti-repetição de 6 h.
+  O texto de recusa está entre as checagens de propósito: é por ele que o login distingue
+  "credencial recusada" de "layout mudou" — se o ONR trocar a frase, o RPA passaria a insistir numa
+  recusa que não reconhece.
+- `ExpedienteCartorio` continua governando quando vale bater — ver
+  [`../../produtos/busca-de-bens/estado-atual.md`](../../produtos/busca-de-bens/estado-atual.md).
+
+## Fluxos
+
+| Fluxo | Alvo | Natureza | Observação |
+|---|---|---|---|
+| Login + sessão | `/Auth` | pré-requisito | certificado digital preferido; e-mail+senha tem reCAPTCHA condicional |
+| Pesquisa Prévia | `/PO/` | síncrono (~min) | CPF/CNPJ + **1 UF por chamada** → lista de matrículas. Alimenta `bens_encontrados` |
+| Pesquisa Qualificada | `/CE/` | assíncrono (até 5 dias úteis) | usa o padrão de pedido represado das certidões 2 etapas |
+| Consultas avulsas | vários | síncrono | mesma sessão, mesmo mutex |
+| Monitor / Acompanhamento Registral | `/MonitorRegistral`, `/Acompanhamento` | polling | cadência própria; notificação pela infra de alertas existente |
+| Reconciliação | listagens de pedidos | job periódico | **pré-requisito de cobrar cliente real** |
+
+Detalhe de cada um, com URL e campos medidos, em [`onr-ridigital.md`](onr-ridigital.md).
+
+## Gaps / Plano de fases
+
+- [x] **F1 — Fundação.** ✅ 2026-08-18. Container `oficialdata-rpa`, contrato/DTO, sessão persistida,
+      mutex por conta, canário, comprovante. Nenhuma regra de negócio.
+      ✅ **Provada de ponta a ponta:** login real, sessão reusada do jar, marcador positivo
+      (`#lblNomeUsuario`) medido. Sem reCAPTCHA, sem pedido, R$ 0.
+- [x] **F2 — Pesquisa Prévia ponta a ponta.** Contrato da API **medido pago** (§2.5),
+      `RpaPesquisaPreviaAdapter`, fonte `pesquisa_previa_bens`, fila, normalização e projeção em
+      `bens_encontrados` entregues. Protocolar exige sessão de **login forte importada** (gov.br);
+      e-mail+senha só lê. O gov.br é resolvido pelo **laço humano** (`rpa:sessao-importar`), não por
+      solver; sem sessão/gate a fonte fica indisponível sem cobrar.
+- [x] **F3 — Reconciliação.** ✅ 2026-08-29. `App\Services\Rpa\ReconciliacaoPesquisaPrevia` +
+      `rpa:reconciliar --listagem [--aplicar]`, agendado às 06:40. Varre a listagem do PNB no
+      sentido **origem → nós**, que é o que faltava: `conferir()` parte da nossa linha e por isso
+      nunca acharia pedido pago sobre o qual não temos registro.
+      **A primeira varredura real achou 4 pedidos e R$ 30,48** que ninguém sabia que existiam
+      (todos no CPF do smoke, 19–20/08). O doc estimava 2 pedidos e R$ 15,24.
+      Inclui a **trava anti-duplicata** (`podeProtocolar` → `DUPLICATA_NA_ORIGEM`): antes de
+      protocolar, pergunta à listagem se já existe pedido vivo para o mesmo documento na janela de
+      `rpa.onr.janela_duplicata_dias` (5). A idempotência antiga era só local e não cobria a nossa
+      linha ter sumido.
+      🔴 **Órfão não é adotado automaticamente.** `pesquisa_previa_pedidos.user_id` é NOT NULL, e
+      escolher o dono por eliminação poria um débito na conta de quem não pediu: vira
+      `PesquisaPreviaOrfaAdmin` (e-mail + Telegram) e a decisão é humana. O que É casado sozinho é o
+      **meio-órfão**: pedido nosso que criou no portal e perdeu o protocolo pelo caminho.
+      ⚠️ A listagem do container traz **100 itens da página 1 e só**. A varredura fatia a janela ao
+      meio quando ela volta cheia; janela de um dia com mais de 100 pedidos é declarada como
+      truncada em vez de passar por completa — um protocolo que ficasse de fora seria lido por
+      `conferir()` como "sumiu da origem", ou seja, `DIVERGENTE` falso.
+- [ ] **F4 — Multi-UF.** Uma cobrança por estado, com orçamento explícito na tela antes do disparo.
+      Hoje a tela escolhe **uma** UF por vez (`<select id="bensPreviaUf">` no painel de
+      recomendações), com o emolumento de cada estado à vista — o orçamento existe, o que falta é
+      poder marcar várias de uma vez. ⚠️ Depende da trava anti-duplicata da F3, que já entrou:
+      sem ela, N estados de uma vez multiplicariam o risco de pagar duas vezes.
+- [ ] **F5 — Pesquisa Qualificada.** Pedido represado + notificação, padrão das certidões 2 etapas.
+- [ ] **F6 — Avulsas e monitoramento.** Cadência própria, alertas.
+- [ ] **F7 — Troca pelo Web Service.** Só o adapter muda, quando o convênio sair.
+
+F1–F3 são o que separa "funciona no meu teste" de "pode cobrar" — e as três estão entregues desde
+2026-08-29.
+
+## Testes
+
+**F1 — 47 testes verdes em 2026-08-18** (34 Pest + 13 node), mais a validação em produção, nenhum deles tocando o portal:
+
+| Onde | Cobre |
+|---|---|
+| `tests/Feature/Rpa/ContratoRpaTest.php` (20) | três estados (incluindo página sem marcador = `FALHA` e a contradição = `FALHA`), `QtdeOcorrencias` 1/0/-1/null, `null` nunca vira `0`, total não somado quando falta parcela, grafia exata do contrato oficial |
+| `tests/Feature/Rpa/RpaClientTest.php` (29) | token em toda chamada, `exige_humano` nos 4 códigos que não se retentam, container fora do ar vira falha declarada, resposta sem estado cai em `FALHA`, canário avisa/não repete/respeita desligamento, **disjuntor** (timeout solitário não abre, 2º abre, manutenção abre na 1ª, resposta boa fecha e zera, falha nossa é ignorada) e a **copy do e-mail** por causa (origem fora ≠ forma mudou) |
+| `docker/rpa/testes/fundacao.test.js` (10) | serialização real da fila, mutex que sobrevive a tarefa que explode, renovação proativa aos 70 % do TTL, redação de senha e de credencial em query string |
+| `docker/rpa/testes/preenchimento.test.js` (3) | 🔴 contra chromium de verdade: `page.type()` trunca no `maxlength`, atribuição de `value` não trunca, e o `FormData` do formulário carrega os 14 caracteres. Existe porque a primeira versão concluiu o contrário |
+
+Regressão conferida: `tests/Feature/Advocacia/` segue **483 passed / 1795 assertions**.
+
+**Validado contra o portal real em 2026-08-18** (R$ 0, nenhum pedido): login abre sessão, sessão
+persiste e é reusada do jar, `conferirSessao()` acha o marcador positivo, canário passa **com a
+sessão viva** (contexto anônimo) e o comprovante é gravado em `storage/app/rpa/`.
+
+Roteiro previsto para as próximas fases:
+
+- **Unitário**: parser sobre HTML **arquivado** (fixture), incluindo página de erro, sessão expirada
+  e "nenhuma ocorrência". Os três casos da invariante 1 são teste, não convenção.
+  O comprovante que a F1 já arquiva é a fonte natural dessas fixtures.
+- **Integração**: fila → RPA → `ConsultaResultado` → `PatrimonioService` → `bens_encontrados`, sem
+  tocar o portal.
+- **Canário** (agendado): 1 alvo conhecido, valida forma. Falha abre alerta, não chamado.
+- **Smoke pago**: registrado em `provedores/onr/smokes.md` quando o diretório existir — data, alvo,
+  resultado, custo. Ver a regra em [`../../README.md`](../../README.md).
+
+## 🔴 A tag da imagem: SUBIR o número a cada build
+
+`docker-compose.yml` fixa `image: oficialdata-rpa:<versão>` e o serviço **não** monta `docker/rpa/src`
+— o código vem da IMAGEM. Logo a tag é a única forma de saber, de fora, o que está servindo.
+
+**Regra: `docker compose build rpa` sempre acompanhado de um número novo no compose.** Reconstruir
+uma tag existente faz o histórico de imagens mentir sobre a ordem em que elas nasceram.
+
+O custo disso já apareceu. Em 2026-09-03 o host tinha `1.0.0`, `1.1.0` e `1.2.0`, e a `1.0.0` — a
+que roda em produção — havia sido **reconstruída por cima de si mesma**, passando a carregar código
+mais NOVO que as outras duas. Uma leitura do compose concluiu "produção está na 1.0.0, as correções
+de perfil da auditoria estão na 1.2.0 e nunca subiram". Estava errado em tudo: as correções já
+estavam em produção, e subir a `1.2.0` teria **revertido** `navegador.js`, `config.js` e
+`servidor.js`, além de apagar `src/pje/consulta.js`, que só existe nas imagens recentes.
+
+⚠️ **O número sozinho nunca basta para diagnosticar.** Confira o que está SERVINDO:
+
+```bash
+# qual imagem e quando o container nasceu
+docker inspect oficialdata-rpa-1 --format '{{.Config.Image}} | {{.Created}}'
+
+# as marcas do perfil, medidas no container vivo (374 fontes, tela virtual de pé)
+docker exec oficialdata-rpa-1 sh -c 'fc-list | wc -l; echo $DISPLAY; ps ax | grep -c "[X]vfb"'
+
+# comparar um arquivo entre imagem e host — o teste que desfaz a confusão de tag
+docker run --rm --entrypoint sh oficialdata-rpa:<tag> -c 'md5sum /app/src/navegador.js'
+md5sum docker/rpa/src/navegador.js
+```
+
+⚠️ **Buildar publica o working tree, não o commit.** Como `docker/rpa/` costuma ter trabalho não
+commitado (às vezes de outra frente em andamento), um build leva para produção o que estiver no
+disco naquele instante. Conferir `git status docker/rpa` antes.
+
+## Decisões já tomadas
+
+| Decisão | Quando | Racional |
+|---|---|---|
+| **Tag de imagem nova a cada build — nunca reconstruir uma existente** | 2026-09-03 | a `1.0.0` foi reconstruída por cima e passou a ser mais NOVA que a `1.1.0` e a `1.2.0`; o compose deixou de dizer a verdade sobre o que serve, e um diagnóstico partiu do pé errado — quase revertendo `pje/consulta.js` em produção |
+| Construir o RPA para busca de bens **e** para avulsas/monitoramento | 2026-08-18 | decisão do Felipe, com o convênio ONR em negociação na mesma data |
+| RPA nasce atrás do contrato do Web Service oficial | 2026-08-18 | troca vira uma linha; sem isso a migração vira reescrita |
+| Container dedicado, não script de host | 2026-08-18 | fila, retry e observabilidade; e teto de memória numa VPS que já travou por isso |
+| Não pedir endpoint novo à InfoSimples | 2026-08-12 | herdada de [`../../produtos/busca-de-bens/estado-atual.md`](../../produtos/busca-de-bens/estado-atual.md) §7 |
+| Proxy **não** entra no desenho | 2026-08-18 | conta autenticada e paga; trocar de IP é o que dispara antifraude, não o que evita |
+| Container com `profiles: [rpa]` | 2026-08-18 | `docker compose up -d` de produção não sobe chromium por acidente numa VPS que já travou por memória. Mesmo padrão do `worker` e do `app-test` |
+| Preencher campo por **atribuição**, nunca `page.type()` | 2026-08-18 | `maxlength` trunca digitação e não trunca `value`. Na página real o limite é 30 e não faria diferença — mas limite de portal muda sem avisar, e `type()` truncaria em silêncio. Congelado em `docker/rpa/testes/preenchimento.test.js` |
+| **Todo** trabalho roda em contexto isolado | 2026-08-19 | começou como exceção do canário (que mede a tela pública e a sessão viva escondia) e virou regra ao custar um bug: o contexto padrão do chromium guarda cookies entre corridas, e um cookie FALSO foi "conferido contra o portal" com sucesso — quem autenticou foi a sessão boa que já estava no navegador. Isolando sempre, cada operação prova a si mesma |
+| `SUCESSO` de sessão exige marcador positivo **e** ausência do formulário | 2026-08-18 | página de erro não tem nenhum dos dois e passaria no teste que só olha a ausência. É a invariante 1 aplicada à autenticação |
+| **Não** trocar a senha da conta no ONR | 2026-08-18 | foi a primeira proposta e estava errada: é a mesma credencial que a `registradores_matricula` usa em produção. Mexer nela para resolver um limite que não existia trocaria um problema imaginário por um real |
+| Fila serial **e** mutex por conta, os dois | 2026-08-18 | hoje a serial cobre o mutex por acidente (concorrência 1). Quando a concorrência subir, a serial deixa de proteger e o mutex é a única coisa entre nós e uma sessão atropelada no meio de um pedido pago |
+
+## Decisões em aberto
+
+1. **Convênio do Web Service.** 🔴 A ligação de **2026-08-18 não avançou** — nenhum
+   `IDParceiro`, nenhum encaminhamento. O canal oficial continua sendo o destino, mas saiu do
+   caminho crítico: o RPA não espera por ele. Reabrir por escrito (`servicedesk@onr.org.br`),
+   pedindo o processo de credenciamento de parceiro, e registrar a resposta aqui.
+2. ~~**Conta pessoal × PJ.**~~ ✅ **DECIDIDO em 2026-08-29 (Felipe):** a conta PJ **com
+   certificado digital** será aberta **quando o saldo pré-pago da conta atual se esgotar**. Até lá,
+   é a conta pessoal que protocola, com a sessão de login forte importada por humano.
+   ⚠️ O que muda no dia da virada, e precisa entrar junto: `tipo_login` vai a `corporativo`, e a
+   doc do provedor diz que **conta corporativa não expõe créditos no `info-conta`** — ou seja,
+   `SaldoOnr` fica sem fonte e a trava de saldo passaria a recusar TODO pedido por não conseguir
+   ler nada. Resolver a leitura de saldo no mesmo deploy da troca de conta.
+3. **Preço ao cliente.** Referência de varejo medida em 2026-08-18: Cartório Fácil cobra
+   **R$ 99,90** por pesquisa prévia.
+
+4. ~~Quando gastar o primeiro login.~~ **Fechada em 2026-08-18:** login feito, sessão aberta, sem
+   reCAPTCHA. Nada a decidir aqui.
+
+5. ~~**Conta PJ × pessoal, e o que `config/consultas.php` afirma.**~~ ✅ **FECHADA em 2026-08-29.**
+   A divergência não era de leitura de tela: `get_user_permissions` já carimbava
+   `autenticacaoVia: "EmailSenha"` com perfil **"Cidadão"** — conta corporativa não devolve isso.
+   Somado ao `#lblNomeUsuario` com nome de pessoa física, a conta é PESSOAL. O comentário de
+   `config/consultas.php` → `registradores` foi corrigido no mesmo commit (dizia "conta PJ"), e
+   agora registra também a decisão do item 2. Ficar com a divergência anotada nos dois lugares foi
+   o erro: dois docs discordando por meses é pior que um errado, porque ninguém sabe qual seguir.
+
+**Reaberta em 2026-08-18 — certificado A1 tinha sido descartado cedo demais.** A conclusão de que
+"o login por e-mail+senha basta" não sobreviveu à construção: o reCAPTCHA de fato nasce oculto
+(medido, confirmado), mas a senha não cabe no campo. O certificado volta à mesa como **um dos três
+caminhos**, não como pré-requisito nem como descartado. Continua valendo para os alvos que já exigem
+ICP-Brasil (CENSEC/CEP).
+
+## 🔴 Releitura obrigatória antes da F2 (2026-08-18)
+
+O alvo mudou embaixo do desenho, três semanas antes de a F1 existir. **Três premissas desta camada
+caíram**, e todas para melhor:
+
+| Premissa | Estado |
+|---|---|
+| "não há API, por isso RPA" | **caiu** — `api2.onr.org.br` responde JSON |
+| "PNB é fechado a empresa privada" | **caiu** — nossa conta está dentro |
+| "uma UF por chamada, N cobranças" | **caiu** — a versão atual é nacional |
+
+Isso não invalida a camada: o container, a sessão, o mutex, o canário, os três estados e o contrato
+seguem valendo — e o RPA continua sendo a **ponte** até o convênio. O que muda é o miolo da F2:
+**cliente de API, não parser de HTML.** A regra da camada previa exatamente isto ("troca-se o adapter
+e nada acima percebe"); é a primeira vez que ela é cobrada.
+
+🟢 **Ganho inesperado:** `POST /v1/pnb/pesquisa_previa/protocolos/usuario` devolve a listagem de
+pedidos em JSON — a **reconciliação da F3**, que o desenho previa raspar de `ListagemPedidosPO.aspx`,
+vem pronta.
+
+🔴 **Bloqueio real e não técnico:** ler pode com e-mail+senha; **protocolar exige login forte**.
+Conferido na API, não na tela: `get_user_permissions` concede 12 permissões em `pnb`, todas de
+leitura/resultado/pagamento e **nenhuma de criar pesquisa**, com `autenticacaoVia: "EmailSenha"`
+carimbado na resposta. O gov.br foi medido e está fechado para automação (hCaptcha escalou no
+primeiro avanço, sem senha enviada). Sobra certificado A1, humano no laço, ou o convênio.
+
+🟢 **O laço humano é barato — a sessão dura 4 h e a janela é ROLANTE** (medida 2026-08-19: o
+vencimento anda a cada requisição). Quem loga uma vez não precisa logar de novo enquanto o robô
+tocar a sessão: `rpa:sessao-importar` recebe a sessão do navegador e `rpa:sessao-manter` (agendado
+de hora em hora) a mantém viva **sem gastar login** — e login é onde o captcha mora.
+
+## Log de progresso
+
+- **2026-09-04 (CND Federal NO AR — o 4º alvo do contêiner, e o primeiro que exige amd64)** —
+  `cnd_federal_direta` ligada em produção: emissão no portal da Receita por robô próprio, **R$ 0 de
+  provedor**, PJ e PF, **8/10** medido pelo caminho de produção. A parede era o **binário** (chromium
+  arm64: 0/120 · Google Chrome amd64: 8/10), e como a VPS é `aarch64` a fonte sai por um **nó
+  separado** alcançado por túnel SSH, roteado POR ROTA em `RpaClient::baseUrlDe()` — ONR, JUCER e
+  TJMG continuam no nó principal, que é onde vivem o `rpa_estado` e o A1.
+  🔴 **Duas lições que valem para TODO alvo daqui:** (a) o `entrypoint.sh` testava o SOCKET do Xvfb e
+  não o processo, então `docker stop`/`start` deixava o contêiner **sem X server** — corrigido com
+  `pgrep`, e isso afetava ONR/JUCER também; (b) **`element.click()` por JS não submete formulário
+  Angular** — é `page.mouse` em coordenada, e o sintoma do clique sintético é "sem resposta",
+  indistinguível de captcha recusado. Ver `cnd-federal.md` §"DOIS BUGS NOSSOS".
+
+- **2026-08-29 (F3: a reconciliação passa a olhar do lado de lá para cá)** — `rpa:reconciliar
+  --listagem` varre a listagem do PNB e casa com `pesquisa_previa_pedidos`; meio-órfão (pedido
+  nosso sem protocolo) é recasado sozinho, órfão de verdade vira `PesquisaPreviaOrfaAdmin` para
+  decisão humana. **A primeira passada real achou 4 pedidos pagos e R$ 30,48 sem linha nossa.**
+  Junto veio a trava anti-duplicata em `podeProtocolar()` (`DUPLICATA_NA_ORIGEM`), que é o que a
+  regra "reconciliar antes de criar pedido novo" sempre pediu e nunca existiu. 9 testes novos.
+  Achado de leitura: o container pede 100 itens da página 1 e só — a varredura fatia a janela ao
+  meio quando ela volta cheia, senão um protocolo fora do recorte viraria `DIVERGENTE` falso.
+
+
+- **2026-08-25 (a imagem passa a se explicar sozinha)** — A captura carimba a faixa de procedência
+  no topo da página (endereço, hora dos bytes, alvo, SHA-256) e destaca documento e nome antes de
+  fatiar; `consulta:recapturar-tela` conserta o comprovante em que a captura não aconteceu.
+- **2026-08-25 (o container passa a imprimir tela de origem pública)** — `POST /captura` +
+  `src/captura.js` + 3 testes de node. Não é ONR e não navega: renderiza HTML já arquivado para o
+  comprovante das origens que não emitem documento. Ver a seção acima.
+- **2026-08-21 (margem por tier substitui margem fixa)** — A margem de venda do repasse ONR (Pesquisa
+  Prévia + matrícula/certidão RI Digital) deixou de ser um número global (`rpa.onr.margem_venda`
+  1.6× / `margem_repasse_cartorio` R$20 fixo) e virou `margem_onr_pct`, capability por
+  `SubscriptionPlan` — Corporativo (R$3.000/mês) 5% · Escritório (R$1.200) 10% · Equipe (R$799) 15%
+  · demais planos 25%. Resolvido por `App\Support\Consultas\MargemOnrResolver`, editável em
+  `/app/admin/planos` sem deploy. Detalhe da fórmula em
+  [`pesquisa-previa-arquitetura.md`](pesquisa-previa-arquitetura.md).
+- **2026-08-19 (a instrução que falhou com gente de verdade)** — Pedir "copie o cabeçalho `Cookie`
+  no DevTools" falhou na primeira tentativa real: o que veio foram os headers de **resposta** de um
+  arquivo de CDN de terceiro (`securiti.ai`), que não carrega cookie nenhum. Instrução que depende
+  de a pessoa escolher a requisição certa **e** a seção certa do painel é instrução que vai falhar.
+  `App\Services\Rpa\CookieColado` passa a aceitar "Copy as cURL" (`-H 'cookie: …'` ou `-b`), bloco
+  de headers colado inteiro, rótulo e valor em linhas separadas, ou o valor puro — e **recusa com
+  explicação** os dois casos que enganam: headers de CDN e cookie só de analytics. 9 testes.
+- **2026-08-19 (F2 começa — adapter, mapper e fila)** — Escrito o miolo da F2 SEM gastar: cliente da
+  API do PNB no container (`docker/rpa/src/onr/pnb.js`, cunha o token e chama a API direto),
+  `RpaPesquisaPreviaAdapter` traduzindo o JSON do PNB no DTO `ConsultaPesquisaPrevia_v4` — **provado
+  contra o JSON real do smoke** (matrícula 173267) — e a **fila serial** `ProcessarPesquisaPreviaRpaJob`
+  (`WithoutOverlapping` por conta, fila `rpa`, `tries=1`), a arquitetura de "sempre fila, sem conflito
+  de sessão". O plugue de credencial vive na camada de sessão: hoje gov.br importado, amanhã A1, e o
+  pnb.js/adapter não mudam. Falta: capturar a API de pagamento por saldo e ligar criar+pagar+poll
+  (precisa de sessão forte fresca). 63 Pest + 14 node verdes.
+- **2026-08-19 (fluxo pago ponta a ponta — R$ 7,62)** — Com a sessão gov.br importada, o pedido de
+  Pesquisa Prévia foi feito e PAGO de ponta a ponta: alvo JOAO SALOMAO (`442.273.048-73`), SP,
+  R$ 7,62 do saldo (114,88→107,26). **1 ocorrência** (matrícula 173267, 4º RI de São Paulo).
+  Descobertas que definem a F2: (a) **criar ≠ pagar** — `pedido/pago` deixa "Aguardando pagamento"
+  sem debitar, e o risco real é criar-sem-pagar, não pagar-órfão; (b) resultado é
+  **assíncrono-rápido (~1 min)**, poll curto, não a máquina de expediente das certidões; (c) o
+  payload do resultado (`itens[]` com cartório/matrícula/cns) mapeia direto no DTO. Contrato completo
+  medido em [`onr-ridigital.md`](onr-ridigital.md) §2.5. Arquitetura confirmada pelo Felipe: **todo
+  RPA é API consumida pelo Laravel, com FILA de pedidos entre os dois para não haver conflito** de
+  sessão. Capturas em `assets-privados/referencias/onr/pnb-2026-08-19/`.
+- **2026-08-19 (o cookie falso que passou)** — Ao testar o encanamento do `rpa:sessao-importar` com
+  um cookie deliberadamente inválido, o comando respondeu "sessão importada e CONFERIDA contra o
+  portal". O contexto padrão do chromium guardava os cookies da corrida anterior, e a verificação
+  passou **pelo motivo errado**. Um jar inválido viraria jar "válido" e a verdade apareceria no meio
+  de um pedido pago. Corrigido: `comPagina()` **sempre** abre contexto isolado, sem opção. O mesmo
+  teste agora devolve `SESSAO_EXPIRADA`, como tem de ser.
+- **2026-08-19 (laço humano e a sessão de 4 h)** — Conclusão do dia anterior CONFERIDA na API:
+  `get_user_permissions` não concede permissão de criar pesquisa com `autenticacaoVia: EmailSenha`.
+  Medido junto que a sessão vale **4 h com janela ROLANTE**, não os 20 min que o container assumia —
+  ele relogava a cada 14 min à toa, doze chances de captcha por hora. Entram
+  `rpa:sessao-importar` (o humano loga uma vez, cola o cabeçalho `Cookie`) e `rpa:sessao-manter`
+  (agendado de hora em hora, empurra a janela sem gastar login). 39 testes Pest + 14 node.
+  Custo: **R$ 0**.
+- **2026-08-18 (o alvo mudou)** — Pesquisa Prévia migrou em 27/07/2026 para `app.onr.org.br`: SPA +
+  API JSON, escopo nacional, nome "Pesquisa Nacional de Bens". Saldo R$ 114,88, zero pedidos.
+  Ler funciona; **protocolar exige login forte** e o gov.br está fechado para automação por captcha.
+  F2 volta para replanejamento — vira cliente de API. Preços da versão velha medidos por UF (R$ 7,62
+  em SP a R$ 122,39 no RJ, 16× de dispersão) ficam em `config/rpa.php`. Custo do dia: **R$ 0**.
+- **2026-08-18 (login provado)** — Primeira sessão real no portal: **abriu, sem reCAPTCHA**, ficou
+  persistida e foi reusada do jar sem novo login. Nenhum pedido, nenhum emolumento. Dois achados no
+  caminho: (a) `LoginGeral.aspx`/`DefaultPO.aspx` não são a tela de login — o painel de e-mail+senha
+  delas é `d-none` e os atributos divergem da tela real; o login é `Acesso.aspx`, onde o `maxlength`
+  da senha é 30 e não 10; (b) o canário precisa de contexto anônimo, senão a sessão viva o faz
+  reprovar todo dia. Seletores em `2026-08-18.3`, marcador positivo `#lblNomeUsuario` medido.
+- **2026-08-18 (correção, mesmo dia)** — O bloqueio do login estava errado e foi removido.
+  `maxlength` restringe digitação, não atribuição: `page.type()` mandava 10 dos 14 caracteres, mas
+  `input.value = senha` manda os 14, e é `value` que o formulário serializa. Medido com chromium
+  real e congelado em 3 testes. A recomendação anterior — trocar a senha da conta no ONR — era pior
+  que o problema: é a credencial que a `registradores_matricula` usa em produção. Nada foi enviado
+  ao portal em nenhum momento.
+- **2026-08-18 (F1 entregue)** — Container `oficialdata-rpa` no ar (node 22 + chromium, `mem_limit 1g`,
+  `shm_size 512m`, serial, reciclagem a cada 20), contrato de `ConsultaPesquisaPrevia_v4` em DTO,
+  fila + mutex por conta, cookie jar em volume, comprovante no `app_storage`, canário agendado
+  (11 checagens, R$ 0) e testes verdes. Custo do dia: **R$ 0**.
+- **2026-08-18 (fim do dia)** — Ligação com o ONR **não rendeu convênio**. Certificado A1 indisponível
+  e **descartado como pré-requisito** após medir o login do portal. F1 destravada: nada mais bloqueia
+  a fundação.
+- **2026-08-18** — Levantamento completo (R$ 0): Web Service oficial do ONR localizado e documentado,
+  PNB/SICAR/WSDenatran verificados e descartados por gate estatal, concorrência mapeada (todos
+  portal manual, nenhum com API), termos de uso lidos. Decisão de construir o RPA. Este diretório
+  criado; nenhuma linha de código.
+
+## Checklist — alvo novo de RPA
+
+> 🔴 **Este checklist virou o [`playbook-rpa-novo.md`](playbook-rpa-novo.md)**, que traz o método
+> completo e as armadilhas medidas na Pesquisa Prévia (F1→F3). O resumo abaixo continua válido;
+> o playbook é o que evita repetir os erros que já custaram dinheiro.
+
+Para o segundo alvo (CNIB, CENSEC/CEP, o que vier) não recomeçar do zero:
+
+1. **Existe canal oficial?** API, Web Service, convênio. Se existe, ele é o destino — o RPA é ponte
+   com data de validade, e isso vai escrito no doc do alvo.
+2. **Ler os termos de uso do serviço específico**, não do portal em geral. No RI Digital a vedação a
+   robô é **escopada** em um serviço só — a leitura genérica teria bloqueado o projeto inteiro à toa.
+3. **Medir de graça primeiro**: HTML público, bundle JS, swagger, manual em PDF. O levantamento do
+   ONR inteiro custou R$ 0. **No bundle está também quais chamadas o captcha realmente protege** —
+   na CND Federal ele guardava 1 de 4 rotas, e descobrir isso mudou o custo do projeto inteiro.
+3b. **Bateu em captcha? Audite o PERFIL antes de gastar** — [§ Perfil do navegador](#-perfil-do-navegador--a-escada-anti-detecção).
+   WebGL ausente, `screen` 800×600, 22 fontes e Client Hints incoerentes derrubam a tentativa antes
+   de qualquer proxy ou solucionador, e corrigir isso é grátis.
+4. **Um `.md` irmão neste diretório**, com: contrato medido (campos exatos), fluxos com URL, gates de
+   acesso, riscos e data de cada medição.
+5. **Reusar a fundação**: container, session broker, mutex, canário, arquivador de comprovante. Alvo
+   novo entrega parser + seletores + DTO, nada de infraestrutura.
+6. **As cinco invariantes valem para todo alvo.** Não são específicas do ONR.
+7. **"Inviável" só com medição junto.** Origem que pontua risco tem taxa, não porta fechada: se
+   tentar é grátis, o documento vale meses e o resto do fluxo é determinístico, o desenho certo é
+   **retentativa**, não desistência. Falhando qualquer uma das três, a decisão vira comercial
+   (convênio/API oficial) — e aí também se diz o número.

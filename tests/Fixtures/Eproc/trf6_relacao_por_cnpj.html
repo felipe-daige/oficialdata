@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_consulta_publica" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Consulta Processual - Busca de Processo ::</title>
+<script type="text/javascript" src="/ruxitagentjs_ICA15789NPRTUVXfqrux_10343260715123811.js" data-dtconfig="rid=RID_426604624|rpid=-655275085|domain=trf6.jus.br|reportUrl=https://bf01127tuf.bf.dynatrace.com/bf|app=25998ba45776d177|cors=1|owasp=1|featureHash=ICA15789NPRTUVXfqrux|rdnt=1|uxrgce=1|cuc=r6ny3qig|mel=100000|expw=1|dpvc=1|lastModification=1787952618181|postfix=r6ny3qig|tp=500,50,0|srbbv=2|agentUri=/ruxitagentjs_ICA15789NPRTUVXfqrux_10343260715123811.js" data-config='{"revision":1787952618181,"beaconUri":"https://bf01127tuf.bf.dynatrace.com/bf","agentUri":"/ruxitagentjs_ICA15789NPRTUVXfqrux_10343260715123811.js","environmentId":"r6ny3qig","modules":"ICA15789NPRTUVXfqrux"}' data-envconfig='{"tracestateKeyPrefix":"7dd9cdc1-86052078"}' data-appconfig='{"app":"25998ba45776d177","disableUserTracking":true}'></script><link rel="stylesheet" href="css/dist/bundle-bs4.4e03c2164e9d6fbfac1a.css"><link rel="stylesheet" href="css/dist/bundle-bs4-contrast.8a38e6148b1264875ca8.css"><link rel="stylesheet" href="css/dist/bundle-global.6f8c6f8e978ead5f3d49.css"><link rel="stylesheet" href="css/dist/bundle-infra.74dcfa6d713134e5ef04.css"><link rel="stylesheet" href="css/dist/bundle-infra-contrast.079c8a1d7910fa75d7f4.css"><link href="infra_js/multiple-select/multiple-select.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+<style>
+
+
+    p {color: rgb(255,0,0);font-size:12px;}
+
+</style>
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = true;</script>				<script charset="utf-8" src="js/dist/runtime.29e3254c61c00a76ae7c.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.3039ad4cb600f3010d90.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.ea72d3965a96975854a9.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.4ce3e37330ae2c42e136.js"></script><script charset="utf-8" src="js/dist/3354.202830f13311b592fae9.js"></script><script charset="utf-8" src="js/dist/main.447cf9e0b540b4712499.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.22.12-3.0.8"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.22.12-3.0.8"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.22.12-3.0.8"></script><script>
+
+
+function OnSubmitForm() {
+  return validarConsulta();
+}
+
+function validarConsulta(){
+
+  if (infraTrim(document.getElementById('txtNumChave').value)!='') {
+  	if (infraTrim(document.getElementById('txtNumProcesso').value)=='') {
+  		alert('Número do processo não informado.');
+		  document.getElementById('txtNumProcesso').focus();
+          infraOcultarAviso();
+		  return false;
+  	}
+  }
+
+	if (document.getElementById('rdoPessoaJuridica').checked){
+		document.getElementById('rdoPessoaJuridica').checked = true;
+	  if (infraTrim(document.getElementById('txtCpfCnpj').value)!='') {
+	  	if(!infraValidarCnpj(document.getElementById('txtCpfCnpj').value)){
+	  		alert('CNPJ inválido.');
+			  document.getElementById('txtCpfCnpj').focus();
+              infraOcultarAviso();
+			  return false;
+	  	}
+	  }
+	}else{
+
+	  document.getElementById('rdoPessoaFisica').checked = true;
+	  if (infraTrim(document.getElementById('txtCpfCnpj').value)!='') {
+	  	if(!infraValidarCpf(document.getElementById('txtCpfCnpj').value)){
+	  		alert('CPF inválido.');
+			  document.getElementById('txtCpfCnpj').focus();
+              infraOcultarAviso();
+			  return false;
+	  	}
+	  }
+	}
+
+  if (infraTrim(document.getElementById('txtStrOAB').value)!='') {
+  	if(!infraValidarOAB(document.getElementById('txtStrOAB'))){
+		  document.getElementById('txtStrOAB').focus();
+          infraOcultarAviso();
+		  return false;
+  	}
+  }
+
+	var nomes = document.getElementById('txtStrParte').value
+	if (nomes != ''){
+		var parteNome = nomes.replace(/[^a-zA-Z0-9\s]/ig, '').replace(/\s{2,}/g, ' ').split(' '); // P114050 - bum pierry
+		if (parteNome.length < 2){
+			alert ('Informe um nome para consulta com pelo menos duas partículas.');
+			document.getElementById('txtStrParte').focus();
+            infraOcultarAviso();
+            return false;
+        }else{
+			for (i=0;i< parteNome.length;i++){
+				if(parteNome[i].length < 2 && parteNome.length <= 1){
+					alert ('As partículas do nome devem possuir mais de um caracter.');
+					document.getElementById('txtStrParte').focus();
+                    infraOcultarAviso();
+					return false;
+				}
+			}
+		}
+	}
+
+	return true;
+}
+
+
+function inicializar(){
+
+	document.getElementById('txtNumProcesso').focus();
+
+	document.getElementById('rdoPessoaFisica').checked = true;
+
+    infraEfeitoImagens();
+    infraEfeitoTabelas(true); //true indica que se tabela tiver checkboxes elas serão selecionáveis clicando na linha
+}
+
+function trocarCpfCnpj(){
+
+	if (document.getElementById('rdoPessoaFisica').checked == true){
+        document.getElementById('cpf').style.display = "block";
+        document.getElementById('cnpj').style.display = "none";
+        if (document.getElementById('txtCpfCnpj').maxLength !== 14) {
+            document.getElementById('txtCpfCnpj').maxLength = 14;
+            document.getElementById('txtCpfCnpj').value = "";
+        }
+        
+	}else{
+	  if (document.getElementById('rdoPessoaJuridica').checked == true){
+          document.getElementById('cpf').style.display = "none";
+          document.getElementById('cnpj').style.display = "block";
+          if (document.getElementById('txtCpfCnpj').maxLength !== 18) {
+              document.getElementById('txtCpfCnpj').maxLength = 18;
+              document.getElementById('txtCpfCnpj').value = "";
+          }
+	  }
+	}
+}
+
+function mascaraCpfCnpj(objInput, objEvento) {
+  if (document.getElementById('rdoPessoaFisica').checked == true) {
+    return infraMascaraCpf(objInput, objEvento);
+  } else {
+    return infraMascaraCnpj(objInput, objEvento);
+  }
+}
+
+</script>
+</head>
+<body onload="infraProcessarResize(); infraProcessarMouseDown(); inicializar();" class="bootstrap-styles instancia-1g" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_consulta_publica"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_consulta_publica" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='https://sjmg.trf6.jus.br/' title='https://sjmg.trf6.jus.br/'>
+						<span class='pr-3 d-none text-white d-sm-block'>Seção Judiciária de Minas Gerais</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>jfmg</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-25"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=pauta_audiencias"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-3"
+           aria-label="Audiências"
+         >
+            <span class="menu-item-text">Audiências</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-4"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-4">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_jus_postulandi_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-6"
+           aria-label="Cadastrar Jus Postulandi"
+         >
+            <span class="menu-item-text">Cadastrar Jus Postulandi</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_conciliador_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-7"
+           aria-label="Cadastrar Conciliador"
+         >
+            <span class="menu-item-text">Cadastrar Conciliador</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_representante_legal_pj_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-22"
+           aria-label="Cadastrar Representante Legal de PJ"
+         >
+            <span class="menu-item-text">Cadastrar Representante Legal de PJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-12"
+           aria-label="Consulta Pública"
+         >
+            <span class="menu-item-text">Consulta Pública</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-12">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-15"
+           aria-label="Consulta Documento pela Chave"
+         >
+            <span class="menu-item-text">Consulta Documento pela Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-30"
+           aria-label="Consulta Processo"
+         >
+            <span class="menu-item-text">Consulta Processo</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-27"
+           aria-label="Consulta Autenticidade"
+         >
+            <span class="menu-item-text">Consulta Autenticidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-27">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-28"
+           aria-label="Certidão Narratória"
+         >
+            <span class="menu-item-text">Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_parte_procurador_procuracao_certidao_validacao/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-32"
+           aria-label="Certidão de Poderes da Procuração"
+         >
+            <span class="menu-item-text">Certidão de Poderes da Procuração</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-29"
+           aria-label="Documentos"
+         >
+            <span class="menu-item-text">Documentos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-16"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-jur.trf6.jus.br/eproc/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-31"
+           aria-label="Jurisprudência"
+         >
+            <span class="menu-item-text">Jurisprudência</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://portal.trf6.jus.br/e-proc/normativos/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-18"
+           aria-label="Legislação"
+         target="_blank"  >
+            <span class="menu-item-text">Legislação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=lista_publica_de_peritos_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-24"
+           aria-label="Lista Pública de Peritos"
+         >
+            <span class="menu-item-text">Lista Pública de Peritos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_distribuicao_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-19"
+           aria-label="Lista de Distribuição"
+         >
+            <span class="menu-item-text">Lista de Distribuição</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-33"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_publica/sessao_julgamento/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-20"
+           aria-label="Sessões de Julgamento TR"
+         >
+            <span class="menu-item-text">Sessões de Julgamento TR</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Consulta Processual - Busca de Processo</h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form
+        id="frmProcessoLista"
+        method="post"
+        onsubmit="return OnSubmitForm();"
+        action="externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&acao_retorno=processo_consulta_publica"
+    >
+    <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<button type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton btn btn-primary"><span class="infraTeclaAtalho">C</span>onsultar</button><button type="button" accesskey="r" id="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaImprimir');" class="infraButton">Imp<span class="infraTeclaAtalho">r</span>imir</button><button type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&hash=645756eb202e4dfe1baa18aee2bf2dbe'" class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDados" class="infraAreaDados" style="height:auto;">
+
+        <fieldset class="infraFieldset">
+            <legend>Critérios da consulta processual</legend>
+            <div class="row align-items-end">
+                <div class="col-12 col-md-4 form-group">
+                    <label
+                        id="lblNumProcesso"
+                        for="txtNumProcesso"
+                        accesskey="s"
+                        class="infraLabelObrigatorio">
+                        Nº Proce<span class="infraTeclaAtalho">s</span>so:
+                    </label>
+                    <input
+                        type="text"
+                        id="txtNumProcesso"
+                        name="txtNumProcesso"
+                        class="infraText form-control"
+                        onkeypress="return infraMascara(this,event,'#######-##.####.#.##.####');"
+                        value=""
+                        maxlength="25"
+                    />
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-12 col-md-7">
+                    <div class="row align-items-center">
+                        <div class="col form-group  mb-0 mb-md-3">
+                            <label
+                                id="lblNumChave"
+                                for="txtNumChave"
+                                accesskey="C"
+                                class="infraLabelObrigatorio"
+                            >
+                                <span class="infraTeclaAtalho">C</span>have Processo:
+                            </label>
+                            <input
+                                type="text"
+                                id="txtNumChave"
+                                name="txtNumChave"
+                                class="infraText form-control"
+                                onkeypress="return infraMascara(this,event,'############');"
+                                value=""
+                                maxlength="12"/>
+                        </div>
+                        <div class="col-md-auto col-12 text-center px-0 m-0 mb-md-3">
+                            <span class="badge badge-secondary badge-dark mt-md-3">OU</span>
+                        </div>
+                        <div class="col form-group mb-md-3">
+                            <label
+                                id="lblNumChaveDocumento"
+                                for="txtNumChaveDocumento"
+                                accesskey="D"
+                                class="infraLabelObrigatorio">
+                                Chave <span class="infraTeclaAtalho">D</span>ocumento:
+                            </label>
+                            <input
+                                type="text"
+                                id="txtNumChaveDocumento"
+                                name="txtNumChaveDocumento"
+                                class="infraText form-control"
+                                onkeypress="return infraMascara(this,event,'############');"
+                                value=""
+                                maxlength="12"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-12 col-md-5 form-group">
+                    <label for="txtCpfCnpj" class="sr-only">Nome da Parte (somente pessoa física ou jurídica)</label>
+                    <label
+                        aria-hidden="true"
+                        id="lblStrParte"
+                        for="txtStrParte"
+                        accesskey="N"
+                        class="infraLabelObrigatorio"
+                    >
+                        <span class="infraTeclaAtalho">N</span>ome da Parte:
+                        <i
+                            aria-hidden="true"
+                            class="material-icons-outlined align-text-top text-info"
+                            data-toggle="popover"
+                            data-trigger="hover"
+                            data-html="true"
+                            data-placement="top"
+                            data-content="Somente pessoa física ou jurídica."
+                            style="font-size: 1rem;  cursor: help;"
+                        >
+                            info
+                        </i>
+                    </label>
+                    <input
+                        type="text"
+                        id="txtStrParte"
+                        name="txtStrParte"
+                        class="infraText form-control"
+                        value=""
+                    />
+                </div>
+                <div class="col-auto form-group mb-4">
+                    <div class="form-check">
+                        <input type="hidden" name="chkFonetica" value="N">
+                        <input
+                            aria-label="Pesquisa fonética"
+                            type="checkbox"
+                            name="chkFonetica"
+                            id="chkFonetica"
+                            value="S"
+                            class="form-check-input"
+                                                    >
+                        <label aria-hidden="true" class="form-check-label" for="chkFonetica">Pesquisa
+                            fonética</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-end">
+                <div class="col-auto form-group pb-1">
+                    <div class="form-check">
+                        <input
+                            aria-label="Pessoa Física"
+                            type="radio"
+                            id="rdoPessoaFisica"
+                            name="rdoTipo"
+                            value="CPF"
+                            onclick="trocarCpfCnpj();"
+                            class="form-check-input"
+                            checked
+                        >
+                        <label
+                            aria-hidden="true"
+                            for="rdoPessoaFisica"
+                            class="form-check-label infraLabelObrigatorio">
+                            Pessoa Física
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input
+                            aria-label="Pessoa Jurídica"
+                            type="radio"
+                            id="rdoPessoaJuridica"
+                            name="rdoTipo"
+                            value="CNPJ"
+                            onclick="trocarCpfCnpj();"
+                            class="form-check-input"
+                        >
+                        <label
+                            aria-hidden="true"
+                            for="rdoPessoaJuridica"
+                            class="form-check-label infraLabelObrigatorio">
+                            Pessoa Jurídica
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12 col-md-4 pl-lg-0 form-group">
+                    <label for="txtCpfCnpj" class="sr-only">CPF ou CNPJ (somente números)</label>
+                    <label
+                        aria-hidden="true"
+                        id="lblCpfCnpj"
+                        for="txtCpfCnpj"
+                        accesskey="f"
+                        class="infraLabelObrigatorio">
+                        <span id="cpf">CP<span class="infraTeclaAtalho">F</span>:</span>
+                        <span id="cnpj" style="display: none">CNP<span class="infraTeclaAtalho">J</span>:</span>
+                    </label>
+                    <i
+                        aria-hidden="true"
+                        class="material-icons-outlined align-text-top text-info"
+                        data-toggle="popover"
+                        data-trigger="hover"
+                        data-html="true"
+                        data-placement="top"
+                        data-content="Somente números."
+                        style="font-size: 1rem;  cursor: help;"
+                    >
+                        info
+                    </i>
+                    <input
+                        inputmode="numeric"
+                        type="text"
+                        id="txtCpfCnpj"
+                        name="txtCpfCnpj"
+                        class="infraText form-control"
+                        value="02558157000162"
+                        onkeypress="mascaraCpfCnpj(this,event);"
+                        maxlength="14"/>
+
+                </div>
+                <div class="col-12 col-md-4 form-group">
+                    <label
+                        id="lblStrOAB"
+                        for="txtStrOAB"
+                        accesskey="O"
+                        class="infraLabelObrigatorio">
+                        <span class="infraTeclaAtalho">O</span>AB:
+                    </label>
+                    <input
+                        type="text"
+                        id="txtStrOAB"
+                        name="txtStrOAB"
+                        class="infraText form-control"
+                        value=""
+                    />
+                </div>
+            </div>
+        </fieldset>
+
+    
+    </div>
+<div id="divInfraAreaImprimir"><div id="divInfraAreaTabela" class="infraAreaTabela" >
+<table width="99%" class="infraTable" summary="" >
+<caption class="infraCaption">Lista de Processos (61 registros):</caption><tr><th class="infraTh" width="15%">Nº Processo</th>
+<th class="infraTh" width="25%">Autor</th>
+<th class="infraTh">Réu</th>
+<th class="infraTh">Assunto</th>
+<th class="infraTh">Último Evento</th>
+</tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60005378620234063813&num_chave=&hash=30abba1eefc1ac0c5c8c3eec9ddb56a0&num_chave_documento=" >6000537-86.2023.4.06.3813</a></td><td valign="top" align="left">ANA MARIA DA SILVA<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60012299020244063800&num_chave=&hash=5f7b3ab72e26a0306f00dfeb53a623c2&num_chave_documento=" >6001229-90.2024.4.06.3800</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60034571720244063807&num_chave=&hash=fad5a18edd0e4d61b1656824c23ec8c8&num_chave_documento=" >6003457-17.2024.4.06.3807</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60048264620244063807&num_chave=&hash=5c8c0a20c298c18e20a2707bad66e532&num_chave_documento=" >6004826-46.2024.4.06.3807</a></td><td valign="top" align="left">TOWER LEASES BRASIL LTDA<br></td><td valign="top" align="left">TELEMAR NORTE LESTE S/A. - EM RECUPERACAO JUDICIAL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10116399020234063814&num_chave=&hash=8acac19ecd6800714be77882fe6e72d7&num_chave_documento=" >1011639-90.2023.4.06.3814</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10068376420234063809&num_chave=&hash=d3f28d06f618795dc429cc80aee7da62&num_chave_documento=" >1006837-64.2023.4.06.3809</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10085859520204013803&num_chave=&hash=100a7ab2af22e3d97922cc7410f9887c&num_chave_documento=" >1008585-95.2020.4.01.3803</a></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left">LAUREDA MARIA DE ASSUNCAO CUNHA<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10110545920234063807&num_chave=&hash=2a8cf0a26c2362ee84ce1925452f2545&num_chave_documento=" >1011054-59.2023.4.06.3807</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10058009320234063811&num_chave=&hash=7a74a4a05e8316d0bf75a235ab917b83&num_chave_documento=" >1005800-93.2023.4.06.3811</a></td><td valign="top" align="left">OSMAR ALVES DE QUEIROZ<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10029100220234063806&num_chave=&hash=b9ee8b836f2eddce02ab04e631e5c178&num_chave_documento=" >1002910-02.2023.4.06.3806</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10090806320234063814&num_chave=&hash=bbccedded91731c9fcd4d1fc1bcac02d&num_chave_documento=" >1009080-63.2023.4.06.3814</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10068133320234063810&num_chave=&hash=7d947cb90bbdec6b1a3b2274463a54af&num_chave_documento=" >1006813-33.2023.4.06.3810</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10061378820234063809&num_chave=&hash=f3075264995e7bd56635615bfc996cf6&num_chave_documento=" >1006137-88.2023.4.06.3809</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10014980220224013809&num_chave=&hash=2406e115ca15939132aafcce9b2b6344&num_chave_documento=" >1001498-02.2022.4.01.3809</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=00211139520174013800&num_chave=&hash=b7dc4b34253781298bc33ab16ede54e5&num_chave_documento=" >0021113-95.2017.4.01.3800</a></td><td valign="top" align="left">MINISTÉRIO PÚBLICO FEDERAL<br></td><td valign="top" align="left">AGÊNCIA NACIONAL DE TELECOMUNICAÇÕES - ANATEL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60008492420254063803&num_chave=&hash=a578777addae46c5a42d4ffe11a59f94&num_chave_documento=" >6000849-24.2025.4.06.3803</a></td><td valign="top" align="left">DIOGENES ALVES DE LIMA<br></td><td valign="top" align="left">AGÊNCIA NACIONAL DE TELECOMUNICAÇÕES - ANATEL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60049329220254063800&num_chave=&hash=daa5ef430becec01424b7ce7cca01fb5&num_chave_documento=" >6004932-92.2025.4.06.3800</a></td><td valign="top" align="left">WILSON CANDIOTTO<br></td><td valign="top" align="left">EMPRESA BRASILEIRA DE CORREIOS E TELÉGRAFOS - ECT<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60172839720254063800&num_chave=&hash=b7c89e38f2cd4844e4ae67f2493eb32b&num_chave_documento=" >6017283-97.2025.4.06.3800</a></td><td valign="top" align="left">CARLA ADRIANA RANGEL<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10345926520224013800&num_chave=&hash=e166ebd437ac59be13d6fb6b582df05d&num_chave_documento=" >1034592-65.2022.4.01.3800</a></td><td valign="top" align="left">GILMARA AREAL DE CARVALHO<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10112786420214013820&num_chave=&hash=b1af4d1fc13440b4e8243853d5786682&num_chave_documento=" >1011278-64.2021.4.01.3820</a></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=00000900819714013800&num_chave=&hash=d0c42e1b495d7c0609a8e02f2638d1d1&num_chave_documento=" >0000090-08.1971.4.01.3800</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">RADIO ITATIAIA S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=61182756620254063800&num_chave=&hash=cb83657afb95688cac776ab11f79e08d&num_chave_documento=" >6118275-66.2025.4.06.3800</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10008981320194013800&num_chave=&hash=bbc3dbd24d0c0c822436c5de29f3862a&num_chave_documento=" >1000898-13.2019.4.01.3800</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">GOOGLE BRASIL INTERNET LTDA.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=62355642020254063800&num_chave=&hash=de2409636ad1d36915d272dfe1be4c58&num_chave_documento=" >6235564-20.2025.4.06.3800</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=62871361520254063800&num_chave=&hash=c6d28d7c958acc4cab1623494949ae5e&num_chave_documento=" >6287136-15.2025.4.06.3800</a></td><td valign="top" align="left">NADIA BONSUCESSO GORI<br></td><td valign="top" align="left">SERASA S/A<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60129777620254063803&num_chave=&hash=cd72b1f615695d86731d86957bd41141&num_chave_documento=" >6012977-76.2025.4.06.3803</a></td><td valign="top" align="left">JULIO CESAR DE FARIA<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60100301920254063813&num_chave=&hash=17fdb81e0597ca4b378b7f2c6baed69b&num_chave_documento=" >6010030-19.2025.4.06.3813</a></td><td valign="top" align="left">ALDA MOREIRA DE SOUSA<br></td><td valign="top" align="left">MINISTÉRIO PÚBLICO FEDERAL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60100328620254063813&num_chave=&hash=02eb42099b62d0c9c4c6428f7c0faf42&num_chave_documento=" >6010032-86.2025.4.06.3813</a></td><td valign="top" align="left">ALDA MOREIRA DE SOUSA<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60039657820254063822&num_chave=&hash=24c7af3e21e6ac27f6a918322283ceb0&num_chave_documento=" >6003965-78.2025.4.06.3822</a></td><td valign="top" align="left">FRANCISLAINE MACHADO SOARES TAVARES<br>e outros</td><td valign="top" align="left">COBUCCIO S/A SOCIEDADE DE CREDITO, FINANCIAMENTO E INVESTIMENTOS<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60000013120264063826&num_chave=&hash=b5ff10021118acd4f92f66c9c1bdf2a6&num_chave_documento=" >6000001-31.2026.4.06.3826</a></td><td valign="top" align="left">KAROLLYNE DA SILVA<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60047645620264063800&num_chave=&hash=068a0ca7c0df6c4da0e532a7f401365d&num_chave_documento=" >6004764-56.2026.4.06.3800</a></td><td valign="top" align="left">ERIKA OLIVEIRA MEIRELES DA CUNHA<br></td><td valign="top" align="left">IVI GATEWAY LTDA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60161680720264063800&num_chave=&hash=44c7a66c9f990edbb346b02c84f82f18&num_chave_documento=" >6016168-07.2026.4.06.3800</a></td><td valign="top" align="left">EDVALDO SOUSA SANTOS<br></td><td valign="top" align="left">ANA CRISTINA DE OLIVEIRA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60050770820264063803&num_chave=&hash=c89f48105732d447db14498e2850e825&num_chave_documento=" >6005077-08.2026.4.06.3803</a></td><td valign="top" align="left">LECIO MURILO MARTINS RAIMUNDO<br></td><td valign="top" align="left">TIM S A<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=00037739020074013800&num_chave=&hash=ee9c696720d921f56092d77595bed6ef&num_chave_documento=" >0003773-90.2007.4.01.3800</a></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left">DELEGADO DA RECEITA FEDERAL DO BRASIL EM BELO HORIZONTE - UNIAO FEDERAL (FAZENDA NACIONAL)<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=00318789120184013800&num_chave=&hash=3ba62f8d0048c5f9d5b99e4264641495&num_chave_documento=" >0031878-91.2018.4.01.3800</a></td><td valign="top" align="left">VINICIUS SALLES NICOLAI<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10000235720234063802&num_chave=&hash=51ee61e5b11f3cd14a158421eb979e27&num_chave_documento=" >1000023-57.2023.4.06.3802</a></td><td valign="top" align="left">KARLA HELENA DOS ANJOS<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10001488920234063813&num_chave=&hash=2e53d0f84f3ae722ffd80962fe505ea5&num_chave_documento=" >1000148-89.2023.4.06.3813</a></td><td valign="top" align="left">EMILIO ANTONIO QUEIROZ MURTA<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10010185520214013810&num_chave=&hash=564766d30f6f4af7738e8efa69c786e1&num_chave_documento=" >1001018-55.2021.4.01.3810</a></td><td valign="top" align="left">CELSO DIAS<br></td><td valign="top" align="left">EMPRESA BRASILEIRA DE CORREIOS E TELÉGRAFOS - ECT<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10009972220204013808&num_chave=&hash=dbd52b1fd184ce2a201404344bff3708&num_chave_documento=" >1000997-22.2020.4.01.3808</a></td><td valign="top" align="left">MINISTÉRIO PÚBLICO FEDERAL<br></td><td valign="top" align="left">VIVO S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10014015220204013815&num_chave=&hash=302f88bbbfe0a3ec1cad63dee259cf6b&num_chave_documento=" >1001401-52.2020.4.01.3815</a></td><td valign="top" align="left">MINISTÉRIO PÚBLICO FEDERAL<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10022957620234063817&num_chave=&hash=8c28868eb905020b341d22e82549823b&num_chave_documento=" >1002295-76.2023.4.06.3817</a></td><td valign="top" align="left">MARCO ANTONIO COSTA<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10025893120234063817&num_chave=&hash=334bf402826800ea0b835a93869154d5&num_chave_documento=" >1002589-31.2023.4.06.3817</a></td><td valign="top" align="left">MARCO ANTONIO COSTA<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10026217920224063814&num_chave=&hash=d84fc6272c14d225eb326d4ff5c0f9b0&num_chave_documento=" >1002621-79.2022.4.06.3814</a></td><td valign="top" align="left">CINTIA FERREIRA DE SOUZA<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10043264020194013820&num_chave=&hash=e603a62f3a491faaef65e8039618b315&num_chave_documento=" >1004326-40.2019.4.01.3820</a></td><td valign="top" align="left">SERGIO PEREIRA DA SILVA<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10044582720194013811&num_chave=&hash=3b54a7991bafa862a4ffefc6486e9441&num_chave_documento=" >1004458-27.2019.4.01.3811</a></td><td valign="top" align="left">MARAISA ALVIM<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10043442020214013811&num_chave=&hash=f350749b2aedf199074791fea18f0216&num_chave_documento=" >1004344-20.2021.4.01.3811</a></td><td valign="top" align="left">OSMAR ALVES DE QUEIROZ<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10059486420224013816&num_chave=&hash=2f293d41b8140fea3455f0dc302979d4&num_chave_documento=" >1005948-64.2022.4.01.3816</a></td><td valign="top" align="left">CAMILA DOS SANTOS FERREIRA<br></td><td valign="top" align="left">ATIVOS S.A. SECURITIZADORA DE CREDITOS FINANCEIROS<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10060049720224013816&num_chave=&hash=5bdc1d2498b862a9612d4ff12054f0e1&num_chave_documento=" >1006004-97.2022.4.01.3816</a></td><td valign="top" align="left">CAMILA DOS SANTOS FERREIRA<br></td><td valign="top" align="left">ATIVOS S.A. SECURITIZADORA DE CREDITOS FINANCEIROS<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10082585320224063800&num_chave=&hash=946fbde8c9aadb483be39e9c653cc04e&num_chave_documento=" >1008258-53.2022.4.06.3800</a></td><td valign="top" align="left">WILMA RODRIGUES DE OLIVEIRA<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10074410320174013800&num_chave=&hash=d4421e0981cc398d3ac6c84a25402e1f&num_chave_documento=" >1007441-03.2017.4.01.3800</a></td><td valign="top" align="left">CRDD/MG - CONSELHO REGIONAL DOS DESPACHANTES DOCUMENTALISTAS DO ESTADO DE MINAS GERAIS<br></td><td valign="top" align="left">OI MOVEL S.A. - EM RECUPERACAO JUDICIAL<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10086789120234063810&num_chave=&hash=abdcf6c7ae03cec1aa09e123d67cfcb6&num_chave_documento=" >1008678-91.2023.4.06.3810</a></td><td valign="top" align="left">UNIÃO - ADVOCACIA GERAL DA UNIÃO<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br></td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10083670420194013803&num_chave=&hash=9f092c76d8791f1da48dd30818ad311f&num_chave_documento=" >1008367-04.2019.4.01.3803</a></td><td valign="top" align="left">CHESTON CESAR HONORATO PEREIRA<br></td><td valign="top" align="left">MOTOROLA MOBILITY COMERCIO DE PRODUTOS ELETRONICOS LTDA<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10112502520224013800&num_chave=&hash=29753ec2ce30831dff4608893f147eb8&num_chave_documento=" >1011250-25.2022.4.01.3800</a></td><td valign="top" align="left">ALEX NEVES DA MATA<br></td><td valign="top" align="left">FACEBOOK SERVICOS ONLINE DO BRASIL LTDA.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=10306121320224013800&num_chave=&hash=288ffe107f3a1717ca91e3fe165d7fb9&num_chave_documento=" >1030612-13.2022.4.01.3800</a></td><td valign="top" align="left">ZANETH BARRETO NEVES DOS SANTOS<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60029455420264063810&num_chave=&hash=c374ba2040caaa148bf9f97c5b4cf169&num_chave_documento=" >6002945-54.2026.4.06.3810</a></td><td valign="top" align="left">MARIA TERESA DE JESUS PEREIRA<br></td><td valign="top" align="left">FACEBOOK SERVICOS ONLINE DO BRASIL LTDA.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60027410420264063812&num_chave=&hash=58c5e55b655a8e25f1dbe68d2c4d6124&num_chave_documento=" >6002741-04.2026.4.06.3812</a></td><td valign="top" align="left">WILSON MARTINS FERNANDES<br></td><td valign="top" align="left">TELEFONICA BRASIL S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60661837720264063800&num_chave=&hash=7f52fb5ccdc6eb54b5e0dbf026859dc6&num_chave_documento=" >6066183-77.2026.4.06.3800</a></td><td valign="top" align="left">LEYDIANE CRISTINA VENANCIO DA COSTA<br></td><td valign="top" align="left">SAMARCO MINERACAO S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60031370220264063805&num_chave=&hash=11ea1beb3dbdad400c4af74ac835b030&num_chave_documento=" >6003137-02.2026.4.06.3805</a></td><td valign="top" align="left">LUCELIA SILVA FERNANDES DE MELO<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60031518320264063805&num_chave=&hash=d419f96125f377246de865d8fdb301e8&num_chave_documento=" >6003151-83.2026.4.06.3805</a></td><td valign="top" align="left">ANA FERREIRA CARDOSO<br></td><td valign="top" align="left">BANCO BRADESCO S.A.<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrEscura"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60765497820264063800&num_chave=&hash=c848b90734bdf44afcf1388fe2a9cc65&num_chave_documento=" >6076549-78.2026.4.06.3800</a></td><td valign="top" align="left">GENILDES HUBNER LEITE<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+<tr class="infraTrClara"><td valign="top" align="left"><a href="externo_controlador.php?acao=processo_seleciona_publica&acao_origem=processo_consulta_publica&acao_retorno=processo_consulta_publica&num_processo=60799802320264063800&num_chave=&hash=7e1562724de55cc48110a93a778afff3&num_chave_documento=" >6079980-23.2026.4.06.3800</a></td><td valign="top" align="left">GENILDES HUBNER LEITE<br></td><td valign="top" align="left">CAIXA ECONÔMICA FEDERAL - CEF<br>e outros</td><td valign="top" align="left"></td><td valign="top" align="left"></td></tr>
+</table>
+</div>
+
+<input type="hidden" id="hdnInfraSelecoes" name="hdnInfraSelecoes" value="Infra"/>
+</div><div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><button tabindex="0" type="submit" accesskey="C" name="sbmNovo" id="sbmNovo" value="Consultar" class="infraButton btn btn-primary"><span class="infraTeclaAtalho">C</span>onsultar</button>&nbsp;
+<button tabindex="0" type="button" accesskey="r" id="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaImprimir');" class="infraButton">Imp<span class="infraTeclaAtalho">r</span>imir</button>&nbsp;
+<button tabindex="0" type="button" accesskey="V" id="btnVoltar" value="Voltar" onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&acao_origem=principal&hash=645756eb202e4dfe1baa18aee2bf2dbe'" class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+</form ROTA:s:12:"147.15.13.82";>
+                <link rel="stylesheet" href="css/dist/bundle-jquery-ui.e3bd7f6ac8b4ac3742bd.css">
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.4ce3e37330ae2c42e136.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.70273987203ae5d77fe6.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TRF6_Eproc_"/>
+
+            <script>
+            $(function() {
+                if(window.ClienteWebsocket) {
+                    delete window.ClienteWebsocket;
+                }
+                var currentScript;
+                currentScript = document.currentScript || document.scripts[document.scripts.length - 1];
+                currentScript.parentNode.removeChild(currentScript);
+            })
+        </script>
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>

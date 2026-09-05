@@ -1,0 +1,245 @@
+---
+status: concluido
+atualizado: 2026-08-23
+owner: Claude
+tags: [plataforma, schema, banco, referencia]
+---
+
+# Mapa do schema — toda tabela, seu dono e onde está documentada
+
+> **Para quem precisa responder "onde esse dado mora?" sem abrir migration.** Levantado de
+> `pg_tables` em **2026-08-15**: 83 tabelas, das quais 8 são de infraestrutura do Laravel
+> (`cache`, `jobs`, `sessions`, `migrations`, …) e não aparecem aqui.
+>
+> A contagem de linhas é do banco de **desenvolvimento** e serve só para distinguir tabela em uso de
+> tabela criada e nunca preenchida. Não é métrica de produto.
+>
+> Este arquivo existe porque a auditoria de 2026-08-15 encontrou **14 tabelas que nenhum doc
+> mencionava** — inclusive quatro que mexem com dinheiro e com decisão do usuário.
+
+## Como usar
+
+1. Ache a tabela na coluna da esquerda.
+2. Vá para o doc do domínio. Ele explica o comportamento; este arquivo só endereça.
+3. Se a tabela estiver marcada ⚠️, leia a nota — o nome engana ou a tabela não está ligada.
+
+## Consultas — motor
+
+📘 [`camada-consultas/`](camada-consultas/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `consulta_lotes` | 89 | `ConsultaLote` | Um lote por execução de consulta. `origem` (2026-08-31) = `api` quando veio de `POST /v1/consultas/{slug}`, NULL quando veio da tela — é o que decide se o webhook de conclusão dispara |
+| `consulta_resultados` | 789 | `ConsultaResultado` | Uma linha por (alvo × fonte) |
+| `consulta_lote_participantes` | 750 | *(sem model)* | ⚠️ Pivô lote↔participante. Acessada por query, não por Eloquent |
+| `consulta_kits` | 12 | `ConsultaKit` | Kits do catálogo à la carte |
+| `consulta_kit_usuarios` | 0 | *(sem model)* | ⚠️ Pivô de kit personalizado. Nunca preenchida |
+| `consulta_pendencias` | 0 | `ConsultaPendencia` | Pendura da saúde das fontes |
+| `fonte_precos` | 0 | `FontePreco` | Override de preço por fonte (admin). Vazia = todos no preço do catálogo |
+| `monitoramento_consultas` | 0 | `MonitoramentoConsulta` | ⚠️ **Legada e vazia em prod.** As consultas migraram para `consulta_lotes`/`consulta_resultados` |
+
+## Saúde das fontes
+
+📘 [`camada-consultas/saude-fontes.md`](camada-consultas/saude-fontes.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `integracao_statuses` | 93 | `IntegracaoStatus` | Estado por fonte. **Fonte de verdade do runtime** — não ler status de doc. `previsao_disponibilidade_em` é editorial/opcional e não libera execução |
+| `fonte_saude_eventos` | 19 | `FonteSaudeEvento` | Trilha de falhas que alimenta o breaker |
+| `admin_pendencias` | 1 | `AdminPendencia` | Fila com dinheiro retido |
+| `provedor_pedidos_represados` | 0 | `ProvedorPedidoRepresado` | Pedido segurado quando a origem está fora |
+
+## Pagamentos e saldo
+
+📘 [`../produtos/payments.md`](../produtos/payments.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `credit_transactions` | 181 | `SaldoTransacao` | ⚠️ **Nome legado.** É o ledger de saldo **em R$**, não em créditos — a re-base converteu 1:1. `user_id` é o DONO da conta (tenant key do caixa); `actor_user_id` (2026-08-20) é **quem apertou o botão** — nulo em job/scheduler, e é dele que a cota por membro deriva o consumo |
+| `mercado_pago_payments` | 1 | `MercadoPagoPayment` | Pagamento do MP. Idempotência por `mp_payment_id` + `idempotency_key`; `credited_at` trava liberação dupla |
+| `recarga_automaticas` | 0 | `RecargaAutomatica` | Auto top-up. `gatilho` = `tempo` \| `saldo`; status `pendente`/`ativa`/`inadimplente`/`cancelada` |
+
+## Planos e comercial
+
+📘 [`../comercial/precos-planos/`](../comercial/precos-planos/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `subscription_plans` | 5 | `SubscriptionPlan` | `capabilities` (jsonb) carrega os entitlements |
+| `account_subscriptions` | 3 | `AccountSubscription` | Assinatura vigente da conta |
+| `monitoramento_planos` | 6 | `MonitoramentoPlano` | ⚠️ `custo_creditos` guarda **R$**, apesar do nome |
+| `monitoramento_assinaturas` | 0 | `MonitoramentoAssinatura` | Assinatura de monitoramento recorrente de CNPJ |
+| `comercial_parametros` | 2 | *(sem model)* | ⚠️ Chave-valor editável pelo admin, lido por `ComercialParametroService`. Controla `minimum_deposit`, `arredondamento_repasse_cartorio`, `custo_api_repasse_cartorio`. **Chave ausente cai no default do serviço** — a tabela ter 2 linhas não significa que só 2 parâmetros existem. 🔴 `margem_repasse_cartorio` (margem fixa em R$) saiu daqui em 2026-08-21 — virou `margem_onr_pct`, capability por `SubscriptionPlan` (tabela `subscription_plans.capabilities`), não parâmetro global |
+
+## EFD / SPED
+
+📘 [`../produtos/importacao-efd/`](../produtos/importacao-efd/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `efd_importacoes` | 36 | `EfdImportacao` | `arquivo_base64` guarda o SPED bruto; `resumo_final` (jsonb) é a saída do builder |
+| `efd_notas` | 27.695 | `EfdNota` | `origem_arquivo` = `fiscal` \| `contribuicoes` |
+| `efd_notas_itens` | 34.346 | `EfdNotaItem` | |
+| `efd_notas_consolidados` | 20.550 | `EfdNotaConsolidado` | C190/D190 — o analítico por CST/CFOP/alíquota |
+| `efd_catalogo_itens` | 9.583 | `EfdCatalogoItem` | Registro 0200. UNIQUE `(cliente_id, cod_item)` — guarda só a versão mais recente |
+| `efd_catalogo_historico` | 3.239 | `EfdCatalogoHistorico` | Change-log por trigger. É ele que dá o período-fiel |
+| `efd_apuracoes_icms` | 21 | `EfdApuracaoIcms` | Bloco E |
+| `efd_apuracoes_contribuicoes` | 15 | `EfdApuracaoContribuicao` | Bloco M |
+| `efd_retencoes_fonte` | 255 | `EfdRetencaoFonte` | F600 |
+| `efd_divergencias` | 4 | `EfdDivergencia` | Computado × declarado |
+| `efd_estoque` | 0 | *(sem model)* | ⚠️ Bloco H — tabela criada, **handler não construído** |
+
+🔴 **Não existe `efd_participantes`.** O registro 0150 cai em `participantes`, a tabela
+compartilhada com o import XML e o cadastro manual.
+
+## Importação XML
+
+📘 [`../produtos/importacao-xml/`](../produtos/importacao-xml/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `xml_importacoes` | 1 | `XmlImportacao` | |
+| `xml_notas` | 10 | `XmlNota` | ⚠️ **Não tem `situacao_sefaz`, `verificado_sefaz_em` nem `consulta_lote_id`** — o snapshot SEFAZ vive em `nfe_consultas`/`cte_consultas` |
+| `xml_notas_itens` | 20 | `XmlNotaItem` | Só NF-e. CT-e e NFS-e guardam item no `payload` |
+
+As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e filhas) são
+**schema-alvo**, não existem — ver `modelagem.md` naquele diretório.
+
+## Clearance DF-e
+
+📘 [`../produtos/clearance/`](../produtos/clearance/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `nfe_consultas` | 11 | `NfeConsulta` | Snapshot SEFAZ. `UNIQUE (user_id, chave_acesso)` ⇒ UPSERT, só a última verificação sobrevive |
+| `cte_consultas` | 4 | `CteConsulta` | Idem, para CT-e |
+| `certificados_digitais` | 0 | `CertificadoDigital` | Certificado A1 do cliente. Vazia — consulta roda sem cert, com CNPJ da contraparte mascarado |
+| `clearance_divergencia_tratamentos` | 0 | *(sem model)* | 🔴 **MORTA.** Existe só na migration: sem model, sem service, sem rota, sem uso. Não construir em cima sem antes conferir |
+| `clearance_divergencia_tratamento_historicos` | 0 | *(sem model)* | 🔴 **MORTA**, mesmo caso |
+
+## Certidões
+
+📘 [`../verticais/advocacia/certidoes.md`](../verticais/advocacia/certidoes.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `certidoes` | 30 | `Certidao` | A certidão mais recente por `(user_id, alvo_documento, tipo)` |
+| `certidao_pedidos` | 6 | `CertidaoPedido` | Máquina de estados das 2 trilhas assíncronas. `entrega` = `protocolo` \| `email` |
+| `certidao_emails_quarentena` | 19 | `CertidaoEmailQuarentena` | E-mail que não casou com pedido aberto. Nunca chuta |
+| `cartorio_documentos_pedidos` | 4 | `CartorioDocumentoPedido` | Matrícula/certidão de imóvel via RI Digital do ONR |
+
+## Monitoramento processual
+
+📘 [`../produtos/monitoramento-processos/`](../produtos/monitoramento-processos/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `processos` | 82 | `Processo` | |
+| `processo_movimentacoes` | 429 | `ProcessoMovimentacao` | |
+| `processo_vinculos` | 37 | `ProcessoVinculo` | Apensos e processos ligados |
+| `processo_alteracoes` | 1 | `ProcessoAlteracao` | |
+| `movimentacao_rotulos` | 17 | `MovimentacaoRotulo` | Rótulo só converge após `movimentacao:renormalizar-rotulos --force` |
+| `vigilancias_parte` | 3 | `VigilanciaParte` | Varredura por parte, não por processo |
+
+## Cálculos jurídicos
+
+📘 [`../produtos/calculos/`](../produtos/calculos/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `indices_economicos_cache` | 1.192 | `IndiceEconomicoCache` | Índices de correção. É cache persistido, não dado do usuário |
+| `calculos_atualizacao` | 0 | `CalculoAtualizacao` | Atualização de débito judicial |
+| `lancamentos_atualizacao` | 0 | `LancamentoAtualizacao` | Lançamentos do cálculo acima |
+| `calculos_custo_processo` | 0 | `CalculoCustoProcesso` | Custo de processo |
+| `itens_custo_processo` | 0 | `ItemCustoProcesso` | Itens do custo acima |
+
+## Cadastros e identidade
+
+📘 [`../produtos/cadastros/`](../produtos/cadastros/) · [`identidade/`](identidade/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `clientes` | 19 | `Cliente` | Inclui a "empresa própria" (`is_empresa_propria`), criada pelo middleware |
+| `participantes` | 809 | `Participante` | **Compartilhada** entre EFD, XML e cadastro manual |
+| `participante_scores` | 682 | `ParticipanteScore` | Score Fiscal. **Fonte única de regularidade** — nenhuma feature recalcula por conta própria |
+| `participantes_grupos` | 0 | `ParticipanteGrupo` | Agrupamento de participantes. Nunca usado |
+| `participantes_grupos_pivot` | 0 | *(sem model)* | ⚠️ Pivô do agrupamento acima |
+
+## Alertas
+
+📘 [`../produtos/score-fiscal/alertas/`](../produtos/score-fiscal/alertas/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `alertas` | 813 | `Alerta` | |
+| `alerta_auditorias` | 63 | `AlertaAuditoria` | Trilha de quem viu/tratou o alerta |
+| `catalogo_alerta_descartes` | 0 | `CatalogoAlertaDescarte` | Descarte de alerta de catálogo |
+
+## Conta, multiusuário e LGPD
+
+📘 [`multiusuario.md`](multiusuario.md) · [`lgpd/`](lgpd/README.md)
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `users` | 7 | `User` | `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
+| `accounts` · `account_members` · `account_invitations` | 5 · 6 · 1 | | Workspace, papéis e convites. `accounts.webhook_url`/`webhook_segredo` (2026-08-31) = webhook de conclusão da API pública — ⚠️ o segredo é gravado **em claro** de propósito (é com ele que NÓS assinamos; hash o tornaria inútil) e fica em `$hidden` no model. `account_members.cota_reais` (2026-08-20) é o teto de gasto do membro sobre o caixa do dono — ⚠️ **NULL = sem teto**, zero é teto de verdade; `cota_definida_em` marca o INÍCIO do regime, não a última mexida |
+| `provedor_custos` | 0 | `ProvedorCusto` | **O NOSSO dinheiro saindo para o fornecedor** — uma linha por chamada faturada, com o `header.price` REAL (não o preço de tabela). ⚠️ Não confundir com `credit_transactions`, que é o dinheiro do CLIENTE. Append-only, sem `updated_at`. Começou vazia em 2026-08-22: o custo era lido e descartado, e não há backfill possível |
+| `provedor_saldos` | 2 | `ProvedorSaldo` | MARCO de saldo conferido na origem, não saldo corrente — o corrente é derivado (marco − gasto do ledger). ⚠️ O saldo do ONR é LIDO no portal por RPA; o da InfoSimples só pode ser DERIVADO, porque eles não expõem endpoint de saldo |
+| `personal_access_tokens` | 0 | `ApiToken` | Credencial da API pública (Sanctum). ⚠️ O `tokenable` é a **`Account`**, nunca o `User` — token de pessoa cairia quando ela sai da empresa. `abilities` guarda escopo por fonte (`consultas:{slug}`) e **nunca** o curinga `*`; `prefixo`/`ultimos4` são a pista de identificação (o segredo em claro só existe na criação); revogação é **DELETE**, e o registro fica em `account_activity_logs` |
+| `account_activity_logs` | 6 | `AccountActivityLog` | Trilha da conta. Desde 2026-08-20 recebe também **página aberta, download, escrita e 403** (`RegistrarAtividadeConta`), além dos eventos de equipe — cresce por navegação, e a poda diária `trilha:podar` tem duas réguas |
+| `admin_action_logs` | 6 | `AdminActionLog` | Ação de admin sobre usuário — auditada |
+| `consent_logs` | 16 | `ConsentLog` | Consentimento e aceite |
+| `priv_cpf_cadastro` | 8 | `PrivCpfCadastro` | Perfil PF durável |
+| `priv_cpf_operacoes` · `priv_cpf_relacionamentos` · `priv_docs` | 0 | | Estruturas LGPD ainda sem uso |
+
+## Outros
+
+| Tabela | Linhas | Model | Doc |
+|---|---:|---|---|
+| `bens_encontrados` | 30 | `BemEncontrado` | [`../produtos/busca-de-bens/`](../produtos/busca-de-bens/estado-atual.md) |
+| `investigacoes` | 2 | `Investigacao` | Canvas de investigação. `alvo_cliente_id` liga a raiz explicitamente guardada ao `Cliente` (`nullOnDelete`); relacionados são `participantes` dela. `alvo_tipo` = `documento` \| `cpf_mascarado`; no provisório, `alvo_documento` guarda `***123456**`, `alvo_nome`/`alvo_nome_canonico` preservam o casamento e `alvo_confirmado_em` registra só a hipótese do usuário — 🔴 a máscara nunca entra em `participantes`. ⚠️ `grafo` (jsonb) guarda **layout, notas/imagens, vínculos manuais, lápides locais de elementos removidos e ids de expansões mascaradas escolhidas**; nunca congela empresas ou vínculos de fonte, que são rederivados do snapshot vigente. `finalidade_lgpd` é declarada uma vez e herdada por cada PF guardada. [`../produtos/investigacao/`](../produtos/investigacao/README.md) |
+| `identidades_declaradas` | 1 | `IdentidadeDeclarada` | "Este sócio que a Receita publica mascarado é este CPF" — declaração **do usuário**, chave `(user_id, máscara, nome canônico)`. ⚠️ Escopo de **CONTA, não de quadro**: sobrevive a excluir a investigação (`investigacao_id` é `nullOnDelete`, só trilha) e vale em qualquer canvas. `decisao` = `confirmada` \| `recusada` (recusa evita a mesma pergunta a cada abertura). Só é aplicada se a máscara publicada continuar batendo com o CPF declarado. [`../produtos/investigacao/`](../produtos/investigacao/README.md) |
+| `landing_leads` | 0 | `LandingLead` | [`../comercial/landing/`](../comercial/landing/README.md) |
+| `signup_funil_diario` | 0 | `SignupFunilDia` | Funil do cadastro: contagem AGREGADA por dia × etapa × persona. Sem IP, sessão ou user agent — de propósito. [`../comercial/landing/cadastro-em-etapas.md`](../comercial/landing/cadastro-em-etapas.md) |
+| `cadastro_opcoes` | 0 | `CadastroOpcao` | Vocabulário do formulário de `/cadastro` editável pelo admin. Vazia = vale `config/cadastro.php`. Mesmo doc acima |
+| `novidades` | 0 | `Novidade` | Changelog do produto escrito no console admin. `publicado_em` nulo = rascunho. [`topbar.md`](topbar.md) |
+| `novidade_leituras` | 0 | *(sem model — pivô)* | "Esta PESSOA já viu esta novidade". Tabela própria, e não uma data em `users`, porque o badge conta ITENS não lidos. Mesmo doc acima |
+
+## Banco `rfb` — fora do `fiscaldock`, de propósito
+
+📘 [`dump-rfb.md`](dump-rfb.md)
+
+> ⚠️ **Estas tabelas NÃO estão no banco do app** e não aparecem na varredura de `pg_tables` abaixo.
+> Vivem no banco `rfb` (conexão Laravel `rfb`): o núcleo societário ocupa ~2,8 GB e a projeção de
+> contatos também é totalmente reconstruível da origem pública. No banco do app, ambas entrariam
+> no `pg_dump` diário sem nenhum motivo.
+
+| Tabela | Linhas | Model | Nota |
+|---|---:|---|---|
+| `socios` | 28 M | *(view)* | Aponta para o snapshot publicado. É o que a busca lê |
+| `socios_c<id>` | 28 M | *(sem model)* | Snapshot de uma competência, `unlogged`. O nome vem do id da carga, nunca da competência — refazer um mês não pode esbarrar no snapshot no ar |
+| `rfb_carga` | 1/mês | *(sem model)* | Ledger da carga: competência, arquivos, bytes, linhas, entradas, saídas, erro |
+| `rfb_socio_evento` | — | *(sem model)* | Entradas e saídas do diff entre competências. **É a única fonte de data de saída** — a RFB não publica esse campo |
+| `rfb_qualificacao` | ~60 | *(sem model)* | Domínio da origem: `49` → *Sócio-Administrador* |
+| `estabelecimentos_contatos` | variável | `ContatoEstabelecimento` | View publicada: CNPJ → e-mail e até dois telefones oficiais |
+| `estabelecimentos_contatos_c<id>` | variável | *(sem model)* | Projeção compacta mensal de `Estabelecimentos*.zip`, `unlogged`; só linhas com contato |
+
+Migrations em `database/migrations-rfb/`, path próprio:
+
+```bash
+docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 \
+  php artisan migrate --database=rfb --path=database/migrations-rfb
+```
+
+## Regra de manutenção
+
+Tabela nova entra **aqui e no doc do domínio**, no mesmo commit que cria a migration. Reproduzir a
+varredura que gerou este arquivo:
+
+```bash
+docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+  foreach (DB::select(\"select tablename from pg_tables where schemaname='public' order by tablename\") as \$t)
+    printf('%-46s %7d'.PHP_EOL, \$t->tablename, DB::table(\$t->tablename)->count());"
+```
+
+Comparar a saída com este arquivo. Tabela que aparecer no banco e não aqui é ponto cego novo.

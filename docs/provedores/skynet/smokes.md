@@ -1,0 +1,49 @@
+# Smokes pagos — Skynet
+
+Ledger append-only. Não guardar aqui a resposta bruta, CPF, nascimento, endereço, telefone ou
+e-mail retornado; as fixtures de parser são sintéticas.
+
+| Data | Comando | Alvo autorizado | Entrega observada | Custo |
+|---|---|---|---|---|
+| 2026-08-26 | `/nome` | pessoa do caso 10, autorizada pelo operador | resposta textual curta; formato capturado e sanitizado | 1 consulta do plano do bot |
+| 2026-08-26 | `/cpf3` | CPF de teste indicado pelo operador | ficha textual com identidade, endereços, contatos e parentes; vizinhos descartados | 1 consulta do plano do bot |
+| 2026-08-26 | `/nome` | José de Matos da Silva | 24 candidatos em 1 mensagem, 3.132 bytes; sem anexo | 1 consulta do plano do bot |
+| 2026-08-26 | `/nome` | Caio Caires | 13 candidatos em 1 mensagem, 1.752 bytes; sem anexo | 1 consulta do plano do bot |
+| 2026-08-27 | `/placa` | placa de veículo indicada pelo operador | ficha do veículo com proprietário e possuidor nomeados, restrições, emissão do último CRV e data de atualização da base (dia anterior) | 1 consulta do plano do bot |
+| 2026-08-27 | `/telefone` | celular do próprio operador | **registro ÚNICO** (sem `RESULTADO`): titular + `CPF/CNPJ` + endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP). Único comando da ponte que devolve endereço | 1 consulta do plano do bot |
+| 2026-08-27 | `/email` | e-mail do próprio operador | 1 resultado. ⚠️ **O titular devolvido NÃO é o dono do endereço** — ver a nota de confiabilidade abaixo | 1 consulta do plano do bot |
+| 2026-08-27 | `/email` | segundo e-mail autorizado pelo operador | 2 resultados (`RESULTADO: 1`, `RESULTADO: 2`) — caminho múltiplo confirmado, mesma forma do `/nome` | 1 consulta do plano do bot |
+
+## Nota de confiabilidade do `/email` (medida, não presumida)
+
+Os dois smokes de `/email` de 2026-08-27 mostraram o limite da fonte: um endereço pessoal conhecido
+devolveu **uma pessoa que não é a titular dele**, e o segundo devolveu duas pessoas diferentes. A
+origem não declara COMO liga endereço a cadastro — formulário preenchido por terceiro, e-mail
+reaproveitado, dado antigo e endereço de familiar produzem o mesmo registro.
+
+Consequências que já estão no código, e que não devem ser desfeitas por parecerem excesso de zelo:
+
+- `TitularEmailFonte` devolve **lista**, mesmo com um resultado só, e **nunca** nomeia um titular
+  (não existe `titular_nome` no bloco, ao contrário do `/telefone` e do `/placa`).
+- O chip da vitrine conta "cadastro associado", não "titular".
+- A vitrine leva a especificidade `Indício fraco` com `peso 5` — o maior do catálogo.
+
+## Formato por comando (o que o parser mede)
+
+| Comando | Forma | Chave do documento | Tem endereço? |
+|---|---|---|---|
+| `/cpf3` | ficha única, com seções | `CPF` | sim (lista de endereços) |
+| `/nome` | lista `RESULTADO: N` | `CPF` | não |
+| `/email` | lista `RESULTADO: N` | **`CPF/CNPJ`** | não |
+| `/telefone` | registro único | **`CPF/CNPJ`** | sim (um, estruturado) |
+| `/placa` | registro único + blocos de pessoa | `CPF/CNPJ` | não (município/UF do registro) |
+
+🔴 `/nome` e `/email` têm a MESMA forma e grafias DIFERENTES para o documento. Reusar o parser de um
+no outro devolve candidatos sem documento — e a fonte, que descarta candidato sem documento, grava
+"nada consta" sobre uma busca que achou gente. É o que o teste
+`tests/Unit/Advocacia/BuscaPorContatoFontesTest.php` (`lê CPF/CNPJ no e-mail, onde o /nome lê CPF`)
+existe para travar.
+
+O fornecedor não expõe custo monetário por chamada; o custo observável é uma unidade do plano
+contratado. Preço ao cliente não é custo do fornecedor: a venda dos dois fluxos ativos é R$ 1,00.
+

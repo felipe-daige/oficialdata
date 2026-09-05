@@ -1,0 +1,98 @@
+<?php
+
+use App\Models\AccountSubscription;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Consultas\Contracts\FontePrecoDinamico;
+use App\Services\Consultas\FonteRegistry;
+use App\Support\Consultas\MargemOnrResolver;
+use Database\Seeders\SubscriptionPlanSeeder;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+function usuarioNoPlano(string $codigo): User
+{
+    (new SubscriptionPlanSeeder)->run();
+
+    $user = User::factory()->create();
+    AccountSubscription::create([
+        'user_id' => $user->id,
+        'subscription_plan_id' => SubscriptionPlan::where('codigo', $codigo)->value('id'),
+        'status' => 'ativa',
+        'ciclo' => 'mensal',
+    ]);
+
+    return $user;
+}
+
+/** As fontes de robô/integração própria publicadas como API nossa — sem as três de repasse. */
+function chavesProprias(): array
+{
+    $registry = app(FonteRegistry::class);
+
+    return collect(app(CatalogoApisProprias::class)->todas())
+        ->map(fn ($spec) => (string) $spec->chaveFonte())
+        ->filter(fn (string $chave) => ! ($registry->get($chave) instanceof FontePrecoDinamico))
+        ->values()
+        ->all();
+}
+
+test('Corporativo não paga nada pelas fontes próprias na tela', function () {
+    $user = usuarioNoPlano('enterprise');
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    foreach (chavesProprias() as $chave) {
+        expect($catalogo->precoDe($chave, [], $user->id))
+            ->toBe(0.0, "{$chave} deveria ser grátis no Corporativo");
+    }
+});
+
+test('a mesma fonte custa o preço único do canal quando a venda entra pela API', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $canal = ['canal' => MargemOnrResolver::CANAL_API];
+    $esperado = (float) config('api.preco_consulta');
+
+    // Em TODOS os planos, inclusive no que a recebe de graça na tela: o benefício de assinatura
+    // não segue para o canal, senão um token do Corporativo revenderia consulta a custo zero.
+    foreach (['free', 'profissional', 'enterprise'] as $codigo) {
+        $user = usuarioNoPlano($codigo);
+
+        foreach (chavesProprias() as $chave) {
+            expect($catalogo->precificar([$chave], $user->id, $canal)['total'])
+                ->toBe($esperado, "{$chave} no plano {$codigo}");
+        }
+    }
+});
+
+test('fonte revendida não pega o preço de canal — ela nem é API nossa', function () {
+    $user = usuarioNoPlano('enterprise');
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    $canal = ['canal' => MargemOnrResolver::CANAL_API];
+
+    // `historico_veicular` custa R$ 3,00 de repasse à Direct Data. Vendê-la a R$ 0,15 seria
+    // prejuízo por chamada — o guard de `publicadaNaApi()` existe exatamente para isto.
+    expect($catalogo->precificar(['historico_veicular'], $user->id, $canal)['total'])
+        ->toBeGreaterThan((float) config('api.preco_consulta'));
+});
+
+test('repasse de cartório sai pelo custo da origem no Corporativo, e com a margem de canal na API', function () {
+    $user = usuarioNoPlano('enterprise');
+    $previa = app(FonteRegistry::class)->get('pesquisa_previa_bens');
+
+    $tela = (float) $previa->precoPara(['uf' => 'SP', 'user_id' => $user->id]);
+    $api = (float) $previa->precoPara([
+        'uf' => 'SP',
+        'user_id' => $user->id,
+        'canal' => MargemOnrResolver::CANAL_API,
+    ]);
+
+    // Margem ZERO no topo: o que se cobra na tela é o emolumento + custo de origem, nada nosso.
+    // Pela API o canal vence o tier e cobra `api.margem_onr_pct` — por isso é estritamente maior.
+    expect($tela)->toBeGreaterThan(0.0)
+        ->and($api)->toBeGreaterThan($tela);
+
+    $margem = app(\App\Services\Entitlements\EntitlementService::class)->margemOnrPercentual($user);
+    expect($margem)->toBe(0.0);
+});

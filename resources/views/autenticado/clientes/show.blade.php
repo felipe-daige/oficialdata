@@ -1,0 +1,167 @@
+{{-- Cliente - Detalhes --}}
+@php
+    $clienteNome = $cliente->razao_social ?? $cliente->nome ?? 'Cliente';
+    $tipoPessoaBadge = $cliente->tipo_pessoa === 'PJ'
+        ? ['label' => 'PJ', 'hex' => '#374151']
+        : ['label' => 'PF', 'hex' => '#6b7280'];
+    $statusBadge = $cliente->ativo
+        ? ['label' => 'ATIVO', 'hex' => '#047857']
+        : ['label' => 'INATIVO', 'hex' => '#dc2626'];
+    $empresaBadge = ['label' => 'EMPRESA PRÓPRIA', 'hex' => '#0f766e'];
+@endphp
+
+<x-cockpit.layout
+    container-id="cliente-show-container"
+    :titulo="$clienteNome"
+    :subtitulo="$cliente->documento_formatado"
+    eyebrow="Cliente"
+>
+    <x-slot:badges>
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $tipoPessoaBadge['hex'] }}">{{ $tipoPessoaBadge['label'] }}</span>
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusBadge['hex'] }}">{{ $statusBadge['label'] }}</span>
+        @if($cliente->is_empresa_propria)
+            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $empresaBadge['hex'] }}">{{ $empresaBadge['label'] }}</span>
+        @endif
+    </x-slot:badges>
+
+    <x-proximos-passos
+        titulo="Ações do cliente"
+        descricao="Atualize, compartilhe ou retorne à sua carteira de clientes."
+        data-perfil-acoes-superiores
+    >
+        <a href="{{ route('app.cliente.edit', $cliente->id) }}" data-link
+           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded font-semibold text-white transition-opacity hover:opacity-90 xl:w-auto"
+           style="background-color: var(--ui-action)">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+            </svg>
+            <span>Editar cadastro</span>
+        </a>
+
+        {{-- Botão único Exportar → modal de formato (design system). PDF inclui os
+             top N participantes escolhidos; XLSX traz só o cliente. --}}
+        <x-export-menu id="modal-exportar-cliente-show" label="Exportar"
+                       titulo="Exportar dossiê" class="w-full whitespace-nowrap xl:w-auto"
+                       descricao="Dossiê de {{ $clienteNome }}. Escolha o formato.">
+            <div>
+                <label class="block text-[11px] text-gray-500 mb-1" for="dossie-show-top">Participantes no dossiê (só PDF)</label>
+                <select id="dossie-show-top" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded">
+                    <option value="0">Nenhum — somente o cliente</option>
+                    <option value="10" selected>Top 10 por volume EFD</option>
+                    <option value="20">Top 20 por volume EFD</option>
+                    <option value="50">Top 50 por volume EFD</option>
+                </select>
+            </div>
+            <x-export-grupo label="Documento" />
+            <x-export-option format="pdf" modal-id="modal-exportar-cliente-show"
+                             overlay="download-overlay-cliente-show"
+                             path="/app/cliente/{{ $cliente->id }}/dossie"
+                             :extras="['dossie-show-top' => 'top']"
+                             descricao="Dossiê do cliente; inclui os participantes escolhidos acima." />
+            <x-export-grupo label="Planilha" />
+            <x-export-option format="xlsx" modal-id="modal-exportar-cliente-show"
+                             overlay="download-overlay-cliente-show"
+                             path="/app/cliente/{{ $cliente->id }}/dossie" query="formato=xlsx"
+                             descricao="Dados do cliente em planilha. Não inclui participantes." />
+        </x-export-menu>
+
+        <a href="/app/clientes" data-link
+           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-gray-300 bg-white font-medium text-gray-700 transition-colors hover:bg-gray-50 xl:w-auto">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
+            </svg>
+            <span>Voltar</span>
+        </a>
+
+        @if(!$cliente->is_empresa_propria)
+            <x-slot:perigo>
+                <button type="button" id="btn-excluir-cliente" data-id="{{ $cliente->id }}" data-nome="{{ $clienteNome }}"
+                        class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-red-300 bg-white font-medium text-red-600 transition-colors hover:bg-red-50 sm:w-auto">
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6" />
+                    </svg>
+                    <span>Excluir cliente</span>
+                </button>
+            </x-slot:perigo>
+        @endif
+    </x-proximos-passos>
+
+    @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
+
+        {{-- Overlay do download (spinner) — usado pelo modal Exportar dossiê (GET via iframe). --}}
+        <x-download-overlay id="download-overlay-cliente-show" texto="Gerando arquivo…" />
+
+        @if(!$cliente->is_empresa_propria)
+            <x-modal-painel id="modal-excluir-show" titulo="Excluir cliente?" largura="28rem"
+                            :fundo="false" fechar-id="btn-cancelar-excluir-show">
+                <p class="text-sm text-gray-700 leading-relaxed">
+                    Confirmar exclusão de <strong>{{ $clienteNome }}</strong>? Esta ação remove o cadastro da carteira.
+                </p>
+                <x-slot:rodape>
+                    <div class="flex items-center gap-2">
+                        <x-botao-modal variante="perigo-saida" id="btn-confirmar-excluir-show" data-id="{{ $cliente->id }}">Excluir</x-botao-modal>
+                        <x-botao-modal id="btn-cancelar-excluir-show-rodape">Manter cliente</x-botao-modal>
+                    </div>
+                </x-slot:rodape>
+            </x-modal-painel>
+
+            <script>
+            (function() {
+                var btnExcluir = document.getElementById('btn-excluir-cliente');
+                var modal = document.getElementById('modal-excluir-show');
+                var btnConfirmar = document.getElementById('btn-confirmar-excluir-show');
+
+                if (btnExcluir) {
+                    btnExcluir.addEventListener('click', function() {
+                        window.modalPainel('modal-excluir-show', true);
+                    });
+                }
+
+                function fecharModal() {
+                    window.modalPainel('modal-excluir-show', false);
+                }
+
+                // O X da faixa e o botão do rodapé fecham; o fundo não (exclusão sem desfazer).
+                ['btn-cancelar-excluir-show', 'btn-cancelar-excluir-show-rodape'].forEach(function (id) {
+                    var b = document.getElementById(id);
+                    if (b) b.addEventListener('click', fecharModal);
+                });
+
+                if (btnConfirmar) {
+                    btnConfirmar.addEventListener('click', function() {
+                        var id = this.dataset.id;
+                        var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+                            || document.querySelector('input[name="_token"]')?.value
+                            || '';
+
+                        fetch('/app/cliente/' + id, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                            },
+                        })
+                        .then(function(res) { return res.json(); })
+                        .then(function(data) {
+                            if (data.success) {
+                                if (window.navigateTo) {
+                                    window.navigateTo('/app/clientes');
+                                } else {
+                                    window.location.href = '/app/clientes';
+                                }
+                            } else {
+                                fecharModal();
+                                alert(data.message || 'Erro ao excluir cliente.');
+                            }
+                        })
+                        .catch(function() {
+                            fecharModal();
+                            alert('Erro ao excluir cliente.');
+                        });
+                    });
+                }
+            })();
+            </script>
+        @endif
+</x-cockpit.layout>

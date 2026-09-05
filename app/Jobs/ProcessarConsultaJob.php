@@ -1,0 +1,2051 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Services\Consultas\ComprovanteArquivador;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Dto\ResultadoFonte;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte;
+use App\Services\Consultas\Fontes\CndFederalFonte;
+use App\Services\Consultas\Fontes\CndMunicipalFonte;
+use App\Services\Consultas\InscricaoMunicipalResolver;
+use App\Services\Consultas\Persistencia\PersistenciaCnpj;
+use App\Services\Consultas\ThrottleProvider;
+use App\Support\Consultas\MetadadosFonte;
+use App\Support\Documento;
+use Illuminate\Bus\Batchable;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
+
+class ProcessarConsultaJob implements ShouldQueue
+{
+    use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    /**
+     * Orçamento de tempo DESTE job, calculado no construtor a partir das fontes pedidas.
+     *
+     * 🔴 O `--timeout=600` do worker quase custou uma entrega: o lote 432 (2026-08-28) consumiu
+     * **591 s de 600** com duas certidões do TJMG. Job morto ali morre DEPOIS de o tribunal ter
+     * protocolado — o dinheiro volta e ficam solicitações órfãs (foi o lote 431). O valor da
+     * PROPRIEDADE vence o `--timeout` do worker, então é aqui que a folga é criada.
+     */
+    public int $timeout = 600;
+
+    public function __construct(
+        public int $loteId,
+        public string $alvoTipo,   // 'participante' | 'cliente'
+        public int $alvoId,
+        public int $userId,
+        public string $tabId,
+        public array $consultasIncluidas,
+        public array $alvo,
+        public array $etapas,
+        // Posição (1-based) deste alvo no lote e total de alvos — para o progresso ser GLOBAL
+        // (não resetar a 0% a cada empresa num lote multi-CNPJ). Default = lote de 1 alvo.
+        public int $alvoIndice = 1,
+        public int $totalAlvos = 1,
+        // Reconsulta: quando não-null, só estas fontes (por chave) são processadas — o resto do
+        // plano é pulado. Usado pelo retry pra re-bater a InfoSimples apenas nas fontes que
+        // falharam, sem custo nas que já deram certo. Default null = processa o plano inteiro.
+        public ?array $somenteFontes = null,
+        // Faixa da barra ocupada por esta fase (default 0→100 = a Consulta CNPJ inteira, sem
+        // mudança de comportamento). O clearance completo usa 50→95, porque os documentos já
+        // consumiram a primeira metade — sem isso a barra voltava pra 0 na fase da contraparte.
+        public int $pctBase = 0,
+        public int $pctSpan = 100,
+        // Emitir a etapa `inicializacao` (1) ao começar o alvo. No clearance completo isso é
+        // desligado: a etapa 1 já foi cumprida pela fase dos documentos, e reemiti-la faria o strip
+        // VOLTAR pra "Preparando consulta" no meio da consulta da contraparte.
+        public bool $emitirInicializacao = true,
+        // Lote avulso por fontes (advocacia): PREÇO DE VENDA por chave de fonte, em R$. O estorno
+        // de falha estornável devolve o que foi COBRADO do usuário (ex.: R$ 1,00/fonte), não o
+        // custo interno InfoSimples (consultas.fontes.*). Null = lote de plano (comportamento
+        // original: estorna o custo interno da fonte).
+        public ?array $precosVenda = null,
+        // SONDA do breaker: esta execução pode chamar a origem MESMO com a fonte `fora`.
+        //
+        // 🔴 Sem isto o breaker era uma TRAVA, não um disjuntor. Medido na `cnd_federal` em
+        // 2026-09-03: breaker abriu 01:01:34, último contato com a origem 01:11:41, e das 01:11 às
+        // 04:45 as pendências #6–#9 subiram de tentativa 3 para 4 sem UMA chamada
+        // (`provedor_custos` e `fonte_saude_eventos` vazios na janela). A causa é circular —
+        // reabrir exige sucesso, sucesso exige chamada, e `fontesDe()` corta a fonte `fora` antes
+        // do laço. Como a vitrine também não vende fonte `fora`, nada mais no sistema a chamava:
+        // as 5 pendências queimariam a escada inteira e estornariam em 05/09 sem nenhuma tentativa
+        // real, e a CND Federal ficaria fora da vitrine até um humano reparar à mão.
+        //
+        // Só o caminho da SONDA passa true, e `PendenciaService::sondas()` já garante UMA pendência
+        // por fonte por ciclo — o teto de chamadas na origem morta não muda.
+        public bool $sondarForaDoAr = false,
+        // Resposta externa já comprada antes de o alvo existir. O payload leva só token opaco; a
+        // ficha fica no cache do servidor, vinculada a este lote. Hoje vale para `/cpf3`.
+        public ?array $preconsultas = null,
+    ) {
+        $this->timeout = $this->orcamentoSegundos();
+    }
+
+    /**
+     * Quanto tempo este job pode levar, somando o extra MEDIDO das fontes lentas.
+     *
+     * 🔴 O teto é DERIVADO do `retry_after` da fila, nunca escolhido à mão: job que passa dele é
+     * re-reservado enquanto ainda roda, e numa fonte não idempotente isso protocola o mesmo pedido
+     * DUAS vezes no tribunal. A margem de 100 s cobre o intervalo de varredura.
+     */
+    private function orcamentoSegundos(): int
+    {
+        $cfg = (array) config('consultas.orcamento_job', []);
+        $extras = (array) ($cfg['extra_por_fonte'] ?? []);
+
+        // As fontes que este job realmente vai rodar: numa reconsulta, só as que foram pedidas.
+        $fontes = $this->somenteFontes ?? array_keys($this->consultasIncluidas);
+
+        $orcamento = (int) ($cfg['base'] ?? 600);
+
+        foreach ($fontes as $chave) {
+            $orcamento += (int) ($extras[(string) $chave] ?? 0);
+        }
+
+        $teto = (int) config('queue.connections.database.retry_after', 90) - 100;
+
+        return max(60, min($orcamento, $teto));
+    }
+
+    public function handle(
+        FonteRegistry $registry,
+        ThrottleProvider $throttle,
+        PersistenciaCnpj $persistencia,
+        ComprovanteArquivador $comprovanteArquivador,
+        InscricaoMunicipalResolver $imResolver,
+    ): void {
+        $total = count($this->etapas);
+        // Etapa inicial: inicializacao. Suprimida quando esta é a 2ª fase de um fluxo maior
+        // (clearance completo) — ver $emitirInicializacao.
+        if ($this->emitirInicializacao) {
+            [$nIni, $lIni] = $this->etapaPorChave('inicializacao', 'Preparando consulta');
+            $this->progresso(
+                etapa: $nIni, total: $total, label: $lIni, status: 'processando',
+                progresso: $this->pctGlobal(0, 1), mensagem: $this->prefixoAlvo().$lIni,
+            );
+        }
+
+        // Alvo mutável: a UF autoritativa vem do cadastro (minhareceita) e alimenta as
+        // fontes UF-dependentes (ex: CND Estadual). O cadastro é a 1ª fonte de todo plano.
+        $alvo = $this->alvo;
+
+        // CPF do SOLICITANTE (requerente) das certidões judiciais que o exigem (CEAT TRT24). É a
+        // identidade de QUEM PEDE — o dono da conta, não o alvo consultado. Injetado uma vez aqui
+        // (choke point de todo lote: plano e avulso) a partir do usuário; a Fonte lê do alvo.
+        if (empty($alvo['cpf_solicitante'])) {
+            $cpfSolicitante = \App\Models\User::where('id', $this->userId)->value('cpf');
+            if (! empty($cpfSolicitante)) {
+                $alvo['cpf_solicitante'] = \App\Support\Cpf::digitos($cpfSolicitante);
+            }
+        }
+
+        // 🔴 QUEM pede e POR QUAL alvo — no mesmo choke point, e pelo mesmo motivo do bloco acima.
+        // Fonte que abre pedido pago na origem (Pesquisa Prévia do ONR) precisa dos três: o usuário
+        // é o dono do pedido no portal, e o par referência é a chave de idempotência que impede o
+        // segundo emolumento. O alvo montado pelo controller não trazia nada disso, e o provider
+        // barrava a consulta ANTES de enfileirar: no lote 339 (2026-08-20) o cliente pagou
+        // R$ 27,04, nenhum pedido nasceu no ONR e a tela não disse uma palavra.
+        $alvo['user_id'] ??= $this->userId;
+        $alvo['referencia_tipo'] ??= $this->alvoTipo;
+        $alvo['referencia_id'] ??= $this->alvoId;
+
+        // Ordena as fontes pela ETAPA (cadastrais→federais→estaduais) para que o
+        // progresso avance de forma monotônica. O cadastro (etapa 2) cai naturalmente em
+        // primeiro, garantindo a captura de UF/município antes das fontes UF-dependentes.
+        $tipoPessoa = strtoupper((string) ($alvo['tipo_pessoa'] ?? (
+            strlen(Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cnpj'] ?? ''))) === 11
+                ? 'PF'
+                : 'PJ'
+        )));
+        $fontes = $registry->fontesDe($this->consultasIncluidas, $tipoPessoa);
+        // 🔴 O que `fontesDe()` DEIXOU DE FORA por indisponibilidade. Sem isto o alvo perde a fonte
+        // em silêncio: `fontesDe()` devolve a lista já filtrada, o loop abaixo nunca vê a chave, e
+        // o resultado sai sem bloco, sem `_fontes_erro` e sem `_fontes_meta` — igualzinho a uma
+        // fonte que nunca foi pedida. O próprio `FonteRegistry::indisponivel()` promete que "o alvo
+        // recebe INDISPONÍVEL"; era promessa não cumprida.
+        $forasDoAr = $registry->fontesForaDoArDe($this->consultasIncluidas, $tipoPessoa);
+        // 🔴 E o que o registro NEM CONHECE. `fontesDe()` e `fontesForaDoArDe()` abrem as duas com
+        // `if ($fonte && …)`: atributo ausente de `porAtributo` escapa das duas caladamente, e o
+        // alvo perde a fonte sem bloco, sem `_fontes_erro`, sem `_fontes_meta` e sem estorno.
+        // Aconteceu no lote 518 — worker com opcache congelado sem a fonte que a vitrine vendeu.
+        // Ver `FonteRegistry::atributosSemFonteDe()`.
+        $semFonte = $registry->atributosSemFonteDe($this->consultasIncluidas);
+        // Fontes DERIVADAS (ex.: analise_fiscal) não fazem chamada externa: são só flag de unlock
+        // do bloco enriquecido do cadastro. Fora do loop de provedores (não viram etapa/consulta).
+        $fontes = array_values(array_filter($fontes, fn ($f) => $f->provider() !== 'derivado'));
+        $forasDoAr = array_values(array_filter($forasDoAr, fn ($f) => $f->provider() !== 'derivado'));
+        usort($fontes, fn ($a, $b) => $this->etapaParaFonte($a->chave())[0] <=> $this->etapaParaFonte($b->chave())[0]);
+
+        // Reconsulta escopada: processa SÓ as fontes selecionadas. Filtrar ANTES do loop faz o
+        // índice/total do progresso refletirem o escopo do retry (ex.: "1 de 1"), não o plano todo.
+        if ($this->somenteFontes !== null) {
+            $fontes = array_values(array_filter(
+                $fontes,
+                fn ($fonte) => in_array($fonte->chave(), $this->somenteFontes, true),
+            ));
+
+            // SONDA: devolve ao laço as fontes que `fontesDe()` cortou por breaker aberto. É a
+            // única chamada que a origem morta recebe, e é o que fecha o ciclo de recuperação —
+            // ver o comentário de `$sondarForaDoAr` no construtor. Sai de `$forasDoAr` junto para
+            // não existir nas duas listas: a fonte vai ser CHAMADA, não carimbada INDISPONÍVEL.
+            if ($this->sondarForaDoAr) {
+                // 🔴 Atravessa o BREAKER, nunca a PAUSA POR ENV. `indisponivel()` soma as duas, mas
+                // elas não são a mesma coisa: o breaker é uma suspeita automática que existe para
+                // ser desmentida por uma chamada, e a pausa é um humano dizendo "não chame esta
+                // origem". Sondar uma fonte pausada faria o kill-switch parar de desligar.
+                $sondaveis = array_values(array_filter(
+                    $forasDoAr,
+                    fn ($fora) => in_array($fora->chave(), $this->somenteFontes, true)
+                        && ! $registry->pausada($fora->chave()),
+                ));
+
+                $fontes = array_merge($fontes, $sondaveis);
+
+                // Sai de `$forasDoAr` para não existir nas duas listas: vai ser CHAMADA, não
+                // carimbada INDISPONÍVEL. A pausada permanece aqui e segue o caminho de sempre.
+                $chavesSondadas = array_map(fn ($fora) => $fora->chave(), $sondaveis);
+                $forasDoAr = array_values(array_filter(
+                    $forasDoAr,
+                    fn ($fora) => ! in_array($fora->chave(), $chavesSondadas, true),
+                ));
+            }
+        }
+
+        // Idempotência de retry: fontes pagas já persistidas numa tentativa anterior não são
+        // re-consultadas (evita re-cobrar InfoSimples se o worker matar/re-executar o job).
+        $persistencia->gravarContextoAlvo($this->loteId, $this->alvoTipo, $this->alvoId, $alvo);
+        $jaPersistidas = $persistencia->chavesPersistidas($this->loteId, $this->alvoTipo, $this->alvoId);
+
+        $totalFontes = count($fontes);
+        // Quem decide entre o provedor e o caminho DIRETO (municipal, estadual MG, federal) —
+        // um gate por fonte, cada um com razão econômica própria, documentados na classe.
+        // Ver docs/plataforma/camada-consultas/sefaz-mg-cdt.md e docs/plataforma/rpa/cnd-federal.md.
+        //
+        // Resolvido aqui, e não no construtor: o job é serializado na fila, e instância de fonte no
+        // payload viajaria a cada tentativa sem necessidade nenhuma.
+        $caminhoDireto = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
+        $creditosFalhos = 0.0;
+        $retentaveis = [];
+        /** @var array<string, array{valor: float, resultado: ResultadoFonte}> candidatas a pendura */
+        $penduraveis = [];
+
+        // Origem fora do ar na hora de EXECUTAR: mesma conduta do `aplicavelPara()` falso logo
+        // abaixo — persiste INDISPONÍVEL com o motivo e devolve o que foi cobrado adiantado.
+        //
+        // O estorno não é zelo: no lote avulso o cliente paga TUDO no `executar`, então pular sem
+        // devolver é ficar com o dinheiro sem entregar nada. É a lição do lote 297 (município
+        // digitado errado, R$ 31 debitados, zero entregue, zero estornado), que já tinha sido
+        // aprendida um `if` abaixo e não valia aqui em cima. `valorEstornavel` devolve 0 sem
+        // `precosVenda`, então o lote de PLANO — que debita por fonte executada — segue idêntico.
+        // 🔴 SÓ na passada ORIGINAL do lote. Num RETESTE (`somenteFontes` preenchido) quem manda é a
+        // pendência: ela já retém o valor e tem escada própria de backoff (5, 30, 60… até 63,6 h).
+        // Gravar INDISPONÍVEL aqui faz o `ReprocessarPendenciasCommand` enxergar bloco persistido,
+        // declarar "Resultado obtido no reteste automático" e ENCERRAR a pendência como entregue —
+        // o cliente fica com o carimbo de indisponível no lugar da certidão e o valor retido é
+        // consumido como se tivesse sido entregue, sem estorno. Foi o que aconteceu com as
+        // pendências #6/#7/#8 em 2026-09-03 02:40–02:43 antes deste guard.
+        //
+        // O caminho de reconsulta MANUAL já barra fonte fora do ar em `RetryConsultaService`
+        // (`$foraDoAr` reprova a elegibilidade), então nenhum dos dois retestes perde trilha.
+        foreach ($this->somenteFontes === null ? $forasDoAr : [] as $fonte) {
+            // Bloco já persistido numa tentativa anterior manda: o worker pode ter morrido depois
+            // de entregar esta fonte, e trocar um resultado bom por INDISPONÍVEL destruiria dado
+            // pago. Mesma razão do `$jaPersistidas` no loop principal.
+            if (in_array($fonte->chave(), $jaPersistidas, true)) {
+                continue;
+            }
+
+            $motivo = 'A origem desta fonte estava fora do ar no momento da consulta. '
+                .'O valor foi devolvido ao seu saldo.';
+
+            $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, new ResultadoFonte(
+                $fonte->chave(),
+                $fonte->normalizar(['_motivo' => $motivo], 'nao_aplicavel'),
+                'nao_aplicavel', 0, $motivo,
+            ));
+
+            $creditosFalhos += $this->valorEstornavel($fonte->chave(), 0.0);
+
+            \Illuminate\Support\Facades\Log::warning('Fonte fora do ar no momento da execução', [
+                'consulta_lote_id' => $this->loteId,
+                'fonte' => $fonte->chave(),
+                'alvo_tipo' => $this->alvoTipo,
+                'alvo_id' => $this->alvoId,
+            ]);
+        }
+
+        // Chave PEDIDA que este processo não sabe resolver. Mesma conduta do bloco acima — bloco
+        // INDISPONÍVEL com motivo + devolução do que foi cobrado adiantado —, com duas diferenças
+        // que importam:
+        //
+        // 1. O bloco é montado AQUI, à mão, e não por `$fonte->normalizar()`: não existe instância
+        //    de fonte para chamar. O formato é o mesmo de `FonteInfoSimplesBase::blocoIndisponivel()`
+        //    (`status` + `mensagem`, mais `consultas_realizadas`), então a tela e o PDF já o leem.
+        // 2. `Log::error`, não `warning`. Fonte fora do ar é fato da ORIGEM e o alarme certo é o
+        //    `FonteIndisponivelAdmin`; chave vendida que o worker não resolve é defeito NOSSO de
+        //    deploy — quase sempre worker com opcache velho (`app/` é bind-mount, mas o worker roda
+        //    com `validate_timestamps => Off`, então commitar não publica: exige `queue:restart`).
+        //    Merece acordar alguém, e a mensagem tem de dizer isso sem exigir arqueologia.
+        //
+        // 🔴 SÓ na passada ORIGINAL, pelo mesmo motivo do bloco de fonte fora do ar: num reteste
+        // quem é dona do dinheiro é a pendência, e gravar bloco aqui faria o
+        // `ReprocessarPendenciasCommand` declarar entrega e consumir o valor retido sem estorno.
+        foreach ($this->somenteFontes === null ? $semFonte : [] as $chaveSemFonte) {
+            // Bloco já persistido manda, igual ao laço acima: numa reexecução do job depois de um
+            // deploy correto a fonte pode ter entregue de verdade, e trocar isso por INDISPONÍVEL
+            // destruiria dado pago.
+            if (in_array($chaveSemFonte, $jaPersistidas, true)) {
+                continue;
+            }
+
+            $motivo = 'Esta fonte não pôde ser executada por uma falha interna nossa. '
+                .'O valor foi devolvido ao seu saldo.';
+
+            $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, new ResultadoFonte(
+                $chaveSemFonte,
+                [
+                    $chaveSemFonte => ['status' => 'INDISPONIVEL', 'mensagem' => $motivo],
+                    'consultas_realizadas' => [$chaveSemFonte],
+                ],
+                'nao_aplicavel', 0, $motivo,
+            ));
+
+            $creditosFalhos += $this->valorEstornavel($chaveSemFonte, 0.0);
+
+            \Illuminate\Support\Facades\Log::error(
+                'Fonte vendida que este processo não sabe resolver — provável worker com código velho (queue:restart)',
+                [
+                    'consulta_lote_id' => $this->loteId,
+                    'fonte' => $chaveSemFonte,
+                    'alvo_tipo' => $this->alvoTipo,
+                    'alvo_id' => $this->alvoId,
+                    'tipo_pessoa' => $tipoPessoa,
+                ],
+            );
+        }
+
+        foreach ($fontes as $i => $fonte) {
+            // 🔴 CND Municipal é UMA fonte para quem compra e DOIS caminhos de execução: o provedor
+            // cobre 72 municípios e a integração própria no sistema da prefeitura cobre os que ele
+            // não alcança (`consultas.cnd_municipal_direta.municipios`, hoje Piumhi/MG). Quem
+            // decide é o MUNICÍPIO DO ALVO — e este é o único ponto do job em que o alvo e a fonte
+            // estão os dois em mãos: `provider()`, `params()`, `custoCreditos()` e `normalizar()`
+            // não recebem alvo nenhum.
+            //
+            // Trocar a INSTÂNCIA aqui, e não rotear dentro da classe, deixa todo o resto do caminho
+            // (provider, throttle, dedup, comprovante, custo, estorno) exatamente como já era e já
+            // é testado nas duas classes separadamente. As duas coberturas são disjuntas por
+            // construção — `CoberturaCndMunicipal::sobreposicao()` mede isso —, então nunca há
+            // dúvida sobre qual das duas responde.
+            //
+            // Caminho DIRETO (robô/certificado próprio) no lugar do provedor, quando ele cobre
+            // este alvo. A regra mora no `CaminhoDiretoResolver` e não aqui porque o backfill
+            // também re-executa fontes: enquanto a decisão era deste laço, re-executar uma
+            // `cnd_estadual` de MG por fora do job ia parar no endpoint do provedor que já se sabe
+            // que não entrega, e cobrava por isso.
+            //
+            // ANTES do `$jaPersistidas`: a chave persistida é a do caminho que ROdou, e conferir a
+            // dedup com a chave do outro faria o retry re-executar — em órgão, re-executar é EMITIR
+            // de novo, cobrado.
+            $fonte = $caminhoDireto->efetiva($fonte, $alvo);
+
+            // Progresso por GRUPO de etapa da fonte (várias fontes → mesma etapa; sem loop).
+            [$nEtapa, $lEtapa] = $this->etapaParaFonte($fonte->chave());
+
+            // % GLOBAL (alvos concluídos + fração de fontes do alvo atual), monotônico — a UI
+            // não tem clamp anti-retrocesso, então o valor precisa só crescer. Várias fontes
+            // caem na mesma etapa (federais/estaduais): emitir esse % + a mensagem/campos
+            // por fonte faz a barra AVANÇAR dentro do grupo (antes ficava "parada" porque o
+            // payload por grupo era idêntico e o SSE dedup-a por hash) E faz lotes multi-CNPJ
+            // não resetarem a 0% a cada empresa. A mensagem nomeia a fonte (e a empresa, se >1).
+            $pct = $this->pctGlobal($i, $totalFontes);
+            $nomeFonte = $this->nomeFonte($fonte->chave());
+            $mensagem = $this->prefixoAlvo().'Consultando '.$nomeFonte.' ('.($i + 1)." de {$totalFontes})";
+            // Origem lenta (config consultas.fontes_lentas): avisa explicitamente na tela de
+            // progresso que a demora é do órgão oficial — o usuário não fecha a página achando
+            // que travou. Composto no front com o nome da fonte.
+            $motivoLento = (string) config("consultas.fontes_lentas.{$fonte->chave()}", '');
+
+            // Posta ANTES de processar: a barra mostra o grupo atual enquanto a chamada
+            // (lenta, com throttle + retry) está em andamento. Postar depois deixava a barra
+            // travada na etapa anterior (ex: "Dados cadastrais") durante toda a 1ª consulta.
+            // fonte_nome/indice/total são estruturados p/ a checklist por fonte no front montar
+            // sem precisar parsear a string da mensagem.
+            $this->progresso(
+                etapa: $nEtapa, total: $total, label: $lEtapa, status: 'processando',
+                progresso: $pct, mensagem: $mensagem,
+                fonteNome: $nomeFonte, fonteIndice: $i + 1, fonteTotal: $totalFontes,
+                avisoLento: $motivoLento !== '' ? $motivoLento : null,
+            );
+
+            // Já consultada numa tentativa anterior (retry) → não re-chamar nem re-cobrar.
+            // Cadastro (minhareceita, gratuito) não tem chave própria no blob, então sempre roda.
+            if (in_array($fonte->chave(), $jaPersistidas, true)) {
+                continue;
+            }
+
+            // CND Municipal: injeta a inscrição municipal (IM) no alvo ANTES do aplicavelPara.
+            // Prefeituras que exigem IM (ex.: Ribeirão Preto/SP) só consultam com esse número; o
+            // aplicavelPara abaixo usa a IM já resolvida pra decidir se pula (sem IM → INDISPONIVEL,
+            // sem chamar/cobrar o 606 billable). O número é resolvido UMA vez (perfil → cross →
+            // acervo XML) e persistido; próximas consultas vêm do perfil, sem reconsulta — só a
+            // certidão reconsulta. Ver InscricaoMunicipalResolver.
+            if ($fonte instanceof CndMunicipalFonte) {
+                $im = $imResolver->resolver($alvo, $this->alvoTipo, $this->alvoId, $this->userId);
+                if ($im !== null) {
+                    $alvo['inscricao_municipal'] = $im;
+                }
+            }
+
+            // Cobertura do provedor indisponível p/ este alvo (ex: UF/cidade fora do mapa, ou
+            // município que exige IM sem IM no perfil) → pula sem chamar nem cobrar; persiste como
+            // INDISPONIVEL com o MOTIVO (não é falha estornável).
+            if (! $fonte->aplicavelPara($alvo)) {
+                $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, new ResultadoFonte(
+                    $fonte->chave(),
+                    $fonte->normalizar(['_motivo' => $fonte->motivoIndisponivel($alvo)], 'nao_aplicavel'),
+                    'nao_aplicavel', 0, $fonte->motivoIndisponivel($alvo),
+                ));
+
+                // "Sem cobrar" é verdade no lote de PLANO, onde o débito acontece por fonte
+                // executada. No lote AVULSO o cliente já pagou tudo adiantado no `executar`, então
+                // pular sem devolver é ficar com o dinheiro sem entregar nada — foi o que aconteceu
+                // no lote 297: município digitado errado ("Taquatiringa"), R$ 31 debitados, zero
+                // entregue, zero estornado. `valorEstornavel` devolve 0 quando não há `precosVenda`,
+                // então o lote de plano segue idêntico.
+                $creditosFalhos += $this->valorEstornavel($fonte->chave(), 0.0);
+
+                continue;
+            }
+
+            // 🔴 O cliente já tem esta certidão VÁLIDA? Então entrega a dele, sem ir à origem.
+            //
+            // Vale o relógio, não o dinheiro: a CND Federal pelo robô próprio custa 155–386 s de
+            // espera (SPA Angular + hCaptcha probabilístico) para produzir um documento que a 2ª via
+            // torna idêntico ao que já está no acervo — e a certidão vale 180 dias. É como a
+            // InfoSimples responde em segundos numa fonte onde ela bate na MESMA parede que nós.
+            //
+            // 🔴 **Cobra normalmente, e é decisão de produto (2026-09-04).** O status é `sucesso`,
+            // logo `ehFalhaEstornavel()` é falso e nada entra em `$creditosFalhos`. O cliente
+            // comprou uma CND válida e recebeu uma CND válida, com código verificável na Receita.
+            //
+            // `custoCreditos: 0` e `billable: false` porque nenhuma chamada saiu: declarar custo
+            // aqui inventaria gasto de provedor que não existe (ver memory
+            // `feedback-price-billable-e-custo-do-provedor`).
+            //
+            // Lista fechada em `consultas.reaproveitar_vigente` — devolve `null` e a consulta segue
+            // normal para toda fonte fora dela, sem certidão, com validade curta ou arquivo sumido.
+            $reaproveitado = app(\App\Services\Consultas\CertidaoVigenteReuso::class)->bloco(
+                $fonte,
+                (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
+                $this->userId,
+                $this->alvoTipo,
+                $comprovanteArquivador,
+            );
+
+            if ($reaproveitado !== null) {
+                $resultado = new ResultadoFonte($fonte->chave(), $reaproveitado, 'sucesso', 0.0, billable: false);
+                $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
+
+                continue;
+            }
+
+            $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador);
+
+            // Colheita grátis: a resposta da CND Municipal traz a inscrição municipal do
+            // contribuinte. Grava no perfil (resolve o NÚMERO 1x) pra reusar via cross-cadastro
+            // e nas prefeituras que EXIGEM IM de entrada. Sem chamada extra — vem da CND que já
+            // rodou. `persistir` não sobrescreve IM já salva.
+            if ($fonte instanceof CndMunicipalFonte && $resultado?->status === 'sucesso') {
+                $imColhida = trim((string) ($resultado->dados['cnd_municipal']['inscricao_municipal'] ?? ''));
+                if ($imColhida !== '') {
+                    $imResolver->persistir($this->alvoTipo, $this->alvoId, $imColhida);
+                }
+            }
+
+            // CCM SP é a fonte dedicada para resolver a inscrição municipal paulistana. Persiste
+            // somente um 200 com CCM inequívoco e respeita a IM manual já existente; a IM efetiva
+            // também entra no alvo em memória para fontes municipais posteriores do mesmo lote.
+            if ($fonte instanceof PrefSpCcmFonte && $resultado?->status === 'sucesso') {
+                $identificadores = (array) ($resultado->dados['pref_sp_ccm']['identificadores'] ?? []);
+                $ccm = preg_replace(
+                    '/\D/',
+                    '',
+                    (string) ($identificadores['ccm_normalizado'] ?? $identificadores['ccm'] ?? ''),
+                );
+                if ($ccm !== '') {
+                    $imResolver->persistir($this->alvoTipo, $this->alvoId, $ccm);
+                    $alvo['inscricao_municipal'] = $imResolver->doPerfil($this->alvoTipo, $this->alvoId) ?? $ccm;
+                }
+            }
+
+            if ($resultado?->ehFalhaEstornavel()) {
+                $valor = $this->valorEstornavel($fonte->chave(), $resultado->custoCreditos);
+
+                // Falha por culpa da ORIGEM (provedor não faturou): em vez de estornar agora e
+                // deixar o cliente de mãos vazias, o valor fica RETIDO e o sistema retesta sozinho
+                // até entregar ou desistir. Só CANDIDATA aqui — o auto-retry in-job ainda roda
+                // depois deste laço e pode recuperar a fonte; pendurar agora criaria pendência
+                // para consulta que já foi entregue segundos depois.
+                if ($resultado->ehPenduravel()) {
+                    $penduraveis[$fonte->chave()] = ['valor' => $valor, 'resultado' => $resultado];
+                } else {
+                    $creditosFalhos += $valor;
+                }
+            }
+
+            // Falha transitória (classe `retry`) entra na passada de auto-retry ao fim do alvo.
+            // Cadastro fica fora: as fontes UF-dependentes já rodaram com o alvo sem a mutação,
+            // então retentá-lo tarde demais não corrige nada.
+            //
+            // 🔴 `retestavel: false` (FonteNaoIdempotente) fica fora TAMBÉM daqui. O contrato já
+            // barrava a fila de pendências (`ehPenduravel`), mas esta passada é outro caminho de
+            // reteste automático e não o consultava: o lote 302 (2026-08-12) disparou TRÊS
+            // `certid/pedido` em 54s por causa de um `600`. Só não pagou 3× o emolumento porque o
+            // saldo do portal estava R$ 0,12 abaixo do preço e nenhuma tentativa protocolou.
+            // Reteste de pedido de cartório é decisão humana: a origem cobra por tentativa, não
+            // devolve, e sem rota de listagem (`certid/lista` não existe) ninguém reconcilia.
+            if ($resultado?->status === 'retry' && $resultado->retestavel && $fonte->chave() !== 'cadastro') {
+                $retentaveis[] = ['fonte' => $fonte, 'falhouEm' => microtime(true)];
+            }
+        }
+
+        $creditosFalhos = $this->retentarFontes(
+            $retentaveis,
+            $penduraveis,
+            $alvo,
+            $throttle,
+            $persistencia,
+            $comprovanteArquivador,
+            $creditosFalhos,
+            $totalFontes,
+            $total,
+        );
+
+        // Re-grava o contexto com o alvo JÁ ENRIQUECIDO pelo cadastro (data_inicio_atividade,
+        // razão social e município oficiais). A gravação da linha 119 acontece antes do loop,
+        // quando esses campos ainda não existem — sem esta segunda passada, a reconsulta manual
+        // de uma fonte que depende deles (BCB Valores a Receber de PJ) cairia em INDISPONÍVEL
+        // mesmo tendo funcionado na consulta original. Sem mudança, não gera escrita.
+        $persistencia->gravarContextoAlvo($this->loteId, $this->alvoTipo, $this->alvoId, $alvo);
+
+        // Fecha o progresso DESTE alvo em pctGlobal(total, total). Sem isso a última emissão
+        // parava em (N-1)/N — e num retry escopado a 1 fonte a ÚNICA emissão era 0%, deixando
+        // a barra parada durante a reconsulta inteira. Multi-alvo segue monotônico: o fechamento
+        // do alvo K coincide com o ponto de partida do alvo K+1.
+        [$nFim, $lFim] = $totalFontes > 0
+            ? $this->etapaParaFonte($fontes[$totalFontes - 1]->chave())
+            : [$total, 'Consulta'];
+        $this->progresso(
+            etapa: $nFim, total: $total, label: $lFim, status: 'processando',
+            progresso: $this->pctGlobal($totalFontes, max(1, $totalFontes)),
+            mensagem: $this->prefixoAlvo().'Fontes consultadas ('.$totalFontes.' de '.$totalFontes.')',
+            fonteNome: $totalFontes > 0 ? $this->nomeFonte($fontes[$totalFontes - 1]->chave()) : null,
+            fonteIndice: $totalFontes, fonteTotal: $totalFontes,
+        );
+
+        // Pendura o que sobrou depois do auto-retry: origem fora do ar, provedor não faturou.
+        // O valor NÃO entra no estorno do lote — fica retido até entregar ou expirar a escada.
+        // O que não conseguir ser pendurado volta pro estorno, para o cliente nunca ficar sem o
+        // dado E sem o dinheiro.
+        $creditosFalhos += $this->pendurarFontes($penduraveis, $alvo);
+
+        // Estorno preciso: total por participante (overwrite = idempotente em retry do job).
+        // Somado por FecharLoteService ao fechar o lote. Ver project_camada_consultas_laravel.
+        Cache::put("consulta_estorno:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}", $creditosFalhos, 86400);
+    }
+
+    /**
+     * Satélite e fachada dos endereços que o resultado trouxe, prontos para o PDF.
+     *
+     * 🔴 **Teto de 2 endereços, e o corte é aqui e não na fonte.** A ficha investigativa de um CPF
+     * devolve com frequência seis a nove endereços conhecidos, e cada um custa duas imagens pagas
+     * mais duas páginas de PDF. Nove pares de fotos não deixam o documento mais completo: deixam
+     * o documento longo demais para ser lido e caro sem necessidade. A fonte devolve em ordem de
+     * relevância (`enderecosComprovante`), e quem escolheu a ordem decide o que sobrevive ao corte.
+     *
+     * ⚠️ Falha aqui NUNCA tira o comprovante de quem pagou — o serviço já degrada em `null` e o
+     * documento sai sem a seção. É a mesma regra do print da tela da origem.
+     *
+     * @param  array<string,mixed>  $bloco
+     * @return list<array<string,mixed>>
+     */
+    private function localizacoesDoComprovante(object $fonte, array $bloco): array
+    {
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\FonteComprovanteLocalizavel) {
+            return [];
+        }
+
+        $teto = max(1, (int) config('consultas.comprovantes.max_localizacoes', 2));
+        $servico = app(\App\Services\Mapas\ImagensLocalizacaoComprovante::class);
+        $saida = [];
+
+        foreach ($fonte->enderecosComprovante($bloco) as $endereco) {
+            if (count($saida) >= $teto) {
+                break;
+            }
+
+            $secao = $servico->para($endereco);
+
+            if ($secao !== null) {
+                $saida[] = $secao;
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Arquiva as páginas cruas que a origem devolveu e devolve a PROCEDÊNCIA de cada uma.
+     *
+     * 🔴 O `html` fica de fora do que volta: ele vai para o disco, não para o `resultado_dados`.
+     * Guardar HTML de portal em jsonb incharia a linha do resultado — que é lida em toda listagem
+     * — sem nenhum ganho de consulta. O que fica no banco é o ponteiro e o hash.
+     *
+     * @param  list<array<string, mixed>>  $paginas
+     * @return list<array<string, mixed>>
+     */
+    private function arquivarPaginasDaOrigem(array $paginas, ComprovanteArquivador $arquivador, string $rotulo): array
+    {
+        $procedencia = [];
+
+        foreach (array_values($paginas) as $i => $pagina) {
+            if (! is_array($pagina)) {
+                continue;
+            }
+
+            // Duas formas de evidência bruta, mesma prateleira: `html` é a TELA que o portal
+            // raspado devolveu (CETESB, SIAM/MG); `corpo` é o payload de uma origem que fala API e
+            // não tem tela nenhuma (Portal da Transparência/CGU). `formato` decide a extensão do
+            // arquivo — JSON salvo como `.html` seria arquivo mentindo sobre o próprio conteúdo.
+            $html = $pagina['html'] ?? null;
+            $corpo = $pagina['corpo'] ?? null;
+            $formato = (string) ($pagina['formato'] ?? 'html');
+            unset($pagina['html'], $pagina['corpo']);
+
+            $bruto = is_string($html) && trim($html) !== '' ? $html : $corpo;
+
+            if (is_string($bruto) && trim($bruto) !== '') {
+                $arquivo = $arquivador->arquivarPaginaOrigem(
+                    $bruto,
+                    $this->userId,
+                    $rotulo.' pagina '.($i + 1),
+                    $formato,
+                );
+
+                if ($arquivo !== null) {
+                    $pagina['arquivo'] = $arquivo['path'];
+                    $pagina['arquivado_em'] = $arquivo['arquivado_em'];
+                }
+            }
+
+            $procedencia[] = $pagina;
+        }
+
+        return $procedencia;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $procedencia
+     */
+    private function despacharCapturaDeTela(
+        array $procedencia,
+        string $chaveFonte,
+        string $rotulo,
+        string $documento,
+        string $alvoNome,
+    ): void {
+        // 🔴 Só HTML vira imagem. Origem que fala API (Portal da Transparência/CGU) arquiva JSON:
+        // fotografar aquilo e legendar "a tela da origem como ela aparece" — o que a blade diz —
+        // seria afirmar que existe uma tela que nunca existiu, e ainda gastaria chromium por página.
+        $temTela = false;
+        foreach ($procedencia as $pagina) {
+            $temTela = $temTela
+                || (! empty($pagina['arquivo']) && ($pagina['formato'] ?? 'html') === 'html');
+        }
+
+        if (! $temTela || ! config('consultas.comprovantes.paginas_origem.captura.ativa', true)) {
+            return;
+        }
+
+        \App\Jobs\CapturarTelaOrigemJob::dispatch(
+            $this->loteId, $this->alvoTipo, $this->alvoId, $chaveFonte, $this->userId, $rotulo,
+            $documento, $alvoNome,
+        )->onQueue('rpa');
+    }
+
+    /**
+     * Consulta UMA fonte e persiste o desfecho (resultado, marca de erro de integração ou de
+     * erro interno). Retorna null quando a fonte estourou exceção nossa (já marcada como
+     * 'interno'). $alvo é mutável: o cadastro grava UF/município autoritativos nele.
+     */
+    private function consultarFonte(
+        Fonte $fonte,
+        array &$alvo,
+        ThrottleProvider $throttle,
+        PersistenciaCnpj $persistencia,
+        ComprovanteArquivador $comprovanteArquivador,
+    ): ?ResultadoFonte {
+        try {
+            // 🔴 REEXECUÇÃO DO JOB não pode reprotocolar ato de cartório.
+            //
+            // O `matric/pedido` tem timeout de 540 s — o teto praticável, porque o worker roda com
+            // `--timeout=600`. Estourar esse teto faz o worker MATAR o job, e com `$tries = 3` o
+            // Laravel o repõe na fila: a segunda volta chamaria `matric/pedido` de novo, protocolando
+            // um segundo ato e pagando um segundo emolumento pelo mesmo imóvel — sem estorno
+            // possível, porque ato registral não volta atrás. O mesmo vale para uma exceção
+            // qualquer no meio do job (banco, cache, OOM) depois de a fonte já ter sido chamada.
+            //
+            // A tentativa 2+ não repete a chamada: pergunta à ORIGEM o que ela registrou
+            // (`matric/lista`, R$ 0,20, sem emolumento) e fecha por ali. Achou protocolo, entrega;
+            // não achou, estorna. Nos dois casos ninguém paga duas vezes.
+            if ($this->attempts() > 1
+                && $fonte instanceof \App\Services\Consultas\Contracts\FonteNaoIdempotente
+                && empty($this->preconsultas[$fonte->chave()] ?? null)) {
+                return $this->fecharSemRepetirPedido($fonte, $alvo, $persistencia);
+            }
+
+            $provider = $this->resolverProvider($fonte->provider());
+            $resp = $this->consultarProvider($fonte, $alvo, $provider, $throttle);
+            $resp = $this->aguardarEsperaCurta($fonte, $provider, $resp);
+
+            $dados = $fonte->normalizar($resp->raw, $resp->status);
+
+            $bloco = $dados[$fonte->chave()] ?? null;
+            if (is_array($bloco)) {
+                $documento = (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? '');
+                $rotulo = ComprovanteArquivador::rotuloFonte($fonte->chave(), $documento);
+
+                $arquivo = ! empty($bloco['comprovante'])
+                    ? $comprovanteArquivador->arquivar(
+                        (string) $bloco['comprovante'],
+                        $this->userId,
+                        $rotulo,
+                        // Fonte que entrega DOCUMENTO (matrícula, certidão, pesquisa prévia) tem
+                        // teto próprio — o de comprovante recusava a entrega já paga.
+                        ComprovanteArquivador::tamanhoMaximoDe($fonte->chave()),
+                    )
+                    : null;
+
+                // 🔴 Documento da origem que chega em BYTES, não em URL: o portal serve o PDF
+                // dentro da SESSÃO que o acabou de emitir (WebCidadão/prefeituras), e a URL sozinha
+                // devolveria HTML de sessão expirada para quem tentasse baixá-la depois. O provider
+                // já trouxe os bytes; aqui eles viram arquivo pelo mesmo caminho e com o mesmo teto.
+                //
+                // A chave sai do bloco SEMPRE, inclusive quando o arquivamento falha: certidão
+                // inteira em base64 dentro de `consulta_resultados` (jsonb) incharia a linha em
+                // centenas de KB sem servir a consulta nenhuma.
+                if ($arquivo === null && ! empty($bloco['comprovante_bytes_base64'])) {
+                    $bytes = base64_decode((string) $bloco['comprovante_bytes_base64'], true);
+
+                    if (is_string($bytes) && $bytes !== '') {
+                        $arquivo = $comprovanteArquivador->arquivarBytes(
+                            $bytes,
+                            $this->userId,
+                            'pdf',
+                            $rotulo,
+                            ComprovanteArquivador::tamanhoMaximoDe($fonte->chave()),
+                        );
+                    }
+                }
+
+                unset($bloco['comprovante_bytes_base64'], $dados[$fonte->chave()]['comprovante_bytes_base64']);
+
+                // Pesquisa Prévia do ONR: a origem devolve JSON e NADA mais — sem `site_receipt`
+                // (InfoSimples) e sem PDF (RI Digital). O comprovante é nosso, e sai nos dois
+                // desfechos: o achado é a peça que aponta a matrícula a penhorar, e a ausência só
+                // vale como prova se vier com o alcance da busca. Antes da evidência genérica de
+                // "nada consta" de propósito — esta é mais rica e cobre o caso positivo também.
+                if ($arquivo === null
+                    && empty($bloco['comprovante'])
+                    && $fonte->chave() === 'pesquisa_previa_bens'
+                    && ($bloco['status_consulta'] ?? null) !== 'EM_EMISSAO'
+                    && array_key_exists('ocorrencia', $bloco)) {
+                    // 🔴 O OFICIAL PRIMEIRO. Descoberto em 2026-08-20: o ONR monta o relatório
+                    // num iframe e manda o browser imprimir — ou seja, existe documento da origem,
+                    // só não existe rota de API que o sirva. Imprimir aquela tela é o mesmo que a
+                    // InfoSimples faz no `site_receipt`, e é comprovante de qualidade melhor que o
+                    // nosso: traz o carimbo, as ressalvas e o texto legal do próprio ONR.
+                    $slugPesquisa = (string) ($bloco['pesquisa_slug'] ?? '');
+                    $origem = [];
+
+                    if ($slugPesquisa !== '') {
+                        try {
+                            // 🔴 SÓ AS LEITURAS aqui — ~1 s. A impressão custa ~10 s (medido no
+                            // lote 351) e prendia o worker COM O CLIENTE PARADO na tela. Estes
+                            // números, sim, são do caminho crítico: alimentam o card e o
+                            // comprovante sintético, que na busca NEGATIVA é o documento final,
+                            // porque o ONR não emite relatório sem achado.
+                            $oficial = app(\App\Services\Rpa\RpaClient::class)->leiturasOficiais($slugPesquisa);
+                            $origem = (array) ($oficial['oficiais'] ?? []);
+                        } catch (\Throwable $e) {
+                            // BEST-EFFORT: o pedido já foi pago e respondido, e ficar sem os
+                            // números da origem não pode derrubar uma consulta que deu certo — o
+                            // sintético sai com a nossa própria contagem.
+                            \Illuminate\Support\Facades\Log::warning('leituras oficiais da Pesquisa Prévia falharam', [
+                                'slug' => $slugPesquisa,
+                                'erro' => $e->getMessage(),
+                            ]);
+                        }
+                    }
+
+                    // 🔴 AUDITORIA: os números da origem ficam GRAVADOS, não só impressos.
+                    // Documento que não pode ser reconciliado contra a fonte é papel bonito — com
+                    // isto, um terceiro confere o PDF contra o que o ONR respondeu.
+                    if (($origem['estatisticas'] ?? null) !== null) {
+                        $dados[$fonte->chave()]['origem_estatisticas'] = $origem['estatisticas'];
+                    }
+                    if (($origem['recibo'] ?? null) !== null) {
+                        $dados[$fonte->chave()]['origem_recibo'] = $origem['recibo'];
+                    }
+
+                    if ($arquivo === null) {
+                        // 🔴 O sintético é o ÚNICO documento da busca NEGATIVA: o ONR só emite
+                        // relatório quando há cartório com ocorrência. Por isso ele vai com os
+                        // números da origem — o alcance da busca é o que dá valor a "nada consta",
+                        // e contá-lo por conta própria era pedir para o cliente confiar em nós.
+                        $arquivo = $comprovanteArquivador->arquivarPesquisaPrevia(
+                            $this->userId, $rotulo, $bloco + ['origem' => $origem],
+                        );
+
+                        if ($arquivo !== null) {
+                            $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+                        }
+                    }
+
+                    // A impressão do oficial vai POR FORA: o cliente já tem resultado e documento,
+                    // e o PDF da origem troca o sintético no mesmo card segundos depois. Só faz
+                    // sentido quando houve ocorrência — sem achado o ONR não emite relatório, e o
+                    // job apenas confirmaria isso gastando uma corrida de browser.
+                    if ($slugPesquisa !== '' && ($bloco['ocorrencia'] ?? false) === true) {
+                        \App\Jobs\ImprimirComprovantePesquisaPreviaJob::dispatch(
+                            $this->loteId, $this->alvoTipo, $this->alvoId, $slugPesquisa, $this->userId, $rotulo,
+                        )->onQueue('rpa');
+                    }
+                }
+
+                // Participação societária do dump da RFB: a origem é um CSV mensal e não emite
+                // documento nenhum — não há `site_receipt`, protocolo nem certidão de participações
+                // societárias na Receita. O comprovante é nosso, e sai nos DOIS desfechos, pelo
+                // mesmo motivo da Pesquisa Prévia: o achado é a empresa cujas cotas se penhora, e
+                // ele saía sem peça alguma enquanto o "nada consta" saía com PDF (lotes 346/347).
+                // Antes da evidência genérica de propósito — esta traz competência, critério de
+                // casamento e alcance, que é o que substitui a fé pública que ela não tem.
+                if ($arquivo === null
+                    && empty($bloco['comprovante'])
+                    && $fonte->chave() === 'participacao_societaria'
+                    && array_key_exists('nada_consta', $bloco)) {
+                    $arquivo = $comprovanteArquivador->arquivarParticipacaoSocietaria(
+                        $this->userId,
+                        $rotulo,
+                        $bloco,
+                        [
+                            'documento' => $documento,
+                            'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                        ],
+                    );
+
+                    if ($arquivo !== null) {
+                        $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+                    }
+                }
+
+                // Origem que NÃO emite documento nenhum — responde uma tela e mais nada (CETESB,
+                // SIAM/MG). O comprovante é nosso, e sai nos DOIS desfechos: sem isto o cliente
+                // pagava, recebia 54 linhas no card e ficava sem nada para arquivar, enquanto um
+                // "nada consta" saía com PDF pela evidência genérica logo abaixo — quanto mais a
+                // consulta entregava, menos papel sobrava (lote 372).
+                //
+                // Vem ANTES da evidência genérica de propósito: esta leva a TABELA do que a origem
+                // devolveu, que é o que se audita.
+                //
+                // 🔴 Dois vocabulários de desfecho porque duas famílias caem aqui: as raspadas por
+                // HTTP direto (`FonteDirectDataBase`) carimbam `status_consulta`; as de LISTA da CGU
+                // pela API oficial (CEIS/CNEP/CEPIM/leniência no ramo `portal_transparencia`) herdam
+                // `FonteListaInfoSimples`, que só emite `status` = Positiva/Negativa. Sem o segundo
+                // ramo o desfecho POSITIVO dessas quatro saía sem documento nenhum — na revenda o
+                // `site_receipt` cobria os dois lados; a CGU devolve só JSON.
+                if ($arquivo === null
+                    && empty($bloco['comprovante'])
+                    && $fonte instanceof \App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem
+                    && (
+                        in_array($bloco['status_consulta'] ?? null, ['SUCESSO', 'NAO_ENCONTRADO'], true)
+                        || in_array($bloco['status'] ?? null, ['Positiva', 'Negativa'], true)
+                    )) {
+                    // A página que a origem devolveu é a ÚNICA evidência que existe aqui, e ela já
+                    // passou pela nossa mão. Fica arquivada como veio, e a procedência (URL, params,
+                    // HTTP, SHA-256) vai impressa: é o que separa "a OficialData afirma" de "este
+                    // endereço, nesta hora, devolveu estes bytes".
+                    $procedencia = $this->arquivarPaginasDaOrigem($resp->paginas, $comprovanteArquivador, $rotulo);
+
+                    if ($procedencia !== []) {
+                        $dados[$fonte->chave()]['origem_paginas'] = $procedencia;
+                    }
+
+                    $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
+                        $this->userId,
+                        $fonte->chave(),
+                        $rotulo,
+                        [
+                            'documento' => $documento,
+                            'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                            'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+                            'registros' => (array) ($bloco['registros'] ?? []),
+                            'colunas' => $fonte->colunasComprovante(),
+                            'procedencia' => $procedencia,
+                            // A segunda forma do corpo, para a fonte cujo resultado não é uma
+                            // tabela de N linhas iguais. Ver `FonteComprovanteFicha`.
+                            'fichas' => $fonte instanceof \App\Services\Consultas\Contracts\FonteComprovanteFicha
+                                ? $fonte->fichasComprovante($bloco)
+                                : [],
+                            'localizacoes' => $this->localizacoesDoComprovante($fonte, $bloco),
+                        ],
+                    );
+
+                    if ($arquivo !== null) {
+                        $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+
+                        // O print da tela vai POR FORA, como o comprovante oficial do ONR: subir o
+                        // chromium leva segundos e prenderia o worker com o cliente parado na tela.
+                        // O PDF já saiu completo sem a imagem; ela troca o arquivo no mesmo card
+                        // depois. Falhar aqui não tira nada de quem pagou.
+                        $this->despacharCapturaDeTela(
+                            $procedencia,
+                            $fonte->chave(),
+                            $rotulo,
+                            $documento,
+                            (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                        );
+                    }
+                }
+
+                // Sem comprovante da origem, mas a fonte respondeu "nada consta" (612 billable):
+                // gera a evidência sintética para não deixar o usuário sem documento de arquivo de
+                // uma consulta que foi cobrada (CEIS/CNEP/PGFN/INPI/mandado — lote 263/264).
+                if ($arquivo === null && empty($bloco['comprovante']) && ! empty($bloco['nada_consta'])) {
+                    $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
+                        $this->userId,
+                        $fonte->chave(),
+                        $rotulo,
+                        [
+                            'documento' => $documento,
+                            'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                            'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+                            'codigo' => $resp->httpCode ?: null,
+                        ],
+                    );
+
+                    if ($arquivo !== null) {
+                        $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+                    }
+                }
+
+                if ($arquivo !== null) {
+                    $dados[$fonte->chave()]['comprovante_arquivo'] = $arquivo['path'];
+                    $dados[$fonte->chave()]['comprovante_arquivado_em'] = $arquivo['arquivado_em'];
+                }
+            }
+
+            // UF e município do cadastro são autoritativos p/ as fontes UF/cidade-dependentes.
+            if ($fonte->chave() === 'cadastro') {
+                if (! empty($dados['endereco']['uf'])) {
+                    $alvo['uf'] = $dados['endereco']['uf'];
+                }
+                if (! empty($dados['endereco']['municipio'])) {
+                    $alvo['municipio'] = $dados['endereco']['municipio'];
+                }
+                // A natureza jurídica é a fonte oficial para distinguir o CNPJ de uma entidade
+                // domiciliada no exterior. Fontes estaduais seguintes (SINTEGRA) usam o indicador
+                // para pular sem chamada e sem cobrança; a existência formal de CNPJ brasileiro
+                // não transforma essa entidade em contribuinte de ICMS de uma UF.
+                if (! empty($dados['natureza_juridica'])) {
+                    $alvo['natureza_juridica'] = $dados['natureza_juridica'];
+                    $alvo['domiciliada_exterior'] = str_contains(
+                        mb_strtolower((string) $dados['natureza_juridica']),
+                        'exterior',
+                    );
+                }
+                // Logradouro + número: o AVCB da PM-SP é consultado pelo ENDEREÇO do imóvel, não
+                // pelo CNPJ. Vindo daqui, a fonte roda sem pedir campo novo na tela. O tipo vai
+                // junto ("AVENIDA PAULISTA") porque é o que se digita no campo de busca da origem;
+                // `numero_endereco` não é `numero` para não colidir com o número de outra fonte.
+                if (! empty($dados['endereco']['logradouro'])) {
+                    $alvo['logradouro'] = trim(
+                        ($dados['endereco']['tipo_logradouro'] ?? '').' '.$dados['endereco']['logradouro']
+                    );
+                }
+                if (! empty($dados['endereco']['numero'])) {
+                    $alvo['numero_endereco'] = (string) $dados['endereco']['numero'];
+                }
+                // Razão social oficial (RFB) — exigida como `nome` por fontes de busca nominal
+                // (ex.: CEAT TRT). Sobrescreve a razão vinda do banco no alvo inicial.
+                if (! empty($dados['razao_social'])) {
+                    $alvo['razao_social'] = $dados['razao_social'];
+                }
+                // Indicador oficial (RFB) de matriz/filial, propagado pras fontes seguintes
+                // (ex.: CndFederalFonte::params()) — mais confiável que a ORDEM do CNPJ.
+                if (! empty($dados['matriz_filial'])) {
+                    $alvo['matriz_filial'] = $dados['matriz_filial'];
+                }
+                // Abertura oficial da PJ — complemento exigido pelo BCB Valores a Receber.
+                // Propaga em memória para que a fonte seguinte use o dado fresco sem persistir
+                // alterações no Participante/Cliente.
+                if (! empty($dados['data_inicio_atividade'])) {
+                    $alvo['data_inicio_atividade'] = $dados['data_inicio_atividade'];
+                }
+
+                // Raio-X tributário (regime + estimativa) roda SEMPRE junto do cadastro: desde
+                // 2026-09-03 a Análise Fiscal deixou de ser produto separado e virou parte da
+                // consulta cadastral GRÁTIS (mesma chamada minhareceita, custo zero). O split
+                // existia só para cobrar a descoberta do regime — decisão comercial revertida.
+                // A chave `analise_fiscal` continua registrada e resolve para nada (histórico).
+
+                // Regime tributário é da PJ inteira, mas a RFB só publica no CNPJ da
+                // matriz — filial consultada ficava "Não informado". 1 chamada extra
+                // (grátis, minhareceita) pra matriz completa o regime; falha aqui não
+                // derruba o cadastro (fica "Não informado" como antes).
+                $cnpjAlvo = \App\Support\Cnpj::digitos((string) ($alvo['cnpj'] ?? ''));
+                if ($fonte instanceof \App\Services\Consultas\Fontes\CadastroFonte
+                    && $resp->status === 'sucesso'
+                    && $fonte->regimeIndefinido($dados)
+                    && ($alvo['matriz_filial'] ?? null) === 'filial') {
+                    try {
+                        $throttle->aguardar($fonte->provider());
+                        $respMatriz = $provider->consultar('', ['cnpj' => \App\Support\Cnpj::matriz($cnpjAlvo)]);
+                        if ($respMatriz->status === 'sucesso') {
+                            $dados = $fonte->aplicarRegimeDaMatriz($dados, $respMatriz->raw);
+                        }
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                }
+
+                // Regime seguiu indefinido (RFB não publica, nem na matriz) → estima pelo
+                // perfil (natureza/CNAE/EFD/exclusão do Simples) com origem 'estimado'. A
+                // ficha nunca deixa a estimativa sobrescrever regime real já persistido.
+                if ($fonte instanceof \App\Services\Consultas\Fontes\CadastroFonte
+                    && $resp->status === 'sucesso'
+                    && $fonte->regimeIndefinido($dados)) {
+                    $dados = app(\App\Services\Consultas\RegimeEstimadoResolver::class)
+                        ->aplicar($dados, $this->userId, $this->alvoTipo, $this->alvoId);
+                }
+            }
+
+            // Cadastro PF pago também é fonte de identidade para as consultas seguintes do mesmo
+            // alvo (TSE/BNMP/antecedentes). Não toca no model Participante; só enriquece o alvo em
+            // memória (para as fontes seguintes deste lote) E persiste o nome civil OFICIAL no
+            // perfil durável — resolve 1× por CPF e o antecedentes deixa de tomar 608 por nome
+            // divergente nas próximas consultas, sem re-pagar o cadastro_pf (padrão da IM).
+            if ($fonte->chave() === 'cadastro_pf') {
+                // Nascimento OFICIAL fica no alvo (nunca sobrescreve o digitado): o antecedentes
+                // compara os dois e, se divergirem, nem chama — o 608 da PF é faturado.
+                $nascimentoOficial = trim((string) ($dados['cadastro_pf']['data_nascimento'] ?? ''));
+                if ($nascimentoOficial !== '') {
+                    $alvo['birthdate_oficial'] = $nascimentoOficial;
+                }
+
+                $nomeOficial = trim((string) ($dados['cadastro_pf']['nome_civil'] ?? $dados['cadastro_pf']['nome'] ?? ''));
+                if ($nomeOficial !== '') {
+                    $alvo['nome'] = $nomeOficial;
+                    $alvo['razao_social'] = $nomeOficial;
+                    app(\App\Services\PrivCpfDataService::class)->registrarNomeOficial(
+                        (string) ($alvo['documento'] ?? $alvo['cpf'] ?? ''),
+                        $nomeOficial,
+                        // Nascimento oficial (normalizado). SOBRESCREVE o digitado no perfil
+                        // durável: a Receita é a verdade, e era o perfil com data errada que mais
+                        // precisava dela — antes o valor podre barrava a própria correção.
+                        (string) ($dados['cadastro_pf']['data_nascimento'] ?? ''),
+                    );
+                }
+            }
+
+            // Bloqueio reembolsável da origem (TJRJ dedup 30 dias, ONR "matrícula já solicitada"):
+            // 620 billable, mas nada emitido e nada a pollar. Reclassifica pra `fatal` (estornável —
+            // ehFalhaEstornavel) e injeta um bloco claro no lugar do blob vazio. NÃO cria
+            // CertidaoPedido (status ≠ sucesso). Quem não declara o contrato segue a política padrão.
+            $statusFonte = $resp->status;
+            $mensagemFonte = $resp->mensagem;
+            if ($resp->status === 'erro_participante'
+                && $fonte instanceof \App\Services\Consultas\Contracts\FonteBloqueioReembolsavel
+                && ($blocoDedup = $fonte->blocoDedupReembolsavel($resp->raw)) !== null) {
+                $dados = $blocoDedup;
+                $statusFonte = 'fatal';
+                $mensagemFonte = $blocoDedup[$fonte->chave()]['mensagem'] ?? $mensagemFonte;
+
+                // A origem acabou de declarar que este documento já está vigente na nossa conta.
+                // Guardar o fato é o que impede a MESMA recusa de ser comprada de novo amanhã: o
+                // estorno conserta o dinheiro, não o laço. Não gastou emolumento — por isso
+                // `ORIGEM_RECUSA`, distinta do protocolo que pagou.
+                if ($fonte instanceof \App\Services\Consultas\Contracts\FonteContextoPedido) {
+                    app(\App\Services\Consultas\Cartorio\RegistroPedidosCartorio::class)->registrar(
+                        $fonte->chave(),
+                        $fonte->contextoPedido($alvo),
+                        $this->userId,
+                        \App\Models\CartorioDocumentoPedido::ORIGEM_RECUSA,
+                        null,
+                        $this->loteId,
+                    );
+                }
+            }
+
+            // NOSSA conta no provedor ficou sem crédito (RI Digital/ONR). Não é erro do alvo nem do
+            // cliente: o pedido dele está correto e nós é que não temos caixa para protocolar. Falhar
+            // aqui faria o cliente refazer — e cada refazer é outra chamada paga que também vai
+            // falhar. Represa, avisa os dois lados, e o admin processa a fila depois de depositar.
+            //
+            // Casa por MENSAGEM: o `620` de saldo é o mesmo código de cartório fora do ar
+            // (SaldoProvedorDetector). E NÃO cria CertidaoPedido: sem protocolo não há etapa 2 —
+            // criar um pedido sem `numero_pedido` deixaria uma máquina de estados órfã girando.
+            $represado = false;
+            if ($fonte instanceof \App\Services\Consultas\Contracts\FonteProvedorComFila
+                && $this->semCreditoNoProvedor($fonte, $resp, $alvo)) {
+                try {
+                    app(\App\Services\Consultas\Credito\FilaCreditoService::class)->represar(
+                        $fonte->provedorDeCredito(),
+                        $fonte->slug(),
+                        \App\Models\User::findOrFail($this->userId),
+                        $fonte->params($alvo),
+                        $fonte->descricaoPedidoRepresado($alvo),
+                        $fonte->custoEstimadoReais($alvo),
+                        'consulta_lote',
+                        $this->loteId,
+                    );
+
+                    $dados = [$fonte->chave() => $fonte->blocoRepresado()];
+                    $statusFonte = 'sucesso';
+                    $mensagemFonte = $dados[$fonte->chave()]['mensagem'] ?? $mensagemFonte;
+                    $represado = true;
+                } catch (\Throwable $e) {
+                    // Represar falhou: segue a política padrão de falha em vez de engolir o pedido.
+                    report($e);
+                }
+            }
+
+            // Fonte cuja repetição custa dinheiro NA ORIGEM (emolumento de cartório) não pode ser
+            // retestada sozinha: o `605` volta `billable:false` e entraria na fila de pendências,
+            // que reconsulta a cada minuto — protocolando outro pedido e pagando outro emolumento.
+            $naoIdempotente = $fonte instanceof \App\Services\Consultas\Contracts\FonteNaoIdempotente;
+
+            // Correlação achada na ORIGEM depois de uma falha ambígua (nunca no caminho de sucesso,
+            // onde ela vem do `data[0]` da própria etapa 1). Vazia = nada reconciliado.
+            $correlacaoReconciliada = [];
+
+            // A origem chegou a RESPONDER sobre este pedido? Separa "conferimos e nada foi
+            // protocolado" de "não deu para conferir" — duas frases diferentes sobre dinheiro, e a
+            // segunda não pode ser dita como se fosse a primeira.
+            $reconciliacaoConclusiva = false;
+
+            if ($naoIdempotente && $statusFonte === 'retry') {
+                // 🔴 ANTES de estornar, PERGUNTAR. O `605` de `matric/pedido` diz que a resposta não
+                // chegou, não que o cartório deixou de processar — e o motor tratava os dois mundos
+                // como um só, estornando por presunção (lote #354, 2026-08-21). Quando a presunção
+                // erra, o emolumento já saiu do nosso saldo e o documento fica órfão: o cliente
+                // pede de novo e paga o segundo ato pelo mesmo imóvel.
+                //
+                // A pergunta custa uma chamada barata que NÃO protocola ato (`matric/lista`,
+                // R$ 0,20, sem emolumento) e só roda aqui, no caminho de falha ambígua.
+                [
+                    'status' => $statusFonte,
+                    'mensagem' => $mensagemFonte,
+                    'dados' => $dados,
+                    'correlacao' => $correlacaoReconciliada,
+                    'conclusiva' => $reconciliacaoConclusiva,
+                ] = $this->reconciliarPedidoAmbiguo($fonte, $alvo, $statusFonte, $mensagemFonte, $dados);
+            }
+
+            // 🔴 Etapa 1 que voltou `sucesso` mas SEM correlação é entrega impossível, não sucesso.
+            //
+            // `CertidaoPedidoService::criar()` devolve `null` quando `extrairCorrelacao()` vem vazia
+            // — e o chamador logo abaixo DESCARTA esse retorno. O resultado ficava gravado como
+            // `sucesso`: cliente cobrado, nenhuma máquina de estados criada, nenhuma etapa 2 para
+            // rodar, e nenhum estorno. O card ainda exibia o `site_receipt` da etapa 1 (o recibo do
+            // PEDIDO) como se fosse o documento.
+            //
+            // Vale para as duas fontes de cartório, e na certidão de inteiro teor é o caso mais
+            // caro: sem `numero_pedido` não há como buscar o documento nem reconciliá-lo — não
+            // existe `certid/lista`, e o emolumento (R$ 76,98) já saiu do nosso saldo no portal.
+            // Reclassificar para `fatal` devolve o dinheiro do cliente (`ehFalhaEstornavel`) em vez
+            // de reter pagamento por algo que nunca vai chegar.
+            // `$correlacaoReconciliada` isenta: nesse caminho o `raw` é o do TIMEOUT (sem
+            // `numero_pedido`, por definição), mas o protocolo existe — veio da lista da origem.
+            // Sem esta condição o sucesso reconciliado seria reclassificado como `fatal` e
+            // estornado, jogando fora justamente o documento que a reconciliação acabou de achar.
+            if ($statusFonte === 'sucesso'
+                && ! $represado
+                && $correlacaoReconciliada === []
+                && $fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas
+                && $fonte->extrairCorrelacao((array) ($resp->raw['data'][0] ?? [])) === []) {
+                \Illuminate\Support\Facades\Log::error('Etapa 1 sem correlação: pedido intrastreável', [
+                    'fonte' => $fonte->chave(),
+                    'lote' => $this->loteId,
+                    'slug' => $fonte->slug(),
+                ]);
+
+                $statusFonte = 'fatal';
+                $mensagemFonte = 'A origem aceitou o pedido mas não devolveu o número de protocolo, '
+                    .'sem o qual não há como acompanhar nem entregar o documento. O valor foi '
+                    .'devolvido integralmente ao seu saldo. Se o cartório tiver registrado o pedido, '
+                    .'o suporte consegue recuperá-lo — informe a data e o imóvel.';
+                $dados = [$fonte->chave() => [
+                    'status_consulta' => 'INDISPONIVEL',
+                    'mensagem' => $mensagemFonte,
+                ]];
+            }
+
+            // 🔴 ARQUIVO QUE O RPA GRAVOU PRECISA SER ADOTADO ANTES DE VIRAR `arquivo_path` — e ANTES
+            // do `ResultadoFonte`/`gravar` abaixo, senão o caminho adotado não entra no
+            // `resultado_dados` persistido e o card do resultado fica sem como abrir o documento.
+            //
+            // O volume `app_storage` é o mesmo nos dois contêineres, mas o CAMINHO não é: o RPA o
+            // monta em `/dados`, o Laravel em `storage/`. Guardar o absoluto do contêiner produzia
+            // um `arquivo_path` que não abria em tela nenhuma — PDF do TJMG gravado, do tamanho
+            // certo, e o cliente sem documento (lote 432, 2026-08-28). Aqui já há `userId`, que é o
+            // que `comprovantes/{user}/` exige.
+            if ($statusFonte === 'sucesso' && method_exists($fonte, 'arquivoDoRpa')) {
+                $doRpa = $fonte->arquivoDoRpa((array) ($dados[$fonte->chave()] ?? []));
+
+                if (filled($doRpa)) {
+                    try {
+                        $adotado = app(\App\Services\Consultas\ComprovanteArquivador::class)
+                            ->adotarArquivoDoRpa($this->userId, $fonte->chave(), $doRpa);
+
+                        if ($adotado !== null && filled($adotado['path'] ?? null)) {
+                            $dados[$fonte->chave()]['arquivo_path'] = $adotado['path'];
+
+                            // 🔴 O PDF que o RPA gravou é TAMBÉM o comprovante desta consulta. O card
+                            // do resultado resolve o link por `comprovante_arquivo` (ver
+                            // `ResultadoDetalhePresenter::comprovanteUrl`); sem espelhar aqui, a
+                            // certidão era baixada, adotada e registrada em `certidoes` e mesmo assim
+                            // o resultado da consulta ficava sem como abri-la. Vale p/ CNDT e TJMG
+                            // (as fontes com `arquivoDoRpa` síncrono).
+                            //
+                            // A certidão OFICIAL adotada do volume vence uma evidência SINTÉTICA de
+                            // "nada consta" (fontes de lista, ex.: improbidade CNJ) — o cliente quer o
+                            // documento com fé pública, não o nosso render. Se não havia comprovante,
+                            // também assume.
+                            if (empty($dados[$fonte->chave()]['comprovante_arquivo'])
+                                || ! empty($dados[$fonte->chave()]['comprovante_sintetico'])) {
+                                $dados[$fonte->chave()]['comprovante_arquivo'] = $adotado['path'];
+                                $dados[$fonte->chave()]['comprovante_arquivado_em'] = $adotado['arquivado_em'] ?? null;
+                                unset($dados[$fonte->chave()]['comprovante_sintetico']);
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        // Documento entregue e não adotado é melhor que consulta derrubada: o
+                        // resultado segue com o veredito, só sem o anexo.
+                        report($e);
+                    }
+                }
+            }
+
+            $resultado = new ResultadoFonte(
+                $fonte->chave(), $dados,
+                $statusFonte, $fonte->custoCreditos(), $mensagemFonte,
+                // `billable` + código decidem se a falha é pendurada (retém e retesta) ou estornada
+                // na hora — ver ResultadoFonte::ehPenduravel().
+                $resp->billable, $resp->httpCode,
+                retestavel: ! $naoIdempotente,
+            );
+            $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
+
+            // Fonte de 2 ETAPAS (fase 4): a etapa 1 (aqui) só CADASTROU o pedido no tribunal. Cria
+            // a máquina de estados (CertidaoPedido) que agenda o follow-up da etapa 2 (obter). NÃO
+            // grava em `certidoes` — o bloco vem com status "Em andamento" (o registro já o pula).
+            //
+            // O pedido RECONCILIADO entra pela mesma porta: para a máquina de estados não há
+            // diferença entre um protocolo que voltou no `data[0]` e um que foi achado na lista da
+            // origem — nos dois casos o emolumento já saiu e a etapa 2 é o que entrega o documento.
+            // O `data[0]` sintético existe só porque `criar()` extrai a correlação de lá.
+            if ((($resp->status === 'sucesso' && ! $represado) || $correlacaoReconciliada !== [])
+                && $fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas) {
+                try {
+                    app(\App\Services\Consultas\CertidaoPedidoService::class)->criar(
+                        $fonte,
+                        $alvo,
+                        $correlacaoReconciliada !== []
+                            ? $correlacaoReconciliada
+                            : (array) ($resp->raw['data'][0] ?? []),
+                        $this->userId,
+                        $this->alvoTipo,
+                        $this->alvoId,
+                        (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
+                        $this->loteId,
+                    );
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            // Fonte de 2 etapas por E-MAIL (CJF): a etapa 1 foi ACEITA mas ainda não emitida
+            // (bloco "Em andamento") — o tribunal manda o PDF na caixa de sistema em ~6h. Cria o
+            // pedido trilha-e-mail (docs/verticais/advocacia/certidoes.md); o ingestor IMAP
+            // o finaliza quando o e-mail chega. Não grava em `certidoes` (o registro pula pendente).
+            $blocoFonte = (array) ($dados[$fonte->chave()] ?? []);
+            if ($resp->status === 'sucesso'
+                && $fonte instanceof \App\Services\Consultas\Contracts\FonteEntregaEmail
+                && ($blocoFonte['status'] ?? null) === \App\Support\CertidaoBadge::STATUS_EM_ANDAMENTO) {
+                try {
+                    app(\App\Services\Consultas\CertidaoPedidoService::class)->criarEmail(
+                        $fonte,
+                        $alvo,
+                        $blocoFonte,
+                        $this->userId,
+                        $this->alvoTipo,
+                        $this->alvoId,
+                        (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
+                        $this->loteId,
+                    );
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            // Acervo processual (tabelas `processos` / `processo_movimentacoes`): guarda os
+            // processos e a trilha de movimentações que esta MESMA chamada já trouxe e que o
+            // resumo descarta — inclusive `peticoes_diversas` (~53 itens por processo), que fora
+            // daqui seria dado pago jogado fora. É a base do monitoramento de movimentações
+            // (docs/produtos/monitoramento-processos/README.md). Falha aqui nunca derruba a consulta.
+            if ($resp->status === 'sucesso' && $fonte instanceof \App\Services\Consultas\Contracts\FonteProcessual) {
+                try {
+                    app(\App\Services\Consultas\Persistencia\PersistenciaProcessos::class)->gravar(
+                        $fonte,
+                        $resp->raw,
+                        $this->userId,
+                        $this->alvoTipo === 'participante' ? $this->alvoId : null,
+                        $this->alvoTipo === 'cliente' ? $this->alvoId : null,
+                    );
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            // Registro canônico de documento vigente (tabela `certidoes`): alimenta os alertas de
+            // vencimento e aponta o PDF já arquivado. Falha aqui nunca derruba a consulta.
+            //
+            // O gate é `documentoComVigencia()`, não `instanceof FonteCertidaoInfoSimples`: aquele
+            // teste incluía as fontes de LISTA (que herdam daquela classe só pelo shape do badge) e
+            // excluía licença sanitária, que tem prazo. Ver o docblock em `FonteInfoSimplesBase`.
+            //
+            // 🔴 E o `instanceof` é do CONTRATO, não da base InfoSimples: enquanto toda certidão
+            // vinha do provedor, herança e capacidade coincidiam. A primeira certidão de origem
+            // PRÓPRIA (`cnd_municipal_direta`) emitia PDF com número e validade de 60 dias e não
+            // registrava nada — documento em mãos, alerta de vencimento nenhum.
+            if ($resp->status === 'sucesso'
+                && $fonte instanceof \App\Services\Consultas\Contracts\FonteDocumentoVigente
+                && $fonte->documentoComVigencia()) {
+                try {
+                    app(\App\Services\Consultas\CertidaoRegistro::class)->registrar(
+                        $fonte->chave(),
+                        $fonte->blocoCertidao((array) ($dados[$fonte->chave()] ?? [])),
+                        $this->userId,
+                        $this->alvoTipo,
+                        $this->alvoId,
+                        (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
+                        $this->loteId,
+                    );
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
+            // Fonte pedida que não ENTREGOU RESPOSTA (retry/fatal) = falha NA INTEGRAÇÃO. Marca a
+            // origem p/ a UI distinguir de erro interno e de "fora do plano".
+            //
+            // 🔴 A condição é `! entregouResposta()`, não `empty($dados)`. Uma fonte em `retry` pode
+            // produzir bloco só para não sumir da tela (CndFederalDiretaFonte desde o lote 564) — e
+            // com o teste antigo ela deixava de entrar em `_fontes_erro`. Esse mapa é o LIVRO-CAIXA
+            // lido por três caminhos, e os três mentiram no lote 571: `ReprocessarPendenciasCommand`
+            // deu a pendência por entregue no 1º ciclo e mandou "Resultado disponível" sobre uma CND
+            // que não foi emitida, `FecharRetryService` daria a reconsulta por entregue (sem
+            // estorno) e `RetryConsultaService::pendentesRetry` nunca ofereceu o botão de
+            // reconsultar. O bloco resolve a tela; `_fontes_erro` resolve o dinheiro e o reteste.
+            if (! $resultado->entregouResposta() && $resp->status !== 'sucesso') {
+                $persistencia->marcarErroFonte(
+                    $this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(),
+                    'integracao', $resp->status, $resp->httpCode,
+                    // Carrega o veredito da reconciliação até a tela de reconsulta: sem isto ela
+                    // repetiria "o pedido pode ter sido registrado no cartório" mesmo depois de a
+                    // origem ter dito que não foi — duas frases sobre o mesmo dinheiro.
+                    reconciliado: $reconciliacaoConclusiva,
+                );
+            }
+
+            return $resultado;
+        } catch (\Throwable $e) {
+            // Exceção no nosso processamento da fonte = ERRO INTERNO. Não derruba as demais
+            // fontes do alvo (antes uma exceção matava o job inteiro).
+            report($e);
+            $persistencia->marcarErroFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), 'interno');
+
+            return null;
+        }
+    }
+
+    /**
+     * Fecha uma fonte não-idempotente na REEXECUÇÃO do job, sem tocar na origem que cobra.
+     *
+     * O gatilho é `attempts() > 1`: o job já rodou uma vez e morreu — worker matando por timeout
+     * (`--timeout=600` contra os 540 s do `matric/pedido`, folga de 60 s para o resto do job),
+     * exceção nossa, container reiniciado. Em qualquer desses casos a chamada de etapa 1 PODE já
+     * ter saído, e refazê-la protocolaria um segundo ato registral pelo mesmo imóvel. Ato registral
+     * não estorna: seria prejuízo puro, do nosso bolso ou do cliente.
+     *
+     * Então a segunda volta não consulta — RECONCILIA. Achou o protocolo, entrega pela etapa 2;
+     * não achou, cai como falha estornável. `retestavel: false` mantém a fonte fora da fila de
+     * pendências, e `billable: false` porque nada foi faturado nesta volta.
+     */
+    private function fecharSemRepetirPedido(
+        Fonte&\App\Services\Consultas\Contracts\FonteNaoIdempotente $fonte,
+        array $alvo,
+        PersistenciaCnpj $persistencia,
+    ): ?ResultadoFonte {
+        \Illuminate\Support\Facades\Log::warning('Job reexecutado: fonte não-idempotente não será repetida', [
+            'fonte' => $fonte->chave(),
+            'lote' => $this->loteId,
+            'tentativa' => $this->attempts(),
+        ]);
+
+        $veredito = $this->reconciliarPedidoAmbiguo($fonte, $alvo, 'retry', null, []);
+
+        $resultado = new ResultadoFonte(
+            $fonte->chave(),
+            $veredito['dados'],
+            $veredito['status'],
+            $fonte->custoCreditos(),
+            $veredito['mensagem'],
+            // Nada foi chamado nesta volta, então nada foi faturado — e sem código de provedor não
+            // há o que classificar. Com `retestavel: false` a fonte não pendura de qualquer forma.
+            billable: false,
+            codigo: null,
+            retestavel: false,
+        );
+        $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
+
+        if ($veredito['correlacao'] !== []
+            && $fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas) {
+            try {
+                app(\App\Services\Consultas\CertidaoPedidoService::class)->criar(
+                    $fonte,
+                    $alvo,
+                    $veredito['correlacao'],
+                    $this->userId,
+                    $this->alvoTipo,
+                    $this->alvoId,
+                    (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''),
+                    $this->loteId,
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        if (! $resultado->entregouResposta()) {
+            $persistencia->marcarErroFonte(
+                $this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(),
+                'integracao', 'retry', null,
+                reconciliado: $veredito['conclusiva'],
+            );
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * A falha ambígua de uma fonte não-idempotente: a origem protocolou, ou não?
+     *
+     * 🔴 O caso que originou o método (lote **#354**, 2026-08-21): `registradores/matric/pedido`
+     * estourou o timeout de 540 s e voltou `605`. O motor leu como "não protocolou", estornou os
+     * R$ 43,00 e mandou o cliente pedir de novo — sem que ninguém tivesse perguntado nada ao
+     * cartório. Naquele lote a leitura acertou (a lista, consultada à mão depois, confirmou que
+     * nada tinha sido protocolado), mas ela era um CHUTE, e o chute tem dois lados:
+     *
+     * - errar para "não protocolou" quando protocolou: emolumento gasto do nosso bolso, documento
+     *   órfão sem rota de recuperação, e o cliente pagando um segundo ato pelo mesmo imóvel;
+     * - errar para "protocolou" quando não protocolou: cliente pagando por um documento que não vem.
+     *
+     * Perguntar custa menos que qualquer um dos dois: `matric/lista` sai por R$ 0,20 e **não usa
+     * saldo do portal** — listar não protocola ato, então não gera emolumento. E só roda aqui, no
+     * caminho de falha; o sucesso nunca passa por este método.
+     *
+     * Três desfechos, e nenhum deles é "não sei":
+     *
+     * 1. **Achou o protocolo** → `sucesso`, valor RETIDO (o emolumento saiu mesmo), card
+     *    `EM_EMISSAO` e a máquina de estados da etapa 2 assume a entrega.
+     * 2. **A origem respondeu e não tinha nada** → segue estornável, com o texto definitivo:
+     *    o cliente pode repetir sem risco de pagar duas vezes.
+     * 3. **Não deu para perguntar** (sem credencial, lista fora, casamento ambíguo) → volta ao
+     *    comportamento antigo, `motivoSemReteste()`. Estornar continua sendo o erro barato.
+     *
+     * ⚠️ `conclusiva` distingue 2 de 3, e a distinção é sobre DINHEIRO: dizer "conferimos e nada
+     * foi cobrado" quando ninguém conferiu é afirmar ao cliente algo que não sabemos.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array{status: string, mensagem: ?string, dados: array<string, mixed>, correlacao: array<string, mixed>, conclusiva: bool}
+     */
+    private function reconciliarPedidoAmbiguo(
+        Fonte&\App\Services\Consultas\Contracts\FonteNaoIdempotente $fonte,
+        array $alvo,
+        string $statusFonte,
+        ?string $mensagemFonte,
+        array $dados,
+    ): array {
+        $inconclusiva = [
+            'status' => $statusFonte,
+            'mensagem' => $fonte->motivoSemReteste(),
+            'dados' => $dados,
+            'correlacao' => [],
+            'conclusiva' => false,
+        ];
+
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\FonteReconciliavelPorLista) {
+            return $inconclusiva;
+        }
+
+        try {
+            $veredito = $fonte->reconciliarPedido($alvo);
+        } catch (\Throwable $e) {
+            // A reconciliação é um extra no caminho de falha. Se ela mesma falhar, o desfecho volta
+            // a ser o de antes — nunca pode derrubar o fechamento do lote nem reter dinheiro.
+            report($e);
+
+            return $inconclusiva;
+        }
+
+        $correlacao = (array) ($veredito['correlacao'] ?? []);
+
+        if ($correlacao === []) {
+            // A origem respondeu e não tinha nada: a incerteza acabou, e o texto pode afirmar que
+            // nenhum emolumento foi cobrado. Se ela NÃO respondeu, fica o texto antigo — a mesma
+            // ação (estorno) sob uma frase que não promete o que ninguém verificou.
+            return ($veredito['respondeu'] ?? false) === true
+                ? [
+                    'status' => $statusFonte,
+                    'mensagem' => $fonte->motivoNadaProtocolado(),
+                    'dados' => $dados,
+                    'correlacao' => [],
+                    'conclusiva' => true,
+                ]
+                : $inconclusiva;
+        }
+
+        \Illuminate\Support\Facades\Log::warning('Pedido de cartório recuperado por reconciliação', [
+            'fonte' => $fonte->chave(),
+            'lote' => $this->loteId,
+            'correlacao' => $correlacao,
+        ]);
+
+        $bloco = $fonte->blocoReconciliado($correlacao);
+
+        return [
+            'status' => 'sucesso',
+            'mensagem' => $bloco[$fonte->chave()]['mensagem'] ?? $mensagemFonte,
+            'dados' => $bloco,
+            'correlacao' => $correlacao,
+            'conclusiva' => true,
+        ];
+    }
+
+    /**
+     * O pedido falhou porque o NOSSO caixa no provedor acabou?
+     *
+     * Dois caminhos, e o segundo nasceu de uma medição:
+     *
+     * 1. **A origem diz.** O `620` de saldo traz a frase e o `SaldoProvedorDetector` a reconhece.
+     * 2. **A origem cala.** Medido em 2026-08-13 com o portal em R$ 14,88 contra emolumento de
+     *    R$ 76,98: o `certid/pedido` responde `600` genérico, `errors: []`, `billable: false` —
+     *    nenhuma pista. A falta de crédito derruba a tentativa antes de validar qualquer coisa.
+     *    Foi assim no lote 302 (faltavam R$ 0,12): o pedido virou falha genérica, o cliente foi
+     *    estornado e o admin não soube que precisava depositar. Nesse caso a resposta vem do saldo
+     *    real (`info-conta`, R$ 0,20, sem emolumento), e só no caminho de falha.
+     *
+     * 🔴 Sem isto o desfecho de "sem caixa" é o pior possível: o cliente refaz, cada refazer é
+     * outra chamada que também falha, e a fila de crédito — que existe justamente para isso —
+     * nunca é acionada.
+     */
+    private function semCreditoNoProvedor(
+        \App\Services\Consultas\Contracts\FonteProvedorComFila $fonte,
+        RespostaProvider $resp,
+        array $alvo,
+    ): bool {
+        $detector = app(\App\Services\Consultas\Credito\SaldoProvedorDetector::class);
+
+        if ($resp->status === 'erro_participante' && $detector->ficouSemCredito($resp)) {
+            return true;
+        }
+
+        // Falha MUDA: só aqui vale gastar a consulta de saldo. Sucesso não passa por este caminho,
+        // e falha com mensagem já foi decidida acima.
+        if (! in_array($resp->status, ['retry', 'erro_participante', 'fatal'], true)) {
+            return false;
+        }
+
+        return $detector->confirmaSemCreditoPeloSaldo(
+            $fonte->provedorDeCredito(),
+            $fonte->custoEstimadoReais($alvo),
+        );
+    }
+
+    /**
+     * A espera de tela das fontes que respondem em MINUTOS (`FonteEsperaCurta`).
+     *
+     * O problema que ela resolve, nas palavras do dono do produto (2026-08-19): *"não teve a tela de
+     * processamento que as outras têm, foi direto pro resultado"*. A Pesquisa Prévia do ONR aceita o
+     * pedido na hora e responde em ~1 min; devolver `retry` na primeira volta fechava o lote em 1
+     * segundo e jogava o cliente num card vazio de uma consulta que ia ficar pronta.
+     *
+     * Aqui o motor repergunta ao provider (leitura da fila do RPA, sem tocar na origem e sem gastar
+     * nada) até o teto da fonte, emitindo progresso a cada volta. Três desfechos:
+     *
+     * 1. **Respondeu dentro do teto** — a resposta sai como qualquer outra fonte, e o cliente viu
+     *    tudo acontecer na tela de processamento.
+     * 2. **Estourou o teto COM pedido pago na origem** — vira `sucesso` com bloco `EM_EMISSAO`: o
+     *    emolumento já saiu, então o valor fica e a entrega segue pelo acompanhamento, como na
+     *    certidão de inteiro teor. O que muda é a unidade do relógio (minutos corridos, não horas
+     *    úteis de cartório).
+     * 3. **Estourou o teto SEM nada protocolado** — segue `retry`, que é falha estornável: espera
+     *    que não virou pedido não pode ficar com o dinheiro do cliente.
+     *
+     * 🔴 O preço disto é um worker do motor preso durante a espera. É a troca aceita de propósito —
+     * e o teto (`config/rpa.php → onr.espera_tela_segundos`) é o que a mantém limitada. O SSE do
+     * progresso vive 5 min: teto acima disso troca a tela de espera por uma tela congelada.
+     */
+    private function aguardarEsperaCurta(Fonte $fonte, ConsultaProvider $provider, RespostaProvider $resp): RespostaProvider
+    {
+        if ($resp->status !== 'retry'
+            || ! $fonte instanceof \App\Services\Consultas\Contracts\FonteEsperaCurta
+            || ! $provider instanceof \App\Services\Consultas\Contracts\ProviderReconferivel) {
+            return $resp;
+        }
+
+        $teto = max(0, $fonte->esperaMaximaSegundos());
+        $intervalo = max(1, $fonte->esperaIntervaloSegundos());
+        $inicio = microtime(true);
+        $nomeFonte = $this->nomeFonte($fonte->chave());
+        [$nEtapa, $lEtapa] = $this->etapaParaFonte($fonte->chave());
+        $total = count($this->etapas);
+
+        while ((microtime(true) - $inicio) < $teto) {
+            // Mensagem ANTES do sono: a primeira volta é o que troca "Consultando..." por "aguardando
+            // o ONR", e ela precisa aparecer sem o cliente esperar o primeiro intervalo inteiro.
+            //
+            // 🔴 SEM contador de segundos no texto. Ele não informa nada que o spinner e o aviso já
+            // não digam, e tinha um custo real: o texto mudava a cada volta, então o snapshot mudava
+            // de hash e o front repintava — junto com o polling de 5 s, era o que fazia o aviso da
+            // origem lenta piscar. Mensagem estável = snapshot estável = tela parada de propósito.
+            $this->progresso(
+                etapa: $nEtapa, total: $total, label: $lEtapa, status: 'processando',
+                progresso: null,
+                mensagem: $this->prefixoAlvo()."Aguardando o resultado: {$nomeFonte}",
+                fonteNome: $nomeFonte,
+                avisoLento: $fonte->mensagemEspera(),
+            );
+
+            sleep($intervalo);
+
+            $novo = $provider->reconferir($resp->raw);
+
+            if ($novo === null) {
+                break; // sem correlação para reperguntar: nada a ganhar insistindo
+            }
+
+            $resp = $novo;
+
+            if ($resp->status !== 'retry') {
+                return $resp;
+            }
+        }
+
+        return $this->degradarParaAcompanhamento($fonte, $resp);
+    }
+
+    /**
+     * Teto estourado: decide entre entregar depois (pedido pago na origem) e devolver o dinheiro
+     * (nada protocolado). A diferença é `tocou_origem`, que o provider grava no `raw`.
+     */
+    private function degradarParaAcompanhamento(Fonte $fonte, RespostaProvider $resp): RespostaProvider
+    {
+        if (($resp->raw['tocou_origem'] ?? false) !== true) {
+            return $resp; // `retry` = falha estornável; ver ResultadoFonte::ehFalhaEstornavel
+        }
+
+        $desde = \Carbon\CarbonImmutable::parse(
+            $resp->raw['pago_em'] ?? $resp->raw['criado_em'] ?? now()->toIso8601String(),
+        );
+
+        $minutos = $fonte instanceof \App\Services\Consultas\Contracts\FonteEsperaCurta
+            ? $fonte->prazoEntregaMinutos()
+            : 5;
+
+        \Illuminate\Support\Facades\Log::info('Espera de tela estourada: pedido segue em acompanhamento', [
+            'fonte' => $fonte->chave(),
+            'lote' => $this->loteId,
+            'protocolo' => $resp->raw['protocolo'] ?? null,
+            'pedido' => $resp->raw['pedido_id'] ?? null,
+        ]);
+
+        return new RespostaProvider(
+            'sucesso',
+            202,
+            $resp->raw + [
+                '_em_emissao' => true,
+                'consultado_em' => $desde->toIso8601String(),
+                'previsao_entrega_em' => $desde->addMinutes($minutos)->toIso8601String(),
+                // O que o CLIENTE pagou por esta fonte, congelado no bloco. É o valor que a entrega
+                // tardia devolve se o ONR não responder — e ele só existe aqui: o lote guarda o
+                // total, não o unitário, e recalcular depois pegaria o preço de outro dia.
+                'preco_cobrado' => $this->valorEstornavel($fonte->chave(), 0.0),
+            ],
+            $resp->mensagem,
+            // O emolumento JÁ saiu do nosso saldo no portal: a consulta é faturada mesmo sem o
+            // resultado em mãos. Marcar `billable: false` aqui apagaria da saúde/consumo um ato
+            // que custou dinheiro de verdade.
+            billable: true,
+            price: (float) ($resp->raw['valor_orcado'] ?? 0),
+        );
+    }
+
+    /**
+     * Chamada ao provedor com DEDUP intra-lote: requisições idênticas (provider+slug+params)
+     * dentro do mesmo lote reutilizam a resposta de SUCESSO já obtida — ex.: CND Federal de N
+     * filiais normaliza pro MESMO CNPJ de matriz (N chamadas pagas viram 1). Só sucesso é
+     * cacheado (falha transitória de um alvo não contamina o outro); lote novo re-consulta.
+     */
+    private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle): RespostaProvider
+    {
+        $tokenPreconsulta = trim((string) ($this->preconsultas[$fonte->chave()] ?? ''));
+        if ($tokenPreconsulta !== '') {
+            $documento = Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cpf'] ?? '')) ?? '';
+            $preconsultada = app(\App\Services\Consultas\PreconsultaCpfStore::class)->respostaParaLote(
+                $this->userId,
+                $tokenPreconsulta,
+                $documento,
+                $this->tabId,
+                $this->loteId,
+            );
+
+            // Nunca cair silenciosamente na origem: o usuário já pagou pela resposta do modal.
+            // Se o cache sumiu, registramos falha sem nova chamada e sem segundo débito.
+            return $preconsultada ?? new RespostaProvider(
+                'fatal',
+                0,
+                [],
+                'A resposta usada para preencher o CPF não pôde ser reaproveitada. Nenhuma nova consulta foi cobrada.',
+                billable: false,
+            );
+        }
+
+        $slug = $fonte->slugPara($alvo);
+        $params = $fonte->params($alvo);
+        $chaveDedup = "consulta_dedup:{$this->loteId}:".md5($fonte->provider().'|'.$slug.'|'.json_encode($params));
+
+        $hit = Cache::get($chaveDedup);
+        if (is_array($hit)) {
+            // Só SUCESSO é cacheado, então o hit reaproveita a resposta faturada da 1ª chamada:
+            // `billable`/`price` viajam junto para o consumo real continuar auditável (e para o hit
+            // não parecer uma resposta grátis para a camada de saúde).
+            return new RespostaProvider(
+                $hit['status'],
+                (int) $hit['httpCode'],
+                (array) $hit['raw'],
+                $hit['mensagem'] ?? null,
+                $hit['billable'] ?? null,
+                $hit['price'] ?? null,
+            );
+        }
+
+        $throttle->aguardar($fonte->provider());
+        $resp = $provider->consultar($slug, $params);
+
+        // A saúde da fonte é observada dentro do próprio provider (`ProviderObservado`, montado
+        // pelo `ProviderResolver`), não aqui: só assim as OUTRAS 11 entradas do provedor
+        // — monitoramento, vigilância, clearance, certidões de 2 etapas — também são cobertas.
+        // Hit de dedup nunca chega lá, que é o correto: replay não é evidência nova.
+
+        if ($resp->status === 'sucesso') {
+            Cache::put($chaveDedup, [
+                'status' => $resp->status,
+                'httpCode' => $resp->httpCode,
+                'raw' => $resp->raw,
+                'mensagem' => $resp->mensagem,
+                'billable' => $resp->billable,
+                'price' => $resp->price,
+            ], 21600);
+        }
+
+        return $resp;
+    }
+
+    /**
+     * Auto-retry das fontes que falharam com classe `retry` (transitória): re-tenta cada uma
+     * até consultas.retry.auto.max_tentativas vezes, com BACKOFF crescente por tentativa
+     * (cooldown × nº da tentativa: 15s na 1ª, 30s na 2ª). A espera é contada desde a falha, então
+     * o tempo já gasto nas fontes seguintes abate. Ajusta o estorno: fonte recuperada deixa de
+     * ser estornada; re-falha não conta duas vezes.
+     *
+     * @param  array<int, array{fonte: Fonte, falhouEm: float}>  $retentaveis
+     * @param  array<string, array{valor: float, resultado: ResultadoFonte}>  $penduraveis  por REFERÊNCIA:
+     *                                                                                      fonte recuperada aqui sai da fila de pendura (senão o cliente receberia
+     *                                                                                      e-mail de "resultado disponível" de algo que já chegou na hora)
+     * @return int unidades internas do valor a estornar
+     */
+    private function retentarFontes(
+        array $retentaveis,
+        array &$penduraveis,
+        array $alvo,
+        ThrottleProvider $throttle,
+        PersistenciaCnpj $persistencia,
+        ComprovanteArquivador $comprovanteArquivador,
+        float $creditosFalhos,
+        int $totalFontes,
+        int $totalEtapas,
+    ): float {
+        $maxTentativas = (int) config('consultas.retry.auto.max_tentativas', 1);
+        $cooldown = (int) config('consultas.retry.auto.cooldown_segundos', 30);
+
+        for ($t = 1; $t <= $maxTentativas && $retentaveis; $t++) {
+            $aindaFalhando = [];
+            foreach ($retentaveis as $r) {
+                /** @var Fonte $fonte */
+                $fonte = $r['fonte'];
+
+                // Backoff crescente: a espera-alvo cresce com o nº da tentativa (15s, 30s, ...);
+                // desconta o tempo já decorrido desde a falha (fontes seguintes já "gastaram" parte).
+                $espera = ($cooldown * $t) - (microtime(true) - $r['falhouEm']);
+                if ($espera > 0) {
+                    usleep((int) ($espera * 1_000_000));
+                }
+
+                [$nEtapa, $lEtapa] = $this->etapaParaFonte($fonte->chave());
+                $nomeFonte = $this->nomeFonte($fonte->chave());
+                // % da última fonte do alvo (o maior já emitido) — mantém a barra monotônica.
+                $this->progresso(
+                    etapa: $nEtapa, total: $totalEtapas, label: $lEtapa, status: 'processando',
+                    progresso: $this->pctGlobal(max(0, $totalFontes - 1), $totalFontes),
+                    mensagem: $this->prefixoAlvo()."Nova tentativa: {$nomeFonte} ({$t} de {$maxTentativas})",
+                    fonteNome: $nomeFonte, fonteIndice: $totalFontes, fonteTotal: $totalFontes,
+                );
+
+                $persistencia->incrementarTentativaFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
+                $resultado = $this->consultarFonte(
+                    $fonte,
+                    $alvo,
+                    $throttle,
+                    $persistencia,
+                    $comprovanteArquivador,
+                );
+
+                $chave = $fonte->chave();
+
+                if ($resultado?->status === 'retry') {
+                    $aindaFalhando[] = ['fonte' => $fonte, 'falhouEm' => microtime(true)];
+                    // Segue pendurável (ou passa a ser, se a 1ª falha tinha sido faturada).
+                    if ($resultado->ehPenduravel()) {
+                        $penduraveis[$chave] = ['valor' => $this->valorEstornavel($chave, $resultado->custoCreditos), 'resultado' => $resultado];
+                    }
+                } elseif ($resultado !== null && ! $resultado->ehFalhaEstornavel()) {
+                    // Recuperou (sucesso/nao_encontrado/indeterminado/erro_participante): o dado
+                    // foi entregue/cobrado. Cancela o que estava reservado — estorno OU pendura,
+                    // nunca os dois (a fonte pendurada nunca entrou em $creditosFalhos).
+                    if (isset($penduraveis[$chave])) {
+                        unset($penduraveis[$chave]);
+                    } else {
+                        $creditosFalhos = max(0, $creditosFalhos - $this->valorEstornavel($chave, $resultado->custoCreditos));
+                    }
+                } elseif ($resultado !== null && ! $resultado->ehPenduravel() && isset($penduraveis[$chave])) {
+                    // retry→fatal permanente/faturado: deixa de ser pendurável e volta ao estorno
+                    // imediato — retestar não mudaria a resposta.
+                    $creditosFalhos += $penduraveis[$chave]['valor'];
+                    unset($penduraveis[$chave]);
+                }
+                // retry→exceção interna (null) mantém o que já estava reservado.
+            }
+            $retentaveis = $aindaFalhando;
+        }
+
+        return $creditosFalhos;
+    }
+
+    /**
+     * Valor a estornar por falha estornável DESTA fonte: no lote avulso é o preço de venda
+     * cobrado (precosVenda); no lote de plano é o custo interno da fonte (comportamento original).
+     */
+    /**
+     * Materializa as pendências das fontes que sobraram sem resposta por culpa da origem.
+     *
+     * Best-effort de propósito: falha ao gravar a pendência não pode derrubar a consulta que o
+     * cliente já pagou. Quando isso acontece, o valor cai no estorno normal do lote (caminho
+     * antigo) — o cliente não recebe o dado, mas também não perde o dinheiro.
+     *
+     * @param  array<string, array{valor: float, resultado: \App\Services\Consultas\Dto\ResultadoFonte}>  $penduraveis
+     * @return float valor que NÃO conseguiu ser pendurado e precisa voltar para o estorno do lote
+     */
+    private function pendurarFontes(array $penduraveis, array $alvo): float
+    {
+        if ($penduraveis === []) {
+            return 0.0;
+        }
+
+        $naoPendurado = 0.0;
+
+        $documento = (string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? '');
+        $servico = app(\App\Services\Consultas\Saude\PendenciaService::class);
+
+        foreach ($penduraveis as $chave => $item) {
+            try {
+                $servico->pendurar(
+                    userId: $this->userId,
+                    loteId: $this->loteId,
+                    fonte: $chave,
+                    alvoTipo: $this->alvoTipo,
+                    alvoId: $this->alvoId,
+                    alvoDocumento: $documento !== '' ? $documento : null,
+                    valorRetido: $item['valor'],
+                    codigo: $item['resultado']->codigo,
+                    mensagem: $item['resultado']->mensagem,
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Falha ao pendurar consulta — valor cai no estorno do lote', [
+                    'lote_id' => $this->loteId,
+                    'fonte' => $chave,
+                    'erro' => $e->getMessage(),
+                ]);
+
+                $naoPendurado += $item['valor'];
+            }
+        }
+
+        return $naoPendurado;
+    }
+
+    private function valorEstornavel(string $chaveFonte, float $custoInterno): float
+    {
+        if ($this->precosVenda !== null) {
+            return (float) ($this->precosVenda[$chaveFonte] ?? 0);
+        }
+
+        return $custoInterno;
+    }
+
+    private function resolverProvider(string $nome)
+    {
+        return app(\App\Services\Consultas\ProviderResolver::class)->resolver($nome);
+    }
+
+    /** Etapa (numero, label) por chave no array de etapas do plano. */
+    private function etapaPorChave(string $chave, string $fallbackLabel): array
+    {
+        foreach ($this->etapas as $e) {
+            if (is_array($e) && ($e['chave'] ?? null) === $chave) {
+                return [(int) ($e['numero'] ?? 0), (string) ($e['label'] ?? $fallbackLabel)];
+            }
+        }
+
+        return [count($this->etapas), $fallbackLabel];
+    }
+
+    /**
+     * Etapa (numero, label) do GRUPO ao qual a fonte pertence.
+     *
+     * 🔴 O grupo sai de `MetadadosFonte`, não mais de `config('consultas.fonte_etapa')` direto: a
+     * config continua vencendo, mas fonte AUSENTE dela agora responde por si em vez de cair em
+     * `cadastrais`. As três fontes e-SAJ estavam nesse buraco desde que nasceram.
+     *
+     * 🔴 O fallback é o NOME da fonte, nunca a chave. O grupo da fonte pode não estar entre as
+     * etapas do lote — acontece quando o lote foi montado antes de a fonte entrar no mapa de
+     * etapas, ou com config cache velho no processo que o criou — e aí o `etapa_label` do SSE ia
+     * cru para a tela: o badge de progresso exibiu **`certidao_tjsp_criminal`** ao cliente em
+     * 2026-08-30. Mesmo defeito do e-mail que imprimia a chave no lugar do rótulo
+     * (memory `feedback-nome-fonte-nunca-chave-crua`).
+     */
+    private function etapaParaFonte(string $chaveFonte): array
+    {
+        $chaveEtapa = MetadadosFonte::grupo($chaveFonte);
+
+        return $this->etapaPorChave($chaveEtapa, $this->nomeFonte($chaveFonte));
+    }
+
+    /** Nome amigável da fonte p/ a mensagem de progresso (config consultas.fonte_nome). */
+    private function nomeFonte(string $chaveFonte): string
+    {
+        return \App\Support\NomeFonte::de($chaveFonte);
+    }
+
+    /**
+     * % GLOBAL do lote, monotônico: alvos já concluídos + a fração de fontes do alvo atual,
+     * normalizado pelo total de alvos. Garante que um lote de N empresas vá de 0 a 100 sem
+     * resetar a cada empresa (cada alvo ocupa uma faixa de 1/N).
+     */
+    private function pctGlobal(int $fonteIndice, int $totalFontes): int
+    {
+        $base = max(0, $this->alvoIndice - 1);            // alvos concluídos antes deste (0-based)
+        $frac = $totalFontes > 0 ? $fonteIndice / $totalFontes : 0;
+        $fracao = ($base + $frac) / max(1, $this->totalAlvos);   // 0..1 desta fase
+
+        return (int) round($this->pctBase + $fracao * $this->pctSpan);
+    }
+
+    /** Prefixo "Empresa X de N · " na mensagem quando o lote tem mais de um alvo. */
+    private function prefixoAlvo(): string
+    {
+        return $this->totalAlvos > 1 ? "Empresa {$this->alvoIndice} de {$this->totalAlvos} · " : '';
+    }
+
+    private function progresso(
+        int $etapa,
+        int $total,
+        string $label,
+        string $status,
+        ?int $progresso = null,
+        ?string $mensagem = null,
+        ?string $fonteNome = null,
+        ?int $fonteIndice = null,
+        ?int $fonteTotal = null,
+        ?string $avisoLento = null,
+    ): void {
+        $payload = [
+            'tab_id' => $this->tabId,
+            'etapa' => $etapa,
+            'total_etapas' => $total,
+            'etapa_label' => $label,
+            'status' => $status,
+        ];
+
+        // Campos opcionais consumidos pela UI (consulta-lote-detalhe.js): `progresso` move a barra
+        // (resolveProgressPercent), `mensagem` é o feedback textual (resolveProgressMessage) e
+        // fonte_nome/indice/total alimentam a checklist por fonte. O SSE encaminha o payload inteiro.
+        if ($progresso !== null) {
+            $payload['progresso'] = $progresso;
+        }
+        if ($mensagem !== null) {
+            $payload['mensagem'] = $mensagem;
+        }
+        if ($fonteNome !== null) {
+            $payload['fonte_nome'] = $fonteNome;
+        }
+        if ($fonteIndice !== null) {
+            $payload['fonte_indice'] = $fonteIndice;
+        }
+        if ($fonteTotal !== null) {
+            $payload['fonte_total'] = $fonteTotal;
+        }
+        // `fonte_lenta` + motivo: só presente enquanto uma origem lenta está sendo consultada. A
+        // próxima emissão (fonte rápida) não traz o campo → o aviso some sozinho no front.
+        if ($avisoLento !== null) {
+            $payload['fonte_lenta'] = true;
+            $payload['fonte_aviso_lento'] = $avisoLento;
+        }
+
+        Cache::put("progresso:{$this->userId}:{$this->tabId}", $payload, 600);
+    }
+}

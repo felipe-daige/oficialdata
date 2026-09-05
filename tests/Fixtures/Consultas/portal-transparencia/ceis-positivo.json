@@ -1,0 +1,756 @@
+[
+    {
+        "id": 379486,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "08/10/2025",
+        "dataFimSancao": "08/10/2027",
+        "dataPublicacaoSancao": "24/02/2026",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "02/03/2026",
+        "tipoSancao": {
+            "descricaoResumida": "Suspens\u00e3o",
+            "descricaoPortal": "Suspens\u00e3o"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "BANCO DO NORDESTE DO BRASIL S.A.",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 13303 - ART. 83, III - III - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS.",
+                "descricao": "LEI 13303 - ART. 83, III - III - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "BANCO DO NORDESTE DO BRASIL S.A.",
+            "siglaUf": "",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Di\u00e1rio Oficial da Uni\u00e3o Se\u00e7\u00e3o 3 Pagina 70",
+        "linkPublicacao": "http://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?jornal=530&pagina=70&data=24/02/2026",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "2025/115",
+        "abrangenciaDefinidaDecisaoJudicial": "No \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 366630,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "01/10/2025",
+        "dataFimSancao": "30/09/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "16/10/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "MINISTERIO PUBLICO DA UNIAO",
+            "siglaUf": "RO",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "1400.0000123/2025",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 349583,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "09/05/2025",
+        "dataFimSancao": "09/05/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "09/05/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "PREFEITURA DE RENASCEN\u00c7A - PR",
+            "siglaUf": "PR",
+            "poder": "Executivo",
+            "esfera": "MUNICIPAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "90/2023",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 349157,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "26/03/2025",
+        "dataFimSancao": "26/03/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "06/05/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "ESP-SECRETARIA DE MEIO AMB., INFRAEST. E LOG",
+            "siglaUf": "SP",
+            "poder": "Executivo",
+            "esfera": "ESTADUAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "262.00005783/2024",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 357449,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "29/07/2025",
+        "dataFimSancao": "28/07/2028",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "29/07/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "MINISTERIO PUBLICO DA UNIAO",
+            "siglaUf": "SP",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c0GIL SERVI\u00c7OS LTDA",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "658/2025-95",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 357050,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "24/04/2025",
+        "dataFimSancao": "24/04/2028",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "24/07/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 10520 - ART. 7\u00ba - QUEM, CONVOCADO DENTRO DO PRAZO DE VALIDADE DA SUA PROPOSTA, N\u00c3O CELEBRAR O CONTRATO, DEIXAR DE ENTREGAR OU APRESENTAR DOCUMENTA\u00c7\u00c3O FALSA EXIGIDA PARA O CERTAME, ENSEJAR O RETARDAMENTO DA EXECU\u00c7\u00c3O DE SEU OBJETO, N\u00c3O MANTIVER A PROPOSTA, FALHAR OU FRAUDAR NA EXECU\u00c7\u00c3O DO CONTRATO, COMPORTAR-SE DE MODO INID\u00d4NEO OU COMETER FRAUDE FISCAL, FICAR\u00c1 IMPEDIDO DE LICITAR E CONTRATAR COM A UNI\u00c3O, ESTADOS, DISTRITO FEDERAL OU MUNIC\u00cdPIOS E, SER\u00c1 DESCREDENCIADO NO SICAF, OU NOS SISTEMAS DE CADASTRAMENTO DE FORNECEDORES A QUE SE REFERE O INCISO XIV DO ART. 4O DESTA LEI, PELO PRAZO DE AT\u00c9 5 (CINCO) ANOS, SEM PREJU\u00cdZO DAS MULTAS PREVISTAS EM EDITAL E NO CONTRATO E DAS DEMAIS COMINA\u00c7\u00d5ES LEGAIS.",
+                "descricao": "LEI 10520 - ART. 7\u00ba - QUEM, CONVOCADO DENTRO DO PRAZO DE VALIDADE DA SUA PROPOSTA, N\u00c3O CELEBRAR O CONTRATO, DEIXAR DE ENTREGAR OU APRESENTAR DOCUMENTA\u00c7\u00c3O FALSA EXIGIDA PARA O CERTAME, ENSEJAR O RETARDAMENTO DA EXECU\u00c7\u00c3O DE SEU OBJETO, N\u00c3O MANTIVER A PROPOSTA, FALHAR OU FRAUDAR NA EXECU\u00c7\u00c3O DO CONTRATO, COMPORTAR-SE DE MODO INID\u00d4NEO OU COMETER FRAUDE FISCAL, FICAR\u00c1 IMPEDIDO DE LICITAR E CONTRATAR COM A UNI\u00c3O, ESTADOS, DISTRITO FEDERAL OU MUNIC\u00cdPIOS E, SER\u00c1 DESCREDENCIADO NO SICAF, OU NOS SISTEMAS DE CADASTRAMENTO DE FORNECEDORES A QUE SE REFERE O INCISO XIV DO ART. 4O DESTA LEI, PELO PRAZO DE AT\u00c9 5 (CINCO) ANOS, SEM PREJU\u00cdZO DAS MULTAS PREVISTAS EM EDITAL E NO CONTRATO E DAS DEMAIS COMINA\u00c7\u00d5ES LEGAIS."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "PREFEITURA MUNICIPAL DE CACHOEIRINHA - RS",
+            "siglaUf": "RS",
+            "poder": "Executivo",
+            "esfera": "MUNICIPAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "53565/2024",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 363213,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "18/09/2025",
+        "dataFimSancao": "18/09/2026",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "18/09/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "INST.FED.DE EDUC.,CIENC.E TEC.DO CEAR\u00c1",
+            "siglaUf": "CE",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "23824.000184/2025",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 379198,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "08/10/2025",
+        "dataFimSancao": "08/10/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "26/02/2026",
+        "tipoSancao": {
+            "descricaoResumida": "Suspens\u00e3o",
+            "descricaoPortal": "Suspens\u00e3o"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 13303 - ART. 83, II E III - ART. 83. PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A EMPRESA P\u00daBLICA OU A SOCIEDADE DE ECONOMIA MISTA PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES:     \n\nI - ADVERT\u00caNCIA;\n\nII - MULTA, NA FORMA PREVISTA NO INSTRUMENTO CONVOCAT\u00d3RIO OU NO CONTRATO;\n\nIII - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS.",
+                "descricao": "LEI 13303 - ART. 83, II E III - ART. 83. PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A EMPRESA P\u00daBLICA OU A SOCIEDADE DE ECONOMIA MISTA PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES:     \n\nI - ADVERT\u00caNCIA;\n\nII - MULTA, NA FORMA PREVISTA NO INSTRUMENTO CONVOCAT\u00d3RIO OU NO CONTRATO;\n\nIII - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "BANCO DO NORDESTE DO BRASIL",
+            "siglaUf": "CE",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "2025/115",
+        "abrangenciaDefinidaDecisaoJudicial": "No \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 379190,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "04/12/2025",
+        "dataFimSancao": "04/12/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "26/02/2026",
+        "tipoSancao": {
+            "descricaoResumida": "Suspens\u00e3o",
+            "descricaoPortal": "Suspens\u00e3o"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 13303 - ART. 83, II E III - ART. 83. PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A EMPRESA P\u00daBLICA OU A SOCIEDADE DE ECONOMIA MISTA PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES:     \n\nI - ADVERT\u00caNCIA;\n\nII - MULTA, NA FORMA PREVISTA NO INSTRUMENTO CONVOCAT\u00d3RIO OU NO CONTRATO;\n\nIII - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS.",
+                "descricao": "LEI 13303 - ART. 83, II E III - ART. 83. PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A EMPRESA P\u00daBLICA OU A SOCIEDADE DE ECONOMIA MISTA PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES:     \n\nI - ADVERT\u00caNCIA;\n\nII - MULTA, NA FORMA PREVISTA NO INSTRUMENTO CONVOCAT\u00d3RIO OU NO CONTRATO;\n\nIII - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "BANCO DO NORDESTE DO BRASIL",
+            "siglaUf": "CE",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "2025/116",
+        "abrangenciaDefinidaDecisaoJudicial": "No \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 356790,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "22/07/2025",
+        "dataFimSancao": "21/03/2028",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "22/07/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "PROCURADORIA-GERAL DE JUSTI\u00e7A DO RN",
+            "siglaUf": "RN",
+            "poder": "Judici\u00e1rio",
+            "esfera": "ESTADUAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "266900089/2025-35",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 373491,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "23/12/2025",
+        "dataFimSancao": "23/12/2029",
+        "dataPublicacaoSancao": "22/12/2025",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "23/12/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Declara\u00e7\u00e3o de Inidoneidade com prazo determinado",
+            "descricaoPortal": "Declara\u00e7\u00e3o de Inidoneidade com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Instituto Federal de Educa\u00e7\u00e3o, Ci\u00eancia e Tecnologia Catarinense",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 155, IX - ART. 155. O LICITANTE OU O CONTRATADO SER\u00c1 RESPONSABILIZADO ADMINISTRATIVAMENTE PELAS SEGUINTES INFRA\u00c7\u00d5ES:\nIX - FRAUDAR A LICITA\u00c7\u00c3O OU PRATICAR ATO FRAUDULENTO NA EXECU\u00c7\u00c3O DO CONTRATO;",
+                "descricao": "LEI 14133 - ART. 155, IX - ART. 155. O LICITANTE OU O CONTRATADO SER\u00c1 RESPONSABILIZADO ADMINISTRATIVAMENTE PELAS SEGUINTES INFRA\u00c7\u00d5ES:\nIX - FRAUDAR A LICITA\u00c7\u00c3O OU PRATICAR ATO FRAUDULENTO NA EXECU\u00c7\u00c3O DO CONTRATO;"
+            },
+            {
+                "codigo": "LEI 14133 - ART. 155, VIII - ART. 155. O LICITANTE OU O CONTRATADO SER\u00c1 RESPONSABILIZADO ADMINISTRATIVAMENTE PELAS SEGUINTES INFRA\u00c7\u00d5ES:\nVIII - APRESENTAR DECLARA\u00c7\u00c3O OU DOCUMENTA\u00c7\u00c3O FALSA EXIGIDA PARA O CERTAME OU PRESTAR DECLARA\u00c7\u00c3O FALSA DURANTE A LICITA\u00c7\u00c3O OU A EXECU\u00c7\u00c3O DO CONTRATO;",
+                "descricao": "LEI 14133 - ART. 155, VIII - ART. 155. O LICITANTE OU O CONTRATADO SER\u00c1 RESPONSABILIZADO ADMINISTRATIVAMENTE PELAS SEGUINTES INFRA\u00c7\u00d5ES:\nVIII - APRESENTAR DECLARA\u00c7\u00c3O OU DOCUMENTA\u00c7\u00c3O FALSA EXIGIDA PARA O CERTAME OU PRESTAR DECLARA\u00c7\u00c3O FALSA DURANTE A LICITA\u00c7\u00c3O OU A EXECU\u00c7\u00c3O DO CONTRATO;"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "Instituto Federal de Educa\u00e7\u00e3o, Ci\u00eancia e Tecnologia Catarinense",
+            "siglaUf": "",
+            "poder": "Executivo",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Di\u00e1rio Oficial da Uni\u00e3o Se\u00e7\u00e3o 1 Pagina 212",
+        "linkPublicacao": "http://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?jornal=515&pagina=212&data=22/12/2025",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "23348.006790/2024-97",
+        "abrangenciaDefinidaDecisaoJudicial": "Todas as Esferas em todos os Poderes",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 371128,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "27/10/2025",
+        "dataFimSancao": "27/10/2030",
+        "dataPublicacaoSancao": "27/10/2025",
+        "dataTransitadoJulgado": "27/10/2025",
+        "dataOrigemInformacao": "28/11/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Declara\u00e7\u00e3o de Inidoneidade com prazo determinado",
+            "descricaoPortal": "Declara\u00e7\u00e3o de Inidoneidade com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Prefeitura Municipal de Erebango (RS)",
+            "telefoneContato": "54 3083 0387",
+            "enderecoContato": "RUA ABRAAO DOZZA 900 CENTRO EREBANGO RS CEP 99920-000"
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 8666 - ART. 87, IV - PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A ADMINISTRA\u00c7\u00c3O PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES: IV - DECLARA\u00c7\u00c3O DE INIDONEIDADE PARA LICITAR OU CONTRATAR COM A ADMINISTRA\u00c7\u00c3O P\u00daBLICA ENQUANTO PERDURAREM OS MOTIVOS DETERMINANTES DA PUNI\u00c7\u00c3O OU AT\u00c9 QUE SEJA PROMOVIDA A REABILITA\u00c7\u00c3O PERANTE A PR\u00d3PRIA AUTORIDADE QUE APLICOU A PENALIDADE, QUE SER\u00c1 CONCEDIDA SEMPRE QUE O CONTRATADO RESSARCIR A ADMINISTRA\u00c7\u00c3O PELOS PREJU\u00cdZOS RESULTANTES E AP\u00d3S DECORRIDO O PRAZO DA SAN\u00c7\u00c3O APLICADA COM BASE NO INCISO ANTERIOR.",
+                "descricao": "LEI 8666 - ART. 87, IV - PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A ADMINISTRA\u00c7\u00c3O PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES: IV - DECLARA\u00c7\u00c3O DE INIDONEIDADE PARA LICITAR OU CONTRATAR COM A ADMINISTRA\u00c7\u00c3O P\u00daBLICA ENQUANTO PERDURAREM OS MOTIVOS DETERMINANTES DA PUNI\u00c7\u00c3O OU AT\u00c9 QUE SEJA PROMOVIDA A REABILITA\u00c7\u00c3O PERANTE A PR\u00d3PRIA AUTORIDADE QUE APLICOU A PENALIDADE, QUE SER\u00c1 CONCEDIDA SEMPRE QUE O CONTRATADO RESSARCIR A ADMINISTRA\u00c7\u00c3O PELOS PREJU\u00cdZOS RESULTANTES E AP\u00d3S DECORRIDO O PRAZO DA SAN\u00c7\u00c3O APLICADA COM BASE NO INCISO ANTERIOR."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "Prefeitura Municipal de Erebango (RS)",
+            "siglaUf": "RS",
+            "poder": "Executivo",
+            "esfera": "MUNICIPAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Di\u00e1rio Oficial do Munic\u00edpio Se\u00e7\u00e3o 1 Pagina 2",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "001",
+        "abrangenciaDefinidaDecisaoJudicial": "Todas as Esferas em todos os Poderes",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 376868,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "30/01/2026",
+        "dataFimSancao": "30/01/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "02/02/2026",
+        "tipoSancao": {
+            "descricaoResumida": "Suspens\u00e3o",
+            "descricaoPortal": "Suspens\u00e3o"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 13303 - ART. 83, II E III - ART. 83. PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A EMPRESA P\u00daBLICA OU A SOCIEDADE DE ECONOMIA MISTA PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES:     \n\nI - ADVERT\u00caNCIA;\n\nII - MULTA, NA FORMA PREVISTA NO INSTRUMENTO CONVOCAT\u00d3RIO OU NO CONTRATO;\n\nIII - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS.",
+                "descricao": "LEI 13303 - ART. 83, II E III - ART. 83. PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A EMPRESA P\u00daBLICA OU A SOCIEDADE DE ECONOMIA MISTA PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES:     \n\nI - ADVERT\u00caNCIA;\n\nII - MULTA, NA FORMA PREVISTA NO INSTRUMENTO CONVOCAT\u00d3RIO OU NO CONTRATO;\n\nIII - SUSPENS\u00c3O TEMPOR\u00c1RIA DE PARTICIPA\u00c7\u00c3O EM LICITA\u00c7\u00c3O E IMPEDIMENTO DE CONTRATAR COM A ENTIDADE SANCIONADORA, POR PRAZO N\u00c3O SUPERIOR A 2 (DOIS) ANOS."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "EDF-BANCO DE BRAS\u00cdLIA S/A",
+            "siglaUf": "DF",
+            "poder": "Executivo",
+            "esfera": "ESTADUAL"
+        },
+        "sancionado": {
+            "nome": "\u00c1GIL EIRELI",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "041.001.328/2023",
+        "abrangenciaDefinidaDecisaoJudicial": "No \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 343333,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "10/03/2025",
+        "dataFimSancao": "10/03/2031",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "24/03/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Declara\u00e7\u00e3o de Inidoneidade com prazo determinado",
+            "descricaoPortal": "Declara\u00e7\u00e3o de Inidoneidade com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 8666 - ART. 87, IV - PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A ADMINISTRA\u00c7\u00c3O PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES: IV - DECLARA\u00c7\u00c3O DE INIDONEIDADE PARA LICITAR OU CONTRATAR COM A ADMINISTRA\u00c7\u00c3O P\u00daBLICA ENQUANTO PERDURAREM OS MOTIVOS DETERMINANTES DA PUNI\u00c7\u00c3O OU AT\u00c9 QUE SEJA PROMOVIDA A REABILITA\u00c7\u00c3O PERANTE A PR\u00d3PRIA AUTORIDADE QUE APLICOU A PENALIDADE, QUE SER\u00c1 CONCEDIDA SEMPRE QUE O CONTRATADO RESSARCIR A ADMINISTRA\u00c7\u00c3O PELOS PREJU\u00cdZOS RESULTANTES E AP\u00d3S DECORRIDO O PRAZO DA SAN\u00c7\u00c3O APLICADA COM BASE NO INCISO ANTERIOR.",
+                "descricao": "LEI 8666 - ART. 87, IV - PELA INEXECU\u00c7\u00c3O TOTAL OU PARCIAL DO CONTRATO A ADMINISTRA\u00c7\u00c3O PODER\u00c1, GARANTIDA A PR\u00c9VIA DEFESA, APLICAR AO CONTRATADO AS SEGUINTES SAN\u00c7\u00d5ES: IV - DECLARA\u00c7\u00c3O DE INIDONEIDADE PARA LICITAR OU CONTRATAR COM A ADMINISTRA\u00c7\u00c3O P\u00daBLICA ENQUANTO PERDURAREM OS MOTIVOS DETERMINANTES DA PUNI\u00c7\u00c3O OU AT\u00c9 QUE SEJA PROMOVIDA A REABILITA\u00c7\u00c3O PERANTE A PR\u00d3PRIA AUTORIDADE QUE APLICOU A PENALIDADE, QUE SER\u00c1 CONCEDIDA SEMPRE QUE O CONTRATADO RESSARCIR A ADMINISTRA\u00c7\u00c3O PELOS PREJU\u00cdZOS RESULTANTES E AP\u00d3S DECORRIDO O PRAZO DA SAN\u00c7\u00c3O APLICADA COM BASE NO INCISO ANTERIOR."
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "PREFEITURA DE PINHALAO",
+            "siglaUf": "PR",
+            "poder": "Executivo",
+            "esfera": "MUNICIPAL"
+        },
+        "sancionado": {
+            "nome": "\u00c0GIL SERVI\u00c7OS LTDA",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "147/2022 11/2023",
+        "abrangenciaDefinidaDecisaoJudicial": "Todas as Esferas em todos os Poderes",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    },
+    {
+        "id": 338411,
+        "dataReferencia": "03/09/2026",
+        "dataInicioSancao": "22/01/2025",
+        "dataFimSancao": "22/01/2027",
+        "dataPublicacaoSancao": "Sem informa\u00e7\u00e3o",
+        "dataTransitadoJulgado": "Sem informa\u00e7\u00e3o",
+        "dataOrigemInformacao": "27/01/2025",
+        "tipoSancao": {
+            "descricaoResumida": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado",
+            "descricaoPortal": "Impedimento/proibi\u00e7\u00e3o de contratar com prazo determinado"
+        },
+        "fonteSancao": {
+            "nomeExibicao": "Minist\u00e9rio da Fazenda",
+            "telefoneContato": ".",
+            "enderecoContato": "."
+        },
+        "fundamentacao": [
+            {
+                "codigo": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR",
+                "descricao": "LEI 14133 - ART. 156, III - IMPEDIMENTO DE LICITAR E CONTRATAR"
+            }
+        ],
+        "orgaoSancionador": {
+            "nome": "JUSTICA FEDERAL",
+            "siglaUf": "PE",
+            "poder": "Judici\u00e1rio",
+            "esfera": "FEDERAL"
+        },
+        "sancionado": {
+            "nome": "\u00c0GIL SERVI\u00c7OS LTDA",
+            "codigoFormatado": "26.427.482/0001-54"
+        },
+        "pessoa": {
+            "id": 174716769,
+            "cpfFormatado": "",
+            "cnpjFormatado": "26.427.482/0001-54",
+            "numeroInscricaoSocial": "",
+            "nome": "AGIL LTDA",
+            "razaoSocialReceita": "AGIL LTDA",
+            "nomeFantasiaReceita": "AGIL SERVICOS",
+            "tipo": "Entidades Empresariais Privadas"
+        },
+        "textoPublicacao": "Sem Informa\u00e7\u00e3o",
+        "linkPublicacao": "",
+        "detalhamentoPublicacao": "",
+        "numeroProcesso": "0006426-61.2024.4",
+        "abrangenciaDefinidaDecisaoJudicial": "Em todos os Poderes da Esfera do \u00f3rg\u00e3o sancionador",
+        "informacoesAdicionaisDoOrgaoSancionador": ""
+    }
+]

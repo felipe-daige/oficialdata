@@ -1,0 +1,257 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\User;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\ResultadoDetalhePresenter;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/**
+ * Validação de FRONTEND das fontes criadas em 2026-07-29/30, cobrando o que o lote 275 expôs.
+ *
+ * `TodaFonteRenderizavelTest` garante que a chave está na `ORDEM` — necessário, mas insuficiente:
+ * uma fonte pode estar na ORDEM e ainda renderizar um card VAZIO, se o presenter não souber ler o
+ * shape que o normalizador produz (nomes de campo diferentes, dado aninhado, lista na raiz em vez de
+ * dentro de `dados`). Aqui o payload atravessa o caminho real — `Fonte::normalizar()` → persistência
+ * → `ResultadoDetalhePresenter::blocos()` → card — e o card tem de sair com CONTEÚDO.
+ */
+beforeEach(function () {
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'test-token');
+    config()->set('consultas.govbr.login_cpf', '08403652178');
+    config()->set('consultas.govbr.login_senha', 'segredo');
+    // `protestos` é Direct Data desde 2026-08-27: sem o gate do outro provedor a fonte nem sai do
+    // registry, e o caso do dataset passaria sem exercitar nada.
+    config()->set('consultas.directdata_ativo', true);
+    config()->set('consultas.providers.directdata.token', 'test-token');
+    // A CND estadual direta de MG só sai do registry com liberação de produto E certificado
+    // configurado — os dois gates de `pronta()`.
+    config()->set('advocacia.fontes_publicas_liberadas', array_merge(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['cnd_estadual_direta_mg', 'cnd_federal_direta'],
+    ));
+    config()->set('consultas.certificado_a1.caminho', 'certificados/sistema/teste.pfx');
+    // A CND federal direta exige o token do RPA (o outro gate de `pronta()`); a sonda de saúde do
+    // nó remoto é neutralizada pelo cache para o teste não sair para a rede.
+    config()->set('rpa.token', 'test-token');
+    \Illuminate\Support\Facades\Cache::put('cnd_federal_direta:no_vivo', 1, 60);
+});
+
+/**
+ * Payloads representativos: dos smokes reais quando houve, do exemplo do painel quando não.
+ * O `200` é o caso que importa — é o que o cliente paga para ver.
+ *
+ * @return array<string, array{0: string, 1: array, 2: string}>
+ */
+dataset('fontes_novas', [
+    // [chave, raw do provedor, texto que PRECISA aparecer no card]
+    'CEPIM' => ['cepim', ['data' => [[
+        'nome' => 'ENTIDADE EXEMPLO', 'orgao_sancionador' => 'Ministério da Saúde',
+        'motivo' => 'Prestação de contas', 'sancoes' => ['1 - IMPEDIMENTO'],
+    ]]], 'Ministério da Saúde'],
+    'Leniência' => ['leniencia', ['data' => [[
+        'nome' => 'NOVONOR S.A', 'orgao_sancionador' => 'Controladoria-Geral da União',
+        'motivo' => 'Lei 12.846/2013', 'sancoes' => ['3 - ACORDO DE LENIÊNCIA'],
+    ]]], 'Controladoria-Geral da União'],
+    'CEAF' => ['ceaf', ['data' => [[
+        'nome' => 'SERVIDOR EXEMPLO', 'orgao_sancionador' => 'Ministério da Economia',
+        'sancoes' => ['DEMISSÃO'],
+    ]]], 'DEMISSÃO'],
+    // CEIS/CNEP: a relação é o `data[]` do TOPO, uma sanção por item (smoke pago de 2026-09-02).
+    // O card precisa sair com a SANÇÃO na linha — no `default` do presenter ele saía só com o
+    // badge "Positiva", e o impedimento pago não aparecia em lugar nenhum.
+    // O órgão vem GRITADO da CGU e o presenter o humaniza na leitura (`TextoOficial::nomeProprio`,
+    // via `CAMPOS_NOME_PROPRIO`): a expectativa é a forma exibida, não a crua.
+    'CEIS' => ['ceis', ['data_count' => 1, 'data' => [[
+        'cadastro_receita' => 'AGIL LTDA - 26.427.482/0001-54',
+        'nome_informado' => 'AGIL SERVIÇOS EIRELI',
+        'orgao_sancionador' => ['nome' => 'UNIVERSIDADE TECNOLOGICA FEDERAL DO PARANA', 'uf' => 'PR'],
+        'sancao' => [
+            'tipo' => 'Impedimento/proibição de contratar com prazo determinado',
+            'inicio_data' => '02/04/2026', 'fim_data' => '01/04/2029',
+            'processo' => '23064000385202522', 'transito_julgado_data' => '**',
+        ],
+    ]]], 'Universidade Tecnologica Federal do Parana'],
+    'CNEP' => ['cnep', ['data_count' => 1, 'data' => [[
+        'cadastro_receita' => 'ACME LTDA - 11.111.111/0001-11',
+        'nome_informado' => 'ACME LTDA',
+        'orgao_sancionador' => ['nome' => 'Controladoria-Geral da União', 'uf' => 'DF'],
+        'sancao' => [
+            'tipo' => 'Multa (Lei 12.846/2013)', 'inicio_data' => '01/02/2026',
+            'fim_data' => '01/02/2028', 'valor_multa' => 'R$ 1.000.000,00',
+        ],
+    ]]], 'Controladoria-Geral da União'],
+    'TCE-SP apenados' => ['tce_sp_apenados', ['data' => [[
+        'nada_consta' => false, 'titulo' => 'CERTIDÃO DE APENADOS',
+        'impedimentos_licitacao_contrato_chamamento_celebracao' => [[
+            'nome_beneficiario' => 'ACME LTDA', 'orgao_apenador' => 'Prefeitura de Santos',
+            'processo' => '1111111-11.1111', 'data_transito_julgado' => '03/08/2024',
+        ]],
+    ]]], 'Prefeitura de Santos'],
+    'CENPROT-SP' => ['cenprot_sp_protestos', ['data' => [[
+        'quantidade_titulos' => 2, 'retornou_todos_os_protestos_do_site' => true,
+        'protocolo_consulta' => '0123456789',
+        'cartorios' => ['SP' => [[
+            'nome' => '1º Tabelião de Protesto', 'comarca' => 'MIRANTE DO PARANAPANEMA',
+            'quantidade' => 2, 'valor' => 30304.86,
+            'protestos' => [['valor' => 26524.86, 'valor_cancelamento' => 3527.22]],
+        ]]],
+    ]]], 'MIRANTE DO PARANAPANEMA'],
+    'JUCESP ficha' => ['jucesp_ficha', ['data' => [[
+        'nome' => 'ACP ACUCAR E ALCOOL LTDA', 'nire' => '35219661994',
+        'objeto_social' => 'FABRICAÇÃO DE AÇÚCAR EM BRUTO',
+        'capital' => ['moeda' => 'R$', 'normalizado_valor' => 10000.0],
+        'empresa' => ['tipo' => 'SOCIEDADE LIMITADA', 'cnpj' => '07.298.800/0001-80'],
+        'endereco' => ['uf' => 'SP', 'bairro' => 'VL CAMPESINA'],
+        'participantes' => [['campos_extraidos' => [
+            'nome' => 'ALAMY CANDIDO DE PAULA', 'cpf' => '532.796.388-87', 'situacao' => 'CARGO DE SÓCIO',
+        ]]],
+    ]]], 'ALAMY CANDIDO DE PAULA'],
+    'JUCESP sócio' => ['jucesp_nire_socio', ['data' => [[
+        'resultados' => [[
+            'nire' => '35300158814', 'empresa' => 'ACME LTDA', 'municipio' => 'São Paulo',
+            'documento' => '123.456.789-01',
+        ]],
+    ]]], 'ACME LTDA'],
+    'ANVISA AFE' => ['anvisa_empresa', ['data' => [[
+        'autorizacoes' => [[
+            'empresa' => ['razao_social' => 'DROGARIA EXEMPLO LTDA', 'cnpj' => '12.345.678/9012-34'],
+            'autorizacao' => [
+                'numero_autorizacao' => '111', 'situacao' => 'Ativa', 'tipo_autorizacao' => 'Farmácia',
+                'atividades_classes' => [['tipo' => 'Comércio', 'atividades' => ['Cosméticos']]],
+            ],
+        ]],
+    ]]], 'Farmácia'],
+    'AVCB bombeiros' => ['pm_sp_licenca_bombeiros', ['data' => [[
+        'numero_licensa' => 'Nº 792146', 'tipo_licenca' => 'AVCB', 'situacao' => 'AVCB Vigente',
+        'ocupacao' => 'Serviço profissional (D - 1)', 'bairro' => 'ITAIM BIBI',
+        'endereco' => 'AVENIDA ENGENHEIRO LUIZ CARLOS BERRINI, 1376',
+    ]]], 'AVCB Vigente'],
+    // Áreas contaminadas da CETESB (DataGEO). O raw aqui é o do PROVIDER (JSON do WFS já
+    // achatado), não o envelope InfoSimples — a origem é pública e gratuita.
+    'CETESB áreas contaminadas' => ['cetesb_areas_contaminadas', [
+        'nome_pesquisado' => 'MONDELEZ BRASIL',
+        'total_areas' => 1,
+        'areas_detalhadas' => 1,
+        'areas_omitidas' => 0,
+        'areas' => [[
+            'Razao_Social' => 'MONDELEZ BRASIL LTDA',
+            'Atividade' => 'Gomas de mascar, chicletes; Fabricação de',
+            'Classificacao_Atual' => 'Área Reabilitada para o Uso Declarado (AR)',
+            'Data_Classificacao' => 'Jan  9 2023 12:00AM',
+            'Grupo_Contaminante' => 'METAIS',
+            'Meios_Impactados' => 'Águas Subterrâneas',
+            'Endereco' => 'RUA JOAQUIM MARQUES DE FIGUEIREDO, 08-99',
+            'CEP' => '17034-290',
+            'Municipio' => 'BAURU',
+            'latitude' => -22.30721553,
+            'longitude' => -49.01712969,
+        ]],
+    ], 'Área Reabilitada para o Uso Declarado (AR)'],
+    // Protestos IEPTB nacional (Direct Data). Envelope `{metaDados, retorno}`, não `data[]` —
+    // primeira fonte de LISTA de outro provedor a passar por aqui. Payload REAL do smoke pago de
+    // 2026-08-27, reduzido a 1 título: o card tem de mostrar o município do cartório, que é a
+    // única coisa que responde "onde protestar" (a origem não devolve o nome do cartório).
+    'Protestos IEPTB (Direct Data)' => ['protestos', ['metaDados' => ['mensagem' => 'Sucesso'], 'retorno' => [
+        'documentoConsultado' => '07.298.800/0001-80',
+        'constamProtestos' => true,
+        'numeroTotalProtestos' => 1,
+        'valorTotalProtestos' => 'R$ 26.524,86',
+        'observacoes' => 'A entidade possui protestos',
+        'protestos' => [[
+            'estado' => 'SP', 'numeroTotalProtestosUF' => 1, 'valorTotalProtestosEstado' => 'R$ 26.524,86',
+            'cartorios' => [[
+                'codigoCidade' => '3530201', 'cidade' => 'MIRANTE DO PARANAPANEMA',
+                'numeroProtestos' => 1, 'valorTotalProtestosCartorio' => 'R$ 26.524,86',
+                'titulos' => [['dataProtesto' => '31/08/2021', 'valorProtestado' => 'R$ 26.524,86', 'documento' => '07.298.800/0001-80']],
+            ]],
+        ]],
+    ]], 'MIRANTE DO PARANAPANEMA'],
+    'Antecedentes SP' => ['antecedentes_sp', ['data' => [[
+        'atestado_codigo' => 'ABC123', 'conseguiu_emitir_certidao_negativa' => true,
+        'normalizado_emissao_datahora' => '2026-07-30 10:00:00', 'mensagem' => 'NADA CONSTA',
+    ]]], 'ABC123'],
+    // 2026-08-28: primeira fonte de certidão que vem de um portal com login por CERTIFICADO. O
+    // shape não é o `data[0]` da InfoSimples nem o do WebCidadão — é o corpo do próprio CDT.
+    'CND Estadual direta (MG)' => ['cnd_estadual_direta_mg', [
+        'situacao' => 'Negativa',
+        'codigo_autenticidade' => 'F954F411DAAF5CEF2BD4C72A4921DF3D',
+        'data_emissao' => '28/08/2026',
+        'data_validade' => '26/11/2026',
+        'identificacao' => '07298800000180',
+        'tipo_identificacao' => 'CNPJ',
+        'nome' => 'EMPRESA DE MINAS LTDA',
+        'inscricao_estadual' => '-',
+        'debitos' => [],
+    ], 'EMPRESA DE MINAS LTDA'],
+    /*
+     | 🔴 CND Federal pelo robô próprio — o TERCEIRO caso do mesmo defeito, e o mais caro.
+     |
+     | Lote 553 (2026-09-04): o robô entregou a certidão em 6 minutos, ela foi persistida com
+     | `via: segunda-via` e "Positiva com efeitos de negativa" — e a TELA não mostrou nada, porque
+     | `cnd_federal_direta` não existia em nenhum dos registros do presenter (ORDEM, SIGLAS, ORGAO,
+     | CERTIDOES_BADGE, CAMINHOS_DIRETOS, título). O cliente esperou, foi cobrado e concluiu que o
+     | produto não funciona. Fonte que entrega e não aparece é pior que fonte que falha.
+     |
+     | O shape aqui é o do NOSSO robô (plano, campos próprios), não o `data[0]` da InfoSimples.
+     */
+    'CND Federal direta (robô)' => ['cnd_federal_direta', [
+        'pdf' => 'JVBERi0xLjQK',
+        'tipo' => 'Positiva com efeitos de negativa',
+        'nome' => 'BANCO BRADESCO S.A.',
+        'certidao_codigo' => '4F0D.A9DB.780F.B317',
+        'emissao_data' => '2026-07-20T12:14:27',
+        'data_validade' => '2027-01-16',
+        'situacao' => 'Válida',
+        'via' => 'segunda-via',
+    ], '4F0D.A9DB.780F.B317'],
+]);
+
+test('a fonte nova produz card com conteúdo no detalhe do resultado', function (
+    string $chave,
+    array $raw,
+    string $textoEsperado,
+) {
+    // Fonte tem de estar registrada no FonteRegistry.
+    $fonte = app(FonteRegistry::class)->get($chave);
+    expect($fonte)->not->toBeNull();
+
+    $dados = $fonte->normalizar($raw, 'sucesso');
+    // `toHaveKey` do Pest usa o 2º argumento como VALOR esperado, não mensagem.
+    expect(array_keys($dados))->toContain($chave);
+
+    $user = User::factory()->create();
+    $lote = ConsultaLote::create([
+        'user_id' => $user->id, 'plano_id' => null, 'status' => 'concluido',
+        'total_participantes' => 1, 'creditos_cobrados' => 1.0,
+        'fontes_selecionadas' => [$chave],
+    ]);
+    $resultado = ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => null, 'cliente_id' => null, 'status' => 'sucesso',
+        'resultado_dados' => $dados + ['_alvo_contexto' => ['documento' => '07298800000180', 'tipo_pessoa' => 'PJ']],
+    ]);
+
+    $blocos = app(ResultadoDetalhePresenter::class)->blocos($resultado, [$chave]);
+    $bloco = collect($blocos)->firstWhere('chave', $chave);
+
+    // 1. O card EXISTE. Foi o que faltou no lote 275: chave ausente na `ORDEM` do presenter faz o
+    //    bloco ser descartado em silêncio.
+    expect($bloco)->not->toBeNull();
+
+    // 2. O card tem CONTEÚDO. Card presente e vazio dá o mesmo prejuízo: cobra e não entrega.
+    $itens = array_values(array_filter(
+        (array) ($bloco['itens'] ?? []),
+        fn ($item) => ($item['valor'] ?? null) !== null && $item['valor'] !== '',
+    ));
+    expect($itens)->not->toBe([]);
+
+    // 3. O dado ESPECÍFICO da fonte chegou à tela, não só rótulos genéricos. Falha aqui significa
+    //    que o presenter não lê o shape do normalizador (campo com outro nome, ou dado aninhado sem
+    //    rótulo no mapa de `blocoConsultaPublica`/`blocoFonteDados`).
+    //    Nota: as expectativas do Pest não aceitam mensagem customizada — o 2º argumento de
+    //    `toContain` é outro valor a conter, não texto de erro.
+    expect(json_encode($bloco, JSON_UNESCAPED_UNICODE))->toContain($textoEsperado);
+})->with('fontes_novas');

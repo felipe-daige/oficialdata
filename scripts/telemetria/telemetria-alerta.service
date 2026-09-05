@@ -1,0 +1,16 @@
+[Unit]
+Description=Alerta de saude da VPS por e-mail
+Documentation=file:///var/www/html/docs/operacao/observabilidade.md
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/telemetria-alerta.sh
+# Mesma blindagem do coletor: o alerta precisa sair JUSTAMENTE quando a maquina esta
+# afogada. Prioridade baixa aqui significa nao avisar no unico momento que importa.
+Nice=-5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=0
+OOMScoreAdjust=-800
+MemoryMin=16M
+TimeoutStartSec=90

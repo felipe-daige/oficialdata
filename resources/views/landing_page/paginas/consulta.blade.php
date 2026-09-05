@@ -1,0 +1,786 @@
+@php
+    // Estados: formulário (sem $dados), erro (com $erro) e resultado (com $dados). Os três moram
+    // no mesmo arquivo de propósito — a busca continua visível no resultado, que é como se consulta
+    // o segundo CNPJ sem voltar.
+    $dados = $dados ?? null;
+    $erro = $erro ?? null;
+    $cnpjInformado = $cnpjInformado ?? '';
+    $consultadoEm = $consultadoEm ?? null;
+
+    $endereco = $dados['endereco'] ?? [];
+    $cnaes = collect($dados['cnaes'] ?? []);
+    $cnaePrincipal = $cnaes->firstWhere('principal', true);
+    $cnaesSecundarios = $cnaes->where('principal', false)->values();
+    $qsa = collect($dados['qsa'] ?? []);
+    $historicoRegime = collect($dados['regime_tributario_historico'] ?? [])->sortByDesc('ano')->values();
+
+    $dataBr = function (?string $iso) {
+        if (! $iso) {
+            return null;
+        }
+        try {
+            return \Illuminate\Support\Carbon::parse($iso)->format('d/m/Y');
+        } catch (\Throwable) {
+            return $iso;
+        }
+    };
+
+    // "SEM MOTIVO" é o preenchimento da RFB para situação sem ocorrência. Exibir isso como se fosse
+    // informação transforma a linha mais visível do resultado em ruído.
+    $motivo = trim((string) ($dados['motivo_situacao_cadastral'] ?? ''));
+    $motivoRelevante = $motivo !== '' && ! in_array(mb_strtoupper($motivo), ['SEM MOTIVO', 'NAO INFORMADO', 'NÃO INFORMADO'], true);
+
+    $logradouro = trim(implode(' ', array_filter([
+        $endereco['tipo_logradouro'] ?? null,
+        $endereco['logradouro'] ?? null,
+    ])));
+    $enderecoCompleto = trim($logradouro.', '.(($endereco['numero'] ?? '') ?: 's/n'));
+
+    $telefones = array_filter([$dados['telefone_1'] ?? null, $dados['telefone_2'] ?? null]);
+
+    $secoes = array_values(array_filter([
+        ['id' => 'cadastro', 'rotulo' => 'Cadastro'],
+        ['id' => 'situacao', 'rotulo' => 'Situação'],
+        $cnaes->isNotEmpty() ? ['id' => 'atividades', 'rotulo' => 'Atividades'] : null,
+        ['id' => 'tributacao', 'rotulo' => 'Tributação'],
+        ['id' => 'socios', 'rotulo' => 'Sócios'],
+        ['id' => 'localizacao', 'rotulo' => 'Localização'],
+        ['id' => 'origem', 'rotulo' => 'Origem do dado'],
+    ]));
+
+    // FAQ do CNPJ consultado, respondido com o dado real desta página. Genérico não serve: a mesma
+    // resposta em toda empresa é uma página só para o buscador, e nenhuma para quem lê.
+    $faq = $dados ? array_values(array_filter([
+        [
+            'q' => 'O CNPJ '.$dados['cnpj_formatado'].' está ativo?',
+            'a' => ($dados['ativa'] ?? false)
+                ? $dados['razao_social'].' está com situação cadastral ATIVA na Receita Federal.'
+                : $dados['razao_social'].' está com situação cadastral '.($dados['situacao_cadastral'] ?: 'não informada').' na Receita Federal'.($motivoRelevante ? ' (motivo: '.$motivo.')' : '').'.',
+        ],
+        [
+            'q' => 'Qual o regime tributário de '.$dados['razao_social'].'?',
+            'a' => 'A Receita Federal registra '.($dados['regime_tributario'] ?: 'regime não informado').'. '
+                .(($dados['simples_nacional'] ?? false) ? 'A empresa é optante pelo Simples Nacional.' : 'A empresa não é optante pelo Simples Nacional.'),
+        ],
+        $cnaePrincipal ? [
+            'q' => 'Qual a atividade principal deste CNPJ?',
+            'a' => 'CNAE '.$cnaePrincipal['codigo'].' — '.$cnaePrincipal['descricao'].($cnaesSecundarios->isNotEmpty() ? ', além de '.$cnaesSecundarios->count().' atividade(s) secundária(s).' : '.'),
+        ] : null,
+        [
+            'q' => 'Onde fica a sede?',
+            'a' => trim($enderecoCompleto.' — '.($endereco['bairro'] ?? '').', '.($endereco['municipio'] ?? '').'/'.($endereco['uf'] ?? '').(($endereco['cep'] ?? null) ? ', CEP '.$endereco['cep'] : '')),
+        ],
+        [
+            'q' => 'Esta consulta serve como certidão negativa?',
+            'a' => 'Não. É o cadastro público da Receita Federal. Não substitui CND federal, estadual, municipal, CRF do FGTS nem CNDT — essas são emitidas pelos respectivos órgãos.',
+        ],
+        [
+            'q' => 'Consultar este CNPJ é gratuito?',
+            'a' => 'Sim. A consulta e o download em PDF, CSV ou JSON são gratuitos e não exigem cadastro. O dado vem dos dados abertos da Receita Federal.',
+        ],
+    ])) : [];
+
+    // Catálogo pago, vitrine do modal. Lista ÚNICA com filtro no cliente, não uma lista por tipo
+    // de documento: sócio pode ser CPF ou CNPJ (holding no quadro societário é comum), e duas
+    // janelas obrigariam o visitante a adivinhar em qual delas está o que procura.
+    $catalogo = $dados ? \App\Support\Landing\ResumoFontesPublicas::catalogoPublico() : [];
+    $totalPj = $dados ? count(\App\Support\Landing\ResumoFontesPublicas::catalogoPublico('PJ')) : 0;
+    $totalPf = $dados ? count(\App\Support\Landing\ResumoFontesPublicas::catalogoPublico('PF')) : 0;
+@endphp
+
+{{-- Só no swap do SPA (`Back` entre dois CNPJs): não há `<head>` novo nessa troca, então título e
+     canonical viajam aqui dentro e o `spa.js` os aplica ao trocar o `#app`. Na carga normal o
+     layout já resolve isso e este elemento nem existe. --}}
+@if(request()->ajax() && ($seo ?? null))
+    <span hidden data-spa-meta
+          data-titulo="{{ $seo['title'] ?? '' }}"
+          data-canonical="{{ $seo['canonical'] ?? '' }}"></span>
+@endif
+
+@push('structured-data')
+@include('landing_page.partials.breadcrumb-schema', [
+    'trail' => array_values(array_filter([
+        ['name' => 'Início', 'url' => url('/')],
+        ['name' => 'Consulta CNPJ', 'url' => url('/consulta')],
+        $dados ? ['name' => $dados['razao_social'] ?? $cnpjInformado, 'url' => url('/consulta/'.$cnpjInformado)] : null,
+    ])),
+])
+@if($dados)
+<script type="application/ld+json">
+{!! json_encode(array_filter([
+    '@context' => 'https://schema.org',
+    '@type' => 'Organization',
+    'name' => $dados['razao_social'] ?? null,
+    'alternateName' => $dados['nome_fantasia'] ?: null,
+    'taxID' => $dados['cnpj_formatado'] ?? null,
+    'foundingDate' => $dados['data_inicio_atividade'] ?? null,
+    'telephone' => $telefones ? '+55'.reset($telefones) : null,
+    'address' => array_filter([
+        '@type' => 'PostalAddress',
+        'streetAddress' => $enderecoCompleto,
+        'addressLocality' => $endereco['municipio'] ?? null,
+        'addressRegion' => $endereco['uf'] ?? null,
+        'postalCode' => $endereco['cep'] ?? null,
+        'addressCountry' => 'BR',
+    ]),
+]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+</script>
+<script type="application/ld+json">
+{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'FAQPage',
+    'mainEntity' => array_map(fn ($item) => [
+        '@type' => 'Question',
+        'name' => $item['q'],
+        'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a']],
+    ], $faq),
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+</script>
+@endif
+@endpush
+
+{{-- ───────────────────────── HERO ───────────────────────── --}}
+<section style="background:#0b1f3a;color:#fff;">
+    <div style="max-width:72rem;margin:0 auto;padding:2.5rem 1rem;">
+
+        @if($dados)
+            <nav aria-label="Trilha" style="font-size:.75rem;color:rgba(255,255,255,.55);margin-bottom:1.25rem;">
+                <a href="{{ url('/') }}" style="color:inherit;text-decoration:underline;">Início</a>
+                <span aria-hidden="true"> › </span>
+                <a href="{{ route('consulta') }}" style="color:inherit;text-decoration:underline;">Consulta CNPJ</a>
+                @if($endereco['uf'] ?? null)
+                    <span aria-hidden="true"> › </span><span>{{ $endereco['uf'] }}</span>
+                @endif
+                <span aria-hidden="true"> › </span><span style="color:#fde68a;">{{ $dados['razao_social'] }}</span>
+            </nav>
+        @endif
+
+        <p style="font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#facc15;">
+            {{ $dados ? 'Dossiê público · Receita Federal' : 'Ferramenta gratuita' }}
+        </p>
+
+        <h1 style="margin-top:.65rem;font-size:clamp(1.6rem,4vw,2.4rem);font-weight:700;line-height:1.15;color:#fff;">
+            {{ $dados ? $dados['razao_social'] : 'Consulta CNPJ grátis, com dossiê e exportação' }}
+        </h1>
+
+        @if($dados)
+            <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;">
+                <span style="border-radius:999px;padding:.25rem .75rem;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:{{ ($dados['ativa'] ?? false) ? '#065f46' : '#92400e' }};color:#fff;">
+                    {{ $dados['situacao_cadastral'] ?: 'Situação não informada' }}
+                </span>
+                <span style="border-radius:999px;padding:.25rem .75rem;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.12);color:#fff;">
+                    {{ $dados['matriz_filial'] === 'matriz' ? 'Matriz' : 'Filial' }}
+                </span>
+                @if($dados['regime_tributario'])
+                    <span style="border-radius:999px;padding:.25rem .75rem;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.12);color:#fff;">
+                        {{ $dados['regime_tributario'] }}
+                    </span>
+                @endif
+            </div>
+
+            <p style="margin-top:.9rem;font-family:ui-monospace,monospace;font-size:1.05rem;color:rgba(255,255,255,.9);">
+                {{ $dados['cnpj_formatado'] }}
+            </p>
+            @if($dados['nome_fantasia'])
+                <p style="font-size:.9rem;color:rgba(255,255,255,.65);">Nome fantasia: {{ $dados['nome_fantasia'] }}</p>
+            @endif
+
+            {{-- O download também aparece na coluna lateral. Aqui em cima porque é a ação que traz
+                 a pessoa à página, e no mobile a coluna lateral fica depois de todo o dossiê. --}}
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1.1rem;">
+                <span style="font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);">Baixar</span>
+                @foreach(['pdf' => 'PDF', 'csv' => 'CSV', 'json' => 'JSON'] as $formato => $rotulo)
+                    <a href="{{ route('consulta.export', ['cnpj' => $dados['cnpj'], 'formato' => $formato]) }}"
+                       style="border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:.35rem .9rem;font-size:.8125rem;font-weight:700;color:#fff;">{{ $rotulo }}</a>
+                @endforeach
+            </div>
+
+            @if($catalogo)
+                {{-- Consultar e monitorar lado a lado desde o topo: são os dois produtos, e a página
+                     mostrava só o primeiro. --}}
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem;">
+                    <button type="button" data-abrir="modal-catalogo" data-filtro="PJ"
+                            style="display:inline-flex;align-items:center;gap:.5rem;border:1px solid #facc15;border-radius:8px;background:transparent;padding:.6rem 1.1rem;font-size:.875rem;font-weight:700;color:#facc15;cursor:pointer;">
+                        Ver as {{ $totalPj }} consultas para este CNPJ
+                        <span aria-hidden="true">→</span>
+                    </button>
+                    <a href="{{ route('signup') }}?origem=monitorar-cnpj"
+                       style="display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:.6rem 1.1rem;font-size:.875rem;font-weight:700;color:#fff;">
+                        Monitorar este CNPJ
+                    </a>
+                </div>
+            @endif
+        @else
+            <p style="margin-top:1rem;max-width:44rem;color:rgba(255,255,255,.72);">
+                Situação cadastral, endereço, CNAEs, quadro societário, regime tributário e histórico do
+                Simples Nacional. Sem cadastro, sem limite e com download em PDF, CSV ou JSON.
+            </p>
+        @endif
+
+        <form action="{{ route('consulta') }}" method="GET" style="display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem;max-width:44rem;">
+            <label for="cnpj" class="sr-only">CNPJ</label>
+            <input
+                type="text" id="cnpj" name="cnpj" inputmode="numeric" autocomplete="off"
+                value="{{ $dados ? '' : $cnpjInformado }}"
+                placeholder="{{ $dados ? 'Consultar outro CNPJ' : '00.000.000/0000-00' }}"
+                required
+                style="flex:1 1 260px;min-height:48px;padding:.75rem 1rem;font-size:1rem;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:#fff;color:#111827;"
+            >
+            <button type="submit" class="btn-cta">Consultar grátis</button>
+        </form>
+
+        @if($erro)
+            <p role="alert" style="margin-top:1rem;border-radius:8px;background:rgba(255,255,255,.1);padding:.75rem 1rem;font-size:.875rem;color:#fff;">
+                {{ $erro }}
+            </p>
+        @endif
+    </div>
+</section>
+
+@if($dados)
+{{-- ───────────────────── NAVEGAÇÃO DE SEÇÕES ───────────────────── --}}
+{{-- Grudada ABAIXO do header do site, nunca em `top:0`. O header da landing também é sticky em
+     `top:0` (`.lp-header`, z-index 50) — as duas barras disputando o mesmo offset é o que produzia
+     "dois headers" ao voltar de uma âncora. O offset e o `scroll-margin-top` das seções saem da
+     mesma variável, então âncora e barra nunca saem de sincronia.
+
+     A barra vive DENTRO deste wrapper de propósito: `sticky` gruda até o fim do bloco que a contém,
+     e como irmã direta do body ela continuava pregada na tela por cima do rodapé — o header escuro
+     em cima e o rodapé escuro embaixo davam a impressão de "dois rodapés". Com o wrapper terminando
+     junto com o dossiê, a barra sai de cena quando as seções acabam. --}}
+<div data-dossie-escopo>
+<nav aria-label="Seções do dossiê" data-dossie-nav style="background:#f8fbff;border-bottom:1px solid #e5e7eb;">
+    <div class="od-secoes">
+        @foreach($secoes as $secao)
+            <a href="#{{ $secao['id'] }}">{{ $secao['rotulo'] }}</a>
+        @endforeach
+    </div>
+</nav>
+
+<section style="background:#f8fbff;">
+    {{-- `grid-template-columns` mora no <style> abaixo, não aqui: declaração inline vence media
+         query, e a coluna lateral nunca subiria para o lado no desktop. --}}
+    <div style="max-width:72rem;margin:0 auto;padding:2rem 1rem;display:grid;gap:1.5rem;" data-dossie-grid>
+
+        {{-- ───────── COLUNA PRINCIPAL ───────── --}}
+        <div style="display:flex;flex-direction:column;gap:1.25rem;min-width:0;">
+
+            <article id="cadastro" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Identificação e cadastro</h2>
+                <dl style="margin-top:1rem;display:grid;gap:.75rem;grid-template-columns:1fr;font-size:.875rem;">
+                    @foreach([
+                        'Razão social' => $dados['razao_social'],
+                        'Nome fantasia' => $dados['nome_fantasia'],
+                        'CNPJ' => $dados['cnpj_formatado'],
+                        'Tipo de unidade' => $dados['matriz_filial'] === 'matriz' ? 'Matriz' : 'Filial',
+                        'Natureza jurídica' => $dados['natureza_juridica'],
+                        'Porte' => $dados['porte'],
+                        'Capital social' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : null,
+                        'Início da atividade' => $dataBr($dados['data_inicio_atividade'] ?? null),
+                        'Tempo de atividade' => $dados['idade_anos'] !== null ? $dados['idade_anos'].' ano(s)' : null,
+                    ] as $rotulo => $valor)
+                        <div style="display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #f3f4f6;padding-bottom:.6rem;">
+                            <dt style="color:#6b7280;">{{ $rotulo }}</dt>
+                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor ?: '—' }}</dd>
+                        </div>
+                    @endforeach
+                    @if($dados['eh_filial'])
+                        <div style="display:flex;justify-content:space-between;gap:1rem;">
+                            <dt style="color:#6b7280;">Matriz</dt>
+                            <dd style="text-align:right;font-weight:600;">
+                                <a href="{{ route('consulta.show', ['cnpj' => $dados['matriz_cnpj']]) }}" style="color:#1e4fa0;text-decoration:underline;">
+                                    {{ \App\Support\Cnpj::formatar($dados['matriz_cnpj']) }}
+                                </a>
+                            </dd>
+                        </div>
+                    @endif
+                </dl>
+            </article>
+
+            <article id="situacao" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Situação e regularidade</h2>
+                <p style="margin-top:.75rem;font-size:.875rem;color:#374151;">
+                    Situação cadastral: <strong>{{ $dados['situacao_cadastral'] ?: 'não informada' }}</strong>
+                    @if($motivoRelevante)
+                        <br>Motivo: {{ $motivo }}
+                    @endif
+                </p>
+                <p style="margin-top:.9rem;border-radius:8px;background:#f9fafb;padding:.75rem 1rem;font-size:.8125rem;color:#6b7280;">
+                    Situação cadastral <strong>não é regularidade fiscal</strong>. Uma empresa ativa pode ter
+                    débito inscrito, FGTS irregular ou débito trabalhista — isso só aparece nas certidões de
+                    cada órgão, que esta página não emite.
+                </p>
+            </article>
+
+            @if($cnaes->isNotEmpty())
+                <article id="atividades" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                    <h2 style="font-size:1rem;font-weight:700;color:#111827;">
+                        Atividades econômicas
+                        <span style="font-weight:500;color:#6b7280;">· {{ $cnaes->count() }} CNAE(s)</span>
+                    </h2>
+                    @if($cnaePrincipal)
+                        <div style="margin-top:.9rem;border-radius:8px;background:#eaf1fb;padding:.75rem 1rem;font-size:.875rem;">
+                            <span style="font-family:ui-monospace,monospace;font-weight:700;color:#133a73;">{{ $cnaePrincipal['codigo'] }}</span>
+                            <span style="margin-left:.5rem;color:#111827;">{{ $cnaePrincipal['descricao'] }}</span>
+                            <span style="margin-left:.5rem;font-size:.7rem;font-weight:800;text-transform:uppercase;color:#6b7280;">principal</span>
+                        </div>
+                    @endif
+                    @if($cnaesSecundarios->isNotEmpty())
+                        <ul style="margin-top:.9rem;display:flex;flex-direction:column;gap:.5rem;font-size:.875rem;">
+                            @foreach($cnaesSecundarios as $cnae)
+                                <li style="display:flex;gap:.75rem;">
+                                    <span style="font-family:ui-monospace,monospace;color:#6b7280;">{{ $cnae['codigo'] }}</span>
+                                    <span style="color:#111827;">{{ $cnae['descricao'] }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </article>
+            @endif
+
+            <article id="tributacao" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Tributação</h2>
+                <p style="margin-top:.5rem;font-size:.875rem;color:#374151;">
+                    Regime atual: <strong style="color:#111827;">{{ $dados['regime_tributario'] ?: 'Não informado' }}</strong>
+                </p>
+                @if($dados['regime_tributario_nota'] ?? null)
+                    <p style="font-size:.75rem;color:#6b7280;">{{ $dados['regime_tributario_nota'] }}</p>
+                @endif
+
+                <dl style="margin-top:1rem;display:grid;gap:.75rem;font-size:.875rem;">
+                    @foreach([
+                        'Optante pelo Simples' => ($dados['simples_nacional'] ?? false) ? 'Sim' : 'Não',
+                        'Opção pelo Simples em' => $dataBr($dados['data_opcao_simples'] ?? null),
+                        'Exclusão do Simples em' => $dataBr($dados['data_exclusao_simples'] ?? null),
+                        'MEI' => ($dados['mei'] ?? false) ? 'Sim' : 'Não',
+                    ] as $rotulo => $valor)
+                        <div style="display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #f3f4f6;padding-bottom:.6rem;">
+                            <dt style="color:#6b7280;">{{ $rotulo }}</dt>
+                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor ?: '—' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+
+                @if($historicoRegime->isNotEmpty())
+                    <h3 style="margin-top:1.5rem;font-size:.875rem;font-weight:700;color:#111827;">Forma de tributação por ano</h3>
+                    <p style="font-size:.75rem;color:#6b7280;">Publicado pela Receita Federal. Não é declaração do contribuinte para o ano corrente.</p>
+                    <div style="margin-top:.75rem;overflow-x:auto;">
+                        <table style="width:100%;border-collapse:collapse;font-size:.875rem;">
+                            <thead>
+                                <tr style="border-bottom:1px solid #e5e7eb;">
+                                    <th style="padding:.5rem 1rem .5rem 0;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;">Ano</th>
+                                    <th style="padding:.5rem 0;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;">Forma</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($historicoRegime as $linha)
+                                    <tr style="border-bottom:1px solid #f3f4f6;">
+                                        <td style="padding:.5rem 1rem .5rem 0;font-family:ui-monospace,monospace;">{{ $linha['ano'] }}</td>
+                                        <td style="padding:.5rem 0;">{{ $linha['forma'] ?: '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </article>
+
+            <article id="socios" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">
+                    Quadro societário
+                    <span style="font-weight:500;color:#6b7280;">· {{ $qsa->count() }} registro(s)</span>
+                </h2>
+                @if($qsa->isNotEmpty())
+                    {{-- Estilo em classe, não inline: a versão mobile precisa sobrepor padding e
+                         alinhamento das células, e `style=` inline vence qualquer media query. --}}
+                    <div class="od-tabela-rolagem" style="margin-top:1rem;" data-socios-lista>
+                        <table class="od-tabela od-tabela--socios" id="lista-socios">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Qualificação</th>
+                                    <th>Entrada</th>
+                                    <th class="od-tabela__acoes">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($qsa as $socio)
+                                    @php
+                                        // O tipo vem do `identificador_de_socio` da RFB, não do documento
+                                        // (que é mascarado). Sem ele não dá para dizer se o sócio se
+                                        // consulta por CPF ou por CNPJ, e o filtro do modal chutaria.
+                                        $tipoSocio = $socio['tipo'] ?? null;
+                                        $rotuloTipo = match ($tipoSocio) {
+                                            'PF' => 'Pessoa física · CPF',
+                                            'PJ' => 'Pessoa jurídica · CNPJ',
+                                            'estrangeiro' => 'Sócio estrangeiro',
+                                            default => null,
+                                        };
+                                    @endphp
+                                    <tr>
+                                        {{-- `data-rotulo` é o cabeçalho da coluna repetido: no celular a linha
+                                             vira cartão, o <thead> some e sem o rótulo a data ficaria solta. --}}
+                                        <td data-rotulo="Nome" class="od-tabela__nome">
+                                            <span style="font-weight:600;">{{ $socio['nome'] ?: '—' }}</span>
+                                            @if($rotuloTipo)
+                                                <span style="display:block;margin-top:.15rem;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:{{ $tipoSocio === 'PJ' ? '#133a73' : '#065f46' }};">{{ $rotuloTipo }}</span>
+                                            @endif
+                                        </td>
+                                        <td data-rotulo="Qualificação">{{ $socio['qualificacao'] ?: '—' }}</td>
+                                        <td data-rotulo="Entrada" class="od-tabela__mono">{{ $dataBr($socio['data_entrada'] ?? null) ?: '—' }}</td>
+                                        <td class="od-tabela__acoes">
+                                            {{-- Consultar abre o catálogo já no documento DESTE sócio; monitorar
+                                                 leva ao cadastro. Os dois em toda linha de propósito: a plataforma
+                                                 faz as duas coisas e a página só mostrava a primeira. --}}
+                                            <button type="button" data-abrir="modal-catalogo" data-filtro="{{ $tipoSocio === 'PJ' ? 'PJ' : ($tipoSocio === 'PF' ? 'PF' : '') }}"
+                                                    class="od-tabela__btn od-tabela__btn--primario">
+                                                Consultar
+                                            </button>
+                                            <a href="{{ route('signup') }}?origem=monitorar-socio" class="od-tabela__btn">
+                                                Monitorar
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    @if($qsa->count() > 10)
+                        {{-- Só no celular: cada sócio vira um cartão de ~5 linhas, e um quadro de 212
+                             sócios levava a página a 61.113px (72 telas), com 91,5% disso sendo esta
+                             seção. Tudo que vem depois — download do dossiê, CTA de certidões, rodapé —
+                             ficava fora de alcance. No desktop a tabela continua inteira. --}}
+                        <button type="button" class="od-socios-mais" data-socios-mais
+                                aria-expanded="false" aria-controls="lista-socios">
+                            Ver todos os {{ $qsa->count() }} sócios
+                        </button>
+                    @endif
+                @else
+                    <p style="margin-top:.75rem;font-size:.875rem;color:#6b7280;">
+                        A Receita Federal não publica quadro societário para este CNPJ. É o caso normal de
+                        empresário individual e MEI, onde não existe sócio a declarar.
+                    </p>
+                @endif
+
+                @if($catalogo)
+                    {{-- Faixa de ação, não um link discreto no rodapé da seção: o botão anterior era
+                         uma linha de texto sublinhada e ninguém enxergava que dava para ir adiante. --}}
+                    <div style="margin-top:1.25rem;border:1px solid #cbd5e1;border-radius:12px;background:#f8fbff;padding:1.1rem 1.25rem;">
+                        <p style="font-size:.9375rem;font-weight:700;color:#111827;">
+                            Cada sócio pode ser consultado e monitorado
+                        </p>
+                        <p style="margin-top:.35rem;font-size:.8125rem;color:#6b7280;">
+                            {{ $totalPf }} fontes aceitam CPF e {{ $totalPj }} aceitam CNPJ — sócio pessoa física e
+                            sócio holding têm caminho próprio. <strong style="color:#374151;">Monitorar</strong> é o
+                            outro lado: em vez de consultar de novo, a plataforma avisa quando algo muda.
+                        </p>
+                        <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;">
+                            <button type="button" data-abrir="modal-catalogo" data-filtro="PF"
+                                    style="display:inline-flex;align-items:center;gap:.4rem;border:1px solid #1e4fa0;border-radius:8px;background:#1e4fa0;padding:.6rem 1.1rem;font-size:.875rem;font-weight:700;color:#fff;cursor:pointer;">
+                                Ver as {{ $totalPf }} consultas por CPF
+                                <span aria-hidden="true">→</span>
+                            </button>
+                            <button type="button" data-abrir="modal-catalogo" data-filtro=""
+                                    style="display:inline-flex;align-items:center;gap:.4rem;border:1px solid #1e4fa0;border-radius:8px;background:transparent;padding:.6rem 1.1rem;font-size:.875rem;font-weight:700;color:#133a73;cursor:pointer;">
+                                Ver o catálogo inteiro ({{ count($catalogo) }})
+                            </button>
+                            <a href="{{ route('signup') }}?origem=monitorar-socio"
+                               style="display:inline-flex;align-items:center;gap:.4rem;border:1px solid #cbd5e1;border-radius:8px;padding:.6rem 1.1rem;font-size:.875rem;font-weight:700;color:#374151;">
+                                Monitorar sócios
+                            </a>
+                        </div>
+                        <p style="margin-top:.7rem;font-size:.75rem;color:#6b7280;">
+                            Esta página não mostra o documento do sócio — nem a Receita publica ele inteiro.
+                            A consulta acontece dentro da plataforma, com o documento que você já tem.
+                        </p>
+                    </div>
+                @endif
+            </article>
+
+            <article id="localizacao" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">Localização e contato</h2>
+                <address style="margin-top:.9rem;font-style:normal;font-size:.875rem;color:#111827;line-height:1.7;">
+                    {{ $enderecoCompleto }}<br>
+                    @if($endereco['complemento'] ?? null)<span style="color:#6b7280;">{{ $endereco['complemento'] }}</span><br>@endif
+                    <span style="color:#6b7280;">{{ $endereco['bairro'] ?? '' }}{{ ($endereco['bairro'] ?? '') ? ' · ' : '' }}{{ $endereco['municipio'] ?? '' }}/{{ $endereco['uf'] ?? '' }}</span><br>
+                    @if($endereco['cep'] ?? null)<span style="color:#6b7280;">CEP {{ $endereco['cep'] }}</span>@endif
+                </address>
+                @if($telefones)
+                    <p style="margin-top:.9rem;font-size:.875rem;color:#374151;">Telefone: {{ implode(' · ', $telefones) }}</p>
+                @endif
+                <p style="margin-top:.9rem;font-size:.75rem;color:#6b7280;">
+                    Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
+                </p>
+            </article>
+
+            <article id="origem" style="border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;padding:1.5rem;">
+                <h2 style="font-size:1rem;font-weight:700;color:#111827;">De onde vem e o que não cobre</h2>
+                <p style="margin-top:.6rem;font-size:.875rem;color:#374151;">
+                    Origem: dados abertos da Receita Federal, servidos por
+                    <a href="https://minhareceita.org" rel="nofollow noopener" target="_blank" style="text-decoration:underline;">minhareceita.org</a>.
+                    A RFB republica a base uma vez por mês — um CNPJ aberto ou alterado nos últimos dias pode
+                    ainda não constar.
+                    @if($consultadoEm)
+                        Consulta desta página: {{ \Illuminate\Support\Carbon::parse($consultadoEm)->format('d/m/Y H:i') }}.
+                    @endif
+                </p>
+                <ul style="margin-top:.75rem;padding-left:1.25rem;list-style:disc;font-size:.875rem;color:#374151;line-height:1.8;">
+                    <li><strong>Não é certidão.</strong> Não substitui CND federal, estadual, municipal, FGTS ou CNDT.</li>
+                    <li><strong>Não lista as filiais</strong> do mesmo CNPJ raiz — a base aberta é consultada por estabelecimento.</li>
+                    <li><strong>Não traz CPF de sócio.</strong> A própria RFB publica o CPF mascarado; esta página não republica nem o mascarado.</li>
+                    <li><strong>Não tem inscrição estadual ou municipal</strong> — nenhuma das duas está no cadastro federal.</li>
+                </ul>
+            </article>
+
+            @if($faq)
+                <article style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.5rem;">
+                    <h2 style="font-size:1rem;font-weight:700;color:#111827;">Perguntas sobre este CNPJ</h2>
+                    <div style="margin-top:.75rem;">
+                        @foreach($faq as $item)
+                            <details style="border-bottom:1px solid #f3f4f6;padding:.75rem 0;">
+                                <summary style="cursor:pointer;font-size:.875rem;font-weight:600;color:#111827;">{{ $item['q'] }}</summary>
+                                <p style="margin-top:.5rem;font-size:.875rem;color:#374151;">{{ $item['a'] }}</p>
+                            </details>
+                        @endforeach
+                    </div>
+                </article>
+            @endif
+        </div>
+
+        {{-- ───────── SIDEBAR ───────── --}}
+        {{-- Sem `style=` inline: o celular precisa trocar o `display` para `contents` e declaração
+             inline vence media query. O layout da coluna mora no <style> abaixo. --}}
+        <aside data-dossie-aside>
+            <div style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.25rem;">
+                <h2 style="font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Resumo</h2>
+                <dl style="margin-top:.9rem;display:flex;flex-direction:column;gap:.6rem;font-size:.8125rem;">
+                    @foreach(array_filter([
+                        'CNPJ' => $dados['cnpj_formatado'],
+                        'Situação' => $dados['situacao_cadastral'],
+                        'Abertura' => $dataBr($dados['data_inicio_atividade'] ?? null),
+                        'Idade' => $dados['idade_anos'] !== null ? $dados['idade_anos'].' ano(s)' : null,
+                        'Porte' => $dados['porte'],
+                        'Capital social' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : null,
+                        'Município' => ($endereco['municipio'] ?? null) ? $endereco['municipio'].'/'.($endereco['uf'] ?? '') : null,
+                        'Sócios' => (string) $qsa->count(),
+                        'CNAEs' => (string) $cnaes->count(),
+                        'Regime' => $dados['regime_tributario'],
+                    ]) as $rotulo => $valor)
+                        <div style="display:flex;justify-content:space-between;gap:.75rem;">
+                            <dt style="color:#6b7280;">{{ $rotulo }}</dt>
+                            <dd style="text-align:right;font-weight:600;color:#111827;">{{ $valor }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <p style="margin-top:.9rem;border-top:1px solid #f3f4f6;padding-top:.75rem;font-size:.7rem;color:#6b7280;">
+                    Tudo nesta coluna é dado real da consulta — nada aqui está bloqueado por cadastro.
+                </p>
+            </div>
+
+            <div style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.25rem;">
+                <h2 style="font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Baixar o dossiê</h2>
+                <div style="margin-top:.75rem;display:flex;flex-wrap:wrap;gap:.5rem;">
+                    @foreach(['pdf' => 'PDF', 'csv' => 'CSV', 'json' => 'JSON'] as $formato => $rotulo)
+                        <a href="{{ route('consulta.export', ['cnpj' => $dados['cnpj'], 'formato' => $formato]) }}"
+                           style="border:1px solid #1e4fa0;border-radius:8px;padding:.5rem 1rem;font-size:.8125rem;font-weight:700;color:#133a73;">{{ $rotulo }}</a>
+                    @endforeach
+                </div>
+                <p style="margin-top:.75rem;font-size:.7rem;color:#6b7280;">Gratuito e sem cadastro.</p>
+            </div>
+
+            <div style="border:2px solid #facc15;border-radius:12px;background:#fff;padding:1.25rem;">
+                <h2 style="font-size:.9375rem;font-weight:700;color:#111827;">Precisa das certidões deste CNPJ?</h2>
+                <p style="margin-top:.5rem;font-size:.8125rem;color:#6b7280;">
+                    CND Federal, Estadual, Municipal, FGTS, CNDT e SINTEGRA saem com comprovante arquivado e
+                    monitoramento do que mudar depois.
+                </p>
+                <a href="{{ route('signup') }}" class="btn-cta btn-cta--block" style="margin-top:.9rem;">Criar conta grátis</a>
+            </div>
+        </aside>
+    </div>
+</section>
+</div>{{-- /data-dossie-escopo --}}
+
+@if($catalogo)
+    @include('landing_page.partials.modal-catalogo', [
+        'id' => 'modal-catalogo',
+        'fontes' => $catalogo,
+        'totalPj' => $totalPj,
+        'totalPf' => $totalPf,
+    ])
+@endif
+
+<script>
+    // Corte da lista de sócios no celular. O botão nasce visível só abaixo de 768px (CSS), e o
+    // corte é feito por `:nth-child` — sem JS a lista aparece inteira, que é o pior caso aceitável.
+    (function () {
+        var botao = document.querySelector('[data-socios-mais]');
+        var lista = document.querySelector('[data-socios-lista]');
+        if (!botao || !lista) { return; }
+
+        botao.addEventListener('click', function () {
+            lista.setAttribute('data-aberto', '');
+            botao.setAttribute('aria-expanded', 'true');
+            botao.remove();
+        });
+    })();
+</script>
+
+<style>
+
+    /* Altura do header do site (`.lp-header`). Tudo que gruda nesta página parte daqui — com um
+       número solto em cada regra, mexer no header deixa a barra de seções sobreposta e a âncora
+       parando debaixo dela. */
+    [data-dossie-grid], [data-dossie-nav] { --od-header-h: 72px; --od-nav-h: 47px; }
+
+    [data-dossie-nav] { position: sticky; top: var(--od-header-h); z-index: 20; }
+
+    /* A âncora precisa limpar as DUAS barras, não só o header. */
+    [data-dossie-grid] article { scroll-margin-top: calc(var(--od-header-h) + var(--od-nav-h) + 1rem); }
+
+    [data-dossie-grid] { grid-template-columns: minmax(0, 1fr); }
+
+    [data-dossie-aside] { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+    /* Fora do celular a lista nunca é cortada, então o botão não existe. Esta regra precisa vir
+       ANTES do bloco `max-width: 767px`: as duas têm a mesma especificidade (uma classe), e a
+       última do arquivo é que vale — invertido, o `display: none` daqui matava o botão no celular. */
+    .od-socios-mais {
+        display: none;
+        width: 100%;
+        margin-top: .85rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        background: #fff;
+        padding: .7rem 1rem;
+        font-size: .8125rem;
+        font-weight: 700;
+        color: #133a73;
+        cursor: pointer;
+    }
+
+    /* ─────────── Barra de seções ─────────── */
+    .od-secoes {
+        max-width: 72rem; margin: 0 auto; padding: .75rem 1rem;
+        display: flex; gap: 1.5rem; overflow-x: auto;
+    }
+    .od-secoes a { white-space: nowrap; font-size: .8125rem; font-weight: 600; color: #374151; }
+
+    /* ─────────── Tabelas do dossiê ─────────── */
+    .od-tabela { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    .od-tabela thead tr { border-bottom: 1px solid #e5e7eb; }
+    .od-tabela th {
+        padding: .5rem 1rem .5rem 0; text-align: left; font-size: .7rem;
+        text-transform: uppercase; letter-spacing: .06em; color: #6b7280;
+    }
+    .od-tabela tbody tr { border-bottom: 1px solid #f3f4f6; }
+    .od-tabela td { padding: .65rem 1rem .65rem 0; color: #374151; vertical-align: top; }
+    .od-tabela__nome { color: #111827; }
+    .od-tabela__mono { font-family: ui-monospace, monospace; color: #6b7280; }
+    .od-tabela th.od-tabela__acoes, .od-tabela td.od-tabela__acoes {
+        padding-right: 0; text-align: right; white-space: nowrap;
+    }
+    .od-tabela__btn {
+        display: inline-block; border: 1px solid #cbd5e1; border-radius: 7px;
+        padding: .35rem .7rem; font-size: .75rem; font-weight: 700; color: #374151;
+        background: transparent; cursor: pointer;
+    }
+    .od-tabela__btn--primario { border-color: #1e4fa0; background: #eaf1fb; color: #133a73; }
+    .od-tabela__acoes .od-tabela__btn + .od-tabela__btn { margin-left: .35rem; }
+
+    @media (max-width: 767px) {
+        /* Abaixo de 768px o header vira `position: fixed` e ganha a safe area do iOS.
+           `--od-nav-h` sobe junto porque aqui a barra quebra em duas linhas. */
+        [data-dossie-grid], [data-dossie-nav] {
+            --od-header-h: calc(72px + env(safe-area-inset-top));
+            --od-nav-h: 58px;
+        }
+
+        /* As sete seções medem 627px: em 390px de tela viravam rolagem lateral e as últimas
+           ("Localização", "Origem do dado") ficavam escondidas fora da borda. Quebrando em duas
+           linhas todas aparecem sem arrastar nada. A altura resultante mora em `--od-nav-h`. */
+        .od-secoes {
+            flex-wrap: wrap; overflow-x: visible;
+            gap: .4rem .9rem; padding: .55rem 1rem;
+        }
+        .od-secoes a { font-size: .75rem; line-height: 1.35; }
+
+        /* O header mobile já declara `html { scroll-padding-top }`, e scroll-padding SOMA com
+           scroll-margin — com os dois cheios a âncora parava ~90px abaixo das barras. Aqui a
+           margem cobre só a barra de seções; o header fica por conta do scroll-padding. */
+        [data-dossie-grid] article { scroll-margin-top: calc(var(--od-nav-h) + 1rem); }
+
+        /* Quadro societário: 4 colunas não cabem em 390px e viravam rolagem lateral dentro do
+           cartão. Cada linha vira um cartão empilhado, com o cabeçalho da coluna virando rótulo. */
+        .od-tabela-rolagem { overflow-x: visible; }
+        .od-tabela--socios thead {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+        }
+        .od-tabela--socios, .od-tabela--socios tbody, .od-tabela--socios tr, .od-tabela--socios td { display: block; }
+        .od-tabela--socios tbody tr {
+            border: 1px solid #e5e7eb; border-radius: 10px;
+            padding: .85rem .95rem; margin-bottom: .75rem; background: #fff;
+        }
+        .od-tabela--socios tbody tr:last-child { margin-bottom: 0; }
+        .od-tabela--socios td { padding: .3rem 0; }
+        .od-tabela--socios td[data-rotulo]::before {
+            content: attr(data-rotulo); display: block; margin-bottom: .1rem;
+            font-size: .65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .06em; color: #9ca3af;
+        }
+        .od-tabela--socios td.od-tabela__acoes {
+            text-align: left; white-space: normal;
+            display: flex; flex-wrap: wrap; gap: .4rem;
+            margin-top: .5rem; padding-top: .6rem; border-top: 1px solid #f3f4f6;
+        }
+        .od-tabela--socios .od-tabela__acoes .od-tabela__btn { margin-left: 0; flex: 1 1 auto; text-align: center; }
+
+        /* Corte da lista: 10 sócios visíveis até alguém pedir o resto. */
+        [data-socios-lista]:not([data-aberto]) .od-tabela--socios tbody tr:nth-child(n+11) { display: none; }
+        .od-socios-mais { display: block; }
+
+        /* Resumo sobe para o topo. A coluna lateral desempilha DEPOIS de tudo no celular, e um
+           resumo que só aparece no fim da página não é resumo. `display: contents` dissolve o
+           <aside> para que os três cartões virem itens da grade e possam ser ordenados. */
+        [data-dossie-aside] { display: contents; }
+        [data-dossie-aside] > :first-child { order: -1; }
+    }
+
+    @media (min-width: 1024px) {
+        [data-dossie-grid] { grid-template-columns: minmax(0, 2fr) minmax(0, 21rem); align-items: start; }
+        [data-dossie-aside] { position: sticky; top: calc(var(--od-header-h) + var(--od-nav-h) + 1rem); }
+    }
+</style>
+@else
+{{-- ───────────────────── ESTADO SEM CONSULTA ───────────────────── --}}
+<section style="background:#fff;">
+    <div style="max-width:72rem;margin:0 auto;padding:3rem 1rem;">
+        <h2 style="font-size:1.5rem;font-weight:700;color:#111827;">O que a consulta devolve</h2>
+        <div style="margin-top:1.5rem;display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
+            @foreach([
+                ['Cartão CNPJ completo', 'Razão social, nome fantasia, natureza jurídica, porte, capital social e data de abertura.'],
+                ['Situação cadastral', 'Ativa, baixada, suspensa ou inapta — com o motivo que a Receita registrou.'],
+                ['Endereço e contato', 'Logradouro, número, complemento, bairro, município, UF, CEP e telefones.'],
+                ['Atividades econômicas', 'CNAE principal e todas as secundárias, com código e descrição.'],
+                ['Quadro societário', 'Sócios e administradores, qualificação e data de entrada na sociedade.'],
+                ['Regime tributário', 'Simples, MEI ou lucro real/presumido, com o histórico ano a ano publicado pela RFB.'],
+            ] as [$titulo, $texto])
+                <div style="border:1px solid #e5e7eb;border-radius:12px;background:#f8fbff;padding:1.25rem;">
+                    <h3 style="font-weight:700;color:#111827;">{{ $titulo }}</h3>
+                    <p style="margin-top:.5rem;font-size:.875rem;color:#6b7280;">{{ $texto }}</p>
+                </div>
+            @endforeach
+        </div>
+
+        <div style="margin-top:2.5rem;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;padding:1.5rem;">
+            <h3 style="font-size:1rem;font-weight:700;color:#111827;">Grátis de verdade</h3>
+            <p style="margin-top:.5rem;font-size:.875rem;color:#374151;">
+                Sem cadastro, sem cartão e sem limite diário. O dado é público — vem dos dados abertos da
+                Receita Federal, republicados mensalmente. O download em PDF, CSV e JSON também é livre.
+                Não é certidão e não substitui CND.
+            </p>
+        </div>
+    </div>
+</section>
+@endif

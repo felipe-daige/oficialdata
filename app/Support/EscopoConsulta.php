@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Onde a consulta é feita — a UF e o município que o USUÁRIO escolheu, e não os que o cadastro do
+ * alvo por acaso tem.
+ *
+ * 🔴 Por que existe: a UF vinha exclusivamente do cadastro (`participantes.uf` / `clientes.uf`) e
+ * não havia como mudá-la. Isso trata "onde a empresa é" e "onde eu quero consultar" como a mesma
+ * coisa, e elas não são:
+ *
+ * - Uma empresa de SP não conseguia pedir a CND Estadual do RJ, embora ela opere lá — cenário
+ *   normal de due diligence, em que a contraparte fatura onde não é sede.
+ * - As certidões de TJ estadual gateiam por UF (`aplicavelPara`), então a certidão do TJRJ era
+ *   inalcançável para qualquer alvo que não fosse fluminense — inclusive quando o processo que se
+ *   quer certificar corre no Rio.
+ * - O CEAT muda de TRT conforme o MUNICÍPIO (capital paulista é TRT2, interior é TRT15).
+ *
+ * O campo continua opcional: em branco, vale o cadastro, e nada do que já funcionava muda. Quem
+ * escolhe, manda — ver `ConsultaController::executarFontes` (`montarAlvo`).
+ */
+final class EscopoConsulta
+{
+    /** Chave do campo de UF no `dados_pf` do lote (o mesmo nome que as fontes leem no alvo). */
+    public const CAMPO_UF = 'uf';
+
+    public const CAMPO_MUNICIPIO = 'municipio';
+
+    /**
+     * A COMARCA do tribunal, que não é o município do alvo nem se deixa deduzir dele: uma comarca
+     * cobre vários municípios, e a certidão do TJMG vale só para a que foi pedida.
+     *
+     * 🔴 Campo próprio, e não `municipio` reaproveitado, porque os dois convivem no mesmo alvo com
+     * valores DIFERENTES: a CND Municipal quer a cidade da sede (853 possíveis em MG), e o TJMG
+     * quer uma das 298 comarcas — que é outra cidade sempre que o alvo não mora numa sede.
+     * Sobrepor os dois faria escolher a comarca trocar o slug da CND, e a CND cobra.
+     */
+    public const CAMPO_COMARCA = 'comarca';
+
+    /**
+     * Todo campo de escopo que existe, na ORDEM em que a tela os desenha (a UF dá sentido ao
+     * município; a comarca é a escolha mais fina e vem por último).
+     *
+     * Existe porque o par `[uf, municipio]` estava escrito à mão em quatro lugares — os dois
+     * montadores de alvo da API pública, o preview de preço e o `camposDe` daqui. Campo de escopo
+     * novo que não entre em TODOS não chega ao alvo: o preview cotaria sem ele e divergiria do
+     * débito, que é o defeito que `contextoDePreco` existe para impedir.
+     *
+     * @var list<string>
+     */
+    public const TODOS = [self::CAMPO_UF, self::CAMPO_MUNICIPIO, self::CAMPO_COMARCA];
+
+    /**
+     * A UF é PARÂMETRO desta fonte: decide o endpoint (`sefaz/{uf}/certidao-debitos`), a regional
+     * que emite (PRT do MPT) ou se a fonte roda (TJ estadual).
+     */
+    public static function usaUf(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_por_uf', []), true);
+    }
+
+    /** O município também é parâmetro (slug da CND Municipal, regional do TRT). */
+    public static function usaMunicipio(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_por_municipio', []), true);
+    }
+
+    /**
+     * A comarca é parâmetro: o TJMG emite a certidão POR COMARCA, e o próprio documento diz que
+     * ela *"abrange os processos apenas da comarca pesquisada"*. Sem escolher, resta a sugestão
+     * pelo município da sede — que só acerta quando o município É sede de comarca.
+     */
+    public static function usaComarca(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_por_comarca', []), true);
+    }
+
+    /**
+     * Campos de escopo que ESTA fonte honra, na ordem em que a tela os desenha (UF antes do
+     * município: a UF é que dá sentido à lista de municípios).
+     *
+     * @return list<string>
+     */
+    public static function campos(string $chave): array
+    {
+        $campos = [];
+        if (self::usaUf($chave)) {
+            $campos[] = self::CAMPO_UF;
+        }
+        if (self::usaMunicipio($chave)) {
+            $campos[] = self::CAMPO_MUNICIPIO;
+        }
+        if (self::usaComarca($chave)) {
+            $campos[] = self::CAMPO_COMARCA;
+        }
+
+        return $campos;
+    }
+
+    /**
+     * Rótulo do campo de escopo — "UF da consulta", não "UF domicílio".
+     *
+     * 🔴 O mesmo `uf` significa duas coisas no produto: escopo (ONDE consultar, escolha do usuário)
+     * e identidade PF (domicílio do CPF, requisito do MPT). `advocacia.rotulos_campos` guarda o
+     * segundo sentido, e usá-lo para nomear o escopo faria a ficha de parâmetros do resultado
+     * chamar de "domicílio" a UF que o usuário trocou justamente para consultar FORA do domicílio.
+     * `municipio` sequer tem entrada lá — sairia a chave crua.
+     *
+     * Os textos são os do formulário (`CAMPOS_ALVO` em `public/js/consulta-fontes.js`): quem
+     * preenche e quem confere depois leem a mesma palavra.
+     */
+    public static function rotulo(string $campo): ?string
+    {
+        return match ($campo) {
+            self::CAMPO_UF => 'UF da consulta',
+            self::CAMPO_MUNICIPIO => 'Município da consulta',
+            self::CAMPO_COMARCA => 'Comarca do TJMG',
+            default => null,
+        };
+    }
+
+    /**
+     * União dos campos de escopo de um conjunto de fontes marcadas — é o que decide se a tela
+     * mostra o bloco "Onde consultar" no card do alvo.
+     *
+     * @param  iterable<string>  $chaves
+     * @return list<string>
+     */
+    public static function camposDe(iterable $chaves): array
+    {
+        $out = [];
+        foreach ($chaves as $chave) {
+            foreach (self::campos((string) $chave) as $campo) {
+                if (! in_array($campo, $out, true)) {
+                    $out[] = $campo;
+                }
+            }
+        }
+
+        // Ordem estável (a de TODOS), independente da ordem em que as fontes foram marcadas.
+        return array_values(array_filter(
+            self::TODOS,
+            static fn (string $campo) => in_array($campo, $out, true),
+        ));
+    }
+
+    /**
+     * Resolve o valor final de um campo de escopo: a escolha explícita do usuário vence o
+     * cadastro, e o cadastro é o default de quem não escolheu nada.
+     *
+     * 🔴 Esta precedência é o coração da mudança. Antes era o inverso (`cadastro ?: escolha`), e
+     * por isso o seletor não teria efeito nenhum em PJ — todo participante consultado já tem UF de
+     * cadastro, gravada pela consulta cadastral grátis.
+     */
+    public static function resolver(?string $escolhido, ?string $cadastro, bool $maiuscula = false): ?string
+    {
+        $valor = trim((string) $escolhido) ?: trim((string) $cadastro);
+        $valor = $maiuscula ? strtoupper($valor) : $valor;
+
+        return $valor !== '' ? $valor : null;
+    }
+}

@@ -1,0 +1,12 @@
+# Fonte de verdade deste arquivo: a rota /robots.txt em routes/web.php, que deriva o domínio de
+# APP_URL. Esta cópia estática existe só porque `public/` NÃO é bind-mount e a imagem carrega um
+# robots.txt próprio que sombreia a rota — sem este arquivo montado, todo recreate do container
+# ressuscitaria a versão da imagem, que anuncia o sitemap num host legado incorreto (que nem é
+# nosso). Mantenha os dois em sincronia; quando a imagem for reconstruída sem o arquivo, este mount
+# pode sair e a rota assume sozinha.
+User-agent: *
+Disallow: /app/
+Disallow: /api/
+Allow: /
+
+Sitemap: https://oficialdata.com.br/sitemap.xml

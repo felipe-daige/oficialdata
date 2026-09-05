@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.theme-head')
+    @include('partials.tracking-base')
+    <title>{{ \App\Support\Marca::nome() }} | Plataforma operacional</title>
+    <meta name="description" content="Consultas, monitoramento e gestão operacional para contabilidade, advocacia e imobiliárias.">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+
+    <!-- Open Graph (WhatsApp, Facebook) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ \App\Support\Marca::nome() }} | Plataforma operacional">
+    <meta property="og:description" content="Consultas, monitoramento e gestão operacional em uma plataforma.">
+    <meta property="og:image" content="{{ asset('binary_files/og/oficialdata-consulte-monitore-og.png') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter Card (X) -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ \App\Support\Marca::nome() }} | Plataforma operacional">
+    <meta name="twitter:description" content="Consultas, monitoramento e gestão operacional em uma plataforma.">
+    <meta name="twitter:image" content="{{ asset('binary_files/og/oficialdata-consulte-monitore-og.png') }}">
+
+    {{-- Estado da sidebar ANTES da primeira pintura: sem isso a página nasce com 256px de menu
+         e encolhe para 64px quando o CSS assume — um pulo do conteúdo inteiro a cada navegação
+         com full load. Sem JS nenhuma classe entra e a sidebar fica expandida, como sempre foi.
+         Lia uma chave legada de preferência até 2026-08-16, quando o botão de fixar saiu: sem
+         interruptor a preferência não tem como ser desfeita, e quem tivesse 'fixa' gravado
+         ficaria preso na sidebar fixa para sempre. Rail passa a ser o único modo do desktop. --}}
+    <script>
+        (function () {
+            document.documentElement.classList.add('sidebar-rail');
+        })();
+    </script>
+
+    {{-- Portão do sistema de movimento. Inline e antes do CSS: os estados de repouso
+         (`[data-motion-reveal]` nasce em `opacity: 0`) só valem sob `html.motion-js`, e
+         escrever a classe depois faria o conteúdo aparecer e sumir. Sem JS nada fica invisível. --}}
+    <script>document.documentElement.classList.add('motion-js');</script>
+
+    @vite(['resources/css/app.css', 'resources/js/spa.js'])
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}"></script>
+    <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
+    {{-- Cronômetro/shimmer das automações. Mora AQUI (não na view) porque no SPA o
+         `executarScripts` anexa <script src> como tag async e executa o <script> inline
+         logo abaixo de forma síncrona: o inline sempre lia `window.ProgressoAutomacao`
+         antes do arquivo carregar e caía no stub noop. No layout ele já está em
+         `_scriptsCarregados` no boot, então a ordem é determinística nas duas rotas. --}}
+    <script src="{{ asset('js/progresso-automacao.js') }}?v={{ filemtime(public_path('js/progresso-automacao.js')) }}"></script>
+    {{-- Spinner + dim padrão das telas que recarregam via AJAX (componente status-carregando).
+         Mora aqui pelo mesmo motivo do progresso-automacao: no SPA o script inline da
+         view roda antes de um <script src> da própria view carregar. --}}
+    <script src="{{ asset('js/status-carregando.js') }}?v={{ filemtime(public_path('js/status-carregando.js')) }}"></script>
+    {{-- Registro único dos parâmetros que uma fonte pode exigir (rótulo, tipo, máscara, janela
+         das datas). Consumido pela etapa 2 de `/app/consultas` e pela fase 2 do drawer do canvas
+         de investigação — por isso mora no layout, antes dos dois scripts de view. --}}
+    <script src="{{ asset('js/campos-consulta.js') }}?v={{ filemtime(public_path('js/campos-consulta.js')) }}"></script>
+    {{-- Catálogo de consultas (filtro, paginação, chips, "selecionar todas"). Mora AQUI e não na
+         view porque `consulta-fontes.js` depende dele: no SPA o `executarScripts` anexa
+         `<script src>` como tag async, e a ordem entre dois scripts de view não é determinística.
+         Serviu a duas telas até a F2 de 2026-08-17 fundir a vitrine do monitoramento na etapa 3
+         de `/app/consultas`. --}}
+    <script src="{{ asset('js/catalogo-fontes.js') }}?v={{ filemtime(public_path('js/catalogo-fontes.js')) }}"></script>
+    {{-- Trilha de etapas do partial `_trilha-etapas` — mesma razão do catálogo acima: é
+         dependência do script de view que dirige a trilha. --}}
+    <script src="{{ asset('js/trilha-etapas.js') }}?v={{ filemtime(public_path('js/trilha-etapas.js')) }}"></script>
+    {{-- Zona/domínio do imóvel declarados pelo usuário (parcial `bens._classificacao`). Mora no
+         layout porque serve DUAS telas e uma delas injeta o parcial por JS: o drawer do nó no
+         canvas de investigação. Handler preso ao load da view não alcançaria o drawer, e o botão
+         ficaria mudo — a falha pior, porque o usuário acha que gravou. --}}
+    <script src="{{ asset('js/bem-classificacao.js') }}?v={{ filemtime(public_path('js/bem-classificacao.js')) }}"></script>
+    <script src="{{ asset('js/bem-associacao.js') }}?v={{ filemtime(public_path('js/bem-associacao.js')) }}"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="{{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }}">
+    {{-- Progresso de navegação. Cobre o clique que resolve antes do esqueleto aparecer. --}}
+    <div id="motion-progresso" class="motion-progresso" aria-hidden="true"></div>
+    @include('autenticado.layouts.partials.impersonacao-banner')
+    <div class="min-h-screen flex">
+        @include('autenticado.partials.sidebar')
+
+        <div class="layout-shell flex-1 min-w-0 flex flex-col">
+            <div class="mobile-auth-topbar">
+                <div class="mobile-auth-topbar__inner">
+                    <button id="sidebar-open-btn" type="button" class="mobile-auth-topbar__button" aria-label="Abrir menu">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+
+                    {{-- Gêmea da logo do sidebar (x-sidebar.layout): aponta para a primeira tela
+                         que ESTE acesso abre. Fixa em /app/dashboard virava 403 no mobile para
+                         quem não tem o módulo `painel`. --}}
+                    <x-brand-lockup
+                        :href="isset($accountContext) ? $accountContext->rotaInicial() : '/app/dashboard'"
+                        size="xs"
+                        mark-class="mobile-auth-topbar__brand-logo"
+                        name-class="mobile-auth-topbar__brand-text"
+                        class="mobile-auth-topbar__brand"
+                        data-link
+                        data-no-active
+                    />
+
+                    {{-- Mesmo bloco de ações da topbar do desktop, em versão compacta. A trilha
+                         não vem junto (não cabe), mas saldo, novidades e alertas sim: esconder o
+                         sino no celular é esconder o alerta de quem só usa celular. --}}
+                    @include('autenticado.partials.topbar-acoes', ['compacto' => true])
+                </div>
+            </div>
+
+            @include('autenticado.partials.topbar')
+
+            <!-- Toast Container -->
+            <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+            <!-- Main Content Area -->
+            <main id="app" class="auth-ui flex-1">
+                @if(isset($initialView))
+                    @include($initialView)
+                @endif
+            </main>
+
+        </div>
+    </div>
+
+    {{-- ═══ Tour guiado — a caixa do "em desenvolvimento" (2026-09-02) ═══
+         Mora no layout, e não em `topbar-acoes`, por dois motivos: a `.topbar` é `sticky z-30` e
+         prenderia o `fixed` do modal no próprio contexto de empilhamento (ele abriria ATRÁS da
+         sidebar mobile, que é `z-50`); e o partial das ações entra DUAS vezes na página (faixa
+         mobile + topbar do desktop), então o id sairia duplicado. O clique no botão da topbar
+         chega aqui pela delegação em `public/js/topbar.js`.
+
+         Não é só um aviso: quem clica no tour está pedindo para ser ensinado, então a caixa já
+         entrega o caminho até o suporte — WhatsApp direto, com o texto pronto. --}}
+    <x-modal-painel id="modal-tour-breve" titulo="Tour guiado"
+                    subtitulo="Função em desenvolvimento" largura="30rem" :z="60">
+        <p class="text-sm text-gray-700 leading-relaxed">
+            O tour guiado da plataforma ainda está em desenvolvimento. Se precisar de
+            <strong>treinamento</strong> ou quiser <strong>tirar dúvidas</strong>, fale com o
+            suporte — a gente acompanha você na tela que precisar.
+        </p>
+        <p class="text-xs text-gray-500 leading-relaxed mt-3">
+            Enquanto isso, <kbd class="px-1.5 py-0.5 rounded border border-gray-300 bg-gray-50 font-sans text-[11px] text-gray-700">Ctrl</kbd>
+            + <kbd class="px-1.5 py-0.5 rounded border border-gray-300 bg-gray-50 font-sans text-[11px] text-gray-700">K</kbd>
+            abre qualquer tela pelo nome.
+        </p>
+
+        <x-slot:rodape>
+            {{-- Celular: os dois botões empilham com a ação principal EM CIMA (`flex-col-reverse`),
+                 que é onde o polegar chega primeiro na folha encostada na base. --}}
+            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                {{-- Chamado por escrito: mesmo formulário de /app/suporte, já com o contexto
+                     preenchido para o atendimento não precisar perguntar de onde veio. --}}
+                <a href="/app/suporte?contexto={{ rawurlencode('Tour guiado') }}" data-link data-no-active
+                   onclick="modalPainel('modal-tour-breve', false)"
+                   class="inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium px-4"
+                   style="min-height: 2.75rem">
+                    Abrir chamado
+                </a>
+                {{-- Alvo principal: o WhatsApp do suporte com a mensagem pronta — o mesmo número
+                     das telas de erro (`config('support.whatsapp_url')`). --}}
+                <a href="{{ config('support.whatsapp_url') }}?text={{ rawurlencode('Olá! Cliquei no tour guiado da plataforma e queria treinamento / tirar dúvidas.') }}"
+                   target="_blank" rel="noopener"
+                   onclick="modalPainel('modal-tour-breve', false)"
+                   class="inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90"
+                   style="background-color: var(--ui-action); min-height: 2.75rem">
+                    {{ config('support.contact_label') }}
+                </a>
+            </div>
+        </x-slot:rodape>
+    </x-modal-painel>
+
+    <script>
+        window.systemSupportConfig = @json([
+            'whatsappUrl' => config('support.whatsapp_url'),
+            'contactLabel' => config('support.contact_label'),
+        ]);
+    </script>
+    <script>window.paletteRegistry = @json(\App\Support\PaletteRegistry::build(auth()->user()));</script>
+    {{-- Rótulo de cada destino para a trilha da topbar recalcular depois da navegação SPA (o
+         swap troca só o `#app`; a faixa sobrevive). Mesmo catálogo do Ctrl+K acima. --}}
+    <script>
+        window.topbarRegistro = @json(\App\Support\Breadcrumb::registro());
+        window.topbarHome = @json(isset($accountContext) ? $accountContext->rotaInicial() : '/app/dashboard');
+        @if(auth()->user()?->is_admin)
+            {{-- Telas do console para a trilha do SPA nomear a tela do admin sem uma segunda
+                 cópia da árvore no JS. Fonte: App\Support\AdminNav. --}}
+            window.topbarConsole = @json(\App\Support\AdminNav::telasParaTrilha());
+        @endif
+    </script>
+    <script src="{{ asset('js/topbar.js') }}?v={{ filemtime(public_path('js/topbar.js')) }}"></script>
+    <script src="{{ asset('js/command-palette.js') }}?v={{ filemtime(public_path('js/command-palette.js')) }}"></script>
+    <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
+    <script src="{{ asset('js/nota-catalogo.js') }}?v={{ filemtime(public_path('js/nota-catalogo.js')) }}"></script>
+    <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>
+    @include('partials.tracking-events')
+</body>
+</html>

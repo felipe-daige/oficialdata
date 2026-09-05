@@ -1,0 +1,1527 @@
+<?php
+
+namespace App\Services\Advocacia;
+
+use App\Services\Consultas\Contracts\FontePrecoDinamico;
+use App\Services\Consultas\Contracts\FonteVendaBloqueada;
+use App\Services\Consultas\FonteRegistry;
+use App\Support\Consultas\FontesInclusasResolver;
+use App\Support\Consultas\MetadadosFonte;
+
+/**
+ * Catálogo da consulta à la carte (vertical advocacia): quais fontes podem ser selecionadas
+ * avulsas, com preço de venda por fonte (config advocacia.php, default R$ 1,00) e grupo de
+ * apresentação. O lote avulso reusa o motor inteiro (ProcessarConsultaJob + FecharLoteService):
+ * a seleção vira `consultasIncluidas` = união dos fornece() das fontes escolhidas + cadastro.
+ *
+ * Spec: docs/verticais/advocacia/certidoes.md (fase 1).
+ */
+class CatalogoFontesAvulsas
+{
+    /** @var array<string, list<string>> Memo por tipo (TODOS|PF|PJ). */
+    private array $chavesDisponiveisMemo = [];
+
+    /** @var array<string, list<string>> Memo das monitoráveis por tipo (TODOS|PF|PJ). */
+    private array $chavesMonitoraveisMemo = [];
+
+    /** @var array<int, \Illuminate\Support\Collection<int, \App\Models\ConsultaKit>> Memo dos kits ativos por usuário. */
+    private array $kitsAtivosMemo = [];
+
+    /** @var \Illuminate\Support\Collection<string, \App\Models\FontePreco>|null Memo dos overrides de preço. */
+    private ?\Illuminate\Support\Collection $precosDbMemo = null;
+
+    /** @var array<int, float> Memo do desconto do plano por usuário (pontos percentuais). */
+    private array $descontoPlanoMemo = [];
+
+    /** @var array<string, float|null> Memo da escada por fonte+plano (`precos_por_plano`). */
+    private array $precoPorPlanoMemo = [];
+
+    /** @var array<int, float> Memo do preço fixo por plano (`preco_avulsa_infosimples`). */
+    private array $precoFixoPlanoMemo = [];
+
+    /** @var array<int, bool> userId => o plano dele paga ao custo. Mesmo motivo de memo do acima. */
+    private array $aoCustoMemo = [];
+
+    /** @var array<int, list<string>> Memo das fontes inclusas no plano, por usuário. */
+    private array $fontesInclusasMemo = [];
+
+    /** @var list<string>|null Memo (processo) das chaves publicadas como API própria. */
+    private static ?array $chavesApiMemo = null;
+
+    public function __construct(private FonteRegistry $registry) {}
+
+    /**
+     * A instância registrada de uma chave, ou `null` quando a chave não existe.
+     *
+     * Existe para quem precisa perguntar à FONTE o que só ela sabe responder — hoje a matriz de
+     * aplicabilidade, que testa `instanceof FonteCoberturaAlvo`. Sem este acessor o chamador teria
+     * de injetar o `FonteRegistry` por fora e passaria a existir uma segunda porta para o catálogo,
+     * que é justamente o que a matriz veio eliminar.
+     */
+    public function fonteDe(string $chave): ?\App\Services\Consultas\Contracts\Fonte
+    {
+        return $this->registry->get($chave);
+    }
+
+    /**
+     * Kits GLOBAIS ativos VISÍVEIS pro usuário (publico='todos' + os 'selecionados' atribuídos a
+     * ele), carregados UMA vez por usuário/instância. Fonte única da segmentação — vitrine
+     * (kits) e precificação (kitPara/precificar) leem daqui, então quem não recebeu o kit
+     * segmentado nem vê o card nem leva o preço/desconto dele.
+     */
+    private function kitsAtivosPara(int $userId): \Illuminate\Support\Collection
+    {
+        return $this->kitsAtivosMemo[$userId] ??= \App\Models\ConsultaKit::globais()->ativos()
+            ->paraUsuario($userId)->get();
+    }
+
+    /**
+     * Desconto do plano de assinatura do usuário, em pontos percentuais (0 quando não há plano
+     * ou o tier não dá desconto). Memo por usuário: `precificar()` é chamado uma vez por ALVO
+     * num lote de N alvos, e cada chamada resolveria a assinatura de novo.
+     */
+    private function descontoPlanoPara(int $userId): float
+    {
+        return $this->descontoPlanoMemo[$userId] ??= (function () use ($userId): float {
+            $user = \App\Models\User::find($userId);
+
+            return $user === null
+                ? 0.0
+                : app(\App\Services\Entitlements\EntitlementService::class)->descontoPercentual($user);
+        })();
+    }
+
+    /** Overrides de preço/ativo por fonte (tabela fonte_precos), UMA query por instância. */
+    private function precosDb(): \Illuminate\Support\Collection
+    {
+        return $this->precosDbMemo ??= \App\Models\FontePreco::all()->keyBy('chave');
+    }
+
+    /**
+     * A fonte está fora de venda por decisão comercial nossa (`advocacia.fontes_em_manutencao`)?
+     *
+     * Estático e público porque não depende de instância e porque quem executa a consulta precisa
+     * fazer a mesma pergunta: a vitrine some com o checkbox, mas quem posta uma chave direto no
+     * `executarFontes` não passa pela vitrine.
+     */
+    public static function emManutencao(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.fontes_em_manutencao', []), true);
+    }
+
+    /** True se o admin desativou a fonte comercialmente (linha fonte_precos com ativo=false). */
+    private function desativadaNoAdmin(string $chave): bool
+    {
+        $row = $this->precosDb()->get($chave);
+
+        return $row !== null && ! $row->ativo;
+    }
+
+    /**
+     * Fonte elegível ao preço FIXO por plano (`preco_avulsa_infosimples`, decisão 2026-08-22)?
+     * Duas exclusões: fonte de repasse (`FontePrecoDinamico` — o preço vem do cartório, não do
+     * plano) e chave explícita em `config('advocacia.preco_plano_excecoes')` (fonte cara de
+     * provedor que não é InfoSimples, ex. `vinculos_societarios`/Direct Data). Autoridade única —
+     * `precoDe()`, `precificar()` e `grupos()` leem daqui, nunca duplicam a checagem.
+     */
+    /**
+     * O plano do comprador INCLUI esta fonte (preço R$ 0)?
+     *
+     * 🔴 Fonte de repasse nunca é inclusa, mesmo listada na capability: `FontePrecoDinamico` é
+     * emolumento cotado no cartório, e dar de brinde é pagar o cartório do nosso caixa a cada
+     * pedido. O resto da regra (quais chaves, em qual plano) é comercial e vive em
+     * `SubscriptionPlan.capabilities.fontes_inclusas`, editável sem deploy.
+     */
+    /**
+     * A fonte é publicada como API NOSSA ({@see \App\Services\Api\CatalogoApisProprias})?
+     *
+     * 🔴 O preço único do canal só vale para estas. Fonte revendida não é vendável por API — o
+     * catálogo É o roteador de `/v1/consultas/{slug}` —, mas sem este guard uma linha nova naquele
+     * arquivo passaria a vender por R$ 0,15 uma fonte que nos custa R$ 3,00 de repasse, e o
+     * prejuízo só apareceria no fechamento. O guard é a rede: preço de canal para o que é nosso,
+     * preço de tabela para o resto.
+     *
+     * Memo estático: o catálogo instancia ~20 specs, e `precificar()` roda dentro do laço de fontes.
+     */
+    private function publicadaNaApi(string $chave): bool
+    {
+        self::$chavesApiMemo ??= array_values(array_filter(array_map(
+            fn ($spec) => $spec->chaveFonte(),
+            app(\App\Services\Api\CatalogoApisProprias::class)->todas(),
+        )));
+
+        return in_array($chave, self::$chavesApiMemo, true);
+    }
+
+    private function inclusaNoPlano(string $chave, ?int $userId): bool
+    {
+        if ($userId === null) {
+            return false;
+        }
+
+        if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
+            return false;
+        }
+
+        return in_array($chave, $this->fontesInclusasPara($userId), true);
+    }
+
+    /**
+     * Preço fixo do plano e fontes inclusas, resolvidos UMA vez por usuário.
+     *
+     * 🔴 Memo obrigatório, não otimização de gosto: os dois resolvers fazem `User::find` +
+     * `EntitlementService` (que carrega account, membership e assinatura), e `grupos()` os chama
+     * DENTRO do laço das ~94 fontes. Medido em 2026-08-25: uma renderização do catálogo disparava
+     * **237 resoluções de assinatura — 1.508 queries e 1,06s**, na vitrine de `/app/consultas` e em
+     * qualquer tela que leia o catálogo. Mesmo tempo de vida de `descontoPlanoMemo`, que já existia
+     * exatamente por isso.
+     */
+    private function precoFixoPlanoPara(int $userId): float
+    {
+        return $this->precoFixoPlanoMemo[$userId] ??= \App\Support\Consultas\PrecoAvulsaInfosimplesResolver::paraUsuario($userId);
+    }
+
+    /**
+     * Preço AO CUSTO desta fonte para este comprador, ou `null` quando não se aplica.
+     *
+     * Vale quando o plano está em `advocacia.planos_ao_custo` E o custo da fonte é CONHECIDO — as
+     * três tabelas de {@see \App\Support\Consultas\CustoFonte}. As duas condições são necessárias:
+     * sem a segunda, "ao custo" viraria "de graça" em toda fonte nova, que é exatamente o erro que
+     * o plano ao custo veio corrigir no outro sentido.
+     */
+    private function precoAoCustoPara(string $chave, int $userId): ?float
+    {
+        // `CustoFonte` conhece as três tabelas: a medida na InfoSimples, a da fonte de DUAS ETAPAS
+        // (pedido + conferências, que a medição por chamada não enxerga) e a de contrato do
+        // provedor que não é InfoSimples. Sem as duas últimas a fonte cairia no preço fixo de
+        // R$ 0,40 — que é MENOS do que ela custa.
+        $custo = \App\Support\Consultas\CustoFonte::de($chave);
+
+        if ($custo === null) {
+            return null;
+        }
+
+        $aoCusto = $this->aoCustoMemo[$userId] ??= (function () use ($userId): bool {
+            $user = \App\Models\User::find($userId);
+
+            return $user !== null && app(\App\Services\Entitlements\EntitlementService::class)->planoAoCusto($user);
+        })();
+
+        return $aoCusto ? $custo : null;
+    }
+
+    /**
+     * Preço da fonte no tier do comprador (`advocacia.precos_por_plano`), ou `null` quando a fonte
+     * não tem escada própria ou o plano dele não está nela. Memo por (chave, usuário): a vitrine
+     * chama `precoDe()` uma vez por fonte, e sem memo cada card viraria uma consulta de plano.
+     */
+    private function precoPorPlanoPara(string $chave, int $userId): ?float
+    {
+        $memo = "{$chave}|{$userId}";
+
+        if (! array_key_exists($memo, $this->precoPorPlanoMemo)) {
+            $this->precoPorPlanoMemo[$memo] = \App\Support\Consultas\PrecoFontePorPlanoResolver::paraUsuario($chave, $userId);
+        }
+
+        return $this->precoPorPlanoMemo[$memo];
+    }
+
+    /** @return list<string> */
+    private function fontesInclusasPara(int $userId): array
+    {
+        return $this->fontesInclusasMemo[$userId] ??= FontesInclusasResolver::paraUsuario($userId);
+    }
+
+    /**
+     * A fonte tem escada de preço PRÓPRIA por tier (`advocacia.precos_por_plano`)?
+     *
+     * 🔴 Quem responde `true` aqui **não leva desconto percentual do plano nem desconto de kit**,
+     * pelo mesmo motivo que a fonte de preço fixo por plano não leva: o número da escada **já é** o
+     * preço daquele tier. Aplicar o `desconto_pct` por cima conta o benefício de assinatura duas
+     * vezes.
+     *
+     * Foi exatamente o defeito achado em produção em 2026-08-27, minutos depois do go-live de
+     * `protestos`: a vitrine anunciava **R$ 4,43** (= 5,90 × 0,75, o desconto do Corporativo sobre o
+     * preço CHEIO) onde a escada dizia R$ 4,00, e o `precificar()` teria cobrado **R$ 3,00**
+     * (= 4,00 × 0,75) — abaixo do piso decidido, numa fonte que custa R$ 3,50 de repasse. Margem de
+     * R$ 0,50 virando prejuízo sem ninguém mexer em preço.
+     *
+     * Note que **não depende do usuário**: fonte com escada é regida pela escada para todo mundo.
+     * Quem não tem tier na tabela paga o preço cheio de `precos` — e paga cheio mesmo, sem
+     * percentual por cima. Era essa a decisão comercial ("R$ 5,90 para os demais").
+     */
+    private function temEscadaPorPlano(string $chave): bool
+    {
+        return (array) config("advocacia.precos_por_plano.{$chave}", []) !== [];
+    }
+
+    /**
+     * O preço unitário desta fonte JÁ é preço de plano — por piso fixo da categoria
+     * (`preco_avulsa_infosimples`) ou por escada própria (`precos_por_plano`)?
+     *
+     * Existe para os três lugares que precisam da mesma resposta não divergirem: a vitrine
+     * (`grupos()`), a cobrança (`precificar()`) e o kit (`precosComKit()`). Enquanto a pergunta
+     * ficou escrita três vezes, a escada nova entrou em um só e a tela passou a anunciar um preço
+     * que a cobrança não praticava.
+     */
+    private function precoJaEDoPlano(string $chave): bool
+    {
+        return $this->elegivelPrecoFixoPlano($chave) || $this->temEscadaPorPlano($chave);
+    }
+
+    private function elegivelPrecoFixoPlano(string $chave): bool
+    {
+        if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
+            return false;
+        }
+
+        return ! in_array($chave, (array) config('advocacia.preco_plano_excecoes', []), true);
+    }
+
+    /**
+     * Fonte cujo preço de tabela é absoluto: não leva desconto percentual nem kit.
+     * Uma inclusão explícita no plano ainda vence e pode zerá-la.
+     */
+    private function precoSemDesconto(string $chave): bool
+    {
+        return in_array($chave, (array) config('advocacia.precos_sem_desconto', []), true);
+    }
+
+    /**
+     * Catálogo público agrupado. Fontes futuras/pausadas continuam visíveis como manutenção, mas
+     * `selecionavel=false` impede checkbox, preço no carrinho e execução. `fonte_precos.ativo`
+     * controla a PUBLICAÇÃO: false oculta tanto fonte pronta quanto futura.
+     *
+     * @return array<string, array{label: string, fontes: list<array<string, mixed>>}>
+     */
+    /**
+     * `$userId` (opcional): quem está vendo a vitrine. Só quando informado o card mostra o preço
+     * JÁ COM o desconto do plano de assinatura — sem ele (API pública, admin) o preço fica cheio,
+     * que é o único que faz sentido sem comprador. Fonte de repasse (`FontePrecoDinamico`, ONR)
+     * nunca desconta aqui, mesma regra de `precificar()`: o piso já é o mais barato que existe.
+     */
+    public function grupos(?string $tipoPessoa = null, ?int $userId = null): array
+    {
+        $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
+        $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
+        $fatorPlano = (100.0 - $descontoPlano) / 100;
+        $out = [];
+        foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
+            $fontes = [];
+            foreach ((array) ($grupo['fontes'] ?? []) as $chave) {
+                $fonte = $this->registry->get($chave);
+                if ($this->desativadaNoAdmin($chave)) {
+                    continue;
+                }
+
+                $meta = (array) config("advocacia.catalogo_fontes.{$chave}", []);
+                $marcaOrgao = $this->marcaOrgao($chave);
+                $tiposOperacionais = $fonte
+                    ? array_values(array_unique(array_map('strtoupper', $fonte->aceitaPessoa())))
+                    : [];
+                $tiposPlanejados = array_values(array_unique(array_map(
+                    'strtoupper',
+                    (array) ($meta['tipos_pessoa'] ?? $tiposOperacionais),
+                )));
+
+                // Filtro da vitrine: uma fonte em construção continua aparecendo para o tipo que
+                // ela planeja atender. O checkbox só será habilitado quando o tipo também estiver
+                // no contrato OPERACIONAL da classe.
+                if ($tipoPessoa !== null && ! in_array($tipoPessoa, $tiposPlanejados, true)) {
+                    continue;
+                }
+
+                // Pausada por env OU derrubada pelo breaker automático: a vitrine trata igual —
+                // some da seleção e aparece como indisponível, nunca vendida com a origem fora.
+                $pausada = $this->registry->indisponivel($chave);
+                // Manutenção comercial (`advocacia.fontes_em_manutencao`) vence o `pronta()`: é
+                // decisão nossa de não vender, e o gate de lançamento não pode revogá-la sozinho.
+                $pronta = $fonte !== null && $fonte->pronta() && ! $pausada && ! self::emManutencao($chave);
+                // 🔴 Janela fechada: o card aparece, mas não dá para marcar sem ser admin. É o
+                // ÚNICO ponto que precisa da trava — `chavesDisponiveis()` sai daqui, e são ela e
+                // só ela que os 4 pontos de validação do `ConsultaController` conferem antes de
+                // cobrar. Ver `App\Support\JanelaFonte`.
+                $emJanela = ! \App\Support\JanelaFonte::liberada($chave);
+                $selecionavel = $pronta
+                    && ! $emJanela
+                    && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
+                $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
+                $labelDocumentos = (string) ($meta['documentos_label']
+                    ?? $this->rotuloDocumentosAceitos(
+                        $tiposOperacionais !== [] ? $tiposOperacionais : $tiposPlanejados
+                    ));
+
+                // `preco_cheio` é sempre o preço de TABELA (sem userId) — é o que o card risca.
+                // `precoDe($chave, [], $userId)` já embute o piso do plano quando a fonte é
+                // elegível (2026-08-22); sem isso o card mostraria o preço cheio duas vezes.
+                $precoCheio = $this->precoDe($chave);
+                // Inclusa ≠ grátis: `cadastro` é R$ 0 para todo mundo, esta é R$ 0 porque o PLANO
+                // paga. A inclusão explícita é a primeira precedência comercial: vence inclusive
+                // uma fonte de preço absoluto (`precos_sem_desconto`), como as Skynet no
+                // Corporativo desde 2026-09-01.
+                $inclusaNoPlano = $this->inclusaNoPlano($chave, $userId);
+                // `precoJaEDoPlano` cobre as DUAS formas de preço por tier: o piso fixo da
+                // categoria InfoSimples e a escada própria da fonte cara. Enquanto aqui só olhava a
+                // primeira, `protestos` caía no ramo do percentual abaixo e o card anunciava
+                // R$ 4,43 (5,90 × 0,75) onde a escada diz R$ 4,00.
+                $elegivelPrecoFixo = $userId !== null && $this->precoJaEDoPlano($chave);
+                if ($inclusaNoPlano) {
+                    $precoAnunciado = 0.0;
+                } elseif ($this->precoSemDesconto($chave)) {
+                    $precoAnunciado = $precoCheio;
+                } elseif ($elegivelPrecoFixo) {
+                    $precoAnunciado = $this->precoDe($chave, [], $userId);
+                } elseif ($this->temEscadaPorPlano($chave)) {
+                    // Tier fora da escada paga o CHEIO, sem percentual por cima — foi a decisão
+                    // comercial ("R$ 5,90 para os demais"). Sem este ramo, Pro e Essencial cairiam
+                    // no desconto genérico e a escada teria degraus que ninguém desenhou.
+                    $precoAnunciado = $precoCheio;
+                } elseif ($descontoPlano > 0.0 && ! ($fonte instanceof FontePrecoDinamico)) {
+                    $precoAnunciado = round($precoCheio * $fatorPlano, 2);
+                } else {
+                    $precoAnunciado = $precoCheio;
+                }
+                $temDescontoPlano = ! ($fonte instanceof FontePrecoDinamico) && $precoAnunciado < $precoCheio;
+                $fontes[] = [
+                    'chave' => $chave,
+                    'incluso_no_plano' => $inclusaNoPlano,
+                    'nome' => \App\Support\NomeFonte::de($chave),
+                    // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
+                    // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine
+                    // e cobrar R$ 0,88 só no resumo da etapa 3 (2026-08-22). `preco_cheio` fica para
+                    // o card riscar o valor de tabela.
+                    'preco' => $precoAnunciado,
+                    'preco_cheio' => $precoCheio,
+                    // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
+                    // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do
+                    // tier (ex. R$0,40/R$1,00 = 60% no Corporativo, contra 25% de `desconto_pct`) —
+                    // o tooltip da vitrine tem que bater com o número real cobrado.
+                    'desconto_plano_percentual' => $temDescontoPlano && $precoCheio > 0
+                        ? round((1 - $precoAnunciado / $precoCheio) * 100, 2)
+                        : 0.0,
+                    // Fonte de repasse não tem preço fixo: o valor acima é o PISO (cartório mais
+                    // barato conhecido), e a UI precisa dizer "a partir de". Anunciar como preço
+                    // fechado faria o cliente ver R$ 31 na vitrine e R$ 73 no checkout do Rio.
+                    'preco_a_partir_de' => $fonte instanceof FontePrecoDinamico,
+                    'tipos_pessoa' => $tiposOperacionais,
+                    'tipos_pessoa_planejados' => $tiposPlanejados,
+                    'tipos_pessoa_em_manutencao' => $tiposEmManutencao,
+                    'documentos_aceitos_label' => $labelDocumentos,
+                    'selecionavel' => $selecionavel,
+                    'estado' => $this->estadoDe($selecionavel, $pausada),
+                    'estado_label' => self::ESTADO_LABEL[$this->estadoDe($selecionavel, $pausada)],
+                    'em_manutencao' => ! $pronta,
+                    'pausada' => $pausada,
+                    'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
+                    'motivo_manutencao' => $this->motivoManutencao($chave, $fonte, $meta, $pausada),
+                    'descricao' => $meta['descricao'] ?? null,
+                    'orgao_nome' => $marcaOrgao['nome'],
+                    'orgao_logo' => $marcaOrgao['logo'],
+                    'orgao_logo_fundo' => $marcaOrgao['logo_fundo'],
+                    'requisitos_pf' => (array) config("advocacia.requisitos_pf.{$chave}", []),
+                    'requisitos_alvo' => (array) config("advocacia.requisitos_alvo.{$chave}", []),
+                    'sensivel' => in_array($chave, $this->chavesSensiveis(), true),
+                    'especificidades' => $this->especificidades($chave, $fonte),
+                    // Esfera do órgão emissor: o filtro que fica ACIMA das categorias. Categoria
+                    // diz "que assunto?", esfera diz "quem manda nisso?" — e é por esfera que uma
+                    // due diligence é montada (federal, estadual e municipal são certidões
+                    // independentes, e faltar uma é o furo mais comum de um dossiê).
+                    'esfera' => \App\Support\EsferaFonte::de($chave),
+                    'esfera_label' => \App\Support\EsferaFonte::label(\App\Support\EsferaFonte::de($chave)),
+                    // Campos de "onde consultar" que esta fonte honra. A tela mostra o bloco de
+                    // escopo no card do alvo quando QUALQUER fonte marcada devolve algo aqui.
+                    'escopo_territorial' => \App\Support\EscopoConsulta::campos($chave),
+                ];
+            }
+            if ($fontes !== []) {
+                $out[$chaveGrupo] = ['label' => (string) ($grupo['label'] ?? $chaveGrupo), 'fontes' => $fontes];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Marca institucional local associada à fonte. Fontes multi-origem ou ainda sem uma marca
+     * confiável retornam nulo e a view usa seu monograma determinístico como fallback.
+     *
+     * @return array{nome: string|null, logo: string|null, logo_fundo: string|null}
+     */
+    public function marcaOrgao(string $chave): array
+    {
+        $chaveMarca = config("orgaos.por_fonte.{$chave}");
+        $marca = is_string($chaveMarca)
+            ? config("orgaos.marcas.{$chaveMarca}", [])
+            : [];
+
+        return [
+            'nome' => is_string($marca['nome'] ?? null) ? $marca['nome'] : null,
+            'logo' => is_string($marca['logo'] ?? null) ? $marca['logo'] : null,
+            'logo_fundo' => is_string($marca['logo_fundo'] ?? null) ? $marca['logo_fundo'] : null,
+        ];
+    }
+
+    /**
+     * Estados da vitrine. O eixo é QUEM DESTRAVA — sem isso, "em manutenção" acumula situações com
+     * donos opostos e o operador não consegue gerenciar: fonte pausada pelo provedor (volta
+     * sozinha, nada a fazer) ficava indistinguível de fonte esperando trabalho nosso.
+     *
+     * - `disponivel`   : vendável agora.
+     * - `indisponivel` : íntegra, mas fora do ar por decisão EXTERNA (a InfoSimples pausa o
+     *                    endpoint quando o site oficial cai). Volta sozinha; controle operacional
+     *                    em `CONSULTAS_FONTES_PAUSADAS`, sem deploy.
+     * - `manutencao`   : depende de trabalho NOSSO — smoke pendente, fluxo de input inexistente,
+     *                    liberação de gate, decisão de LGPD.
+     */
+    public const ESTADO_LABEL = [
+        'disponivel' => 'Disponível',
+        'indisponivel' => 'Indisponível',
+        'manutencao' => 'Em manutenção',
+    ];
+
+    private function estadoDe(bool $selecionavel, bool $pausada): string
+    {
+        if ($selecionavel) {
+            return 'disponivel';
+        }
+
+        return $pausada ? 'indisponivel' : 'manutencao';
+    }
+
+    /**
+     * Quantas fontes do catálogo ainda NÃO têm integração escrita — as que a vitrine esconde por
+     * padrão. Não conta as que estão em manutenção mas já possuem classe: essas aparecem na tela
+     * (voltam a vender em dias) e não fazem parte do "o que vem por aí".
+     */
+    public function totalSemIntegracao(?string $tipoPessoa = null): int
+    {
+        $total = 0;
+        foreach ($this->grupos($tipoPessoa) as $grupo) {
+            foreach ($grupo['fontes'] as $fonte) {
+                if ($this->registry->get((string) $fonte['chave']) === null) {
+                    $total++;
+                }
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Rótulo público do contrato efetivamente liberado no OficialData. Não representa apenas a
+     * capacidade teórica do endpoint: uma fonte só vira "CPF e CNPJ" depois de ambos os fluxos
+     * estarem implementados e validados.
+     *
+     * @param  list<string>  $tiposPessoa
+     */
+    public function rotuloDocumentosAceitos(array $tiposPessoa): string
+    {
+        $tipos = array_values(array_unique(array_map('strtoupper', $tiposPessoa)));
+        $aceitaPf = in_array('PF', $tipos, true);
+        $aceitaPj = in_array('PJ', $tipos, true);
+
+        if ($aceitaPf && $aceitaPj) {
+            return 'CPF e CNPJ';
+        }
+
+        if ($aceitaPf) {
+            return 'CPF';
+        }
+
+        return $aceitaPj ? 'CNPJ' : 'Identificador próprio';
+    }
+
+    /**
+     * Mensagem curta da vitrine. O detalhe técnico fica no admin; o usuário só precisa saber por
+     * que ainda não consegue marcar a consulta.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    private function motivoManutencao(
+        string $chave,
+        ?\App\Services\Consultas\Contracts\Fonte $fonte,
+        array $meta,
+        bool $pausada,
+    ): ?string {
+        // Janela fechada vem ANTES do `pronta()`: com os gates públicos já ligados a fonte ESTÁ
+        // pronta, e sem esta linha o card sairia com cara de normal e checkbox morto — o pior dos
+        // dois mundos. A frase é sobre o PRODUTO, não sobre quem olha: o admin, que consegue
+        // marcar, também a lê, e é assim que ele lembra que ainda não abriu para os clientes.
+        if (\App\Support\JanelaFonte::emJanelaFechada($chave)) {
+            return (string) ($meta['motivo_janela'] ?? 'Em preparação: abrimos assim que a entrega estiver validada ponta a ponta.');
+        }
+
+        // Manutenção comercial vem ANTES do `pronta()` pelo mesmo motivo da janela fechada: a
+        // integração está pronta, e sem esta linha o card sairia sem frase nenhuma e com o
+        // checkbox morto — o cliente veria a fonte apagada sem saber por quê.
+        if (self::emManutencao($chave) && filled($meta['motivo_manutencao'] ?? null)) {
+            return (string) $meta['motivo_manutencao'];
+        }
+
+        if ($fonte !== null && $fonte->pronta() && ! $pausada) {
+            return null;
+        }
+
+        if (filled($meta['motivo_manutencao'] ?? null)) {
+            return (string) $meta['motivo_manutencao'];
+        }
+
+        if ($pausada) {
+            return 'A fonte oficial está temporariamente indisponível.';
+        }
+
+        if ((bool) ($meta['requer_autenticacao'] ?? false)) {
+            return 'Integração com certificado digital ou conta externa prevista para a próxima etapa.';
+        }
+
+        return 'Integração em desenvolvimento.';
+    }
+
+    /**
+     * Preço de venda da fonte em R$.
+     *
+     * Hierarquia: **preço dinâmico da fonte (quando há alvo)** → inclusa no plano (R$ 0) → preço
+     * fixo do tier (`preco_avulsa_infosimples`) → escada por fonte+tier (`precos_por_plano`) →
+     * override no admin (`fonte_precos`) → `config('advocacia.precos.{chave}')` →
+     * `config('advocacia.preco_fonte_default')`.
+     *
+     * 🔴 O ramo dinâmico vem PRIMEIRO por causa de um defeito real (2026-08-11): a
+     * `RegistradoresMatriculaFonte` foi ao ar com preço por cartório implementado, mas este método
+     * não o consultava — a fonte era anunciada e cobrada a **R$ 1,00** (o default) para um documento
+     * de R$ 23,08 de emolumento. Fonte de repasse tem que ser precificada por quem conhece o custo,
+     * e quem conhece é a fonte com o alvo em mãos.
+     *
+     * Sem `$alvo` (vitrine, listagem, estimativa antes de escolher o imóvel) usa-se
+     * `precoReferencia()`, que é um PISO — a UI o mostra como "a partir de".
+     *
+     * `$userId` (opcional): quem está comprando, para a margem ONR por tier (`MargemOnrResolver`).
+     * Só `precificar()` — o caminho que efetivamente cobra — o passa; os outros chamadores (vitrine,
+     * estimativa admin, abatimento) seguem sem contexto de comprador e caem no piso conservador.
+     */
+    public function precoDe(string $chave, array $alvo = [], ?int $userId = null): float
+    {
+        $fonte = $this->registry->get($chave);
+
+        if ($fonte instanceof FontePrecoDinamico) {
+            if ($alvo !== []) {
+                if ($userId !== null) {
+                    $alvo['user_id'] ??= $userId;
+                }
+
+                $dinamico = $fonte->precoPara($alvo);
+
+                // `null` = não deu para cotar. Não cair no preço de tabela: num produto de repasse,
+                // cobrar tabela com custo desconhecido é apostar dinheiro nosso. `aplicavelPara()`
+                // já barra a execução; aqui devolvemos a referência só para a tela ter um número.
+                if ($dinamico !== null) {
+                    return $dinamico;
+                }
+            }
+
+            return $fonte->precoReferencia();
+        }
+
+        // Canal API (2026-09-02): preço ÚNICO de `config('api.preco_consulta')`, igual para todo
+        // plano. Vem ANTES de `inclusaNoPlano()` de propósito — o Corporativo recebe estas fontes
+        // de graça NA TELA, e sem esta linha o mesmo cliente com um token teria consulta ilimitada
+        // a custo zero para revender. O eixo é o mesmo de `MargemOnrResolver`: canal vence tier.
+        //
+        // Fonte de repasse não chega aqui: o bloco de `FontePrecoDinamico` acima já devolveu o
+        // emolumento com a margem de canal (`api.margem_onr_pct`).
+        if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
+            && $this->publicadaNaApi($chave)) {
+            return max(0.0, (float) config('api.preco_consulta', 0.15));
+        }
+
+        // Inclusa no plano (2026-08-23): R$ 0 e ponto final — vence o preço fixo, o `fonte_precos`
+        // e a tabela. É o caso de `participacao_societaria` no Corporativo: a fonte sai do dump da
+        // RFB que roda aqui dentro, custo marginal zero, então incluir é dar margem, não dinheiro.
+        if ($this->inclusaNoPlano($chave, $userId)) {
+            return 0.0;
+        }
+
+        // Plano AO CUSTO (2026-09-02): o topo da escada paga o repasse da fonte, medido, em vez de
+        // qualquer tabela. Vem ANTES do preço fixo e da escada por fonte porque é o mesmo eixo —
+        // o tier — com o número mais verdadeiro dos três. Custo não medido devolve `null` e a
+        // decisão cai nos blocos de baixo, nunca em zero.
+        if ($userId !== null && ($aoCusto = $this->precoAoCustoPara($chave, $userId)) !== null) {
+            return $aoCusto;
+        }
+
+        // Preço FIXO por plano (2026-08-22): substitui o lookup de tabela/override quando há
+        // comprador conhecido e a fonte é elegível. Vem ANTES do `fonte_precos` de propósito — o
+        // plano é o eixo novo de preço para esta categoria, e vence até override manual do admin.
+        if ($userId !== null && $this->elegivelPrecoFixoPlano($chave)) {
+            return $this->precoFixoPlanoPara($userId);
+        }
+
+        // Escada por plano da fonte CARA (2026-08-27): mesma precedência do bloco acima — o tier
+        // vence o override do admin e a tabela —, mas com valores próprios por fonte. Existe porque
+        // quem está em `preco_plano_excecoes` escapa do piso de R$ 0,40 e, sem isto, escapava também
+        // do benefício de assinatura: o cliente do plano mais caro pagaria o mesmo que o gratuito
+        // justamente na fonte mais cara do catálogo.
+        if ($userId !== null && ($porPlano = $this->precoPorPlanoPara($chave, $userId)) !== null) {
+            return $porPlano;
+        }
+
+        $row = $this->precosDb()->get($chave);
+        if ($row !== null) {
+            return (float) $row->preco;
+        }
+
+        return (float) (config("advocacia.precos.{$chave}") ?? config('advocacia.preco_fonte_default', 1.00));
+    }
+
+    /**
+     * Fontes que NÃO podem ser vendidas para este alvo porque não deu para cotar o preço real.
+     *
+     * 🔴 Existe porque `precoDe()` devolve o `precoReferencia()` nesse caso — um PISO de vitrine,
+     * não um preço. Cobrar por ele é cobrar um chute: no lote 297 o município veio digitado errado,
+     * a cotação falhou, e o cliente pagou R$ 31 (o piso de Belo Horizonte) por um documento que
+     * nunca foi pedido. Quem cobra chama isto ANTES de debitar e recusa a venda.
+     *
+     * @param  list<string>  $chaves
+     * @return array<string, string> chave da fonte => motivo a mostrar ao usuário
+     */
+    public function fontesSemPrecoPara(array $chaves, array $alvo): array
+    {
+        if ($alvo === []) {
+            return [];
+        }
+
+        $semPreco = [];
+        foreach (array_unique($chaves) as $chave) {
+            $fonte = $this->registry->get($chave);
+
+            if ($fonte instanceof FontePrecoDinamico && $fonte->precoPara($alvo) === null) {
+                $semPreco[$chave] = method_exists($fonte, 'motivoIndisponivel')
+                    ? $fonte->motivoIndisponivel($alvo)
+                    : 'Não foi possível calcular o preço desta consulta agora.';
+            }
+        }
+
+        return $semPreco;
+    }
+
+    /**
+     * Fontes cuja venda a ORIGEM já recusaria — pedido vigente do mesmo documento na nossa conta.
+     *
+     * Preço indeterminado (acima) é só um dos jeitos de a venda ser impossível. O outro, medido nos
+     * lotes #298 a #300: a origem recusa com `620` faturado e o cliente paga, apanha e é estornado
+     * sem receber nada. Quem cobra chama isto ANTES de debitar.
+     *
+     * 🔴 Deliberadamente **não** usa `aplicavelPara()` genérico. Aquele predicado pressupõe o alvo
+     * já enriquecido pelo job — a CND Municipal, por exemplo, só recebe a inscrição municipal lá
+     * dentro, e chamá-lo aqui recusaria uma venda perfeitamente válida. Só fonte que declara
+     * `FonteVendaBloqueada` sabe responder essa pergunta cedo.
+     *
+     * @param  list<string>  $chaves
+     * @return array<string, string> chave da fonte => motivo a mostrar ao usuário
+     */
+    public function fontesComVendaBloqueada(array $chaves, array $alvo): array
+    {
+        if ($alvo === []) {
+            return [];
+        }
+
+        $bloqueadas = [];
+        foreach (array_unique($chaves) as $chave) {
+            $fonte = $this->registry->get($chave);
+
+            if ($fonte instanceof FonteVendaBloqueada
+                && ($motivo = $fonte->motivoVendaBloqueada($alvo)) !== null) {
+                $bloqueadas[$chave] = $motivo;
+            }
+        }
+
+        return $bloqueadas;
+    }
+
+    /**
+     * A seleção tem alguma fonte cujo preço depende do alvo (emolumento por cartório)?
+     *
+     * Quem mostra número na tela precisa saber disto: sem alvo, `precoDe()` devolve o piso da
+     * vitrine, e um piso exibido como se fosse total vira promessa que o checkout não cumpre.
+     *
+     * @param  list<string>  $chaves
+     */
+    public function temPrecoDinamico(array $chaves): bool
+    {
+        foreach (array_unique($chaves) as $chave) {
+            if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Rótulo humano dos campos extras exigidos por fonte (requisitos_pf/alvo). */
+    private const LABEL_REQUISITO = [
+        'birthdate' => 'data de nascimento',
+        'nome' => 'nome completo',
+        'nome_mae' => 'nome da mãe',
+        'nome_pai' => 'nome do pai',
+        'uf_nascimento' => 'UF de nascimento',
+        'uf' => 'UF de domicílio',
+        'ano' => 'ano-base',
+    ];
+
+    /**
+     * Peso do chip na vitrine. O rodapé do card comporta DOIS rótulos, e sem prioridade explícita
+     * quem aparecia era simplesmente quem foi montado primeiro — a entrega assíncrona roubava o
+     * lugar do requisito de entrada, e o usuário só descobria que precisava do número da matrícula
+     * depois de marcar a consulta. Ordem: o que muda a decisão de compra vem antes.
+     */
+    public const PESO_ACAO = 4;        // exige algo do usuário ANTES de comprar (certificado, LGPD)
+
+    public const PESO_REQUISITO = 3;   // exige um dado que ele pode não ter, ou limita a cobertura
+
+    public const PESO_ENTREGA = 2;     // o resultado não sai na hora (2 etapas, e-mail)
+
+    public const PESO_NOTA = 1;        // natureza/limite do que vem no resultado
+
+    /**
+     * Especificidades da fonte a mostrar EXPLICITAMENTE ao usuário — o que ela tem de particular
+     * além do preço: entrega assíncrona (2 etapas / e-mail), autenticação GOV.BR, dado sensível
+     * (LGPD), campos extras p/ CPF e notas livres do config (ex.: restrição de UF). Fonte ÚNICA
+     * consumida pela tela de consulta (antes de pagar) e pelo resultado. `nivel` colore o aviso:
+     * `atencao` (âmbar, exige ação/consentimento) × `info` (neutro, expectativa); `peso` ordena.
+     *
+     * Cada item carrega DUAS formas do mesmo aviso: `rotulo` (chip curto, ≤ ~20 chars, usado na
+     * vitrine — onde texto corrido serrilhava a altura dos cards) e `texto` (frase inteira, usada
+     * no tooltip e no resultado). O rótulo NUNCA substitui o texto: quem tem espaço mostra a frase.
+     *
+     * @return list<array{nivel:string,peso:int,rotulo:string,texto:string,modal?:string}>
+     */
+    public function especificidades(string $chave, ?\App\Services\Consultas\Contracts\Fonte $fonte = null): array
+    {
+        $fonte ??= $this->registry->get($chave);
+        $out = [];
+
+        // Entrega assíncrona: o resultado NÃO sai na hora. E-mail × 2-etapas (polling).
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteEntregaEmail) {
+            // Rótulo diz o que o usuário PERDE (não sai na hora) e o teto do prazo; "E-mail 3d"
+            // sozinho parecia nome de canal, não de espera. Dia abrevia com D MAIÚSCULO.
+            $dias = $fonte->prazoEmailDias();
+            $out[] = ['nivel' => 'info', 'peso' => self::PESO_ENTREGA, 'rotulo' => "Chega em até {$dias}D", 'texto' => "Não sai na hora: o resultado chega por e-mail em até {$dias} ".($dias === 1 ? 'dia' : 'dias').'. Fica arquivado em Meus Arquivos e avisamos quando chegar.'];
+        } elseif ($fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas) {
+            // Texto GENÉRICO de propósito: nem toda fonte de 2 etapas entrega certidão. A matrícula
+            // do RI Digital sai carimbada "não vale como certidão" — prometer "certidão emitida"
+            // aqui contradizia o chip vizinho da própria fonte.
+            $out[] = ['nivel' => 'info', 'peso' => self::PESO_ENTREGA, 'rotulo' => '2 etapas', 'texto' => 'Sai em 2 etapas: o pedido é protocolado e o documento é emitido depois. Pode levar alguns dias úteis — avisamos quando ficar pronto.'];
+        }
+
+        // Autenticação do solicitante. O produto NÃO retém credencial GOV.BR de usuário — a
+        // custódia é de certificado digital —, então a vitrine não pode sugerir login gov.br.
+        if ((bool) config("advocacia.catalogo_fontes.{$chave}.requer_autenticacao", false)) {
+            // "Certificado" sozinho lia como CERTIDÃO no meio de um catálogo cheio delas — e são
+            // coisas opostas: uma é o documento que o usuário RECEBE, a outra é a credencial que
+            // ele precisa TER antes de comprar. Cabe nos 20 chars do rodapé com um de sobra.
+            $out[] = ['nivel' => 'atencao', 'peso' => self::PESO_ACAO, 'rotulo' => 'Certificado digital', 'texto' => 'Exige certificado digital do solicitante.'];
+        }
+
+        // 🔴 Pesquisa processual NÃO é certidão, e o catálogo inteiro em volta é de certidão.
+        // O que a origem devolve é a relação de processos mais o ESPELHO da tela de consulta do
+        // tribunal — sem número de certidão, sem validade, sem fé pública. O usuário 533 comprou
+        // `tjsp_primeiro_grau` (lote 324, 2026-08-17) esperando a certidão do TJSP e recebeu o
+        // print do e-SAJ. O chip é derivado do GRUPO (`advocacia.grupos.processual`), não de uma
+        // segunda lista: fonte processual nova nasce avisada sem ninguém lembrar de declarar.
+        // PESO_REQUISITO porque muda a decisão de compra — quem quer certidão não quer esta.
+        if (in_array($chave, (array) config('advocacia.grupos.processual.fontes', []), true)) {
+            $out[] = [
+                'nivel' => 'atencao',
+                // PESO_ACAO, acima de PESO_REQUISITO: no empate com `CPF indisponível` (que também
+                // é 3 e é declarado antes) o aviso caía dentro do "+N", que é `span` e não abre
+                // nada — foi o que aconteceu no card do TJRJ/eproc no print de 2026-08-19. Os
+                // demais pesos respondem "dá para comprar?"; este responde "é isto que você quer
+                // comprar?", que é a pergunta anterior a todas — e a única cujo erro só aparece
+                // depois de pago.
+                'peso' => self::PESO_ACAO,
+                'rotulo' => 'Não é certidão',
+                'texto' => 'Esta é uma PESQUISA no acervo do órgão: devolve a relação de '
+                    .'processos em que o CPF/CNPJ figura como parte, mais o espelho da tela de '
+                    .'consulta. Não é certidão — não tem número de certidão, validade nem fé '
+                    .'pública, e não serve para instruir processo, licitação ou cartório.',
+            ];
+        }
+
+        // Dado sensível de terceiro (LGPD art. 11) — declaração de finalidade obrigatória.
+        if (in_array($chave, $this->chavesSensiveis(), true)) {
+            $out[] = ['nivel' => 'atencao', 'peso' => self::PESO_ACAO, 'rotulo' => 'LGPD', 'texto' => 'Dado sensível de terceiro: exige declaração de finalidade (LGPD).'];
+        }
+
+        // (Removido em 2026-07-28: o aviso "Para CPF, informe também: ..." na vitrine. Ao escolher
+        // o alvo, o painel já abre o formulário com exatamente esses campos marcados com * — o
+        // aviso antecipava, em texto, uma informação que a própria tela pede logo em seguida.
+        // A EXIGÊNCIA continua: `requisitos_pf` segue validado no controller e no submit do JS.)
+
+        // Notas livres específicas da fonte (ex.: restrição de UF), declaradas no config. Aceita
+        // duas formas: string solta (legado — sem rótulo curto, cai no genérico) ou
+        // ['rotulo' => 'Só RJ', 'texto' => '...'] quando a nota precisa virar chip na vitrine.
+        // `peso` é opcional: nota que exige um dado do usuário (ou restringe a UF coberta) declara
+        // PESO_REQUISITO para ganhar o slot de quem só descreve o resultado.
+        // `modal` (opcional) nomeia um painel de detalhe que a vitrine abre no clique do chip —
+        // para cobertura que é LISTA (o usuário quer procurar a UF dele, e tooltip não se pesquisa).
+        // Quem não conhece o nome ignora o campo e mostra o chip normal, com tooltip.
+        foreach ((array) config("advocacia.catalogo_fontes.{$chave}.especificidades", []) as $nota) {
+            $texto = is_array($nota) ? (string) ($nota['texto'] ?? '') : (string) $nota;
+            if ($texto === '') {
+                continue;
+            }
+            $out[] = [
+                'nivel' => 'info',
+                'peso' => is_array($nota) ? (int) ($nota['peso'] ?? self::PESO_NOTA) : self::PESO_NOTA,
+                'rotulo' => is_array($nota) ? (string) ($nota['rotulo'] ?? 'Observação') : 'Observação',
+                'texto' => $texto,
+                'modal' => is_array($nota) ? (string) ($nota['modal'] ?? '') : '',
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Chaves de fonte marcadas como sensíveis (dado pessoal sensível LGPD art. 11). */
+    public function chavesSensiveis(): array
+    {
+        return array_keys((array) config('advocacia.fontes_sensiveis', []));
+    }
+
+    /** A seleção contém alguma fonte sensível? (dispara a exigência da declaração LGPD). */
+    public function selecaoTemSensivel(array $chaves): bool
+    {
+        return array_intersect(array_unique($chaves), $this->chavesSensiveis()) !== [];
+    }
+
+    /**
+     * A fonte aceita este tipo de pessoa como alvo? (PF | PJ). Fonte inexistente/não registrada
+     * => false. Autoridade única do gate PF x PJ, lida pela validação do lote avulso e pela tela.
+     */
+    public function aceitaTipo(string $chave, string $tipoPessoa): bool
+    {
+        return $this->registry->aceitaTipo($chave, $tipoPessoa);
+    }
+
+    /**
+     * Fontes da seleção que NÃO aceitam o tipo do alvo — o lote avulso rejeita (422) quando
+     * não-vazio. Ex.: alvo CPF com `sintegra`/`cadastro` (PJ-only) na seleção.
+     *
+     * @return list<string>
+     */
+    public function fontesIncompativeis(array $chaves, string $tipoPessoa): array
+    {
+        return array_values(array_filter(
+            array_unique($chaves),
+            fn (string $c) => ! $this->aceitaTipo($c, $tipoPessoa),
+        ));
+    }
+
+    /**
+     * Campos complementares exigidos pelas fontes PF selecionadas. Esses dados viajam apenas no
+     * payload do lote; não criam uma segunda entidade de pessoa física.
+     *
+     * @return list<string>
+     */
+    public function requisitosPf(array $chaves): array
+    {
+        $requisitos = [];
+        foreach (array_unique($chaves) as $chave) {
+            $requisitos = array_merge($requisitos, $this->requisitosPfDe($chave));
+        }
+
+        return array_values(array_unique($requisitos));
+    }
+
+    /**
+     * Requisitos PF de UMA fonte.
+     *
+     * A versão plural une os requisitos de todas as fontes da seleção, e essa união é ela mesma um
+     * colapso: se a fonte A pede `birthdate` e a B pede `rg`, exigir os dois de todo alvo PF
+     * bloqueia a A por falta de um dado que só a B usa. Quem raciocina por CÉLULA
+     * (`Aplicabilidade\AplicabilidadeMatriz`) precisa do requisito da fonte isolada.
+     *
+     * @return list<string>
+     */
+    public function requisitosPfDe(string $chave): array
+    {
+        return array_values((array) config("advocacia.requisitos_pf.{$chave}", []));
+    }
+
+    /**
+     * Campos complementares exigidos de qualquer alvo pelas fontes selecionadas. Ex.: `ano` na
+     * consulta de autuações do IBAMA, independentemente de o documento ser CPF ou CNPJ.
+     *
+     * @return list<string>
+     */
+    public function requisitosAlvo(array $chaves): array
+    {
+        $requisitos = [];
+        foreach (array_unique($chaves) as $chave) {
+            $requisitos = array_merge($requisitos, $this->requisitosAlvoDe($chave));
+        }
+
+        return array_values(array_unique($requisitos));
+    }
+
+    /**
+     * Requisitos de alvo (PF e PJ) de UMA fonte — ver `requisitosPfDe()` para o porquê do singular.
+     *
+     * @return list<string>
+     */
+    public function requisitosAlvoDe(string $chave): array
+    {
+        return array_values((array) config("advocacia.requisitos_alvo.{$chave}", []));
+    }
+
+    /** Chaves válidas para seleção avulsa (registradas + prontas). Memoizado por instância. */
+    public function chavesDisponiveis(?string $tipoPessoa = null): array
+    {
+        $memo = $tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS';
+        if (isset($this->chavesDisponiveisMemo[$memo])) {
+            return $this->chavesDisponiveisMemo[$memo];
+        }
+
+        $chaves = [];
+        foreach ($this->grupos($tipoPessoa) as $grupo) {
+            foreach ($grupo['fontes'] as $fonte) {
+                if ($fonte['selecionavel']) {
+                    $chaves[] = $fonte['chave'];
+                }
+            }
+        }
+
+        return $this->chavesDisponiveisMemo[$memo] = $chaves;
+    }
+
+    /**
+     * Por que a fonte ficou de fora da assinatura, em português, para quem está comprando.
+     *
+     * Mora aqui, e não no controller, porque desde 2026-08-17 três telas dizem a mesma frase: a
+     * etapa 3 de `/app/consultas` (antes do débito), a resposta do `executarFontes` e o painel.
+     *
+     * @var array<string, string>
+     */
+    public const MOTIVO_NAO_MONITORAVEL_LABEL = [
+        'sensivel' => 'Dado sensível: exige declaração de finalidade a cada consulta',
+        'requer_dados' => 'Precisa de um dado do alvo (matrícula, CAR, ano, nascimento) que a assinatura ainda não guarda',
+        'indisponivel' => 'Indisponível para consulta no momento',
+    ];
+
+    /**
+     * Por que esta fonte NÃO entra em monitoramento recorrente, ou null se entra.
+     *
+     * Autoridade única do gate: a tela de monitoramento, o `criarAssinatura` e o disparo do ciclo
+     * leem daqui. Sem isso a regra vivia espalhada — o controller barrava só o sensível e a tela
+     * só oferecia kit, então "o que dá pra monitorar" não tinha resposta em lugar nenhum.
+     *
+     * Três motivos, e a diferença entre eles importa porque os donos são diferentes:
+     *
+     * - `indisponivel` : não é vendável nem avulsa hoje (fonte em manutenção, pausada na origem ou
+     *                    despublicada pelo admin). Volta junto com a consulta avulsa, nada a fazer
+     *                    aqui.
+     * - `sensivel`     : dado sensível (LGPD art. 11) SEM finalidade declarada para acompanhar a
+     *                    assinatura. O safeguard do `executarFontes` exige declaração POR consulta
+     *                    e o disparo agendado não tem humano digitando — então quem destrava é
+     *                    `$finalidadeDeclarada`: a declaração feita na contratação fica congelada
+     *                    em `monitoramento_assinaturas.sensivel_finalidade` e o ciclo a carimba no
+     *                    lote de cada execução. Sem declaração (ou com ela vencida, ver
+     *                    `advocacia.sensivel.monitoramento_validade_dias`), continua barrada.
+     * - `requer_dados` : a fonte precisa de um campo que o alvo não carrega (nº da matrícula, CAR,
+     *                    ano, nascimento). O ciclo só conhece `cnpj/uf/crt`, e a assinatura não tem
+     *                    onde guardar esse campo congelado — falta a coluna. Destravável: é trabalho
+     *                    nosso, não decisão de terceiro.
+     */
+    public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false): ?string
+    {
+        if (! in_array($chave, $this->chavesDisponiveis($tipoPessoa), true)) {
+            return 'indisponivel';
+        }
+
+        // Sensível entra na repetição QUANDO existe finalidade declarada para carregar junto: é a
+        // declaração congelada na assinatura que o ciclo carimba no lote de cada execução, no
+        // lugar do humano que digitaria o texto na consulta avulsa. Sem ela, a trava continua.
+        if (! $finalidadeDeclarada && in_array($chave, $this->chavesSensiveis(), true)) {
+            return 'sensivel';
+        }
+
+        if ($this->requisitosAlvo([$chave]) !== []) {
+            return 'requer_dados';
+        }
+
+        // 🔴 Requisito de PF só barra alvo PF. Sem o tipo em mãos o corte continua conservador (é
+        // o caso do `criarAssinatura`, que julga a seleção antes de conhecer o alvo), mas quando o
+        // tipo é conhecido — a contratação na etapa 3 congela FONTE × ALVO — julgar um CNPJ pela
+        // exigência de data de nascimento tirava a CND Federal do monitoramento de toda pessoa
+        // jurídica, que é justamente a assinatura mais vendida do produto.
+        if (strtoupper((string) $tipoPessoa) !== 'PJ' && $this->requisitosPf([$chave]) !== []) {
+            return 'requer_dados';
+        }
+
+        return null;
+    }
+
+    /**
+     * Fontes que podem virar assinatura de monitoramento contínuo. Subconjunto estrito de
+     * `chavesDisponiveis()` — monitorar o que não se vende avulso não faria sentido.
+     *
+     * @return list<string>
+     */
+    public function chavesMonitoraveis(?string $tipoPessoa = null, bool $finalidadeDeclarada = false): array
+    {
+        $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS')
+            .($finalidadeDeclarada ? '|LGPD' : '');
+        if (isset($this->chavesMonitoraveisMemo[$memo])) {
+            return $this->chavesMonitoraveisMemo[$memo];
+        }
+
+        return $this->chavesMonitoraveisMemo[$memo] = array_values(array_filter(
+            $this->chavesDisponiveis($tipoPessoa),
+            fn (string $chave) => $this->motivoNaoMonitoravel($chave, $tipoPessoa, $finalidadeDeclarada) === null,
+        ));
+    }
+
+    /**
+     * Fontes da seleção que não podem ser monitoradas, mapeadas pelo motivo. Não-vazio => o
+     * `criarAssinatura` rejeita (422) e a mensagem nomeia a fonte e o porquê.
+     *
+     * @return array<string, string> chave da fonte => motivo (`indisponivel`|`sensivel`|`requer_dados`)
+     */
+    public function fontesNaoMonitoraveis(array $chaves, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false): array
+    {
+        $out = [];
+        foreach (array_unique(array_map('strval', $chaves)) as $chave) {
+            if ($motivo = $this->motivoNaoMonitoravel($chave, $tipoPessoa, $finalidadeDeclarada)) {
+                $out[$chave] = $motivo;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * O mapa de `fontesNaoMonitoraveis` já em prosa de tela: nome comercial da fonte + o motivo
+     * explicado. Existe para que a etapa 3 da consulta, a resposta do executar e o painel digam a
+     * MESMA frase — cada um formatando por conta própria é como "sensível" vira três textos.
+     *
+     * @param  array<string, string>  $barradas  chave => motivo
+     * @return list<array{chave: string, nome: string, motivo: string, motivo_label: string}>
+     */
+    public function descreverNaoMonitoraveis(array $barradas): array
+    {
+        $out = [];
+        foreach ($barradas as $chave => $motivo) {
+            $out[] = [
+                'chave' => (string) $chave,
+                'nome' => \App\Support\NomeFonte::de($chave),
+                'motivo' => (string) $motivo,
+                'motivo_label' => self::MOTIVO_NAO_MONITORAVEL_LABEL[$motivo] ?? (string) $motivo,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Preço total (R$) de uma seleção para UM alvo, SEM desconto de kit (soma bruta). */
+    public function precoSelecao(array $chaves): float
+    {
+        return round(array_sum(array_map(fn ($c) => $this->precoDe($c), array_unique($chaves))), 2);
+    }
+
+    /**
+     * Custo do PROVEDOR (InfoSimples) por fonte, em R$ — o que pagamos por consulta. Fonte única:
+     * config('consultas.fontes.{chave}'), a mesma que o gate de preço por fonte do admin usa; 0
+     * quando a fonte não tem custo externo (cadastro/derivadas). Serve pra barrar venda abaixo do
+     * custo (kit e fonte avulsa leem daqui — a regra do custo mora com quem conhece o preço).
+     */
+    public function custoDe(string $chave): float
+    {
+        return (float) config("consultas.fontes.{$chave}", 0);
+    }
+
+    /** Custo total do provedor (R$) de uma seleção de fontes — piso de preço de um kit. */
+    public function custoSelecao(array $chaves): float
+    {
+        return round(array_sum(array_map(fn ($c) => $this->custoDe($c), array_unique($chaves))), 2);
+    }
+
+    /**
+     * Resumo de preço de um kit para o PAINEL ADMIN: fontes válidas, preço cheio (bruto) e preço
+     * final do kit (fixo ou com desconto%). INDEPENDE de segmentação/usuário — o admin vê o preço
+     * do kit em si, não o preço escopado a um comprador.
+     *
+     * @return array{fontes: list<string>, bruto: float, total: float}
+     */
+    public function resumoKit(\App\Models\ConsultaKit $kit): array
+    {
+        $fontes = array_values(array_intersect((array) $kit->fontes, $this->chavesDisponiveis()));
+        $bruto = $this->precoSelecao($fontes);
+
+        return ['fontes' => $fontes, 'bruto' => $bruto, 'total' => $this->totalDoKit($kit, $bruto)];
+    }
+
+    /**
+     * Kits da vitrine VISÍVEIS pro usuário: todos os globais ativos de `publico='todos'` mais os
+     * `selecionados` atribuídos a ele. `ativo` (+`publico`) decide a visibilidade — `sistema` não
+     * gate mais nada aqui (é só proteção de exclusão no admin).
+     *
+     * @return list<array{id: int, nome: string, slug: string, descricao: ?string, desconto_percentual: float, preco_fixo: ?float, fontes: list<string>, preco_bruto: float, preco_total: float}>
+     */
+    public function kits(int $userId): array
+    {
+        $out = [];
+        foreach ($this->kitsAtivosPara($userId) as $kit) {
+            // Preço do PRÓPRIO kit (resumoKit = totalDoKit), nunca via precificar/kitPara: dois kits
+            // visíveis com o mesmo conjunto de fontes fariam o kitPara devolver o de menor total, e
+            // o card do mais caro exibiria o preço do mais barato. O admin (resumoKit) já mostra o
+            // preço de cada kit — a vitrine tem de bater com ele.
+            $resumo = $this->resumoKit($kit);
+            if ($resumo['fontes'] === []) {
+                continue;
+            }
+            $out[] = [
+                'id' => $kit->id,
+                'nome' => $kit->nome,
+                'slug' => $kit->slug,
+                'descricao' => $kit->descricao,
+                'desconto_percentual' => (float) $kit->desconto_percentual,
+                'preco_fixo' => $kit->preco_fixo !== null ? (float) $kit->preco_fixo : null,
+                'fontes' => $resumo['fontes'],
+                'preco_bruto' => $resumo['bruto'],
+                'preco_total' => $resumo['total'],
+                'sistema' => (bool) $kit->sistema,
+            ];
+        }
+
+        // Vitrine é ESCADA em dois degraus, não a `ordem` do admin:
+        // 1) a escada do contador (`sistema`) abre a lista — é a porta de entrada do produto e
+        //    evita que "Licitação" (contador) e "Kit Licitação" (advocacia) caiam coladas;
+        // 2) dentro de cada bloco, preço crescente (grátis primeiro).
+        // Sort do PHP é estável desde a 8.0 → empate de preço preserva a `ordem` do admin.
+        usort($out, fn (array $a, array $b) => [! $a['sistema'], $a['preco_total']]
+            <=> [! $b['sistema'], $b['preco_total']]);
+
+        return $out;
+    }
+
+    /**
+     * Presets PESSOAIS de um usuário (consulta_kits com user_id) para a tela: fontes restritas
+     * às disponíveis, preço = SOMA (sem desconto — desconto é exclusivo de kit global do admin).
+     *
+     * @return list<array{id: int, nome: string, slug: string, descricao: ?string, fontes: list<string>, preco_total: float}>
+     */
+    public function presets(int $userId): array
+    {
+        $disponiveis = $this->chavesDisponiveis();
+
+        $out = [];
+        foreach (\App\Models\ConsultaKit::doUsuario($userId)->ativos()->get() as $preset) {
+            $fontes = array_values(array_intersect((array) $preset->fontes, $disponiveis));
+            if ($fontes === []) {
+                continue;
+            }
+            $out[] = [
+                'id' => $preset->id,
+                'nome' => $preset->nome,
+                'slug' => $preset->slug,
+                'descricao' => $preset->descricao,
+                'fontes' => $fontes,
+                'preco_total' => $this->precoSelecao($fontes),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Kit VISÍVEL pro usuário cuja lista de fontes DISPONÍVEIS bate exatamente com a seleção
+     * (menor preço efetivo pro comprador vence em empate de conjunto — cobre kit fixo e kit %).
+     * Ajustou a seleção → sem kit: kit é preset, não bundle.
+     */
+    public function kitPara(array $chaves, int $userId): ?\App\Models\ConsultaKit
+    {
+        $selecao = array_values(array_unique($chaves));
+        sort($selecao);
+
+        $disponiveis = $this->chavesDisponiveis();
+        $bruto = $this->precoSelecao($selecao);
+        $match = null;
+        $melhorTotal = null;
+        foreach ($this->kitsAtivosPara($userId) as $kit) {
+            $fontesKit = array_values(array_unique(array_intersect((array) $kit->fontes, $disponiveis)));
+            sort($fontesKit);
+            if ($fontesKit !== $selecao) {
+                continue;
+            }
+            $total = $this->totalDoKit($kit, $bruto);
+            if ($melhorTotal === null || $total < $melhorTotal) {
+                $match = $kit;
+                $melhorTotal = $total;
+            }
+        }
+
+        return $match;
+    }
+
+    /** Preço final (R$) que o kit cobra por alvo: fixo quando definido, senão soma bruta com desconto%. */
+    private function totalDoKit(\App\Models\ConsultaKit $kit, float $bruto): float
+    {
+        if ($kit->preco_fixo !== null) {
+            return round((float) $kit->preco_fixo, 2);
+        }
+
+        return round($bruto * max(0, 100 - (float) $kit->desconto_percentual) / 100, 2);
+    }
+
+    /**
+     * Aplica o desconto/rateio do kit aos unitários, mas PULA fonte elegível ao preço fixo por
+     * plano (decisão 2026-08-22, Felipe): "kit reflete o que o comprador já paga somando as fontes
+     * avulsas, não dá desconto por cima" — o unitário dela já É o preço do plano do comprador
+     * (`precoDe()`), e kit não desconta de novo em cima disso, nem no % nem no preço fixo. Kit só
+     * segue descontando as fontes de EXCEÇÃO da seleção (`vinculos_societarios`, repasse ONR) —
+     * hoje isso é raro (a maioria dos kits é 100% InfoSimples, e vira passe-livre pelo unitário).
+     *
+     * @param  array<string, float>  $unitarios
+     * @return array<string, float>
+     */
+    private function precosComKit(array $unitarios, float $bruto, ?\App\Models\ConsultaKit $kit): array
+    {
+        if ($kit === null) {
+            return $unitarios;
+        }
+
+        $elegiveis = array_filter(
+            $unitarios,
+            fn ($_, $chave) => $this->precoJaEDoPlano($chave) || $this->precoSemDesconto($chave),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $resto = array_diff_key($unitarios, $elegiveis);
+
+        if ($resto === []) {
+            return $unitarios;
+        }
+
+        $brutoResto = round(array_sum($resto), 2);
+        if ($kit->preco_fixo !== null) {
+            $alvoResto = round(max(0, (float) $kit->preco_fixo - array_sum($elegiveis)), 2);
+            $precosResto = $this->ratearFixo($resto, $brutoResto, $alvoResto);
+        } else {
+            $fator = max(0, 100 - (float) $kit->desconto_percentual) / 100;
+            $precosResto = [];
+            foreach ($resto as $chave => $unitario) {
+                $precosResto[$chave] = round($unitario * $fator, 2);
+            }
+        }
+
+        return array_merge($elegiveis, $precosResto);
+    }
+
+    /**
+     * Precificação autoritativa de uma seleção para UM alvo. O preço de kit é aplicado POR FONTE
+     * (o estorno de falha devolve o preço unitário efetivamente cobrado — precosVenda): kit por %
+     * escala cada fonte pelo fator; kit por preço FIXO rateia o valor entre as fontes proporcional
+     * ao unitário (resto de arredondamento cai na fonte mais cara). 🔴 Fonte elegível ao preço FIXO
+     * por plano (2026-08-22) fica de FORA do desconto/rateio do kit — o unitário dela já É o preço
+     * do plano do comprador, e o kit não desconta em cima disso (`precosComKit()`).
+     *
+     * @return array{precos: array<string, float>, bruto: float, total: float, desconto_reais: float, kit: ?array{id: int, nome: string, desconto_percentual: float, preco_fixo: ?float}}
+     */
+    /**
+     * @param  array  $alvo  quando informado, fontes de preço dinâmico são cotadas PARA ESTE alvo.
+     *                       Sem ele, valem os preços de referência (piso) — bom para vitrine,
+     *                       jamais para cobrar uma fonte de repasse.
+     */
+    public function precificar(array $chaves, int $userId, array $alvo = []): array
+    {
+        $chaves = array_values(array_unique($chaves));
+
+        // Canal API: preço de tabela do canal, sem kit e sem desconto de assinatura (o bloco no
+        // fim deste método também os pula). Os dois benefícios são de quem compra na tela; aplicá-los
+        // aqui derrubaria o preço único abaixo do custo de operar a chamada.
+        $canalApi = ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API;
+
+        $kit = $canalApi ? null : $this->kitPara($chaves, $userId);
+
+        $unitarios = [];
+        $bruto = 0.0;
+        foreach ($chaves as $chave) {
+            $unitarios[$chave] = $this->precoDe($chave, $alvo, $userId);
+            $bruto += $unitarios[$chave];
+        }
+        $bruto = round($bruto, 2);
+
+        // Kit desconta/rateia só a parte da seleção que NÃO é elegível ao preço fixo por plano —
+        // fonte elegível passa direto pelo unitário (ver `precosComKit()`).
+        $precos = $this->precosComKit($unitarios, $bruto, $kit);
+
+        // Desconto do plano de assinatura, POR CIMA do kit (2026-08-17). Só incide em fonte de
+        // preço de tabela: `FontePrecoDinamico` (matrícula, certidão de inteiro teor) é repasse de
+        // emolumento cotado no cartório — descontar ali sairia do nosso caixa, não da margem.
+        // 🔴 Fonte elegível ao preço FIXO por plano (2026-08-22) também pula este bloco, pelo mesmo
+        // motivo do kit acima: o unitário dela já É o preço do plano — descontar de novo duplicaria.
+        $descontoPlano = $canalApi ? 0.0 : $this->descontoPlanoPara($userId);
+        if ($descontoPlano > 0.0) {
+            $fatorPlano = (100.0 - $descontoPlano) / 100;
+            foreach ($precos as $chave => $preco) {
+                if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
+                    continue;
+                }
+                if ($this->precoJaEDoPlano($chave)) {
+                    continue;
+                }
+                if ($this->precoSemDesconto($chave)) {
+                    continue;
+                }
+                $precos[$chave] = round($preco * $fatorPlano, 2);
+            }
+        }
+
+        $total = round(array_sum($precos), 2);
+
+        return [
+            'precos' => $precos,
+            'bruto' => $bruto,
+            'total' => $total,
+            'desconto_plano_percentual' => $descontoPlano,
+            // Economia do kit (positiva). Kit por preço fixo ACIMA da soma é um acréscimo válido
+            // (admin precifica como quer), então isto pode ser negativo — a UI só mostra a linha
+            // quando > 0 (JS: `desconto_por_alvo_reais > 0`; vitrine: `preco_total < preco_bruto`).
+            'desconto_reais' => round($bruto - $total, 2),
+            'kit' => $kit !== null
+                ? [
+                    'id' => $kit->id,
+                    'nome' => $kit->nome,
+                    'desconto_percentual' => (float) $kit->desconto_percentual,
+                    'preco_fixo' => $kit->preco_fixo !== null ? (float) $kit->preco_fixo : null,
+                ]
+                : null,
+        ];
+    }
+
+    /**
+     * Rateia um preço fixo de kit entre as fontes proporcional ao unitário, garantindo que a soma
+     * dos preços por fonte fecha EXATO no alvo (o resto de arredondamento vai pra fonte mais cara).
+     * Base bruta zero (só fontes grátis) → divide igual. Preserva o contrato de precosVenda usado
+     * no estorno por fonte.
+     *
+     * @param  array<string, float>  $unitarios
+     * @return array<string, float>
+     */
+    private function ratearFixo(array $unitarios, float $bruto, float $alvo): array
+    {
+        $precos = [];
+        $n = count($unitarios);
+        if ($n === 0) {
+            return $precos;
+        }
+
+        if ($bruto <= 0.0) {
+            $fatia = round($alvo / $n, 2);
+            foreach ($unitarios as $chave => $_) {
+                $precos[$chave] = $fatia;
+            }
+        } else {
+            foreach ($unitarios as $chave => $unitario) {
+                $precos[$chave] = round($unitario / $bruto * $alvo, 2);
+            }
+        }
+
+        // Ajuste do resto de arredondamento na fonte mais cara (maior unitário) — comparação ESTRITA
+        // (o 4º arg) pra casar o float exato e não pegar uma chave por coerção frouxa.
+        $resto = round($alvo - array_sum($precos), 2);
+        if ($resto !== 0.0) {
+            $maisCara = array_keys($unitarios, max($unitarios), true)[0];
+            $precos[$maisCara] = round($precos[$maisCara] + $resto, 2);
+        }
+
+        return $precos;
+    }
+
+    /**
+     * Atributos de consultas_incluidas equivalentes à seleção — é o que o ProcessarConsultaJob
+     * consome (deriva as fontes de volta via FonteRegistry::fontesDe). O cadastro (grátis)
+     * entra SEMPRE: fornece UF/município autoritativos às fontes UF-dependentes e mantém a
+     * ficha cadastral fresca.
+     */
+    public function atributosDe(array $chaves, string $tipoPessoa = 'PJ'): array
+    {
+        // Cadastral grátis auto-injetado SÓ em alvo PJ (minhareceita é CNPJ-only + grátis). Em alvo
+        // PF não há cadastral grátis: o `cadastro_pf` (receita-federal/cpf) é pago e só roda se o
+        // usuário o selecionar — não forçamos uma chamada paga como fazemos com o cadastro PJ.
+        $atributos = strtoupper($tipoPessoa) === 'PJ'
+            ? ($this->registry->get('cadastro')?->fornece() ?? [])
+            : [];
+        foreach (array_unique($chaves) as $chave) {
+            $fonte = $this->registry->get($chave);
+            if ($fonte) {
+                $atributos = array_merge($atributos, $fonte->fornece());
+            }
+        }
+
+        return array_values(array_unique($atributos));
+    }
+
+    /**
+     * Chaves que o job pode EXECUTAR para este alvo: a seleção mais o cadastral grátis que
+     * `atributosDe()` auto-injeta em PJ.
+     *
+     * 🔴 Existe por causa do `somenteFontes`, que recorta por CHAVE de fonte. A chave `cadastro`
+     * nunca aparece na seleção do usuário — ela é injetada — então um recorte montado só a partir
+     * da seleção derrubava justamente a consulta cadastral grátis, que é quem traz razão social,
+     * UF e data de início para as fontes seguintes do MESMO alvo.
+     *
+     * @param  list<string>  $chaves
+     * @return list<string>
+     */
+    public function fontesExecutaveisPara(array $chaves, string $tipoPessoa): array
+    {
+        $chaves = array_values(array_unique($chaves));
+
+        if (strtoupper($tipoPessoa) === 'PJ' && $this->registry->get('cadastro') !== null) {
+            array_unshift($chaves, 'cadastro');
+        }
+
+        return array_values(array_unique($chaves));
+    }
+
+    /**
+     * Etapas do progresso (contrato SSE) derivadas DINAMICAMENTE dos grupos de etapa das
+     * fontes selecionadas — substitui o seeder fixo por plano só neste fluxo. Sempre inclui
+     * `inicializacao`; `cadastrais` é fixa em PJ e só entra em PF quando uma fonte desse grupo
+     * foi selecionada.
+     */
+    public function etapasDe(array $chaves, string $tipoPessoa = 'PJ'): array
+    {
+        // Ordem canônica dos grupos (espelha a progressão dos planos do seeder; os grupos
+        // do vertical advocacia — judiciais/integridade/passivo — só existem em lote avulso).
+        $ordem = ['cadastrais' => 'Dados cadastrais', 'certidoes_federais' => 'Certidões Federais',
+            'certidoes_estaduais' => 'Certidões Estaduais/Municipais', 'sancoes' => 'Sanções',
+            'certidoes_judiciais' => 'Certidões Judiciais', 'integridade' => 'Integridade e Sanções',
+            'ambiental' => 'Regularidade Ambiental', 'passivo' => 'Passivo e Insolvência',
+            'patrimonio' => 'Patrimônio e Ativos',
+            // Etapa, não categoria da vitrine: a chave vem de `consultas.fonte_etapa`, que é
+            // outro espaço de nomes. O rótulo perdeu o "e Propriedade Rural" em 2026-08-26
+            // porque o grupo abriga também o valor de referência do ITBI paulistano, que de
+            // rural não tem nada — a barra de progresso anunciava fazenda para quem consultou
+            // apartamento.
+            'imoveis' => 'Imóveis',
+            'processual' => 'Consultas Processuais'];
+
+        // PJ: cadastral sempre roda => etapa 'cadastrais' fixa. PF: só aparece se uma fonte
+        // selecionada mapear pra 'cadastrais' (ex.: cadastro_pf), já que nada é auto-injetado.
+        $presentes = strtoupper($tipoPessoa) === 'PJ' ? ['cadastrais' => true] : [];
+        foreach (array_unique($chaves) as $chave) {
+            $grupo = MetadadosFonte::grupo($chave);
+            $presentes[$grupo] = true;
+        }
+
+        $etapas = [['numero' => 1, 'chave' => 'inicializacao', 'label' => 'Preparando consulta']];
+        $n = 1;
+        foreach ($ordem as $grupo => $label) {
+            if (isset($presentes[$grupo])) {
+                $etapas[] = ['numero' => ++$n, 'chave' => $grupo, 'label' => $label];
+            }
+        }
+
+        return $etapas;
+    }
+}

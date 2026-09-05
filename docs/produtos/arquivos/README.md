@@ -1,0 +1,226 @@
+---
+status: concluido
+atualizado: 2026-09-03
+owner: Codex
+tags: [produtos, arquivos]
+---
+
+# Meus Arquivos e gestão de armazenamento
+
+> **Status:** concluído (2026-07-13)
+> **Owner:** Codex
+> **Backlog:** [`../../backlog.md`](../../backlog.md)
+
+## Documentos neste diretório
+
+> Índice gerado em 2026-08-15 — estes arquivos existiam sem estar linkados de lugar nenhum.
+> Título e status vêm do próprio arquivo.
+
+| Status | Doc | Assunto |
+|---|---|---|
+| ❔ `indefinido` | [`aba-importados.md`](aba-importados.md) | /app/arquivos — aba Importados + peso de importações na quota |
+| ❔ `indefinido` | [`preview-comprovantes.md`](preview-comprovantes.md) | Preview de arquivos + rótulos descritivos de comprovantes |
+
+## Contexto
+
+O OficialData passou a arquivar localmente os comprovantes temporários retornados pelos
+provedores. A conta também precisa de uma área própria para enviar, localizar e baixar
+documentos, além de uma medida confiável do espaço consumido para compor os planos e,
+futuramente, adicionais de armazenamento.
+
+## Estado atual / Arquitetura
+
+- Disco privado canônico: `local` (`storage/app/private`).
+- Arquivos enviados pelo usuário: `arquivos/{user_id}/{ano}/{mes}/{ULID}/{nome}`.
+- Comprovantes gerados pelo sistema: `comprovantes/{user_id}/{ano}/{mes}/{ULID}.{ext}`.
+- O serviço `worker` roda como `www-data`, igual ao `app`, para que a primeira gravação do mês
+  não crie diretórios root-only e transforme downloads de comprovantes em 404.
+- A listagem é derivada do filesystem privado, sem tabela de metadados e sem migration nova.
+- A quota base vem da capability `armazenamento_mb` do plano de assinatura. O config
+  `arquivos.php` mantém fallback por código para planos já persistidos sem essa capability.
+- O identificador exposto nas rotas é a codificação opaca do path; toda operação revalida que
+  o path pertence ao prefixo do usuário autenticado.
+
+Importações EFD/XML continuam nos fluxos próprios, mas aparecem como itens virtuais em
+“Meus Arquivos”: EFD conserva o SPED bruto em `arquivo_base64`; XML conserva metadados e o
+tamanho original, sem download após o processamento. O acervo fiscal resultante permanece
+estruturado no banco. Certificados A1 ficam fora desta tela por serem material sensível
+gerenciado pela Empresa.
+
+## Fluxos
+
+### Listagem e medição
+
+`GET /app/arquivos` varre apenas os dois prefixos permitidos da conta, calcula total em bytes,
+quebra por origem e apresenta pesquisa, filtro e paginação.
+
+### Upload
+
+`POST /app/arquivos` aceita até 10 documentos por envio e 50 MB por arquivo nos formatos
+fiscais/administrativos liberados. Dentro de lock por usuário, o backend recalcula o uso e
+recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquivos já gravados.
+
+### Download e exclusão
+
+- Qualquer arquivo listado pode ser baixado somente pelo dono.
+- **Upload manual e comprovante são excluíveis pelo usuário** (desde 2026-08-22). Só o item de
+  importação EFD/XML fica de fora: é linha de banco, e se exclui na tela de importações.
+- **Comprovante excluído deixa LÁPIDE.** `ArquivoUsuarioService::marcarExcluido()` grava
+  `comprovante_excluido_em` / `_por` / `_por_nome` exatamente onde o ponteiro do arquivo vivia —
+  `resultado_dados[fonte]` da consulta e `payload.comprovantes_excluidos` do snapshot DF-e — e
+  limpa `certidao_pedidos.arquivo_path` / `certidoes.arquivo_path`. Sem tabela nova: a tela que
+  mostrava o botão é a que passa a explicar o sumiço. O ator é quem CLICOU, nunca o dono da conta.
+- A lápide é escrita **antes** do `delete()`. Invertido, uma falha de banco deixaria o arquivo
+  apagado com a origem ainda apontando para ele — link morto sem explicação.
+- `ResultadoDetalhePresenter::comLapide()` zera `comprovante_url` no card. Sem isso
+  `comprovanteUrl()` cairia de volta na URL da origem e ressuscitaria, no card, o arquivo que o
+  cliente acabou de apagar — apontando para uma URL assinada que morre em 7 dias.
+- **A confirmação é um MODAL, não o `confirm()` nativo** (`x-confirmar-exclusao-arquivo`, peça
+  única para desktop e mobile). O nativo falhava em três pontos: o botão afirmativo dizia "OK" (o
+  verbo "excluir" nunca era lido), o texto pedia "baixe uma cópia antes" sem dar como baixar, e um
+  clique separava o cliente de um documento irrecuperável.
+- **O que o modal mostra muda com o que está em jogo.** `origensPorPath()` marca `entrega` por
+  fonte (`ComprovanteArquivador::ehDocumentoEntrega`). Comprovante: tarja cinza, texto diz que
+  reconsultar refaz — e cobra. Entrega: tarja vermelha, botão "Baixar uma cópia agora" DENTRO do
+  modal, e o botão destrutivo fica **travado** até o cliente baixar ou marcar "já tenho uma cópia"
+  (o download tica a caixa sozinho). A trava só aparece quando há URL de download — sem ela seria
+  bloqueio sem saída.
+- O gatilho continua sendo `<button type="submit">` num `<form>` real: sem JS o clique submete
+  direto, como o `confirm()` desligado já fazia. O modal é degrau, não dependência. A confirmação
+  usa `form.submit()`, que **não** dispara handlers de submit — é o que impede o laço.
+- **O motivo da trava é TEXTO, não `title`.** Tooltip não existe em toque: no celular o botão
+  ficava apagado sem explicação, que é a receita para o cliente concluir que a tela quebrou.
+- **Teclado:** o foco abre em "Manter arquivo" (em diálogo destrutivo o padrão tem de ser "não fiz
+  nada"), o Tab fica preso dentro do modal, Esc fecha e o foco volta para o gatilho.
+- **Duplo clique trava.** Excluir é POST não idempotente: o segundo envio, com o arquivo já
+  apagado, voltava em "não foi possível excluir" para uma exclusão que funcionou.
+- ⚠️ **Tamanho de fonte fora da escala vai em `style`.** `text-[11.5px]` foi usado na primeira
+  versão, não existia no bundle compilado e falhou em silêncio: o parágrafo caiu nos 16px do body,
+  maior que o próprio título. `text-[9px]/[10px]/[11px]` já existem; valor novo exigiria
+  `npm run build`.
+
+## Gaps / Plano de fases
+
+- [x] Fase 1: documentar arquitetura, origens e política de quota.
+- [x] Fase 2: implementar serviço, rotas e isolamento por usuário.
+- [x] Fase 3: entregar view responsiva, filtros, upload, download e exclusão.
+- [x] Fase 4: integrar quota aos planos/admin e cobrir com testes.
+- [x] Fase 5: compilar Blade/assets, validar rotas e fechar documentação.
+- [ ] Futuro: modelar adicional de armazenamento por conta e checkout específico.
+- [ ] Futuro: mover medição para índice persistido/event-driven quando o volume tornar a varredura
+  do filesystem insuficiente.
+
+## Testes
+
+- Isolamento entre usuários na listagem e no download.
+- Upload múltiplo, validação de extensão e bloqueio por quota.
+- Download e exclusão de upload.
+- Proteção contra exclusão de comprovante do sistema.
+- Renderização full-page e parcial AJAX para navegação SPA.
+- Persistência da capability de armazenamento no painel de planos.
+
+## Decisões já tomadas
+
+- **2026-07-13 — filesystem como fonte do MVP.** Evita migration e já incorpora os comprovantes
+  criados antes da tela, sem backfill.
+- **2026-07-13 — quota combina bytes físicos e lógicos.** Uploads e comprovantes usam o tamanho
+  no filesystem; EFD usa o tamanho decodificado do blob preservado e XML o tamanho original
+  registrado. Certificados não entram no produto de armazenamento do MVP.
+- ~~**2026-07-13 — comprovante não é deletável na central.**~~ **REVERTIDA em 2026-08-22.** Quem
+  paga pelo espaço é o cliente: uma matrícula digitalizada de 47 MB comia 19% da cota do plano
+  Free e ele não tinha o que fazer. A trilha fiscal (motivo original) passou a ser preservada pela
+  LÁPIDE, e a referência quebrada (o outro motivo) pelo mesmo mecanismo — o ponteiro é limpo em
+  todas as origens no ato da exclusão.
+- **2026-08-22 — teto de bytes é por FONTE, não global.** 10 MB para comprovante, 64 MB para
+  documento de entrega (`ComprovanteArquivador::tamanhoMaximoDe()`). Nasceu de um bug em produção:
+  o teto único de 10 MB recusou uma matrícula de 47.585.908 bytes (lote 355), o card caiu na URL
+  da InfoSimples — que expira em 7 dias — e o cliente quase perdeu um documento de R$ 44,00 de
+  emolumento. O download passou a ser stream para arquivo temporário (`Http::sink`), nunca string:
+  `body()` + `Storage::put()` mantinham 47 MB DUAS vezes contra `memory_limit=256M`.
+- **2026-08-22 — o aviso de cota vai ANTES de vender, e AVISA em vez de bloquear.** Fica no cartão
+  de preço da etapa 3 de `/app/consultas`, a partir de 80% de uso (mesmo corte da barra de
+  `/app/arquivos`), com atalho para liberar espaço e para contratar mais. Bloquear a compra estava
+  fora de questão: o dinheiro é do cliente, o pacote extra existe para isto, e recusar a gravação
+  depois empurraria o documento para a URL da origem, que morre em 7 dias. Com a conta cheia o
+  texto diz exatamente isso — *"a consulta roda e o documento é guardado assim mesmo"*.
+  Fonte do número: `ArquivoUsuarioService::usoAproximado()`, cacheado 5 min porque varrer o disco
+  não pertence ao caminho crítico de quem só quer executar a consulta; o cache é esquecido no
+  upload e na exclusão, senão apagar arquivo para calar o aviso deixaria o aviso lá.
+- **2026-08-22 — cota é limite de PLANO; documento é COMPRA.** Entrega paga grava sempre, mesmo
+  estourando a cota — limite de plano não destrói o que o cliente comprou. Recusar por espaço
+  significaria empurrá-lo para a URL da origem, que morre em 7 dias, e no celular salvar 47 MB de
+  uma aba nativa é o caminho menos confiável que existe. Cota barra o que ainda NÃO aconteceu.
+- **2026-07-13 — defaults iniciais por plano.** Free 250 MB, Essencial 2 GB, Profissional 10 GB,
+  Escritório 50 GB e Enterprise 200 GB; todos continuam editáveis pelo admin.
+
+## Decisões em aberto
+
+- Preço, unidade e renovação dos pacotes de espaço adicional.
+- Se o adicional pertence ao usuário, à assinatura ou futuramente à organização multiusuário.
+- Política de retenção/arquivamento frio quando a conta fica acima da quota após downgrade.
+- Nada pendente desta frente.
+
+## Log de progresso
+
+- 2026-07-13 — spec criada; arquitetura filesystem-first e defaults comerciais iniciais definidos.
+- 2026-07-13 — `/app/arquivos` entregue com upload múltiplo, busca/filtro/paginação, download,
+  exclusão de uploads, comprovantes protegidos, quota por plano e integração à sidebar/paleta.
+- 2026-07-13 — limites publicados nas telas de planos e editáveis no admin; 22 testes focados
+  verdes (117 asserções), Blade cache e build Vite validados.
+- 2026-08-22 — aviso de armazenamento na etapa 3 de `/app/consultas` (avisa, não bloqueia).
+- 2026-08-22 — exclusão de comprovante liberada com lápide; teto de bytes por fonte + download em
+  stream; matrícula de 47 MB do lote 355 resgatada em produção via
+  `consultas:arquivar-comprovantes`, que passou a varrer as 3 fontes de cartório e a sincronizar
+  `certidao_pedidos` / `certidoes`. `ArquivosUsuarioTest` 16/16 e `ComprovanteArquivadorTest`
+  19/19 verdes.
+- 2026-08-22 — **referência de origem em todo arquivo gerado pelo sistema**: a coluna Origem passou
+  a citar de onde o arquivo veio (`Consulta #351 · CND Federal`, `Clearance · NF-e final 123456`,
+  `Importação EFD #519`) e o link virou deep-link POR FONTE
+  (`/app/consulta/lote/{id}?fonte={chave}`) — a tela do lote abre o card daquela fonte e rola até
+  ele. Uma consulta entrega um arquivo por fonte e todos apontavam para o topo do mesmo mosaico.
+  Fallback novo: comprovante cujo ponteiro só existe em `certidao_pedidos`/`certidoes` (janela entre
+  arquivar o PDF e atualizar o card) agora tem origem. Comprovante órfão — consulta apagada — passa
+  a dizer "Origem não localizada" em vez de ficar mudo. `tests/Feature/Arquivos` 24/24 verdes.
+- 2026-08-22 — **arquivo substituído não vira mais órfão.** Auditoria dos 210 arquivos sem origem da
+  conta 1: 204 são de consultas apagadas pelo wipe de 2026-08-20 (dado, não bug) e 6 são vazamento
+  real de ponteiro. Quando um fluxo troca `comprovante_arquivo` por um arquivo melhor — sintético →
+  relatório oficial do ONR (8 s de diferença no lote 353), recibo do portal do RI → matrícula de
+  46 MB (lote 355), retry que re-arquiva a mesma fonte, ficha JUCESP emitida por NIRE — o arquivo
+  anterior continuava no disco sem ponteiro nenhum. `ComprovanteArquivador::preservarComprovanteAnterior()`
+  passou a acumular o ponteiro velho em `resultado_dados[fonte].comprovantes_anteriores`, aplicado
+  em `PersistenciaCnpj::gravar()`, `CertidaoPedidoService::atualizarResultadoLote()`,
+  `ImprimirComprovantePesquisaPreviaJob` e `EmitirFichaJucespJob`. A central mostra esses arquivos
+  como `… (versão anterior)` apontando para a mesma fonte, e a exclusão os remove do histórico.
+  Nada é apagado automaticamente: arquivo de consulta paga não some sozinho.
+- 2026-08-22 — 🔴 **`excluir()` apagava a PASTA DO MÊS inteira.** `Storage::deleteDirectory(dirname($path))`
+  é recursivo, e comprovante mora em `comprovantes/{user}/{ano}/{mes}/` — pasta compartilhada por
+  dezenas de arquivos. Apagar um comprovante levava todos os vizinhos do mesmo mês. Descoberto ao
+  varrer os órfãos da conta 1: a primeira exclusão zerou os 208 arquivos da pasta, inclusive os 4
+  que tinham origem viva. Corrigido por `limparDiretorioVazio()` (só remove diretório sem arquivo e
+  sem subdiretório) + teste de regressão `excluir um comprovante NÃO leva os vizinhos do mesmo mês`.
+  Upload nunca sofreu: cada um tem diretório ULID próprio. Recuperação: matrícula de 45,4 MB
+  rebaixada da URL do provedor (ainda viva), os dois PDFs de Pesquisa Prévia reimpressos do ONR pelo
+  `pesquisa_slug` (sem emolumento novo) e o sintético de participação societária regerado do bloco.
+- 2026-08-23 — 🔴 **O CSS do próprio órgão entregava o comprovante EM BRANCO.** Lote 357, fonte
+  `cadastro_pf`: o Comprovante de Situação Cadastral no CPF traz um `<link>` para o tema
+  institucional do portal da Receita (`www.receita.fazenda.gov.br/tema/`, 9 arquivos e ~200 KB de
+  CSS de site Plone). O dompdf aplicou CSS de PORTAL a um documento que não é página de portal e
+  produziu um A4 totalmente branco de 1.247 bytes — arquivado, contado na cota, exibido no card e
+  em Meus Arquivos com a mesma cara de um comprovante válido. O cliente pagou a consulta e ficou
+  com uma folha vazia; a resposta da fonte estava correta (nome, nascimento, REGULAR, código de
+  controle), só não sobreviveu à renderização.
+
+  **O gate é o RESULTADO, não uma lista de órgãos** — não dá para saber de antemão qual `<link>` de
+  qual portal apaga a página. `ComprovanteArquivador::pdfTemConteudo()` conta os operadores de
+  desenho (`Tj`/`TJ`/`Do`) nos content streams, descomprimindo FlateDecode com zlib nativo (nada de
+  dependência nova, que em prod só entra no rebuild da imagem): 0 operadores no branco, 35 no bom.
+  Zero ⇒ refaz em dois degraus — primeiro sem as folhas de OUTRO host (preserva a do próprio
+  comprovante, que dá arial e centralização), depois sem folha externa nenhuma. Stream ilegível
+  (JPEG via DCTDecode, p.ex.) conta como conteúdo: o fallback só dispara com prova de página vazia,
+  nunca por palpite. Varredura dos 63 PDFs arquivados: **2 em branco**, ambos `cadastro_pf` — o do
+  lote 357, re-arquivado da URL do provedor (ainda viva, sem consulta nova) com o branco preservado
+  em `comprovantes_anteriores`, e um do usuário 533 que é **órfão** (nenhum registro aponta para
+  ele, então não há URL de origem para reemitir). 5 testes novos em `ComprovanteArquivadorTest`.
+- 2026-09-03 — `worker` passou a executar como `www-data`, alinhado ao `app`: diretórios mensais e
+  comprovantes novos deixam de nascer ilegíveis para a rota de download (404). O ajuste é de
+  runtime no Compose; a alternativa de ampliar permissões globais do disco local não foi adotada.

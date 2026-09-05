@@ -1,0 +1,578 @@
+---
+status: concluido
+atualizado: 2026-09-03
+owner: OficialData
+tags: [plataforma, rpa, cndt, tst, automacao, captcha]
+---
+
+# CNDT própria (TST) — SDD do RPA sobre `cndt-certidao.tst.jus.br`
+
+> **F1–F5 ENTREGUES. ATIVA EM PRODUÇÃO desde 2026-09-01.** `CONSULTAS_CNDT_PROVIDER=rpa_cndt`, OCR
+> por 2Captcha, emissão própria ligada e fallback InfoSimples preservado por toggle. F1–F2 provadas
+> por canário e smoke real; F3 é o flip staged; F4 deu à fonte o contrato tipado e o manifesto
+> comercial; F5 implementou `FonteCodigoNoPdf` (número da certidão + endereço de conferência do
+> TST). O contrato medido da origem continua na §4.
+>
+> **Consome:** [`README.md`](README.md) (fundação, invariantes) · [`playbook-rpa-novo.md`](playbook-rpa-novo.md)
+> (método) · [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md) (Fase 9).
+> **Alimenta:** a fonte `cndt` do motor de consultas — [`../camada-consultas/README.md`](../camada-consultas/README.md).
+>
+> Residual (pendências menores, §5): fixtures `pdf-positiva-efeito` / `pdf-positiva` (exigem CNPJ
+> com débito trabalhista) e `latenciaP95Segundos` do manifesto (medir no 1º lote real — hoje
+> `RPA_CNDT_LATENCIA_P95_S`, preenche sem deploy).
+>
+> **2026-09-03 — otimização de processamento + preparação para venda por API (§12).** Lane de
+> concorrência própria da CNDT no contêiner (deixa de serializar contra ONR/TJMG), disjuntor
+> próprio `CndtDisponibilidade` **sem fallback automático para a revenda** (custo dispara no pico),
+> e o contrato de API fechado (`teto_hora`/`timeout_maximo_s` declarados). **Endpoint NÃO ligado**
+> — `integravel()` segue `false`, é passo do Felipe com cliente integrado. Sem commit; exige
+> rebuild do contêiner.
+
+## 1. Contexto — por que existe
+
+A fonte `cndt` (Certidão Negativa de Débitos Trabalhistas) era **InfoSimples revendida** até a F3:
+`App\Services\Consultas\Fontes\CndtFonte` estende `FonteCertidaoInfoSimples`, slug
+`tribunal/tst/cndt`, ~R$ 0,24 de repasse, 99,8 % de sucesso no diagnóstico. É commodity com
+intermediário — o padrão que a [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md) aponta
+como sem margem e sem doc de produto. Desde 2026-09-01 o caminho ativo é `rpa_cndt`; a InfoSimples
+permanece fallback reversível por `CONSULTAS_CNDT_PROVIDER`.
+
+O objetivo é uma **integração própria** contra a origem oficial (`cndt-certidao.tst.jus.br`), no
+mesmo molde dos RPAs que já rodam no container `oficialdata-rpa` (ONR/PNB, TJMG/RUPE, JUCER):
+margem própria, contrato de saída sob nosso controle, e a origem sem intermediário.
+
+A emissão de CNDT é **gratuita na origem, pública e sem login** (Lei 12.440/2011 + Ato CGJT nº 1, de
+21/01/2022; validade de 180 dias). Logo o RPA aqui **não economiza emolumento** — economiza o
+repasse do intermediário. A barreira é o captcha.
+
+### Decisões do Felipe (2026-09-01)
+
+| # | Decisão | Consequência de desenho |
+|---|---|---|
+| 1 | **Troca staged.** InfoSimples continua servindo `cndt` até o RPA próprio estar pronto e provado. Só então o default vira o RPA. | `CndtFonte::provider()` passa a ler `config('consultas.cndt_provider')` (`infosimples` default → `rpa_cndt`), toggle reversível sem deploy. |
+| 2 | **Uma chave/Fonte só.** O RPA atende TODOS os consumidores de `cndt` — escada fiscal do contador **e** uso à la carte da advocacia. | Não há Fonte irmã. `chave`, contrato de saída (`mapearSucesso`) e presenters ficam intactos; troca o provider por baixo e nada acima percebe (a regra da camada RPA). |
+| 3 | **SDD + viabilidade + testes primeiro**, antes de mexer na stack. | Esta sessão entrega só este `.md` + índices. Container/provider/config/seletores são fase de build, começando pela captura de fixtures. |
+
+## 2. Estado atual
+
+- `App\Services\Consultas\Fontes\CndtFonte` — `chave() = 'cndt'`, `slug() = 'tribunal/tst/cndt'`,
+  `custoCreditos()` lê `config('consultas.fontes.cndt', 0.40)` (env `CONSULTA_CREDITOS_CNDT`).
+- Base `FonteCertidaoInfoSimples` — trata 611→INDETERMINADO, 612→NAO_ENCONTRADA, técnico→nada;
+  `statusCertidao()` deriva `Negativa`/`Positiva` de `conseguiu_emitir_certidao_negativa` quando a
+  origem não traz `tipo`.
+- `mapearSucesso()` devolve: `status`, `certidao_codigo`, `emissao_data`, `data_validade`,
+  `conseguiu_emitir`, `mensagem` (+ `comprovante` injetado pela base).
+- Roteamento de provider: `App\Services\Consultas\ProviderResolver::resolver()` faz nome→classe.
+  `CndtFonte::provider()` lê `consultas.cndt_provider`; produção usa `rpa_cndt`, com fallback
+  `infosimples`. `pronta()` segue o gate do provider escolhido.
+- Consumidores: escada fiscal do contador (grupo `certidoes_federais` em
+  `config/consultas.php`) e catálogo à la carte da advocacia.
+
+## 3. Canal oficial? (playbook §0.1)
+
+**Não há API B2B pública do TST para EMISSÃO de CNDT.** O TST oferece a página web
+(`cndt-certidao.tst.jus.br` / `tst.jus.br/certidao1`) e um caminho de **validação** de certidão já
+emitida (botão "Validar Certidão", `j_id_jsp_992698495_2:j_id_jsp_992698495_4`). Os "webservices de
+CNDT" que aparecem em busca são da própria InfoSimples, não do tribunal.
+
+➡️ **Ação pendente (não bloqueante):** perguntar por escrito ao TST/CSJT se existe convênio de
+integração para emissão. Se existir, ele é o destino e o RPA nasce com validade. Até a resposta, o
+RPA **não espera** por ele.
+
+## 4. Contrato medido da origem — recon R$ 0, 2026-09-01
+
+**Stack:** JSF 1.2 (Sun RI, views JSP — ids `j_id_jsp_*`) + RichFaces/AJAX4JSF **3.3.3 Final**.
+jQuery 1.4. `javax.faces.ViewState` é **token opaco salvo no servidor** (não é state client-side).
+Load balancer com **afinidade de sessão** — os cookies `JSESSIONID` **e `INSTANCIA`** (ex.:
+`INSTANCIA=cndt-certidao-7`) têm de ser preservados na sessão inteira, senão o ViewState "não
+existe" no nó seguinte.
+
+### 4.1 Fluxo de emissão
+
+| Passo | Requisição | O que importa |
+|---|---|---|
+| 1 | `GET /inicio.faces` | Landing. Grava `JSESSIONID`, `INSTANCIA`, `javax.faces.ViewState`. Form `j_id_jsp_992698495_2` com submit `j_id_jsp_992698495_2:j_id_jsp_992698495_3` = **"Emitir Certidão"** (e `…_4` = "Validar Certidão", fora de escopo). |
+| 2 | `POST /inicio.faces` — body: `j_id_jsp_992698495_2=j_id_jsp_992698495_2`, `j_id_jsp_992698495_2:j_id_jsp_992698495_3=Emitir Certidão`, `javax.faces.ViewState=<passo 1>` | Forward JSF (mesma URL) → view de emissão `gerarCertidaoForm`, **novo ViewState**. |
+| 3 | `GET /api` (o `loadCaptcha()` do JS chama assim que a view monta) | JSON `{"mensagem":"", "tokenDesafio":"<192 hex>", "imagem":[<bytes JPEG assinados>], "audio":[<bytes WAV>|null]}`. `imagem` → o desafio texto-em-imagem; `audio` → fallback WAV (~300 KB). O `tokenDesafio` pareia a resposta ao desafio. **Medido:** header JPEG (`FF D8 FF E0`), apesar de o JS montar `data:image/png;base64`. |
+| 4 | `POST` RichFaces em `gerarCertidaoForm` pelo botão `gerarCertidaoForm:btnEmitirCertidao` | Campos: `gerarCertidaoForm:cpfCnpj` (**mascarado** `00.000.000/0000-00` ou `000.000.000-00`, `maxlength=18`, `onkeyup=formataCnpjCpf`), `resposta` (= a resposta do captcha, **minúscula**, id `#idCampoResposta`), `tokenDesafio` (hidden), `gerarCertidaoForm:podeFazerDownload` (JS seta `false` antes do submit), `javax.faces.ViewState`. `A4J.AJAX.Submit('gerarCertidaoForm', …)` — partial, container `j_id_jsp_216541370_0`, status `j_id_jsp_216541370_0:status`. |
+| 5 | No `onstop` do a4j, `fazerDownload()` roda. Se o servidor re-renderizou `podeFazerDownload=true`: `window.parent.location = '/emissaoCertidao?pfnc=<n>'` (o número `pfnc` vem no HTML re-renderizado). | `GET /emissaoCertidao?pfnc=<n>` → **PDF binário da certidão.** |
+
+**Marcadores de resultado na tela** (invariante 1 — três estados, nunca dois):
+
+- Sucesso: `#divSucesso` visível + `#gerarCertidaoForm:mensagemSucesso` / `#mensagemSucessoCertidaoEmitida` = **"Certidão EMITIDA com sucesso."**
+- Erro: `#divErro` visível + `#gerarCertidaoForm:mensagemErro` / `#gerarCertidaoForm:areaMensagemErro` (captcha errado, CPF/CNPJ inválido, ViewState expirado).
+- **Qualquer outra coisa = `FALHA`.** Nunca inferir "negativa" de tela que não afirmou emissão.
+
+**Classificação do PDF** (os três desfechos legais da CNDT):
+
+| Texto no PDF | `status` interno | Regular? |
+|---|---|---|
+| "CERTIDÃO NEGATIVA" | `Negativa` | sim |
+| "CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS EM NOME DO(A) … COM EFEITOS DE NEGATIVA" | `Positiva com efeito de negativa` | sim (débito garantido/suspenso) |
+| "CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS" | `Positiva` | não |
+
+Mapear os três; hoje `statusCertidao()` só distingue `Negativa`/`Positiva` — o RPA deve preservar o
+"com efeito de negativa" como regular (é a mesma classe de erro que já mordeu a due diligence
+noutras fontes: acusar "consta" de forma indevida).
+
+### 4.2 Captcha — o que a origem serve HOJE
+
+`validarForm()` ramifica: **se `#idCampoResposta` existe** → usa o captcha próprio texto-em-imagem
+("captcha PJE"); **senão** → exige **reCAPTCHA v2 checkbox** (`g-recaptcha-response`, "marque a
+caixa Não sou um robô"). O `recaptcha/api.js` é carregado nas duas páginas, mas **na trilha
+corrente medida não há `data-sitekey` nem `grecaptcha.render/execute` no HTML** — a trilha ativa é
+100 % o **captcha próprio de imagem**. O reCAPTCHA é caminho de contingência do servidor.
+
+### 4.3 Reproduzir o recon (custo R$ 0)
+
+```bash
+curl -sS -c j -A "Mozilla/5.0 … Chrome/120" https://cndt-certidao.tst.jus.br/inicio.faces -o inicio.html
+VS=$(grep -oP 'name="javax.faces.ViewState"[^>]*value="\K[^"]+' inicio.html)
+curl -sS -b j -c j -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode "j_id_jsp_992698495_2=j_id_jsp_992698495_2" \
+  --data-urlencode "j_id_jsp_992698495_2:j_id_jsp_992698495_3=Emitir Certidão" \
+  --data-urlencode "javax.faces.ViewState=$VS" \
+  https://cndt-certidao.tst.jus.br/inicio.faces -o emissao.html
+curl -sS -b j https://cndt-certidao.tst.jus.br/api -o api.json   # {tokenDesafio, imagem[], audio[]}
+```
+
+Conferir que seguem no `emissao.html`: `gerarCertidaoForm:cpfCnpj`, `#idImgBase64`, `loadCaptcha` /
+`fetch("api")`, `gerarCertidaoForm:btnEmitirCertidao`, `/emissaoCertidao?pfnc=`.
+
+## 5. Viabilidade
+
+### 5.1 Captcha — resolvível, e barato
+
+Texto-em-imagem → **OCR de imagem**: CapSolver `ImageToTextTask` ou 2Captcha "normal captcha"
+(mesma família `createTask`/`getTaskResult`). Custo ~US$ 0,0008–0,001 por solve. Áudio WAV é plano B
+(transcrição), mas a imagem é o caminho simples.
+
+🔴 **Nem `App\Services\Captcha\CapSolver` nem `App\Services\Captcha\TwoCaptcha` têm método de OCR de
+imagem hoje** — os dois só fazem reCAPTCHA v2/v3, hCaptcha e `GridTask`. É **código novo pequeno**
+na fase de build: um `resolverImagem(string $pngBase64): ?string`, mesmo contrato de erro
+(`CAPTCHA_NAO_RESOLVIDO` → `retry`), gasto registrado em `RegistroCustoProvedor` e **nunca** virando
+cobrança do cliente.
+
+Laço de **2–3 tentativas** (novo `/api` a cada falha de OCR) antes de devolver `retry`. Taxa de
+acerto do OCR a medir no primeiro lote real; abaixo de ~70 % de 1ª tentativa, avaliar o caminho de
+áudio ou um serviço de OCR melhor.
+
+**Quem resolve é o Laravel**, como no TJMG e na JUCER — o container não ganha um segundo cliente de
+captcha em Node. O container serve a **imagem** e o **tokenDesafio**; o Laravel devolve a
+**resposta**.
+
+### 5.2 Proxy — provável exigência, a medir
+
+`tst.jus.br` é federal. `config/rpa.php` já registra (medido 2026-08-29) que origens de governo BR
+barram IP estrangeiro, e a VPS é na Alemanha. **Medir no início do build:** a origem responde do
+egress do container `oficialdata-rpa`? Se não, rotear CNDT pelo `RPA_PROXY_*` residencial BR (já
+disponível no `.env`). Diferente do hCaptcha, o **OCR de imagem não amarra token ao IP** — mas a
+**sessão JSF (ViewState + `INSTANCIA`) amarra**, então chromium e as chamadas HTTP subsequentes têm
+de sair pelo **mesmo** endereço.
+
+### 5.3 Sessão e afinidade
+
+`GET /api`, o `POST` de emissão e o `GET /emissaoCertidao?pfnc=` têm de compartilhar `JSESSIONID` +
+`INSTANCIA` + o ViewState da view de emissão. Entre o `desafio` (serve a imagem) e o `emitir`
+(recebe a resposta) passam segundos do OCR — a sessão fica **aberta** nesse intervalo. Padrão:
+`abrirContextoSolto()` do TJMG (contexto isolado que sobrevive entre duas chamadas), com **teto** e
+**varredor** (`setInterval` no `servidor.js`, como `varrerSessoesTjmg`).
+
+Alternativa mais simples a avaliar no build: fazer `desafio`+OCR+`emitir` numa **única** chamada de
+container que recebe um callback HTTP para o OCR — descartada por ora (acopla o container ao
+Laravel); o padrão de duas etapas é o que a casa já usa.
+
+### 5.4 Custo × preço
+
+Emissão **grátis na origem**. A trava aqui guarda um **ATO** (dirigir robô num sistema de tribunal)
+e o **gasto de CapSolver nosso** — modelo do **TJMG** (`permitir_protocolo`/`permitir_emissao`), não
+o do ONR (que guarda dinheiro do cliente). `config('consultas.fontes.cndt')` (R$ 0,40) passa a
+cobrir custo de solve + margem, no lugar do repasse InfoSimples.
+
+### 5.5 Idempotência
+
+Reemitir CNDT é grátis na origem e devolve certidão nova a cada vez; cada tentativa custa 1 solve.
+**Não é `FonteNaoIdempotente`** no sentido de dinheiro — é retry-bounded. Sem `idempotency_key`
+obrigatória; o teto de tentativas do provider basta.
+
+### 5.6 Capacidade
+
+Fila serial + mutex por conta (invariantes 3 e 5). "Conta" aqui = a sessão/`INSTANCIA` do portal.
+~15–40 s por emissão (recon + OCR + submit + download). Medir pedidos/hora no primeiro lote;
+declarar o teto por origem antes de vender por API (playbook §9.5). Se apertar, pool de sessões.
+
+### 5.7 Riscos
+
+| Risco | Mitigação |
+|---|---|
+| Portal alterna para **reCAPTCHA v2** (trilha já no HTML) | O RPA detecta o ramo de `validarForm()` (ausência de `#idCampoResposta` / presença de `#g-recaptcha-response`) e cai no `CapSolver::resolverRecaptchaV2` (que já existe). Canário vigia a troca. |
+| Layout JSF muda `pfnc`/ids/ViewState | Seletores num arquivo só (`seletores.json`), canário diário valida forma. |
+| Rate-limit / bloqueio de IP do TST | Proxy residencial BR; fila serial; teto diário no config. |
+| PDF "positiva com efeito de negativa" lido como irregular | §4.1 — mapear os 3 estados; teste de fixture obrigatório. |
+| Tela quebrada vira "nada consta" | Invariante 1 — só `#divSucesso` + frase de emissão vira `sucesso`; resto é `FALHA`. |
+| OCR erra e a certidão sai de outro documento | `cpfCnpj` é reafirmado; conferir no PDF que o documento pesquisado bate com o alvo antes de virar veredito (2ª camada, como o `exigirNatureza` do TJMG). |
+
+## 6. Desenho da integração (fase de build — NÃO executado nesta sessão)
+
+### 6.1 Container `oficialdata-rpa`
+
+- `docker/rpa/src/cndt/emissao.js` + rotas em `docker/rpa/src/servidor.js`:
+  - `POST /cndt/desafio` → abre contexto isolado, `GET /inicio.faces` → `POST` "Emitir Certidão" →
+    lê a view de emissão → `GET /api`. Devolve `{sessao, imagemBase64, tokenDesafio, ramoCaptcha}`.
+  - `POST /cndt/emitir {sessao, resposta}` → preenche `cpfCnpj` + `resposta` + `tokenDesafio`,
+    dispara o a4j submit, aguarda `#divSucesso`/`#divErro`, segue o `pfnc`, baixa o PDF para o
+    volume compartilhado. Devolve `{estado, status, pdfCaminhoLaravel, certidao_codigo,
+    emissao_data, data_validade, texto, comprovante}`. O documento **não** volta em base64 (volume,
+    como o comprovante do ONR).
+  - `POST /cndt/canario` → forma da landing + view de emissão + shape do `/api`, **sem solve**,
+    R$ 0, diário. Integra no `rpa:canario`.
+- Trava de ato: `config.cndt.permitirEmissao` (`RPA_CNDT_PERMITIR_EMISSAO`, default `false`) —
+  espelhada no Laravel, como TJMG/JUCER. Com ela `false`, `desafio` monta tudo e para antes do
+  submit → parser se desenvolve contra a origem sem emitir.
+- Proxy: `config.cndt.viaProxy` (default conforme §5.2 medir).
+
+### 6.2 Seletores
+
+Bloco `alvos.cndt` em `docker/rpa/seletores.json` com `versao`, `medidoEm`, `origem` e cada
+id/nome da §4 marcado `critico`.
+
+### 6.3 Config Laravel
+
+Bloco `cndt` em `config/rpa.php` (`ativo`, `permitir_emissao`, `via_proxy`, `teto_diario`,
+`tentativas_captcha`, `poll_*`). `CONSULTAS_CNDT_PROVIDER` em `config/consultas.php`
+(`cndt_provider`, default `infosimples`). Chaves `RPA_CNDT_*` no `.env` — **pedir ao Felipe**.
+
+### 6.4 Provider e troca staged
+
+- `App\Services\Consultas\Providers\RpaCndtProvider implements ConsultaProvider` — molde do
+  `RpaTjmgProvider`: orquestra `RpaClient::cndtDesafio()` → `CapSolver::resolverImagem()` →
+  `RpaClient::cndtEmitir()`, laço de 2–3 tentativas; captcha não resolvido = `retry` (não cobra,
+  não vira veredito). Registrar `'rpa_cndt'` em `ProviderResolver::resolver()`.
+- `RpaClient` ganha `cndtDesafio()` / `cndtEmitir()` (a trava `permitir_emissao` conferida antes,
+  como `tjmgIniciarCertidao`).
+- `CndtFonte::provider()` passa a retornar `config('consultas.cndt_provider')`. **Nada mais muda** —
+  `chave`, `slug` (segue válido para o ramo InfoSimples), `mapearSucesso`, DTO de saída, grupo de
+  etapas, escada fiscal e catálogo advocacia intactos.
+- `mapearSucesso()`: o `RpaCndtProvider` devolve um `data[0]` no **mesmo shape** que a InfoSimples
+  entrega (`conseguiu_emitir_certidao_negativa`, `numero_certidao`/`certidao_codigo`,
+  `emissao_data`, `validade_data`, `mensagem`, `site_receipt`) — assim `mapearSucesso` não muda.
+
+### 6.5 F4 — Fase 9 do playbook (ENTREGUE 2026-09-01)
+
+A fonte `cndt` é a **primeira `FonteComercial`** — o piloto do `contrato-fonte-comercial.md` para
+as 93 fontes.
+
+**Escopo fechado com o Felipe (2026-09-01):**
+
+| Decisão | O que ficou |
+|---|---|
+| DTO cobre só o ramo `rpa_cndt` | `CndtResultadoV1` é a verdade no caminho próprio; o fallback InfoSimples segue no mapeamento array de sempre (antecede o contrato tipado) |
+| Interface criada | `FonteComercial extends Fonte { manifesto(): ManifestoFonte }` + o VO `ManifestoFonte`/`ManifestoCodigo`. `CndtFonte` é o 1º implementador |
+| Datas | ISO 8601 (`Y-m-d`) dentro do DTO; as projeções para o envelope do provider e para `resultado_dados` formatam `d/m/Y` (compat InfoSimples + telas) |
+| Marcadores | declaração **textual** no manifesto (retry-bounded, síncrona, documento gravado por nós). `FonteCodigoNoPdf` **implementado na F5**: `codigoValidador()` extrai o `Certidão nº` do texto do PDF, `urlValidador()` aponta a validação do TST, `mapearSucesso()` anexa `validador_url` ao bloco |
+| Códigos 6xx | `RpaCndtProvider` mantém `httpCode` 0/422/502; o `manifesto.codigos` **documenta o mapa** container→classe (200 sucesso; 613/615 retry; 604/606 fatal), com a regra de estorno por classe. Renumerar o provider fica para depois |
+| Exemplo/fixture | **um arquivo só**: `tests/Fixtures/Consultas/cndt-v1-exemplo.json` (serializado do smoke `NEGATIVA` nº 73893848/2026, emitido pelo caminho F4), apontado por `manifesto.exemplo`, lido pelo teste e pela spec de API |
+| Card de API própria | `App\Services\Api\EspecificacaoCndt` + 1 linha em `CatalogoApisProprias` (grupo "certidões: origem gratuita"). `integravel()` = false herdado → publica o CARD, não liga endpoint nem cobrança. Passa no teste da revenda (TST não tem API). Metadados derivados de `manifesto()` |
+| Commit | nenhum — a task fecha na árvore de trabalho, o Felipe revisa e commita |
+
+**Arquivos (F4):**
+
+- novos: `app/Services/Consultas/Dto/{CndtResultadoV1,CndtClasse,CndtConsultaV1}.php`,
+  `app/Services/Consultas/Manifesto/{ManifestoFonte,ManifestoCodigo}.php`,
+  `app/Services/Consultas/Contracts/FonteComercial.php`,
+  `app/Services/Api/EspecificacaoCndt.php`, `tests/Fixtures/Consultas/cndt-v1-exemplo.json`
+- M: `CndtFonte` (`implements FonteComercial`, `manifesto()`, `mapearSucesso()` roteia para
+  `CndtResultadoV1::deProvider()->projetarBloco()` no ramo `rpa_cndt`),
+  `RpaCndtProvider::sucesso()` (constrói o DTO, serializa via `paraProvider()`),
+  `CatalogoApisProprias` (+1 linha)
+- testes: `CndtResultadoV1Test` (10) + `ManifestoFonteTest` (2) + `CndtConsultaV1Test` (4) +
+  `EspecificacaoCndtTest` (6) novos; `CndtFonteTest` +5 casos. `RpaCndtProviderTest` (10) e
+  `CatalogoApisPropriasTest` (8) seguem verdes — a projeção é idêntica chave a chave ao mapeamento
+  InfoSimples, então "uma chave `cndt` só, nada acima percebe" continua valendo.
+
+**Smoke real pelo caminho F4 (2026-09-01, autorizado):** `cndt:smoke 19131243000197 --fixtures` →
+`NEGATIVA`, certidão nº 73893848/2026, OCR 2Captcha 1ª tentativa, **13,7 s ponta a ponta** (confirma
+`latenciaP50=13`). Ledger: [`../../provedores/cndt-tst/smokes.md`](../../provedores/cndt-tst/smokes.md).
+
+**Fluxo do contrato tipado (ramo `rpa_cndt`):**
+
+```
+container {classe, certidaoCodigo, pdfCaminhoLaravel}
+  → RpaCndtProvider::sucesso() → CndtResultadoV1::de(...)            (o DTO É a verdade)
+  → $dto->paraProvider()  → RespostaProvider.raw['data'][0]         (envelope InfoSimples-compat, datas d/m/Y)
+  → CndtFonte::mapearSucesso() → CndtResultadoV1::deProvider($data0)
+  → $dto->projetarBloco() → resultado_dados['cndt']                 (view derivada, datas d/m/Y)
+```
+
+`paraArrayV1()` (datas ISO, `classe` string, `versao` no corpo) é a projeção canônica da API — o
+`saidaDto` que o manifesto publica.
+
+## 7. Estratégia de testes (desenhada agora, escrita fixture-first no build)
+
+### 7.1 Fixtures — `/var/www/html/assets-privados/referencias/cndt/`
+
+Binário **não entra em `docs/`**. Capturar (1ª tarefa do build): `inicio.html`, `emissao.html`,
+`api-captcha.json` (shape), erro de captcha, erro de ViewState expirado, e — com **um** solve
+manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1 `Positiva`.
+
+### 7.2 Node — `docker/rpa/testes/cndt.test.js`
+
+- Parser sobre `emissao.html` acha todos os seletores críticos da §4.
+- Detecta o ramo `validarForm()`: captcha próprio (`#idCampoResposta`) vs reCAPTCHA
+  (`#g-recaptcha-response`).
+- Extrai o `pfnc` do HTML re-renderizado.
+- Três estados sobre fixture: `#divSucesso`+frase → `sucesso`; `#divErro` → `FALHA` classificada;
+  HTML sem nenhum marcador → `FALHA` (não "nada consta").
+- Sessão/ViewState expirado → `FALHA`.
+- Redação: `resposta` do captcha e `cpfCnpj` nunca em log.
+
+### 7.3 Pest — `tests/Feature/Consultas/RpaCndtProviderTest.php`
+
+- OCR falhando nas 3 tentativas → `retry`, `billable=false`, sem `SaldoTransacao`.
+- OCR ok + emissão `Negativa` → bloco de saída **idêntico** ao de `CndtFonte::mapearSucesso`
+  (mesmos campos).
+- `Positiva com efeito de negativa` → `status` regular, não acusa "consta".
+- reCAPTCHA exigido pela origem → `retry` (não `fatal`, é recuperável).
+- **Exercitar por `ProcessarConsultaJob::dispatchSync`**, não só o provider (playbook §6.1:
+  `fornece()` tem de devolver atributo, senão a fonte cobra sem rodar).
+- Flag `cndt_provider=rpa_cndt` vs `infosimples` não muda o shape do bloco.
+- Regressão: `tests/Feature/Advocacia/` (escada fiscal + catálogo) segue verde.
+
+### 7.4 Canário e smoke
+
+- `rpa:canario` cobre CNDT — forma da tela pública + `/api`, R$ 0, alerta ao admin com janela
+  anti-repetição.
+- **Smoke pago:** 1 emissão real, registrada em `docs/provedores/<cndt-tst>/smokes.md` quando o
+  diretório de provedor existir — data, alvo, resultado (`Negativa`), custo do solve.
+
+## 8. Fases
+
+- [x] **F1 — Fundação.** ✅ 2026-09-01, custo R$ 0.
+      - Fixtures em `assets-privados/referencias/cndt/` (`inicio.faces.html`, `emissao-view.html`,
+        `funcoes.js`, `api-captcha-shape.json`).
+      - `alvos.cndt` em `docker/rpa/seletores.json` (versão `2026-09-01.1`).
+      - Container: `docker/rpa/src/cndt/emissao.js` + rotas `POST /cndt/{desafio,emitir,canario,descartar}`
+        em `servidor.js`; `config.cndt` em `config.js`; `CODIGO.CAPTCHA_RECUSADO` em `erros.js`;
+        varredor de sessões. **Trava `RPA_CNDT_PERMITIR_EMISSAO` fechada** — `emitir` recusa antes de clicar.
+      - Laravel: `RpaClient::cndtAbrirDesafio/cndtEmitirCertidao/cndtDescartar/cndtCanario`;
+        `config/rpa.php` bloco `cndt`; `docker-compose.yml` env `RPA_CNDT_*`.
+      - Canário: `rpa:canario` virou multi-alvo (`--alvo=onr|cndt|all`, default `all`); agendado
+        07:20 já cobre os dois.
+      - Testes: `docker/rpa/testes/cndt.test.js` (9 novos) — **suite RPA 52/52 verde**.
+      - 🟢 **EGRESS MEDIDO:** o container alcança `cndt-certidao.tst.jus.br` **direto** do IP alemão
+        (canário ao vivo: HTTP 200, `GET /api` devolve `tokenDesafio` de 192 chars + imagem ~4,5 KB).
+        **Proxy BR não é requisito.**
+      - 🟢 **RAMO DE CAPTCHA CONFIRMADO AO VIVO:** a origem serve o captcha **próprio de imagem**
+        (`#idCampoResposta` presente). O canário vigia a troca para reCAPTCHA.
+- [x] **F2 — Provider + OCR.** ✅ **2026-09-01, R$ 0 de origem** (~US$ 0,008 CapSolver + ~R$ 0,015
+      2Captcha em solves). Emissão provada ponta a ponta; ledger em
+      [`../../provedores/cndt-tst/smokes.md`](../../provedores/cndt-tst/smokes.md).
+      - `CapSolver::resolverImagem(base64, opcoes)` — task `ImageToTextTask` (`body` = base64 sem
+        o prefixo `data:`, solução em `solution.text`, curto-circuito para a resposta síncrona do
+        `createTask`). Espelhado no `TwoCaptcha`. 14 testes unitários.
+      - `RpaCndtProvider implements ConsultaProvider` — molde do `RpaTjmgProvider`. Laço de
+        `config('rpa.cndt.tentativas_captcha')` (default **4**); OCR falho = `retry` (não cobra, não
+        vira veredito); `classe` nula do PDF = `fatal` (nunca "negativa" por omissão); ramo reCAPTCHA
+        = `retry`; `FORMA_INESPERADA`/trava fechada = `fatal`. Registrado em `ProviderResolver`.
+        OCR configurável: `config('rpa.cndt.ocr_provider')` (`capsolver` | `2captcha`).
+      - `data[0]` no shape da InfoSimples → `CndtFonte::mapearSucesso` **não muda**. `CndtFonte`
+        ganhou só `provider()` (lê `config('consultas.cndt_provider')`), `normalizar()` (injeta
+        `arquivo_rpa`), `arquivoDoRpa()` e `blocoCertidao()` — o PDF que o container grava no volume
+        é adotado pelo `ProcessarConsultaJob` (mesmo caminho do TJMG).
+      - Gate staged: `config/consultas.php` → `cndt_provider` (env `CONSULTAS_CNDT_PROVIDER`, default
+        `infosimples`).
+      - Container `emissao.js`: `textoDoPdf` infla o stream `FlateDecode` e colhe os literais
+        `(...)Tj` — **o PDF do TST TEM texto** (só o brasão é JPEG); classe + nº lidos ao vivo.
+        `classificarErroEmissao` (pura). **Download por CDP `Page.setDownloadBehavior`** — o
+        `waitForResponse().buffer()` do F1 falhava (*"Could not load body"*: navegação de documento).
+        Detecção por VALOR/visibilidade: sucesso = `podeFazerDownload=='true'`, erro = `.erros li`
+        (a `emissao-view.html` limpa já traz `#divSucesso`/frase/`pfnc=` — presença dava falso-positivo).
+        PDF volta em `rpa/cndt/…` (era `app/rpa/…`, que `adotarArquivoDoRpa` recusa).
+      - Testes: `docker/rpa/testes/cndt.test.js` **57/57**; `CapSolverImageTest.php` (10) +
+        `RpaCndtProviderTest.php` (10, um via `ProcessarConsultaJob::dispatchSync`).
+      - 🔴 **OCR: usar `RPA_CNDT_OCR_PROVIDER=2captcha`.** O captcha do TST (PJe, 6 chars, fonte fina
+        + ruído) derruba o CapSolver a **~25%** (8 solves medidos); 2Captcha acertou de primeira
+        (amostra 1, ~5 s). Fecha a decisão em aberto #4. Áudio (WAV) fica de contingência.
+      - ⚠️ OCR esgotado devolve `retry`/`billable:false` → o motor **PENDURA** (retém + retesta), não
+        estorna na hora. Comportamento padrão de falha de origem não faturada; aceitável.
+      - ⏳ **Fixtures:** só `pdf-negativa.pdf` capturada (`assets-privados/referencias/cndt/`).
+        `pdf-positiva-efeito` e `pdf-positiva` faltam — exigem CNPJ com débito trabalhista.
+- [x] **F3 — Flip staged.** ✅ **Ativa em produção em 2026-09-01.**
+      - `CndtFonte::pronta()` passou a seguir o provider: ramo `rpa_cndt` → gate do contêiner
+        (`config('rpa.ativo')` + token, igual `PesquisaPreviaBensFonte`); ramo `infosimples` →
+        gate herdado. A trava `permitir_emissao` NÃO entra em `pronta()` (fonte aparece no catálogo
+        com o preço certo; execução com a trava fechada dá "indisponível" explícito). +2 testes.
+      - Produção: `CONSULTAS_CNDT_PROVIDER=rpa_cndt` · `RPA_CNDT_PERMITIR_EMISSAO=true` ·
+        `RPA_CNDT_OCR_PROVIDER=2captcha` · `RPA_CNDT_ATIVO=true`. `config:cache` aplicado em app,
+        3 workers e scheduler; `queue:restart` reciclou os 3 workers.
+      - Pós-flip: `CndtFonte` registrada e `pronta=true` nos 5 contêineres; canário CNDT 14/14,
+        custo R$ 0; saúde `operacional`, sem falha na primeira janela observada. Rollback:
+        `CONSULTAS_CNDT_PROVIDER=infosimples` + novo cache + `queue:restart`.
+- [x] **F4 — Fase 9.** ✅ **2026-09-01, custo ~R$ 0,015 (1 solve do smoke).** `CndtResultadoV1`
+      (`readonly`, versionado, `null` nunca `0`) + `CndtClasse`/`CndtConsultaV1` +
+      `FonteComercial`/`ManifestoFonte` + `CndtFonte::manifesto()`. `RpaCndtProvider::sucesso()` e
+      `CndtFonte::mapearSucesso()` passam pelo DTO no ramo `rpa_cndt` — projeção idêntica ao
+      mapeamento InfoSimples, sem regressão (`RpaCndtProviderTest` 10/10). Emissão real pelo caminho
+      novo provada (nº 73893848/2026). Card de API própria: `EspecificacaoCndt` no
+      `CatalogoApisProprias` (CARD, `integravel()`=false). Seção "Contrato de saída (v1)" no README
+      do provedor. **Gerador de doc a partir do manifesto e ligar o endpoint `/v1/consultas/cndt`:
+      fora do escopo (o endpoint é o passo irreversível — só quando houver cliente integrado).**
+- [x] **F5 — extração do número no Laravel + validador.** ✅ **2026-09-01, custo R$ 0.**
+      `CndtFonte implements FonteCodigoNoPdf`: `codigoValidador()` extrai o `Certidão nº`
+      (`\d{6,}/\d{4}` — o `{6,}` blinda contra "Lei nº 12.440/2011"; datas `dd/mm/aaaa` não casam);
+      `urlValidador()` aponta a página de validação do TST (`inicio.faces` — o TST confere por
+      formulário, sem deep link).
+      - 🔴 **A extração fina saiu do contêiner.** `docker/rpa/src/cndt/emissao.js` **deixa de fazer
+        o regex do número** e passa a devolver `textoPdf` (o texto já inflado dos streams
+        `FlateDecode`). `RpaCndtProvider::sucesso()` chama `CndtFonte::codigoValidador()` sobre esse
+        texto — **a mesma regex que valida o documento é a que o extrai.** Fallback para
+        `certidaoCodigo` cobre só a janela até o rebuild.
+      - `mapearSucesso()` anexa `validador_url` ao bloco quando há número;
+        `ResultadoDetalhePresenter::blocoCertidao()` mostra "Conferir autenticidade". O `instanceof
+        FonteCodigoNoPdf` liga o selo "Código de autenticidade" no card de API.
+      - Testes: `RpaCndtProviderTest` +4 casos (número do texto, data/Lei não confundem, PDF sem
+        número ainda é sucesso, fallback do contêiner antigo) + fakes migrados para `textoPdf`;
+        `CndtFonteTest` +3 casos; `cndt.test.js` +1 (`textoDoPdf` preserva o `Certidão nº`).
+        Suíte Laravel de consultas **655 verde**.
+      - ⚠️ **Exige REBUILD do contêiner `oficialdata-rpa`** (`docker/rpa/src` não é bind-mount) —
+        junto com o commit. Node tests só rodam pós-rebuild. Sem commit.
+
+## 9. Decisões
+
+| Data | Decisão | Racional |
+|---|---|---|
+| 2026-09-01 | Troca **staged**, InfoSimples fica de fallback por flag | CNDT já teve remoção revertida pelo usuário (2026-07-16); reversível sem deploy é o seguro |
+| 2026-09-01 | **Uma chave `cndt`**, o RPA serve escada fiscal + advocacia | Regra da camada: troca o adapter, nada acima percebe. Fonte irmã dobraria superfície |
+| 2026-09-01 | SDD + viabilidade + testes antes da stack | Decisão do Felipe |
+| 2026-09-01 | Captcha resolvido no **Laravel** (OCR de imagem), container serve a imagem | Mesma disciplina do TJMG/JUCER — sem 2º cliente de captcha em Node |
+| 2026-09-01 | Trava de **ato** (`permitir_emissao`), não de dinheiro | Emissão é grátis na origem; o que se protege é bater robô num tribunal + gasto de CapSolver |
+| 2026-09-01 | OCR do captcha por **2Captcha** (`RPA_CNDT_OCR_PROVIDER=2captcha`) | O captcha PJe do TST derruba o CapSolver a ~25% (medido, 8 solves); 2Captcha resolve de primeira. ~5 s e ~R$ 0,015 é aceitável para uma fonte de R$ 0,40 |
+| 2026-09-03 | **Lane de concorrência própria** da CNDT no contêiner, fora do semáforo serial | CNDT é a única origem stateless por request (contexto isolado, JSF próprio, portal público). Serializá-la contra ONR/TJMG/JUCER é o gargalo quando vender por API. Default 2, guarda de RSS no 1 g |
+| 2026-09-03 | Disjuntor próprio (`CndtDisponibilidade`), **sem fallback automático para InfoSimples** | A revenda custa ~R$ 0,24/call (~16× o RPA próprio) e fatura em falha — auto-fallback dispara o custo no PICO (queda do TST em horário de volume). O disjuntor PARA a fonte (INDISPONÍVEL sem cobrar); virar para o InfoSimples é decisão humana |
+| 2026-09-03 | Endpoint `/v1/consultas/cndt` **NÃO ligado** nesta rodada | `integravel()=true` é irreversível (contrato v1 congela). Só com cliente de API integrado — decisão do Felipe. Esta rodada fecha tudo ATÉ o flip |
+
+## 10. Decisões em aberto
+
+1. **Convênio de emissão do TST/CSJT existe?** Perguntar por escrito; registrar a resposta aqui.
+2. ~~**Proxy é obrigatório?**~~ ✅ **FECHADA em 2026-09-01 (F1):** não. O container alcança a origem
+   direto do IP alemão (canário ao vivo). `via_proxy` ficou de fora do código — se o proxy global
+   ligar para JUCER/gov.br, a CNDT também sai por ele, inofensivo.
+3. **Preço ao cliente** — manter R$ 0,40 ou reprecificar. Custo real medido: ~R$ 0,015/solve
+   (2Captcha) + latência. R$ 0,40 ainda cobre com folga.
+4. ~~**Taxa de acerto do OCR**~~ ✅ **FECHADA em 2026-09-01 (F2):** CapSolver ~25%, 2Captcha ~100%
+   (amostra 1) → `RPA_CNDT_OCR_PROVIDER=2captcha`. Áudio (WAV) fica de contingência, não entra agora.
+
+## 11. Log de progresso
+
+- **2026-09-03 (otimização de processamento + preparação para venda por API — §12)** — três frentes,
+  nenhuma liga o endpoint, nenhuma toca git.
+  - **Processamento.** `docker/rpa/src/fila.js`: o semáforo global único deu lugar a DOIS
+    independentes — `serial` (1 vaga, ONR/TJMG/JUCER, comportamento inalterado) e `laneCndt`
+    (`RPA_CNDT_CONCORRENCIA`=2, só a CNDT). A CNDT deixa de disputar mutex por conta e fila serial:
+    é stateless por request. Guarda de RSS (`RPA_CNDT_RSS_TETO_MB`=820) segura a 2ª+ execução
+    simultânea sob pressão de memória — o 1 g do contêiner não sobe (medido: host com swap ativo).
+    `navegador.js`: reciclagem do chromium virou DIFERIDA (`reciclarSeOcioso`, chamada no varredor
+    de 30 s) — o caminho `abrirContextoSolto` (CNDT/TJMG) não tinha `finally` e não contava a cota,
+    e reciclar com um `emitir` em voo o abortava. `sessoesMax` 3→5 (acompanha a lane).
+  - **Alta disponibilidade.** `App\Services\Rpa\CndtDisponibilidade` — disjuntor PRÓPRIO, chave
+    `rpa:cndt:degradada`, **separado do do ONR** (que é `rpa:onr:manutencao` e só o fluxo da
+    Pesquisa Prévia observa). `RpaCndtProvider` alimenta a cada desfecho; layout JSF/parser quebrado
+    (`FORMA_INESPERADA`/`SELETOR_AUSENTE`/`CLASSE_ILEGIVEL`) abre na 1ª, instabilidade transitória
+    (reCAPTCHA, TST fora, OCR esgotado) em `RPA_CNDT_FALHAS_PARA_ABRIR`=3 seguidas; sucesso zera.
+    `CndtFonte::pronta()` passa a exigir `!degradada()` — a fonte SAI do catálogo enquanto degradada,
+    **sem cair na revenda paga**. `rpa:canario --alvo=cndt` reprovado abre o disjuntor direto.
+    Janela curta (`RPA_CNDT_JANELA_REABRIR_MIN`=10) — a próxima consulta/canário reaprova.
+    Correção de acoplamento: `RpaClient::chamar()` só alimenta `RpaDisponibilidade` (ONR) para
+    rotas `/onr/*` — antes um sucesso da CNDT fechava o disjuntor do ONR e um `TIMEOUT` da CNDT
+    sujava o streak dele.
+  - **Preparação de API.** `EspecificacaoCndt::limites()` deixa de devolver `null` em `teto_hora`
+    (300/h, vazão conservadora da lane) e `timeout_maximo_s` (90 s, pior caso do provider) —
+    fecha a §9.5 do playbook. `manifesto()` p50/p95 e os limites passam a ler `config('rpa.cndt.*')`
+    (`RPA_CNDT_LATENCIA_P95_S` preenche sem deploy quando o 1º lote real medir). A doc de API já
+    sai do pipeline existente (`GeradorOpenApi` + `api_docs`, que leem `EspecificacaoApi` +
+    `manifesto()`); o teste "exemplo bate com a fixture" já existe. **Não ligado:** `integravel()`
+    segue `false`; quota por token fica para o flip.
+  - Testes: `docker/rpa/testes/fundacao.test.js` +5 (lane paralela, teto, não-disputa-serial,
+    `filaEstado`, coerência `sessoesMax≥concorrencia`); `tests/Unit/Rpa/CndtDisponibilidadeTest.php`
+    (novo, 13); `RpaCndtProviderTest.php` +4 (disjuntor); `CndtFonteTest.php` +1 (`pronta()` com
+    disjuntor); `EspecificacaoCndtTest.php` +1 (limites não-nulos); `RpaClientTest.php:125` pinado a
+    `--alvo=onr` (o canário virou multi-alvo na F1). `tests/Pest.php` +1 mapeamento (`Unit/Rpa`).
+  - 🔴 **Exige rebuild do `oficialdata-rpa`** (`docker/rpa/src` não é bind-mount) — junto do rebuild
+    já pendente da F5. Sem commit — árvore de trabalho, Felipe revisa.
+  - ⚠️ **Pré-existente, fora do escopo:** `tests/Feature/Api/PrecoCanalApiTest.php` falha em `cndt`
+    ("deveria ser grátis no Corporativo", devolve R$ 0,24) — a F4 pôs `cndt` em `CatalogoApisProprias`
+    mas não em `fontes_inclusas` do plano Corporativo. Confirmado que a falha independe desta rodada
+    (reproduz com `CndtFonte.php` revertido). É item de config comercial, não do RPA.
+
+- **2026-09-02 (F5 — comprovante no resultado da consulta)** — o PDF que o RPA emite e grava no
+  volume era baixado, adotado para `comprovantes/{user}/` e registrado em `certidoes`, mas **não
+  aparecia no resultado da consulta**: a adoção do `arquivoDoRpa` no `ProcessarConsultaJob` rodava
+  DEPOIS do `ResultadoFonte`/`gravar`, então `arquivo_path` nunca entrava no `resultado_dados`
+  persistido (só reaparecia via `complementarComRegistro`, quando o lote deixava a chave vazia). A
+  adoção subiu para antes do `ResultadoFonte` e passa a espelhar o PDF em `comprovante_arquivo` — o
+  card do resultado (`blocoCertidao` → `comprovanteUrl`) ganha o link. Vale p/ CNDT e TJMG. +1 teste
+  ponta a ponta (`dispatchSync` + arquivo no volume → `comprovante_arquivo` em `comprovantes/{user}/`).
+
+- **2026-09-01 (F5 — extração do número no Laravel + validador)** — a extração fina do documento
+  oficial saiu do RPA. `docker/rpa/src/cndt/emissao.js` para de rodar o regex do número e devolve
+  `textoPdf` (streams `FlateDecode` inflados); `RpaCndtProvider::sucesso()` chama
+  `CndtFonte::codigoValidador()` sobre esse texto — **a mesma regex canônica que valida o
+  documento** (`\d{6,}/\d{4}`; o `{6,}` evita "Lei nº 12.440/2011", datas `dd/mm/aaaa` não casam).
+  `CndtFonte implements FonteCodigoNoPdf` (+ `urlValidador()` → página de validação do TST, sem deep
+  link). `mapearSucesso()` anexa `validador_url` quando há número;
+  `ResultadoDetalhePresenter::blocoCertidao()` mostra "Conferir autenticidade". Selo "Código de
+  autenticidade" no card de API pelo `instanceof`. `RpaCndtProviderTest` +4 casos e fakes migrados
+  para `textoPdf`; `CndtFonteTest` +3; `cndt.test.js` +1. Consultas Laravel **655 verde**; Pint
+  limpo. 🔴 **Falta REBUILD do `oficialdata-rpa`** (junto do commit) — fallback `certidaoCodigo`
+  cobre a janela. Sem commit — árvore de trabalho, Felipe revisa.
+
+- **2026-09-01 (F4 — Fase 9, contrato tipado + manifesto + card de API)** — `CndtResultadoV1` é a
+  verdade do ramo `rpa_cndt`; `resultado_dados['cndt']` virou `->projetarBloco()`, e o `data[0]` do
+  provider virou `->paraProvider()`. `CndtFonte implements FonteComercial` — 1ª fonte do
+  `contrato-fonte-comercial.md`; `manifesto()` completo (jurisdição `['BR']` medida, `codigos`
+  mapeados ao catálogo 6xx com regra de estorno, `latenciaP50=13s` dos smokes, `p95=null`).
+  Marcadores textuais (retry-bounded, síncrona); `FonteCodigoNoPdf` preparado, não implementado
+  (F5). Exemplo = fixture única. **Card de API própria** `EspecificacaoCndt` no `CatalogoApisProprias`
+  (grupo certidões gratuitas), `integravel()`=false — publica o card, não liga o endpoint.
+  **Smoke real** pelo caminho F4 autorizado: `NEGATIVA` nº 73893848/2026, 13,7 s. **27 testes novos**
+  (`CndtResultadoV1Test`, `ManifestoFonteTest`, `CndtConsultaV1Test`, `EspecificacaoCndtTest`, +5 em
+  `CndtFonteTest`); `RpaCndtProviderTest` 10/10 e `CatalogoApisPropriasTest` 8/8 sem regressão. Pint
+  limpo. **Sem commit — árvore de trabalho, para revisão do Felipe.** Handoff renomeado para
+  `handoff-cndt-commit-pendente.md` (F4 fechou; só o commit falta — §2 é o inventário).
+
+- **2026-09-01 (F3 — GO-LIVE)** — Produção virou para `rpa_cndt` com OCR `2captcha` e emissão
+  ligada. Cache reconstruído em app, workers e scheduler; 3 workers reciclados. Gate desacoplado
+  da InfoSimples validado por teste e em runtime (`registrada=true`, `pronta=true`). Canário pós-flip
+  14/14, custo R$ 0; diagnóstico inicial `operacional`, sem falhas. Fallback preservado por toggle.
+- **2026-09-01 (F3 — código pronto)** — `CndtFonte::pronta()` passou a seguir o provider: no ramo
+  `rpa_cndt` o gate é `config('rpa.ativo')` + token (molde de `PesquisaPreviaBensFonte`), no ramo
+  `infosimples` segue o herdado. A flip de `consultas.cndt_provider` é o interruptor único. +2
+  testes. Falta só o `.env` de prod (`CONSULTAS_CNDT_PROVIDER=rpa_cndt`, `RPA_CNDT_PERMITIR_EMISSAO
+  =true`, `RPA_CNDT_OCR_PROVIDER=2captcha`, `RPA_CNDT_ATIVO=true`) + `config:cache` em
+  app/worker/scheduler + `queue:restart` — decisão de go-live do Felipe.
+- **2026-09-01 (F2 — EMISSÃO PROVADA, R$ 0 de origem)** — Smoke pago autorizado pelo Felipe: 3
+  emissões reais no CNPJ `19131243000197` (todas `NEGATIVA`, nºs 73869460/73871062/73871745/2026),
+  ledger em [`../../provedores/cndt-tst/smokes.md`](../../provedores/cndt-tst/smokes.md). Achados:
+  (a) o PDF do TST **tem texto** num stream `FlateDecode` — `textoDoPdf` (corrigido: só olha streams
+  inflados, não o `cru` cheio de ruído do JPEG do brasão) lê classe + nº; (b) 2 bugs do F1 no
+  download — `pdfCaminhoLaravel` errado e detecção por presença — corrigidos (CDP download +
+  `podeFazerDownload=='true'` / `.erros li`); (c) OCR do CapSolver **~25%** no captcha do TST →
+  `RPA_CNDT_OCR_PROVIDER` configurável, **2Captcha** vira o padrão. Instrumento: `cndt:smoke`.
+  Fixture `pdf-negativa.pdf` capturada. Testes: node 57/57, Pest novo 20.
+- **2026-09-01 (F2 — código no ar, R$ 0)** — Provider + OCR entregues sem gastar: `CapSolver
+  ::resolverImagem` (`ImageToTextTask`, espelhado no `TwoCaptcha`), `RpaCndtProvider` (registrado
+  no `ProviderResolver`), `CndtFonte::provider()` lendo `config('consultas.cndt_provider')` (default
+  `infosimples`, reversível sem deploy), adoção do PDF do volume pelo caminho `arquivoDoRpa` (o
+  container passou a devolver `rpa/cndt/…`, não `app/rpa/…`), e `textoDoPdf` com inflação de stream
+  `FlateDecode` no container (§3.3, caminho (a)). Node **57/57**, Pest novo **23** (`CapSolverImageTest`
+  + `RpaCndtProviderTest`, este exercitando `ProcessarConsultaJob::dispatchSync`). `cndt_provider`
+  segue `infosimples` — nada muda em produção. **Falta o smoke pago (§3.6) e `pronta()` (F3).**
+- **2026-09-01 (F1 entregue, R$ 0)** — Fundação no ar: seletores `alvos.cndt`, container
+  `src/cndt/emissao.js` + 4 rotas (`desafio` funciona, `emitir` travado), `RpaClient` + `config`,
+  canário multi-alvo. Suite RPA **52/52**. Canário ao vivo verde: 14 checagens, egress **direto**
+  (proxy BR não é necessário), captcha **próprio de imagem** confirmado servido pela origem.
+  Fixtures em `assets-privados/referencias/cndt/`. Nada emitido, nada gasto.
+- **2026-09-01 (SDD)** — Recon da origem medido a **R$ 0** (curl anônimo): stack (JSF 1.2 +
+  RichFaces 3.3.3), fluxo de 5 passos, `GET /api` do captcha próprio, marcadores de tela, entrega
+  do PDF por `/emissaoCertidao?pfnc=`. Confirmado que não há API B2B pública do TST para emissão.
+  Fases F1–F4 definidas.

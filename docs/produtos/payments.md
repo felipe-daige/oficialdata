@@ -1,0 +1,123 @@
+---
+status: em-andamento
+atualizado: 2026-08-19
+owner: OficialData
+tags: [produtos, payments]
+---
+
+# Mercado Pago — saldo em reais
+
+> **Status:** em produção; validação e2e residual de assinatura/recarga com cartão real
+> **Backlog:** `docs/backlog.md` → Monetização Mercado Pago
+
+## Contexto
+
+O Mercado Pago processa compras avulsas, assinaturas e recargas automáticas. O produto vende e
+movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternativa.
+
+## Fluxos
+
+- Compra avulsa: `/app/checkout/custom?amount=` → pagamento → webhook aprovado → saldo liberado.
+- Assinatura: preapproval mensal/anual → webhook → concessão mensal do saldo incluso.
+- Recarga por tempo: recompra periódica do valor configurado pelo usuário.
+- Recarga por saldo baixo: cobrança MIT quando o saldo cruza o limite configurado.
+
+## Regras
+
+- Valores de catálogo, cobrança, liberação e estorno são expressos em R$.
+- **Depósito é livre, com piso** (2026-08-19): não existe pacote fixo. O único slug de checkout é
+  `custom`; o valor vem do usuário e só vira cobrança depois de passar por
+  `PricingCatalogService::buildCustomDeposit()`, que barra abaixo de `minimum_deposit`.
+- O backend é a fonte do valor liberado; o frontend nunca define quanto entra no saldo.
+- Webhooks são idempotentes: o mesmo pagamento aprovado movimenta saldo uma única vez.
+- `Compliance` é liberado somente após a primeira compra confirmada.
+- Falha de pagamento não movimenta saldo.
+
+## Rotas principais
+
+- `GET /app/saldo`
+- `GET /app/faixa-comercial` — extrato de **consumo** (para onde o saldo foi) + faixas de desconto.
+  Aceita `?periodo=mes|6m|tudo|YYYY-MM`
+- `GET /app/checkout/custom?amount=` — slug antigo (`business`, `enterprise`) volta pro saldo com erro
+- `POST /app/pagamento/mercado-pago`
+- `POST /app/assinatura`
+- `POST /app/recarga-automatica`
+- `POST /app/recarga-automatica/saldo`
+
+## Testes
+
+- Compra aprovada libera saldo uma vez.
+- Pagamento rejeitado ou repetido não altera saldo.
+- Assinatura concede o valor mensal configurado.
+- Recarga automática respeita limite, cooldown e idempotência.
+- Checkout, recarga por tempo e auto top-up recusam valor abaixo do mínimo — e recusam o pacote fixo morto.
+- E-mails sempre exibem valores em R$.
+
+## Persistência
+
+Mapa completo do schema: [`../plataforma/schema.md`](../plataforma/schema.md).
+
+| Tabela | Papel |
+|---|---|
+| `credit_transactions` | **O ledger de saldo.** ⚠️ Nome legado — guarda **R$**, não créditos; a re-base converteu 1:1 e o peg de 0,20 foi removido. Model `SaldoTransacao` |
+| `mercado_pago_payments` | Um registro por pagamento do MP: `mp_payment_id`, `mp_preference_id`, `status`, `payment_method`, `valor`, `payload` cru e `account_subscription_id` quando vem de assinatura |
+| `recarga_automaticas` | Configuração de auto top-up por usuário |
+
+### Quem lê o ledger — e o que NÃO ler
+
+`credit_transactions` é a **única** fonte de "quanto foi gasto". Quem monta tela de dinheiro usa
+`App\Services\Financeiro\ExtratoConsumoService` (resumo, rateio por produto, régua mensal,
+extrato) e `App\Support\Financeiro\TipoSaldo` (rótulo, cor, natureza e produto de cada `type`).
+
+🔴 **Não somar `consulta_lotes.creditos_cobrados`.** Aquela coluna é o BRUTO gravado na abertura do
+lote: não desconta o estorno por fonte fatal, conta reconsulta como consulta nova e desconhece
+clearance, monitoramento de processo, vigilância de parte e monitoramento de CNPJ. Em produção
+(2026-08-18) ela marcava R$ 853,57 onde o ledger de consultas fecha em R$ 275,22 — a página de
+consumo mentia ~3x para cima e escondia quatro produtos. `TipoSaldo` conhece os 20+ tipos que
+existem hoje; tipo novo entra lá, não num mapa local de view.
+
+### Idempotência do webhook
+
+`mercado_pago_payments` tem **UNIQUE em `mp_payment_id` + `idempotency_key`**, e `credited_at`
+registra o instante da liberação. São dois freios distintos: o unique impede gravar o mesmo
+pagamento duas vezes, e `credited_at` impede liberar saldo duas vezes para um registro que já
+existia. O MP reenvia notificação — tratar reenvio como cobrança nova é o erro clássico aqui.
+
+### Recarga automática — os dois gatilhos
+
+`gatilho` decide o motor da recarga, e eles têm riscos diferentes:
+
+| `gatilho` | Dispara quando | Cuidado |
+|---|---|---|
+| `tempo` | Chega a data (`frequencia_meses`, `ultima_cobranca_em`) | Preapproval do MP |
+| `saldo` | O saldo cruza `limite_creditos` para baixo | **A recarga precisa ser maior que o próprio limite**, senão o saldo recarregado continua abaixo do gatilho e a cobrança entra em loop. Cobrança MIT com cartão no vault (`mp_customer_id` + `mp_card_id`) |
+
+`cobranca_em_andamento` e `ultima_tentativa_em` são a trava de concorrência: sem elas, dois ciclos
+do scheduler cobram o mesmo usuário. Status: `pendente` · `ativa` · `inadimplente` · `cancelada`.
+
+### Parâmetros comerciais
+
+Depósito mínimo e as margens do repasse de cartório **não são constantes de código** — vivem em
+`comercial_parametros` (chave-valor, editável em `/app/admin/comercial`) e são lidos por
+`ComercialParametroService::valor()`, que cai no default quando a chave não está gravada. Ou seja:
+a tabela ter poucas linhas não significa que só existem aqueles parâmetros.
+
+## Gaps
+
+- [ ] Validar assinatura e recarga com cartão real ponta a ponta.
+- [ ] Concluir a varredura de nomes técnicos remanescentes sem afetar idempotência histórica.
+
+## Log de progresso
+
+- 2026-08-18 — `/app/faixa-comercial` reescrita: KPIs, rateio por produto, régua mensal e extrato
+  passam a ler o **ledger** (`ExtratoConsumoService`) em vez de `creditos_cobrados`; filtro de
+  período por URL (`mes|6m|tudo|YYYY-MM`, mês clicável na régua); vitrine de recarga duplicada
+  removida (a porta é `/app/saldo`); as duas faixas reais entraram na tela — desconto do tier
+  (`EntitlementService`) e volume do monitoramento (`PrecoMonitoramento`), via
+  `FaixaComercialService`. `/app/saldo` passou a rotular as transações pelo `TipoSaldo` (antes
+  imprimia `Consulta_lote`), e o débito de consulta agora nasce com descrição.
+- 2026-08-17 — `/app/saldo` virou fluxo de checkout: trilha de 3 passos (Recarga · Pagamento ·
+  Confirmação), degraus de valor selecionáveis (ofertas do catálogo + `custom?amount=`) e painel
+  de resumo lateral com o total e o botão de avanço. Cor de ação `#1e4679`, seleção por borda +
+  `#f5f9fd` + selo, conforme o design system.
+- 2026-07-12 — Rota financeira canônica alterada para `/app/saldo`; documentação consolidada em R$.

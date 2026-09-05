@@ -1,0 +1,2657 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "api_version": "v2",
+        "api_version_full": "2.2.38-20260731170554",
+        "product": "Consultas",
+        "service": "tribunal/tjsp/primeiro-grau",
+        "parameters": {
+            "cnpj": "02558157000162",
+            "pagina": 4
+        },
+        "client_name": "F. D. D. Servicos Ltda",
+        "token_name": "F. Devecchi Daige E Cia Ltda",
+        "billable": true,
+        "price": "0.2",
+        "requested_at": "2026-07-31T19:18:40.000-03:00",
+        "elapsed_time_in_milliseconds": 19618,
+        "remote_ip": "178.104.14.138",
+        "signature": "3dct9ClbmrQooVMdMuIvS/annBI/usNJq9rIkQwGI/z9zXTB2Gregwr1Wp2wYXwWDgviMOULfehMqM86njXiRHjYxiAZ+MVK4F1pTQ=="
+    },
+    "data_count": 1,
+    "data": [
+        {
+            "pagina_atual": 4,
+            "paginas": 40,
+            "processos": [
+                {
+                    "processo": "1149543-27.2025.8.26.0053",
+                    "classe": "Mandado de Segurança Cível",
+                    "assunto": "Suspensão da Exigibilidade",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "5ª Vara de Fazenda Pública",
+                    "juiz": "Carmen Cristina Fernandez Teijeiro e Oliveira",
+                    "apensado": "",
+                    "distribuicao": "12/12/2025 às 13:00 - Livre",
+                    "controle": "2025/003329",
+                    "area": "Cível",
+                    "valor_acao": "R$ 100.000,00",
+                    "normalizado_valor_acao": 100000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.80463400-4 Tipo da Petição: Manifestação do MP Data: 29/07/2026 13:19"
+                        },
+                        {
+                            "data": "25/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "25/07/2026",
+                            "movimento": "Ato Ordinatório - Intimação - Portal Vista ao Ministério Público."
+                        },
+                        {
+                            "data": "25/07/2026",
+                            "movimento": "Certidão de Cartório Expedida Certifico e dou fé que decorreu o prazo para manifestação da(s) autoridade(s) impetrada(s). Nada Mais."
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Mandado Devolvido Cumprido Positivo Certidão - Oficial de Justiça - Mandado Cumprido Positivo"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "13/01/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/02/2026",
+                            "tipo": "Petição de Juntada dos Documentos Solicitados"
+                        },
+                        {
+                            "data": "10/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/05/2026",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "17/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2026",
+                            "tipo": "Manifestação do MP"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1001871-69.2025.8.26.0326",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Locação / Permissão / Concessão / Autorização / Cessão de Uso",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "4ª Vara de Fazenda Pública",
+                    "juiz": "Celina Kiyomi Toyoshima",
+                    "apensado": "",
+                    "distribuicao": "28/11/2025 às 08:49 - Livre",
+                    "controle": "2025/002581",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.000,00",
+                    "normalizado_valor_acao": 1000,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "EIXO SP CONCESSIONARIA DE RODOVIAS S/A Soc. Advogados:  Pasquini e Ajona Advogados Associados   Advogado:  Ricardo Ajona   Advogado:  Samuel Pasquini",
+                    "reqdo": "TELEFONICA BRASIL S.A. Advogado:  Arystobulo de Oliveira Freitas",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Especificação de Provas Juntada Nº Protocolo: WFPA.26.70726861-9 Tipo da Petição: Indicação de Provas Data: 02/07/2026 15:31"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Agravo de Instrumento - Acórdão e Demais Peças Juntados - Com Trânsito em Julgado - Agravo Destruído"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Agravo de Instrumento - Acórdão e Demais Peças Juntados - Com Trânsito em Julgado - Agravo Destruído"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Agravo de Instrumento - Acórdão e Demais Peças Juntados - Com Trânsito em Julgado - Agravo Destruído"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Mensagem Eletrônica (e-mail) Juntada"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "31/10/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "24/11/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "08/12/2025",
+                            "tipo": "Pedido de Juntada de Procuração/Substabelecimento"
+                        },
+                        {
+                            "data": "27/02/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "04/05/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "tipo": "Indicação de Provas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1127675-90.2025.8.26.0053",
+                    "classe": "Execução de Título Extrajudicial",
+                    "assunto": "Obrigações",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "4ª Vara de Fazenda Pública",
+                    "juiz": "Celina Kiyomi Toyoshima",
+                    "apensado": "",
+                    "distribuicao": "30/10/2025 às 14:07 - Livre",
+                    "controle": "2025/002310",
+                    "area": "Cível",
+                    "valor_acao": "R$ 555.081,59",
+                    "normalizado_valor_acao": 555081.59,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "PREFEITURA MUNICIPAL DE ARAGUARI - MG Advogado:  Plinio Batista Porto",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "03/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1468/2026 Data da Publicação: 06/07/2026"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 1468/2026 Teor do ato: Vistos. O presente feito já se encontra suspenso por força de decisão proferida nos autos dos embargos à execução nº 1155853-49.2025.8.26.0053. No mais, prossigam-se nos autos supracitados. Intime-se. Advogados(s): Marcos de Rezende Andrade Junior (OAB 188846/SP), Plinio Batista Porto (OAB 131045/MG)"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "03/11/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "10/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/03/2026",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1119756-50.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "12ª Vara de Fazenda Pública",
+                    "juiz": "FABRICIO FIGLIUOLO HORTA FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "14/10/2025 às 20:27 - Livre",
+                    "controle": "2025/002546",
+                    "area": "Cível",
+                    "valor_acao": "R$ 56.076.793,41",
+                    "normalizado_valor_acao": 56076793.41,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Luiz Gustavo Antonio Silva Bichara",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "28/05/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "22/05/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "14/05/2026",
+                            "movimento": "Especificação de Provas Juntada Nº Protocolo: WFPA.26.70510134-2 Tipo da Petição: Indicação de Provas Data: 14/05/2026 17:58"
+                        },
+                        {
+                            "data": "05/05/2026",
+                            "movimento": "Autos no Prazo"
+                        },
+                        {
+                            "data": "04/05/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0710/2026 Data da Publicação: 05/05/2026"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "27/10/2025",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "27/10/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "24/11/2025",
+                            "tipo": "Pedido de Liminar/Antecipação de Tutela"
+                        },
+                        {
+                            "data": "24/11/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "01/12/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "23/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/01/2026",
+                            "tipo": "Pedido de Aceite de Bens Oferecidos em Garantia"
+                        },
+                        {
+                            "data": "13/01/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "15/01/2026",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "21/01/2026",
+                            "tipo": "Defesa"
+                        },
+                        {
+                            "data": "21/01/2026",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "22/04/2026",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "14/05/2026",
+                            "tipo": "Indicação de Provas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "0024450-71.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Direitos da Personalidade",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "4ª Vara de Fazenda Pública",
+                    "juiz": "ANTONIO AUGUSTO GALVAO DE FRANCA",
+                    "apensado": "",
+                    "distribuicao": "30/08/2025 às 21:14 - Livre",
+                    "controle": "2025/001873",
+                    "area": "Cível",
+                    "valor_acao": "R$ 41.769,34",
+                    "normalizado_valor_acao": 41769.34,
+                    "outros_numeros": "0001539-47.2022.8.16.0183",
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Valdir Presotto Advogado:  Leticia Veloso dos Prazeres   Advogado:  Josieli Cristina Tillvitz Miri",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "30/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "30/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "22/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1373/2026 Data da Publicação: 23/06/2026"
+                        },
+                        {
+                            "data": "19/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 1373/2026 Teor do ato: Vistos. A parte requerente foi intimada para emendar à inicial. Porém, deixou decorrer o prazo sem manifestação. É o relatório. Decido. Decorreu o prazo sem manifestação, embora intimada. Impõe-se o indeferimento da inicial. Isto posto e pelo mais que dos autos consta, INDEFIRO a petição inicial, julgando extinto o processo, sem julgamento do mérito, na forma do artigo 485, inc. I, do Código de Processo Civil. Transitando em julgado, arquivem-se. Publique-se, registre-se e intime-se. Advogados(s): Leticia Veloso dos Prazeres (OAB 91414/PR), Josieli Cristina Tillvitz Miri (OAB 70810/PR)"
+                        },
+                        {
+                            "data": "19/06/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "Não há petições diversas vinculadas a este processo.",
+                            "tipo": null
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1062465-92.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "14ª Vara de Fazenda Pública",
+                    "juiz": "Randolfo Ferraz de Campos",
+                    "apensado": "",
+                    "distribuicao": "07/07/2025 às 20:09 - Livre",
+                    "controle": "2025/001222",
+                    "area": "Cível",
+                    "valor_acao": "R$ 331.037.953,48",
+                    "normalizado_valor_acao": 331037953.48,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Luiz Roberto Peroba Barbosa   Advogada:  Stella Oger Pereira dos Santos   Advogado:  Rodrigo Corrêa Martone",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "28/04/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "05/12/2025",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "04/12/2025",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.25.80574251-9 Tipo da Petição: Petições Diversas Data: 04/12/2025 13:54"
+                        },
+                        {
+                            "data": "25/11/2025",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2539/2025 Data da Publicação: 26/11/2025"
+                        },
+                        {
+                            "data": "24/11/2025",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "05/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/08/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "11/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/08/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "29/08/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "16/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "30/09/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "04/12/2025",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1061014-32.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Auxílio-Acidente (Art. 86)",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "1ª Vara de Acidentes do Trabalho",
+                    "juiz": "ROGERIO LEITAO TOREZAN",
+                    "apensado": "",
+                    "distribuicao": "03/07/2025 às 13:06 - Livre",
+                    "controle": "2025/001854",
+                    "area": "Cível",
+                    "valor_acao": "R$ 50.891,96",
+                    "normalizado_valor_acao": 50891.96,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Adriano Inacio da Silva Advogada:  Ruth de Souza Sakuragi   Advogado:  Diego Ferreira Pinto de Sant'ana",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/07/2026",
+                            "movimento": "Mandado Expedido Mandado nº: 053.2026/128315-5 Situação: Distribuído em 30/07/2026 Local: Oficial de justiça - MARIA CRISTINA JAMARCO RAMOS"
+                        },
+                        {
+                            "data": "21/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1374/2026 Data da Publicação: 22/07/2026"
+                        },
+                        {
+                            "data": "20/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 1374/2026 Teor do ato: Vistos. Ante a certidão retro, intime-se pessoalmente o responsável pela empregadora Telefônica Brasil SA, para que responda o ofício expedido por este Juízo (fl. 249/250), cuja cópia segue anexa, no prazo de 15 dias, sob pena de instauração de inquérito policial. Para processos físicos, a resposta deverá ser enviada em papel. No caso de processos digitais, a resposta e eventuais documentos deverão ser encaminhados ao correio eletrônico institucional do Ofício de Justiça (upj1a4actr@tjsp.jus.br), em arquivo no formato PDF e sem restrições de impressão ou salvamento, devendo constar no campo \"assunto\" o número do processo. Int. Advogados(s): Adriano Bueno de Mendonça (OAB 183789/SP), Ruth de Souza Sakuragi (OAB 322898/SP), Diego Ferreira Pinto de Sant'ana (OAB 460497/SP)"
+                        },
+                        {
+                            "data": "20/07/2026",
+                            "movimento": "Proferido Despacho de Mero Expediente Vistos. Ante a certidão retro, intime-se pessoalmente o responsável pela empregadora Telefônica Brasil SA, para que responda o ofício expedido por este Juízo (fl. 249/250), cuja cópia segue anexa, no prazo de 15 dias, sob pena de instauração de inquérito policial. Para processos físicos, a resposta deverá ser enviada em papel. No caso de processos digitais, a resposta e eventuais documentos deverão ser encaminhados ao correio eletrônico institucional do Ofício de Justiça (upj1a4actr@tjsp.jus.br), em arquivo no formato PDF e sem restrições de impressão ou salvamento, devendo constar no campo \"assunto\" o número do processo. Int."
+                        },
+                        {
+                            "data": "20/07/2026",
+                            "movimento": "Conclusos para Despacho"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/10/2025",
+                            "tipo": "Laudo Pericial - Peticionamento Eletrônico - Petição Peritos"
+                        },
+                        {
+                            "data": "07/11/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "04/12/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "15/12/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "30/12/2025",
+                            "tipo": "Petição - Comprovante de Depósito de Honorários de Perito"
+                        },
+                        {
+                            "data": "09/03/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "16/03/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "26/03/2026",
+                            "tipo": "Pedido de Expedição de Ofício"
+                        },
+                        {
+                            "data": "08/04/2026",
+                            "tipo": "Petição de Juntada dos Documentos Solicitados"
+                        },
+                        {
+                            "data": "01/06/2026",
+                            "tipo": "Petição de Juntada dos Documentos Solicitados"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1059978-52.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Indenização por Dano Moral",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "16ª Vara da Fazenda Pública",
+                    "juiz": "MARCIO FERRAZ NUNES",
+                    "apensado": "",
+                    "distribuicao": "01/07/2025 às 13:00 - Livre",
+                    "controle": "2025/001467",
+                    "area": "Cível",
+                    "valor_acao": "R$ 524.521,61",
+                    "normalizado_valor_acao": 524521.61,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Paulo Mendonça Pinto Advogado:  Erik Guedes Navrocky",
+                    "reqdo": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogado:  Edson Netto Freitas Amaral",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "31/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70852391-4 Tipo da Petição: Petições Diversas Data: 31/07/2026 18:23"
+                        },
+                        {
+                            "data": "28/07/2026",
+                            "movimento": "Certidão de Cartório Expedida Certidão - Genérica"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70819845-2 Tipo da Petição: Petições Diversas Data: 24/07/2026 14:59"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1152/2026 Data da Publicação: 27/07/2026"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "25/07/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "14/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/08/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "27/08/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "01/09/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "04/09/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "05/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/10/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "03/10/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "09/10/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "13/10/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "13/10/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "13/10/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "21/10/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "23/10/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "28/10/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "29/10/2025",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "06/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "07/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "07/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "07/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "10/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "10/11/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "17/11/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "18/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "18/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "26/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "27/11/2025",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "15/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/01/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/01/2026",
+                            "tipo": "Apresentação de Proposta de Honorários Periciais"
+                        },
+                        {
+                            "data": "01/02/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "22/07/2026",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "22/07/2026",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "24/07/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "31/07/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "0025121-51.2012.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ",
+                    "juiz": "Patricia Inigo Funes e Silva",
+                    "apensado": "",
+                    "distribuicao": "30/06/2025 às 13:22 - Direcionada",
+                    "controle": "2025/019154",
+                    "area": "Cível",
+                    "valor_acao": "R$ 566.830.747,83",
+                    "normalizado_valor_acao": 566830747.83,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Telefonica Brasil S/A Advogado:  Sacha Calmon Navarro Coelho   Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/09/2025",
+                            "movimento": "Mudança de Magistrado \"Estadual 3 vaga 6 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ) para Estadual 1 vaga 3 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ)\". Motivo: Divisão interna trabalho."
+                        },
+                        {
+                            "data": "17/09/2025",
+                            "movimento": "Recebidos os Autos do Distribuidor local"
+                        },
+                        {
+                            "data": "17/09/2025",
+                            "movimento": "Arquivado Definitivamente Arquivado pela vara de origem"
+                        },
+                        {
+                            "data": "30/06/2025",
+                            "movimento": "Remetidos os Autos ao Cartório (movimentação exclusiva do distribuidor) Tipo de local de destino: Cartório Especificação do local de destino: Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        },
+                        {
+                            "data": "30/06/2025",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "06/07/2015",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico Autora"
+                        },
+                        {
+                            "data": "13/07/2015",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico FESP"
+                        },
+                        {
+                            "data": "29/10/2015",
+                            "tipo": "Petição Intermediária Autora"
+                        },
+                        {
+                            "data": "04/07/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/07/2016",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/09/2016",
+                            "tipo": "Petições Diversas Perito"
+                        },
+                        {
+                            "data": "10/11/2016",
+                            "tipo": "Petição Intermediária FESP"
+                        },
+                        {
+                            "data": "24/11/2016",
+                            "tipo": "Petição Intermediária Requerente"
+                        },
+                        {
+                            "data": "15/03/2017",
+                            "tipo": "Petições Diversas TELEFÕNICA BRASIL S/A"
+                        },
+                        {
+                            "data": "27/04/2017",
+                            "tipo": "Petições Diversas FAZENDA"
+                        },
+                        {
+                            "data": "17/05/2017",
+                            "tipo": "Petições Diversas TELEFÔNICA BRASIL"
+                        },
+                        {
+                            "data": "07/06/2023",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1045476-84.2020.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ",
+                    "juiz": "ALBERTO CARLOS NOGUEIRA DA COSTA",
+                    "apensado": "",
+                    "distribuicao": "27/06/2025 às 14:24 - Direcionada",
+                    "controle": "2025/019131",
+                    "area": "Cível",
+                    "valor_acao": "R$ 8.068.511,76",
+                    "normalizado_valor_acao": 8068511.76,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Vitor Morais de Andrade",
+                    "reqdo": "PROCON - FUNDAÇÃO DE PROTEÇÃO E DEFESA DO CONSUMIDOR",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "26/09/2025",
+                            "movimento": "Arquivado Definitivamente"
+                        },
+                        {
+                            "data": "26/09/2025",
+                            "movimento": "Baixa Definitiva"
+                        },
+                        {
+                            "data": "26/09/2025",
+                            "movimento": "Mudança de Magistrado \"Estadual vaga 7 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ) para Estadual 4 vaga 1 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ)\". Motivo: Divisão interna trabalho."
+                        },
+                        {
+                            "data": "27/06/2025",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        },
+                        {
+                            "data": "27/06/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "28/09/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/10/2020",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "18/11/2020",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "03/12/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/01/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/02/2021",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "21/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/03/2021",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "09/04/2021",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "21/04/2021",
+                            "tipo": "Contrarrazões de Apelação"
+                        },
+                        {
+                            "data": "22/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1040614-70.2020.8.26.0053",
+                    "classe": "Monitória",
+                    "assunto": "Prestação de Serviços",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ",
+                    "juiz": "CAIO TAFFAREL TEIXEIRA",
+                    "apensado": "",
+                    "distribuicao": "24/06/2025 às 10:17 - Direcionada",
+                    "controle": "2025/018986",
+                    "area": "Cível",
+                    "valor_acao": "R$ 106.811,78",
+                    "normalizado_valor_acao": 106811.78,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Marcos de Rezende Andrade Junior",
+                    "reqdo": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogada:  Julia Caiuby de Azevedo Antunes Oliveira",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Arquivado Definitivamente"
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Baixa Definitiva"
+                        },
+                        {
+                            "data": "24/06/2025",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        },
+                        {
+                            "data": "23/06/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "23/06/2025",
+                            "movimento": "Reativação do Processo REATIVAÇÃO APENAS PARA REMESSA DO CUMPRIMENTO DE SENTENÇA À UPEFAZ"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/09/2020",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "19/10/2020",
+                            "tipo": "Embargos Monitórios"
+                        },
+                        {
+                            "data": "23/11/2020",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "01/12/2020",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "01/12/2020",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "19/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/07/2021",
+                            "tipo": "Alegações Finais"
+                        },
+                        {
+                            "data": "05/07/2021",
+                            "tipo": "Alegações Finais"
+                        },
+                        {
+                            "data": "10/11/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "31/07/2024",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1046437-49.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "9ª Vara de Fazenda Pública",
+                    "juiz": "Mariana Medeiros Lenz",
+                    "apensado": "",
+                    "distribuicao": "29/05/2025 às 09:13 - Livre",
+                    "controle": "2025/001639",
+                    "area": "Cível",
+                    "valor_acao": "R$ 24.123.938,22",
+                    "normalizado_valor_acao": 24123938.22,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/07/2026",
+                            "movimento": "Apelação/Razões Juntada Nº Protocolo: WFPA.26.70840840-6 Tipo da Petição: Razões de Apelação Data: 29/07/2026 17:49"
+                        },
+                        {
+                            "data": "13/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "03/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2040/2026 Data da Publicação: 06/07/2026"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 2040/2026 Teor do ato: Vistos. Trata-se de embargos de declaração opostos por Telefônica Brasil S/A contra a sentença de fls. 10.566/10.574, que julgou improcedente a presente ação anulatória de débito fiscal (fls. 10588/10591). A embargante sustenta, em síntese, a existência de omissão no julgado, ao argumento de que a sentença deixou de apreciar o pedido de reconhecimento da nulidade da revisão do lançamento referente ao AIIM nº 4.107.253-4, especialmente quanto à alegação de que o recálculo do débito não teria observado adequadamente o marco temporal fixado no RE nº 912.888, uma vez que a Fiscalização teria considerado notas fiscais emitidas após 21/10/2016, e não os fatos geradores efetivamente ocorridos após essa data. Requer o acolhimento dos embargos, com efeitos infringentes, para que seja reconhecida a nulidade integral da cobrança ou, subsidiariamente, a nulidade parcial do lançamento, com exclusão dos fatos geradores anteriores a 21/10/2016. A Fazenda Pública do Estado de São Paulo apresentou manifestação, sustentando o descabimento dos embargos de declaração, por entender que a parte embargante pretende rediscutir o mérito da causa (fls. 10600/10604). É o relatório. Fundamento e decido. Os embargos são tempestivos e devem ser conhecidos. Nos termos do art. 1.022 do Código de Processo Civil, os embargos de declaração são cabíveis para esclarecer obscuridade, eliminar contradição, suprir omissão ou corrigir erro material. No caso, embora a sentença tenha enfrentado os fundamentos principais da pretensão anulatória notadamente a alegada extinção do crédito tributário por decisão judicial transitada em julgado, a prescrição, a irretroatividade da ação rescisória, a anterioridade tributária, a multa e os juros assiste razão à embargante quanto à existência de omissão pontual. Com efeito, os argumentos de impossibilidade de modificação do critério de lançamento e de que o recálculo não observou o marco temporal do RE 912.888 não foram enfrentados de forma específica na motivação. A omissão, contudo, não conduz à alteração do resultado do julgamento. Passo, pois, a integrar a sentença. A autora sustenta que o restabelecimento parcial do AIIM nº 4.107.253-4 teria implicado alteração indevida do critério jurídico do lançamento, em afronta ao art. 146 do CTN, pois a Administração teria se valido de decisões judiciais posteriores para revisar autuação pretérita. A alegação não procede. O lançamento originário já tinha por objeto a exigência de ICMS sobre valores cobrados a título de assinatura mensal do serviço denominado Linhas Compartilhadas, no período de outubro a dezembro de 2016. O posterior recálculo do débito, à luz da modulação fixada no RE nº 912.888, não representa, por si só, alteração do critério jurídico do lançamento, mas adequação quantitativa e temporal da cobrança ao marco definido pelo Supremo Tribunal Federal. Não houve, portanto, substituição do fundamento jurídico da exação, tampouco inovação quanto à natureza da hipótese de incidência considerada pela autoridade fiscal. A controvérsia permaneceu vinculada à incidência de ICMS sobre a assinatura mensal de serviço de telefonia, matéria que foi objeto do Tema 827 do STF. Também não se verifica, nesta sede, vício suficiente para afastar a presunção de certeza e liquidez da CDA. A embargante afirma que a Fiscalização teria considerado, no recálculo, notas fiscais emitidas entre 21 e 31 de outubro de 2016, quando deveria ter considerado apenas fatos geradores efetivamente ocorridos após 21/10/2016. Todavia, a alegação não é suficiente, por si só, para infirmar a cobrança, especialmente diante da presunção de certeza e liquidez do crédito regularmente inscrito em dívida ativa. A parte autora não demonstrou, de forma concreta, quais valores corresponderiam a fatos geradores anteriores a 21/10/2016 indevidamente mantidos na cobrança, tampouco apresentou prova apta a afastar a presunção de validade do recálculo administrativo. A simples afirmação de que notas fiscais emitidas após determinada data poderiam se referir a fatos geradores pretéritos não basta, isoladamente, para reconhecer a nulidade integral ou parcial do lançamento. Além disso, a própria sentença já consignou que a exigência discutida deve observar a modulação fixada no Tema 827 do STF, segundo a qual o ICMS incide sobre a assinatura básica mensal a partir de 21/10/2016. Assim, ausente demonstração específica de cobrança de fatos geradores anteriores ao marco temporal fixado, não há fundamento para decretar a nulidade da CDA. Nesse contexto, a integração da fundamentação não altera a conclusão de improcedência da ação. Ante o exposto, CONHEÇO dos embargos de declaração e os ACOLHO PARCIALMENTE, apenas para sanar a omissão apontada e integrar a fundamentação da sentença, sem atribuição de efeitos infringentes, mantendo-se integralmente o dispositivo de improcedência de fls. 10566/10574. Intime-se. Advogados(s): André Mendes Moreira (OAB 250627/SP)"
+                        },
+                        {
+                            "data": "02/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "29/05/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "17/06/2025",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "08/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/07/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "23/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/09/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "13/10/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/03/2026",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "18/03/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2026",
+                            "tipo": "Razões de Apelação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1040744-84.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Nulidade / Anulação",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "10ª Vara de Fazenda Pública",
+                    "juiz": "Ana Carolina Gusmão de Souza Costa",
+                    "apensado": "",
+                    "distribuicao": "12/05/2025 às 12:06 - Livre",
+                    "controle": "2025/000815",
+                    "area": "Cível",
+                    "valor_acao": "R$ 215.421.583,48",
+                    "normalizado_valor_acao": 215421583.48,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Rodrigo Corrêa Martone",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "23/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70812741-5 Tipo da Petição: Pedido de Documentos – Peritos Data: 23/07/2026 11:14"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "07/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 2122/2026 Data da Publicação: 08/07/2026"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "14/05/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "21/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/06/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/06/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/07/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "14/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/10/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/03/2026",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "02/04/2026",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "16/04/2026",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "17/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/06/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/07/2026",
+                            "tipo": "Pedido de Documentos – Peritos"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "0006636-66.2013.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ",
+                    "juiz": "PAULA NARIMATU DE ALMEIDA",
+                    "apensado": "",
+                    "distribuicao": "07/04/2025 às 14:47 - Direcionada",
+                    "controle": "2025/017400",
+                    "area": "Cível",
+                    "valor_acao": "R$ 37.629.260,36",
+                    "normalizado_valor_acao": 37629260.36,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A Advogado:  Sacha Calmon Navarro Coelho   Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "23/07/2025",
+                            "movimento": "Arquivado Definitivamente"
+                        },
+                        {
+                            "data": "23/07/2025",
+                            "movimento": "Baixa Definitiva"
+                        },
+                        {
+                            "data": "23/07/2025",
+                            "movimento": "Mudança de Magistrado \"Estadual vaga 7 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ) para Estadual 2 vaga 4 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ)\". Motivo: Divisão interna trabalho."
+                        },
+                        {
+                            "data": "07/04/2025",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        },
+                        {
+                            "data": "07/04/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "06/04/2017",
+                            "tipo": "Petições Diversas fazenda"
+                        },
+                        {
+                            "data": "10/04/2017",
+                            "tipo": "Petições Diversas TELEFÔNICA BRASIL"
+                        },
+                        {
+                            "data": "27/03/2023",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [
+                        {
+                            "numero": "0047722-51.2012.8.26.0053",
+                            "classe": "Tutela Cautelar Antecedente",
+                            "apensamento": "08/05/2013",
+                            "motivo": ""
+                        }
+                    ],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1031317-93.2023.8.26.0001",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Perdas e Danos",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "10ª Vara de Fazenda Pública",
+                    "juiz": "Maricy Maraldi",
+                    "apensado": "",
+                    "distribuicao": "04/04/2025 às 09:41 - Livre",
+                    "controle": "2025/000569",
+                    "area": "Cível",
+                    "valor_acao": "R$ 72.566,45",
+                    "normalizado_valor_acao": 72566.45,
+                    "outros_numeros": "0020915-02.2025.8.26.0000",
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "Guilherme Zilli Gonçalves Jacomin Advogado:  Paulo Roberto Vieira Galvão",
+                    "reqdo": "TELEFONICA BRASIL S.A. Advogado:  Francisco Fellipe de Brito Ferraz Correa de Mello",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "25/06/2026",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 08/07/2026 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "19/06/2026",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 21/07/2026 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "16/06/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "03/06/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70600893-1 Tipo da Petição: Petições Diversas Data: 03/06/2026 20:11"
+                        },
+                        {
+                            "data": "25/05/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1581/2026 Data da Publicação: 26/05/2026"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/09/2023",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "06/10/2023",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "14/12/2023",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "14/12/2023",
+                            "tipo": "Pedido de Citação - Endereço Localizado"
+                        },
+                        {
+                            "data": "24/04/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "17/07/2024",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "17/09/2024",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "08/10/2024",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "08/10/2024",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "25/02/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/10/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/01/2026",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "15/01/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "10/02/2026",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "27/03/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "30/04/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "04/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/06/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1026904-07.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Prestação de Serviços",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "6ª Vara de Fazenda Pública",
+                    "juiz": "Liliane Keyko Hioki",
+                    "apensado": "",
+                    "distribuicao": "31/03/2025 às 20:30 - Livre",
+                    "controle": "2025/000527",
+                    "area": "Cível",
+                    "valor_acao": "R$ 2.246.400,00",
+                    "normalizado_valor_acao": 2246400,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Marcos de Rezende Andrade Junior",
+                    "reqdo": "PREFEITURA MUNICIPAL DE SÃO PAULO Advogado:  Edson Netto Freitas Amaral",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "03/11/2025",
+                            "movimento": "Remetidos os Autos para o Tribunal de Justiça/Colégio Recursal - Processo Digital"
+                        },
+                        {
+                            "data": "03/11/2025",
+                            "movimento": "Certidão de Cartório Expedida Certidão - Custas Apelação"
+                        },
+                        {
+                            "data": "03/11/2025",
+                            "movimento": "Decurso de Prazo Decurso de prazo - PARTES RECURSO"
+                        },
+                        {
+                            "data": "09/09/2025",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "06/09/2025",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/04/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "28/04/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "13/05/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "11/06/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "31/07/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "18/08/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "26/08/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "29/08/2025",
+                            "tipo": "Embargos de Declaração"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1024930-32.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "13ª Vara de Fazenda Pública",
+                    "juiz": "Luiza Barros Rozas Verotti",
+                    "apensado": "",
+                    "distribuicao": "28/03/2025 às 09:16 - Livre",
+                    "controle": "2025/001159",
+                    "area": "Cível",
+                    "valor_acao": "R$ 671.440.151,63",
+                    "normalizado_valor_acao": 671440151.63,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "28/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "28/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "28/07/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "20/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1910/2026 Data da Publicação: 21/07/2026"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.80438076-2 Tipo da Petição: Petições Diversas Data: 17/07/2026 23:23"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "28/03/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "26/05/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "29/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/06/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "10/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/11/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "11/11/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/12/2025",
+                            "tipo": "Apresentação de Proposta de Honorários Periciais"
+                        },
+                        {
+                            "data": "18/01/2026",
+                            "tipo": "Apresentação de Proposta de Honorários Periciais"
+                        },
+                        {
+                            "data": "06/02/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/02/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/06/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "15/07/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "17/07/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1020060-41.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "11ª Vara de Fazenda Pública",
+                    "juiz": "Fausto Dalmaschio Ferreira",
+                    "apensado": "",
+                    "distribuicao": "18/03/2025 às 13:50 - Livre",
+                    "controle": "2025/000535",
+                    "area": "Cível",
+                    "valor_acao": "R$ 510.775.350,00",
+                    "normalizado_valor_acao": 510775350,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Luiz Roberto Peroba Barbosa   Advogado:  Rodrigo Corrêa Martone",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "14/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "14/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "14/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "08/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1515/2026 Data da Publicação: 09/06/2026"
+                        },
+                        {
+                            "data": "03/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 1515/2026 Teor do ato: Vistos. Comprovado o encaminhamento dos documentos, aguarde-se a vinda do laudo pericial por 40 dias. Em caso de inércia, cobre-se. Int. Advogados(s): Luiz Roberto Peroba Barbosa (OAB 130824/SP), Rodrigo Corrêa Martone (OAB 206989/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "21/03/2025",
+                            "tipo": "Emenda à Inicial"
+                        },
+                        {
+                            "data": "26/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "30/04/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "05/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/05/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "21/05/2025",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "27/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/06/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "23/06/2025",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "27/06/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/07/2025",
+                            "tipo": "Apresentação de Proposta de Honorários Periciais"
+                        },
+                        {
+                            "data": "31/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "04/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "21/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/10/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/02/2026",
+                            "tipo": "Pedido de Documentos – Peritos"
+                        },
+                        {
+                            "data": "23/02/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/03/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/05/2026",
+                            "tipo": "Pedido de Documentos – Peritos"
+                        },
+                        {
+                            "data": "11/05/2026",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/05/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1044061-08.2016.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Atos Administrativos",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ",
+                    "juiz": "ALBERTO CARLOS NOGUEIRA DA COSTA",
+                    "apensado": "",
+                    "distribuicao": "06/03/2025 às 17:17 - Direcionada",
+                    "controle": "2025/016642",
+                    "area": "Cível",
+                    "valor_acao": "R$ 7.416.546,55",
+                    "normalizado_valor_acao": 7416546.55,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  SERGIO MACHADO TERRA   Advogado:  Sérgio Antônio Ferrari Filho",
+                    "reqdo": "PROCON - FUNDAÇÃO DE PROTEÇÃO E DEFESA DO CONSUMIDOR Advogada:  Maria Bernadete Bolsoni Pitton   Advogado:  Pasqual Totaro   Advogado:  Vinicius Jose Alves Avanza",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "26/06/2025",
+                            "movimento": "Arquivado Definitivamente"
+                        },
+                        {
+                            "data": "26/06/2025",
+                            "movimento": "Baixa Definitiva"
+                        },
+                        {
+                            "data": "06/03/2025",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        },
+                        {
+                            "data": "06/03/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "06/03/2025",
+                            "movimento": "Expedição de documento Certidão - Remessa UPEFAZ"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/11/2016",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "29/05/2017",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "09/06/2017",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "05/07/2017",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "13/07/2017",
+                            "tipo": "Manifestação do MP"
+                        },
+                        {
+                            "data": "21/08/2017",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "05/09/2017",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "16/10/2017",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/11/2017",
+                            "tipo": "Contrarrazões de Apelação"
+                        },
+                        {
+                            "data": "24/04/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "24/04/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/05/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/06/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/07/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/11/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "02/12/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "31/07/2023",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1016254-95.2025.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "13ª Vara de Fazenda Pública",
+                    "juiz": "Luiza Barros Rozas Verotti",
+                    "apensado": "",
+                    "distribuicao": "28/02/2025 às 19:04 - Livre",
+                    "controle": "2025/000778",
+                    "area": "Cível",
+                    "valor_acao": "R$ 97.840.292,40",
+                    "normalizado_valor_acao": 97840292.4,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Rodrigo Corrêa Martone",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Conclusos para Despacho"
+                        },
+                        {
+                            "data": "27/07/2026",
+                            "movimento": "Decurso de Prazo Certidão - Decurso de Prazo - Execução Fiscal Eletrônica"
+                        },
+                        {
+                            "data": "23/04/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.26.70417574-1 Tipo da Petição: Petição Intermediária Data: 23/04/2026 14:56"
+                        },
+                        {
+                            "data": "05/04/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "05/04/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "10/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "24/03/2026",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "23/04/2026",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "0051676-08.2012.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Organização Político-administrativa / Administração Pública",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ",
+                    "juiz": "Erica Matos Teixeira Lima Siqueira",
+                    "apensado": "",
+                    "distribuicao": "05/02/2025 às 10:52 - Direcionada",
+                    "controle": "2025/015886",
+                    "area": "Cível",
+                    "valor_acao": "R$ 227.312.469,41",
+                    "normalizado_valor_acao": 227312469.41,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "17/06/2025",
+                            "movimento": "Arquivado Definitivamente"
+                        },
+                        {
+                            "data": "17/06/2025",
+                            "movimento": "Baixa Definitiva"
+                        },
+                        {
+                            "data": "17/06/2025",
+                            "movimento": "Mudança de Magistrado \"Estadual vaga 7 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ) para Autarquia 2 vaga 2 (Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ)\". Motivo: Divisão interna trabalho."
+                        },
+                        {
+                            "data": "05/02/2025",
+                            "movimento": "Remetidos os Autos para Outra Vara (mesmo Foro) (movimentação exclusiva do distribuidor) Unidade de Processamento das Execuções contra a Fazenda Pública da Comarca da Capital - UPEFAZ"
+                        },
+                        {
+                            "data": "05/02/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "19/05/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/09/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/11/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/07/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "31/01/2023",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": [
+                        {
+                            "data": "06/12/2012",
+                            "tipo": "Evolução",
+                            "classe": "Procedimento Comum Cível",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "07/11/2012",
+                            "tipo": "Inicial",
+                            "classe": "Mandado de Segurança Cível",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                },
+                {
+                    "processo": "1094894-49.2024.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "1ª Vara de Fazenda Pública",
+                    "juiz": "LUIZ FERNANDO RODRIGUES GUERRA",
+                    "apensado": "",
+                    "distribuicao": "06/12/2024 às 15:01 - Livre",
+                    "controle": "2024/002476",
+                    "area": "Cível",
+                    "valor_acao": "R$ 4.646.865,93",
+                    "normalizado_valor_acao": 4646865.93,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  André Mendes Moreira",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "27/05/2026",
+                            "movimento": "Certidão de Cartório Expedida Certidão de devolução de pedido de diligência"
+                        },
+                        {
+                            "data": "06/05/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0766/2026 Data da Publicação: 07/05/2026"
+                        },
+                        {
+                            "data": "05/05/2026",
+                            "movimento": "Certidão de Cartório Expedida Certidão de devolução de pedido de diligência"
+                        },
+                        {
+                            "data": "05/05/2026",
+                            "movimento": "Remetido ao DJE Relação: 0766/2026 Teor do ato: Vistos. Prossiga-se nos termos de fl.2063. Aguarde-se a baixa dos autos. Intime-se. Advogados(s): André Mendes Moreira (OAB 250627/SP)"
+                        },
+                        {
+                            "data": "05/05/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "18/12/2024",
+                            "tipo": "Pedido de Liminar/Antecipação de Tutela"
+                        },
+                        {
+                            "data": "19/12/2024",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "03/02/2025",
+                            "tipo": "Petição Juntando Cópia do Agravo (Art. 1.018, do CPC)"
+                        },
+                        {
+                            "data": "20/02/2025",
+                            "tipo": "Pedido de Prazo"
+                        },
+                        {
+                            "data": "24/02/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "25/02/2025",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "07/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/04/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "17/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "09/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "15/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/06/2025",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "11/07/2025",
+                            "tipo": "Contrarrazões de Apelação"
+                        },
+                        {
+                            "data": "30/04/2026",
+                            "tipo": "Manifestação dos Responsáveis de Unidades Extrajudiciais"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1090516-50.2024.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "1ª Vara de Fazenda Pública",
+                    "juiz": "Tainá Passamani Correa",
+                    "apensado": "",
+                    "distribuicao": "27/11/2024 às 12:46 - Livre",
+                    "controle": "2024/002404",
+                    "area": "Cível",
+                    "valor_acao": "R$ 175.379.304,45",
+                    "normalizado_valor_acao": 175379304.45,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Luiz Roberto Peroba Barbosa   Advogado:  Rodrigo Corrêa Martone",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "06/05/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "12/12/2025",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "12/12/2025",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "09/12/2025",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.25.71270052-2 Tipo da Petição: Petições Diversas Data: 09/12/2025 19:45"
+                        },
+                        {
+                            "data": "03/12/2025",
+                            "movimento": "Petição Juntada Nº Protocolo: WFPA.25.71245705-9 Tipo da Petição: Manifestação do Perito Data: 03/12/2025 15:59"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "02/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "09/01/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "28/01/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "28/01/2025",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "28/01/2025",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "26/02/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "06/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "20/03/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "26/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "01/04/2025",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "03/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "30/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "23/06/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "27/06/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/06/2025",
+                            "tipo": "Apresentação de Proposta de Honorários Periciais"
+                        },
+                        {
+                            "data": "10/07/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "05/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/12/2025",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "09/12/2025",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1090524-27.2024.8.26.0053",
+                    "classe": "Mandado de Segurança Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "1ª Vara de Fazenda Pública",
+                    "juiz": "Tainá Passamani Correa",
+                    "apensado": "",
+                    "distribuicao": "22/11/2024 às 20:07 - Livre",
+                    "controle": "2024/002376",
+                    "area": "Cível",
+                    "valor_acao": "R$ 673.595.783,00",
+                    "normalizado_valor_acao": 673595783,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/11/2025",
+                            "movimento": "Remetidos os Autos para o Tribunal de Justiça/Colégio Recursal - Processo Digital"
+                        },
+                        {
+                            "data": "24/11/2025",
+                            "movimento": "Certidão de Cartório Expedida Certidão - Remessa dos Autos à 2ª Instância - Art. 102 - NSCGJ"
+                        },
+                        {
+                            "data": "18/11/2025",
+                            "movimento": "Ato Ordinatório (Não Gera Intimação no DJE ou Portal) [MTJ reexame] (C) Aguardando remessa ao Tribunal de Jsutiça"
+                        },
+                        {
+                            "data": "18/11/2025",
+                            "movimento": "Certidão de Publicação Expedida Relação: 1355/2025 Data da Publicação: 19/11/2025"
+                        },
+                        {
+                            "data": "17/11/2025",
+                            "movimento": "Remetido ao DJE Relação: 1355/2025 Teor do ato: Vistos. Encaminhem-se os autos ao Egrégio Tribunal de Justiça de São Paulo, com nossas homenagens. Intime-se. Advogados(s): Luiz Roberto Peroba Barbosa (OAB 130824/SP), Rodrigo Corrêa Martone (OAB 206989/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "02/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "02/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/02/2025",
+                            "tipo": "Parecer do MP"
+                        },
+                        {
+                            "data": "18/08/2025",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "08/09/2025",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1088040-39.2024.8.26.0053",
+                    "classe": "Procedimento Comum Cível",
+                    "assunto": "Anulação de Débito Fiscal",
+                    "foro": "Foro Central - Fazenda Pública/Acidentes",
+                    "vara": "1ª Vara de Fazenda Pública",
+                    "juiz": "LUIZ FERNANDO RODRIGUES GUERRA",
+                    "apensado": "",
+                    "distribuicao": "14/11/2024 às 19:56 - Livre",
+                    "controle": "2024/002320",
+                    "area": "Cível",
+                    "valor_acao": "R$ 141.996.704,06",
+                    "normalizado_valor_acao": 141996704.06,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": "TELEFONICA BRASIL S.A. Advogado:  Luiz Gustavo Antonio Silva Bichara",
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/06/2026",
+                            "movimento": "Mandado de Levantamento Expedido Certifico e dou fé que, nesta data, procedi à gravação do mandado de levantamento eletrônico (MLE), sob n° 20260629092503089038, no valor nominal de R$ 47.500,00, em favor do(a) perito(a) Alexandre Dib Junior, relativamente aos 50% iniciais do valor total depositado às fls 67185/67187, de acordo com os dados informados no formulário MLE de fl. 67328, tudo conforme determinado à fl. 67331. Certifico, por fim, que o MLE está em fase de conferência e assinatura do(a) coordenador(a), devendo-se aguardar a conclusão dessa etapa para a efetivação do levantamento."
+                        },
+                        {
+                            "data": "27/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "27/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "27/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "21/06/2026",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "26/11/2024",
+                            "tipo": "Pedido de Liminar/Antecipação de Tutela"
+                        },
+                        {
+                            "data": "27/11/2024",
+                            "tipo": "Embargos de Declaração"
+                        },
+                        {
+                            "data": "04/12/2024",
+                            "tipo": "Contestação"
+                        },
+                        {
+                            "data": "10/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "09/01/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "31/01/2025",
+                            "tipo": "Manifestação Sobre a Contestação"
+                        },
+                        {
+                            "data": "17/02/2025",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "21/02/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/02/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/03/2025",
+                            "tipo": "Apresentação de Quesitos/Indicação de Assistente Técnico"
+                        },
+                        {
+                            "data": "18/03/2025",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "26/03/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "22/04/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/05/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/08/2025",
+                            "tipo": "Pedido de Documentos – Peritos"
+                        },
+                        {
+                            "data": "19/08/2025",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "25/08/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/09/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/10/2025",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "02/03/2026",
+                            "tipo": "Pedido de Honorários - Solicitação do Perito"
+                        },
+                        {
+                            "data": "08/06/2026",
+                            "tipo": "Manifestação do Perito"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "tipo": "Manifestação do Perito"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                }
+            ],
+            "site_receipt": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/sMcIevOBsZmBYiojjCRJa7NG9nLKwiZDlETLQCIpeLg=/1786141120/tygeUm/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MTgzOS9GQXBZUVdlVU81ck5KSEd3ZWlzY2ppMm9qZHE2UjlVOS9kZmEzNzlkZTk3NTcwNGE1YmNiMDBlOTdhZTgzNjVkOV8wX1dmSQ==.html"
+        }
+    ],
+    "site_receipts": [
+        "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/sMcIevOBsZmBYiojjCRJa7NG9nLKwiZDlETLQCIpeLg=/1786141120/tygeUm/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE5MTgzOS9GQXBZUVdlVU81ck5KSEd3ZWlzY2ppMm9qZHE2UjlVOS9kZmEzNzlkZTk3NTcwNGE1YmNiMDBlOTdhZTgzNjVkOV8wX1dmSQ==.html"
+    ]
+}

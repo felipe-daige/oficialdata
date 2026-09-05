@@ -1,0 +1,159 @@
+<?php
+
+use App\Models\IntegracaoStatus;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\ProviderResolver;
+use App\Services\Consultas\Providers\InfoSimplesProvider;
+use App\Services\Consultas\Providers\ProviderObservado;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+
+uses(RefreshDatabase::class);
+
+/**
+ * A detecção de saúde tem de valer para TODAS as entradas do provedor, não só para a Consulta CNPJ.
+ *
+ * Na primeira versão ela morava no `ProcessarConsultaJob`, e as outras 11 entradas — monitoramento
+ * de processos (comando horário PAGO), vigilância, clearance, certidões de 2 etapas, expansão de
+ * páginas, JUCESP, smokes — chamavam o provedor direto e ficavam cegas: a origem podia cair,
+ * derrubar a varredura de todo mundo, e nada aparecer em /app/status nem bloquear a venda.
+ */
+beforeEach(function () {
+    Cache::flush();
+
+    foreach (['cnd_federal' => 'CND Federal', 'certidao_tjms' => 'Certidão TJMS'] as $chave => $nome) {
+        IntegracaoStatus::create([
+            'chave' => $chave, 'nome' => $nome, 'grupo' => 'consultas', 'familia' => 'fiscal',
+            'ordem' => 1, 'status' => IntegracaoStatus::STATUS_OPERACIONAL,
+            'origem' => IntegracaoStatus::ORIGEM_AUTO,
+        ]);
+    }
+});
+
+function fakeProvider(RespostaProvider $resposta): ConsultaProvider
+{
+    $fake = new class($resposta) implements ConsultaProvider
+    {
+        public function __construct(private RespostaProvider $resposta) {}
+
+        public function nome(): string
+        {
+            return 'infosimples';
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            return $this->resposta;
+        }
+    };
+
+    app()->instance(InfoSimplesProvider::class, $fake);
+
+    return $fake;
+}
+
+it('o resolver entrega um provider OBSERVADO, não o cru', function () {
+    expect(app(ProviderResolver::class)->resolver('infosimples'))->toBeInstanceOf(ProviderObservado::class);
+    expect(app(ProviderResolver::class)->resolver('minhareceita'))->toBeInstanceOf(ProviderObservado::class);
+});
+
+it('qualquer caller que use o resolver alimenta o breaker — não só a Consulta CNPJ', function () {
+    fakeProvider(new RespostaProvider('retry', 615, [], 'origem fora', billable: false));
+
+    $provider = app(ProviderResolver::class)->resolver('infosimples');
+
+    // Chamada pelo SLUG, como fazem VarreduraProcessos / CertidaoPedidoService / clearance —
+    // nenhum deles conhece a chave da fonte.
+    $provider->consultar('receita-federal/pgfn', ['cnpj' => '11111111000191']);
+    $provider->consultar('receita-federal/pgfn', ['cnpj' => '22222222000191']);
+
+    expect(IntegracaoStatus::where('chave', 'cnd_federal')->value('status'))
+        ->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('resolve a fonte pelo slug dinâmico da CND Municipal', function () {
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+
+    expect($registry->chavePorSlug('pref/sp/sao-paulo/cnd'))->toBe('cnd_municipal');
+    expect($registry->chavePorSlug('pref/rj/rio-janeiro/cnd'))->toBe('cnd_municipal');
+});
+
+it('resolve o cadastro pelo provider (minhareceita não manda slug)', function () {
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+
+    expect($registry->chavePorSlug('', 'minhareceita'))->toBe('cadastro');
+});
+
+it('slug fora do catálogo não quebra nem inventa fonte', function () {
+    fakeProvider(new RespostaProvider('retry', 615, [], null, billable: false));
+
+    $provider = app(ProviderResolver::class)->resolver('infosimples');
+
+    // Probe de descoberta: endpoint que não é fonte registrada.
+    expect(fn () => $provider->consultar('endpoint/inexistente', ['cnpj' => '11111111000191']))
+        ->not->toThrow(\Throwable::class);
+});
+
+it('não observa duas vezes (voto contado em dobro abriria o breaker cedo demais)', function () {
+    fakeProvider(new RespostaProvider('retry', 615, [], null, billable: false));
+
+    $observado = app(ProviderResolver::class)->resolver('infosimples');
+    app()->instance(InfoSimplesProvider::class, $observado);
+
+    // Reenvolver um provider já observado contaria cada chamada duas vezes.
+    expect(app(ProviderResolver::class)->resolver('infosimples'))->toBe($observado);
+});
+
+it('sucesso pelo resolver reabre a fonte fechada pelo breaker', function () {
+    fakeProvider(new RespostaProvider('retry', 615, [], null, billable: false));
+    $provider = app(ProviderResolver::class)->resolver('infosimples');
+    $provider->consultar('receita-federal/pgfn', ['cnpj' => '11111111000191']);
+    $provider->consultar('receita-federal/pgfn', ['cnpj' => '22222222000191']);
+    expect(IntegracaoStatus::where('chave', 'cnd_federal')->value('status'))->toBe(IntegracaoStatus::STATUS_FORA);
+
+    fakeProvider(new RespostaProvider('sucesso', 200, ['code' => 200], null, billable: true));
+    app(ProviderResolver::class)->resolver('infosimples')
+        ->consultar('receita-federal/pgfn', ['cnpj' => '33333333000191']);
+
+    expect(IntegracaoStatus::where('chave', 'cnd_federal')->value('status'))
+        ->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+});
+
+it('dedup por alvo também vale nas entradas sem CNPJ (processo, chave de acesso)', function () {
+    fakeProvider(new RespostaProvider('retry', 615, [], null, billable: false));
+    $provider = app(ProviderResolver::class)->resolver('infosimples');
+
+    // Mesmo processo tentado 5×: 1 voto, não 5 — senão um único processo derrubaria o tribunal.
+    for ($i = 0; $i < 5; $i++) {
+        $provider->consultar('tribunal/tjms/certidao', ['numero_processo' => '0800000-11.2020.8.12.0001']);
+    }
+
+    expect(IntegracaoStatus::where('chave', 'certidao_tjms')->value('status'))
+        ->not->toBe(IntegracaoStatus::STATUS_FORA);
+});
+
+it('TODA entrada do provedor é observada — nenhuma feature paga fica cega', function () {
+    // Guarda de arquitetura: se alguém injetar a classe CONCRETA de novo, aquela feature volta a
+    // consultar sem alimentar o breaker, em silêncio. Foi assim que 11 das 12 entradas ficaram
+    // cegas na primeira versão.
+    $classes = [
+        \App\Services\Monitoramento\VarreduraProcessos::class,
+        \App\Services\Monitoramento\VigilanciaPartes::class,
+        \App\Services\Clearance\Sefaz\DocumentoConsultaService::class,
+    ];
+
+    foreach ($classes as $classe) {
+        $ctor = (new ReflectionClass($classe))->getConstructor();
+
+        foreach ($ctor?->getParameters() ?? [] as $param) {
+            $tipo = (string) $param->getType();
+
+            expect($tipo)->not->toContain('Providers\\InfoSimplesProvider',
+                "{$classe} injeta o provider concreto e não seria observada");
+        }
+    }
+
+    // E o contrato resolve para o decorator.
+    expect(app(ConsultaProvider::class))->toBeInstanceOf(ProviderObservado::class);
+});

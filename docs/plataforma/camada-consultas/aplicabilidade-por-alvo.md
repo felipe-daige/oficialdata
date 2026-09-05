@@ -1,0 +1,227 @@
+---
+status: em-andamento
+atualizado: 2026-08-18
+owner: Felipe / Claude
+tags: [consultas, aplicabilidade, matriz, preco, pf-pj]
+---
+
+# Aplicabilidade por alvo — a matriz fonte × alvo
+
+> **A unidade da decisão é a CÉLULA `(fonte, alvo)`, não o lote.** Uma fonte que não serve a um
+> alvo não roda nele e não é cobrada nele — e isso não impede que ela rode nos outros, nem que os
+> outros rodem as fontes que sobraram.
+>
+> Fonte única da decisão: `app/Services/Consultas/Aplicabilidade/AplicabilidadeMatriz.php`
+> (monta) e `Matriz.php` (consulta o resultado).
+
+## O defeito que existia
+
+O carrinho de `/app/consultas` sempre foi uma matriz — N fontes marcadas × M alvos selecionados —
+mas o sistema a colapsava num único sim/não global. Pior: colapsava de **três jeitos incompatíveis**,
+dependendo da camada.
+
+| Onde | O que fazia |
+|---|---|
+| `public/js/consulta-fontes.js` (`atualizarCompatibilidade`) | INTERSEÇÃO — `tipos.every(...)`. Fonte que não servia a todos os alvos era **desmarcada em silêncio** (`cb.checked = false`), e o aviso mandava o usuário "separar os alvos" na mão |
+| `consulta-fontes.js` (`bloqueioTipoAlvo`) | direção inversa: com fonte marcada, o ALVO do tipo errado travava. Fonte→alvo e alvo→fonte chegavam a conjuntos diferentes — **a ordem dos cliques mudava o que dava para montar** |
+| `ConsultaController::executarFontes` | 422 ALL-OR-NOTHING, quatro em fila: tipo de pessoa, `requisitos_alvo`, `requisitos_pf`, preço/venda bloqueada |
+| `ConsultaController::reconsultaTudoPorFontes` | interseção outra vez, essa registrando `motivo` em `fontes_removidas` |
+
+Consequência medida no catálogo (~48 fontes aceitam PJ, ~35 aceitam PF): **um CPF no meio de dez
+CNPJs derrubava as fontes PJ-only de todo mundo.** O inverso era o que custava caro — fonte PF-only
+(antecedentes, título eleitoral) ficava **inalcançável** enquanto houvesse um CNPJ no carrinho, e
+sem erro nenhum na tela. O mesmo colapso valia para entrada: matrícula faltando em 1 alvo de 30
+impedia os outros 29.
+
+## Como funciona agora
+
+`AplicabilidadeMatriz::montar($fontes, $alvos)` devolve uma `Matriz`. Cada célula é `aplicavel` ou
+carrega um motivo, avaliados **nesta ordem** (a primeira que bate vence, e a ordem é o que faz a
+mensagem ser útil — fonte fora do ar não é culpa do alvo):
+
+| Motivo | Significado |
+|---|---|
+| `indisponivel` | fonte saiu do catálogo, está pausada por env ou caiu no breaker |
+| `incompativel_tipo` | a fonte não aceita o documento deste alvo (CPF em fonte PJ-only e vice-versa) |
+| `falta_dado` | `requisitos_alvo` / `requisitos_pf` que ESTE alvo não informou (o motivo nomeia o campo com o rótulo da tela) |
+| `fora_de_cobertura` | a fonte não atende ESTE alvo e nenhuma espera muda isso — é mapa, não estado (lote 517) |
+| `sem_preco` | cotação real falhou — vender pelo piso é cobrar um chute (lote 297) |
+| `venda_bloqueada` | a origem já tem pedido vigente e recusaria com `620` FATURADO (lotes 298-300) |
+
+`sem_preco` e `venda_bloqueada` **saem para a rede** (portal do ONR, pedido vigente na origem), por
+isso só são consultados para as células que passaram nos testes locais.
+
+### `fora_de_cobertura`: a fonte responde sozinha, de graça
+
+Quem implementa `Contracts\FonteCoberturaAlvo` sabe dizer, **sem chamada externa**, que este alvo
+está fora do mapa dela. Roda em TODOS os modos, preview incluído, justamente porque não custa nada.
+
+🔴 Veio do lote 517: a cliente comprou a `cnd_municipal` para um CNPJ de Maceió/AL. Nada quebrou e
+nada foi cobrado — `aplicavelPara()` recusa dentro do job —, mas ela só descobriu na tela do
+resultado, olhando uma célula vazia de um lote pelo qual esperou. O motivo já existia escrito; só
+não chegava a tempo de mudar a decisão de compra.
+
+Por que um motivo próprio, e não `indisponivel` ou `falta_dado`: o conselho ao comprador é outro.
+`indisponivel` volta sozinho, `falta_dado` o usuário resolve digitando — aqui não há o que aguardar
+nem o que preencher, e a mensagem tem de dizer o que sobra (as outras esferas seguem cobrindo).
+
+⚠️ **`null` quando NÃO DÁ para saber** (município ainda desconhecido, alvo sintético do preview).
+"Não sei" nunca vira aviso: alarme falso na etapa 3 tira da venda uma consulta que teria rodado,
+estrago maior que o silêncio que o contrato veio consertar.
+
+⚠️ E é por isso que `calcularCustoFontes` relê **UF/município do CADASTRO** quando o usuário não
+digitou nenhum (`escopoDeCadastroDosAlvos`, o mesmo fallback que o `executarFontes` já fazia):
+ninguém digita o município da sede, ele vem da Receita. Sem essa perna a matriz julgava um alvo sem
+cidade, a fonte respondia "não sei" e o aviso nunca aparecia.
+
+### Três chamadores, três `Modo`
+
+A mesma pergunta é feita em momentos com informação e orçamento diferentes. `Modo` nomeia isso, em
+vez de deixar cada chamador reinventar a regra — que é o defeito original.
+
+| `Modo` | Quem | Julga entrada faltando | Sai para a rede |
+|---|---|---|---|
+| `EXECUCAO` | `executarFontes` — o dinheiro sai agora | ✅ | ✅ |
+| `PREVIEW` | `calcularCustoFontes` — a cada clique de checkbox | ❌ | ❌ |
+| `OFERTA` | `reconsultaTudoPorFontes` — render da página do lote | ✅ | ❌ |
+
+`PREVIEW` não julga entrada porque a pergunta ainda não tem resposta (e o contexto de preço não
+carrega identidade PF de propósito — minimização, LGPD art. 6º III); reprovar ali faria o preview
+mostrar MENOS do que o débito cobra. `OFERTA` julga entrada — reofertar uma fonte que voltaria
+INDISPONÍVEL é prometer o que não se entrega — mas **não** consulta a rede: abrir um lote não pode
+disparar cotação em terceiro. A rede é paga depois, no `EXECUCAO`, quando o usuário confirma.
+
+O comportamento parcial **não inventa conceito**: é o mesmo que o motor já dá a uma fonte
+INDISPONÍVEL — não roda e não cobra. Mudou só o escopo da decisão.
+
+### Chave AUSENTE ≠ chave vazia
+
+`camposFaltantes()` só reprova um campo que **existe na chave do alvo e está em branco**. Chave
+ausente é "ninguém perguntou" e não julga nada. É o que permite a mesma matriz servir execução e
+preview sem um modo especial: o alvo de `montarAlvo()` declara todas as chaves (mesmo vazias),
+enquanto o contexto do preview traz só o que precifica — identidade PF não trafega num preview que
+dispara a cada clique de checkbox (minimização, LGPD art. 6º III).
+
+### O preview não recusa entrada pela metade
+
+`calcularCustoFontes` chama `montar(..., exigirEntradaCompleta: false)`: ali recorta-se por TIPO,
+não por entrada. Matrícula pela metade ainda é pergunta em aberto, e a resposta certa é o piso
+declarado (`preco_estimado: true`, "a partir de") — não a fonte sumir da conta enquanto o usuário
+digita. Quem recusa a venda é o `executarFontes`, com a entrada já final e o dinheiro saindo.
+
+## Efeitos no fluxo de execução
+
+- **`somenteFontes` por alvo.** O canal já existia no `ProcessarConsultaJob` (nasceu para o retry
+  escopado), então executar por célula não pediu estrutura nova.
+- ⚠️ **`cadastro` sobrevive ao recorte.** O cadastral grátis é auto-injetado em PJ por
+  `atributosDe()` e **nunca está na seleção do usuário**; `CatalogoFontesAvulsas::fontesExecutaveisPara()`
+  o recoloca. Sem isso o recorte matava a consulta que traz razão social, UF e data de início para
+  as fontes seguintes do mesmo alvo.
+- **Preço = soma das células.** `precificar($matriz->fontesDe($alvo), …)` por alvo. Efeito aceito:
+  `kitPara()` exige match EXATO do conjunto, então alvo que perdeu uma fonte **perde o desconto do
+  kit** e paga a soma cheia do que sobrou — mesma regra já aplicada aos kits do monitoramento.
+- **Alvo com zero células sai do lote:** não vira job, não conta em `total_participantes`, não é
+  cobrado. Volta nomeado em `alvos_ignorados`.
+- **`consulta_lotes.fontes_selecionadas` guarda o que EXECUTA**, não o que foi marcado. Quem lê
+  depois (relatório, `esperadasDoPlano`, reconsulta) a usa como "as fontes deste lote"; guardar ali
+  uma fonte que não rodou em alvo nenhum faria a tela cobrá-la eternamente como pendente.
+- **Trilha por alvo:** `consulta_resultados.resultado_dados._fontes_excluidas`, gravada por
+  `PersistenciaCnpj::gravarFontesExcluidas()`. É a diferença entre "não se aplica a este CPF" e
+  "falhou". Sem migration — convive com `_alvo_contexto` sob o prefixo `_`, e chave de fonte nunca
+  começa com underscore.
+
+## Contrato de resposta
+
+`POST /app/consulta/nova/fontes/executar` e `/calcular-custo` devolvem, além do que já devolviam:
+
+| Campo | O quê |
+|---|---|
+| `fontes_resumo` | por fonte marcada: `aplicaveis`, `total`, `motivos`, `detalhes` — é o `Certidão X · 8 de 11 alvos` da tela |
+| `exclusoes_por_alvo` | `chave do alvo → chave da fonte → {motivo, detalhe, campos}` (só no `executar`) |
+| `alvos_ignorados` | alvos que não executam nada, nomeados (só no `executar`) |
+| `fontes_sem_preco` / `fontes_bloqueadas` | preservados do contrato anterior, agora derivados de `Matriz::chavesPorMotivo()` |
+
+Matriz inteiramente vazia continua sendo **422** — aí não há o que vender —, com o motivo por fonte
+no corpo.
+
+## Fases
+
+- [x] **F0.1** `AplicabilidadeMatriz` + `Matriz`, e `requisitosPfDe`/`requisitosAlvoDe` por fonte
+- [x] **F0.2** `executarFontes` por célula (`somenteFontes`, alvo sem célula fora do lote)
+- [x] **F0.3** preço = soma das células, nos dois endpoints
+- [x] **F0.4** trilha `_fontes_excluidas` por alvo
+- [x] **F0.5** UI: fim do desmarcar em silêncio, contagem por card, aviso reescrito e
+      `bloqueioTipoAlvo` → `avisoTipoAlvo`
+- [x] **F0.6** `reconsultaTudoPorFontes` lendo a mesma matriz — a última regra paralela morreu
+
+## O que a tela faz agora (F0.5)
+
+`public/js/consulta-fontes.js`:
+
+- **`fonteAceitaAlvos` usa `some`, não `every`.** Era o `every` que fazia uma fonte sumir da vitrine
+  por causa de um alvo de outro tipo.
+- **Só desmarca quem não roda em NENHUM alvo.** Cobertura parcial permanece marcada; cobertura zero
+  trava e sai, porque aí não há o que vender (é o mesmo veredito do servidor).
+- **`.fonte-opt-cobertura`** no card: `Roda em 8 de 11 alvos`, âmbar `#b45309`, com o motivo no
+  `title`. Só aparece quando a cobertura é parcial.
+  ⚠️ **A linha paga a própria altura encurtando a descrição de 2 para 1 linha.** O card é coluna
+  flex com `min-height` e `overflow:hidden`; sem a troca, quem era esmagado era o **rótulo do grupo**
+  no topo (`CERTIDÕES JUDICIAIS`), que não tem `flex-shrink:0`. Foi visto no primeiro render desta
+  feature e corrigido antes de entregar. O clamp é inline no blade, então só outro inline o vence.
+- **`bloqueioTipoAlvo` → `avisoTipoAlvo`:** informa, não trava. Enquanto travava, o resultado
+  dependia da ORDEM dos cliques — marcar a fonte antes do alvo bloqueava o alvo; marcar o alvo antes
+  da fonte desmarcava a fonte. Dois caminhos, dois conjuntos, nenhum aviso de que havia diferença.
+- **Kit some só quando NENHUMA das suas consultas alcança os alvos** (era `every`).
+- **Aviso do topo reescrito:** de "N consultas foram desmarcadas" / "separe os alvos" para
+  "N das consultas marcadas não atendem todos os alvos: cada uma roda só onde couber, e você paga
+  apenas o que rodar".
+- **Revisão (etapa 3):** conta `8 de 11 consultas` por alvo em vez do tamanho do carrinho, e nomeia
+  o alvo que não roda nada ("não será consultado nem cobrado") — que é justamente o que o servidor
+  tira do lote.
+- **`montarAlvosPayload` manda `tipo_pessoa` por alvo**, sem o qual o preview não sabe recortar.
+
+## "Consultar novamente" (F0.6)
+
+`reconsultaTudoPorFontes` era o quarto lugar a responder a pergunta por conta própria, e respondia
+por **interseção**: bastava um alvo do lote não aceitar a fonte para ela sair da oferta de TODOS. Num
+lote misto isso zerava a oferta inteira e o botão "Consultar novamente" simplesmente não aparecia.
+
+Agora monta a matriz em `Modo::OFERTA` sobre o `_alvo_contexto` persistido de cada alvo:
+
+- fonte de cobertura **parcial continua oferecida** (roda onde couber; o `executarFontes` cobra só isso);
+- só a que não roda em alvo NENHUM sai, nomeada em `fontes_removidas`;
+- **alvo** que não roda nada também sai da oferta — refazer com ele dentro inflaria a contagem sem consultar ninguém;
+- preço somado por alvo usando a linha daquele alvo, como o débito;
+- ⚠️ **o motivo agora usa o vocabulário da matriz** (`falta_dado`, `incompativel_tipo`). O mapa de
+  `lote.blade.php` aceita os nomes antigos (`sem_entrada`, `incompativel`) como apelido; motivo não
+  mapeado imprime a chave crua para o usuário, e há teste cobrindo isso.
+- 🔴 **Ganho de correção:** a oferta passou a julgar também `requisitos_pf`. A regra antiga só olhava
+  `requisitos_alvo`, então reofertava fonte PF (antecedentes, quitação) sem a identidade que ela
+  exige — o usuário pagava e recebia INDISPONÍVEL.
+
+## Pendências conhecidas
+
+- O rótulo de cobertura no card conta apenas o recorte por TIPO — é o mesmo que o preview precifica.
+  Entrada faltando continua sendo cobrada pela UI de pendências da etapa 2, não por este rótulo.
+- `RetryConsultaService` tem o próprio `sem_entrada` para a lista de retentativas. É outro produtor,
+  não foi unificado: se um dia ele também passar a ler a matriz, o vocabulário fecha.
+
+## Log
+
+- **2026-08-18** — 🔴 **Correção de regressão da F0: a etapa 2 não desenhava mais nada.** O corpo do
+  chip do alvo em `renderSelecionados` continuava lendo duas variáveis soltas (`requisitos`,
+  `requisitosAlvo`) que a F0 aposentou ao trocar a união global pelo `requisitosDoAlvo(alvo)` —
+  nenhuma das duas existia no arquivo. A primeira volta do `CAMPOS_ALVO.forEach` estourava
+  `ReferenceError`, então o formulário de dados do alvo sumia E `atualizarResumo`/`renderRevisao`
+  (que rodam depois dela no `sincronizar`) nunca eram alcançados: o botão Continuar ficava travado
+  sem motivo na tela e a etapa 3 era inalcançável. As duas listas agora nascem POR ALVO dentro do
+  loop, separadas por `CHAVES_CAMPO_ALVO`. Regressão coberta por `eslint no-undef` sobre
+  `public/js/consulta-fontes.js` (4 erros antes, 0 depois) e por render em chromium headless.
+- **2026-08-18** — Expandir o alvo mostra **só o campo obrigatório**. A ficha PF tem 13 campos e
+  nenhuma seleção pede os 13; o resto recolheu atrás de "Preencher outros dados da pessoa (N,
+  opcional)", com o estado no alvo (`opcionaisAbertos`) porque o chip é recriado a cada
+  `sincronizar`. O aviso "complete os campos com *" passou a nascer colado nos obrigatórios.
+- **2026-08-17** — F0.1 a F0.6. A decisão de aplicabilidade deixou de existir em quatro lugares e
+  passou a ter um dono. 728 testes verdes em `tests/Feature/{Advocacia,Consultas}`; suíte completa
+  4472 verdes (2 vermelhos pré-existentes, em landing e `/app/planos`). Vitrine renderizada em
+  chromium headless antes da entrega — foi assim que o rótulo do grupo esmagado apareceu.

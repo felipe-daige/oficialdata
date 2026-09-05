@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8.25 67.99 67.99" role="img" aria-label="ONR">
+    <!--
+        Símbolo do ONR, vetorial. Extraído do lockup oficial (Logo_branco.svg do site do ONR) e
+        recolorido para o navy da marca (#0B1C48, amostrado do favicon 270x270 deles).
+
+        🔴 É o SÍMBOLO, não o lockup: o slot da marca é quadrado em todas as superfícies
+        (card do marketplace, hero da doc, catálogo), e um lockup de 4:1 encolheria a ~12px de
+        altura ali dentro. O nome do órgão já vem escrito ao lado, em texto.
+
+        O viewBox é o retângulo dos quatro círculos (x 0..67,99 · y 2,48..49,02) centrado
+        verticalmente num quadrado de lado 67,99 — sem isso o object-contain do slot deixaria o
+        símbolo colado no topo.
+    -->
+    <g fill="#0B1C48">
+        <circle cx="34.66" cy="32.5" r="12.31"/>
+        <circle cx="61.83" cy="43.68" r="6.16"/>
+        <circle cx="4.79" cy="44.23" r="4.79"/>
+        <circle cx="46.88" cy="6.58" r="4.1"/>
+    </g>
+</svg>

@@ -1,0 +1,446 @@
+{
+  "versao": "2026-09-01.1",
+  "medidoEm": "2026-08-18",
+  "origem": "HTML público de https://ridigital.org.br/Acesso.aspx (destino de ServicosOnline.aspx) — R$ 0, sem login, sem pedido",
+  "nota": "A versão 2026-08-18.1 media LoginGeral.aspx/DefaultPO.aspx. Errado: lá o formulário de e-mail+senha vive dentro de `.item--login.d-none`, invisível, e o botão que a página oferece é `#AcessoSaec` (\"FAZER O LOGIN\"), que leva a ServicosOnline.aspx -> Acesso.aspx. Os atributos das duas páginas DIVERGEM — maxlength da senha é 10 na velha e 30 na real.",
+  "alvos": {
+    "onr": {
+      "urls": {
+        "login": "https://ridigital.org.br/Acesso.aspx",
+        "loginEntrada": "https://ridigital.org.br/ServicosOnline.aspx",
+        "pesquisaPrevia": "https://ridigital.org.br/PO/DefaultPO.aspx?from=menu",
+        "listagemPedidosPO": "https://ridigital.org.br/PO/ListagemPedidosPO.aspx",
+        "pnbHandoff": "https://ridigital.org.br/PO/PesquisaPrevia.aspx"
+      },
+      "login": {
+        "email": {
+          "css": "#txtEmail",
+          "critico": true,
+          "maxlength": 50,
+          "descricao": "campo de e-mail. Visível já na carga limpa de Acesso.aspx"
+        },
+        "senha": {
+          "css": "#txtSenha",
+          "critico": true,
+          "maxlength": 30,
+          "descricao": "campo de senha. maxlength MEDIDO = 30 na página real. Preencher por ATRIBUIÇÃO mesmo assim: page.type() trunca em qualquer maxlength, e a próxima mudança do portal não avisa"
+        },
+        "prosseguir": {
+          "css": "#btnProsseguir",
+          "critico": true,
+          "descricao": "botão Entrar. onclick roda onSubmitForm() e faz postback WebForms"
+        },
+        "certificado": {
+          "css": "#SignInButton",
+          "critico": false,
+          "descricao": "caminho alternativo por certificado digital. Fora de escopo na F1"
+        },
+        "viewstate": {
+          "css": "input[name='__VIEWSTATE']",
+          "critico": true,
+          "descricao": "prova de que a página ainda é ASP.NET WebForms"
+        }
+      },
+      "captcha": {
+        "container": {
+          "css": "#captcha",
+          "critico": false,
+          "ausenteNaCargaLimpa": true,
+          "descricao": "🔴 Em Acesso.aspx o #captcha NÃO EXISTE na carga limpa — o próprio hideShowDiv() testa `if (document.getElementById('captcha'))` antes de tocar nele. O servidor injeta quando decide exigir. Logo: ausente = normal, presente-e-visível = pare"
+        }
+      },
+      "erro": {
+        "credencial": {
+          "css": "#lblErrorMessage",
+          "critico": true,
+          "textoEsperado": "E-mail e/ou Senha incorretos",
+          "descricao": "modal de recusa, presente no DOM e OCULTO na carga limpa. Visível = credencial recusada. É marcador POSITIVO de recusa — melhor que inferir pela permanência do formulário"
+        }
+      },
+      "autenticado": {
+        "marcadorPositivo": {
+          "css": "#lblNomeUsuario",
+          "critico": false,
+          "descricao": "MEDIDO em 2026-08-18 na primeira sessão: label com o nome do titular da conta, presente em toda página autenticada. É o marcador POSITIVO que a invariante 1 exige — só existe logado. `critico: false` no canário porque o canário roda deslogado, de propósito"
+        },
+        "marcadorAnonimo": {
+          "css": "#txtEmail",
+          "critico": true,
+          "descricao": "se o campo de e-mail está na tela, NÃO estamos autenticados"
+        },
+        "sair": {
+          "css": "a[href*='EncerrarSessaoSAEC'], a[href*='EncerrarSessao']",
+          "critico": false,
+          "descricao": "MEDIDO em 2026-08-18: link Sair. Segundo marcador positivo, e a saída limpa quando a sessão precisar ser encerrada de propósito"
+        }
+      }
+    },
+    "tjmg": {
+      "medidoEm": "2026-08-27",
+      "versaoSistema": "v9.33.3_20260826142708 (reconferida em 2026-08-28)",
+      "origem": "telas públicas de rupe.tjmg.jus.br, lidas com chromium (curl puro recebe o desafio JS do F5 BIG-IP). Nenhuma solicitação foi protocolada na medição. Contrato e citações: docs/verticais/advocacia/certidao-tjmg-rupe.md",
+      "urls": {
+        "criar": "https://rupe.tjmg.jus.br/rupe/justica/publico/certidoes/criarSolicitacaoCertidao.rupe?solicitacaoPublica=true",
+        "andamento": "https://rupe.tjmg.jus.br/rupe/justica/publico/certidoes/consultarAndamentoSolicitacaoCertidao.rupe?solicitacaoPublica=true",
+        "autenticar": "https://rupe.tjmg.jus.br/rupe/publico/paginas/autenticarDocumento.rupe"
+      },
+      "captcha": {
+        "sitekey": "6LeQY7AUAAAAAEfngXYog4Pmim0eNDxc8kvhHfQy",
+        "acao": "submit",
+        "tipo": "reCAPTCHA v3 invisible",
+        "token": {
+          "css": "#responseCaptcha",
+          "critico": true,
+          "descricao": "MEDIDO: campo escondido `g-recaptcha-response` com id SEM prefixo de form, igual nas TRÊS telas. O iframe /rupe/recaptcha.html só escreve o token aqui e clica no botão real — por isso o RPA não toca no grecaptcha nem no widget"
+        },
+        "iframe": {
+          "css": "iframe[src*='/rupe/recaptcha.html']",
+          "critico": false,
+          "descricao": "o iframe do próprio RUPE que hospeda o v3. Não é operado: existe como marcador de que a tela carregou inteira"
+        }
+      },
+      "criacao": {
+        "instancia": {
+          "css": "input[name='formCriacaoSolicitacaoCertidao:tipoInstanciaCertidao']",
+          "critico": true,
+          "valores": [
+            "PRIMEIRA_INSTANCIA",
+            "SEGUNDA_INSTANCIA"
+          ],
+          "descricao": "radio de instância · MEDIDO 2026-08-28: dispara ajax do A4J (432 ms)",
+          "disparaAjax": true
+        },
+        "tipo": {
+          "css": "select[name='formCriacaoSolicitacaoCertidao:tipoCertidaoCertidao']",
+          "critico": true,
+          "valores": [
+            "NORMAL",
+            "VINTENARIA",
+            "INSOLVENCIA",
+            "EXECUCAO_CIVEL"
+          ],
+          "descricao": "tipo da certidão. O produto usa NORMAL — Histórica (CAC) não existe aqui de propósito: a cartilha da Corregedoria a restringe ao próprio interessado e por isso ela não é liberada ao público · MEDIDO 2026-08-28: dispara ajax do A4J (453 ms)",
+          "disparaAjax": true
+        },
+        "natureza": {
+          "css": "input[name='formCriacaoSolicitacaoCertidao:tipoNaturezaCertidao']",
+          "critico": true,
+          "valores": [
+            "CIVEL",
+            "CRIMINAL"
+          ],
+          "descricao": "radio cível/criminal. É o que separa as DUAS fontes · MEDIDO 2026-08-28: dispara ajax do A4J (325 ms)",
+          "disparaAjax": true
+        },
+        "comarca": {
+          "css": "select[name='formCriacaoSolicitacaoCertidao:comarcaCertidao2']",
+          "critico": true,
+          "descricao": "298 comarcas, value = id interno do TJMG (não alfabético, não IBGE). Rol em config/comarcas_tjmg.php · 🔴 MEDIDO 2026-08-28: este select NÃO dispara ajax nenhum — o contador do `onafterajax` fica parado e o valor simplesmente cola. É o único controle de escolha da tela assim, e exigir ajax dele trava a montagem inteira em 15 s de teto (\"o ajax do RichFaces não respondeu\")",
+          "disparaAjax": false
+        },
+        "tipoDocumento": {
+          "css": "input[name='formCriacaoSolicitacaoCertidao:tipoDocPesquisado']",
+          "critico": true,
+          "valores": [
+            "DOCUMENTO_CPF",
+            "DOCUMENTO_CNPJ"
+          ],
+          "descricao": "🔴 MEDIDO em 2026-08-27: marcar este radio dispara ajax do JSF que CRIA os campos do documento — eles NÃO existem no DOM da carga limpa. CPF revela cpfPesquisa + identidadePesquisado + nomeMaePesquisado + nomePaiPesquisado; CNPJ revela só cnpjPesquisa. Trocar de um para o outro REMOVE os campos do anterior. Ordem obrigatória: marcar o radio, esperar o campo aparecer, só então preencher · MEDIDO 2026-08-28: dispara ajax (333 ms) — é ele que CRIA os campos do documento",
+          "disparaAjax": true
+        },
+        "cpfPesquisado": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:cpfPesquisa",
+          "critico": true,
+          "aparecePor": "DOCUMENTO_CPF",
+          "descricao": "CPF do pesquisado. Só existe depois do radio DOCUMENTO_CPF. A cartilha da Corregedoria: 'o campo CPF e CNPJ não são obrigatórios, mas caso sejam informados deverão constar, para propiciar a emissão de forma mais correta' — é o que separa o alvo dos homônimos, então mandar sempre"
+        },
+        "cnpjPesquisado": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:cnpjPesquisa",
+          "critico": true,
+          "aparecePor": "DOCUMENTO_CNPJ",
+          "descricao": "CNPJ do pesquisado. Só existe depois do radio DOCUMENTO_CNPJ"
+        },
+        "identidadePesquisado": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:identidadePesquisado",
+          "critico": false,
+          "aparecePor": "DOCUMENTO_CPF",
+          "descricao": "RG do pesquisado, opcional. Só no caminho PF. Ajuda o servidor a desempatar homônimo, mas raramente temos"
+        },
+        "nomeMaePesquisado": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:nomeMaePesquisado",
+          "critico": false,
+          "aparecePor": "DOCUMENTO_CPF",
+          "descricao": "nome da mãe, opcional. Só no caminho PF"
+        },
+        "nomePaiPesquisado": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:nomePaiPesquisado",
+          "critico": false,
+          "aparecePor": "DOCUMENTO_CPF",
+          "descricao": "nome do pai, opcional. Só no caminho PF"
+        },
+        "nomePesquisado": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:nomePesquisado",
+          "critico": true,
+          "descricao": "nome de quem será consultado. A cartilha diz que CPF/CNPJ não são obrigatórios, mas 'caso sejam informados deverão constar, para propiciar a emissão de forma mais correta' — sempre mandar o documento, é ele que separa o alvo dos homônimos"
+        },
+        "nomeSolicitante": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:nomeSolicitante",
+          "critico": true,
+          "descricao": "quem ASSINA o pedido perante o tribunal. Vem de config, nunca do alvo"
+        },
+        "cpfSolicitante": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:cpfSolicitante",
+          "critico": true,
+          "descricao": "CPF de quem assina. Obrigatório na origem"
+        },
+        "email": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:email",
+          "critico": true,
+          "descricao": "caixa que recebe o código de verificação E o aviso de liberação. Tem de ser a caixa que o IMAP do Laravel lê"
+        },
+        "confirmacaoEmail": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:confirmacaoEmail",
+          "critico": true,
+          "descricao": "confirmação do e-mail, mesmo valor"
+        },
+        "codigoVerificacao": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:codigoVerificacao",
+          "critico": true,
+          "descricao": "código que chega por e-mail depois de disparar btnGerarCodigo"
+        },
+        "gerarCodigo": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:btnGerarCodigo",
+          "critico": true,
+          "descricao": "🔴 O botão que MANDA O CÓDIGO por e-mail, e ele NÃO passa pelo captcha: o onclick é `A4J.AJAX.Submit(..., ajaxSingle)`, ajax puro do RichFaces. Medido no HTML em 2026-08-27. A função `onClickGerarCodigo` do iframe do captcha (que escreve o token e clica no Salvar) NÃO é o que a página usa — segui-la clica no Salvar com o código vazio, e o JSF recusa EM SILÊNCIO porque o include de mensagens está comentado no fieldset"
+        },
+        "modalEnviarCodigo": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:formEmailCodigoVerificacao\\:gerarCodigoVerificacaoCertidao",
+          "critico": true,
+          "descricao": "🔴 Botão 'Enviar Código de Verificação', DENTRO do modal que o btnGerarCodigo abre. O onclick é `return parent.frames[0].onClickGerarCodigo();;A4J.AJAX.Submit(...)` — o `return` mata o A4J que vem depois, então quem age é a função do IFRAME: ela roda o grecaptcha de verdade, escreve o token e clica no Salvar. Consequência: aqui NÃO precisamos do CapSolver, a página resolve o v3 sozinha no nosso chromium"
+        },
+        "gerarCodigoFlag": {
+          "css": "#gerarCodigoVerificacao",
+          "critico": true,
+          "descricao": "MEDIDO: campo escondido, id sem prefixo de form. `true` faz o submit valer como 'me manda o código'; vazio faz valer como 'grava a solicitação'. É o MESMO botão nos dois casos"
+        },
+        "submeter": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:gravarNovaSolicitacao",
+          "critico": true,
+          "descricao": "🔴 O SUBMIT DE VERDADE, e ele é OCULTO na tela (`offsetParent` nulo, medido) — só clique programático o alcança, que é exatamente o que o iframe do captcha faz. O botão visível (`enviaRecapthca`, rótulo Salvar, typo da origem) só chama o JS do iframe, que escreve o token e clica AQUI"
+        },
+        "botaoVisivel": {
+          "css": "#formCriacaoSolicitacaoCertidao\\:enviaRecapthca",
+          "critico": false,
+          "descricao": "o que o humano clica. Grafia com typo é da ORIGEM. Não operar: clicar aqui depende do grecaptcha real rodar"
+        },
+        "viewstate": {
+          "css": "input[name='javax.faces.ViewState']",
+          "critico": true,
+          "descricao": "bagagem do JSF. Presente = a tela carregou de verdade e não é o desafio do F5"
+        },
+        "mensagensValidacao": {
+          "css": ".rich-messages-label, #painelMensagens .rich-messages-label",
+          "critico": false,
+          "descricao": "🔴 Onde a validação do TJMG fala (`rich-messages` do RichFaces, dentro de #painelMensagens). Medido em 2026-08-27: 'CPF Pesquisado é um campo obrigatório'. NUNCA ignorar — o include de mensagens do fieldset principal está COMENTADO no fonte da página, então há caminhos em que a recusa é silenciosa e a tela volta idêntica. Ler daqui é o que separa 'recusado' de 'nada aconteceu'"
+        }
+      },
+      "andamento": {
+        "numeroSolicitacao": {
+          "css": "#formConsultaSolicitacaoCertidao\\:codigoValidacao",
+          "critico": true,
+          "descricao": "número devolvido na criação"
+        },
+        "cpfSolicitante": {
+          "css": "#formConsultaSolicitacaoCertidao\\:cpfSolicitante",
+          "critico": true,
+          "descricao": "o MESMO CPF do pedido. Sem ele o andamento não abre"
+        },
+        "submeter": {
+          "css": "#formConsultaSolicitacaoCertidao\\:pesquisar",
+          "critico": true,
+          "descricao": "🔴 o submit de verdade. O visível é `enviaRecaptcha` — aqui SEM o typo da outra tela"
+        },
+        "botaoVisivel": {
+          "css": "#formConsultaSolicitacaoCertidao\\:enviaRecaptcha",
+          "critico": false,
+          "descricao": "botão Pesquisar visível. Não operar"
+        },
+        "visualizarCertidao": {
+          "css": "#formConsultaSolicitacaoCertidao\\:visualizarCertidao",
+          "critico": false,
+          "descricao": "🔴 Aparece SÓ quando a certidão está liberada — é o marcador POSITIVO de 'tem documento'. O onclick carrega os 3 argumentos que o download precisa: baixarArquivo('CERTIDAO_NORMAL_35507109.pdf', '805421027', 'f5920e9a…'). Medido 2026-08-27"
+        },
+        "downloadCertidao": {
+          "endpoint": "/rupe/assinarConteudo",
+          "metodo": "POST",
+          "contentType": "application/x-www-form-urlencoded",
+          "params": [
+            "acao=download",
+            "viewFile",
+            "desenveloparArquivoAssinado",
+            "adicionarLinkValidacao",
+            "idArquivoDownload",
+            "tituloDoc",
+            "hashArquivo"
+          ],
+          "critico": false,
+          "descricao": "Contrato do PDF, lido de `baixarArquivo()` em /rupe/geral/scripts/functions.js (2026-08-27). Os 3 valores vivos (tituloDoc, idArquivoDownload, hashArquivo) saem do onclick do botão acima — nunca inventar. ⚠️ A grafia `desenveloparArquivoAssinado` tem typo da ORIGEM, como `enviaRecapthca`. O fetch roda DENTRO da página para herdar o cookie do F5 e o jsessionid"
+        }
+      },
+      "autenticacao": {
+        "codigoValidacao": {
+          "css": "#formAutenticarDocumento\\:codigoValidacao",
+          "critico": true,
+          "descricao": "MEDIDO: esta tela pede SÓ o código do documento — não pede CPF do solicitante. É o caminho de recuperação do PDF que não depende de quem pediu"
+        },
+        "submeter": {
+          "css": "#formAutenticarDocumento\\:pesquisarDocumento",
+          "critico": true,
+          "descricao": "o submit de verdade desta tela"
+        }
+      }
+    },
+    "cndt": {
+      "medidoEm": "2026-09-01",
+      "origem": "HTML anônimo de https://cndt-certidao.tst.jus.br/ — GET /inicio.faces + POST do botão 'Emitir Certidão' + GET /api. R$ 0, nenhuma certidão emitida. Contrato completo: docs/plataforma/rpa/cndt-tst.md",
+      "stack": "JSF 1.2 (Sun RI, views JSP — ids j_id_jsp_*) + RichFaces/AJAX4JSF 3.3.3 Final. ViewState opaco salvo no servidor. Afinidade de LB pelos cookies JSESSIONID E INSTANCIA (ex.: INSTANCIA=cndt-certidao-7)",
+      "urls": {
+        "inicio": "https://cndt-certidao.tst.jus.br/inicio.faces",
+        "api": "https://cndt-certidao.tst.jus.br/api",
+        "emissao": "https://cndt-certidao.tst.jus.br/emissaoCertidao"
+      },
+      "landing": {
+        "emitir": {
+          "css": "input[name='j_id_jsp_992698495_2:j_id_jsp_992698495_3']",
+          "critico": true,
+          "descricao": "botão submit 'Emitir Certidão'. type=submit num form normal — o clique navega (forward JSF, mesma URL) para a view de emissão. O irmão ':j_id_jsp_992698495_4' é 'Validar Certidão', fora de escopo"
+        },
+        "viewstate": {
+          "css": "input[name='javax.faces.ViewState']",
+          "critico": true,
+          "descricao": "prova de que a página é JSF. Token opaco salvo no servidor — vale só com JSESSIONID+INSTANCIA coerentes"
+        }
+      },
+      "emissao": {
+        "cpfCnpj": {
+          "css": "#gerarCertidaoForm\\:cpfCnpj",
+          "critico": true,
+          "maxlength": 18,
+          "descricao": "CPF/CNPJ do interessado. onkeyup=formataCnpjCpf → a origem espera MASCARADO (00.000.000/0000-00 ou 000.000.000-00). Preencher por ATRIBUIÇÃO: maxlength trunca digitação, não value"
+        },
+        "resposta": {
+          "css": "#idCampoResposta",
+          "nomeCampo": "resposta",
+          "critico": true,
+          "descricao": "resposta do captcha PRÓPRIO (texto-em-imagem). style text-transform: lowercase — enviar minúscula. 🔴 A PRESENÇA deste campo = ramo 'captcha próprio' de validarForm(); a AUSÊNCIA = ramo reCAPTCHA v2"
+        },
+        "tokenDesafio": {
+          "css": "#tokenDesafio",
+          "nomeCampo": "tokenDesafio",
+          "critico": true,
+          "descricao": "hidden preenchido por loadCaptcha() com result.tokenDesafio (192 hex). Pareia a resposta ao desafio de GET /api. Vai no POST"
+        },
+        "imagemCaptcha": {
+          "css": "#idImgBase64",
+          "critico": true,
+          "descricao": "<img> preenchido por loadCaptcha() com data:image/png;base64 dos bytes de result.imagem (que na verdade são JPEG). É o desafio para OCR. Ler o src DEPOIS de #tokenDesafio ter valor"
+        },
+        "audioCaptcha": {
+          "css": "#idAudioCaptcha",
+          "critico": false,
+          "descricao": "<audio> com o WAV de result.audio. Plano B do OCR (transcrição). Botão 'Ouvir' / ALT+O dispara ouvirAudio()"
+        },
+        "emitir": {
+          "css": "#gerarCertidaoForm\\:btnEmitirCertidao",
+          "critico": true,
+          "descricao": "botão de emissão. onclick: emitirCertidao() (seta podeFazerDownload=false) + A4J.AJAX.Submit('gerarCertidaoForm', ...). type=button → clique programático. Partial container j_id_jsp_216541370_0, status j_id_jsp_216541370_0:status"
+        },
+        "podeFazerDownload": {
+          "css": "#gerarCertidaoForm\\:podeFazerDownload",
+          "critico": true,
+          "descricao": "hidden. JS seta 'false' antes do submit; o servidor re-renderiza 'true' quando a certidão saiu. fazerDownload() lê daqui para decidir se navega ao PDF"
+        },
+        "emitirEEnviarEmail": {
+          "css": "#gerarCertidaoForm\\:btnEmitirCertidaoEEnviarPorEmail",
+          "critico": false,
+          "descricao": "variante que também envia por e-mail (campoEmail + emailUsuario). Fora de escopo"
+        },
+        "viewstate": {
+          "css": "input[name='javax.faces.ViewState']",
+          "critico": true,
+          "descricao": "ViewState da view de EMISSÃO — diferente do da landing"
+        },
+        "recaptchaResponse": {
+          "css": "#g-recaptcha-response",
+          "critico": false,
+          "descricao": "🔴 Só no ramo ALTERNATIVO de validarForm(): quando a origem NÃO serve o captcha próprio (#idCampoResposta ausente), exige reCAPTCHA v2 checkbox. É contingência do servidor — o canário vigia a troca. O api.js do Google é carregado sempre, mas SEM data-sitekey no HTML da trilha corrente"
+        }
+      },
+      "resultado": {
+        "sucesso": {
+          "css": "#divSucesso",
+          "critico": true,
+          "descricao": "div revelada por fazerDownload() no sucesso. É o marcador POSITIVO da invariante 1 — sem ele + a frase, NÃO houve emissão"
+        },
+        "mensagemSucessoTexto": {
+          "css": "#mensagemSucessoCertidaoEmitida",
+          "critico": true,
+          "textoEsperado": "Certidão EMITIDA com sucesso.",
+          "descricao": "frase exata do sucesso. Se a origem trocar, o RPA para de reconhecer a emissão — melhor descobrir aqui"
+        },
+        "erro": {
+          "css": "#divErro",
+          "critico": true,
+          "descricao": "div de erro (captcha errado, CPF/CNPJ inválido, ViewState expirado). Visível = FALHA classificada"
+        },
+        "mensagemErro": {
+          "css": "#mensagens, .mensagemErro",
+          "critico": false,
+          "descricao": "texto do erro do JSF/RichFaces. Ler para separar 'captcha recusado' (retry com novo desafio) de 'documento inválido' (fatal) de 'sessão expirou'"
+        },
+        "pfnc": {
+          "regex": "/emissaoCertidao\\?pfnc=(\\d+)",
+          "critico": true,
+          "descricao": "número que fazerDownload() usa em window.parent.location='/emissaoCertidao?pfnc=<n>'. Sai do HTML re-renderizado após o a4j. GET nessa URL devolve o PDF binário. NUNCA inventar"
+        }
+      },
+      "pdf": {
+        "negativa": "CERTIDÃO NEGATIVA",
+        "positivaComEfeitoNegativa": "COM EFEITOS DE NEGATIVA",
+        "positiva": "CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS",
+        "descricao": "🔴 3 estados. 'Positiva com efeito de negativa' (débito garantido/suspenso) é REGULAR — não acusar 'consta'. A classe está no TEXTO do PDF, não na tela de sucesso"
+      }
+    },
+    "pje": {
+      "medidoEm": "2026-09-02",
+      "versaoSistema": "PJe 2.2.0.4.45_P000PP (TJMG, lido em 2026-09-02)",
+      "origem": "Tela pública ConsultaPublica/listView.seam, dirigida com chromium. HTTP puro NÃO serve: o botão faz A4J.AJAX.Submit sem reRender e a tabela de resultados nunca volta. Contrato: docs/plataforma/rpa/pje-consulta-publica.md",
+      "busca": {
+        "_nota": "Os dois radios de tipoMascaraDocumento NÃO têm value: são só trocadores de máscara no cliente. Índice 0 = CPF, 1 = CNPJ. O documento é digitado SEM máscara — a página aplica sozinha.",
+        "radiosTipoDocumento": "input[name=\"tipoMascaraDocumento\"]",
+        "campoDocumento": "[id=\"fPP:dpDec:documentoParte\"]",
+        "campoNumeroProcesso": "[id=\"fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso\"]",
+        "campoNomeParte": "[id=\"fPP:dnp:nomeParte\"]",
+        "botaoPesquisar": "[id=\"fPP:searchProcessos\"]",
+        "tabelaResultados": "[id$=\"processosTable\"]",
+        "painelMensagens": "[id$=\"j_id265\"]",
+        "regexTotal": "([\\d.]+)\\s*resultados? encontrados",
+        "regexLinkFicha": "(/[^']*DetalheProcessoConsultaPublica[^']*ca=[a-f0-9]+)",
+        "_notaLink": "O caminho da ficha varia por portal e NÃO é sempre `/pje/`: o TRF1 serve em `/consultapublica/`, o TJPE em `/1g/`. Cravar `/pje/` filtrava todos os itens fora e devolvia VAZIO num tribunal com 30 processos — o pior desfecho possível, porque 'nada consta' é uma AFIRMAÇÃO."
+      },
+      "ficha": {
+        "_nota": "Tabelas paginadas por Richfaces.Datascroller. Parar na primeira página entrega ficha TRUNCADA — mesmo defeito que o cposg do TJSP 2º grau já teve.",
+        "poloAtivo": "[id$=\"processoPartesPoloAtivoResumidoList\"]",
+        "poloPassivo": "[id$=\"processoPartesPoloPassivoResumidoList\"]",
+        "movimentos": "[id$=\"processoEvento\"]",
+        "documentos": "[id$=\"processoDocumentoGridTab\"]",
+        "proximaPagina": "td.rich-datascr-button[onclick*=\"next\"], .rich-datascr-button:not(.rich-datascr-button-dsbld)"
+      },
+      "captcha": {
+        "_nota": "O PJe embute a função de captcha SEMPRE, e o que decide é o `if`. Em 2026-09-02, todos os portais medidos tinham `if (false)` — DESLIGADO. ⚠️ A família varia por tribunal: TJMG e TJMA usam `grecaptcha` (reCAPTCHA), TJBA/TRF1/TRF6 usam `hcaptcha`. Cravar uma delas reprova portais gratuitos da outra — foi o que fez a primeira medição contar 3 tribunais a menos.",
+        "sitekey": "[data-sitekey]",
+        "regexDesligado": "if \\(false\\) \\{ *(grecaptcha|hcaptcha|turnstile)"
+      }
+    }
+  }
+}

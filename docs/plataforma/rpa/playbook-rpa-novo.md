@@ -1,0 +1,465 @@
+---
+status: vigente
+atualizado: 2026-08-21
+owner: OficialData
+tags: [rpa, playbook, metodo, aprendizados, alvo-novo]
+---
+
+# Playbook — construir um RPA novo
+
+
+> 🔴 **Bateu em captcha ou em "acesso automatizado"? A resposta NÃO está aqui.** Vá para
+> [`README.md` § Perfil do navegador — a escada anti-detecção](README.md#-perfil-do-navegador--a-escada-anti-detecção):
+> 19 arranjos medidos em 2026-09-01 mostraram que a denúncia estava no perfil do navegador
+> (WebGL ausente, `screen` 800×600, 22 fontes, Client Hints incoerentes), e **não** em IP, proxy,
+> solucionador ou motor — todos testados e reprovados. Corrigir o perfil é grátis; comprar proxy
+> antes disso é queimar dinheiro na variável errada.
+
+O que a Pesquisa Prévia do ONR ensinou, escrito para o **próximo alvo** (CNIB, CENSEC, JUCESP, o
+que vier). Cada item aqui custou corrida, dinheiro ou diagnóstico errado. Não é teoria.
+
+> Complementa o [`README.md`](README.md) (fundação e invariantes) e o
+> [`pesquisa-previa-arquitetura.md`](pesquisa-previa-arquitetura.md) (desenho de um alvo pronto).
+> Aqui é o **método**: a ordem de fazer as coisas e as armadilhas de cada etapa.
+
+---
+
+## Fase 0 — Reconhecimento, e ele é de graça
+
+**Regra:** só se gasta dinheiro depois que o contrato está medido. O levantamento inteiro do ONR
+custou R$ 0, e o do PNB também.
+
+### 0.1 Existe canal oficial?
+
+API, Web Service, convênio. Se existe, **ele é o destino** — o RPA é ponte com data de validade.
+Escrever isso no doc do alvo, com o custo e o prazo do convênio, para a decisão não se perder.
+
+### 0.2 Ler os termos do SERVIÇO, não do portal
+
+No RI Digital a vedação a robô é **escopada em um serviço só**. A leitura genérica ("o portal proíbe
+automação") teria matado o projeto inteiro à toa. Ler o termo específico do serviço que se quer
+consumir.
+
+### 0.3 O bundle JS publica o contrato inteiro
+
+🔴 **Este é o atalho que mais economiza tempo, e quase ninguém tenta.** Portal moderno é SPA; a
+camada de API dele está no JavaScript servido publicamente. Sem sessão, sem custo.
+
+```bash
+# 1. o index e os chunks de entrada
+curl -s https://APP/ | grep -oE '(src|href)="[^"]*\.js"'
+
+# 2. Nuxt: manifesto de build
+curl -s https://APP/_nuxt/builds/latest.json
+
+# 3. fecho TRANSITIVO — chunk importa chunk; um passo só não basta
+#    (varrer, baixar os novos, repetir até não achar nome novo)
+grep -ohE '"\./[A-Za-z0-9_-]{8}\.js"' *.js | tr -d '"' | sed 's#.*/##' | sort -u
+
+# 4. o ouro: a camada de serviço, com os caminhos e os verbos
+grep -oE '/v[0-9]/[a-zA-Z0-9_/{}$.-]+' *.js | sort -u
+```
+
+Procurar por um arquivo com nome tipo `*.service-*.js`: costuma trazer o mapa de rotas COMPLETO,
+com verbo e corpo. Foi assim que saíram três endpoints que ninguém sabia que existiam
+(`estatisticas`, `pagamento/recibo`, `ocorrencias/uf/qtd`).
+
+**Sourcemaps** (`.js.map`) quando publicados dão o código original. O contrato de pagamento do SIPE
+saiu de um.
+
+### 0.4 🔴 O app principal pode ser só o LANÇADOR
+
+**A armadilha mais cara desta implementação.** Dez sondagens deram 401 procurando o relatório em
+`app.onr.org.br`. Ele nunca teve a tela — só um item de menu apontando para outro host. A UI vivia
+em `pesquisaprevia.onr.org.br`, deploy separado (qiankun microfrontend).
+
+Antes de concluir "não existe", conferir se a tela é do host que você está sondando:
+
+```bash
+# o bundle do app cita o serviço? se só aparece como item de menu, a tela está noutro lugar
+grep -o 'service_codename:"[^"]*"' *.js
+
+# sondar subdomínios prováveis
+for h in servico.DOMINIO sv-servico.DOMINIO app2.DOMINIO; do
+  getent hosts "$h" >/dev/null && curl -s -o /dev/null -w "$h %{http_code}\n" "https://$h/"
+done
+```
+
+### 0.5 Existe documento (PDF) para baixar?
+
+Pergunta de produto, não de curiosidade: sem comprovante da origem o cliente paga e não fica com
+peça. **Como responder sem adivinhar rota:**
+
+```bash
+grep -E 'responseType.{0,20}(blob|arraybuffer)' *.js   # nada = não existe download por API
+```
+
+Se não houver nenhum, **pare de procurar rota** — a resposta é que o documento é montado no
+cliente. Aí o caminho é imprimir a tela (§3.4).
+
+### 0.6 401 não distingue "não existe" de "não pode"
+
+Gateway costuma devolver 401 para rota inexistente. Então sondar caminhos às cegas **não conclui
+nada**: nem a ausência, nem a falta de permissão. Só o bundle conclui.
+
+---
+
+## Fase 1 — Sessão, o recurso mais caro
+
+**Invariante:** login é a parte cara e frágil; faz uma vez, usa muitas. Cada login novo é uma chance
+de captcha.
+
+- **Jar em VOLUME**, não em memória: restart de container e reciclagem de browser não podem custar
+  login. Modo `0600` — depois do login, o jar **é** a credencial.
+- **Validade declarada pelo portal manda** sobre o palpite de config. O ONR devolve `expiration` em
+  toda chamada e a janela **desliza** (4 h rolantes). Usar o palpite tendo o número real fazia
+  re-login de hora em hora à toa.
+- **Renovação proativa**: descobrir sessão morta no meio de um pedido pago é o cenário que deixa
+  dinheiro gasto e pedido órfão.
+- **Plugue de credencial isolado na camada de sessão.** Hoje é cookie colado por humano; amanhã é
+  certificado A1. Trocar não pode tocar o cliente da API.
+
+### 🔴 Contexto de browser ISOLADO, sempre
+
+O contexto padrão guarda cookies entre execuções, e aí **as verificações passam pelo motivo errado**:
+em 2026-08-19 um cookie deliberadamente falso foi importado e o comando respondeu "sessão importada
+e CONFERIDA" — quem autenticou foi a sessão boa que já estava no navegador. Um jar inválido viraria
+"válido", e a verdade apareceria no meio de um pedido pago.
+
+### 🔴 O gate do app pode ter orçamento menor que o seu
+
+`ProtectedLayout` chamava `GET /v2/sga/user/verify_token` com `AbortSignal.timeout(10000)`, **uma
+vez, sem retry**. Origem que pendura de forma intermitente + 10 s sem retry = tela morre em "Sessão
+não autenticada" **com token perfeitamente válido** (as leituras respondiam 200 na mesma corrida).
+
+Solução: buscar a MESMA resposta, do MESMO endpoint, com a MESMA credencial, usando o seu orçamento
+(12 s × 3), e servi-la ao gate por interceptação.
+
+🔴 **Só o sucesso é replicado.** Se a chamada falhar de verdade, nada é interceptado e a tela recusa
+como deve. Nunca fabricar autenticação — no máximo, entregar com mais paciência a resposta que a
+origem já deu.
+
+---
+
+## Fase 2 — O navegador é hostil
+
+### 2.1 Nunca `networkidle` em SPA
+
+SPA de portal deixa XHR **pendurada** (`verify_token`, `get_user_permissions` nunca respondem em
+headless). Esperar silêncio de rede é esperar para sempre. **Esperar o ESTADO DA TELA.**
+
+### 2.2 🔴 O pool de conexões é do BROWSER, não do contexto
+
+**O bug que imitou "origem fora do ar" e me fez acusar a API errada.**
+
+Fechar aba e contexto **não derruba** as conexões penduradas: elas ocupam o pool **por host** do
+chromium. Depois de algumas corridas o limite esgota e **toda** chamada seguinte — inclusive leitura
+barata de outra rota — fica na fila atrás de socket morto e estoura por timeout.
+
+O sintoma engana de propósito: parece a origem caindo, e **some ao reiniciar o container**.
+
+**Regra:** rota que navega em SPA de portal recicla o browser ao terminar.
+
+### 2.3 Esperar PROGRESSO, não relógio
+
+Tela que pagina centenas de itens monta progressivamente ("Carregando... 46%"). Teto fixo corta a
+corrida no meio; aumentar o número só troca um chute por outro maior.
+
+**Padrão:** enquanto a porcentagem sobe, espera; parou de subir por N segundos, desiste. Tela lenta
+termina; tela travada é detectada em segundos.
+
+### 2.4 O documento pode estar num iframe `srcdoc`
+
+`.ready-container` era **antessala**: "Relatório pronto. Clique no botão abaixo para imprimir."
+Imprimir ali rende 12 KB com essa frase. O documento real é montado como STRING em JS, injetado num
+iframe via `srcdoc`, e só então o app chama `contentWindow.print()`.
+
+**Padrão:** clicar, capturar o `srcdoc` (que **é** o HTML oficial), injetar `<base href>` para as
+URLs relativas resolverem, e imprimir ELE.
+
+### 2.5 Rota de SPA tem prefixo
+
+`/protected` era a rota RAIZ do router (`/` redireciona para ela). Sem o prefixo o SPA monta e não
+casa rota nenhuma: **tela branca, sem erro**. Ler o `path:` do router no bundle.
+
+### 2.6 Semear credencial ANTES do boot
+
+App standalone lê `localStorage.accessToken` no interceptor. Gravar depois do boot chega tarde — o
+interceptor já saiu sem token. Usar `evaluateOnNewDocument`.
+
+---
+
+## Fase 3 — Contratos que não mentem
+
+### 3.1 🔴 Não colidir nome com o envelope
+
+O servidor devolve `{estado: SUCESSO|FALHA}`. A função devolvia `{estado: 'ready-container'}` e o
+spread vinha depois — **toda impressão bem-sucedida chegava marcada como FALHA**, com o payload
+certo embaixo. Campo da tela virou `estado_tela`.
+
+**Regra:** o envelope é do transporte. Nada dentro do payload usa nome dele.
+
+### 3.2 Falha parcial devolve o que já tem
+
+Impressão que falha **não levanta**: devolve `caminho: null` com as leituras que já foram feitas.
+Perder o documento é ruim; perder o documento **e** os números é pior, e era evitável.
+
+### 3.3 `motivo` separa a origem do defeito
+
+- `origem-nao-emite` → desfecho **legítimo** da origem (busca sem achado não gera relatório). Não é
+  erro, não retenta, não alarma.
+- `tela-nao-montou` → defeito **nosso**, sai como `log.erro`.
+
+Conflatar os dois faz o caso normal parecer bug e manda retentar o que nunca vai existir.
+
+### 3.4 Diagnóstico viaja JUNTO da falha
+
+Sem URL final e texto da tela, "não ficou pronta" é indistinguível de rota errada, sessão recusada e
+layout novo — três consertos diferentes. Anexar `visto: {url, titulo, texto}` e as últimas
+requisições.
+
+---
+
+## Fase 4 — Dinheiro
+
+Tudo aqui é lei, não estilo. As três primeiras vieram de dinheiro perdido de verdade.
+
+| Regra | Por quê |
+|---|---|
+| **`tries = 1`** em job que protocola | Retry cego é bug de dinheiro: protocola de novo e paga de novo |
+| **Prova de débito é a QUEDA DE SALDO** | O status da origem já mentiu duas vezes — 422 com o dinheiro debitado |
+| **`divergente` nunca volta para a fila** | Sai da varredura de propósito; repagar é o erro que ela evita |
+| **Orçar ANTES**: preço conhecido, teto, saldo | Preço varia 16× entre UFs; sem orçar não há margem |
+| **Valor 0 = DESCONHECIDO, nunca grátis** | MA veio R$ 0,00; vender a R$ 0,00 seria prejuízo silencioso |
+| **Criar ≠ pagar** | Cria pendente (recuperável); só o passo seguinte debita. Crash no meio nunca deixa pago-órfão |
+| **Falhar FECHADO** | Sem preço confiável, a fonte não se oferece — em vez de virar surpresa no checkout |
+| **Nunca gastar sem autorização explícita**, uma vez por vez | — |
+
+🔴 **Job que NÃO custa dinheiro pode ter retry.** Imprimir comprovante de pedido já pago é leitura:
+`tries = 2` ali é seguro. A regra é sobre o **ato que cobra**, não sobre o job.
+
+---
+
+## Fase 5 — Latência: medir antes de otimizar
+
+**Medir a repartição real primeiro.** No lote 351: 72 s do clique ao comprovante, e a intuição
+apontava para o lugar errado.
+
+| etapa | tempo | conclusão |
+|---|---|---|
+| saldo + criar | ~6 s | ruído |
+| **espera da resposta** | **~53 s** | **é a ORIGEM pensando — intocável** |
+| impressão | ~10 s | nosso, e removível |
+
+🔴 **85% do tempo era a origem.** Otimização de polling mexe na margem, não no bulk. Estimei "~15 s
+de ganho" com a sonda barata; o real foi ~7 s, porque boa parte da economia acontecia **enquanto a
+origem ainda processava** — economiza esforço nosso, não relógio do cliente.
+
+### 5.1 Sonda barata: status vem no ENVELOPE
+
+O laço de espera chamava o endpoint de resultado completo, que **paginava 328 itens** para ler um
+campo de status. **2.564 ms e 4 chamadas por sondagem**, e o custo crescia com o tamanho do
+resultado.
+
+`status` vem no envelope, não dentro de `itens[]` → pedir `total_itens_pagina: 1`:
+**800 ms, 1 chamada, ~1 KB**. O payload cheio é buscado UMA vez, quando o status vira.
+
+### 5.2 Intervalo em escada
+
+3 s → 3 s → 5 s → 5 s → 8 s → 8 s → 15 s: granularidade fina no começo, que é quando a resposta
+costuma chegar, afrouxando depois para não martelar a origem. Intervalo fixo de 15 s significava até
+15 s entre a origem responder e nós percebermos, com o cliente parado na tela.
+
+### 5.3 Separar por urgência, não por origem
+
+Leituras baratas que alimentam a TELA ficam no caminho crítico (~2,5 s). Peça de arquivo sai para
+job próprio. O cliente vê o resultado completo e o documento chega segundos depois no mesmo card.
+
+⚠️ Helper com nome que promete leveza precisa entregá-la: `statusDoPedido` chamava o resultado
+inteiro por baixo. Não tinha chamador, então nunca custou nada — mas era armadilha armada.
+
+---
+
+## Fase 6 — Integrar no motor do Laravel
+
+### 6.1 🔴 Fonte nova só está pronta quando roda PELO MOTOR
+
+**O defeito mais caro do projeto (lote 339: cobrou R$ 27,04 e não rodou).**
+
+`FonteRegistry` indexa por atributo, e o índice sai de `fornece()`. A fonte devolvia `[]`: existia em
+`get()` — o catálogo **listava, precificava e cobrava** — e era **invisível** para `fontesDe()`, que
+o job itera. O job iterou zero fontes; nem passou pelo caminho de "inaplicável".
+
+Os testes chamavam o provider direto e passavam. **O buraco estava entre o catálogo e o job, onde
+nenhum teste olhava.**
+
+**Regra:** exercitar `ProcessarConsultaJob::dispatchSync`, não só o provider.
+
+### 6.2 Decorator que não repassa capacidade a faz sumir
+
+`ProviderObservado` embrulha todos os providers e não repassava `reconferir()` — o
+`instanceof ProviderReconferivel` falhava em silêncio.
+
+### 6.3 Pré-condição faltando é `fatal`, não `erro_participante`
+
+`erro_participante` é a única classe que **não estorna**. Defeito nosso cobrado do cliente.
+
+### 6.4 A fila precisa de consumidor
+
+`queue:work` sem `--queue` escuta só `default`. Job despachado em `->onQueue('rpa')` com ninguém
+escutando fica parado para sempre. Conferir o `Cmd` do container, não a intenção.
+
+### 6.5 Arquivo grande vai por VOLUME, não por base64
+
+Container e Laravel compartilham `app_storage`. O container grava e devolve o **caminho**; o
+adotador lê do disco. Base64 num JSON é megabytes atravessando a rede interna por nada.
+
+🔴 **Disco `local` do Laravel 11 tem raiz `storage/app/private`**, e o volume cai em `storage/app`.
+`Storage::disk('local')->exists()` devolvia "não existe" com o arquivo lá, do tamanho certo.
+
+### 6.6 Job assíncrono relê antes de gravar
+
+Outras fontes do mesmo lote escrevem no `resultado_dados` no intervalo. Gravar a cópia que você
+trouxe apaga o trabalho delas. E identificar a linha por `(lote, alvo)` quando o job é despachado
+antes da persistência fechar — o id ainda não existe.
+
+---
+
+## Fase 7 — Vitrine: prometer o que dá para comprar
+
+🔴 **O número de manchete tem de usar o mesmo critério do gate de venda.**
+
+O chip contava UFs por `cartorios > 0` e dizia **27 UFs · 3.567 cartórios**. Mas MA tem 212
+cartórios com emolumento R$ 0,00, então `precoPara()` devolve null e a fonte não se oferece. **212
+cartórios anunciados e impesquisáveis.**
+
+O painel até declarava "1 UF ainda não tem preço confiável" — em letra miúda, no rodapé. Quem lê o
+chip não abre o painel.
+
+**Regra:** contagem de vitrine deriva da mesma função que decide a venda. E o que não é vendável
+**some da contagem, não da tela**: continua listado, com a ressalva.
+
+---
+
+## Fase 8 — Infra que morde
+
+| Armadilha | Sintoma | Regra |
+|---|---|---|
+| `.env` é bind-mount de arquivo ÚNICO | `sed -i` troca o inode e o container lê a versão antiga **em silêncio** | Editar com `cat arquivo > .env`; conferir com `stat -c %i` dos dois lados |
+| Config cacheada | `config()` devolve `null` para chave que existe no arquivo | `php artisan config:cache` depois de mexer em `config/` |
+| Worker segura o código em memória | Mudou o job, o comportamento não muda | `docker compose restart worker` |
+| 🔴 `up -d --scale worker=N` **não recria** | Container "Running", código velho | `restart` explícito; conferir com `grep` dentro do container |
+| Árvore git compartilhada entre sessões | Falha em massa de teste; commit alheio leva seu código | `add`+`commit` por caminho na MESMA chamada; `ListAgents` antes; conferir por conteúdo (`git show HEAD:arquivo \| grep`), não por `git log` |
+| Banco de teste compartilhado | Dezenas de falhas de uma vez | Rodar o teste suspeito **isolado** antes de investigar |
+
+---
+
+## Fase 9 — Nascer vendável
+
+**Regra:** todo RPA novo é um produto de API que ainda não foi ligado. O que se decide aqui custa
+zero agora e é irreversível depois que houver cliente integrado.
+
+Spec completa em [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md). O resumo do que a
+Fase 9 obriga:
+
+### 9.1 🔴 A saída é DTO tipado, não `array`
+
+`Fonte::normalizar()` devolve `array` cru. **Nenhuma ferramenta de doc gera schema de `array`** —
+Scramble, OpenAPI, playground, tudo morre nessa linha. Enquanto a saída for array, "documentar a
+API" é trabalho manual que diverge do código na semana seguinte.
+
+A camada RPA já faz certo (`PesquisaPreviaResultado`: `readonly`, campo a campo contra o contrato
+oficial, `null` nunca `0`). O que se perde é na fronteira para a `Fonte`.
+
+**Inverter:** DTO tipado é a verdade; o bloco de `resultado_dados` é projeção derivada dele.
+
+### 9.2 Versão desde o primeiro pedido
+
+O ONR chama o método oficial de `ConsultaPesquisaPrevia_v4` — versionam porque vendem. Fonte nova
+nasce `…ResultadoV1`. Sem isso, o dia da primeira integração é o dia em que nenhum campo pode mais
+mudar.
+
+### 9.3 Manifesto: uma declaração, e a doc sai dela
+
+Nome público, órgão, jurisdição medida, DTO de entrada, DTO de saída, códigos possíveis nesta fonte,
+marcadores de borda, latência p50/p95 medida, exemplo real.
+
+🔴 **Exemplo da doc e fixture do teste são o MESMO arquivo.** Dois arquivos divergem, e aí a doc
+mente sem quebrar teste nenhum.
+
+### 9.4 Borda declarada, não descoberta
+
+As 19 marker interfaces de `app/Services/Consultas/Contracts/` são o diferencial real — cada uma
+nasceu de um incidente com valor em reais, e a doc da InfoSimples **não publica nada disso**. O
+cliente deles descobre no susto que uma fonte entrega por e-mail em horas úteis.
+
+Fonte nova declara as suas. Marcador não declarado é promessa quebrada: `FonteNaoIdempotente`
+existe porque um `605` com `billable: false` parecia reteste seguro e protocolaria um segundo ato
+pagando o emolumento duas vezes — numa API pública o mesmo defeito vem do retry do **cliente**, que
+você não controla.
+
+### 9.5 Capacidade medida, antes de vender
+
+**Mutex por conta** (invariante 3) serializa as corridas. A ~72 s por pedido isso é **≈50
+pedidos/hora, teto duro por origem**. Dez clientes de API chamando junto entram numa fila só.
+
+Decidir antes de vender: pool de contas na origem, ou prazo declarado no contrato. Descobrir o teto
+com cliente pagando é o pior momento.
+
+---
+
+## Checklist de um alvo novo
+
+**Antes de escrever código**
+
+- [ ] Canal oficial existe? Custo e prazo anotados
+- [ ] Termos do SERVIÇO lidos (não do portal)
+- [ ] Bundle JS varrido em fecho transitivo; camada de serviço encontrada
+- [ ] Confirmado que a tela é do host sondado, e não de um microfrontend
+- [ ] `responseType: blob` grepado — existe documento por API?
+- [ ] Contrato medido em `.md` irmão, com data de cada medição
+
+**Fundação (reusar, não reescrever)**
+
+- [ ] Container, session broker, mutex por conta, canário, arquivador
+- [ ] Alvo novo entrega **parser + seletores + DTO**. Nada de infraestrutura
+
+**Dinheiro**
+
+- [ ] Orçamento antes do ato: preço, teto, saldo
+- [ ] `tries = 1` no que protocola; `divergente` fora da varredura
+- [ ] Prova de débito = queda de saldo
+- [ ] Trava de ambiente (`PERMITIR_PROTOCOLO`) e ela **fecha** por padrão
+
+**Integração**
+
+- [ ] `fornece()` devolve atributo (senão a fonte é invisível e cobra sem rodar)
+- [ ] Exercitado **pelo motor**, não só pelo provider
+- [ ] Fila tem consumidor (conferir o `Cmd` do worker)
+- [ ] Comprovante nos DOIS desfechos
+
+**Antes de vender**
+
+- [ ] Contagem da vitrine deriva do gate de venda
+- [ ] O que não é vendável some da contagem, não da tela
+- [ ] Teste real na UF/variante mais barata, não na conhecida
+
+**Vendável por API** (Fase 9 — [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md))
+
+- [ ] DTO de saída tipado, `readonly`, **versionado** (`…ResultadoV1`)
+- [ ] `null` para campo não lido — nunca `0`
+- [ ] `manifesto()` completo; `jurisdicao` **medida**, não copiada da origem
+- [ ] Códigos mapeados no catálogo 6xx, com estorno declarado por classe
+- [ ] Marcadores de borda declarados, não implícitos
+- [ ] Latência p50/p95 e capacidade/hora medidas no primeiro lote real
+- [ ] Exemplo real gravado — o MESMO arquivo é fixture e doc
+
+---
+
+## As cinco invariantes (valem para todo alvo)
+
+1. **Fila sempre** entre o Laravel e o RPA. Web nunca fala com portal.
+2. **Sessão é recurso único.** Login é caro e frágil.
+3. **Mutex por conta.** Duas corridas na mesma conta se atropelam.
+4. **Comprovante sempre**, nos dois desfechos.
+5. **Canário** roda anônimo e mede a tela pública, sem gastar.

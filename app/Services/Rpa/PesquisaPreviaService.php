@@ -1,0 +1,413 @@
+<?php
+
+namespace App\Services\Rpa;
+
+use App\Jobs\ProcessarPesquisaPreviaRpaJob;
+use App\Models\PesquisaPreviaPedido;
+use App\Models\User;
+use App\Services\Rpa\Dto\PesquisaPreviaConsulta;
+use App\Support\Documento;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * O consumo da Pesquisa Prévia pelo Laravel, em DOIS passos separados por decisão de dinheiro.
+ *
+ * 🔴 Por que dois passos e não um: `criar` é grátis e `pagar` debita sem estorno. Numa chamada só,
+ * um erro no pagamento leva junto os ids do pedido que ficou no portal — foi assim que dois pedidos
+ * (R$ 15,24) saíram do saldo em 2026-08-19 sem nada do nosso lado saber que existiam. Criando
+ * primeiro e gravando, o pior caso vira um pendente que a varredura resolve ou deixa vencer.
+ *
+ * A regra que este serviço protege: **o cliente só é cobrado depois do parse do resultado**, nunca
+ * no pedido. A origem já mostrou tirar dinheiro e não entregar.
+ */
+class PesquisaPreviaService
+{
+    public function __construct(
+        private RpaClient $rpa,
+        private RpaDisponibilidade $disponibilidade,
+        private SaldoOnr $saldo,
+        private ReconciliacaoPesquisaPrevia $reconciliacao,
+    ) {}
+
+    /**
+     * Passo 0 — ACEITA o pedido e devolve na hora. Nada acontece no portal aqui.
+     *
+     * 🔴 Este é o ponto da arquitetura que o Felipe cravou: **sempre uma fila entre o Laravel e o
+     * RPA**. A sessão do portal é única por conta; dois pedidos em paralelo se atropelam no meio de
+     * um ato PAGO. Enfileirando, o worker do motor devolve em milissegundos e a conta do ONR
+     * executa um pedido por vez — e é assim que 1 pedido ou 300 têm o mesmo desenho.
+     *
+     * A idempotência mora aqui: pedido repetido devolve a MESMA linha em vez de um segundo
+     * emolumento. Retry de worker e clique duplo colidem numa UNIQUE, não no saldo.
+     */
+    public function enfileirar(
+        User $user,
+        PesquisaPreviaConsulta $consulta,
+        ?string $referenciaTipo = null,
+        ?int $referenciaId = null,
+    ): PesquisaPreviaPedido {
+        $documento = Documento::normalizar($consulta->cpfCnpj) ?? '';
+        $chave = PesquisaPreviaPedido::chaveIdempotencia($user->id, $documento, $consulta->uf, $referenciaTipo, $referenciaId);
+
+        $existente = PesquisaPreviaPedido::where('idempotency_key', $chave)->first();
+        if ($existente !== null) {
+            return $existente;
+        }
+
+        $pedido = $this->novaLinha($user, $consulta, $referenciaTipo, $referenciaId, [
+            'estado' => PesquisaPreviaPedido::ENFILEIRADO,
+            'idempotency_key' => $chave,
+            'conta' => $this->conta(),
+            'valor_orcado' => $this->emolumento($consulta->uf),
+            'enfileirado_em' => now(),
+        ]);
+
+        ProcessarPesquisaPreviaRpaJob::dispatch($pedido->id)->onQueue('rpa');
+
+        return $pedido;
+    }
+
+    /**
+     * O pedido pode SAIR agora? Responde antes de qualquer efeito, e diz por que não.
+     *
+     * Ordem deliberada: disjuntor primeiro (origem fora não é problema de saldo), saldo depois. O
+     * saldo considera o que já está prometido a outros pedidos — dez pedidos lendo o mesmo "R$ 99"
+     * é como se estoura um caixa pré-pago.
+     *
+     * @return array{pode: bool, motivo: ?string, codigo: ?string}
+     */
+    public function podeProtocolar(PesquisaPreviaPedido $pedido): array
+    {
+        if (! config('rpa.onr.permitir_protocolo', false)) {
+            return ['pode' => false, 'codigo' => 'TRAVA_FECHADA', 'motivo' => 'A trava de protocolo está fechada.'];
+        }
+
+        if (! $this->disponibilidade->disponivel()) {
+            return [
+                'pode' => false, 'codigo' => 'FONTE_EM_MANUTENCAO',
+                'motivo' => 'Portal do ONR indisponível; nova tentativa em '.$this->disponibilidade->esperaSegundos().'s.',
+            ];
+        }
+
+        $valor = (float) ($pedido->valor_orcado ?? 0);
+        // O próprio pedido já está na conta de `reservado()`; sem isto ele disputaria consigo mesmo.
+        $disponivel = $this->saldo->disponivel($pedido->conta);
+        $comFolga = $disponivel === null ? null : $disponivel + $valor;
+
+        if ($comFolga === null || $comFolga < $valor) {
+            return [
+                'pode' => false, 'codigo' => 'SEM_SALDO',
+                'motivo' => 'Saldo pré-pago do ONR insuficiente para o emolumento deste pedido.',
+            ];
+        }
+
+        // 🔴 A TRAVA ANTI-DUPLICATA CONTRA A ORIGEM, e ela vem por ÚLTIMO de propósito: é a única
+        // pergunta que sai da nossa casa, e não vale gastar uma leitura no portal para um pedido
+        // que a trava, o disjuntor ou o saldo já recusariam.
+        //
+        // A idempotência de `enfileirar()` é LOCAL e cobre o caso comum (clique duplo, retry de
+        // worker). Ela não cobre o caro: nossa linha ter sumido, ou o pedido ter saído por outro
+        // caminho. Chave que não existe no banco não bate com nada, e o protocolo sairia de novo —
+        // pagando o emolumento uma segunda vez, sem estorno. É a regra que
+        // `docs/produtos/busca-de-bens/estado-atual.md` §10 chama de "reconciliar antes de criar".
+        //
+        // O pedido em curso pode já estar na origem (fluxo `criar` → `pagar`): o protocolo dele não
+        // conta contra si mesmo.
+        $duplicata = $this->reconciliacao->duplicataNaOrigem(
+            (string) $pedido->documento,
+            (string) $pedido->uf,
+            (int) config('rpa.onr.janela_duplicata_dias', 5),
+        );
+
+        if ($duplicata !== null && ($duplicata['protocolo'] ?? null) !== $pedido->protocolo) {
+            return [
+                'pode' => false, 'codigo' => 'DUPLICATA_NA_ORIGEM',
+                'motivo' => 'Já existe pedido para este documento no portal do ONR '
+                    .'(protocolo '.($duplicata['protocolo'] ?? '—').', '.($duplicata['status'] ?? 'em aberto')
+                    .'). Protocolar de novo pagaria o emolumento outra vez, e ele não estorna.',
+            ];
+        }
+
+        return ['pode' => true, 'codigo' => null, 'motivo' => null];
+    }
+
+    /** Emolumento medido da UF (o custo, não o preço de venda). */
+    public function emolumento(string $uf): ?float
+    {
+        $valor = (float) (config('rpa.onr.cobertura_por_uf.'.strtoupper($uf).'.valor') ?? 0);
+
+        return $valor > 0 ? $valor : null;
+    }
+
+    /** Conta do ONR que vai protocolar. Uma hoje; o campo existe para somar contas sem migração. */
+    public function conta(): string
+    {
+        return (string) config('rpa.onr.conta', 'principal');
+    }
+
+    /**
+     * Passo 1 — cria no portal e grava. NÃO gasta.
+     *
+     * A linha nasce mesmo quando a criação falha? Não: sem `protocolo` não há nada no portal para
+     * reconciliar, e uma linha vazia só polui a varredura. O erro sobe para quem chamou.
+     */
+    public function criar(
+        User $user,
+        PesquisaPreviaConsulta $consulta,
+        ?string $referenciaTipo = null,
+        ?int $referenciaId = null,
+    ): PesquisaPreviaPedido {
+        $r = $this->rpa->criarPedido($consulta);
+
+        if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
+            // 🔴 Se o portal criou o pedido e quebrou depois (na cobrança), o container manda os ids
+            // no contexto. Gravar é obrigatório: é um pendente REAL no portal.
+            $ctx = (array) ($r['contexto'] ?? []);
+            if (($ctx['protocolo'] ?? null) !== null) {
+                $this->novaLinha($user, $consulta, $referenciaTipo, $referenciaId, [
+                    'protocolo' => $ctx['protocolo'],
+                    'pesquisa_slug' => $ctx['slug'] ?? null,
+                    'erro' => ['codigo' => $r['codigo'] ?? null, 'mensagem' => $r['mensagem'] ?? null],
+                ]);
+            }
+
+            throw new \RuntimeException('Pesquisa Prévia não pôde ser criada: '.($r['mensagem'] ?? 'erro desconhecido'));
+        }
+
+        return $this->novaLinha($user, $consulta, $referenciaTipo, $referenciaId, [
+            'protocolo' => $r['protocolo'] ?? null,
+            'pesquisa_slug' => $r['slug'] ?? null,
+            'cobranca_uuid' => $r['cobrancaId'] ?? null,
+            'valor_orcado' => $r['total'] ?? null,
+            'saldo_antes' => $r['saldo'] ?? null,
+        ]);
+    }
+
+    /**
+     * Passo 1 — cria no portal a partir de uma linha JÁ enfileirada. Grátis.
+     *
+     * Recebe o pedido em vez do DTO porque a linha é a memória: ela guarda alvo, UF e conta, e é
+     * ela que o job reencontra depois de qualquer queda. Falhou? O erro fica gravado nela — e se o
+     * portal chegou a criar (erro só na cobrança), o protocolo é gravado do mesmo jeito: pendente
+     * conhecido se resolve, pendente invisível vira dinheiro perdido.
+     */
+    public function protocolar(PesquisaPreviaPedido $pedido): PesquisaPreviaPedido
+    {
+        $consulta = new PesquisaPreviaConsulta(
+            cpfCnpj: (string) $pedido->documento,
+            uf: (string) $pedido->uf,
+            nomePessoa: $pedido->nome,
+            finalidade: (int) $pedido->finalidade,
+        );
+
+        $r = $this->rpa->criarPedido($consulta);
+
+        if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
+            $ctx = (array) ($r['contexto'] ?? []);
+
+            $pedido->update([
+                'protocolo' => $ctx['protocolo'] ?? $pedido->protocolo,
+                'pesquisa_slug' => $ctx['slug'] ?? $pedido->pesquisa_slug,
+                'estado' => ($ctx['protocolo'] ?? null) !== null ? PesquisaPreviaPedido::CRIADO : $pedido->estado,
+                'erro' => ['codigo' => $r['codigo'] ?? null, 'mensagem' => $r['mensagem'] ?? null, 'contexto' => $ctx],
+            ]);
+
+            return $pedido->refresh();
+        }
+
+        $pedido->update([
+            'estado' => PesquisaPreviaPedido::CRIADO,
+            'protocolo' => $r['protocolo'] ?? null,
+            'pesquisa_slug' => $r['slug'] ?? null,
+            'cobranca_uuid' => $r['cobrancaId'] ?? null,
+            'valor_orcado' => $r['total'] ?? $pedido->valor_orcado,
+            'saldo_antes' => $r['saldo'] ?? $pedido->saldo_antes,
+            'erro' => null,
+        ]);
+
+        return $pedido->refresh();
+    }
+
+    /**
+     * Passo 2 — PAGA. Debita emolumento do nosso saldo pré-pago.
+     *
+     * 🔴 Nunca chame isto em retry automático. A prova de débito é a QUEDA DE SALDO, não o status
+     * que o portal devolve: em 2026-08-19 um `422 "Falha ao atualizar saldo"` veio COM o débito
+     * feito. Quando isso acontece a linha vira `divergente`, que é caso de chamado, não de repetir.
+     */
+    public function pagar(PesquisaPreviaPedido $pedido): PesquisaPreviaPedido
+    {
+        if ($pedido->estado !== PesquisaPreviaPedido::CRIADO) {
+            throw new \RuntimeException("Pedido {$pedido->protocolo} não está pendente (estado: {$pedido->estado}).");
+        }
+
+        if (! config('rpa.onr.permitir_protocolo', false)) {
+            throw new \RuntimeException('Pagamento bloqueado: `rpa.onr.permitir_protocolo` está desligado.');
+        }
+
+        $r = $this->rpa->pagarPendente((string) $pedido->pesquisa_slug, (string) $pedido->cobranca_uuid);
+
+        // Toda tentativa de pagamento pode ter mexido no saldo — inclusive as que falharam (medido).
+        $this->saldo->esquecer();
+
+        if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
+            $ctx = (array) ($r['contexto'] ?? []);
+            $debitou = (bool) ($ctx['debitouMesmoComErro'] ?? false);
+
+            $pedido->update([
+                'estado' => $debitou ? PesquisaPreviaPedido::DIVERGENTE : PesquisaPreviaPedido::CRIADO,
+                'saldo_antes' => $ctx['saldoAntes'] ?? $pedido->saldo_antes,
+                'saldo_depois' => $ctx['saldoDepois'] ?? null,
+                'erro' => ['codigo' => $r['codigo'] ?? null, 'mensagem' => $r['mensagem'] ?? null, 'contexto' => $ctx],
+            ]);
+
+            if ($debitou) {
+                Log::error('Pesquisa Prévia: DINHEIRO FORA sem confirmação da origem', [
+                    'protocolo' => $pedido->protocolo,
+                    'cobranca' => $pedido->cobranca_uuid,
+                    'saldo' => [$ctx['saldoAntes'] ?? null, $ctx['saldoDepois'] ?? null],
+                ]);
+            }
+
+            return $pedido->refresh();
+        }
+
+        $pagamento = (array) ($r['pagamento'] ?? []);
+        $pedido->update([
+            // Saldo dos dois lados também no sucesso: é a prova de débito que não depende do status
+            // que a origem devolveu — e é o que a reconciliação lê para nunca repagar.
+            'saldo_antes' => $pagamento['saldoAntes'] ?? $pedido->saldo_antes,
+            'saldo_depois' => $pagamento['saldoDepois'] ?? $pedido->saldo_depois,
+            'estado' => $this->estadoPorStatus((string) ($r['status'] ?? '')),
+            'status_pagamento' => $pagamento['status'] ?? null,
+            'valor_pago' => $pagamento['valor'] ?? $pedido->valor_orcado,
+            'status_pesquisa' => $r['status'] ?? null,
+            'resultado' => $r['resultado'] ?? null,
+            'pago_em' => now(),
+            'respondido_em' => ($r['respondido'] ?? false) ? now() : null,
+        ]);
+
+        return $pedido->refresh();
+    }
+
+    /**
+     * Etapa 2 — busca o resultado de um pedido já pago. Grátis, e é o que o poll do motor chama.
+     *
+     * Separado do pagamento de propósito: o pedido responde em ~1 min, e prender o worker que pagou
+     * até lá é o desenho que não escala. Quem paga registra; quem confere é outro passo.
+     */
+    public function buscarResultado(PesquisaPreviaPedido $pedido): PesquisaPreviaPedido
+    {
+        if ($pedido->pesquisa_slug === null) {
+            return $pedido;
+        }
+
+        $r = $this->rpa->resultadoPesquisa((string) $pedido->pesquisa_slug);
+
+        if (EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA) {
+            return $pedido;
+        }
+
+        $status = (string) ($r['status'] ?? '');
+        $pedido->update([
+            'status_pesquisa' => $status !== '' ? $status : $pedido->status_pesquisa,
+            'estado' => $status !== '' ? $this->estadoPorStatus($status) : $pedido->estado,
+            'resultado' => $r['resultado'] ?? $pedido->resultado,
+            'respondido_em' => str_contains(mb_strtolower($status), 'respondido') ? now() : $pedido->respondido_em,
+            'conferido_em' => now(),
+        ]);
+
+        return $pedido->refresh();
+    }
+
+    /**
+     * Reconciliação: conferir na ORIGEM o que a nossa linha diz.
+     *
+     * Ordem importa — a cobrança responde "o dinheiro saiu?" e a listagem responde "o serviço
+     * existe?". Foram justamente essas duas perguntas que, respondidas em separado, mostraram um
+     * pedido pago que não existia no PNB.
+     */
+    public function conferir(PesquisaPreviaPedido $pedido): PesquisaPreviaPedido
+    {
+        $mudancas = ['conferido_em' => now()];
+
+        if ($pedido->cobranca_uuid !== null) {
+            $cobranca = $this->rpa->cobranca((string) $pedido->cobranca_uuid);
+            if (EstadoLeitura::de($cobranca['estado'] ?? 'FALHA') !== EstadoLeitura::FALHA) {
+                $mudancas['status_pagamento'] = $cobranca['status'] ?? null;
+            }
+        }
+
+        $lista = $this->rpa->listagem(['texto' => $pedido->protocolo]);
+        $linha = collect((array) ($lista['pedidos'] ?? []))
+            ->first(fn (array $x) => ($x['protocolo'] ?? null) === $pedido->protocolo);
+
+        if ($linha === null) {
+            // 🔴 Pago e ausente da origem = o caso `PB260800065219`. Marcar e parar: repetir seria
+            // pagar de novo por um serviço que já foi cobrado.
+            if ($pedido->debitou() || ($mudancas['status_pagamento'] ?? null) === 'Efetivado') {
+                $mudancas['estado'] = PesquisaPreviaPedido::DIVERGENTE;
+            }
+
+            $pedido->update($mudancas);
+
+            return $pedido->refresh();
+        }
+
+        $mudancas['status_pesquisa'] = $linha['status'] ?? null;
+        $mudancas['estado'] = $this->estadoPorStatus((string) ($linha['status'] ?? ''));
+
+        // 🔴 Segundo tipo de divergência, e o mais traiçoeiro: o pedido ESTÁ na origem, mas o saldo
+        // caiu e a cobrança não está quitada. Foi o `PB260800065245` (422 "Falha ao atualizar
+        // saldo" com débito). Sem esta regra a linha voltaria a parecer um pendente comum — e um
+        // pendente comum é candidato a pagar de novo, que é pagar duas vezes pelo mesmo pedido.
+        $quitada = ($mudancas['status_pagamento'] ?? $pedido->status_pagamento) === 'Efetivado';
+        if ($pedido->debitou() && ! $quitada) {
+            $mudancas['estado'] = PesquisaPreviaPedido::DIVERGENTE;
+        }
+        if (($linha['valor'] ?? null) !== null) {
+            $mudancas['valor_pago'] = $linha['valor'];
+        }
+
+        $pedido->update($mudancas);
+
+        return $pedido->refresh();
+    }
+
+    /**
+     * Status da origem → nosso estado. "Respondido" com `gerou_ocorrencia = false` é VAZIO e não
+     * falha — ausência na base é resposta legítima, e tratá-la como erro é o defeito caro do
+     * produto inteiro.
+     */
+    private function estadoPorStatus(string $status): string
+    {
+        return match (true) {
+            str_contains(mb_strtolower($status), 'respondido') => PesquisaPreviaPedido::RESPONDIDO,
+            str_contains(mb_strtolower($status), 'aguardando pagamento') => PesquisaPreviaPedido::CRIADO,
+            str_contains(mb_strtolower($status), 'processando') => PesquisaPreviaPedido::PAGO,
+            $status === '' => PesquisaPreviaPedido::PAGO,
+            default => PesquisaPreviaPedido::PAGO,
+        };
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function novaLinha(
+        User $user,
+        PesquisaPreviaConsulta $consulta,
+        ?string $referenciaTipo,
+        ?int $referenciaId,
+        array $extra,
+    ): PesquisaPreviaPedido {
+        return PesquisaPreviaPedido::create([
+            'user_id' => $user->id,
+            'referencia_tipo' => $referenciaTipo,
+            'referencia_id' => $referenciaId,
+            'documento' => Documento::normalizar($consulta->cpfCnpj),
+            'nome' => $consulta->nomePessoa,
+            'uf' => strtoupper($consulta->uf),
+            'finalidade' => $consulta->finalidade,
+            'estado' => PesquisaPreviaPedido::CRIADO,
+            ...$extra,
+        ]);
+    }
+}

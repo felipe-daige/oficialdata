@@ -1,0 +1,418 @@
+---
+status: concluido
+atualizado: 2026-08-20
+owner: OficialData
+tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
+---
+
+# Redesign do PDF executivo (padrão compartilhado) — 2026-06-23
+
+**Branch:** `feat/pdf-padrao-danfe`
+**Escopo:** layout base `resources/views/reports/` + partials. Afeta **Consulta Lote** e **Dossiê Participante**.
+**Fora de escopo:** standalone Clearance (`clearance/pdf/relatorio.blade.php`) e BI Catálogo (`bi/catalogo-itens-pdf.blade.php`) — não migram nesta fase. **→ Migrados em 2026-06-24, ver "Atualização 2026-06-24 (3)".**
+
+## Objetivo
+
+Refazer do zero o design do PDF compartilhado. Alvo: **executivo, minimalista, contábil, moderno**. Público = contadores que entregam o relatório pro cliente final. Seções dividem o documento mas **fluem continuamente** (não 1 seção por folha).
+
+Direção visual escolhida pelo usuário: **barra slate + corpo aberto** (sobre "editorial mono" e "boxed refinado").
+
+## Estado canônico da marca — 2026-08-16
+
+- O chrome compartilhado usa o ícone `public/binary_files/logo/oficialdata-icon-512.png` dentro da
+  caixa navy e o wordmark **OficialData**, espelhando o lockup da web.
+- A marca d'água única diz **OFICIALDATA**.
+- O rodapé diz **“OficialData · Consultas e monitoramento”**, seguido do emissor/hash e da página.
+- `App\Support\Marca` continua sendo a fonte de nome, URL e contato; nenhum PDF escreve a marca
+  anterior ou um domínio literal.
+- A limitação técnica do dompdf permanece: tipografia DejaVu e imagens locais, sem depender do CSS
+  ou dos componentes Blade da interface web.
+
+## Princípio dirigente
+
+**Só restyle.** Zero mudança em controllers, services, view-models ou contrato de dados. Apenas CSS + estrutura de markup no layout/partials/views. Os nomes de classe existentes (`.secao`, `.secao-header`, `.badge`, `.mono`, `.kv`, `.tab`, `.card`) são preservados e re-estilizados — minimiza churn e mantém a suíte verde (testes asseguram conteúdo/HTTP/render, não pixel).
+
+Cores: **fonte única = `App\Support\Reports\ReportTheme`** (não redefinir hex de status). Acento estrutural slate `#1f2937` é o único acento de marca.
+
+## Tokens
+
+| Token | Valor |
+|---|---|
+| Base font | 9px DejaVu Sans, tinta `#111827`, line-height 1.4 |
+| Rampa tinta | `#111827` / `#374151` / `#6b7280` / `#9ca3af` |
+| Hairline | `#e5e7eb` · zebra `#f9fafb` |
+| Acento estrutural | slate `#1f2937` (barra de seção, régua header) |
+| Marca (wordmark) | navy `#1e4679` — cor da âncora da logo (amostrada do PNG); usada **só** no wordmark "OficialData" do header |
+| Status | `ReportTheme::OK #047857` · `ALERTA #d97706` · `IRREGULAR #dc2626` · `NEUTRO #9ca3af` · `OUTRO #374151` |
+| Mono | DejaVu Sans Mono — CNPJ / chave / CFOP / CST |
+
+Escala de tipo:
+- Título do doc (header): 13px bold slate, caixa-alta, `letter-spacing .04em`
+- Label da barra de seção: 9px bold branco, caixa-alta, `letter-spacing .1em`
+- KPI: label 7px caixa-alta `#9ca3af` · valor 13px bold tinta
+- Tabela: th 7.5px caixa-alta `#6b7280` · td 8px `#374151`
+- kv: k 7px caixa-alta `#9ca3af` · v 8.5px tinta
+
+## Chrome
+
+### Layout base (`reports/layout.blade.php`)
+- `@page` margins: top 92px, bottom 52px, laterais 32px.
+- Remove `@include('reports.partials._marca-dagua')`. **Deleta o partial.**
+- `.secao` perde a borda externa. `.secao-header` vira a barra slate.
+- `.secao { margin-bottom:14px; }` · seções fluem; só sub-blocos `page-break-inside:avoid`.
+
+### Header (`partials/_header.blade.php`)
+- Logo esq (~26px) **+ wordmark "OficialData"** ao lado · título doc (slate caixa-alta) · meta dir (cinza, `@yield('meta')` + "gerado em").
+- **Wordmark:** `<span>OficialData</span>` — DejaVu Bold 16px, navy `#1e4679` (cor da logo), `vertical-align:middle`, `margin-left:7px`. Célula da logo alargada p/ 210px + `white-space:nowrap`. Espelha o header da landing (`text-xl font-bold`), mas em DejaVu (dompdf não embute Instrument Sans; `isRemoteEnabled=false`). Decisão: não embutir TTF — corpo do PDF inteiro é DejaVu, um único glifo Instrument destoaria. Ver "Atualização 2026-06-24".
+- Régua slate `#1f2937` 1.5px sob o header.
+- Sem watermark.
+
+### Footer (`partials/_footer.blade.php`)
+- Hairline topo · marca à esq (cinza pequeno) · "Página X de Y" à dir.
+- **Mantém o `<script type="text/php">`** de numeração de página (dompdf não resolve `{PAGE_NUM}` em HTML). Remove o texto central redundante ("uso interno").
+
+### Componente Seção
+- Barra: `background:#1f2937; color:#fff; padding:5px 8px; font-size:9px; font-weight:bold; text-transform:uppercase; letter-spacing:.1em;`
+- Suporta meta/badge à direita (tabela 2-col dentro do header, dir alinhada à direita).
+- Corpo: sem borda, `padding:8px 2px`, separadores hairline internos.
+
+### Partials de conteúdo
+- `_kpi-strip` — células abertas, divisor vertical `1px solid #e5e7eb` (último sem), valor 13px bold, sem caixa externa.
+- `_bar-chart` — trilho `#f3f4f6` fino (~10px), barra `hex` de `ReportTheme`, label 8px.
+- `.badge` — sólido hex inline + texto branco (inalterado na semântica).
+
+## Consulta Lote (`reports/consulta-lote.blade.php`)
+
+Fluxo de seções (contínuo):
+1. **RESUMO DO LOTE** — kv: escritório/empresa própria · plano · período (min/max consulta) · total CNPJs · data. *(Dados já disponíveis no view-model; se algum campo não existir hoje, exibir o que houver — sem novo cálculo.)*
+2. **RESUMO OPERACIONAL** — kpi-strip atual (total / sucesso / erro / score médio / CND federal ok / restrita).
+3. **RESULTADOS** — tabela re-estilizada: th slate-claro→hairline, zebra `#f9fafb` em linhas alternadas, badges de status via `ReportTheme`. Colunas condicionais por `consultas_incluidas` (inalterado).
+4. **DETALHAMENTO POR CNPJ** — por bloco: sub-cabeça slate (`doc` mono + `nome`), linha de resumo, cards 2-col. Card re-estilizado: borda hairline `#e5e7eb` + faixa-topo slate 2px (sem caixa pesada). Comprovante: link + url mono pequeno.
+
+## Dossiê Participante (`reports/dossie/*.blade.php`)
+
+Fluxo de seções (contínuo):
+1. **IDENTIFICAÇÃO** (`_resumo`) — kv: razão social · CNPJ (mono) · situação · UF.
+2. **REGULARIDADE & SCORE** (`_resumo`) — badges das certidões (até 6 blocos) + barra-score (gauge horizontal, cor `riscoHex`).
+3. **MOVIMENTAÇÕES** (`_resumo`) — kpi-strip (total notas / valor / entradas / saídas / período).
+4. **INFOGRÁFICOS** (`_infograficos`) — bar-chart por competência (entradas `OK` / saídas `IRREGULAR`) + bar-chart top CFOPs (`#4338ca`).
+5. **DETALHAMENTO** (`_detalhamento`) — cards certidões/fontes · kpi-strip impostos (ICMS/PIS/COFINS/alíq média) · tabela por CST.
+
+## Arquivos tocados
+
+| Arquivo | Ação |
+|---|---|
+| `resources/views/reports/layout.blade.php` | restyle `.secao`/`.secao-header`, remove watermark include |
+| `resources/views/reports/partials/_header.blade.php` | restyle header, régua slate |
+| `resources/views/reports/partials/_footer.blade.php` | restyle, remove texto central, mantém script php |
+| `resources/views/reports/partials/_marca-dagua.blade.php` | **deleta** |
+| `resources/views/reports/partials/_kpi-strip.blade.php` | restyle células/divisor |
+| `resources/views/reports/partials/_bar-chart.blade.php` | refina trilho/barra |
+| `resources/views/reports/consulta-lote.blade.php` | nova seção "Resumo do Lote", restyle tabela/cards |
+| `resources/views/reports/dossie/participante.blade.php` | restyle CSS embutido |
+| `resources/views/reports/dossie/_resumo.blade.php` | ajuste de markup às novas classes |
+| `resources/views/reports/dossie/_infograficos.blade.php` | inalterado (usa partials) |
+| `resources/views/reports/dossie/_detalhamento.blade.php` | ajuste de markup/cards |
+
+**Não** toca: `ReportTheme.php`, `PdfReport.php`, controllers, services, view-models.
+
+## Testes
+
+Suíte existente (PdfLayoutTest, PdfReportTest, DossiePdfTest, ConsultaPdfDetalheTest, ClearanceRelatorioPdfTest, BiCatalogoPdfTest) deve seguir **verde sem edição** — asserts são de conteúdo/HTTP/render. Rodar como `www-data` (perm storage). Se algum teste assertar markup/CSS removido, ajustar o teste pro novo markup (caso a caso).
+
+Validação visual: gerar 1 PDF de Consulta Lote e 1 de Dossiê com dado real e revisar (passo do usuário — host é prod).
+
+## Decisões fechadas
+
+- Direção visual: barra slate + corpo aberto.
+- Marca d'água ladrilhada: **removida**.
+- Seções fluem, não 1 por folha.
+- Só restyle; contrato de dados intacto.
+- Standalone Clearance + BI Catálogo: fora desta fase.
+
+## Atualização 2026-06-24 — orientação A4 + wordmark no header
+
+Dois ajustes no padrão compartilhado (`PdfReport` + `reports/partials/_header.blade.php`), aplicados a **todos os 5 PDFs** que estendem `reports.layout`.
+
+### 1. Orientação A4 padrão = retrato
+
+`PdfReport::render($view, $dados, $orientacao = 'portrait')` → `setPaper('a4', $orientacao)`. Padrão = **retrato** (595.28 × 841.89 pt).
+
+- **Consulta Lote** estava `'landscape'` (842 × 595) — destoava do BI executivo (retrato). Trocado p/ `'portrait'` em `ConsultaReportService::gerarPdf`. Tabela de Resultados (todas as colunas, plano Due Diligence) e cards 2-col do detalhamento cabem na largura retrato sem overflow (validado por raster).
+- **Revogado em 2026-07-09:** a exceção de `BiCatalogoItensController` em `'landscape'` deixou de valer. A regra atual é: todos os PDFs em A4 retrato.
+- Regra atual: novos PDFs nascem e permanecem em A4 retrato.
+
+### 2. Wordmark "OficialData" no header
+
+Logo (âncora) agora vem acompanhada do wordmark textual, espelhando o header da landing (`partials/header.blade.php`: `text-xl font-bold text-gray-900`).
+
+- Fonte: **DejaVu Bold** (nativa dompdf), 16px. **Não** Instrument Sans — dompdf tem `isRemoteEnabled=false` e não embute a Google Font; embutir o TTF foi descartado (asset binário + seria o único glifo não-DejaVu do doc). Mesmo tamanho/peso da landing.
+- Cor: navy **`#1e4679`** — token dedicado ao wordmark e à caixa do símbolo. Não é o slate estrutural `#1f2937`.
+- Markup: célula da logo 150→210px + `white-space:nowrap`; `<span vertical-align:middle margin-left:7px>`.
+
+### Testes
+
+`PdfLayoutTest`, `ConsultaPdfDetalheTest`, `PdfReportTest` — verdes sem edição (asserts de conteúdo/render, não pixel). Rodar como `www-data`.
+
+## Atualização 2026-06-24 (2) — marca d'água + identificadores no rodapé + fix de paginação
+
+Pedido do usuário: "marcas de água e identificados no cabeçalho e rodapé". Aplicado ao layout/header/footer **compartilhado** → afeta os 5 PDFs. **Decisão revista:** a marca d'água tinha sido REMOVIDA em 2026-06-23 (ladrilhada, poluía). Agora **reintroduzida** numa forma discreta (uma diagonal única, não ladrilhada) a pedido do usuário.
+
+### 1. Marca d'água — UMA diagonal centralizada (`partials/_marca-dagua.blade.php`, recriado)
+
+- Texto "OFICIALDATA" único, centralizado, cinza muito claro `#eceef3` (~6%), girado via `transform:rotate(-32deg)`. **Não ladrilhado.**
+- **Implementação = HTML `position:fixed`, NÃO script php.** Descoberta dura: neste build do dompdf, overlays via `<script type="text/php">` (`page_text` e `page_script`) **só pintam a 1ª página** (rodam 1× no contexto da página 1). Só elementos `position:fixed` em HTML repetem em todas as páginas. Por isso marca d'água, rodapé e numeração são todos HTML fixo.
+- Opt-out: `@hasSection('sem_marca_dagua')` no layout (view define a section p/ suprimir).
+
+### 2. Identificadores no rodapé (`partials/_footer.blade.php`)
+
+Rodapé em 3 colunas: **esq** marca ("OficialData · Monitoramento Fiscal Inteligente") · **centro** "Emitido por {emissor} · Doc {hash}" · **dir** "Página N".
+
+- **Emissor** = `PdfReport::emissor()`: razão social da empresa própria do usuário (escritório) → fallback nome fantasia / nome / `user->empresa` / `user->name` → "OficialData" se anônimo (ex.: render via CLI/tinker).
+- **Hash de integridade** = `PdfReport::hashDocumento(...$ids)`: SHA-256 sobre identificadores do doc, 12 hex maiúsculo. Determinístico (mesmo doc ⇒ mesmo hash), **não** sobre bytes/timestamp. Cada view seta `@section('rodape_hash', PdfReport::hashDocumento(...))`:
+  - consulta-lote: `('lote', $lote->id, updated_at->timestamp)`
+  - dossiê: `('part', $participante->id, $documento)`
+  - bi-executivo: `('bi', json_encode(periodo))`
+  - bi/catalogo-itens: `('cat', json_encode(filtros), count)`
+  - clearance: reusa o hash rico do `RelatorioExecutivoService` (substr 12, upper)
+  - Rodapé só mostra "· Doc {hash}" se a view setou a section (`@hasSection('rodape_hash')`).
+
+### 3. Numeração de página — CSS counter (fix de bug pré-existente)
+
+Bug latente: o script php `page_text("...{PAGE_NUM} de {PAGE_COUNT}")` mostrava **"1 de 1"** na p1 e **nada** na p2 de docs multipágina (script só roda no contexto da p1; `{PAGE_COUNT}` resolve 1). Corrigido p/ **CSS counter** num elemento `position:fixed`:
+
+```css
+.rodape-paginacao:before { content: "Página " counter(page); }
+```
+
+- `counter(page)` **funciona** por página (1, 2, 3…). `counter(pages)` (total) resolve **0** neste build e `{PAGE_COUNT}` via script resolve 1 → **total de páginas é indisponível**; por isso "Página N" sem "de Y". Não insistir em "de Y" sem trocar de engine.
+
+### Testes
+
+`PdfLayoutTest` atualizado (assert de `counter(page)` + "Emitido por" + partial de marca d'água) e `PdfReportTest` (hashDocumento determinístico/12-hex + emissor fallback). Suíte PDF/Report: **48 verdes**. `tests/` não é montado → `docker cp` antes de rodar; pest como `www-data`. Validado por raster (consulta-lote 2 páginas: marca d'água, emissor, hash e "Página N" em ambas).
+
+## Atualização 2026-06-24 (3) — padronização dos corpos + emissor = domínio
+
+Pedido do usuário: "padronizar para todos os PDFs seguirem esse design gráfico padrão". Mapeamento: **todos os 5 geradores usam `PdfReport::render` → todos estendem `reports.layout`** (chrome/marca d'água/rodapé já eram compartilhados em todos os 5). O **corpo** (seções/tabelas/KPIs) é que divergia: o redesign de 2026-06-23 só converteu consulta-lote + dossiê.
+
+**Estado dos corpos após esta sessão:**
+
+| PDF | Chrome (header/marca/rodapé) | Corpo barra-slate |
+|---|---|---|
+| consulta-lote | ✅ | ✅ (2026-06-23) |
+| dossiê participante | ✅ | ✅ (2026-06-23) |
+| clearance/pdf/relatorio | ✅ | ✅ (2026-06-24, esta sessão) |
+| bi/catalogo-itens-pdf | ✅ | ✅ (2026-06-24, esta sessão) |
+| **bi-executivo** | ✅ | ❌ **PENDENTE** — títulos bold simples + KPIs em caixa, não `.secao-header`/`_kpi-strip` |
+
+### 1. Emissor do rodapé = domínio canônico
+
+`PdfReport::emissor()` deixou de derivar a razão social do escritório (empresa própria do usuário) e passou a retornar **o domínio canônico de `Marca::host()`** (decisão do usuário — não quer o nome do contador no rodapé). Views ainda podem sobrescrever via `@yield('rodape_emissor')`. Teste ajustado.
+
+### 2. Estilos base centralizados no `layout.blade.php`
+
+Helpers de conteúdo agora vivem **uma vez** no `<style>` do layout (vira o padrão único, todo PDF herda): `.muted`, `.small`, `.right`, `.center`, **`.table`** (th claro `#f9fafb` + régua slate `#1f2937`, td hairline `#f3f4f6`, zebra `#fbfbfc`) e **`.card-slate`** (hairline + faixa-topo slate 2px). Consulta-lote/dossiê (aprovados em 2026-06-23) **não foram tocados** — seus CSS locais idênticos no `@push('estilos')` sombreiam os do layout sem efeito visual.
+
+### 3. Clearance + BI Catálogo migrados pro padrão barra-slate
+
+`clearance/pdf/relatorio.blade.php` e `bi/catalogo-itens-pdf.blade.php` reescritos (só restyle, **dados/bindings intactos**):
+- Cabeçalhos de seção ad-hoc (`.sec-title` sublinhado) → **`.secao` > `.secao-header` (barra slate) > `.secao-body`**.
+- Tabelas próprias (`.data-table` th slate-cheio) → **`.table`** compartilhada (th claro + régua slate).
+- Clearance: 4 cards de resumo → **`_kpi-strip`**; capa (escritório/acervo) → 2 `.card-slate`; cores de status via `sevHex` alinhadas ao `ReportTheme` (`#dc2626/#d97706/#047857`); badge via `_badge`.
+- BI Catálogo também segue **A4 retrato** desde 2026-07-09; a exceção anterior em paisagem foi removida.
+
+### Resultado
+
+Os 5 PDFs compartilham o **chrome**: header (logo + wordmark navy), marca d'água diagonal única, rodapé (domínio canônico + `Doc {hash}` + `Página N`). **Corpo** barra-slate (`.table`/`.secao`/`_kpi-strip`/`_badge`): 4 de 5 (consulta-lote, dossiê, clearance, catálogo). Validação histórica por raster: consulta-lote, clearance lote #10, catálogo e bi-executivo. **Atualização 2026-07-09:** todos em A4 retrato.
+
+### Limitação conhecida (não regressão)
+
+`bi/catalogo-itens-pdf` em acervos grandes estoura memória do dompdf (renderiza todos os itens, sem paginação). Pré-existente — independente do restyle. Mitigar no futuro com cap de linhas/streaming se virar problema real.
+
+### Testes
+
+PDF/Report: **15 verdes** no recorte relevante (Pdf/*, ClearanceRelatorioPdfTest, ClearancePdfTest, BiCatalogoPdfTest, ConsultaPdf, Dossie, PdfReport unit). Falhas no recorte amplo `Clearance|Consulta` são de lógica InfoSimples/persistência (WIP da branch compartilhada), **não do PDF**. Pint limpo em `PdfReport.php`.
+
+## Atualização 2026-07-02 — inventário real (6 PDFs) + cores unificadas em `ReportTheme`
+
+Esta seção corrige o inventário acima, que ficou desatualizado (commits de 2026-07-01/07-02 já converteram `bi-executivo`, e `reports/dossie/cliente.blade.php` nunca tinha sido listado).
+
+### 1. Inventário completo — são 6 geradores, não 5
+
+Todos passam por `PdfReport::render()` → `reports.layout`:
+
+| PDF | Controller/Service | Corpo barra-slate |
+|---|---|---|
+| `reports/consulta-lote` | `ConsultaReportService::gerarPdf` | ✅ |
+| `reports/dossie/participante` | `ParticipanteController` | ✅ |
+| `reports/dossie/cliente` | `DashboardController` | ✅ (wrapper fino do mesmo `_bloco` do dossiê) |
+| `autenticado/clearance/pdf/relatorio` | `ClearanceController` | ✅ |
+| `autenticado/bi/catalogo-itens-pdf` | `BiCatalogoItensController` (A4 retrato desde 2026-07-09) | ✅ |
+| `reports/bi-executivo` | `BiController` | ✅ (concluído — ver abaixo) |
+
+`bi-executivo` deixou de ser exceção: já usa `.secao`/`.secao-header`/`_kpi-strip`/`.table` como os demais.
+
+### 2. Bug de cor corrigido — badges de risco fora da fonte única
+
+`bi-executivo.blade.php` (seção "Contrapartes") reimplementava seu próprio mapa de cor para classificação de risco (`$badgeHex`) em vez de chamar `ReportTheme::riscoHex()` — a fonte única já usada por `consulta-lote` e `dossie/_resumo`. Os valores tinham **derivado** dos canônicos:
+
+| Classificação | Valor errado (local) | Valor correto (`ReportTheme`) |
+|---|---|---|
+| baixo | `#16a34a` | `#047857` (OK) |
+| medio | `#f59e0b` | `#d97706` (ALERTA) |
+
+Resultado prático antes da correção: o mesmo participante classificado "baixo risco" aparecia em tons de verde/âmbar diferentes conforme o PDF (BI Executivo vs. Consulta Lote/Dossiê). **Corrigido**: `bi-executivo.blade.php` agora chama `ReportTheme::riscoHex($it['classificacao'])` diretamente, sem mapa local.
+
+### 3. Literais de cor substituídos por constantes (mesmo valor, fonte agora rastreável)
+
+Três arquivos tinham os hex **corretos** (batiam com `ReportTheme`), mas como literais copiados — risco de drift silencioso se a paleta mudar. Trocados por referência à constante:
+
+- `autenticado/clearance/pdf/relatorio.blade.php` — `$sevHex` (`critica`/`revisar`/`ok`) agora referencia `ReportTheme::IRREGULAR`/`ALERTA`/`OK`.
+- `reports/consulta-lote/_capa.blade.php` — colunas de veredito (`regulares`/`com pendência`/`indeterminado`/`sem fontes`) agora referenciam `ReportTheme::OK`/`IRREGULAR`/`ALERTA`/`NEUTRO`. O `#1f2937` da coluna "consultados" foi mantido literal — é o acento estrutural slate, não uma cor de status.
+- `reports/consulta-lote/_panorama-lote.blade.php` — bloco "Regularidade fiscal" (`$regRows`) idem.
+
+**Não tocado** (fora de escopo — não é cor de status/risco): `autenticado/bi/catalogo-itens-pdf.blade.php` usa `$origemHex` (EFD/XML/ambas) com os mesmos hex da view web irmã `bi/catalogo-itens.blade.php` — já é uma fonte consistente entre si, só não centralizada em `ReportTheme` (não há constante de "origem" lá).
+
+### 4. Regressão
+
+Suíte `Pdf/*`, `ClearanceRelatorioPdfTest`, `ClearancePdfTest`, `BiCatalogoPdfTest`, `ConsultaPdfDetalheTest`, `DossiePdfTest`, `PdfReportTest`: **24 verdes** após limpar cache de view (`php artisan view:clear`, havia arquivo de cache órfão de outra execução). Uma falha pré-existente e não relacionada: `PdfLayoutTest` (marca d'água). **Corrigido em 2026-08-20:** o partial `reports/partials/_marca-dagua.blade.php` EXISTE no disco e o teste está verde — a afirmação de ausência acima envelheceu e ficava dando trabalho de verificação a quem lia o doc.
+
+## Atualização 2026-08-20 — acabamento de entrega: marca, QR de conferência e senha
+
+Origem: levantamento do concorrente **Exato Digital**, cujo relatório sai com marca d'água do
+emissor, senha, "assinatura digital", QR Code e link de conferência. Copiamos o que tinha lastro
+técnico e recusamos o que era promessa (ver "Assinatura" abaixo).
+
+### 1. Inventário corrigido — são 24 geradores, não 6
+
+O inventário de 2026-07-02 dizia 6. Medido em 2026-08-20 (`grep -rn "PdfReport::render" app/`):
+**24 chamadas em 14 controllers/services**. Todas passam por `PdfReport::render` → `reports.layout`,
+então o chrome (header, rodapé, marca d'água) é compartilhado por construção — foi isso que fez o QR
+chegar em 20 relatórios com uma edição só.
+
+### 2. Header = o lockup canônico da web
+
+O header usava `oficialdata-icon-512.png` (o tile navy FECHADO) colado num wordmark DejaVu Sans
+`#1e4679`. A web nunca mostra esse tile: o `x-brand-lockup` põe o **símbolo branco transparente**
+dentro de uma caixa navy arredondada, e o nome é **mono `#0b1728`**, não sans `#1e4679`.
+
+- `PdfReport::simboloDataUri()` serve `oficialdata-symbol-white.png`; `logoDataUri()` continua
+  existindo como fallback do tile fechado.
+- O header desenha a caixa `#14294a` em CSS e põe o símbolo dentro, com o nome em DejaVu Sans Mono
+  (o par mais próximo do `--font-mono` da web).
+- Nome vem de `Marca::nome()`, nunca literal.
+- **Sem tagline**: o lockup do app não usa nenhuma, e a única do produto (rodapé da landing) é outra
+  frase. Escrever uma terceira aqui inventaria copy de marca.
+- `#1e4679` sobrevive só no selo "Relatório Executivo" e na régua dupla.
+
+### 3. QR Code de conferência + página pública `/v/{codigo}`
+
+- **`App\Support\QrCode`** — encoder próprio, PHP puro, sem composer e **sem GD** (PNG de paleta
+  escrito à mão). Existe porque `vendor/` vem da imagem Docker e **não é bind-mount**: uma lib de QR
+  custaria rebuild de imagem para uma peça de rodapé. Modo byte, nível M, versões 1–10.
+- **`App\Support\Documento\Conferencia`** — código autocontido e assinado
+  (`bi-79D4B6EFBCF5-20260820-725f95413e`): tipo + hash + data + HMAC derivado da `APP_KEY`.
+  **Sem tabela nova** (migration nova é proibida, e o código não pode depender de uma linha que a
+  LGPD apague depois). Preço: não há revogação — código válido segue válido.
+- Rota pública `GET /v/{codigo}` → `ConferenciaDocumentoController`. Mostra tipo, data e hash;
+  **nada do alvo consultado** — o PDF circula fora do produto e a página não pode virar vazamento de
+  carteira para quem escaneia um documento achado.
+- O QR entrou no `_footer.blade.php` compartilhado, condicionado a `@section('rodape_hash')`. Os dois
+  relatórios que não declaravam hash (custo de processo, atualização judicial) passaram a declarar.
+  `@section('rodape_doc_tipo')` só troca o rótulo na página pública.
+- Margem inferior do `@page` foi de 52px para 78px: QR precisa de área física mínima.
+
+🔴 **Dois bugs de EIXO no format info, achados só pela câmera.** A primeira versão gravava a cópia 1
+transposta (`[8][i]` onde a norma manda `[i][8]`) e a cópia 2 transposta no sentido inverso. A área
+de dados saía perfeita e **todos os testes passavam** — porque o decodificador do round-trip lia com
+a mesma troca, e os dois erros se cancelavam. Nenhum leitor de celular abria o código.
+
+A correção veio de comparar módulo a módulo com a implementação de referência de Nayuki
+(`QR-Code-generator`, `python/qrcodegen.py`), que indexa por `(x, y)` — a fonte da confusão. Hoje:
+**zero divergências** em v1, v5 e v10. O teste guarda um **vetor de ouro** com as matrizes da
+referência; se ficar vermelho, é o encoder que saiu da norma, não o vetor.
+
+**Lição para qualquer formato normatizado:** teste que só conversa consigo mesmo não prova
+conformidade. Round-trip prova consistência interna, não aderência à especificação.
+
+### 4. Senha de abertura (opt-in), compartilhada por todas as frentes
+
+- `PdfReport::protegerComSenha()` — RC4 do PDF 1.4 (nativo do dompdf 3.1.4).
+  ⚠️ **Ordem obrigatória:** `render()` → `setEncryption()` → `output()`. Chamado antes do render,
+  devolve um PDF que abre sem senha **em silêncio**. Senha de dono é aleatória e descartada.
+- **`App\Support\Reports\SenhaPdf`** — fonte única da regra: CNPJ/CPF do cliente do relatório, ou o
+  da empresa própria quando é a carteira. Existe porque a **tela precisa anunciar** a senha antes do
+  download e o **controller precisa aplicar** a mesma — divergir os dois lados entregaria um arquivo
+  que ninguém abre. Escopo sempre por `user_id`: `whereKey()` solto deixaria um `cliente_id` chutado
+  na query string revelar o documento de outra conta.
+- A UI é do componente, não da tela: `x-download-button` e `x-export-option` ganharam a prop
+  `senha`, que renderiza o checkbox + a senha resolvida e injeta `senha=1`. Em `x-export-option` o
+  checkbox é **irmão** do `<button>`, nunca filho — interativo dentro de `<button>` é HTML inválido e
+  o clique dispararia o download antes da escolha.
+- Sem documento cadastrado, o PDF sai **sem** senha (cifrar com string vazia produz arquivo que nem
+  o dono abre) e a tela avisa em âmbar, antes.
+- Ligado em: BI, alertas, clearance, notas, score fiscal, resumo fiscal, clientes e participantes.
+  **Não** entra em anexo de e-mail nem no `ComprovanteArquivador` — fluxos automáticos quebrariam.
+
+### 5. Assinatura digital: recusada
+
+A Exato anuncia "assinatura digital". Assinatura PKCS#7/ICP-Brasil exigiria trocar de engine ou
+entrar com lib de assinatura, mais certificado A1 e guarda de chave privada no servidor. Entregamos
+verificabilidade real (hash + conferência pública) em vez de chamar hash visual de assinatura.
+
+### 6. Marca d'água: mantida como está
+
+Segue só no plano Free, como upsell. Estampar o emissor em todo PDF reverteria a decisão de
+2026-06-24 (o contador entrega esse PDF ao cliente final e não quer o próprio nome nele); a
+rastreabilidade vem do hash e da conferência pública, que não identificam quem emitiu.
+
+### Testes
+
+`tests/Unit/Support/QrCodeTest.php` (novo, **17 verdes**): vetor de ouro contra a referência,
+cópias do format info, módulo escuro, Reed-Solomon divisível pelo gerador, round-trip, PNG válido.
+Suítes de PDF/Clientes/Participantes/Support: **154 verdes**.
+
+⚠️ **Vermelho que não é regressão:** 27 falhas por `file_put_contents ... Permission denied` em
+`storage/framework/views` e `storage/framework/testing` — arquivos **root-owned** deixados por
+artisan rodado como root em outra sessão (ver memory `feedback-artisan-como-www-data`). Some com
+`find storage/framework/{views,testing} -user root -delete` no container de teste.
+
+### 7. 🔴 `bottom` de `position:fixed` no dompdf é relativo à ÁREA DE CONTEÚDO
+
+Bug reportado em 2026-08-20: **o QR aparecia cortado pelo conteúdo** em relatórios longos.
+
+A causa não é o que parece. No dompdf, `top`/`bottom` de um elemento `position:fixed` são medidos a
+partir da **área de conteúdo** (dentro das margens do `@page`), não da folha. Então um rodapé com
+`bottom:14px` fica DENTRO da área onde o texto flui, e a tabela passa por cima dele.
+
+E o remédio intuitivo piora: **aumentar a margem inferior EMPURRA o rodapé para cima junto**,
+agravando a sobreposição. A primeira tentativa de correção (52→78→123px) fez exatamente isso — com
+123px o rodapé subiu 71px para dentro do conteúdo.
+
+O `_header.blade.php` já convivia com essa regra desde 2026-06-23 usando `top:-90px` contra uma
+margem superior de 96px; ninguém tinha registrado o porquê, e o rodapé nunca recebeu o tratamento
+equivalente (com `bottom` pequeno e positivo ele sempre invadiu um pouco — só não incomodava
+enquanto media ~20px de altura).
+
+**Correção:** o layout calcula os três valores juntos, porque um depende do outro.
+
+```php
+$linhasNota     = ceil(mb_strlen($nota) / 115);          // ~125 chars/linha medidos; 115 = folga
+$alturaRodape   = 19 + ($temQr ? 58 : 0) + $linhasNota * 9;
+$margemInferior = $alturaRodape + 14;
+$rodapeBottom   = 14 - $margemInferior;                   // NEGATIVO: desce para a faixa da margem
+```
+
+A ressalva entra por **linha**, não por um valor fixo: as do projeto vão de 1 linha (processo) a 3
+(LGPD), e nada impede uma view nova de escrever cinco — altura fixa cortaria o QR na primeira
+ressalva mais longa que a estimativa. Errar para mais linhas custa área útil; errar para menos volta
+a cortar.
+
+A classe `.pdf-rodape` (no layout) carrega o `bottom` calculado; o partial não posiciona mais nada.
+A margem varia com o que o relatório declara — quem não tem QR nem ressalva não paga por espaço que
+não usa.
+
+Validado em raster com a página **cheia até o limite** e ressalvas de 0, 100, 250, 400, 620 e 950
+caracteres (até 8 linhas), na primeira e na segunda página, mais o BI real de 6 páginas. Suíte
+PDF + Support + RelatorioProcessoPdf: **109 verdes**.
+

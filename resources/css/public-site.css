@@ -1,0 +1,3594 @@
+/*
+ * OficialData — sistema visual das páginas públicas.
+ *
+ * Tudo fica sob o namespace `od-` para não interferir no design system da área autenticada.
+ * A composição combina a precisão de um painel operacional com uma camada editorial sóbria:
+ * navy profundo, superfícies claras, amarelo como chamada e azul como sinal de produto.
+ */
+
+:root {
+    --od-navy-950: #07111f;
+    --od-navy-900: #0b1728;
+    --od-navy-850: #102039;
+    --od-navy-800: #14294a;
+    --od-blue-700: #1d4f91;
+    --od-blue-600: #2a66b1;
+    --od-blue-500: #4787d4;
+    --od-blue-200: #b9d6fb;
+    --od-blue-100: #dcecff;
+    --od-blue-50: #f3f8ff;
+    --od-yellow-500: #f4c430;
+    --od-yellow-400: #f9d85b;
+    --od-ink: #101828;
+    --od-muted: #526175;
+    --od-line: #dce4ef;
+    --od-paper: #ffffff;
+    --od-paper-muted: #f6f8fb;
+    --od-success: #168365;
+    --od-danger: #bd3c4a;
+    --od-radius-sm: 10px;
+    --od-radius-md: 18px;
+    --od-radius-lg: 28px;
+    --od-shadow: 0 24px 70px -40px rgba(9, 29, 56, 0.35);
+}
+
+.od-home {
+    overflow: clip;
+    background: var(--od-paper);
+    color: var(--od-ink);
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+.od-home *,
+.od-home *::before,
+.od-home *::after {
+    box-sizing: border-box;
+}
+
+.od-shell {
+    width: min(1180px, calc(100% - 40px));
+    margin-inline: auto;
+}
+
+.od-section {
+    position: relative;
+    padding-block: clamp(76px, 8vw, 124px);
+}
+
+.od-section--muted {
+    background: var(--od-paper-muted);
+    border-block: 1px solid var(--od-line);
+}
+
+.od-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 18px;
+    color: var(--od-blue-700);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.od-kicker::before {
+    width: 24px;
+    height: 2px;
+    border-radius: 99px;
+    background: currentColor;
+    content: '';
+}
+
+.od-kicker--light {
+    color: var(--od-yellow-400);
+}
+
+.od-heading {
+    max-width: 800px;
+    margin: 0;
+    color: var(--od-ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(36px, 4.8vw, 66px);
+    font-weight: 600;
+    letter-spacing: -0.042em;
+    line-height: 0.99;
+}
+
+.od-heading--compact {
+    font-size: clamp(32px, 4vw, 52px);
+    line-height: 1.02;
+}
+
+.od-heading--light {
+    color: #ffffff;
+}
+
+.od-lead {
+    max-width: 700px;
+    margin: 24px 0 0;
+    color: var(--od-muted);
+    font-size: clamp(17px, 1.7vw, 20px);
+    line-height: 1.65;
+}
+
+.od-lead--light {
+    color: rgba(235, 243, 255, 0.74);
+}
+
+.od-section-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 40px;
+    margin-bottom: clamp(38px, 5vw, 64px);
+}
+
+.od-section-head__aside {
+    max-width: 330px;
+    margin: 0 0 4px;
+    color: var(--od-muted);
+    font-size: 15px;
+    line-height: 1.65;
+}
+
+.od-button {
+    display: inline-flex;
+    min-height: 50px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 13px 20px;
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 1.1;
+    text-decoration: none;
+    transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.od-button:hover {
+    transform: translateY(-2px);
+}
+
+.od-button:focus-visible,
+.od-home a:focus-visible,
+.od-home summary:focus-visible {
+    outline: 3px solid rgba(244, 196, 48, 0.48);
+    outline-offset: 4px;
+}
+
+.od-button--primary {
+    border-color: var(--od-yellow-500);
+    background: var(--od-yellow-500);
+    box-shadow: 0 18px 42px -24px rgba(244, 196, 48, 0.9);
+    color: var(--od-navy-950);
+}
+
+.od-button--primary:hover {
+    border-color: var(--od-yellow-400);
+    background: var(--od-yellow-400);
+    box-shadow: 0 24px 52px -24px rgba(244, 196, 48, 0.95);
+}
+
+.od-button--outline-light {
+    border-color: rgba(210, 227, 248, 0.3);
+    background: rgba(255, 255, 255, 0.035);
+    color: #f4f8ff;
+}
+
+.od-button--outline-light:hover {
+    border-color: rgba(210, 227, 248, 0.56);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.od-button--outline-dark {
+    border-color: #c6d2e1;
+    background: #ffffff;
+    color: var(--od-navy-900);
+}
+
+.od-button--outline-dark:hover {
+    border-color: #8ca4bf;
+    background: var(--od-blue-50);
+}
+
+.od-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--od-blue-700);
+    font-size: 14px;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.od-link svg {
+    transition: transform 160ms ease;
+}
+
+.od-link:hover svg {
+    transform: translateX(3px);
+}
+
+/* Hero */
+/* Hero claro. O header do site é escuro e sticky, então a página abre com um corte de contraste
+   em vez de um degradê — mesma leitura B2B da concorrência (DirectD), e o CTA amarelo aparece
+   muito mais no papel do que aparecia no navy. Nada aqui é `rgba` sobre navy: no fundo claro
+   toda transparência clara vira lavagem, então as texturas são azul/navy em alfa baixo. */
+.od-hero {
+    position: relative;
+    isolation: isolate;
+    /* Piso, não altura: quem manda aqui é a coluna de texto (635px em 1440px). O valor existe só
+       para o caso de o conteúdo encolher, e fica ABAIXO do natural de propósito — subir ele
+       empurra para baixo o cartão de consulta grátis, que sobe sobre o hero justamente para
+       aparecer na primeira dobra. */
+    min-height: min(660px, calc(100svh - 68px));
+    overflow: hidden;
+    border-bottom: 1px solid var(--od-line);
+    background:
+        radial-gradient(circle at 82% 32%, rgba(42, 102, 177, 0.09), transparent 34%),
+        linear-gradient(180deg, var(--od-blue-50) 0%, var(--od-paper) 62%);
+    color: var(--od-ink);
+}
+
+.od-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(29, 79, 145, 0.075) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(29, 79, 145, 0.075) 1px, transparent 1px);
+    background-position: center;
+    background-size: 52px 52px;
+    -webkit-mask-image: radial-gradient(ellipse 78% 80% at 65% 42%, #000 8%, transparent 76%);
+    mask-image: radial-gradient(ellipse 78% 80% at 65% 42%, #000 8%, transparent 76%);
+    content: '';
+}
+
+.od-hero::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(circle at 76% 48%, rgba(71, 135, 212, 0.09), transparent 32%);
+    content: '';
+}
+
+/* Radar de fundo: os anéis dão contexto de busca; a varredura fica lenta e translúcida para
+   continuar sendo textura, não uma ilustração competindo com o produto. */
+.od-hero__radar {
+    --od-radar-cycle: 9s;
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    right: -6%;
+    width: clamp(520px, 49vw, 720px);
+    aspect-ratio: 1;
+    border: 1px solid rgba(29, 79, 145, 0.13);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, rgba(180, 132, 12, 0.6) 0 2px, transparent 2.5px),
+        linear-gradient(transparent calc(50% - 0.5px), rgba(29, 79, 145, 0.11) 50%, transparent calc(50% + 0.5px)),
+        linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(29, 79, 145, 0.11) 50%, transparent calc(50% + 0.5px)),
+        repeating-radial-gradient(circle, transparent 0 calc(12.5% - 1px), rgba(29, 79, 145, 0.13) 12.5% calc(12.5% + 1px));
+    opacity: 0.85;
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+.od-hero__radar::before {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(
+        from -20deg,
+        transparent 0deg 317deg,
+        rgba(29, 79, 145, 0.02) 325deg,
+        rgba(29, 79, 145, 0.16) 350deg,
+        rgba(180, 132, 12, 0.3) 358.5deg,
+        transparent 360deg
+    );
+    -webkit-mask-image: radial-gradient(circle, transparent 0 4%, #000 10% 100%);
+    mask-image: radial-gradient(circle, transparent 0 4%, #000 10% 100%);
+    animation: od-radar-sweep var(--od-radar-cycle) linear infinite;
+    content: '';
+}
+
+.od-hero__radar::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    border: 1px solid rgba(180, 132, 12, 0.8);
+    border-radius: 50%;
+    background: rgba(244, 196, 48, 0.45);
+    box-shadow: 0 0 18px rgba(180, 132, 12, 0.24);
+    content: '';
+    transform: translate(-50%, -50%);
+}
+
+/* Contatos do radar: no navy eles eram claros para brilhar. No papel, claro some — as cores
+   descem para o tom que aguenta fundo branco sem virar borrão. */
+.od-hero__radar-contact {
+    --od-contact-color: #2a66b1;
+    --od-contact-ring: rgba(42, 102, 177, 0.7);
+    --od-contact-glow: rgba(42, 102, 177, 0.42);
+    --od-contact-delay: 0s;
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--od-contact-color);
+    box-shadow: 0 0 10px var(--od-contact-glow);
+    opacity: 0.22;
+    animation: od-radar-contact var(--od-radar-cycle) linear infinite var(--od-contact-delay);
+}
+
+.od-hero__radar-contact::after {
+    position: absolute;
+    inset: -2px;
+    border: 1px solid var(--od-contact-ring);
+    border-radius: inherit;
+    opacity: 0;
+    animation: od-radar-found var(--od-radar-cycle) cubic-bezier(0.2, 0, 0, 1) infinite var(--od-contact-delay);
+    content: '';
+}
+
+.od-hero__radar-contact--one {
+    --od-contact-delay: -0.4s;
+    top: 19%;
+    left: 54%;
+}
+
+.od-hero__radar-contact--two {
+    --od-contact-color: #168365;
+    --od-contact-ring: rgba(22, 131, 101, 0.7);
+    --od-contact-glow: rgba(22, 131, 101, 0.44);
+    --od-contact-delay: -2.7s;
+    top: 52%;
+    left: 82%;
+}
+
+.od-hero__radar-contact--three {
+    --od-contact-delay: -5.2s;
+    top: 79%;
+    left: 58%;
+}
+
+.od-hero__radar-contact--critical {
+    --od-contact-color: #b4840c;
+    --od-contact-ring: rgba(180, 132, 12, 0.85);
+    --od-contact-glow: rgba(180, 132, 12, 0.55);
+    --od-contact-delay: -7.4s;
+    top: 31%;
+    left: 71%;
+    width: 5px;
+    height: 5px;
+    box-shadow: 0 0 16px rgba(180, 132, 12, 0.5);
+}
+
+.od-hero__radar-contact--critical::after {
+    animation-name: od-radar-critical;
+}
+
+@keyframes od-radar-sweep {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes od-radar-contact {
+    0%, 9%, 28%, 100% { opacity: 0.22; transform: scale(0.78); }
+    12% { opacity: 0.92; transform: scale(1.15); }
+    17% { opacity: 0.55; transform: scale(1); }
+}
+
+@keyframes od-radar-found {
+    0%, 10%, 100% { opacity: 0; transform: scale(0.6); }
+    13% { opacity: 0.7; }
+    23% { opacity: 0; transform: scale(4.2); }
+}
+
+@keyframes od-radar-critical {
+    0%, 10%, 100% { opacity: 0; transform: scale(0.7); }
+    13% { opacity: 0.95; }
+    21% { opacity: 0; transform: scale(5.8); }
+    23% { opacity: 0.72; transform: scale(1.1); }
+    32% { opacity: 0; transform: scale(4.6); }
+}
+
+.od-hero__grid {
+    display: grid;
+    min-height: inherit;
+    grid-template-columns: minmax(0, 1.02fr) minmax(460px, 0.98fr);
+    align-items: center;
+    gap: clamp(36px, 5vw, 72px);
+    /* Era `clamp(40px, 4.2vw, 60px)` nos dois lados. Como a altura do hero é a da coluna mais
+       alta mais este padding, cada pixel aqui vale dois na faixa inteira — e o que vem logo
+       abaixo é a consulta grátis, que precisa aparecer sem rolar. Assimétrico de propósito: o
+       cartão dela sobe sobre o hero, então a base precisa de mais folga que o topo, senão ele
+       cobre a linha de fatos. O bloco `max-width: 900px` redeclara o padding do empilhado, então
+       isto é desktop. */
+    padding-block: clamp(36px, 3vw, 44px) clamp(44px, 3.6vw, 52px);
+}
+
+.od-hero__content {
+    position: relative;
+    z-index: 2;
+}
+
+.od-hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 23px;
+    border: 1px solid rgba(29, 79, 145, 0.2);
+    border-radius: 999px;
+    padding: 8px 12px 8px 9px;
+    background: rgba(29, 79, 145, 0.07);
+    color: var(--od-blue-700);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.od-hero__eyebrow-dot {
+    position: relative;
+    width: 10px;
+    height: 10px;
+    border: 2px solid #b4840c;
+    border-radius: 50%;
+}
+
+.od-hero__eyebrow-dot::after {
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    background: var(--od-yellow-500);
+    content: '';
+}
+
+.od-hero h1 {
+    max-width: 690px;
+    margin: 0;
+    color: var(--od-navy-900);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(46px, 5.55vw, 74px);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 0.93;
+}
+
+/* Segunda linha em azul, não em amarelo: `--od-yellow-400` sobre papel dá 1,6:1 de contraste e
+   some. O amarelo continua na marca, mas concentrado no botão — onde ele é fundo, não texto. */
+.od-hero h1 em {
+    color: var(--od-blue-700);
+    font-style: normal;
+}
+
+.od-hero__sub {
+    max-width: 610px;
+    margin: 22px 0 0;
+    color: var(--od-muted);
+    font-size: clamp(16px, 1.35vw, 19px);
+    line-height: 1.6;
+}
+
+/* Convite de teste: fica ENTRE o subtítulo e os botões porque é a frase que justifica o clique.
+   Cor navy (não `--od-muted`) para não competir de igual com o parágrafo acima nem sumir. */
+.od-hero__convite {
+    max-width: 610px;
+    margin: 18px 0 0;
+    color: var(--od-navy-900);
+    font-size: clamp(15px, 1.15vw, 17px);
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.od-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.od-hero__trial {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 13px 0 0;
+    color: var(--od-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.od-hero__trial svg {
+    flex: 0 0 auto;
+    color: var(--od-success);
+}
+
+.od-hero__facts {
+    display: grid;
+    max-width: 650px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 38px;
+    border-top: 1px solid var(--od-line);
+    padding-top: 20px;
+}
+
+.od-hero__fact {
+    min-width: 0;
+    padding-right: 20px;
+}
+
+.od-hero__fact + .od-hero__fact {
+    border-left: 1px solid var(--od-line);
+    padding-left: 24px;
+}
+
+.od-hero__fact strong {
+    display: block;
+    color: var(--od-navy-900);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
+.od-hero__fact strong.od-hero__fact-value--text {
+    padding-top: 3px;
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(16px, 1.45vw, 19px);
+    font-weight: 760;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    white-space: nowrap;
+}
+
+.od-hero__fact span {
+    display: block;
+    margin-top: 7px;
+    color: var(--od-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+/* A coluna de texto é o que define a altura do hero no desktop (635px em 1440px), e a régua de
+   fatos era a parte mais folgada dela. Só aqui: no empilhado essa faixa é o respiro entre o texto
+   e o deck. */
+@media (min-width: 901px) {
+    .od-hero__facts {
+        margin-top: 24px;
+        padding-top: 14px;
+    }
+}
+
+/* Feature deck: três capacidades reais apresentadas como documentos em uma pilha. */
+.od-feature-deck {
+    --od-feature-card-end-inset: 30px;
+
+    position: relative;
+    z-index: 1;
+    width: min(100%, 530px);
+    margin-left: auto;
+    padding: 10px 22px 0 10px;
+}
+
+.od-feature-deck::before {
+    position: absolute;
+    z-index: -1;
+    inset: 4% -8% 8% 3%;
+    border-radius: 50%;
+    background: rgba(42, 102, 177, 0.13);
+    filter: blur(64px);
+    content: '';
+}
+
+.od-feature-deck__stack {
+    position: relative;
+    min-height: 540px;
+    isolation: isolate;
+}
+
+.od-feature-card {
+    position: absolute;
+    inset: 18px var(--od-feature-card-end-inset) 24px 0;
+    overflow: hidden;
+    margin: 0;
+    /* A sombra era preta quase sólida porque o card flutuava sobre navy. No papel isso vira
+       mancha cinza; a profundidade agora vem de sombra azulada + borda mais firme. */
+    border: 1px solid #c7d7ea;
+    border-radius: 13px 29px 13px 13px;
+    background: #ffffff;
+    box-shadow: 0 34px 74px -38px rgba(9, 29, 56, 0.42), 0 4px 12px -6px rgba(9, 29, 56, 0.12), inset 5px 0 0 var(--od-yellow-500);
+    color: var(--od-navy-900);
+    transform-origin: 50% 100%;
+    transition:
+        transform 580ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 580ms cubic-bezier(0.22, 1, 0.36, 1),
+        filter 580ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.od-feature-card::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #dbe7f4 0 49%, #ffffff 50% 100%);
+    box-shadow: -1px 1px 0 rgba(124, 150, 181, 0.16);
+    clip-path: polygon(0 0, 100% 100%, 100% 0);
+    content: '';
+    pointer-events: none;
+}
+
+.od-feature-card[data-deck-position='active'] {
+    z-index: 3;
+    box-shadow: 0 34px 74px -38px rgba(9, 29, 56, 0.42), 0 4px 12px -6px rgba(9, 29, 56, 0.12), inset 5px 0 0 var(--od-yellow-500);
+    transform: rotate(0.55deg);
+}
+
+.od-feature-card[data-deck-position='next'] {
+    z-index: 2;
+    box-shadow: 0 26px 58px -40px rgba(9, 29, 56, 0.4);
+    filter: saturate(0.95) brightness(0.985);
+    pointer-events: none;
+    transform: rotate(1.55deg);
+}
+
+.od-feature-card[data-deck-position='back'] {
+    z-index: 1;
+    box-shadow: 0 20px 48px -40px rgba(9, 29, 56, 0.36);
+    filter: saturate(0.9) brightness(0.97);
+    pointer-events: none;
+    transform: rotate(2.55deg);
+}
+
+.od-feature-card__header {
+    display: flex;
+    min-height: 80px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border-bottom: 1px solid #dbe4ef;
+    padding: 15px 62px 15px 22px;
+    background: #ffffff;
+}
+
+.od-feature-card__index {
+    display: block;
+    color: #6c7f95;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+}
+
+.od-feature-card h2 {
+    max-width: 310px;
+    margin: 5px 0 0;
+    color: #10213a;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+}
+
+.od-feature-card__status {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid #c7e6dc;
+    border-radius: 999px;
+    padding: 7px 10px;
+    background: #eaf7f2;
+    color: #176d57;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.od-feature-card__status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22a17e;
+    box-shadow: 0 0 0 4px rgba(34, 161, 126, 0.11);
+}
+
+.od-feature-card__status--neutral {
+    border-color: #d8e2ed;
+    background: #eef3f8;
+    color: #536a83;
+}
+
+.od-feature-card__subject {
+    display: flex;
+    min-height: 92px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 18px 24px 19px 26px;
+    background:
+        linear-gradient(118deg, rgba(38, 84, 137, 0.78), transparent 60%),
+        var(--od-navy-900);
+    color: #ffffff;
+}
+
+.od-feature-card__subject > div > span {
+    display: block;
+    color: rgba(208, 228, 251, 0.6);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.od-feature-card__subject > div > strong {
+    display: block;
+    margin-top: 6px;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+.od-feature-card__subject > div > small {
+    display: block;
+    margin-top: 4px;
+    color: rgba(219, 234, 252, 0.58);
+    font-size: 10px;
+}
+
+.od-feature-card__subject dl {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(2, auto);
+    gap: 12px;
+    margin: 0;
+}
+
+.od-feature-card__subject dl div {
+    min-width: 59px;
+    border-left: 1px solid rgba(186, 214, 247, 0.22);
+    padding-left: 12px;
+}
+
+.od-feature-card__subject dt {
+    color: rgba(206, 227, 251, 0.54);
+    font-size: 9px;
+    line-height: 1;
+}
+
+.od-feature-card__subject dd {
+    margin: 7px 0 0;
+    color: var(--od-yellow-400);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 21px;
+    font-weight: 650;
+    line-height: 1;
+}
+
+.od-feature-card__subject--score {
+    background:
+        linear-gradient(118deg, rgba(33, 79, 132, 0.88), transparent 62%),
+        #10243e;
+}
+
+.od-feature-card__body {
+    padding: 15px 23px 14px 26px;
+    background: #f5f8fc;
+}
+
+.od-feature-card__section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 27px;
+    padding-bottom: 8px;
+}
+
+.od-feature-card__section-head > span {
+    color: #203650;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.od-feature-card__section-head small {
+    color: #7b8da2;
+    font-size: 9px;
+}
+
+.od-feature-card__rows,
+.od-feature-card__events {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.od-feature-card__rows li {
+    display: grid;
+    min-height: 53px;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #dbe4ef;
+}
+
+.od-feature-card__rows li:first-child {
+    border-top: 0;
+}
+
+.od-feature-card__rows b {
+    display: inline-flex;
+    width: 40px;
+    height: 27px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #c8d8e9;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #31557e;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+}
+
+.od-feature-card__rows span,
+.od-feature-card__events span {
+    display: block;
+    min-width: 0;
+}
+
+.od-feature-card__rows small,
+.od-feature-card__rows strong,
+.od-feature-card__events small,
+.od-feature-card__events strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.od-feature-card__rows small,
+.od-feature-card__events small {
+    color: #75879c;
+    font-size: 9px;
+    line-height: 1.2;
+}
+
+.od-feature-card__rows strong,
+.od-feature-card__events strong {
+    margin-top: 4px;
+    color: #1a2d46;
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+.od-feature-card__rows em,
+.od-feature-card__events em {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #537066;
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.od-feature-card__rows em::before,
+.od-feature-card__events em::before {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #25a27f;
+    content: '';
+}
+
+.od-feature-card__events li {
+    display: grid;
+    min-height: 53px;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid #dbe4ef;
+}
+
+.od-feature-card__events li:first-child {
+    border-top: 0;
+}
+
+.od-feature-card__events time {
+    color: #63778e;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.od-feature-card__events .is-changed {
+    margin-inline: -9px;
+    border: 1px solid #efd784;
+    border-radius: 9px;
+    padding-inline: 8px;
+    background: #fff7d9;
+}
+
+.od-feature-card__events .is-changed + li {
+    border-top: 0;
+}
+
+.od-feature-card__events .is-changed em {
+    color: #765500;
+}
+
+.od-feature-card__events .is-changed em::before {
+    background: #e2a900;
+    box-shadow: 0 0 0 4px rgba(226, 169, 0, 0.14);
+}
+
+.od-feature-card__footer {
+    min-height: 83px;
+    border-top: 3px solid var(--od-yellow-500);
+    padding: 16px 24px 17px 26px;
+    background: #10243e;
+    color: #ffffff;
+}
+
+.od-feature-card__footer > span,
+.od-feature-card__credit-risk > span {
+    display: block;
+    color: var(--od-yellow-400);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.od-feature-card__footer strong {
+    display: block;
+    margin-top: 5px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 780;
+    line-height: 1.35;
+}
+
+.od-feature-card__footer p {
+    max-width: 410px;
+    margin: 4px 0 0;
+    color: rgba(220, 234, 251, 0.65);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.od-feature-card__body--decision {
+    padding-bottom: 16px;
+}
+
+.od-feature-card__checks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    border: 1px solid #d8e3ef;
+    border-radius: 9px;
+    background: #ffffff;
+}
+
+.od-feature-card__checks div {
+    min-width: 0;
+    padding: 11px 10px;
+}
+
+.od-feature-card__checks div + div {
+    border-left: 1px solid #dfe7f0;
+}
+
+.od-feature-card__checks dt {
+    color: #718398;
+    font-size: 8px;
+    line-height: 1.25;
+}
+
+.od-feature-card__checks dd {
+    overflow: hidden;
+    margin: 5px 0 0;
+    color: #1d3a58;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.od-feature-card__credit-risk {
+    margin-top: 12px;
+    border: 1px solid #ead078;
+    border-radius: 10px;
+    padding: 12px 14px 13px;
+    background: #fff6d5;
+    box-shadow: 0 12px 28px -25px rgba(121, 87, 0, 0.65);
+}
+
+.od-feature-card__credit-risk > span {
+    color: #735600;
+}
+
+.od-feature-card__credit-risk strong {
+    display: block;
+    margin-top: 5px;
+    color: #2b3544;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.od-feature-card__credit-risk p {
+    margin: 4px 0 0;
+    color: #526172;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.od-feature-card__credit-risk small {
+    display: block;
+    margin-top: 7px;
+    border-top: 1px solid rgba(156, 118, 0, 0.18);
+    padding-top: 7px;
+    color: #80651c;
+    font-size: 8px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+
+.od-feature-deck__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    margin: 3px var(--od-feature-card-end-inset) 0 0;
+}
+
+.od-feature-deck[data-deck-motion='auto'] .od-feature-deck__controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.od-feature-deck__tabs {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.od-feature-deck__controls button {
+    display: flex;
+    min-width: 0;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    /* Passos do deck: eram pílulas escuras translúcidas sobre o hero navy. No papel viravam
+       manchas cinzas, então invertem — papel com linha, e o selecionado é que fica navy. */
+    border: 1px solid var(--od-line);
+    border-radius: 8px;
+    padding: 7px 9px;
+    background: var(--od-paper);
+    color: var(--od-muted);
+    cursor: pointer;
+    font: inherit;
+    line-height: 1;
+    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.od-feature-deck__controls button:hover {
+    border-color: #8ca4bf;
+    color: var(--od-navy-900);
+}
+
+.od-feature-deck__controls button[aria-selected='true'] {
+    border-color: var(--od-navy-800);
+    background: var(--od-navy-900);
+    color: #ffffff;
+    box-shadow: inset 0 -2px 0 var(--od-yellow-500);
+}
+
+/* No selecionado o fundo volta a ser navy, então o número volta ao amarelo claro — o âmbar
+   escuro dos não-selecionados sumiria ali. */
+.od-feature-deck__controls button[aria-selected='true'] > span {
+    color: var(--od-yellow-400);
+}
+
+.od-feature-deck__controls button:focus-visible {
+    outline: 2px solid var(--od-blue-700);
+    outline-offset: 2px;
+}
+
+.od-feature-deck__controls button > span {
+    color: #b4840c;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 8px;
+    font-weight: 800;
+}
+
+.od-feature-deck__controls button > strong {
+    overflow: hidden;
+    font-size: 10px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.od-feature-deck__controls .od-feature-deck__pause {
+    display: none;
+    min-width: 88px;
+}
+
+.od-feature-deck[data-deck-motion='auto'] .od-feature-deck__pause:not([hidden]) {
+    display: flex;
+}
+
+.od-feature-deck__pause svg {
+    flex: 0 0 auto;
+    color: var(--od-yellow-400);
+}
+
+.od-feature-deck__pause[aria-pressed='true'] {
+    border-color: rgba(248, 210, 64, 0.38);
+    background: rgba(31, 65, 104, 0.62);
+    color: #ffffff;
+}
+
+/* Source rail */
+.od-source-rail {
+    border-bottom: 1px solid var(--od-line);
+    background: #ffffff;
+}
+
+.od-source-rail__inner {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 28px;
+    padding-block: 21px;
+}
+
+.od-source-rail__label {
+    color: var(--od-blue-700);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.od-source-rail__items {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.od-source-rail__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #607086;
+    font-size: 12px;
+    font-weight: 620;
+    white-space: nowrap;
+}
+
+.od-source-rail__item::before {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #9cb4d0;
+    content: '';
+}
+
+/* Verticals */
+.od-verticals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.od-vertical-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--od-line);
+    border-radius: var(--od-radius-md);
+    background: #ffffff;
+    box-shadow: var(--od-shadow);
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.od-vertical-card:hover {
+    border-color: #b6c9df;
+    box-shadow: 0 30px 80px -44px rgba(14, 50, 91, 0.46);
+    transform: translateY(-4px);
+}
+
+/* A tela real é o argumento do card: entra antes do texto, cortada no topo à esquerda para
+   sempre começar pelo cabeçalho da tabela — é ali que estão os selos de certidão e o valor. */
+.od-vertical-card__shot {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    border-bottom: 1px solid var(--od-line);
+    background: #eef2f7;
+}
+
+.od-vertical-card__shot picture {
+    display: block;
+}
+
+.od-vertical-card__shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: left top;
+
+    /* A tela é mais alta que o quadro, então a última linha da lista sempre cai no corte. Cortada
+       a faca ela vira meia frase suspensa e lê-se como defeito de imagem; dissolvida, lê-se como
+       "a lista continua" — que é a verdade, o painel tem mais linhas do que cabe aqui. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+}
+
+/* A legenda vem depois da imagem dentro do mesmo quadro recortado; contexto próprio para não
+   herdar o fundo da captura na emenda. */
+.od-vertical-card__shot figcaption {
+    position: relative;
+    z-index: 1;
+    display: block;
+    border-top: 1px solid rgba(15, 42, 74, 0.06);
+    padding: 9px 20px 10px;
+    background: #f7f9fc;
+    color: #64748b;
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    line-height: 1.4;
+}
+
+.od-vertical-card__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding: 24px 26px 26px;
+}
+
+.od-vertical-card__label {
+    align-self: flex-start;
+    color: var(--od-blue-700);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.od-vertical-card h3 {
+    margin: 12px 0 0;
+    color: var(--od-navy-900);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+}
+
+.od-vertical-card p {
+    margin: 12px 0 24px;
+    color: var(--od-muted);
+    font-size: 14px;
+    line-height: 1.62;
+}
+
+.od-vertical-card .od-link {
+    margin-top: auto;
+}
+
+/* Aviso de dados fictícios: precisa ser lido, não precisa competir com o card. */
+.od-shots-nota {
+    margin: 20px 0 0;
+    color: #7c8899;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Workflow */
+.od-workflow {
+    background: var(--od-navy-950);
+    color: #ffffff;
+}
+
+.od-workflow::before {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(137, 179, 230, 0.13) 0.7px, transparent 0.7px);
+    background-size: 18px 18px;
+    opacity: 0.28;
+    content: '';
+}
+
+.od-workflow .od-shell {
+    position: relative;
+}
+
+.od-flow {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.od-flow::before {
+    position: absolute;
+    top: 26px;
+    right: 10%;
+    left: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(152, 193, 243, 0.35) 12%, rgba(152, 193, 243, 0.35) 88%, transparent);
+    content: '';
+}
+
+.od-flow__item {
+    position: relative;
+    z-index: 1;
+    padding: 0 7px;
+}
+
+/* Sucessor do `.od-flow__number`: a caixa que trazia "01" agora carrega o que a etapa aceita ou
+   entrega. Mesma altura de antes para a linha do tempo continuar cruzando as quatro na mesma
+   altura — o que mudou foi o conteúdo, não o ritmo da seção. */
+.od-flow__tag {
+    display: inline-flex;
+    /* Altura FIXA de duas linhas: as etiquetas têm comprimentos diferentes e, sem isso, a de duas
+       linhas empurrava o título da sua coluna para baixo — quatro `h3` em quatro alturas. */
+    height: 52px;
+    align-items: center;
+    padding: 7px 13px;
+    border: 1px solid rgba(159, 200, 247, 0.22);
+    border-radius: 10px;
+    background: #112440;
+    box-shadow: 0 0 0 8px var(--od-navy-950);
+    color: rgba(218, 233, 251, 0.82);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+}
+
+.od-flow__tag strong {
+    margin-right: 4px;
+    color: var(--od-yellow-400);
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.od-flow h3 {
+    margin: 24px 0 0;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: 720;
+}
+
+.od-flow p {
+    margin: 10px 0 0;
+    color: rgba(218, 233, 251, 0.6);
+    font-size: 13px;
+    line-height: 1.62;
+}
+
+/* Workspaces: a camada operacional ao redor de consulta e monitoramento. */
+.od-workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.od-workspace {
+    --od-workspace-accent: #5d83b5;
+    overflow: hidden;
+    border: 1px solid #cdd9e7;
+    border-radius: var(--od-radius-md);
+    background: #ffffff;
+    box-shadow: 0 22px 55px -45px rgba(18, 42, 72, 0.48);
+}
+
+/* `--contador` não tem regra porque é a variante PADRÃO: o accent dela é o que `.od-workspace`
+   já declara acima. A classe fica no markup para formar par com `--advogado` — sem ela, o cartão
+   do contador pareceria ter perdido a marcação de vertical. */
+.od-workspace--advogado {
+    --od-workspace-accent: #d6ae37;
+}
+
+.od-workspace__header {
+    display: flex;
+    min-height: 76px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    border-bottom: 3px solid var(--od-workspace-accent);
+    padding: 16px 20px 15px;
+    background: linear-gradient(135deg, #102541, #162f51);
+}
+
+.od-workspace__header > div {
+    min-width: 0;
+}
+
+.od-workspace__header span,
+.od-workspace__copy > span {
+    display: block;
+    color: rgba(207, 226, 248, 0.62);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 8px;
+    font-weight: 780;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.od-workspace__header strong {
+    display: block;
+    margin-top: 5px;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 760;
+    line-height: 1.25;
+}
+
+.od-workspace__header em {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid rgba(177, 207, 240, 0.16);
+    border-radius: 999px;
+    padding: 7px 9px;
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(225, 238, 253, 0.72);
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.od-workspace__header em i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #65cfb5;
+    box-shadow: 0 0 0 4px rgba(101, 207, 181, 0.1);
+}
+
+.od-workspace__summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid #dce5ef;
+    background: #f4f7fb;
+}
+
+.od-workspace__summary > div {
+    min-width: 0;
+    padding: 13px 14px 14px;
+}
+
+.od-workspace__summary > div + div {
+    border-left: 1px solid #dce5ef;
+}
+
+.od-workspace__summary span {
+    display: block;
+    color: #7b8999;
+    font-size: 8px;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.od-workspace__summary strong {
+    display: block;
+    margin-top: 6px;
+    color: #24364d;
+    font-size: 10px;
+    font-weight: 760;
+    line-height: 1.35;
+}
+
+.od-workspace__body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(220px, 1.08fr);
+    gap: 24px;
+    padding: 24px 22px 22px;
+}
+
+.od-workspace__copy > span {
+    color: var(--od-blue-700);
+}
+
+.od-workspace__copy h3 {
+    margin: 11px 0 0;
+    color: var(--od-navy-900);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 25px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+}
+
+.od-workspace__copy p {
+    margin: 12px 0 0;
+    color: var(--od-muted);
+    font-size: 11px;
+    line-height: 1.58;
+}
+
+.od-workspace__steps {
+    align-self: stretch;
+    margin: 0;
+    border: 1px solid #d9e3ee;
+    border-radius: 11px;
+    padding: 0 13px;
+    background: #fbfcfe;
+    list-style: none;
+}
+
+.od-workspace__steps li {
+    display: grid;
+    min-height: 58px;
+    grid-template-columns: 29px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+}
+
+.od-workspace__steps li + li {
+    border-top: 1px solid #e2e9f1;
+}
+
+.od-workspace__steps i {
+    display: inline-flex;
+    width: 27px;
+    height: 27px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd9e8;
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--od-blue-700);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 7px;
+    font-style: normal;
+    font-weight: 800;
+}
+
+.od-workspace--advogado .od-workspace__steps i {
+    border-color: #e7d69d;
+    background: #fffbec;
+    color: #7b5a00;
+}
+
+.od-workspace__steps strong,
+.od-workspace__steps small {
+    display: block;
+}
+
+.od-workspace__steps strong {
+    color: #27394e;
+    font-size: 10px;
+    font-weight: 760;
+    line-height: 1.3;
+}
+
+.od-workspace__steps small {
+    margin-top: 3px;
+    color: #7c8b9d;
+    font-size: 8.5px;
+    line-height: 1.35;
+}
+
+.od-workspace__modules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    border-top: 1px solid #e0e7ef;
+    padding: 13px 20px 14px;
+    background: #f8fafc;
+}
+
+.od-workspace__modules span {
+    border: 1px solid #d7e0ea;
+    border-radius: 999px;
+    padding: 5px 8px;
+    background: #ffffff;
+    color: #5c6b7d;
+    font-size: 8px;
+    font-weight: 680;
+    line-height: 1;
+}
+
+/* Capabilities */
+.od-cap-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.od-cap {
+    position: relative;
+    min-height: 286px;
+    overflow: hidden;
+    border: 1px solid var(--od-line);
+    border-radius: var(--od-radius-md);
+    padding: 29px;
+    background: #ffffff;
+}
+
+.od-cap--core {
+    grid-column: span 7;
+    min-height: 390px;
+    border-color: #1f416f;
+    background: linear-gradient(145deg, #102442, #0b1729 74%);
+    color: #ffffff;
+}
+
+.od-cap--monitor {
+    grid-column: span 5;
+    min-height: 390px;
+    background: #eef5ff;
+}
+
+.od-cap--third {
+    grid-column: span 4;
+}
+
+.od-cap__index {
+    color: var(--od-blue-600);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.od-cap--core .od-cap__index {
+    color: var(--od-yellow-400);
+}
+
+.od-cap h3 {
+    max-width: 510px;
+    margin: 42px 0 0;
+    color: var(--od-navy-900);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(26px, 3vw, 39px);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+}
+
+.od-cap--core h3 {
+    max-width: 340px;
+    margin-top: 20px;
+    color: #ffffff;
+    font-size: clamp(24px, 2.2vw, 30px);
+}
+
+.od-cap p {
+    position: relative;
+    z-index: 1;
+    max-width: 560px;
+    margin: 16px 0 0;
+    color: var(--od-muted);
+    font-size: 14px;
+    line-height: 1.67;
+}
+
+.od-cap--core p {
+    max-width: 340px;
+    margin-top: 12px;
+    color: rgba(223, 237, 254, 0.68);
+    font-size: 11.5px;
+    line-height: 1.55;
+}
+
+.od-cap__chips {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 24px;
+}
+
+.od-cap__copy {
+    position: relative;
+    z-index: 2;
+}
+
+.od-cap--core .od-cap__copy {
+    max-width: calc(100% - 252px);
+}
+
+.od-cap--core .od-cap__chips {
+    margin-top: 12px;
+}
+
+.od-cap__chip {
+    border: 1px solid #d1ddeb;
+    border-radius: 999px;
+    padding: 6px 9px;
+    background: #ffffff;
+    color: #46566b;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.od-cap--core .od-cap__chip {
+    border-color: rgba(172, 207, 248, 0.17);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(231, 241, 254, 0.76);
+}
+
+.od-target-scan {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    right: 22px;
+    width: 278px;
+    height: 318px;
+    transform: translateY(-50%);
+}
+
+.od-target-scan__radar-wrap {
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(152, 193, 243, 0.17);
+    border-radius: 13px;
+    background: rgba(5, 15, 29, 0.64);
+    box-shadow: 0 18px 42px -30px rgba(0, 0, 0, 0.82);
+}
+
+.od-target-scan__radar-wrap {
+    padding: 12px;
+}
+
+.od-target-scan__label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: rgba(216, 233, 253, 0.62);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 7px;
+    font-weight: 720;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.od-target-scan__label > i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #78d8c0;
+    box-shadow: 0 0 0 4px rgba(120, 216, 192, 0.08);
+}
+
+.od-target-scan__radar {
+    position: relative;
+    width: 250px;
+    height: 250px;
+    margin: 8px auto 0;
+    overflow: hidden;
+    border: 1px solid rgba(130, 180, 239, 0.16);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, rgba(249, 216, 91, 0.7) 0 1.5px, transparent 2px),
+        linear-gradient(transparent calc(50% - 0.5px), rgba(130, 180, 239, 0.08) 50%, transparent calc(50% + 0.5px)),
+        linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(130, 180, 239, 0.08) 50%, transparent calc(50% + 0.5px)),
+        repeating-radial-gradient(circle, transparent 0 22px, rgba(130, 180, 239, 0.1) 23px 24px);
+}
+
+.od-target-scan__sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: conic-gradient(from -12deg, transparent 0deg 319deg, rgba(71, 135, 212, 0.03) 327deg, rgba(71, 135, 212, 0.22) 353deg, rgba(249, 216, 91, 0.42) 359deg, transparent 360deg);
+    animation: od-card-radar-sweep 4.8s linear infinite;
+    animation-play-state: paused;
+}
+
+.od-target-scan__contact {
+    --od-card-contact-delay: 0s;
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #6f89a8;
+    box-shadow: 0 0 0 3px rgba(111, 137, 168, 0.08);
+    animation: od-card-contact 9s ease-in-out infinite var(--od-card-contact-delay) both;
+    animation-play-state: paused;
+}
+
+.od-target-scan__contact::after {
+    position: absolute;
+    inset: -2px;
+    border: 1px solid rgba(120, 216, 192, 0.7);
+    border-radius: inherit;
+    opacity: 0;
+    animation: od-card-contact-ring 9s ease-out infinite var(--od-card-contact-delay) both;
+    animation-play-state: paused;
+    content: '';
+}
+
+.od-target-scan__contact--one { --od-card-contact-delay: 0.25s; top: 24%; left: 31%; }
+.od-target-scan__contact--two { --od-card-contact-delay: 0.8s; top: 35%; left: 70%; }
+.od-target-scan__contact--three { --od-card-contact-delay: 1.4s; top: 57%; left: 22%; }
+.od-target-scan__contact--four { --od-card-contact-delay: 2s; top: 72%; left: 58%; }
+.od-target-scan__contact--five { --od-card-contact-delay: 2.55s; top: 43%; left: 47%; }
+
+.od-target-scan__contact--attention {
+    --od-card-contact-delay: 0s;
+    top: 28%;
+    left: 68%;
+    width: 6px;
+    height: 6px;
+    animation-name: od-card-contact-attention;
+}
+
+.od-target-scan__contact--attention::after {
+    border-color: rgba(249, 216, 91, 0.9);
+    animation-name: od-card-attention-ring;
+}
+
+.od-target-scan__contact--critical {
+    --od-card-contact-delay: 0s;
+    top: 68%;
+    left: 31%;
+    width: 6px;
+    height: 6px;
+    animation-name: od-card-contact-critical;
+}
+
+.od-target-scan__contact--critical::after {
+    border-color: rgba(251, 113, 133, 0.92);
+    animation-name: od-card-critical-ring;
+}
+
+.od-target-scan__counts {
+    display: flex;
+    justify-content: center;
+    gap: 13px;
+    margin-top: 6px;
+    color: rgba(215, 232, 251, 0.47);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 6px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.od-target-scan__counts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.od-target-scan__counts i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #78d8c0;
+}
+
+.od-target-scan__counts span:last-child i {
+    background: linear-gradient(90deg, var(--od-yellow-400) 50%, #fb7185 50%);
+}
+
+.od-target-alerts {
+    position: absolute;
+    z-index: 4;
+    bottom: 42px;
+    left: 29px;
+    display: grid;
+    width: min(340px, calc(100% - 290px));
+    gap: 6px;
+    pointer-events: none;
+}
+
+.od-target-alert {
+    --od-target-alert-border: rgba(249, 216, 91, 0.3);
+    --od-target-alert-bg: rgba(249, 216, 91, 0.1);
+    --od-target-alert-ink: #fde68a;
+    position: relative;
+    display: grid;
+    min-height: 36px;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--od-target-alert-border);
+    border-radius: 9px;
+    padding: 5px 7px;
+    background: rgba(5, 15, 29, 0.96);
+    box-shadow: 0 15px 34px -21px rgba(0, 0, 0, 0.96);
+    opacity: 0;
+    transform: translate(155px, -10px) scale(0.08);
+    transform-origin: right center;
+    animation-duration: 9s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+    animation-play-state: paused;
+}
+
+/* Sem JS, `.od-reveal--visible` nunca chega (quem adiciona é o `inicio.js`, junto com o próprio
+   `.od-js` no <html>), e os balões ficariam em `opacity: 0` para sempre — o painel "Varredura de
+   alvos" renderizava como caixa vazia. Diferente do `.od-target-scan__contact`, que já tem base
+   visível, aqui não havia estado de repouso nenhum. Mesma regra que o arquivo aplica ao
+   `prefers-reduced-motion`: sem animação, mostra o resultado final. */
+html:not(.od-js) .od-target-alert {
+    /* `animation: none` primeiro: com `animation-fill-mode: both` o keyframe de 0% continua
+       valendo mesmo pausado, e estilo de animação ganha de declaração normal na cascata — sem
+       matar a animação, o `opacity: 1` abaixo é ignorado (medido). */
+    animation: none;
+    opacity: 1;
+    transform: none;
+}
+
+.od-target-alert::after {
+    position: absolute;
+    top: 50%;
+    right: -5px;
+    width: 8px;
+    height: 8px;
+    border-top: 1px solid var(--od-target-alert-border);
+    border-right: 1px solid var(--od-target-alert-border);
+    background: rgba(5, 15, 29, 0.96);
+    content: '';
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.od-target-alert--attention {
+    animation-name: od-card-alert-attention;
+}
+
+.od-target-alert--critical {
+    --od-target-alert-border: rgba(251, 113, 133, 0.34);
+    --od-target-alert-bg: rgba(251, 113, 133, 0.1);
+    --od-target-alert-ink: #fda4af;
+    animation-name: od-card-alert-critical;
+}
+
+.od-target-alert > i {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--od-target-alert-bg);
+    color: var(--od-target-alert-ink);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 6px;
+    font-style: normal;
+    font-weight: 800;
+}
+
+.od-target-alert span {
+    display: grid;
+    min-width: 0;
+    gap: 1px;
+}
+
+.od-target-alert strong {
+    color: #ffffff;
+    font-size: 8px;
+    font-weight: 760;
+    line-height: 1.15;
+}
+
+.od-target-alert small {
+    overflow: hidden;
+    color: rgba(218, 233, 251, 0.54);
+    font-size: 6px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.od-target-alert em {
+    border: 1px solid var(--od-target-alert-border);
+    border-radius: 999px;
+    padding: 3px 6px;
+    background: var(--od-target-alert-bg);
+    color: var(--od-target-alert-ink);
+    font-size: 5px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.od-cap--core.od-reveal--visible .od-target-scan__sweep,
+.od-cap--core.od-reveal--visible .od-target-scan__contact,
+.od-cap--core.od-reveal--visible .od-target-scan__contact::after,
+.od-cap--core.od-reveal--visible .od-target-alert {
+    animation-play-state: running;
+}
+
+@keyframes od-card-radar-sweep {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes od-card-contact {
+    0%, 6% { background: #6f89a8; box-shadow: 0 0 0 3px rgba(111, 137, 168, 0.08); opacity: 0.34; transform: scale(0.8); }
+    10%, 89% { background: #78d8c0; box-shadow: 0 0 11px rgba(120, 216, 192, 0.5); opacity: 1; transform: scale(1); }
+    96%, 100% { background: #6f89a8; box-shadow: 0 0 0 3px rgba(111, 137, 168, 0.08); opacity: 0.34; transform: scale(0.8); }
+}
+
+@keyframes od-card-contact-attention {
+    0%, 29% { background: #6f89a8; box-shadow: 0 0 0 3px rgba(111, 137, 168, 0.08); opacity: 0.34; transform: scale(0.8); }
+    34%, 89% { background: var(--od-yellow-400); box-shadow: 0 0 15px rgba(249, 216, 91, 0.68); opacity: 1; transform: scale(1.12); }
+    96%, 100% { background: #6f89a8; opacity: 0.34; transform: scale(0.8); }
+}
+
+@keyframes od-card-contact-critical {
+    0%, 47% { background: #6f89a8; box-shadow: 0 0 0 3px rgba(111, 137, 168, 0.08); opacity: 0.34; transform: scale(0.8); }
+    52%, 89% { background: #fb7185; box-shadow: 0 0 16px rgba(251, 113, 133, 0.72); opacity: 1; transform: scale(1.14); }
+    96%, 100% { background: #6f89a8; box-shadow: 0 0 0 3px rgba(111, 137, 168, 0.08); opacity: 0.34; transform: scale(0.8); }
+}
+
+@keyframes od-card-contact-ring {
+    0%, 7%, 100% { opacity: 0; transform: scale(0.7); }
+    11% { opacity: 0.72; }
+    20% { opacity: 0; transform: scale(4.1); }
+}
+
+@keyframes od-card-attention-ring {
+    0%, 30%, 100% { opacity: 0; transform: scale(0.7); }
+    34% { opacity: 0.95; transform: scale(1); }
+    42% { opacity: 0; transform: scale(5.2); }
+}
+
+@keyframes od-card-critical-ring {
+    0%, 48%, 100% { opacity: 0; transform: scale(0.7); }
+    52% { opacity: 1; transform: scale(1); }
+    60% { opacity: 0; transform: scale(5.5); }
+    63% { opacity: 0.78; transform: scale(1); }
+    72% { opacity: 0; transform: scale(4.5); }
+}
+
+@keyframes od-card-alert-attention {
+    0%, 32% { opacity: 0; transform: translate(155px, -10px) scale(0.08); }
+    38% { opacity: 1; transform: translate(0, 0) scale(1.035); }
+    43%, 89% { opacity: 1; transform: translate(0, 0) scale(1); }
+    96%, 100% { opacity: 0; transform: translate(155px, -10px) scale(0.08); }
+}
+
+@keyframes od-card-alert-critical {
+    0%, 50% { opacity: 0; transform: translate(155px, -10px) scale(0.08); }
+    56% { opacity: 1; transform: translate(0, 0) scale(1.035); }
+    61%, 89% { opacity: 1; transform: translate(0, 0) scale(1); }
+    96%, 100% { opacity: 0; transform: translate(155px, -10px) scale(0.08); }
+}
+
+.od-monitor-list {
+    display: grid;
+    gap: 9px;
+    margin-top: 26px;
+}
+
+.od-monitor-event {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #d5e1ef;
+    border-radius: 10px;
+    padding: 11px;
+    background: rgba(255, 255, 255, 0.78);
+}
+
+.od-monitor-event__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--od-blue-600);
+    box-shadow: 0 0 0 5px rgba(42, 102, 177, 0.08);
+}
+
+.od-monitor-event strong {
+    display: block;
+    color: #243750;
+    font-size: 10px;
+}
+
+.od-monitor-event span,
+.od-monitor-event time {
+    color: #78889b;
+    font-size: 8px;
+}
+
+/* Mantém a primeira linha realmente em 390px no desktop. O card de monitoramento era quem
+   esticava o grid inteiro e empurrava os balões do radar para baixo; no mobile a composição
+   original permanece intacta. */
+@media (min-width: 641px) {
+    .od-cap--monitor {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 16px 20px;
+    }
+
+    .od-cap--monitor h3 {
+        margin-top: 16px;
+        font-size: clamp(27px, 2.3vw, 28px);
+        line-height: 1.02;
+    }
+
+    .od-cap--monitor p {
+        margin-top: 8px;
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    .od-cap--monitor .od-monitor-list {
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .od-cap--monitor .od-monitor-event {
+        padding: 5px 8px;
+    }
+}
+
+/* Proof and pricing */
+/* O "85" solto num cartão escuro era número decorativo ao lado de um título que prometia o
+   contrário. Depois veio uma CAPTURA da vitrine, que trocou o número decorativo por um preço
+   que envelhece calado. Agora a prova são os cartões de verdade: `.od-cat-card` vem do catálogo
+   público, o mesmo que o modal usa, e quem estiliza o cartão é o `<style>` do
+   `partials/modal-catalogo` — este bloco cuida só do arranjo na seção. */
+/* A vitrine inline: markup, cartões e filtro vêm de `partials/catalogo-vitrine` (que traz o
+   próprio CSS). Aqui só o que é da SEÇÃO — o respiro entre a barra de busca e a grade, que no
+   modal é dado pelo padding do corpo rolável. */
+.od-cat-vitrine__lista {
+    margin-top: 22px;
+}
+
+.od-proof-points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    margin: 34px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.od-proof-points li {
+    border-top: 2px solid var(--od-blue-600);
+    padding-top: 14px;
+}
+
+.od-proof-points strong {
+    display: block;
+    color: var(--od-navy-900);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.od-proof-points span {
+    display: block;
+    margin-top: 7px;
+    color: var(--od-muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.od-pricing {
+    background: var(--od-blue-50);
+}
+
+.od-pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.od-price-step {
+    position: relative;
+    min-height: 255px;
+    border: 1px solid #d4e0ee;
+    border-radius: var(--od-radius-md);
+    padding: 28px;
+    background: rgba(255, 255, 255, 0.88);
+}
+
+.od-price-step--accent {
+    border-color: #274f82;
+    background: var(--od-navy-900);
+    color: #ffffff;
+}
+
+.od-price-step__number {
+    color: var(--od-blue-600);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.od-price-step--accent .od-price-step__number {
+    color: var(--od-yellow-400);
+}
+
+.od-price-step h3 {
+    margin: 34px 0 0;
+    color: var(--od-navy-900);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+.od-price-step--accent h3 {
+    color: #ffffff;
+}
+
+.od-price-step p {
+    margin: 13px 0 0;
+    color: var(--od-muted);
+    font-size: 13px;
+    line-height: 1.62;
+}
+
+.od-price-step--accent p {
+    color: rgba(222, 236, 253, 0.64);
+}
+
+.od-price-step strong {
+    display: block;
+    margin-top: 20px;
+    color: var(--od-blue-700);
+    font-size: 13px;
+}
+
+.od-price-step--accent strong {
+    color: var(--od-yellow-400);
+}
+
+.od-pricing__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 13px;
+    margin-top: 30px;
+}
+
+/* FAQ and final CTA */
+.od-faq-grid {
+    display: grid;
+    grid-template-columns: 0.74fr 1.26fr;
+    gap: clamp(45px, 8vw, 110px);
+}
+
+.od-faq-list {
+    border-top: 1px solid var(--od-line);
+}
+
+.od-faq-item {
+    border-bottom: 1px solid var(--od-line);
+}
+
+.od-faq-item summary {
+    display: grid;
+    cursor: pointer;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 20px;
+    padding: 23px 2px;
+    color: var(--od-navy-900);
+    font-size: 15px;
+    font-weight: 720;
+    list-style: none;
+}
+
+.od-faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.od-faq-item summary::after {
+    width: 22px;
+    height: 22px;
+    border: 1px solid #c6d5e7;
+    border-radius: 50%;
+    background:
+        linear-gradient(var(--od-blue-700), var(--od-blue-700)) center / 8px 1px no-repeat,
+        linear-gradient(var(--od-blue-700), var(--od-blue-700)) center / 1px 8px no-repeat;
+    content: '';
+    transition: transform 160ms ease;
+}
+
+.od-faq-item[open] summary::after {
+    transform: rotate(45deg);
+}
+
+.od-faq-item p {
+    max-width: 680px;
+    margin: -5px 0 23px;
+    color: var(--od-muted);
+    font-size: 14px;
+    line-height: 1.68;
+}
+
+.od-final {
+    padding: clamp(74px, 8vw, 110px) 0;
+    background: #ffffff;
+}
+
+.od-final__panel {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #1f416f;
+    border-radius: var(--od-radius-lg);
+    padding: clamp(38px, 7vw, 78px);
+    background:
+        radial-gradient(circle at 92% 20%, rgba(72, 134, 209, 0.25), transparent 33%),
+        var(--od-navy-950);
+    color: #ffffff;
+}
+
+.od-final__panel::after {
+    position: absolute;
+    right: -10%;
+    bottom: -85%;
+    width: 55%;
+    aspect-ratio: 1;
+    border: 1px solid rgba(157, 197, 244, 0.14);
+    border-radius: 50%;
+    box-shadow: 0 0 0 70px rgba(69, 128, 201, 0.035), 0 0 0 140px rgba(69, 128, 201, 0.018);
+    content: '';
+}
+
+.od-final__content {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+}
+
+.od-final__content h2 {
+    margin: 0;
+    color: #ffffff;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(38px, 5.3vw, 68px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+}
+
+.od-final__content p {
+    max-width: 630px;
+    margin: 21px 0 0;
+    color: rgba(224, 238, 255, 0.68);
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+.od-final__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 29px;
+}
+
+/* Progressive reveal: the page remains fully visible with JS disabled. */
+.od-js .od-reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.od-js .od-reveal.od-reveal--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (max-width: 1050px) {
+    .od-hero__grid {
+        grid-template-columns: minmax(0, 1fr) minmax(390px, 0.88fr);
+        gap: 40px;
+    }
+
+    .od-feature-deck {
+        padding-left: 0;
+    }
+
+    .od-feature-card__status {
+        display: none;
+    }
+
+    .od-source-rail__items {
+        justify-content: flex-start;
+        overflow: hidden;
+    }
+
+    .od-source-rail__item:nth-child(n+6) {
+        display: none;
+    }
+
+    .od-cap--core,
+    .od-cap--monitor {
+        grid-column: span 12;
+    }
+}
+
+@media (max-width: 900px) {
+    .od-hero {
+        min-height: auto;
+    }
+
+    .od-hero__grid {
+        grid-template-columns: 1fr;
+        gap: 42px;
+        padding-block: 46px 60px;
+    }
+
+    .od-hero__content {
+        max-width: 730px;
+    }
+
+    .od-hero__radar {
+        top: 58%;
+        right: -28%;
+        width: min(760px, 92vw);
+        opacity: 0.62;
+    }
+
+    /* Empilhado, o deck deixa de ser a coluna da direita e passa a ser mais um bloco da página —
+       e aí precisa alinhar com o resto dela. O recuo lateral que faz a "pilha de documentos"
+       aparecer no desktop tira o cartão e os controles do centro: medido em 390px, o cartão
+       sobrava 14px à esquerda e 39px à direita, e os botões 01/02/03, 14px e 42px. Aqui o recuo
+       zera e o bloco fica na mesma margem do cartão de busca logo abaixo. A pilha continua
+       legível pela rotação dos cartões de trás. */
+    .od-feature-deck {
+        --od-feature-card-end-inset: 0px;
+
+        width: min(610px, 96%);
+        margin-inline: auto;
+        padding-inline: 0;
+    }
+
+    .od-verticals {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .od-vertical-card:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* Sozinho na última linha, o card ganha o dobro de largura: a tela deita para não virar
+       uma faixa alta demais ao lado de duas colunas normais. */
+    .od-vertical-card:last-child .od-vertical-card__shot img {
+        aspect-ratio: 32 / 10;
+    }
+
+    .od-flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 46px;
+    }
+
+    .od-flow::before {
+        display: none;
+    }
+
+    .od-workspace-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .od-cap--core,
+    .od-cap--monitor {
+        grid-column: span 12;
+    }
+
+    .od-cap--third {
+        grid-column: span 6;
+    }
+
+    .od-cap--third:last-child {
+        grid-column: span 12;
+    }
+
+    .od-faq-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .od-proof-points {
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+    }
+
+    .od-pricing-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .od-price-step {
+        min-height: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .od-shell {
+        width: min(100% - 28px, 1180px);
+    }
+
+    .od-section {
+        padding-block: 70px;
+    }
+
+    .od-section-head {
+        display: block;
+    }
+
+    .od-section-head__aside {
+        margin-top: 20px;
+    }
+
+    .od-hero__grid {
+        gap: 32px;
+        padding-block: 26px 42px;
+    }
+
+    .od-hero__radar {
+        --od-radar-cycle: 5.8s;
+        top: 23%;
+        right: -88%;
+        width: 560px;
+        opacity: 0.48;
+    }
+
+    .od-hero__radar::before {
+        animation-delay: -3.8s;
+    }
+
+    .od-hero__radar-contact--one { top: 22%; left: 30%; }
+    .od-hero__radar-contact--two { top: 50%; left: 15%; }
+    .od-hero__radar-contact--three { top: 70%; left: 36%; }
+    .od-hero__radar-contact--critical { top: 37%; left: 25%; }
+
+    .od-hero h1 {
+        font-size: clamp(43px, 12.6vw, 52px);
+        line-height: 0.95;
+    }
+
+    .od-hero__eyebrow {
+        margin-bottom: 18px;
+    }
+
+    .od-hero__sub {
+        margin-top: 18px;
+        font-size: 16px;
+        line-height: 1.56;
+    }
+
+    .od-hero__actions {
+        gap: 10px;
+        margin-top: 25px;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .od-hero__actions .od-button {
+        width: 100%;
+    }
+
+    .od-hero__facts {
+        gap: 0;
+        margin-top: 29px;
+        padding-top: 18px;
+    }
+
+    .od-hero__fact {
+        padding-right: 11px;
+    }
+
+    .od-hero__fact + .od-hero__fact {
+        padding-left: 11px;
+    }
+
+    .od-hero__fact strong {
+        font-size: 22px;
+    }
+
+    .od-hero__fact strong.od-hero__fact-value--text {
+        font-size: 14px;
+    }
+
+    .od-hero__fact span {
+        font-size: 10px;
+    }
+
+    .od-feature-deck {
+        --od-feature-card-end-inset: 0px;
+
+        width: 100%;
+        padding: 2px 0 0;
+    }
+
+    .od-feature-deck__stack {
+        min-height: 525px;
+    }
+
+    .od-feature-card {
+        inset: 14px var(--od-feature-card-end-inset) 20px 0;
+        border-radius: 11px 24px 11px 11px;
+    }
+
+    .od-feature-card::after {
+        width: 42px;
+        height: 42px;
+    }
+
+    .od-feature-card[data-deck-position='next'] {
+        transform: rotate(1.05deg);
+    }
+
+    .od-feature-card[data-deck-position='back'] {
+        transform: rotate(1.75deg);
+    }
+
+    .od-feature-card[data-deck-position='active'] {
+        transform: rotate(0.35deg);
+    }
+
+    .od-feature-card__header {
+        min-height: 72px;
+        gap: 9px;
+        padding: 12px 45px 12px 15px;
+    }
+
+    .od-feature-card__index {
+        font-size: 8px;
+        letter-spacing: 0.1em;
+    }
+
+    .od-feature-card h2 {
+        max-width: 265px;
+        margin-top: 4px;
+        font-size: 18px;
+    }
+
+    .od-feature-card__subject {
+        min-height: 86px;
+        gap: 10px;
+        padding: 14px 14px 15px 17px;
+    }
+
+    .od-feature-card__subject > div > span {
+        font-size: 8px;
+    }
+
+    .od-feature-card__subject > div > strong {
+        margin-top: 5px;
+        font-size: 14px;
+    }
+
+    .od-feature-card__subject > div > small {
+        font-size: 9px;
+    }
+
+    .od-feature-card__subject dl {
+        gap: 6px;
+    }
+
+    .od-feature-card__subject dl div {
+        min-width: 43px;
+        padding-left: 8px;
+    }
+
+    .od-feature-card__subject dt {
+        font-size: 8px;
+    }
+
+    .od-feature-card__subject dd {
+        margin-top: 6px;
+        font-size: 18px;
+    }
+
+    .od-feature-card__body {
+        padding: 12px 14px 11px 17px;
+    }
+
+    .od-feature-card__section-head small {
+        display: none;
+    }
+
+    .od-feature-card__rows li {
+        min-height: 49px;
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    .od-feature-card__rows b {
+        width: 36px;
+        height: 25px;
+        font-size: 8px;
+    }
+
+    .od-feature-card__rows em {
+        display: none;
+    }
+
+    .od-feature-card__events li {
+        min-height: 49px;
+        grid-template-columns: 44px minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .od-feature-card__events em {
+        display: none;
+    }
+
+    .od-feature-card__events .is-changed {
+        margin-inline: -5px;
+        padding-inline: 5px;
+    }
+
+    .od-feature-card__footer {
+        min-height: 82px;
+        padding: 14px 16px 15px 18px;
+    }
+
+    .od-feature-card__footer strong {
+        font-size: 12px;
+    }
+
+    .od-feature-card__footer p {
+        font-size: 9px;
+    }
+
+    .od-feature-card__body--decision {
+        padding-bottom: 12px;
+    }
+
+    .od-feature-card__checks div {
+        padding: 9px 7px;
+    }
+
+    .od-feature-card__checks dt {
+        font-size: 7px;
+    }
+
+    .od-feature-card__checks dd {
+        font-size: 9px;
+    }
+
+    .od-feature-card__credit-risk {
+        margin-top: 10px;
+        padding: 10px 11px 11px;
+    }
+
+    .od-feature-card__credit-risk strong {
+        font-size: 12px;
+    }
+
+    .od-feature-card__credit-risk p {
+        font-size: 9px;
+    }
+
+    .od-feature-card__credit-risk small {
+        margin-top: 6px;
+        padding-top: 6px;
+        font-size: 7px;
+    }
+
+    .od-feature-deck[data-deck-motion='auto'] .od-feature-deck__controls {
+        grid-template-columns: minmax(0, 1fr) 76px;
+        gap: 4px;
+    }
+
+    .od-feature-deck__controls {
+        margin: 0 var(--od-feature-card-end-inset) 0 0;
+    }
+
+    .od-feature-deck__tabs {
+        gap: 4px;
+    }
+
+    .od-feature-deck__controls button {
+        min-height: 38px;
+        gap: 4px;
+        padding: 6px 5px;
+    }
+
+    .od-feature-deck__controls button > strong {
+        font-size: 9px;
+    }
+
+    .od-feature-deck__pause {
+        min-width: 0;
+    }
+
+    .od-source-rail__inner {
+        display: block;
+    }
+
+    .od-source-rail__items {
+        gap: 13px 17px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+    }
+
+    .od-source-rail__item:nth-child(n+5) {
+        display: none;
+    }
+
+    .od-verticals,
+    .od-flow {
+        grid-template-columns: 1fr;
+    }
+
+    .od-vertical-card,
+    .od-vertical-card:last-child {
+        grid-column: auto;
+    }
+
+    .od-vertical-card__body {
+        padding: 20px 22px 22px;
+    }
+
+    /* 🔴 Aqui o `<picture>` já trocou o arquivo: a captura que chega é a do viewport de 430px, em
+       que o próprio painel se reorganizou. Ela entra INTEIRA — sem recorte, sem zoom e sem a
+       máscara de baixo, que existia para dissolver a linha que o quadro cortava.
+
+       O que havia antes era a captura de desktop espremida num quadro 5/4 com `object-fit: cover`,
+       e nenhum fator de zoom conserta isso: quem corta é o cover, e o que ele leva mora à direita
+       — o seletor e os dois últimos meses do gráfico do contador, os selos "Sem monitoramento",
+       "Certidão" e "Já vigente" das duas listas. Fotografar de novo é o único jeito de ter o
+       pixel. Receita: scripts/landing-capturas/capturar.sh.
+
+       O `:last-child` vem junto pelo mesmo motivo que já obrigava o `grid-column` acima: em 900px
+       ele deita a tela em 32/10 por ocupar a linha inteira, e a especificidade dele ganharia desta
+       regra aqui embaixo. */
+    .od-vertical-card__shot img,
+    .od-vertical-card:last-child .od-vertical-card__shot img {
+        aspect-ratio: auto;
+        object-fit: fill;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    /* Empilhado, não em duas colunas: a coluna estreita servia ao "01" e a etiqueta que o
+       substituiu é uma frase — em 52px ela quebraria letra a letra. */
+    .od-flow__item {
+        padding: 0;
+    }
+
+    .od-flow__tag {
+        box-shadow: none;
+    }
+
+    .od-flow h3 {
+        margin-top: 14px;
+    }
+
+    .od-flow p {
+        margin-top: 7px;
+    }
+
+    .od-workspace__header {
+        min-height: 70px;
+        padding: 14px 16px 13px;
+    }
+
+    .od-workspace__header em {
+        display: none;
+    }
+
+    .od-workspace__summary > div {
+        padding: 12px 10px 13px;
+    }
+
+    .od-workspace__summary strong {
+        font-size: 9px;
+    }
+
+    .od-workspace__body {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 21px 17px 18px;
+    }
+
+    .od-workspace__copy h3 {
+        font-size: 27px;
+    }
+
+    .od-workspace__copy p {
+        font-size: 12px;
+    }
+
+    .od-workspace__modules {
+        padding-inline: 16px;
+    }
+
+    .od-cap--core,
+    .od-cap--monitor,
+    .od-cap--third,
+    .od-cap--third:last-child {
+        grid-column: span 12;
+        min-height: auto;
+    }
+
+    .od-cap {
+        padding: 24px;
+    }
+
+    .od-cap h3 {
+        margin-top: 31px;
+    }
+
+    .od-cap--core .od-cap__copy {
+        max-width: none;
+    }
+
+    .od-cap--core h3,
+    .od-cap--core p {
+        max-width: none;
+    }
+
+    .od-cap--core h3 {
+        margin-top: 20px;
+    }
+
+    .od-target-alerts {
+        position: relative;
+        bottom: auto;
+        left: auto;
+        width: 100%;
+        margin-top: 14px;
+    }
+
+    .od-target-alert {
+        transform-origin: top right;
+    }
+
+    .od-target-alert::after {
+        display: none;
+    }
+
+    .od-target-scan {
+        position: relative;
+        top: auto;
+        right: auto;
+        width: 100%;
+        height: 270px;
+        margin-top: 14px;
+        transform: none;
+    }
+
+    .od-target-scan__radar-wrap {
+        min-height: 0;
+    }
+
+    /* No celular, as proporções menores já ocupam a largura certa. O aumento do radar é
+       exclusivo do desktop para não alterar a composição validada em 390 px. */
+    .od-target-scan__radar {
+        width: 198px;
+        height: 198px;
+    }
+
+    .od-cat-mais__botao {
+        width: 100%;
+    }
+
+    .od-proof-points {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .od-final__actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .od-final__actions .od-button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .od-button,
+    .od-link svg,
+    .od-vertical-card,
+    .od-feature-card,
+    .od-feature-deck__controls button,
+    .od-faq-item summary::after,
+    .od-js .od-reveal {
+        transition: none;
+    }
+
+    .od-js .od-reveal {
+        opacity: 1;
+        transform: none;
+    }
+
+    .od-hero__radar::before,
+    .od-hero__radar-contact,
+    .od-hero__radar-contact::after {
+        animation: none;
+    }
+
+    .od-hero__radar::before {
+        transform: rotate(28deg);
+    }
+
+    .od-hero__radar-contact {
+        opacity: 0.5;
+        transform: none;
+    }
+
+    .od-hero__radar-contact--critical::after {
+        opacity: 0.38;
+        transform: scale(2.3);
+    }
+
+    .od-target-scan__sweep,
+    .od-target-scan__contact,
+    .od-target-scan__contact::after,
+    .od-target-alert {
+        animation: none;
+    }
+
+    .od-target-scan__sweep {
+        transform: rotate(34deg);
+    }
+
+    .od-target-scan__contact {
+        background: #78d8c0;
+        box-shadow: 0 0 11px rgba(120, 216, 192, 0.5);
+        opacity: 1;
+        transform: none;
+    }
+
+    .od-target-scan__contact--attention {
+        background: var(--od-yellow-400);
+        box-shadow: 0 0 15px rgba(249, 216, 91, 0.68);
+    }
+
+    .od-target-scan__contact--critical {
+        background: #fb7185;
+        box-shadow: 0 0 16px rgba(251, 113, 133, 0.72);
+    }
+
+    .od-target-alert {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ==========================================================================
+   Catálogo de APIs (/apis e /apis/{chave})
+   --------------------------------------------------------------------------
+   Página de REFERÊNCIA TÉCNICA, não de venda: densidade alta, hierarquia por
+   peso e não por cor, e nada que exija JS para ser lido. A busca e os filtros
+   são progressivos — sem JS a lista inteira continua na tela.
+   ========================================================================== */
+
+.od-api {
+    background: var(--od-paper);
+    color: var(--od-ink);
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+.od-api__wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+}
+
+/* --- Cabeçalho --- */
+.od-api__hero {
+    background: linear-gradient(160deg, var(--od-navy-900), var(--od-navy-800));
+    color: #fff;
+    padding: 3.5rem 0 3rem;
+}
+
+.od-api__eyebrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--od-blue-200);
+    font-weight: 600;
+    margin: 0 0 0.75rem;
+}
+
+.od-api__title {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: clamp(1.9rem, 4vw, 2.9rem);
+    line-height: 1.1;
+    margin: 0 0 0.85rem;
+    font-weight: 600;
+}
+
+.od-api__lede {
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: #cddcf1;
+    max-width: 62ch;
+    margin: 0;
+}
+
+/* --- Números do topo. Derivam da mesma lista renderizada abaixo. --- */
+.od-api__numeros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.25rem;
+    margin-top: 2rem;
+}
+
+.od-api__numero strong {
+    display: block;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--od-yellow-400);
+}
+
+.od-api__numero span {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.8rem;
+    color: #b6c7de;
+}
+
+/* --- Aviso de estágio. Fica ACIMA do catálogo de propósito: quem lê a lista
+       precisa saber que a porta ainda não abriu antes de planejar em cima dela. --- */
+.od-api__aviso {
+    margin: 2rem 0 0;
+    padding: 1rem 1.15rem;
+    border-radius: var(--od-radius-sm);
+    background: rgba(244, 196, 48, 0.12);
+    border: 1px solid rgba(244, 196, 48, 0.4);
+    color: #fdf1cf;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.od-api__aviso strong { color: var(--od-yellow-400); }
+
+/* --- Controles --- */
+.od-api__controles {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--od-paper);
+    border-bottom: 1px solid var(--od-line);
+    padding: 1rem 0;
+}
+
+.od-api__controles-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.od-api__busca {
+    flex: 1 1 260px;
+    min-width: 0;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--od-line);
+    border-radius: var(--od-radius-sm);
+    font: inherit;
+    color: var(--od-ink);
+    background: var(--od-paper-muted);
+}
+
+.od-api__busca:focus {
+    outline: 2px solid var(--od-blue-500);
+    outline-offset: 1px;
+    background: var(--od-paper);
+}
+
+.od-api__filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.od-api__filtro {
+    border: 1px solid var(--od-line);
+    background: var(--od-paper);
+    color: var(--od-muted);
+    border-radius: 999px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.od-api__filtro[aria-pressed="true"] {
+    background: var(--od-navy-800);
+    border-color: var(--od-navy-800);
+    color: #fff;
+}
+
+.od-api__vazio {
+    padding: 2.5rem 0;
+    color: var(--od-muted);
+    text-align: center;
+}
+
+/* --- Grupos e cards --- */
+.od-api__grupo { padding: 2.25rem 0 0; }
+
+.od-api__grupo-titulo {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.3rem;
+    margin: 0 0 0.25rem;
+}
+
+.od-api__grupo-conta {
+    color: var(--od-muted);
+    font-size: 0.82rem;
+    margin: 0 0 1.1rem;
+}
+
+.od-api__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+}
+
+.od-api-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    border: 1px solid var(--od-line);
+    border-radius: var(--od-radius-md);
+    padding: 1.15rem;
+    background: var(--od-paper);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.od-api-card:hover,
+.od-api-card:focus-visible {
+    border-color: var(--od-blue-500);
+    box-shadow: var(--od-shadow);
+    transform: translateY(-2px);
+}
+
+.od-api-card__topo {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.od-api-card__logo {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: var(--od-paper-muted);
+    padding: 3px;
+    flex: none;
+}
+
+/* Fallback determinístico quando não há marca local: monograma, nunca hotlink. */
+.od-api-card__mono {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: var(--od-blue-50);
+    color: var(--od-blue-700);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex: none;
+}
+
+.od-api-card__orgao {
+    font-size: 0.74rem;
+    color: var(--od-muted);
+    line-height: 1.3;
+    margin: 0;
+}
+
+.od-api-card__nome {
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.35;
+    margin: 0;
+}
+
+.od-api-card__desc {
+    font-size: 0.86rem;
+    color: var(--od-muted);
+    line-height: 1.5;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.od-api-card__rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: auto;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--od-line);
+}
+
+.od-api-card__preco {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.od-api-card__preco small {
+    display: block;
+    font-weight: 500;
+    font-size: 0.68rem;
+    color: var(--od-muted);
+}
+
+/* --- Chips --- */
+.od-api__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.od-api__chip {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.22rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--od-line);
+    color: var(--od-muted);
+    background: var(--od-paper-muted);
+    white-space: nowrap;
+}
+
+.od-api__chip--critico {
+    border-color: rgba(189, 60, 74, 0.35);
+    background: rgba(189, 60, 74, 0.08);
+    color: var(--od-danger);
+}
+
+.od-api__chip--atencao {
+    border-color: rgba(244, 196, 48, 0.5);
+    background: rgba(244, 196, 48, 0.14);
+    color: #8a6100;
+}
+
+.od-api__chip--ok {
+    border-color: rgba(22, 131, 101, 0.3);
+    background: rgba(22, 131, 101, 0.08);
+    color: var(--od-success);
+}
+
+/* --- Página da fonte --- */
+.od-api__breadcrumb {
+    font-size: 0.8rem;
+    color: #b6c7de;
+    margin: 0 0 1.1rem;
+}
+
+.od-api__breadcrumb a { color: var(--od-blue-200); }
+
+.od-api__identidade {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.od-api__identidade img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 12px;
+    padding: 6px;
+    flex: none;
+}
+
+.od-api__site {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--od-blue-200);
+    font-size: 0.86rem;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(185, 214, 251, 0.4);
+}
+
+.od-api__site:hover { color: #fff; border-color: #fff; }
+
+.od-api__secao { padding: 2.5rem 0; border-bottom: 1px solid var(--od-line); }
+
+.od-api__secao-titulo {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.35rem;
+    margin: 0 0 0.4rem;
+}
+
+.od-api__secao-sub {
+    color: var(--od-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    margin: 0 0 1.25rem;
+    max-width: 70ch;
+}
+
+.od-api__ficha {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    padding: 1.1rem;
+    border: 1px solid var(--od-line);
+    border-radius: var(--od-radius-md);
+    background: var(--od-paper-muted);
+}
+
+.od-api__ficha dt {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--od-muted);
+    font-weight: 600;
+    margin: 0 0 0.3rem;
+}
+
+.od-api__ficha dd {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* --- Tabelas: a página inteira pode ser estreita, a tabela não encolhe. --- */
+.od-api__rolagem {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.od-api__tabela {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.od-api__tabela th,
+.od-api__tabela td {
+    text-align: left;
+    padding: 0.7rem 0.85rem;
+    border-bottom: 1px solid var(--od-line);
+    vertical-align: top;
+}
+
+.od-api__tabela th {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--od-muted);
+    background: var(--od-paper-muted);
+    white-space: nowrap;
+}
+
+.od-api__mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85em;
+    background: var(--od-blue-50);
+    border: 1px solid var(--od-blue-100);
+    border-radius: 6px;
+    padding: 0.1rem 0.35rem;
+    white-space: nowrap;
+}
+
+.od-api__req { color: var(--od-danger); font-weight: 700; }
+
+/* --- Cláusulas de comportamento --- */
+.od-api__clausulas {
+    display: grid;
+    gap: 0.8rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.od-api__clausula {
+    border: 1px solid var(--od-line);
+    border-left: 3px solid var(--od-line);
+    border-radius: var(--od-radius-sm);
+    padding: 0.9rem 1.05rem;
+    background: var(--od-paper);
+}
+
+.od-api__clausula--critico { border-left-color: var(--od-danger); }
+.od-api__clausula--atencao { border-left-color: var(--od-yellow-500); }
+.od-api__clausula--info { border-left-color: var(--od-blue-500); }
+
+.od-api__clausula strong {
+    display: block;
+    font-size: 0.92rem;
+    margin-bottom: 0.25rem;
+}
+
+.od-api__clausula span {
+    font-size: 0.87rem;
+    color: var(--od-muted);
+    line-height: 1.55;
+}
+
+/* --- Rodapé de ação --- */
+.od-api__cta {
+    padding: 3rem 0;
+    text-align: center;
+}
+
+.od-api__cta h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.5rem;
+    margin: 0 0 0.6rem;
+}
+
+.od-api__cta p {
+    color: var(--od-muted);
+    max-width: 58ch;
+    margin: 0 auto 1.4rem;
+    line-height: 1.6;
+}
+
+@media (max-width: 640px) {
+    .od-api__hero { padding: 2.5rem 0 2rem; }
+    .od-api__numeros { gap: 1.5rem; }
+    .od-api__grid { grid-template-columns: 1fr; }
+    .od-api__controles { position: static; }
+    .od-api__identidade { flex-wrap: wrap; }
+}
+
+/* Nível `info` do chip: o serviço distingue três níveis, e o card renderiza o que ele mandou.
+   Sem esta regra o `info` caía no chip neutro e ficava indistinguível de um rótulo de documento. */
+.od-api__chip--info {
+    border-color: var(--od-blue-100);
+    background: var(--od-blue-50);
+    color: var(--od-blue-700);
+}

@@ -1,0 +1,131 @@
+<?php
+
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Api\TokenApiService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+/**
+ * `POST /v1/orcamento/{slug}` — §3.1 de docs/plataforma/api/padrao-de-implementacao.md.
+ *
+ * O que estes testes protegem é uma regra de dinheiro, não um formato: o orçamento tem de sair
+ * da MESMA matriz e do MESMO `precificar()` que debitam. No dia em que divergirem, o cliente
+ * integra por um preço e recebe outro na fatura — e é ele quem descobre.
+ */
+function contaOrcamento(array $escopos = ['consultas:pesquisa-previa-bens']): array
+{
+    $owner = User::factory()->create(['empresa' => 'Conta Orçamento']);
+    assinarPlanoTeste($owner);
+    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
+    liberarApiTeste($owner);
+    $conta->refresh();
+    $emitido = app(TokenApiService::class)->emitir($conta, $owner, 'ERP', $escopos);
+
+    return [$conta, $owner, $emitido['texto']];
+}
+
+beforeEach(function () {
+    // A fonte só é vendável com o container configurado (`PesquisaPreviaBensFonte::pronta()`).
+    // Sem isto o orçamento responderia, corretamente, "indisponível" — e o teste do preço não
+    // estaria testando preço nenhum.
+    config()->set('rpa.ativo', true);
+    config()->set('rpa.token', 'token-de-teste');
+});
+
+it('orça o alvo real com o preço que a venda cobraria', function () {
+    [, , $texto] = contaOrcamento();
+
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', [
+            'cpf_cnpj' => '19131243000197',
+            'uf' => 'MS',
+        ]);
+
+    $r->assertOk()
+        ->assertJsonPath('code', 200)
+        ->assertJsonPath('header.billable', false)
+        ->assertJsonPath('header.price', 0.0)
+        ->assertJsonPath('header.api_version', 'v1')
+        ->assertJsonPath('data.0.disponivel', true)
+        ->assertJsonPath('data.0.consulta.slug', 'pesquisa-previa-bens')
+        ->assertJsonPath('data.0.preco.moeda', 'BRL');
+
+    // Emolumento medido de MS (R$ 16,90) + margem do CANAL API (10%, decisão de 2026-09-01) =
+    // R$ 18,59. O número sai de `precoPara()`, o mesmo método que a execução usa para debitar —
+    // e é o que faz o orçamento bater com a fatura.
+    //
+    // ⚠️ Era R$ 21,13 (margem do tier "demais", 25%) até a margem virar eixo de CANAL: quem compra
+    // por API é revendedor e paga 10%, qualquer que seja o plano. Na TELA a escada por tier
+    // continua valendo — ver `MargemOnrResolver`.
+    expect($r->json('data.0.preco.total'))->toBe(round(16.90 * 1.10, 2));
+    // Invariante 7: o que não foi medido é `null` — e o p95 da Pesquisa Prévia não foi.
+    expect($r->json('data.0.limites.latencia_p95_s'))->toBeNull();
+    expect($r->json('data.0.limites.teto_hora'))->toBe(50);
+});
+
+it('não devolve o documento inteiro na resposta', function () {
+    [, , $texto] = contaOrcamento();
+
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS']);
+
+    expect($r->json('data.0.alvo.documento'))->toBe('***0197');
+    expect($r->getContent())->not->toContain('19131243000197');
+});
+
+it('recusa documento inválido antes de qualquer efeito', function () {
+    [, , $texto] = contaOrcamento();
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '11111111111111', 'uf' => 'MS'])
+        ->assertStatus(422)
+        ->assertJsonPath('code', 422)
+        ->assertJsonPath('header.billable', false);
+});
+
+it('responde 200 dizendo que NÃO vende quando falta a UF, com motivo e sem preço', function () {
+    [, , $texto] = contaOrcamento();
+
+    $r = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197']);
+
+    // 200 porque a PERGUNTA foi respondida — o desfecho está no corpo, não no status (invariante 2).
+    $r->assertOk()
+        ->assertJsonPath('data.0.disponivel', false)
+        // `null`, nunca `0`: zero seria "de graça", que é a leitura errada. É a mesma confusão do
+        // emolumento R$ 0,00 do MA, que significa DESCONHECIDO.
+        ->assertJsonPath('data.0.preco.total', null);
+
+    expect($r->json('data.0.motivo'))->toContain('UF');
+});
+
+it('não vende UF sem emolumento medido — R$ 0,00 é desconhecido, não grátis', function () {
+    [, , $texto] = contaOrcamento();
+
+    // MA é o caso real: a origem devolve R$ 0,00 e a fonte recusa a venda por isso.
+    expect((float) config('rpa.onr.cobertura_por_uf.MA.valor'))->toBe(0.0);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MA'])
+        ->assertOk()
+        ->assertJsonPath('data.0.disponivel', false)
+        ->assertJsonPath('data.0.preco.total', null);
+});
+
+it('recusa com 403 o token sem o escopo daquela fonte', function () {
+    // Token válido, escopo de outra coisa: 403, e não 401 — o cliente se identificou.
+    [$conta, $owner] = contaOrcamento();
+    $token = $conta->createToken('sem escopo', ['consultas:outra-coisa']);
+
+    $this->withHeader('Authorization', "Bearer {$token->plainTextToken}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertStatus(403)
+        ->assertJsonPath('code', 403);
+});
+
+it('recusa com 401 sem token', function () {
+    $this->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertStatus(401);
+});

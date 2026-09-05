@@ -1,0 +1,667 @@
+{{--
+    Guia de integração da cadeia do registro de imóveis — `/guia` no host da API, fora do login.
+
+    🔴 **Prosa, não referência.** `/docs` e `/docs/{slug}` são gerados da `EspecificacaoApi` e por
+    isso nunca divergem do código; esta página explica a ORDEM de uso — orçar antes de pedir, não
+    parar de acompanhar em `em_emissao`, guardar `documento_url` e não a URL da origem. Isso é
+    contexto que spec nenhuma deveria carregar, e é o que se manda para um parceiro que ainda não
+    escreveu uma linha.
+
+    🔴 **Nenhum número é digitado aqui.** Preço vem do mesmo `precoPara()` que debita, limites de
+    `EspecificacaoApi::limites()`, trial e política de token de config. Valor escrito à mão viraria
+    mentira na primeira mudança de emolumento estadual — a doc contradizendo a fatura, que é o
+    defeito que o endpoint de orçamento existe para impedir. Ver `DocsController::guia()`.
+
+    O `.guia` da raiz não é decoração: a prosa é estilizada por seletor de ELEMENTO
+    (`h2`, `p`, `table`), e sem o escopo essas regras pintariam também a view compartilhada de
+    cada fonte, que resolve heading e tabela por conta própria.
+--}}
+<div class="guia">
+<div class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">OficialData · API v1 · Guia de integração</p>
+    <h1>A cadeia do registro de imóveis, por API</h1>
+    <p class="lede">
+      Três chamadas que respondem, em sequência, as três perguntas de uma diligência
+      imobiliária: <strong>onde essa pessoa tem imóvel</strong>, <strong>o que está escrito
+      na matrícula</strong> e <strong>como provar isso com fé pública</strong>.
+    </p>
+    <dl class="facts">
+      <div class="fact"><dt>Base URL</dt><dd class="mono">{{ $host }}</dd></div>
+      <div class="fact"><dt>Autenticação</dt><dd>Bearer, escopo por fonte</dd></div>
+      <div class="fact"><dt>Cobertura</dt><dd>{{ number_format($cartorios, 0, ',', '.') }} cartórios · {{ $ufsVendaveis }} UFs</dd></div>
+      <div class="fact"><dt>Preço</dt><dd>Emolumento + {{ $margemPct }}%</dd></div>
+    </dl>
+  </header>
+
+  <nav class="rail" aria-label="Índice">
+    <ol>
+      <li><a href="#cadeia">A cadeia</a></li>
+      <li><a href="#antes">Antes de começar</a></li>
+      <li><a href="#auth">Autenticação</a></li>
+      <li><a href="#fluxo">O fluxo, passo a passo</a></li>
+      <li><a href="#idempotencia">Idempotência</a></li>
+      <li><a href="#precos">Preços</a></li>
+      <li><a href="#erros">Códigos e dinheiro</a></li>
+      <li><a href="#webhook">Webhook</a></li>
+      <li><a href="#limites">Limites</a></li>
+      <li><a href="#armadilhas">Armadilhas</a></li>
+      <li><a href="#checklist">Checklist</a></li>
+    </ol>
+  </nav>
+
+  <div class="corpo">
+
+    <section id="cadeia">
+      <h2>A cadeia</h2>
+      <p>
+        As três APIs funcionam isoladas, mas foram desenhadas para encadear. A Pesquisa Prévia
+        devolve exatamente os quatro campos que as outras duas exigem como entrada — matrícula,
+        cartório, município e UF.
+      </p>
+
+      <div class="chain">
+        <article class="link-card">
+          <span class="slug">pesquisa-previa-bens</span>
+          <h4>Pesquisa Prévia de Bens</h4>
+          <p>Busca reversa: em quais matrículas este CPF/CNPJ aparece, numa UF. Encontra o imóvel a partir da pessoa.</p>
+          <dl class="link-meta">
+            <div><dt>Tempo</dt><dd>~72 s</dd></div>
+            <div><dt>Preço</dt><dd>R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }}</dd></div>
+            <div><dt>Entrega</dt><dd>Dados + comprovante</dd></div>
+          </dl>
+        </article>
+        <article class="link-card">
+          <span class="slug">visualizacao-matricula</span>
+          <h4>Visualização de Matrícula</h4>
+          <p>O conteúdo da matrícula: titular, ônus, penhoras, cadeia de atos. Sem fé pública.</p>
+          <dl class="link-meta">
+            <div><dt>Tempo</dt><dd>minutos</dd></div>
+            <div><dt>Preço</dt><dd>~R$ {{ number_format($precoMatricula, 2, ',', '.') }}</dd></div>
+            <div><dt>Entrega</dt><dd>PDF</dd></div>
+          </dl>
+        </article>
+        <article class="link-card">
+          <span class="slug">certidao-inteiro-teor</span>
+          <h4>Certidão de Inteiro Teor</h4>
+          <p>O mesmo conteúdo, assinado pelo oficial do registro. Oponível a terceiros.</p>
+          <dl class="link-meta">
+            <div><dt>Tempo</dt><dd>~4 h úteis</dd></div>
+            <div><dt>Preço</dt><dd>~R$ {{ number_format($precoCertidao, 2, ',', '.') }}</dd></div>
+            <div><dt>Entrega</dt><dd>PDF com fé pública</dd></div>
+          </dl>
+        </article>
+      </div>
+
+      <div class="note note--accent">
+        <span class="note-label">Qual das duas últimas pedir</span>
+        <p>
+          O conteúdo é <em>o mesmo</em>. A diferença é jurídica: a visualização serve para decidir
+          (due diligence, triagem, análise interna); a certidão serve para <em>provar</em> — instruir
+          processo, registrar ato, fechar financiamento. Se o seu caso não vai a juízo nem a cartório,
+          a visualização entrega o mesmo texto em minutos por um terço do preço.
+        </p>
+      </div>
+
+      <p>
+        A prévia responde <strong>indício, não titularidade</strong>. Ela diz que o documento aparece
+        na matrícula — pode ser proprietário atual, ex-proprietário, cônjuge que deu anuência,
+        credor hipotecário ou herdeiro. Quem confirma quem é dono hoje é a matrícula ou a certidão.
+      </p>
+    </section>
+
+    <section id="antes">
+      <h2>Antes de começar</h2>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">01</span><h3>Criar a conta</h3></div>
+        <p>
+          Cadastro público em <code>{{ $siteHost }}/cadastro</code>. Não precisa de convite. A conta
+          nasce com <strong>R$ {{ number_format($trial, 0, ',', '.') }} de saldo de teste, válidos por {{ $trialDias }} dias</strong> — o suficiente para
+          duas Pesquisas Prévias em São Paulo.
+        </p>
+        <div class="note note--money">
+          <span class="note-label">O teste não cobre a cadeia inteira</span>
+          <p>
+            R$ {{ number_format($trial, 0, ',', '.') }} não pagam uma visualização (R$&nbsp;{{ number_format($precoMatricula, 2, ',', '.') }}) nem uma certidão (R$&nbsp;{{ number_format($precoCertidao, 2, ',', '.') }}). Para
+            provar o fluxo completo antes de assinar, peça crédito de avaliação — é mais barato para
+            os dois lados do que descobrir um erro de integração com pedido real.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">02</span><h3>Pôr saldo</h3></div>
+        <p>
+          O saldo é pré-pago, em reais, e cada consulta debita dele na aceitação. Recarga em
+          <code>/app/saldo</code>, por Pix ou cartão. Sem saldo, o endpoint responde
+          <code>402</code> dizendo quanto falta — e não cria pedido nem cobra nada.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">03</span><h3>Emitir o token</h3></div>
+        <p>
+          Em <code>/app/apis/tokens</code>, com a conta do titular. Escolha os escopos das APIs que
+          vai usar; o segredo aparece <strong>uma única vez</strong>. Até 20 tokens por conta,
+          validade máxima de 365 dias.
+        </p>
+        <div class="tw">
+          <table>
+            <thead><tr><th>API</th><th>Escopo</th></tr></thead>
+            <tbody>
+              <tr><td>Pesquisa Prévia de Bens</td><td class="mono">consultas:pesquisa-previa-bens</td></tr>
+              <tr><td>Visualização de Matrícula</td><td class="mono">consultas:visualizacao-matricula</td></tr>
+              <tr><td>Certidão de Inteiro Teor</td><td class="mono">consultas:certidao-inteiro-teor</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Um token só abre as fontes cujos escopos ele carrega. Token sem o escopo da rota recebe
+          <code>403</code> — inclusive ao consultar o resultado ou baixar o documento daquela consulta.
+        </p>
+      </div>
+    </section>
+
+    <section id="auth">
+      <h2>Autenticação</h2>
+      <p>Todo endpoint pede o token no cabeçalho padrão:</p>
+<pre><code>Authorization: Bearer od_SEU_TOKEN_AQUI</code></pre>
+
+      <p>Confira as credenciais antes de escrever qualquer integração — essa chamada é grátis e não toca em nenhuma origem:</p>
+<pre><code><span class="c-com"># Quem sou eu, o que posso, até quando</span>
+curl {{ $base }}/v1/token \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
+
+      <p>Resposta:</p>
+<pre><code>{
+  <span class="c-key">"code"</span>: 200,
+  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: false, <span class="c-key">"price"</span>: 0.0, <span class="c-key">"api_version"</span>: <span class="c-str">"v1"</span>,
+               <span class="c-key">"request_id"</span>: <span class="c-str">"9f2c…"</span> },
+  <span class="c-key">"data"</span>: [{
+    <span class="c-key">"conta"</span>: <span class="c-str">"Parceiro Integrador LTDA"</span>,
+    <span class="c-key">"escopos"</span>: [<span class="c-str">"consultas:pesquisa-previa-bens"</span>, …],
+    <span class="c-key">"expira_em"</span>: <span class="c-str">"2027-09-01T00:00:00-03:00"</span>
+  }]
+}</code></pre>
+
+      <div class="note">
+        <span class="note-label">request_id</span>
+        <p>
+          Toda resposta traz <code>header.request_id</code>, e ele também vem no cabeçalho HTTP
+          <code>Request-Id</code>. Guarde-o no seu log: é o número que resolve um chamado em minutos
+          em vez de horas.
+        </p>
+      </div>
+    </section>
+
+    <section id="fluxo">
+      <h2>O fluxo, passo a passo</h2>
+      <p>
+        Toda consulta paga segue o mesmo desenho: orçar, pedir, acompanhar, baixar. Os passos 1 e 4
+        não cobram.
+      </p>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">01</span><h3>Orçar — quanto custa, e sai mesmo?</h3></div>
+        <p>
+          Não é conveniência: o emolumento varia <strong>16×</strong> entre estados. Orçar responde o
+          preço exato daquele alvo e se a consulta se aplica. <strong>Não executa e não cobra.</strong>
+        </p>
+<pre><code>curl -X POST {{ $base }}/v1/orcamento/pesquisa-previa-bens \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "cpf_cnpj": "19131243000197", "uf": "SP" }'</span></code></pre>
+<pre><code>{
+  <span class="c-key">"code"</span>: 200,
+  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: false, <span class="c-key">"price"</span>: 0.0 },
+  <span class="c-key">"data"</span>: [{
+    <span class="c-key">"disponivel"</span>: true,
+    <span class="c-key">"motivo"</span>: null,
+    <span class="c-key">"campos_faltando"</span>: [],
+    <span class="c-key">"preco"</span>: { <span class="c-key">"total"</span>: 8.38, <span class="c-key">"moeda"</span>: <span class="c-str">"BRL"</span>, <span class="c-key">"estimado"</span>: true },
+    <span class="c-key">"limites"</span>: { <span class="c-key">"latencia_p50_s"</span>: 72, <span class="c-key">"teto_hora"</span>: 50 }
+  }]
+}</code></pre>
+        <p>
+          Quando não dá para vender, a resposta continua <code>200</code> —
+          <code>disponivel: false</code>, com <code>motivo</code> em português e
+          <code>campos_faltando</code> nomeando o que faltou. O status HTTP fala de transporte;
+          o desfecho do negócio vive no corpo.
+        </p>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">02</span><h3>Pedir — aqui o dinheiro sai</h3></div>
+        <p>
+          O <code>Idempotency-Key</code> é <strong>obrigatório</strong>. A resposta é <code>202</code>
+          com um protocolo: a consulta roda na fila, e segurar a conexão até a origem responder é o
+          que cria pedido órfão pago quando o seu HTTP desiste.
+        </p>
+<pre><code>curl -X POST {{ $base }}/v1/consultas/pesquisa-previa-bens \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span> \
+  -H <span class="c-str">"Idempotency-Key: a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33"</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "cpf_cnpj": "19131243000197", "uf": "SP", "finalidade": 2 }'</span></code></pre>
+<pre><code>{
+  <span class="c-key">"code"</span>: 202,
+  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: 8.38 },
+  <span class="c-key">"data"</span>: [{
+    <span class="c-key">"protocolo"</span>: <span class="c-str">"4713"</span>,
+    <span class="c-key">"estado"</span>: <span class="c-str">"processando"</span>,
+    <span class="c-key">"consultar_em"</span>: <span class="c-str">"/v1/consultas/4713"</span>,
+    <span class="c-key">"consultar_daqui_s"</span>: 72,
+    <span class="c-key">"escada_polling_s"</span>: [72, 30, 60, 120]
+  }]
+}</code></pre>
+        <p>
+          <code>header.billable</code> já vem <code>true</code>: o saldo caiu na aceitação. Não some o
+          preço de novo quando o resultado chegar.
+        </p>
+
+        <h4>Parâmetros por API</h4>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Campo</th><th>Tipo</th><th>Prévia</th><th>Matrícula</th><th>Certidão</th><th>Observação</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">cpf_cnpj</td><td>string</td><td>obrig.</td><td>obrig.</td><td>obrig.</td><td>Com ou sem máscara</td></tr>
+              <tr><td class="mono">uf</td><td>string(2)</td><td>obrig.</td><td>—</td><td>—</td><td>Uma UF por chamada</td></tr>
+              <tr><td class="mono">nome</td><td>string</td><td>opcional</td><td>—</td><td>—</td><td>Ajuda a desambiguar</td></tr>
+              <tr><td class="mono">finalidade</td><td>integer</td><td>opcional</td><td>—</td><td>—</td><td>Padrão <code>2</code></td></tr>
+              <tr><td class="mono">imovel_matricula</td><td>string</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Número da matrícula ou CNM</td></tr>
+              <tr><td class="mono">imovel_cartorio</td><td>integer</td><td>—</td><td>obrig.</td><td>obrig.</td><td><code>1</code> = 1º RI</td></tr>
+              <tr><td class="mono">imovel_municipio</td><td>string</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Do <strong>cartório</strong>, não do imóvel</td></tr>
+              <tr><td class="mono">imovel_uf</td><td>string(2)</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Do cartório</td></tr>
+              <tr><td class="mono">imovel_finalidade</td><td>integer</td><td>—</td><td>opcional</td><td>—</td><td>Padrão <code>2</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note note--danger">
+          <span class="note-label">finalidade é declaração legal</span>
+          <p>
+            O campo é declarado <em>ao cartório</em>, em nome de quem pede — não é filtro nem
+            preferência técnica. <code>1</code> = avaliação de crédito · <code>2</code> = investigação
+            jurídica sobre o imóvel e sua titularidade (padrão) · <code>3</code> = o solicitante
+            <strong>é titular de direito real</strong> sobre o imóvel.
+          </p>
+          <p>
+            Diligência sobre imóvel de terceiro não é titularidade. Mandar <code>3</code> ali é
+            declaração falsa feita em nome do seu cliente. Na dúvida, omita: o padrão é <code>2</code>.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">03</span><h3>Acompanhar</h3></div>
+        <p>
+          <strong>Não cobra e não fala com a origem</strong> — lê o que o motor já escreveu. Pode
+          consultar à vontade, respeitando o limite de requisições.
+        </p>
+<pre><code>curl {{ $base }}/v1/consultas/4713 \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
+
+        <p>Três desfechos possíveis, distinguidos pelo <code>code</code>:</p>
+        <div class="tw">
+          <table>
+            <thead><tr><th>code</th><th>Significa</th><th>O que fazer</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">202</td><td><code>estado: "processando"</code> — ainda rodando</td><td>Perguntar de novo em <code>consultar_daqui_s</code></td></tr>
+              <tr><td class="mono">202</td><td><code>estado: "em_emissao"</code> — protocolado no cartório, documento a caminho</td><td>Idem. Vem com <code>numero_pedido</code> e <code>previsao_entrega_em</code></td></tr>
+              <tr><td class="mono">200</td><td>Terminou, com o resultado</td><td>Ler os dados; baixar o documento, se houver</td></tr>
+              <tr><td class="mono">6xx</td><td>Terminou sem entregar</td><td>Ver a tabela de códigos</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note note--danger">
+          <span class="note-label">Não pare no primeiro 202 com estado em_emissao</span>
+          <p>
+            A certidão de inteiro teor <em>sempre</em> passa por esse estado — o cartório leva cerca
+            de 4 horas úteis (expediente 9h–16h, seg–sex). O <code>200</code> com o documento chega
+            depois. Quem trata <code>em_emissao</code> como desfecho final paga a certidão e nunca a
+            recebe.
+          </p>
+          <p>
+            Guarde <code>numero_pedido</code> do seu lado assim que ele aparecer. É o protocolo no
+            cartório, e para a certidão <strong>não existe rota de recuperação</strong>: perder o
+            número é perder o documento e o emolumento.
+          </p>
+        </div>
+
+        <p>Exemplo de <code>200</code> concluído — os campos vêm na raiz de <code>data[0]</code>:</p>
+<pre><code>{
+  <span class="c-key">"code"</span>: 200,
+  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: {{ number_format($precoCertidao, 2, '.', '') }} },
+  <span class="c-key">"data"</span>: [{
+    <span class="c-key">"status_consulta"</span>: <span class="c-str">"SUCESSO"</span>,
+    <span class="c-key">"status"</span>: <span class="c-str">"Emitida"</span>,
+    <span class="c-key">"identificadores"</span>: { <span class="c-key">"numero_pedido"</span>: <span class="c-str">"CT030158741"</span> },
+    <span class="c-key">"certidao_codigo"</span>: <span class="c-str">"1234-5678-9012"</span>,
+    <span class="c-key">"documento_url"</span>: <span class="c-str">"{{ $base }}/v1/consultas/4713/documento"</span>,
+    <span class="c-key">"mensagem"</span>: <span class="c-str">"Certidão emitida com fé pública…"</span>
+  }],
+  <span class="c-key">"site_receipts"</span>: [<span class="c-str">"https://origem/…"</span>]
+}</code></pre>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="step-num">04</span><h3>Baixar o documento</h3></div>
+        <p><strong>Não cobra.</strong> Baixar de novo o que já foi pago não é uma segunda consulta.</p>
+<pre><code>curl -L {{ $base }}/v1/consultas/4713/documento \
+  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span> \
+  -o certidao.pdf</code></pre>
+        <div class="note note--money">
+          <span class="note-label">Use documento_url, nunca site_receipts</span>
+          <p>
+            <code>site_receipts[]</code> é a URL <em>na origem</em>, e ela <strong>expira em cerca de
+            7 dias</strong> — está ali para auditoria. <code>documento_url</code> aponta para o nosso
+            arquivo, autentica com o mesmo Bearer e não expira. Guardar o link errado transforma todo
+            documento pago em link morto na semana seguinte.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="idempotencia">
+      <h2>Idempotência</h2>
+      <div class="note note--danger">
+        <span class="note-label">Repetir custa dinheiro de verdade</span>
+        <p>
+          Cada chamada <strong>protocola um ato</strong> no cartório e debita o emolumento. Não existe
+          estorno depois do ato: repetir é pagar de novo.
+        </p>
+      </div>
+
+      <p>Por isso o cabeçalho é obrigatório em todo endpoint que cobra:</p>
+<pre><code>Idempotency-Key: a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33</code></pre>
+
+      <ul>
+        <li><strong>Mesma chave, mesmo corpo</strong> → devolve a mesma resposta, sem novo protocolo e sem nova cobrança. Janela de <strong>24 horas</strong>.</li>
+        <li><strong>Mesma chave, corpo diferente</strong> → <code>422</code>. Não é pedido novo.</li>
+        <li><strong>Chave nova</strong> → pedido novo, cobrança nova.</li>
+        <li>Use <strong>UUID</strong>. Nunca CPF ou CNPJ: documento pessoal em cabeçalho fica em log de acesso, fora do seu controle e do nosso.</li>
+      </ul>
+
+      <div class="note note--money">
+        <span class="note-label">Cuidado com o retry automático da sua biblioteca HTTP</span>
+        <p>
+          Um timeout de rede <em>do seu lado</em> não significa que o pedido não foi protocolado do
+          nosso — significa apenas que você não viu a resposta. Reenvie com a
+          <strong>mesma chave</strong>, jamais com uma nova. E desligue o retry automático nos
+          endpoints <code>POST /v1/consultas/*</code>.
+        </p>
+      </div>
+    </section>
+
+    <section id="precos">
+      <h2>Preços</h2>
+      <p>
+        Não há preço de tabela: o que se cobra é o <strong>emolumento do cartório mais 10%</strong>.
+        O emolumento é fixado por lei estadual, e é por isso que a mesma consulta custa 16× mais no
+        Rio de Janeiro que em São Paulo.
+      </p>
+
+      <h3>Documentos do imóvel</h3>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Consulta</th><th class="num">Referência</th><th>Varia com</th></tr></thead>
+          <tbody>
+            <tr><td>Visualização de Matrícula</td><td class="num">R$ {{ number_format($precoMatricula, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
+            <tr><td>Certidão de Inteiro Teor</td><td class="num">R$ {{ number_format($precoCertidao, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Valores medidos no 1º RI de Taquaritinga/SP. Cada serventia tem a sua tabela — sempre orce
+        antes.
+      </p>
+
+      <h3>Pesquisa Prévia, por estado</h3>
+      <div class="ufs">
+        @foreach ($ufs as $uf => $valor)
+          @php
+            $faixa = $valor <= $ufBarato ? ' uf--cheap' : ($valor >= $ufCaro ? ' uf--dear' : '');
+          @endphp
+          <div class="uf{{ $faixa }}"><b>{{ $uf }}</b><span>{{ number_format($valor, 2, ',', '.') }}</span></div>
+        @endforeach
+      </div>
+
+      <div class="note note--money">
+        <span class="note-label">Uma UF por chamada</span>
+        <p>
+          A origem busca por estado, não nacionalmente. Varredura Brasil inteiro são 26 chamadas e
+          26 cobranças — de R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }} cada. Não existe parâmetro que faça isso numa só.
+        </p>
+        <p>
+          O <strong>Maranhão está fora</strong>: a origem devolve emolumento R$ 0,00, e valor zero
+          significa <em>desconhecido</em>, nunca grátis. A UF não se oferece.
+        </p>
+      </div>
+    </section>
+
+    <section id="erros">
+      <h2>Códigos e dinheiro</h2>
+      <p>
+        O status HTTP fala de <strong>transporte</strong>. O desfecho do negócio vive em
+        <code>code</code>, no corpo — inclusive quando a resposta HTTP é <code>200</code>. Assim
+        <code>404</code> de rota errada nunca se confunde com "nada consta".
+      </p>
+
+      <h3>Transporte</h3>
+      <div class="tw">
+        <table>
+          <thead><tr><th>HTTP</th><th>Quando</th><th>O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">401</td><td>Token ausente, inválido, expirado ou revogado</td><td>Conferir com <code>GET /v1/token</code></td></tr>
+            <tr><td class="mono">403</td><td>Token sem o escopo daquela fonte</td><td>Emitir token com o escopo certo</td></tr>
+            <tr><td class="mono">402</td><td>Saldo insuficiente</td><td>Recarregar. Nada foi cobrado</td></tr>
+            <tr><td class="mono">422</td><td>Payload inválido, ou chave de idempotência reusada com corpo diferente</td><td>Ler <code>errors[]</code>. Nada foi cobrado</td></tr>
+            <tr><td class="mono">429</td><td>Limite de requisições</td><td>Esperar o <code>Retry-After</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Resultado da consulta</h3>
+      <p>Chegam com HTTP <code>200</code>. A coluna que importa para a sua conciliação é a última.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>code</th><th>Classe</th><th>Significa</th><th>Cobrado</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">200</td><td>sucesso</td><td>Consulta concluída</td><td>Sim</td></tr>
+            <tr><td class="mono">612</td><td>nada consta</td><td>Procurou e não achou ocorrência</td><td><strong>Sim</strong></td></tr>
+            <tr><td class="mono">611</td><td>indeterminado</td><td>A origem não conseguiu concluir por dados insuficientes</td><td>Sim</td></tr>
+            <tr><td class="mono">608 · 619 · 620</td><td>erro do alvo</td><td>A origem respondeu recusando o alvo</td><td><strong>Sim</strong></td></tr>
+            <tr><td class="mono">600 · 605 · 609 · 610 · 613 · 614 · 615 · 618</td><td>transitório</td><td>Origem instável ou fora do ar</td><td>Não — estornado</td></tr>
+            <tr><td class="mono">601 · 602 · 603 · 604 · 606 · 607 · 617 · 621 · 622</td><td>fatal</td><td>Falha conclusiva</td><td>Não — estornado</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note note--accent">
+        <span class="note-label">612 é resposta, não falha</span>
+        <p>
+          "Nada consta" é trabalho feito: o cartório foi consultado e respondeu que não há ocorrência.
+          Ele é cobrado, e vem com comprovante — que é justamente a peça que sustenta um laudo de
+          ausência de bens. Não trate <code>612</code> como erro na sua integração.
+        </p>
+      </div>
+
+      <p>
+        Todo desfecho declara <code>header.billable</code> e <code>header.price</code>, inclusive as
+        falhas. Concilie por esses dois campos, nunca pelo status HTTP.
+      </p>
+    </section>
+
+    <section id="webhook">
+      <h2>Webhook</h2>
+      <p>
+        Opcional, e <strong>não substitui o acompanhamento</strong> — quem não tem endereço público
+        precisa conseguir integrar do mesmo jeito. Configure em <code>/app/apis/tokens</code>; o
+        endereço precisa ser HTTPS.
+      </p>
+      <p>
+        Ele existe para um caso em particular: a certidão de inteiro teor, que fica horas em emissão.
+        Sem webhook, é consultar a tarde inteira.
+      </p>
+
+<pre><code>POST https://seu-endereco/webhook
+X-OficialData-Assinatura: &lt;HMAC-SHA256 do corpo cru, com o seu segredo&gt;
+X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
+
+{
+  <span class="c-key">"evento"</span>: <span class="c-str">"consulta.concluida"</span>,
+  <span class="c-key">"protocolo"</span>: <span class="c-str">"4713"</span>,
+  <span class="c-key">"consultar_em"</span>: <span class="c-str">"{{ $base }}/v1/consultas/4713"</span>,
+  <span class="c-key">"documento_em"</span>: <span class="c-str">"{{ $base }}/v1/consultas/4713/documento"</span>
+}</code></pre>
+
+      <ul>
+        <li>O corpo diz <strong>onde buscar</strong>, nunca o resultado. Dado de cartório não trafega para endereço não autenticado.</li>
+        <li>Confira a assinatura antes de agir: sem ela você não distingue o nosso POST do de quem descobrir a sua URL.</li>
+        <li>O timestamp vai fora do corpo e dentro da assinatura, para você recusar entrega antiga.</li>
+        <li>Até 5 tentativas, com espera de 10s, 60s, 5min e 10min. Responda <code>2xx</code> rápido e processe depois.</li>
+      </ul>
+    </section>
+
+    <section id="limites">
+      <h2>Limites</h2>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Limite</th><th>Valor</th><th>Comportamento</th></tr></thead>
+          <tbody>
+            <tr><td>Requisições por token</td><td class="num">{{ $rateLimit }} / min</td><td><code>429</code> com <code>Retry-After</code></td></tr>
+            <tr><td>Pesquisa Prévia, por conta</td><td class="num">~{{ $tetoHora }} / hora</td><td>Entra em fila — não recusa</td></tr>
+            <tr><td>Tokens vivos por conta</td><td class="num">{{ $maxTokens }}</td><td>Revogue os que não usa</td></tr>
+            <tr><td>Validade do token</td><td class="num">{{ $validadeDias }} dias</td><td>Máximo por emissão</td></tr>
+            <tr><td>Janela de idempotência</td><td class="num">{{ $janelaIdem }} h</td><td>Depois disso, chave repetida é pedido novo</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <span class="note-label">Sobre os ~50 por hora</span>
+        <p>
+          É limite <strong>físico</strong>, não cota comercial: a sessão do portal do registro é única
+          por conta, e dois pedidos simultâneos se atropelariam no meio de um ato pago. Por isso as
+          chamadas passam enfileiradas, uma a uma.
+        </p>
+        <p>
+          Mandar 200 alvos funciona — cada um responde <code>202</code> na hora, com protocolo, e
+          eles são atendidos em ordem. Se o seu volume for maior de forma sustentada, fale conosco
+          antes de contratar: ampliar a capacidade é operacional do nosso lado e
+          <strong>não muda uma linha da sua integração</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section id="armadilhas">
+      <h2>Armadilhas</h2>
+      <p>Erros de leitura que custam caro, em ordem de quanto já custaram.</p>
+
+      <h3>Tratar <code>em_emissao</code> como desfecho</h3>
+      <p>
+        É o mais caro da lista. A certidão fecha o pedido em <code>202 · em_emissao</code> e entrega
+        horas depois. Pare de acompanhar aí e você pagou ~R$ 85 por um documento que não buscou.
+      </p>
+
+      <h3>Guardar a URL de <code>site_receipts</code></h3>
+      <p>
+        Expira em ~7 dias. A entrega é <code>documento_url</code>, que não expira.
+      </p>
+
+      <h3>Ler <code>matricula: null</code> como "não tem imóvel"</h3>
+      <p>
+        Na Pesquisa Prévia, um item de <code>imoveis[]</code> com <code>matricula: null</code>
+        significa que o cartório devolveu "matrícula não informada". <strong>O imóvel existe</strong> e
+        o documento consta nele — o que falta é o número.
+      </p>
+
+      <h3>Ler "nada consta" sem olhar a cobertura</h3>
+      <p>
+        A resposta traz um bloco <code>cobertura</code> com quantos cartórios responderam, quantos
+        estavam fora do ar e se a busca fechou. <code>nada_consta</code> só vem <code>true</code>
+        quando a busca <em>fechou</em> sem achado. Com <code>cobertura.retries_pendentes: true</code>
+        ou <code>cobertura.leitura_parcial: true</code>, um "não achamos" não cobre o estado inteiro —
+        e não sustenta laudo.
+      </p>
+
+      <h3>Confiar em <code>nome_digitado_manualmente</code> como prova de identidade</h3>
+      <p>
+        A origem repete no resultado o nome que foi enviado no pedido, sem conferi-lo contra o
+        documento. A única chave da busca é o CPF/CNPJ. Compare <code>pesquisado_documento</code>
+        programaticamente antes de arquivar: divergência de um dígito invalida a busca inteira.
+      </p>
+
+      <h3>Esperar registros anteriores a 1976</h3>
+      <p>
+        A busca alcança registros a partir de <strong>{{ $registroMinimo }}</strong>. O que é anterior está em
+        livro de transcrição, fora da base indexada, e não aparece por nenhum parâmetro.
+      </p>
+
+      <h3>Mandar o município do imóvel</h3>
+      <p>
+        <code>imovel_municipio</code> é o do <strong>cartório</strong>. Um imóvel em Fernando Prestes
+        pode estar registrado em Taquaritinga — e é Taquaritinga que vai no campo. Se você não sabe
+        qual é, a Pesquisa Prévia devolve exatamente esse dado.
+      </p>
+    </section>
+
+    <section id="checklist">
+      <h2>Checklist antes de ir para produção</h2>
+      <ul class="check">
+        <li><code>GET /v1/token</code> responde <code>200</code> com os escopos que você espera.</li>
+        <li>Retry automático <strong>desligado</strong> nos <code>POST /v1/consultas/*</code>.</li>
+        <li><code>Idempotency-Key</code> gerada por UUID, persistida junto do seu pedido, reenviada igual em caso de timeout.</li>
+        <li>Você orça antes de pedir, e mostra o preço a quem decide.</li>
+        <li>O acompanhamento continua enquanto <code>code</code> for <code>202</code> — incluindo <code>em_emissao</code>.</li>
+        <li><code>numero_pedido</code> gravado do seu lado assim que aparece.</li>
+        <li>Você guarda <code>documento_url</code>, não <code>site_receipts</code>.</li>
+        <li>Conciliação por <code>header.billable</code> e <code>header.price</code>, não por status HTTP.</li>
+        <li><code>612</code> tratado como resposta válida, com comprovante.</li>
+        <li><code>request_id</code> no seu log, em toda chamada.</li>
+        <li>Assinatura do webhook verificada antes de qualquer ação.</li>
+        <li>Alerta interno para <code>402</code>: saldo acabando interrompe a operação inteira.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>
+        OficialData · API v1 · Documento de integração para parceiros.
+        Preços conferidos em {{ $hoje }} e sujeitos a alteração das tabelas de emolumento estaduais —
+        o orçamento é sempre a fonte da verdade. Dúvidas: cite o <code>request_id</code> da chamada.
+      </p>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.rail a'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+
+    var seen = {};
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+
+      var current = null;
+      document.querySelectorAll('.guia .corpo section').forEach(function (s) {
+        if (seen[s.id] && !current) current = s.id;
+      });
+
+      links.forEach(function (a) {
+        a.classList.toggle('is-current', a.getAttribute('href') === '#' + current);
+      });
+    }, { rootMargin: '-10% 0px -70% 0px' });
+
+    document.querySelectorAll('.guia .corpo section').forEach(function (s) { obs.observe(s); });
+  })();
+</script>
+</div>

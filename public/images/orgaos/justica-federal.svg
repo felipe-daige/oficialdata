@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 689486 689486" width="256" height="256" role="img" aria-label="Justiça Federal">
+  <!-- Símbolo da Justiça Federal, vetorial. Geometria extraída do logo oficial do TRF2
+       (themes/custom/pun_barrio5/logo.svg, versão negativa) e recolorida na paleta
+       institucional da marca: azul, verde e os dois cinzas. -->
+  <path fill="#8E9295" d="M297193 689486l0 -172377c0,-62365 -50562,-112929 -112927,-112929l-184266 0 80495 77268 85940 0c59087,0 106985,47895 106985,106998l0 78214 23773 22827z"/>
+  <path fill="#DCDDDE" d="M320973 0l0 172377c0,62365 50562,112929 112940,112929l184253 0 -80495 -77268 -85940 0c-59087,0 -106982,-47906 -106982,-106998l0 -78214 -23775 -22827z"/>
+  <path fill="#3E56A6" d="M297193 267470l0 -172364 -83210 79873 0 74663c0,62373 -50562,112927 -112929,112927l-82483 0 -18571 17844 184266 0c62365,0 112927,-50564 112927,-112943z"/>
+  <path fill="#2E9E4F" d="M320973 422019l0 172361 83210 -79883 0 -74647c0,-62378 50562,-112945 112932,-112945l82480 0 18571 -17831 -184253 0c-62378,0 -112940,50564 -112940,112945z"/>
+</svg>

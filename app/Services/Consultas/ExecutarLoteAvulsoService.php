@@ -1,0 +1,393 @@
+<?php
+
+namespace App\Services\Consultas;
+
+use App\Jobs\ProcessarConsultaJob;
+use App\Models\ConsultaLote;
+use App\Models\MonitoramentoConsulta;
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Aplicabilidade\Matriz;
+use App\Services\Consultas\Exceptions\CapGratuitoAtingido;
+use App\Services\Consultas\Exceptions\PreconsultaCpfInvalida;
+use App\Services\Consultas\Exceptions\SaldoInsuficiente;
+use App\Services\Consultas\Persistencia\PersistenciaCnpj;
+use App\Services\PricingCatalogService;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * O núcleo de DINHEIRO do lote avulso por fontes: orça, debita, cria o lote e despacha o motor.
+ *
+ * 🔴 Existe para ter UM só lugar onde a consulta à la carte cobra. Nasceu de dentro do
+ * `ConsultaController::executarFontes` quando a API pública precisou executar a mesma coisa: a
+ * alternativa era um segundo caminho de débito, e dois caminhos de dinheiro divergem — o primeiro
+ * a ganhar um estorno novo, um cap novo ou uma regra de preço nova deixa o outro para trás, e o
+ * sintoma aparece na fatura do cliente.
+ *
+ * O que NÃO mora aqui, de propósito: validação de payload, montagem de alvo e forma da resposta.
+ * Isso é da porta — tela e API pedem coisas diferentes e devolvem coisas diferentes. O que as duas
+ * têm de fazer igual é cobrar.
+ *
+ * Contrato de execução, na ordem (§1.3 de docs/plataforma/api/padrao-de-implementacao.md):
+ * orçar → cap/saldo → DEBITAR → criar o lote → despachar. O débito vem antes do lote porque o
+ * lote é o comprovante do que foi cobrado; se o débito falhar, não há o que registrar.
+ */
+class ExecutarLoteAvulsoService
+{
+    public function __construct(
+        private readonly CatalogoFontesAvulsas $catalogo,
+        private readonly SaldoService $saldo,
+        private readonly PricingCatalogService $pricing,
+        private readonly PersistenciaCnpj $persistencia,
+        private readonly PreconsultaCpfStore $preconsultasCpf,
+    ) {}
+
+    /**
+     * @param  Matriz  $matriz  quem já decidiu, por PAR (fonte, alvo), o que roda e o que não
+     * @param  array{tab_id: string, cliente_id?: int|null, finalidade_sensivel?: string|null, frequencia_dias?: int|null, modo?: string, rotulo?: string|null}  $opcoes
+     * @return array{lote: ConsultaLote, custo_total: float, fontes: list<string>, etapas: array<int, mixed>, preco: array<string, mixed>, alvos: list<array<string, mixed>>, recorrencia: array<string, mixed>|null}
+     *
+     * @throws CapGratuitoAtingido|SaldoInsuficiente|\Throwable
+     */
+    public function executar(User $user, Matriz $matriz, array $opcoes): array
+    {
+        $alvos = collect($matriz->alvosComFonte());
+        $tiposAlvos = $alvos->pluck('tipo_pessoa')->unique()->values()->all();
+        $fontesAplicaveis = $matriz->fontesAplicaveis();
+        $totalAlvos = $alvos->count();
+        $tabId = (string) $opcoes['tab_id'];
+        $preconsultas = $this->preconsultasValidas($user, $matriz, $alvos->all(), $tabId);
+
+        // Precificação com kit (desconto aplicado por fonte): o mapa `precos` vira precosVenda —
+        // o estorno devolve exatamente o unitário cobrado, com ou sem desconto.
+        $preco = $this->catalogo->precificar($fontesAplicaveis, (int) $user->id);
+
+        // SOMA por alvo em vez de `total × N`: fonte de repasse (matrícula de imóvel) custa por
+        // CARTÓRIO, e dois alvos do mesmo lote podem apontar para imóveis em municípios diferentes
+        // — no limite R$ 9,79 em BH contra R$ 52,18 no Rio. Para fonte de preço fixo o resultado é
+        // idêntico (N parcelas iguais), então isto generaliza em vez de abrir caso especial.
+        //
+        // 🔴 Cada parcela usa as fontes APLICÁVEIS ÀQUELE alvo (`fontesDe`), não a seleção inteira:
+        // célula que não roda não pode ser cobrada.
+        $custoTotal = round($alvos->sum(function (array $alvo) use ($matriz, $preconsultas, $user) {
+            $chaveAlvo = Matriz::chaveDe($alvo);
+
+            return $this->precificarAlvo(
+                $matriz->fontesDe($alvo),
+                $user,
+                $alvo,
+                isset($preconsultas[$chaveAlvo]),
+            )['total'];
+        }), 2);
+
+        // Seleção sem custo (só fontes grátis — hoje `cadastro`) NÃO passa pelo gate de saldo:
+        // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
+        // para quem nunca comprou.
+        if ($custoTotal <= 0 && $preconsultas === []) {
+            $cap = $this->pricing->gratuitoCapStatus($user, $totalAlvos);
+            if ($cap['bloqueado']) {
+                throw new CapGratuitoAtingido($cap);
+            }
+        }
+
+        if (! $this->saldo->hasEnough($user, $custoTotal)) {
+            throw new SaldoInsuficiente($custoTotal, (float) $this->saldo->getBalance($user));
+        }
+
+        $modo = (string) ($opcoes['modo'] ?? 'avulsa_fontes');
+        $frequenciaDias = $opcoes['frequencia_dias'] ?? null;
+        $finalidadeSensivel = $opcoes['finalidade_sensivel'] ?? null;
+
+        $lote = null;
+        $debitado = false;
+        $ciclosMonitoramento = [];
+        $tokensVinculados = [];
+
+        try {
+            // O lote nasce depois do débito, então o rótulo do extrato é montado aqui, com o que o
+            // usuário de fato pediu.
+            $debitado = $this->saldo->deduct(
+                $user,
+                $custoTotal,
+                'consulta_lote',
+                $opcoes['rotulo'] ?? ('Consulta à la carte · '.$totalAlvos.' alvo(s) · '.count($fontesAplicaveis).' fonte(s)'),
+            );
+
+            if (! $debitado) {
+                throw new \RuntimeException('Falha ao debitar o saldo.');
+            }
+
+            $lote = ConsultaLote::create([
+                'user_id' => $user->id,
+                'cliente_id' => $opcoes['cliente_id'] ?? null,
+                'plano_id' => null,
+                // O que o lote de fato EXECUTA, não o que foi marcado na vitrine. Guardar aqui uma
+                // fonte que não rodou em alvo nenhum faria a tela de resultado cobrá-la
+                // eternamente como pendente.
+                'fontes_selecionadas' => $fontesAplicaveis,
+                'status' => ConsultaLote::STATUS_PROCESSANDO,
+                'total_participantes' => $totalAlvos,
+                'creditos_cobrados' => $custoTotal,
+                'tab_id' => $tabId,
+                // QUEM criou este lote. Até 2026-08-31 o `$modo` só ia para o log, e o fechamento
+                // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
+                // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique
+                // que uma pessoa deu no navegador.
+                'origem' => $modo === 'api' ? ConsultaLote::ORIGEM_API : null,
+                // Trilha de auditoria LGPD: só preenche quando a seleção tem fonte sensível.
+                'sensivel_finalidade' => $finalidadeSensivel,
+                'sensivel_base_legal' => $finalidadeSensivel !== null ? config('advocacia.sensivel.base_legal') : null,
+                'sensivel_declarado_em' => $finalidadeSensivel !== null ? now() : null,
+            ]);
+
+            // A ficha comprada no modal passa a pertencer a ESTE lote antes do dispatch. Falhar
+            // aqui aborta e estorna o débito novo; nunca seguimos cobrando a fonte outra vez.
+            foreach ($preconsultas as $chaveAlvo => $token) {
+                $alvoPreconsultado = $alvos->first(fn (array $alvo) => Matriz::chaveDe($alvo) === $chaveAlvo);
+                if (! is_array($alvoPreconsultado) || ! $this->preconsultasCpf->vincular(
+                    $user,
+                    $token,
+                    (string) ($alvoPreconsultado['documento'] ?? ''),
+                    $tabId,
+                    (int) $lote->id,
+                )) {
+                    throw new PreconsultaCpfInvalida(
+                        'A consulta usada para preencher este CPF expirou ou já foi utilizada. Revise o alvo antes de executar.',
+                    );
+                }
+                $tokensVinculados[$chaveAlvo] = $token;
+            }
+
+            // Só os participantes que sobraram na matriz: anexar quem não executa nada faria o
+            // lote listar alvos que nunca foram consultados.
+            $participantesDoLote = $alvos->where('tipo', 'participante')->pluck('id')->all();
+            if (! empty($participantesDoLote)) {
+                $lote->participantes()->attach($participantesDoLote);
+            }
+
+            // Trilha do que NÃO roda, gravada AGORA e não pelo job: a exclusão é decisão da
+            // COMPRA, não da execução. Enquanto morava no job, um worker parado deixava o lote
+            // parcial sem nenhum registro do motivo.
+            foreach ($matriz->exclusoesPorAlvo() as $chaveAlvo => $exclusoes) {
+                [$tipoAlvo, $idAlvo] = array_pad(explode(':', (string) $chaveAlvo, 2), 2, null);
+                if ($idAlvo === null) {
+                    continue;
+                }
+                $this->persistencia->gravarFontesExcluidas($lote->id, $tipoAlvo, (int) $idAlvo, $exclusoes);
+            }
+
+            Log::info('Consulta avulsa por fontes: lote criado', [
+                'consulta_lote_id' => $lote->id,
+                'user_id' => $user->id,
+                'modo' => $modo,
+                'fontes' => $fontesAplicaveis,
+                'fontes_marcadas' => $matriz->fontesSelecionadas(),
+                'alvos_sem_fonte' => count($matriz->alvosSemFonte()),
+                'kit' => $preco['kit']['nome'] ?? null,
+                'total_alvos' => $totalAlvos,
+                'creditos_cobrados' => $custoTotal,
+            ]);
+
+            // Atributos e etapas saem da UNIÃO das fontes aplicáveis, e são iguais para todo job:
+            // etapa idêntica em todos é requisito do strip do SSE — `total_etapas` diferente entre
+            // alvos faria a régua de progresso mudar de tamanho no meio do lote.
+            $consultasIncluidas = [];
+            foreach ($tiposAlvos as $tipoPessoa) {
+                $consultasIncluidas = array_merge(
+                    $consultasIncluidas,
+                    $this->catalogo->atributosDe($fontesAplicaveis, $tipoPessoa),
+                );
+            }
+            $consultasIncluidas = array_values(array_unique($consultasIncluidas));
+            $tipoEtapas = in_array('PJ', $tiposAlvos, true) ? 'PJ' : 'PF';
+            $etapas = $this->catalogo->etapasDe($fontesAplicaveis, $tipoEtapas);
+
+            // `precosVenda` é POR ALVO, não do lote: é o unitário que o estorno devolve, e com
+            // fonte de repasse dois alvos podem ter sido cobrados por valores diferentes.
+            // `somenteFontes` é a linha da matriz deste alvo — sem ele, o job cairia de volta na
+            // união e cobraria fonte que este alvo não paga.
+            $jobs = $alvos->values()->map(function (array $alvo, int $i) use (
+                $lote,
+                $user,
+                $tabId,
+                $consultasIncluidas,
+                $etapas,
+                $totalAlvos,
+                $matriz,
+                $preconsultas,
+            ) {
+                $chaveAlvo = Matriz::chaveDe($alvo);
+                $token = $preconsultas[$chaveAlvo] ?? null;
+                $precos = $this->precificarAlvo(
+                    $matriz->fontesDe($alvo),
+                    $user,
+                    $alvo,
+                    $token !== null,
+                )['precos'];
+                unset($alvo['_preconsulta_token']);
+
+                return new ProcessarConsultaJob(
+                    loteId: $lote->id,
+                    alvoTipo: $alvo['tipo'],
+                    alvoId: $alvo['id'],
+                    userId: $user->id,
+                    tabId: $tabId,
+                    consultasIncluidas: $consultasIncluidas,
+                    alvo: $alvo,
+                    etapas: $etapas,
+                    alvoIndice: $i + 1,
+                    totalAlvos: $totalAlvos,
+                    somenteFontes: $this->catalogo->fontesExecutaveisPara(
+                        $matriz->fontesDe($alvo),
+                        (string) ($alvo['tipo_pessoa'] ?? 'PJ'),
+                    ),
+                    precosVenda: $precos,
+                    preconsultas: $token !== null ? ['investigativa_cpf' => $token] : null,
+                );
+            })->all();
+
+            // Contratação da repetição. Roda DEPOIS de o lote existir (o ciclo 1 aponta para ele) e
+            // ANTES do dispatch (o `then()` precisa saber quais ciclos finalizar). Congela, por
+            // alvo, a linha da matriz DAQUELE alvo — o que já não se aplica a este CNPJ não passa
+            // a se aplicar por estar no carrinho de outro.
+            $recorrencia = null;
+            if ($frequenciaDias !== null) {
+                $recorrencia = app(\App\Actions\Monitoramento\ContratarRecorrencia::class)->execute(
+                    $user,
+                    (int) $lote->id,
+                    $alvos->map(fn (array $alvo) => [
+                        'tipo' => (string) $alvo['tipo'],
+                        'id' => (int) $alvo['id'],
+                        'tipo_pessoa' => (string) ($alvo['tipo_pessoa'] ?? 'PJ'),
+                        'fontes' => $matriz->fontesDe($alvo),
+                        'nome' => (string) ($alvo['razao_social'] ?? $alvo['nome'] ?? $alvo['documento'] ?? ''),
+                    ])->all(),
+                    $frequenciaDias,
+                    // A MESMA declaração que autorizou a consulta de hoje autoriza a repetição —
+                    // ela viaja para a assinatura e volta em cada ciclo. Sem ela, as fontes
+                    // sensíveis continuam fora da repetição (e a resposta as nomeia).
+                    $finalidadeSensivel,
+                );
+            }
+
+            $ciclosMonitoramento = $recorrencia['ciclos'] ?? [];
+
+            Bus::batch($jobs)
+                ->name("consulta-avulsa-{$lote->id}")
+                ->then(function () use ($lote, $ciclosMonitoramento) {
+                    app(FecharLoteService::class)
+                        ->fechar($lote->id, resumo: ['engine' => 'laravel', 'modo' => 'avulsa_fontes']);
+
+                    // O mesmo lote fecha a consulta e o ciclo 1 da assinatura: é ele que dá ao
+                    // ciclo 2 a base de comparação do diff.
+                    foreach ($ciclosMonitoramento as $cicloId) {
+                        app(\App\Actions\Monitoramento\FinalizarCicloMonitoramento::class)->execute($cicloId);
+                    }
+                })
+                ->dispatch();
+
+            return [
+                'lote' => $lote,
+                'custo_total' => $custoTotal,
+                'fontes' => $fontesAplicaveis,
+                'etapas' => $etapas,
+                'preco' => $preco,
+                'alvos' => $alvos->values()->all(),
+                'recorrencia' => $recorrencia,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Consulta avulsa por fontes: exceção ao executar', [
+                'user_id' => $user->id,
+                'consulta_lote_id' => $lote?->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $lote?->update([
+                'status' => ConsultaLote::STATUS_ERRO,
+                'error_code' => 'INTERNAL_ERROR',
+                'error_message' => $e->getMessage(),
+            ]);
+
+            // 🔴 O estorno é a razão de o try envolver TUDO a partir do débito: o dinheiro já saiu,
+            // e uma exceção depois dele sem devolução é cobrança sem consulta.
+            if ($debitado && $custoTotal > 0) {
+                $this->saldo->add(
+                    $user,
+                    $custoTotal,
+                    type: 'consulta_refund',
+                    description: 'Estorno de R$ '.number_format($custoTotal, 2, ',', '.').' — falha ao iniciar a consulta avulsa'
+                        .($lote !== null ? " (lote #{$lote->id})" : ''),
+                    source: $lote,
+                );
+            }
+
+            // O ciclo 1 aponta para um lote que não vai rodar: sem isto ele ficaria `pendente` para
+            // sempre, e o diff do ciclo 2 procuraria a base de comparação num lote sem resultado.
+            foreach ($ciclosMonitoramento as $cicloId) {
+                MonitoramentoConsulta::find($cicloId)
+                    ?->marcarErro('lote_falhou', 'O lote que seria o primeiro ciclo falhou ao iniciar.');
+            }
+
+            if ($lote !== null) {
+                foreach ($tokensVinculados as $chaveAlvo => $token) {
+                    $this->preconsultasCpf->liberar($user, $token, (int) $lote->id);
+                }
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * @param list<array<string, mixed>> $alvos
+     * @return array<string, string> token por `tipo:id`
+     */
+    private function preconsultasValidas(User $user, Matriz $matriz, array $alvos, string $tabId): array
+    {
+        $validas = [];
+
+        foreach ($alvos as $alvo) {
+            if (! in_array('investigativa_cpf', $matriz->fontesDe($alvo), true)) {
+                continue;
+            }
+
+            $token = trim((string) ($alvo['_preconsulta_token'] ?? ''));
+            if ($token === '') {
+                continue;
+            }
+
+            if ($this->preconsultasCpf->obter(
+                $user,
+                $token,
+                (string) ($alvo['documento'] ?? ''),
+                $tabId,
+            ) === null) {
+                throw new PreconsultaCpfInvalida(
+                    'A consulta usada para preencher este CPF expirou ou já foi utilizada. Revise o alvo antes de executar.',
+                );
+            }
+
+            $validas[Matriz::chaveDe($alvo)] = $token;
+        }
+
+        return $validas;
+    }
+
+    /** @param list<string> $fontes */
+    private function precificarAlvo(array $fontes, User $user, array $alvo, bool $reaproveitarCpf): array
+    {
+        $preco = $this->catalogo->precificar($fontes, (int) $user->id, $alvo);
+        if (! $reaproveitarCpf || ! array_key_exists('investigativa_cpf', $preco['precos'])) {
+            return $preco;
+        }
+
+        $preco['abatimento_preconsulta_reais'] = (float) $preco['precos']['investigativa_cpf'];
+        $preco['precos']['investigativa_cpf'] = 0.0;
+        $preco['total'] = round(array_sum($preco['precos']), 2);
+        $preco['desconto_reais'] = round((float) $preco['bruto'] - (float) $preco['total'], 2);
+
+        return $preco;
+    }
+}

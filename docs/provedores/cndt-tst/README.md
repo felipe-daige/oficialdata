@@ -1,0 +1,106 @@
+---
+status: em-andamento
+atualizado: 2026-09-01
+owner: OficialData
+tags: [provedor, cndt, tst, rpa, contrato]
+---
+
+# CNDT/TST — contrato (RPA próprio)
+
+> **Fonte canônica do desenho, do recon e das fases:**
+> [`../../plataforma/rpa/cndt-tst.md`](../../plataforma/rpa/cndt-tst.md). Este arquivo é o resumo
+> operacional do que o smoke pago provou. Ledger de chamadas reais: [`smokes.md`](smokes.md).
+
+## Auth / envelope
+
+Não há. Origem pública, sem login, sem token, sem API B2B. O "cliente" é o contêiner `oficialdata-rpa`
+dirigindo um chromium. Contrato de saída interno (desde a F4): `RpaCndtProvider` constrói o DTO
+tipado `CndtResultadoV1`, serializa em `data[0]` no shape da InfoSimples (`paraProvider()`), e
+`CndtFonte::mapearSucesso` reidrata o DTO e devolve `projetarBloco()`. O bloco de `resultado_dados`
+é idêntico chave a chave ao mapeamento InfoSimples — troca-se o provider por baixo e nada acima
+percebe.
+
+## Fluxo medido (2026-09-01, emissão real)
+
+1. `GET /inicio.faces` — landing. `JSESSIONID` + `INSTANCIA` (afinidade de LB) + `javax.faces.ViewState`.
+2. `POST /inicio.faces` botão **"Emitir Certidão"** → forward JSF para a view `gerarCertidaoForm`.
+3. `GET /api` (o `loadCaptcha()` chama sozinho) → `{tokenDesafio (192 hex), imagem[] (bytes JPEG), audio[]}`.
+   Imagem medida: ~5–8 KB, captcha estilo PJe — 6 chars alfanuméricos minúsculos, fonte fina
+   cinza-clara com círculos de ruído.
+4. Preenche `gerarCertidaoForm:cpfCnpj` (**mascarado**), `#idCampoResposta` (resposta do OCR,
+   minúscula), `#tokenDesafio`. Clica `#gerarCertidaoForm:btnEmitirCertidao` (a4j `A4J.AJAX.Submit`).
+5. Servidor re-renderiza. **Sinal de sucesso: `gerarCertidaoForm:podeFazerDownload` = `'true'`.**
+   **Sinal de erro: `<ul class="erros"><li>…` em `#gerarCertidaoForm:areaMensagemErro`** (ex.:
+   `Código de validação inválido.` = OCR errou → recuperável, novo desafio).
+6. `fazerDownload()` roda no `onstop` do a4j: se `podeFazerDownload=='true'`,
+   `window.parent.location = '/emissaoCertidao?pfnc=<n>'` — **download de documento** (`Content-Disposition`).
+   Capturado por **CDP `Page.setDownloadBehavior`** (o `waitForResponse().buffer()` do F1 falhava
+   com *"Could not load body"* — navegação de documento não é bufferizável).
+
+## Contrato de saída
+
+O PDF (iText 2.1.4, ~86 KB): brasão JPEG (obj imagem) + **texto real num stream `FlateDecode`**
+(obj de conteúdo). `textoDoPdf` do contêiner infla o stream e colhe os literais `(...)Tj`:
+
+```
+CERTIDÃO NEGATIVA DE DÉBITOS TRABALHISTAS
+Nome: OPEN KNOWLEDGE BRASIL (MATRIZ E FILIAIS)
+CNPJ: 19.131.243/0001-97
+Certidão nº: 73869460/2026
+Expedição: 01/09/2026, às 17:43:21
+Validade: 28/02/2027 - 180 (cento e oitenta) dias...
+... NÃO CONSTA como inadimplente no Banco Nacional de Devedores Trabalhistas.
+```
+
+Classificação (`classePeloTexto`, marcadores em `seletores.json` → `alvos.cndt.pdf`):
+`COM EFEITOS DE NEGATIVA` → `POSITIVA_COM_EFEITO_NEGATIVA` (regular) · `CERTIDÃO NEGATIVA` → `NEGATIVA` ·
+`CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS` → `POSITIVA`. **`null` = não classificou → `fatal`,
+nunca "negativa" por omissão.**
+
+## Contrato de saída (v1) — desde a F4 (2026-09-01)
+
+DTO: `App\Services\Consultas\Dto\CndtResultadoV1` (`readonly`, versionado; **campo não lido é
+`null`, nunca `0`**). Classe: `App\Services\Consultas\Dto\CndtClasse` (as 3, com `rotulo()`,
+`regular()`, `mensagemPadrao()`). Entrada: `CndtConsultaV1` (`{documento, tipoPessoa}`).
+
+`paraArrayV1()` — a projeção canônica da API (o `saidaDto` do manifesto):
+
+| Campo | Tipo | Nota |
+|---|---|---|
+| `versao` | `"v1"` | no corpo, nunca implícita |
+| `classe` | `NEGATIVA` \| `POSITIVA_COM_EFEITO_NEGATIVA` \| `POSITIVA` | |
+| `regular` | `bool` | só `POSITIVA` pura é `false` |
+| `conseguiu_emitir_negativa` | `bool` | só `NEGATIVA` é `true` |
+| `certidao_codigo` | `?string` | o `Certidão nº` do PDF |
+| `emissao_data` | `?string` | **ISO 8601** `Y-m-d` |
+| `data_validade` | `?string` | **ISO 8601** `Y-m-d` (emissão + 180 dias) |
+| `mensagem` | `?string` | frase legal do desfecho |
+| `arquivo_comprovante` | `?string` | caminho do PDF em `storage/app` (prefixo `rpa/`) |
+
+Manifesto comercial: `CndtFonte::manifesto()` — jurisdição `['BR']` (medida), `codigos` mapeados ao
+catálogo 6xx com regra de estorno por classe, `latenciaP50=13s` (dos 3 smokes), `p95` a medir no
+1º lote. Exemplo real (fixture única): `tests/Fixtures/Consultas/cndt-v1-exemplo.json`.
+
+Borda declarada por ausência: a `CndtFonte` **não** é `FonteNaoIdempotente` — reemitir é grátis na
+origem, é retry-bounded (teto de `rpa.cndt.tentativas_captcha`), sem `idempotency_key`.
+
+## Códigos / bordas
+
+| Situação | Container | `RpaCndtProvider` → motor |
+|---|---|---|
+| Emitido + classificado | `estado: SUCESSO`, `resultado.classe` | `sucesso`, `billable: true` |
+| OCR recusado (`Código de validação inválido`) | `CAPTCHA_RECUSADO` (recuperável) | novo desafio; esgotou → `retry` (não cobra) |
+| Sessão JSF expirada | `SESSAO_EXPIRADA` | novo desafio; esgotou → `retry` |
+| PDF sem classe legível | `estado: SUCESSO`, `classe: null` | `fatal` (estorna) |
+| Origem servindo reCAPTCHA v2 | `CAPTCHA_VISIVEL` | `retry` (contingência transitória; canário vigia) |
+| Layout mudou | `FORMA_INESPERADA` / `SELETOR_AUSENTE` | `fatal` (defeito nosso, playbook §6.3) |
+| Trava fechada | `CNDT_EMISSAO_TRAVADA` / `CREDENCIAL_RECUSADA` | `fatal` |
+
+## Gates de ambiente
+
+- `RPA_CNDT_PERMITIR_EMISSAO` (default `false`) — trava de ATO, no contêiner **e** no Laravel.
+- `RPA_CNDT_OCR_PROVIDER` (`capsolver` | `2captcha`) — **recomendado `2captcha`** (o do TST derruba
+  o CapSolver a ~25%).
+- `RPA_CNDT_TENTATIVAS_CAPTCHA` (default 4).
+- `CONSULTAS_CNDT_PROVIDER` (`infosimples` | `rpa_cndt`, default de código `infosimples`) — produção
+  em `rpa_cndt` desde 2026-09-01; `infosimples` é o rollback sem deploy.

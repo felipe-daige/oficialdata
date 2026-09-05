@@ -1,0 +1,473 @@
+<?php
+
+namespace App\Services\Api;
+
+use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Support\Marca;
+
+/**
+ * OpenAPI 3.1 gerado do {@see CatalogoApisProprias} — nunca escrito à mão.
+ *
+ * 🔴 A razão é a mesma que fez a doc sair da `EspecificacaoApi` e não do Blade: um arquivo
+ * `openapi.yaml` versionado é uma SEGUNDA verdade, e a segunda verdade é a que diverge. Aqui o
+ * documento é derivado no request a partir das specs, então uma API nova aparece no OpenAPI pelo
+ * mesmo ato que a faz aparecer no marketplace — uma linha no catálogo.
+ *
+ * ⚠️ Só as specs `integravel()` viram `paths`. As demais existem para publicar CARD; anunciá-las
+ * num OpenAPI é entregar ao cliente um gerador de SDK que compila um método para uma porta que
+ * responde 404. Mesmo corte de `routes/api_publica.php`.
+ *
+ * O envelope vem do {@see \App\Support\Api\RespostaApi} — §2 do padrão. Ele é descrito uma vez em
+ * `components.schemas.Envelope` e referenciado por toda resposta: envelope copiado por endpoint é
+ * o jeito de um campo novo chegar em 3 dos 5 lugares.
+ */
+class GeradorOpenApi
+{
+    public function __construct(private readonly CatalogoApisProprias $catalogo) {}
+
+    /** @return array<string, mixed> */
+    public function documento(): array
+    {
+        $servidor = Marca::urlApi();
+
+        return [
+            'openapi' => '3.1.0',
+            'info' => [
+                'title' => Marca::nome().' — API de consultas',
+                'version' => (string) config('api.versao', 'v1'),
+                'summary' => 'Consultas em fontes oficiais com preço conhecido antes da execução.',
+                'description' => implode("\n\n", [
+                    'Cada consulta tem dois endpoints: `POST /v1/orcamento/{fonte}` diz o preço e a '
+                        .'disponibilidade do alvo REAL sem executar e sem cobrar, e '
+                        .'`POST /v1/consultas/{fonte}` executa e debita.',
+                    'O endpoint que cobra responde `202` com um protocolo — a consulta roda em fila. '
+                        .'O resultado se busca em `GET /v1/consultas/{protocolo}`, que não cobra e não '
+                        .'chama a origem de novo.',
+                    'Toda resposta usa o mesmo envelope, inclusive as de erro. `header.billable` diz se '
+                        .'aquela chamada foi faturada e `header.price` o que foi debitado — o valor '
+                        .'debitado, não o de tabela.',
+                ]),
+                'contact' => [
+                    'name' => Marca::nome(),
+                    'email' => Marca::emailSuporte(),
+                    'url' => Marca::url('/apis'),
+                ],
+            ],
+            'servers' => $servidor === ''
+                ? []
+                : [['url' => $servidor, 'description' => 'Produção']],
+            'security' => [['bearerAuth' => []]],
+            'tags' => $this->tags(),
+            'paths' => $this->paths(),
+            'components' => [
+                'securitySchemes' => [
+                    'bearerAuth' => [
+                        'type' => 'http',
+                        'scheme' => 'bearer',
+                        'description' => 'Token emitido em `/app/apis/tokens`. Cada token carrega os escopos '
+                            .'das fontes que pode chamar (`consultas:{fonte}`). Token na query string é '
+                            .'recusado: a URL vive em log de proxy e no `Referer`.',
+                    ],
+                ],
+                'schemas' => $this->schemasBase(),
+            ],
+        ];
+    }
+
+    /** @return list<array<string, string>> */
+    private function tags(): array
+    {
+        $tags = [[
+            'name' => 'Token',
+            'description' => 'Introspecção da própria credencial. Não cobra e não chama origem.',
+        ]];
+
+        foreach ($this->integraveis() as $spec) {
+            $tags[] = [
+                'name' => $spec->nome(),
+                'description' => $spec->resumo(),
+            ];
+        }
+
+        return $tags;
+    }
+
+    /** @return array<string, EspecificacaoApi> */
+    private function integraveis(): array
+    {
+        return array_filter($this->catalogo->todas(), fn (EspecificacaoApi $s) => $s->integravel());
+    }
+
+    /** @return array<string, mixed> */
+    private function paths(): array
+    {
+        $paths = [
+            '/v1/token' => [
+                'get' => [
+                    'tags' => ['Token'],
+                    'summary' => 'Quem sou eu, o que posso e até quando',
+                    'description' => 'Existe para que a primeira prova de que o token e o escopo estão certos '
+                        .'não seja uma consulta PAGA. Não cobra e não chama origem nenhuma.',
+                    'operationId' => 'introspecaoToken',
+                    'responses' => [
+                        '200' => $this->respostaEnvelope('Token válido. `data[0]` traz a conta, os escopos e a validade.'),
+                        '401' => $this->respostaEnvelope('Token ausente, malformado, revogado ou expirado.'),
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($this->integraveis() as $slug => $spec) {
+            $paths["/v1/orcamento/{$slug}"] = ['post' => $this->operacaoOrcamento($slug, $spec)];
+            $paths["/v1/consultas/{$slug}"] = ['post' => $this->operacaoConsulta($slug, $spec)];
+        }
+
+        // Acompanhamento e documento são genéricos: uma rota só para todas as fontes. O parâmetro é
+        // numérico na rota justamente para não capturar o POST `/v1/consultas/{slug}`.
+        $paths['/v1/consultas/{protocolo}'] = [
+            'get' => [
+                'tags' => ['Token'],
+                'summary' => 'Resultado de uma consulta já pedida',
+                'description' => 'Lê a linha que o motor escreveu. NÃO cobra e não fala com a origem — '
+                    .'polling que reexecuta é polling que cobra duas vezes. Enquanto está em fila '
+                    .'responde `202` com `consultar_daqui_s`.',
+                'operationId' => 'consultarProtocolo',
+                'parameters' => [$this->parametroProtocolo()],
+                'responses' => [
+                    // Uma rota, N formatos de `data[0]` — um por fonte. O OpenAPI diz isso com
+                    // `examples` nomeados: gerador de SDK e Swagger UI mostram o formato REAL de
+                    // cada fonte sem que a rota precise ser duplicada por slug.
+                    '200' => $this->respostaEnvelope(
+                        'Consulta concluída. `data[0]` traz o resultado da fonte — o formato varia por fonte.',
+                        $this->exemplosPorFonte(),
+                    ),
+                    '202' => $this->respostaEnvelope('Ainda em execução. Consulte de novo em `data[0].consultar_daqui_s` segundos.'),
+                    '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                    '404' => $this->respostaEnvelope('Protocolo inexistente ou de outra conta.'),
+                ],
+            ],
+        ];
+
+        $paths['/v1/consultas/{protocolo}/documento'] = [
+            'get' => [
+                'tags' => ['Token'],
+                'summary' => 'O documento que a consulta entregou',
+                'description' => 'Serve o arquivo que o motor arquivou. Existe porque a URL da ORIGEM expira '
+                    .'em ~7 dias: sem esta rota, todo documento pago viraria link morto na semana '
+                    .'seguinte. Não cobra.',
+                'operationId' => 'baixarDocumento',
+                'parameters' => [$this->parametroProtocolo()],
+                'responses' => [
+                    '200' => [
+                        'description' => 'O documento.',
+                        'content' => ['application/pdf' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
+                    ],
+                    '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                    '404' => $this->respostaEnvelope('Protocolo inexistente, de outra conta, ou consulta sem documento.'),
+                ],
+            ],
+        ];
+
+        return $paths;
+    }
+
+    /** @return array<string, mixed> */
+    private function parametroProtocolo(): array
+    {
+        return [
+            'name' => 'protocolo',
+            'in' => 'path',
+            'required' => true,
+            'description' => 'O `data[0].protocolo` devolvido pelo `202` da consulta.',
+            'schema' => ['type' => 'string', 'pattern' => '^[0-9]+$'],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function operacaoOrcamento(string $slug, EspecificacaoApi $spec): array
+    {
+        return [
+            'tags' => [$spec->nome()],
+            'summary' => 'Preço e disponibilidade — sem executar e sem cobrar',
+            'description' => 'Obrigatório, não conveniência: o emolumento de fonte de repasse varia por UF, '
+                .'e sem orçar o cliente só descobriria o custo na fatura.',
+            'operationId' => 'orcamento_'.str_replace('-', '_', $slug),
+            'security' => [['bearerAuth' => []]],
+            'requestBody' => $this->corpoRequisicao($spec),
+            'responses' => [
+                '200' => $this->respostaEnvelope('Orçamento. `header.price` é 0,00 — orçar não cobra; o valor da consulta vem em `data[0]`.'),
+                '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                '403' => $this->respostaEnvelope("Token sem o escopo `consultas:{$slug}`."),
+                '422' => $this->respostaEnvelope('Payload inválido. `errors` lista campo a campo.'),
+                '429' => $this->respostaEnvelope('Limite de requisições. Respeite o `Retry-After`.'),
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function operacaoConsulta(string $slug, EspecificacaoApi $spec): array
+    {
+        $limites = $spec->limites();
+
+        $descricao = ['🔴 **Este endpoint COBRA.** Responde `202` com protocolo; o resultado sai em '
+            .'`GET /v1/consultas/{protocolo}`.'];
+
+        if (($limites['latencia_p50_s'] ?? null) !== null) {
+            $descricao[] = 'Latência medida: p50 '.$limites['latencia_p50_s'].'s'
+                .(($limites['latencia_p95_s'] ?? null) !== null ? ', p95 '.$limites['latencia_p95_s'].'s' : '').'.';
+        }
+
+        return [
+            'tags' => [$spec->nome()],
+            'summary' => 'Executar a consulta (cobra)',
+            'description' => implode("\n\n", $descricao),
+            'operationId' => 'consultar_'.str_replace('-', '_', $slug),
+            'security' => [['bearerAuth' => []]],
+            'parameters' => $this->parametrosHeader($spec),
+            'requestBody' => $this->corpoRequisicao($spec),
+            'responses' => [
+                '202' => $this->respostaEnvelope('Aceita e faturada. `data[0].protocolo` é o número do acompanhamento.'),
+                '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                '403' => $this->respostaEnvelope("Token sem o escopo `consultas:{$slug}`."),
+                '422' => $this->respostaEnvelope('Payload inválido — recusada SEM cobrar.'),
+                '429' => $this->respostaEnvelope('Limite de requisições. Respeite o `Retry-After`.'),
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function corpoRequisicao(EspecificacaoApi $spec): array
+    {
+        $propriedades = [];
+        $obrigatorios = [];
+
+        foreach ($spec->parametros() as $param) {
+            // 🔴 `parametros()` é a lista da DOC, e ela mistura corpo e cabeçalho — a
+            // `Idempotency-Key` mora ali com `'tipo' => 'header (UUID)'`. Publicá-la como campo de
+            // corpo faria o SDK gerado mandar a chave dentro do JSON, onde o middleware não a lê:
+            // a requisição sairia sem idempotência e o retry pagaria duas vezes.
+            if ($this->ehCabecalho((string) $param['tipo'])) {
+                continue;
+            }
+
+            $nome = (string) $param['nome'];
+
+            $campo = [
+                'type' => $this->tipoJson((string) $param['tipo']),
+                'description' => (string) $param['descricao'],
+            ];
+
+            if (array_key_exists('exemplo', $param)) {
+                $campo['examples'] = [$param['exemplo']];
+            }
+
+            $propriedades[$nome] = $campo;
+
+            if (($param['obrigatorio'] ?? false) === true) {
+                $obrigatorios[] = $nome;
+            }
+        }
+
+        $schema = ['type' => 'object', 'properties' => $propriedades];
+
+        if ($obrigatorios !== []) {
+            $schema['required'] = $obrigatorios;
+        }
+
+        return [
+            'required' => true,
+            'content' => [
+                'application/json' => [
+                    'schema' => $schema,
+                    'example' => $spec->exemploRequisicao(),
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $exemplos
+     * @return array<string, mixed>
+     */
+    private function respostaEnvelope(string $descricao, array $exemplos = []): array
+    {
+        $midia = ['schema' => ['$ref' => '#/components/schemas/Envelope']];
+
+        if ($exemplos !== []) {
+            $midia['examples'] = $exemplos;
+        }
+
+        return [
+            'description' => $descricao,
+            'content' => ['application/json' => $midia],
+        ];
+    }
+
+    /**
+     * Um exemplo de resposta CONCLUÍDA por fonte, montado com o envelope real por volta do
+     * `exemploResposta()` da spec — que é o mesmo texto que a página de doc mostra.
+     *
+     * @return array<string, mixed>
+     */
+    private function exemplosPorFonte(): array
+    {
+        $exemplos = [];
+
+        foreach ($this->integraveis() as $slug => $spec) {
+            $exemplos[$slug] = [
+                'summary' => $spec->nome(),
+                'value' => [
+                    'code' => 200,
+                    'code_message' => 'OK',
+                    'header' => [
+                        'billable' => true,
+                        'price' => 1.0,
+                        'api_version' => (string) config('api.versao', 'v1'),
+                        'request_id' => '00000000-0000-0000-0000-000000000000',
+                    ],
+                    'data_count' => 1,
+                    'data' => [$spec->exemploResposta()],
+                    'site_receipts' => [],
+                    'errors' => [],
+                ],
+            ];
+        }
+
+        return $exemplos;
+    }
+
+    /** A spec marca cabeçalho no próprio tipo: `header (UUID)`. Convenção de `EspecificacaoApi`. */
+    private function ehCabecalho(string $tipo): bool
+    {
+        return str_starts_with(strtolower(trim($tipo)), 'header');
+    }
+
+    /**
+     * Cabeçalhos declarados pela spec, como `parameters` de OpenAPI.
+     *
+     * ⚠️ Só a operação que COBRA os recebe, e a razão é de roteamento: o único cabeçalho exigido
+     * pela API é a `Idempotency-Key`, e `api.idempotencia` está apenas em `POST /v1/consultas/{slug}`
+     * — o orçamento não passa por ele. Anunciar o cabeçalho como obrigatório no orçamento faria o
+     * cliente mandar chave onde ninguém a lê e concluir que a idempotência não funciona.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function parametrosHeader(EspecificacaoApi $spec): array
+    {
+        $headers = [];
+
+        foreach ($spec->parametros() as $param) {
+            $tipo = (string) $param['tipo'];
+
+            if (! $this->ehCabecalho($tipo)) {
+                continue;
+            }
+
+            $schema = ['type' => 'string'];
+
+            if (str_contains(strtolower($tipo), 'uuid')) {
+                $schema['format'] = 'uuid';
+            }
+
+            if (array_key_exists('exemplo', $param)) {
+                $schema['examples'] = [$param['exemplo']];
+            }
+
+            $headers[] = [
+                'name' => (string) $param['nome'],
+                'in' => 'header',
+                'required' => ($param['obrigatorio'] ?? false) === true,
+                'description' => (string) $param['descricao'],
+                'schema' => $schema,
+            ];
+        }
+
+        // Spec que não declarou o cabeçalho ainda continua sujeita ao `api.idempotencia`, que roda
+        // na rota e não na spec. O OpenAPI descreve a ROTA — omitir aqui publicaria um endpoint que
+        // responde 422 ao cliente que seguiu a doc à risca.
+        if ($headers === []) {
+            $headers[] = [
+                'name' => (string) config('api.idempotencia.header', 'Idempotency-Key'),
+                'in' => 'header',
+                'required' => true,
+                'description' => 'Chave do cliente, janela de '
+                    .(int) config('api.idempotencia.janela_horas', 24)
+                    .'h. Obrigatória porque aqui o SEU retry vale dinheiro. A resposta é guardada '
+                    .'inclusive em falha.',
+                'schema' => ['type' => 'string', 'maxLength' => 255],
+            ];
+        }
+
+        return $headers;
+    }
+
+    /**
+     * Tipo declarado na spec para tipo JSON Schema. Desconhecido vira `string` em vez de estourar:
+     * um OpenAPI que falha de servir por causa de um campo é pior que um campo mal tipado.
+     */
+    private function tipoJson(string $tipo): string
+    {
+        return match (strtolower(trim($tipo))) {
+            'integer', 'int' => 'integer',
+            'number', 'float', 'decimal' => 'number',
+            'boolean', 'bool' => 'boolean',
+            'array', 'list' => 'array',
+            'object' => 'object',
+            default => 'string',
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function schemasBase(): array
+    {
+        return [
+            'Envelope' => [
+                'type' => 'object',
+                'description' => 'O envelope de TODA resposta, inclusive as de erro. Nada dentro de `data` '
+                    .'pode reusar nome do envelope (`code`, `header`, `errors`).',
+                'required' => ['code', 'code_message', 'header', 'data_count', 'data', 'errors'],
+                'properties' => [
+                    'code' => [
+                        'type' => 'integer',
+                        'description' => 'Erro de TRANSPORTE espelha o status HTTP (401, 403, 422, 429). A faixa '
+                            .'6xx é reservada ao RESULTADO da consulta ("nada consta", "origem fora do ar").',
+                    ],
+                    'code_message' => ['type' => 'string'],
+                    'header' => [
+                        'type' => 'object',
+                        'required' => ['billable', 'price', 'api_version', 'request_id'],
+                        'properties' => [
+                            'billable' => [
+                                'type' => 'boolean',
+                                'description' => 'Toda resposta declara se foi faturada — inclusive a que falhou.',
+                            ],
+                            'price' => [
+                                'type' => 'number',
+                                'description' => 'O que foi DEBITADO, não o de tabela. Sem cobrança é 0.0.',
+                            ],
+                            'api_version' => ['type' => 'string'],
+                            'request_id' => [
+                                'type' => 'string',
+                                'format' => 'uuid',
+                                'description' => 'É o número a citar no chamado — casa com a linha do nosso log.',
+                            ],
+                        ],
+                    ],
+                    'data_count' => ['type' => 'integer'],
+                    'data' => [
+                        'type' => 'array',
+                        'description' => 'SEMPRE lista, mesmo com um item só: parser de objeto quebra no dia '
+                            .'do segundo item.',
+                        'items' => ['type' => 'object'],
+                    ],
+                    'site_receipts' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'string'],
+                        'description' => 'Comprovantes da origem, quando ela emite.',
+                    ],
+                    'errors' => ['type' => 'array', 'items' => ['type' => 'string']],
+                ],
+            ],
+        ];
+    }
+}

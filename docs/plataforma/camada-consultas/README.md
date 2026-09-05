@@ -1,0 +1,166 @@
+---
+status: em-andamento
+atualizado: 2026-08-26
+owner: Felipe / Claude
+tags: [consultas, motor, fonte, provider, estorno, breaker]
+---
+
+# Camada de consultas — o motor
+
+> **Hub do motor.** Tudo que uma consulta atravessa entre o clique e o resultado persistido vive
+> aqui: seleção de fontes, provider, classificação de código, cobrança, estorno, retry, breaker e
+> progresso. É **agnóstico de provedor** — contrato de fornecedor fica em
+> [`../../provedores/`](../../provedores/README.md); regra de produto fica no hub do produto.
+>
+> Estado do código conferido em **2026-08-26**.
+
+## Fluxo executável
+
+```text
+ConsultaController
+  → FonteRegistry            seleciona fontes prontas() e aplicavelPara()
+  → Bus::batch(ProcessarConsultaJob por alvo)      fila database, container worker
+  → Fonte                    monta params, declara provider()
+  → ProviderResolver         nome → instância, SEMPRE envolvida em ProviderObservado
+      └ ProviderObservado    detecção de saúde da origem (breaker) para TODA feature
+  → Provider                 executa e classifica → RespostaProvider
+  → ClassificadorCodigo      código → status (config('consultas.codigos'))
+  → Fonte                    normaliza → ResultadoFonte
+  → persistência + comprovante + progresso SSE
+  → FecharLoteService        conclui o lote e calcula o estorno preciso por fonte
+```
+
+**`ProviderResolver` é o ponto de convergência.** Toda instância sai envolvida em
+`ProviderObservado`, então feature nova que consulte origem externa herda **detecção, bloqueio de
+venda e trilha sem escrever nada**. Provider novo = 1 linha no `match`.
+
+## Peças
+
+| Responsabilidade | Código |
+|---|---|
+| contrato do provider · da fonte | `app/Services/Consultas/Contracts/{ConsultaProvider,Fonte}.php` |
+| resolução nome→provider (+ observação) | `app/Services/Consultas/ProviderResolver.php` |
+| providers | `Providers/{InfoSimplesProvider,DirectDataProvider,MinhaReceitaProvider,SkynetProvider}.php` |
+| classificação de código | `app/Services/Consultas/ClassificadorCodigo.php` (lê `config('consultas.codigos')`) |
+| registro e gates de fonte | `app/Services/Consultas/FonteRegistry.php` |
+| execução assíncrona | `app/Jobs/ProcessarConsultaJob.php` |
+| fechamento e estorno | `FecharLoteService.php` · `FecharRetryService.php` |
+| retry pago por fonte | `RetryConsultaService.php` |
+| saúde da origem (breaker, pendura) | `app/Services/Consultas/Saude/` |
+| evidência arquivada | `ComprovanteArquivador.php` |
+| expansão de páginas (paga) | `ExpansaoPaginasService.php` |
+
+**101 classes `Fonte`** registradas no `AppServiceProvider` — 77 InfoSimples, 1 Skynet e o restante
+DirectData/cadastral/derivada.
+
+## Classificação de código (fonte única: `config/consultas.php` → `codigos`)
+
+| Status | Códigos | Efeito |
+|---|---|---|
+| `sucesso` | `200` | único sucesso. **`201` NÃO é sucesso** — cai em `fatal` (teste `ClassificadorCodigoTest`) |
+| `nao_encontrado` | `612` | nada consta legítimo, com comprovante |
+| `indeterminado` | `611` | a origem não conseguiu emitir. **Nunca é irregularidade**; preserva a mensagem, não estorna |
+| `erro_participante` | `608, 619, 620` | problema do dado do alvo. **Billable** — não vota no breaker, não auto-retesta |
+| `retry` | `600, 605, 609, 610, 613, 614, 615, 618` | transitório |
+| `fatal` | `601, 602, 603, 604, 606, 607, 617, 621, 622` | não adianta repetir |
+
+`616` não existe no catálogo do provedor. Código desconhecido cai em `fatal` por default.
+
+## Mapa de leitura
+
+### Neste diretório
+
+| Assunto | Doc |
+|---|---|
+| **Saúde da origem** — breaker, pendura, entrega diferida, retenção de dinheiro | [`saude-fontes.md`](saude-fontes.md) |
+| **Diagnóstico por (código, FONTE)** — mesma taxonomia, mensagem por origem | [`diagnostico-por-fonte.md`](diagnostico-por-fonte.md) |
+| Auto-retry grátis in-job + dedup de chamadas intra-lote | [`auto-retry-e-dedup-intra-lote.md`](auto-retry-e-dedup-intra-lote.md) |
+| Reuso da certidão vigente do acervo (entrega sem reemitir; cobra) | [`reuso-certidao-vigente.md`](reuso-certidao-vigente.md) |
+| Re-falha faturada pelo provedor **não** estorna | [`estorno-retry-fonte-faturada.md`](estorno-retry-fonte-faturada.md) |
+| Reconsulta manual e "Consultar novamente" — preço por fonte | [`reconsulta-manual-por-fonte.md`](reconsulta-manual-por-fonte.md) |
+| Retentar pendentes (Clearance + Consulta CNPJ) | [`retry-pendentes.md`](retry-pendentes.md) |
+| Paginação sob demanda — relação processual completa, chamada paga | [`paginacao-sob-demanda.md`](paginacao-sob-demanda.md) |
+| **Aplicabilidade por alvo** — a matriz fonte × alvo, lote parcial, preço por célula | [`aplicabilidade-por-alvo.md`](aplicabilidade-por-alvo.md) |
+| Criar alvo avulso (CPF/CNPJ fora do sistema) | [`criar-alvo-avulso.md`](criar-alvo-avulso.md) |
+| Fontes PF, credencial GOV.BR e safeguard LGPD | [`fontes-pf-govbr-lgpd.md`](fontes-pf-govbr-lgpd.md) |
+| Ficha do alvo no painel de consulta | [`ficha-alvo-painel.md`](ficha-alvo-painel.md) |
+| Enriquecimento da ficha por fonte paga | [`enriquecimento-ficha-cadastral.md`](enriquecimento-ficha-cadastral.md) |
+| Regime tributário estimado (RFB não publica) | [`regime-estimado.md`](regime-estimado.md) |
+| CRT × regime tributário no cadastro | [`crt-e-regime-tributario.md`](crt-e-regime-tributario.md) |
+| **CND municipal direto na prefeitura** — WebCidadão, captcha pelo CapSolver, município fora do provedor | [`webcidadao.md`](webcidadao.md) |
+| **CND estadual direto na SEFAZ-MG** — CDT por mTLS com o certificado A1, sem provedor e sem RPA; a consulta é um `GET` que já devolve o PDF. **NO AR desde 2026-08-28** | [`sefaz-mg-cdt.md`](sefaz-mg-cdt.md) |
+
+### Fora daqui
+
+| Assunto | Onde |
+|---|---|
+| Contrato, catálogo e smokes de um provedor | [`../../provedores/`](../../provedores/README.md) |
+| Consulta CNPJ / Compliance (produto) | [`../../produtos/consulta-cnpj/`](../../produtos/consulta-cnpj/README.md) |
+| Clearance NF-e/CT-e (produto) | [`../../produtos/clearance/`](../../produtos/clearance/README.md) |
+| Vitrine à la carte, kits, gates por fonte | [`../../verticais/advocacia/`](../../verticais/advocacia/README.md) |
+| Entradas obrigatórias por fonte | [`../../verticais/advocacia/fontes.md`](../../verticais/advocacia/fontes.md) |
+| Certidões: registro, validade, 2 etapas | [`../../verticais/advocacia/certidoes.md`](../../verticais/advocacia/certidoes.md) |
+| O que ainda não existe | [`../../backlog.md`](../../backlog.md) |
+
+## Regras transversais
+
+1. **Nenhuma chamada paga para descobrir contrato.** Doc pública → painel logado → smoke autorizado.
+2. **Toda fonte nova nasce em manutenção** — não pode ser selecionada nem cobrada. `pronta()` é a
+   única chave; `em_manutencao` é literalmente `! pronta()`.
+3. **Pré-condição é validada antes do provider.** Falta de campo obrigatório vira INDISPONÍVEL sem
+   chamada, não erro depois de cobrar.
+4. **Persistência, cobrança, estorno e comprovante são testados juntos.** Separar deixa passar o
+   caso que cobra e não entrega.
+5. **Origem fora do ar é gate por env, não código** (`CONSULTAS_FONTES_PAUSADAS`). Reabre sem deploy.
+6. **Classificação de certidão tem dono único: `App\Support\CertidaoBadge`.** "Negativa" e "Positiva
+   com efeitos de negativa" são REGULARES; só "Positiva" pura é irregular. Nenhuma view monta badge
+   por conta própria — já houve regressão exatamente aí.
+7. **Comprovante é baixado na hora** (`ComprovanteArquivador`, disk `local`), porque a URL da origem
+   expira em ~7 dias. **Falha no download nunca quebra nem estorna a consulta** — é best-effort.
+8. **Dado sensível exige finalidade declarada e base legal** (mín. 10 caracteres, `422` sem) + trilha.
+9. Descoberta sobre um endpoint tem que existir **também** no docblock e no teste da fonte, não só
+   na doc.
+10. 🔴 **Fonte nova exige `queue:restart`, e a falta dele cobra sem entregar.** O worker é processo
+    longo: ele monta o `FonteRegistry` (`AppServiceProvider`) ao subir e o segura na memória. Uma
+    fonte registrada depois disso **não existe** para quem consome a fila — `fontesDe()` devolve
+    vazio, o job não roda fonte nenhuma, o batch fecha em 0 segundo e o lote fica cobrado com o
+    resultado `pendente`. `app/` ser bind-mount não ajuda: o código novo está no disco e o processo
+    é que é velho. Foi o lote **#423** (2026-08-27).
+11. **Consulta cobrada deixa PAPEL.** Origem que não emite documento (chat do bot, tela de portal)
+    ganha comprovante NOSSO via `FonteSemComprovanteDaOrigem` — evidência de que a consulta
+    aconteceu, com data, alvo, resultado e o aviso de que **não é certidão do órgão**. O corpo tem
+    duas formas: `colunasComprovante()` para origem que devolve N linhas iguais (CETESB, SIAM), e
+    `FonteComprovanteFicha` para o resultado que é ficha ou dossiê — achatar dossiê em tabela põe
+    "cor" com o mesmo peso de "alienação fiduciária", e é a restrição que decide a penhora.
+    Auditoria de 2026-08-27 (4.000 resultados): só `cnd_municipal` e as 5 do bot entregavam sem
+    papel; as 5 foram corrigidas, a CND municipal segue pendente.
+12. **Endereço no resultado vira satélite + fachada no comprovante** (`FonteComprovanteLocalizavel`).
+    Não é ilustração: é filtro de diligência — satélite de terreno baldio diz que o endereço
+    envelheceu ANTES de o escritório pagar um oficial de justiça, e a fachada diz se é casa, prédio
+    ou galpão, o que muda quem recebe a citação. A legenda é obrigatória e limita o que a imagem
+    afirma (como É o imóvel na data da captura, nunca que o alvo mora ali). Teto de 2 endereços por
+    peça, sob o mesmo orçamento de `ConsumoMapasService` que freia o canvas; teto batido, o
+    comprovante sai sem a seção — nunca sem o comprovante.
+13. **Lote que não entrega NADA devolve tudo, seja qual for o motivo** (`FecharLoteService`). O
+    estorno preciso por fonte só cobre a fonte que rodou e falhou — ele soma o que os JOBS gravaram
+    no cache, e job que morre antes da primeira fonte não grava nada. A rede de segurança pergunta
+    só `consultado_em IS NULL em todos os resultados?` e, se sim, credita o que sobrou do cobrado.
+    Não é substituto do estorno por fonte: é o piso que impede o dinheiro de sumir em silêncio.
+
+## Pendências
+
+- Concluir a migração de comportamento antigo para este hub sem perder histórico.
+- Nunca versionar exemplo com CPF/CNPJ, credencial ou dado processual real sem sanitizar.
+
+## Log
+
+- **2026-08-15** — Hub reescrito contra o código. Corrigido: a pendência "remover `201` da lista de
+  sucesso" **já estava feita** (`config('consultas.codigos').sucesso = [200]`, com teste); a linha
+  "n8n reservado a extrações EFD/XML" (o n8n **saiu inteiro em 2026-07-23**); e a seção "Convenção
+  de documentação", que apontava para 3 diretórios que não existem mais — a convenção agora é única,
+  em [`../../README.md`](../../README.md). O diretório passou de 22 para 14 arquivos e zero
+  subdiretórios: 6 specs concluídas sem referência foram para `_arquivo/specs-concluidas/`, o
+  handoff de 2026-06-06 para `_arquivo/handoffs-de-sessao/`, e o padrão de UI de histórico virou
+  [`../design-system/previews-de-historico.md`](../design-system/previews-de-historico.md) — era
+  regra de apresentação de 4 telas, não de motor.
+- 2026-07-26 — Criado o hub único de consultas.

@@ -1,0 +1,17 @@
+[
+    {
+        "id": 2108977,
+        "numeroIdentificacaoJustica": 509,
+        "numero": "0001270-53.2026.5.09.0008",
+        "classe": "ATSum",
+        "codigoOrgaoJulgador": "8   ",
+        "segredoJustica": false,
+        "integracaoExterna": {
+            "nomeOrgao": "TRT9",
+            "idOrgao": 9,
+            "urlServico": "https://pje.trt9.jus.br/",
+            "ativo": true
+        },
+        "juizoDigital": false
+    }
+]

@@ -1,0 +1,93 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.env.development
+.env.local
+# Backup datado do .env feito à mão antes de mexer em config (o padrão da casa é
+# `.env.bak-<assunto>-<data>`). A lista acima cobria só os nomes fixos, então um
+# arquivo com credencial do portal, token do provedor e APP_KEY ficava RASTREÁVEL —
+# um `git add -A` distraído o publicaria. Aconteceu em 2026-08-11.
+.env.bak*
+.env.*.bak
+docker-compose.override.yml
+Dockerfile.dev
+docker-stack-resolved.yml
+opcache-dev.ini
+.phpactor.json
+.phpunit.result.cache
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/node-v*-linux-*
+/node-v*-linux-*.tar.*
+# O driver CDP das capturas da landing precisa do módulo `ws`, que não entra no package.json da
+# app (é ferramenta de host, não dependência do site). Instalado ali de lado, fora do versionamento.
+/scripts/landing-capturas/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# Arquivos sensiveis / internos
+/.claude/
+.claude/
+**/.claude/
+.codex
+.codex/
+**/.codex/
+AGENTS.md
+agents.md
+CLAUDE.md
+GEMINI.md
+CHANGELOG.md
+
+# docs/ é local por padrão; os buckets TÉCNICOS são versionados (negação explícita).
+# Motivo: contrato de provedor é o que dói mais perder — descobrir param na marra custa
+# chamada paga. comercial/, operacao/ (runbook + infra) e _arquivo/ seguem locais.
+/docs/*
+!/docs/README.md
+!/docs/backlog.md
+!/docs/plataforma/
+!/docs/provedores/
+!/docs/produtos/
+!/docs/verticais/
+
+# Binário nunca entra em docs/ — vive aqui, e aqui não é versionado
+/assets-privados/
+
+# Segredos e configs sensiveis
+*.pem
+*.p12
+*.key
+*.crt
+*.pfx
+
+# Arquivos de runtime/deploy
+docker-stack.yml
+docker-stack-resolved.yml
+
+# Cache de configuracao
+/bootstrap/cache/*.php
+
+# Logs adicionais
+/storage/logs/*.log
+npm-debug.log*
+yarn-error.log
+.superpowers/
+
+# Massa de teste EFD = dado fiscal real de cliente (nao commitar).
+# O golden test do motor L1 pula sozinho quando o arquivo esta ausente.
+/tests/Fixtures/sped/
+/storage/tmp-pint-check

@@ -1,0 +1,179 @@
+---
+status: em-andamento
+atualizado: 2026-08-08
+owner: OficialData
+tags: [plataforma, lgpd]
+---
+
+# LGPD — Conformidade
+
+Centraliza o que existe e o que falta para conformidade LGPD da OficialData.
+
+## Fase 1 — Entregue (2026-05-16)
+
+- Termos de Uso reescritos com identificação do controlador, definições, planos, suspensão, foro de Dourados/MS.
+- Política de Privacidade reescrita com encarregado, papel de controlador/operador, bases legais por finalidade, lista nominal de sub-operadores, retenção por categoria, direitos do titular e canal ANPD.
+- Tabela de cookies em uso dentro do próprio banner de consentimento (`landing_page/partials/cookie-consent.blade.php`, seção 3). ⚠️ **Não existe rota `/cookies`** — conferido no `route:list` em 2026-08-15; as páginas legais públicas são `/termos` e `/privacidade`, e o texto para o leitor em modal sai de `/legal/{documento}/conteudo`.
+- Banner de cookies (Aceitar todos / Recusar opcionais / Configurar) com persistência 12 meses em localStorage; estrutura pronta para bloqueio de scripts via `data-consent`. Modal fecha com Escape.
+- Signup com consentimento granular: dois checkboxes obrigatórios separados (Termos / Privacidade), mini-resumo LGPD acima.
+- Link "Cookies" no rodapé do layout público.
+- Spec: `docs/superpowers/specs/2026-05-16-lgpd-fase-1-design.md`. Plano: `docs/superpowers/plans/2026-05-16-lgpd-fase-1.md`.
+
+## Fase 2 — Centro de privacidade ENTREGUE (2026-06-16), resto pendente
+
+**✅ Entregue (commit `4c092c1`, branch `feat/xml-decidir-depois-auto-cliente`, 7 testes verdes):**
+Centro de privacidade autenticado em **`/app/privacidade`** (`PrivacidadeController`) — link no menu do usuário:
+  - Ver consentimentos ativos (termos + marketing).
+  - Revogar marketing (colunas `marketing_opt_in*` existentes).
+  - Exportar os próprios dados (DSAR) em JSON: perfil, consentimentos, saldo/transações + contagem da titularidade (dados de clientes administrados são contagem, não dados pessoais do titular).
+  - Solicitar exclusão de conta: **flag `deletion_requested_at`** (coluna nova na `users`, ALTER aditivo aplicado em prod), idempotente, **nunca hard-delete** — processamento/anonimização off-line respeitando retenção fiscal. Cancelável enquanto pendente.
+
+## Fase 2.1 — Trilha de consentimento ENTREGUE (2026-06-16)
+
+**✅ Entregue (commit `1729232`, branch `feat/xml-decidir-depois-auto-cliente`, 13 testes verdes; suíte 878):**
+Prova de consentimento auditável (LGPD art. 7/8):
+- Tabela **`consent_logs`** append-only (`user_id, tipo, acao, valor, versao, ip, user_agent, created_at`), apensada à migration `2026_01_14_000002` (guard `hasTable`) + `CREATE TABLE` aplicado em prod.
+- **`ConsentLog`** model (consts de tipo/ação, `UPDATED_AT=null`) + **`ConsentLogService::registrar()`** como ponto único (trunca UA p/ 500 chars).
+- **`config/legal.php`** = fonte única das versões vigentes dos documentos (`terms_version`/`privacy_version` = `'1.0'`); cada evento carimba a versão vigente.
+- **Wiring** nos eventos que já existiam: signup (`AuthController` → termos+privacidade sempre, marketing só quando opta) e centro de privacidade (revogar marketing, solicitar/cancelar exclusão), todos com IP/UA.
+- **Centro de privacidade**: seção "Histórico de consentimentos" (lista os eventos) + a trilha entra no DSAR JSON (`trilha_consentimento`).
+
+## Fase 2.2 — Re-aceite forçado + CSV + anonimização ENTREGUE (2026-06-17)
+
+**✅ Entregue (branch `feat/xml-decidir-depois-auto-cliente`, 15 testes verdes; suíte 893):**
+- **Re-aceite forçado por versão**: colunas `users.terms_version`/`privacy_version` (migration `0001_...users` + ALTER no prod, **backfill dos existentes p/ `'1.0'`** → ninguém é forçado agora). Middleware FQCN **`RequireCurrentTerms`** no grupo `auth` — em GET full-page com versão defasada redireciona pro interstitial standalone `/app/reaceite` (`TermosReaceiteController`). **Não intercepta AJAX/POST** (não quebra o SPA; pega no próximo full-load). O aceite re-carimba versão + `terms_accepted_at` e grava na trilha `consent_logs`. `config/legal.php` é a fonte da versão vigente.
+- **Export CSV** da trilha de consentimento (`/app/privacidade/exportar-csv`), além do JSON.
+- **Comando `lgpd:processar-exclusoes`** (`--force`, `--apos-dias=N`): dry-run por padrão (só lista); com `--force` anonimiza a PII do titular (nome/e-mail/telefone/CNPJ/empresa…) + desabilita login (`anonimizado_em`), **preservando dados fiscais** (clientes/SPED/XML).
+
+## Fase 2.3 — Anonimização da empresa própria + scheduler dry-run ENTREGUE (2026-07-12)
+
+- **`lgpd:processar-exclusoes --force` agora anonimiza também a EMPRESA PRÓPRIA** do titular (o cliente `is_empresa_propria`): documento (placeholder por-id — coluna NOT NULL + UNIQUE `(user_id, documento)`), razão social/nome/nome fantasia, e-mail, telefone, endereço completo, IE, `cnpj_matriz`, e **`qsa`** (nomes/CPFs de sócios = PII de terceiros). Mantém os campos fiscais-estatísticos que não identificam pessoa (UF, município, porte, CNAE, regime, situação). Tudo dentro de uma `DB::transaction`.
+- **A carteira ADMINISTRADA (demais `clientes`) é deliberadamente preservada** — dado de terceiros com retenção fiscal legal. Decisão do usuário 2026-07-12: escopo = só empresa própria.
+- **Scheduler em DRY-RUN** (`routes/console.php`, diário 05:30, **sem `--force`**): só lista/loga quem seria anonimizado, dá visibilidade sem mutar prod. A anonimização real continua manual (`--force`) de propósito — é irreversível. Decisão do usuário 2026-07-12.
+- Testes: `ProcessarExclusoesCommandTest` (+2: empresa própria anonimizada, carteira administrada intocada). Suíte Lgpd 39✓.
+
+**Pendente (fase 2.4+):**
+- Gap conhecido do re-aceite: sessão SPA já aberta no momento do bump só é pega no próximo full-load (aceitável p/ evento raro). Se quiser bloqueio imediato, fazer o SPA tratar um header/409 do middleware.
+- Avisos contextuais LGPD em formulários públicos (`/agendar`, lead capture do banner).
+- Bloqueio efetivo de scripts de terceiros via `data-consent` quando entrar GA/Pixel.
+- Focus trap completo no modal de cookies.
+- DPIA/RIPD por operação de tratamento; substituir placeholders de sub-operadores na Política.
+- Avisos contextuais LGPD em formulários públicos (`/agendar`, lead capture do banner) — explicação curta + link à política.
+- Bloqueio efetivo de scripts de terceiros via `data-consent` quando entrar Google Analytics, Meta Pixel etc.
+- Focus trap completo no modal de cookies (hoje só fecha com Escape e clique fora; Tab pode escapar para o footer).
+- DPIA/RIPD documentado por operação de tratamento (XML, SPED, consultas InfoSimples, lead capture).
+- Substituir os placeholders `[a confirmar antes da publicação definitiva]` na Política de Privacidade (seção 7, sub-operadores) com os provedores reais de hospedagem e e-mail transacional.
+
+## Fase 2.5 — Redesign do centro de privacidade + comprovante PDF (2026-08-08)
+
+Reforma de UI/UX de `/app/privacidade` (a tela ocupava `max-w-4xl` numa página de `max-w-7xl` e
+empilhava tudo numa coluna só) mais duas lacunas funcionais que o layout escondia.
+
+**Layout** — `max-w-7xl` na época (`w-full` desde 2026-08-16), grid 12 colunas (`lg:col-span-7` conteúdo / `lg:col-span-5` ações):
+
+- Cabeçalho com eyebrow + card **Situação** (documentos legais · marketing · conta), que responde
+  as três perguntas da tela sem rolagem.
+- **Pedido de exclusão pendente virou banner no topo** — antes só aparecia dentro do último bloco
+  da página, e é estado da conta inteira.
+- Faixa **Dados desta conta** (6 KPIs, inclui contagem de eventos na trilha) saiu de dentro do card
+  de exportação e virou strip própria.
+- Direita: Exportar · Outros direitos do titular (canal de contato + ANPD) · Exclusão de conta.
+
+**Correções de conteúdo:**
+
+- `Sem registro de aceite` fundia dois estados diferentes. Agora são três, e cada um com a ação
+  certa: **Em dia** · **Desatualizado** (versão carimbada ≠ `config('legal.*_version')` → link pro
+  `/app/reaceite`) · **Sem registro** (conta anterior à trilha; nada a fazer, e o texto diz isso).
+  Termos e Política aparecem em linhas separadas, cada uma com versão aceita × vigente.
+- **Marketing deixou de ser mão única.** Só existia `marketing/revogar`: quem revogava (ou nunca
+  optou no signup) não voltava atrás pelo produto. Nova rota `POST /app/privacidade/marketing/conceder`
+  (`concederMarketing`), com registro na trilha (`tipo=marketing`, `acao=aceite`, versão vigente da
+  Política). LGPD art. 8º, §5º — consentimento é revogável **e** renovável.
+- **Histórico não some mais quando está vazio** — some o card era não dizer se não houve eventos ou
+  se o produto não registra nada. Empty state explica que conta anterior à trilha não tem registro
+  retroativo. O teste que fixava o comportamento antigo (`assertDontSee`) foi invertido de propósito.
+- Trilha ganhou filtro por tipo (chips, `style.display` — `[hidden]` perde pra utilitário de layout
+  no Tailwind v4), cor por ato, tempo relativo em **pt_BR** (`app.locale` é `'en'`: o
+  `diffForHumans()` saía "1 month ago") e rodapé dizendo quantos de quantos.
+- Exclusão de conta trocou `window.confirm()` por **modal com confirmação digitada** (`EXCLUIR`).
+  Server-side segue permissivo de propósito — o pedido é reversível e a trava é de atenção, não de
+  autorização.
+
+**Comprovante PDF** (`GET /app/privacidade/exportar-pdf` → `exportarPdfTrilha`):
+
+`resources/views/reports/lgpd-trilha-consentimento.blade.php` no padrão compartilhado
+(`reports.layout`): identificação do titular · situação vigente dos 4 consentimentos · trilha
+completa (sem o teto de 50 da tela) · volume administrado · hash de integridade no rodapé
+(`PdfReport::hashDocumento`, sobre identificadores e não sobre a hora de emissão — reemitir dá o
+mesmo hash).
+
+- Divisão de papéis das três exportações: **PDF** = documento que o titular arquiva/apresenta;
+  **JSON** = portabilidade legível por máquina (art. 18, V); **CSV** = a mesma trilha em planilha,
+  rebaixado a link de texto no card (não sumiu — rota e teste seguem vivos).
+- `pdfExecutivo => false`: comprovante de um direito do titular não leva selo de entregável
+  comercial.
+- ⚠️ **A marca d'água do plano Free continua valendo neste PDF** — a regra é global no
+  `AppServiceProvider` (`View::composer('reports.layout')`) e diz explicitamente que controller
+  nenhum a remove. Decisão comercial em aberto: um comprovante de direito LGPD sair estampado com
+  "assine para remover" é discutível; mudar isso exige exceção no composer, não no controller.
+- `App\Support\UserAgentResumo::curto()` resume o UA para a coluna Dispositivo (o UA cru rendia 5
+  linhas por registro). O valor cru continua íntegro no `consent_logs`, no CSV e no JSON — o resumo
+  é só apresentação.
+
+Testes: `CentroPrivacidadeTest` (+3: conceder marketing, PDF com trilha, PDF sem trilha) e
+`ConsentHistoricoTest` (empty state). Suíte `tests/Feature/Lgpd` 53✓.
+
+## Fase 2.6 — Leitura e aceite dentro do produto (2026-08-08)
+
+Spec dedicada: [`leitura-e-aceite-no-modal.md`](leitura-e-aceite-no-modal.md).
+
+Termos e Política passam a ser lidos e aceitos **dentro** do OficialData, no leitor em modal
+(`<x-legal-leitor />`). `/termos` e `/privacidade` viram superfície só pública.
+
+- **`App\Support\DocumentoLegal`** é o registro único (slug → título, texto, versão, coluna do
+  `users`, tipo na trilha). O TEXTO saiu das blades da landing para
+  `resources/views/legal/conteudo/*` — página pública e modal incluem o **mesmo parcial**.
+- **Aceite é por documento** (`AceiteDocumentoService`): coluna própria, linha própria na trilha.
+  O interstitial lista só o pendente e **recusa aceite parcial**.
+- **Read gate** no modal pós-cadastro e no interstitial (no formulário de signup **não** — ver a
+  decisão revista no fim deste arquivo). O gate é **um botão que nunca fica inerte**: `Continuar
+  lendo` avança o texto, `Li e concordo` confirma. A primeira versão (checkbox travado + botão
+  travado) foi relatada como "os botões não funcionam" — dois cliques sem resposta.
+- **Versões subiram para 1.1** (`legal.terms_version` / `legal.privacy_version`, vigência
+  2026-08-08) porque o texto mudou. Isso dispara re-aceite para todos; segurar em prod é
+  `LEGAL_TERMS_VERSION=1.0` / `LEGAL_PRIVACY_VERSION=1.0` no `.env`.
+
+- **GUI do interstitial refeita:** "O que mudou" por documento (`legal.*_novidades`), card inteiro
+  como gatilho do leitor (clique e teclado), barra de progresso, estado verde por card e motivo
+  sob o CTA travado. Ao subir versão, TROCAR os itens de `*_novidades`.
+
+Testes: `LeituraDocumentosLegaisTest` (11 novos) + `ReaceiteTermosTest` (+5). Suíte
+`tests/Feature/Lgpd` 68✓ (211 assertions).
+
+## Operacional contínuo
+
+- Manter `docs/lgpd/sub-operadores.md` atualizado quando trocar provedor (hospedagem, e-mail, gateway).
+- Atualizar a tabela de cookies em `resources/views/landing_page/partials/cookie-consent.blade.php` (seção 3) quando adicionar/remover qualquer cookie ou script de terceiro.
+- Atualizar a data de "Última atualização" e (na Fase 2) incrementar a versão sempre que houver mudança material em Termos ou Privacidade.
+- E-mail `contato@oficialdata.com.br` precisa ter monitoramento ativo para responder direitos do titular em até 15 dias (Art. 19).
+
+## Cobertura de testes (Fase 1)
+
+- `tests/Feature/Lgpd/CentroPrivacidadeTest.php` — GET das 3 páginas + marcadores LGPD essenciais (4 testes).
+- `tests/Feature/Lgpd/ConsentLogWiringTest.php` — validação granular dos checkboxes + view (4 testes).
+- `tests/Feature/Lgpd/CookieConsentTest.php` — presença do banner na landing pública e do link para a Política de Privacidade (1 teste). Não testa `/cookies`, que não existe.
+
+Total Fase 1: 9 testes verdes (52 assertions).
+
+## Decisões registradas
+
+- **Não forçar scroll-to-bottom no aceite — REVISTO na fase 2.6 (2026-08-08).** Segue valendo **no
+  formulário de signup**: lá o checkbox continua livre, para não pôr fricção no funil (LGPD exige
+  consentimento "livre, informado, inequívoco e específico", Art. 5º, XII — checkbox desmarcado por
+  padrão + texto acessível satisfaz). O gate de rolagem entrou onde não custa conversão e onde a
+  prova importa: **modal pós-cadastro (etapa 2)** e **interstitial de re-aceite**. É o que separa
+  "havia um link" de "o texto foi apresentado".
+- **`terms_accepted_at` permanece como única coluna** no `users` durante a Fase 1. Log granular por tipo/versão/IP entra na Fase 2 com `consent_logs`.
+- **Banner não bloqueia o conteúdo** (sem cookie wall). Alinhado à orientação da ANPD.
+- **Toggles do banner não controlam nada hoje** porque não há tracking ativo no site. Estrutura JS (`window.fdConsent.has(cat)` + evento `fd:consent-changed`) pronta para o dia que entrar GA/Pixel — basta envolver scripts em `<script type="text/plain" data-consent="analise">`.
+- **Foro de Dourados/MS** (sede da F. DEVECCHI DAIGE E CIA LTDA) — não usar foro do consumidor para B2B.

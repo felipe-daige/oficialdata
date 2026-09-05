@@ -1,0 +1,311 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Concerns\RespondeAjax;
+use App\Http\Controllers\Controller;
+use App\Models\Cliente;
+use App\Models\Participante;
+use App\Models\User;
+use App\Models\VigilanciaParte;
+use App\Services\Monitoramento\TribunalRouter;
+use App\Services\Monitoramento\VigilanciaPartes;
+use App\Services\SaldoService;
+use App\Support\Documento;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
+/**
+ * Vigilância da parte: contratação e gestão.
+ *
+ * ⚠️ A tela declara a **cobertura real** (7 dos 27 tribunais estaduais) ANTES do pagamento. É o
+ * requisito bloqueante desta feature: o produto promete detectar o que o usuário não sabe que
+ * existe, e quem não sabe que existe também não percebe que não foi avisado. Vender silêncio aqui
+ * transformaria um limite conhecido em prejuízo do cliente.
+ *
+ * Spec: docs/verticais/advocacia/feats/vigilancia-da-parte.md
+ */
+class VigilanciaController extends Controller
+{
+    use RespondeAjax;
+
+    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
+
+    public function __construct(
+        private VigilanciaPartes $vigilancias,
+        private TribunalRouter $router,
+        private SaldoService $saldo,
+    ) {}
+
+    public function index(Request $request)
+    {
+        if (! Auth::check()) {
+            return $this->isAjaxRequest($request)
+                ? response('Não autenticado', 401)
+                : redirect()->route('login');
+        }
+
+        $view = 'autenticado.processos.vigilancia';
+
+        $vigilancias = VigilanciaParte::where('user_id', Auth::id())
+            ->where('status', '!=', VigilanciaParte::STATUS_CANCELADA)
+            ->with(['participante', 'cliente'])
+            ->orderByDesc('id')
+            ->get();
+
+        $data = [
+            'habilitada' => $this->vigilancias->habilitada(),
+            // O preço é o da CADÊNCIA, e a tela mostra a tabela inteira: quem contrata escolhe o
+            // ritmo, e é o ritmo que define a mensalidade. Sem desconto de plano em nenhum ponto
+            // (a margem é de ~R$ 1,00 — ver CobrancaMonitoramento).
+            // Preços do PLANO deste usuário: a linha diária tem degrau (R$ 7 · 6 · 5) e a tela
+            // precisa mostrar o que a cobrança vai debitar, não a tabela cheia.
+            'cadencias' => $this->vigilancias->cadencias(Auth::user()),
+            'cadenciaPadrao' => $this->vigilancias->cadenciaPadrao(),
+            'precoMensal' => $this->vigilancias->precoMensal(null, Auth::user()),
+            'vigilancias' => $vigilancias,
+            // O que JÁ é vigiado, na chave `parte|tribunal|grau`. A tela de lote precisa disso para
+            // não cobrar duas vezes na CONTA que mostra ao usuário: sem essa lista, re-selecionar
+            // uma parte já vigiada exibiria um total maior do que o que será cobrado.
+            'jaVigiadas' => $vigilancias
+                ->map(fn (VigilanciaParte $v) => $v->chaveParte().'|'.$v->tribunal.'|'.$v->grau)
+                ->values()
+                ->all(),
+            'loteMax' => VigilanciaPartes::LOTE_MAX,
+            // A cobertura é conteúdo da tela, não nota de rodapé. E é a de busca POR DOCUMENTO:
+            // a vigilância só sabe consultar por CPF/CNPJ, então tribunal que só atende por número
+            // (a unificada da Justiça do Trabalho) não pode aparecer aqui — seria vender uma
+            // assinatura mensal incapaz de encontrar qualquer coisa.
+            'cobertura' => $this->router->coberturaPorDocumento(),
+            // Preço por DESTINO (`segmento|grau`) e por cadência: desde 2026-09-02 a mensalidade
+            // segue a fonte — tribunal de robô próprio custa R$ 0,00 e tem tabela própria
+            // (grátis no Corporativo), InfoSimples segue em 7/3/2/1. Um número só para a tela
+            // inteira voltaria a cobrar do cliente um custo que não existe naquele tribunal.
+            'precosPorDestino' => $this->precosPorDestino(Auth::user()),
+            // O plano paga AO CUSTO? A tela precisa saber para DIZER isso: sem a frase, a faixa
+            // "grátis a R$ 5,04" parece uma tabela de preços qualquer, quando é o repasse da
+            // consulta. É o único benefício do tier que aparece justo na hora de pagar.
+            'aoCusto' => app(\App\Services\Monitoramento\PrecoMonitoramento::class)->planoAoCusto(Auth::user()),
+            'partes' => $this->partesDisponiveis(),
+            'saldo' => $this->saldo->getBalance(Auth::user()),
+            // Quanto a vigilância REALMENTE cobrou nos últimos 30 dias. `carteiraMensal` é o
+            // compromisso contratado (soma dos `preco_mensal`); este é o que saiu do caixa, e os
+            // dois divergem de propósito — assinatura nova ainda não teve ciclo, e vigilância
+            // pausada por saldo não cobra o mês em que ficou parada.
+            'gastoVigilancia30' => app(\App\Services\Monitoramento\PrecoMonitoramento::class)
+                ->gastoUltimos30DiasDe(Auth::user(), 'vigilancia_parte'),
+        ];
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    public function assinar(Request $request)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'alvo' => ['required', 'string', 'regex:/^(participante|cliente):\d+$/'],
+            'tribunal' => ['required', 'string', 'max:8'],
+            'grau' => ['nullable', 'integer', 'min:1', 'max:2'],
+            // Cadência = preço. Vem da tabela do config, então o `in` é gerado dela — hardcodar a
+            // lista aqui faria a validação divergir do preço na primeira mudança comercial.
+            'frequencia_dias' => ['nullable', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
+        ]);
+
+        [$tipo, $id] = explode(':', $validado['alvo']);
+
+        try {
+            $vigilancia = $this->vigilancias->assinar(
+                Auth::user(),
+                ['tipo' => $tipo, 'id' => (int) $id],
+                $validado['tribunal'],
+                (int) ($validado['grau'] ?? 1),
+                isset($validado['frequencia_dias']) ? (int) $validado['frequencia_dias'] : null,
+            );
+        } catch (\RuntimeException $e) {
+            // Recusa de negócio (feature desligada, tribunal não coberto, parte sem documento) é
+            // 422 com a mensagem — o usuário precisa saber POR QUE não dá, não levar um erro seco.
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'id' => $vigilancia->id,
+            'parte' => $vigilancia->nomeDaParte(),
+            // O valor CRAVADO na linha, sem desconto: é o que a cobrança debita.
+            'preco_mensal' => (float) $vigilancia->preco_mensal,
+            'frequencia_dias' => (int) $vigilancia->frequencia_dias,
+            'cadencia' => $this->vigilancias->rotuloCadencia((int) $vigilancia->frequencia_dias),
+        ]);
+    }
+
+    /**
+     * Contratação em LOTE: N partes × M destinos (tribunal+grau) num submit.
+     *
+     * ⚠️ Cada combinação é uma assinatura mensal cheia. Por isso a resposta devolve a conta feita
+     * pelo servidor (quantas nasceram, quanto somam, quantas já existiam) em vez de um "ok" — a
+     * tela precisa poder confrontar o que prometeu com o que aconteceu, e o usuário precisa ver o
+     * valor recorrente que acabou de contratar.
+     */
+    public function assinarLote(Request $request)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'alvos' => ['required', 'array', 'min:1', 'max:'.VigilanciaPartes::LOTE_MAX],
+            'alvos.*' => ['string', 'regex:/^(participante|cliente):\d+$/'],
+            'destinos' => ['required', 'array', 'min:1', 'max:60'],
+            // `segmento|grau` — o mesmo par que a tela oferece (ex.: `8.26|2`).
+            'destinos.*' => ['string', 'regex:/^[0-9.]{2,8}\|[12]$/'],
+            'frequencia_dias' => ['nullable', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
+        ]);
+
+        $alvos = array_map(function (string $chave) {
+            [$tipo, $id] = explode(':', $chave);
+
+            return ['tipo' => $tipo, 'id' => (int) $id];
+        }, $validado['alvos']);
+
+        $destinos = array_map(function (string $par) {
+            [$tribunal, $grau] = explode('|', $par);
+
+            return ['tribunal' => $tribunal, 'grau' => (int) $grau];
+        }, $validado['destinos']);
+
+        try {
+            $r = $this->vigilancias->assinarEmLote(
+                Auth::user(),
+                $alvos,
+                $destinos,
+                isset($validado['frequencia_dias']) ? (int) $validado['frequencia_dias'] : null,
+            );
+        } catch (\RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json($r + ['saldo' => (float) $this->saldo->getBalance(Auth::user())]);
+    }
+
+    /**
+     * Troca a cadência (e a mensalidade) de uma vigilância viva.
+     *
+     * Ação própria em vez de "cancele e assine de novo": reassinar cobraria um ciclo inteiro na
+     * hora e apagaria a linha de base do acervo — quem quer pagar menos pagaria mais para chegar
+     * lá, e voltaria a receber alerta de processo que já conhecia.
+     */
+    public function cadencia(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'frequencia_dias' => ['required', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
+        ]);
+
+        $vigilancia = VigilanciaParte::where('user_id', Auth::id())->findOrFail($id);
+
+        try {
+            $this->vigilancias->alterarCadencia($vigilancia, (int) $validado['frequencia_dias']);
+        } catch (\RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'id' => $vigilancia->id,
+            'frequencia_dias' => (int) $vigilancia->frequencia_dias,
+            'cadencia' => $this->vigilancias->rotuloCadencia((int) $vigilancia->frequencia_dias),
+            'preco_mensal' => (float) $vigilancia->preco_mensal,
+            // O ciclo corrente foi entregue no ritmo antigo e não é refeito: a tela precisa poder
+            // dizer isso, senão a troca parece uma cobrança nova que não aconteceu.
+            'vigente_ate' => $vigilancia->cobrado_ate?->toIso8601String(),
+        ]);
+    }
+
+    public function cancelar(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $vigilancia = VigilanciaParte::where('user_id', Auth::id())->findOrFail($id);
+
+        $this->vigilancias->cancelar($vigilancia);
+
+        return response()->json(['cancelada' => true]);
+    }
+
+    /**
+     * Partes que PODEM ser vigiadas: as que têm documento.
+     *
+     * Parte sem CPF/CNPJ não entra na lista em vez de entrar e falhar no submit — oferecer o que
+     * não funciona é o mesmo erro de oferecer filtro sem resultado.
+     *
+     * @return list<array{chave:string,nome:string,documento:string}>
+     */
+    /**
+     * Tabela `destino => [cadência => R$/mês]` para a tela de contratação.
+     *
+     * A chave é a mesma que o checkbox e o `jaVigiadas` usam (`segmento|grau`), porque o total do
+     * lote é somado no navegador: sem o mapa, o JS multiplicaria a quantidade por um preço único e
+     * mostraria um total que a cobrança não confirma.
+     *
+     * @return array<string, array<int, float>>
+     */
+    private function precosPorDestino(User $user): array
+    {
+        $mapa = [];
+
+        foreach ($this->router->coberturaPorDocumento() as $item) {
+            foreach ($item['graus'] as $grau) {
+                $mapa[$item['segmento'].'|'.$grau] = $this->vigilancias->precos(
+                    $user,
+                    (string) $item['segmento'],
+                    (int) $grau,
+                );
+            }
+        }
+
+        return $mapa;
+    }
+
+    private function partesDisponiveis(): array
+    {
+        $itens = [];
+
+        // `clientes` tem `nome`; `participantes` NÃO. Selecionar coluna inexistente derruba a
+        // query inteira e a tela toda.
+        $fontes = [
+            ['participante', Participante::class, ['id', 'documento', 'razao_social']],
+            ['cliente', Cliente::class, ['id', 'documento', 'razao_social', 'nome']],
+        ];
+
+        foreach ($fontes as [$tipo, $modelo, $colunas]) {
+            foreach ($modelo::where('user_id', Auth::id())->get($colunas) as $parte) {
+                $documento = Documento::normalizar((string) $parte->documento);
+
+                if ($documento === '') {
+                    continue;
+                }
+
+                $itens[] = [
+                    'chave' => $tipo.':'.$parte->id,
+                    'nome' => trim((string) ($parte->razao_social ?: (($parte->nome ?? null) ?: $documento))),
+                    'documento' => $documento,
+                ];
+            }
+        }
+
+        usort($itens, fn ($a, $b) => strcmp($a['nome'], $b['nome']));
+
+        return $itens;
+    }
+}

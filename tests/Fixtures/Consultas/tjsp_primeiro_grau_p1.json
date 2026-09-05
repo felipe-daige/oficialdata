@@ -1,0 +1,2038 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "api_version": "v2",
+        "api_version_full": "2.2.38-20260731151705",
+        "product": "Consultas",
+        "service": "tribunal/tjsp/primeiro-grau",
+        "parameters": {
+            "cnpj": "02558157000162",
+            "pagina": 1
+        },
+        "client_name": "F. D. D. Servicos Ltda",
+        "token_name": "F. Devecchi Daige E Cia Ltda",
+        "billable": true,
+        "price": "0.2",
+        "requested_at": "2026-07-31T16:59:48.000-03:00",
+        "elapsed_time_in_milliseconds": 51594,
+        "remote_ip": "178.104.14.138",
+        "signature": "AcVDYxQvJyRpUsgD8h2Rc1kXSA+XF8GC5tvDlwKTaNPJrSx3YrGmVEOxPKofxKRAY47MeLix0S/1YjYKoCrwfCbMgUhW2aAmui+Djg=="
+    },
+    "data_count": 1,
+    "data": [
+        {
+            "pagina_atual": 1,
+            "paginas": 40,
+            "processos": [
+                {
+                    "processo": "0010693-40.1995.8.26.0286",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 14 - Núcleo 4.0",
+                    "vara": "Unidade 14 - Núcleo 4.0 Execuções Fiscais Estaduais",
+                    "juiz": "THAIS CAROLINE BRECHT ESTEVES GOUVEIA",
+                    "apensado": "",
+                    "distribuicao": "31/07/2025 às 00:15 - Direcionada",
+                    "controle": "2025/020532",
+                    "area": "Cível",
+                    "valor_acao": "R$ 8.612.137,00",
+                    "normalizado_valor_acao": 8612137,
+                    "outros_numeros": "286.01.1995.010693, 8880-1995, 0010693-40.1995.8.26.0286",
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "Conaben Administradora de Consorcios S C Ltda Advogado:  Luiz Antonio Nunes",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "04/02/2026",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 23/11/2032 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "16/12/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 11/11/2032 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "10/12/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 08/11/2032 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "24/10/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 13/10/2032 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "28/09/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 23/09/2032 devido à alteração da tabela de feriados"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "14/12/2015",
+                            "tipo": "Pedido de Suspensão do Processo até 180 dias"
+                        },
+                        {
+                            "data": "14/08/2017",
+                            "tipo": "Pedido de Suspensão pelo Prazo de Parcelamento"
+                        },
+                        {
+                            "data": "30/07/2019",
+                            "tipo": "Pedido de Suspensão de Processo por 360 dias"
+                        },
+                        {
+                            "data": "12/08/2020",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/02/2021",
+                            "tipo": "Mensagem Eletrônica (e-mail) Recebida (Digitalizada) BB"
+                        },
+                        {
+                            "data": "10/02/2021",
+                            "tipo": "Petições Diversas informações sobre ofício"
+                        },
+                        {
+                            "data": "17/05/2021",
+                            "tipo": "Petições Diversas tim - informa que não há credito"
+                        },
+                        {
+                            "data": "11/01/2022",
+                            "tipo": "Ofício Bradesco"
+                        },
+                        {
+                            "data": "16/03/2022",
+                            "tipo": "Aviso de Recebimento (AR) - Positivo"
+                        },
+                        {
+                            "data": "28/05/2022",
+                            "tipo": "Petição Intermediária - Digitalização"
+                        },
+                        {
+                            "data": "18/01/2023",
+                            "tipo": "Petição Intermediária"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": [
+                        {
+                            "data": "05/05/2012",
+                            "tipo": "Inicial",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "29/04/2013",
+                            "tipo": "Evolução",
+                            "classe": "Execução Fiscal (em geral)",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "03/05/2012",
+                            "tipo": "Correção",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "27/04/2013",
+                            "tipo": "Evolução",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                },
+                {
+                    "processo": "0041913-62.2006.8.26.0224",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 5 - Núcleo 4.0",
+                    "vara": "Unidade 5 - Núcleo 4.0 Execuções Fiscais Estaduais",
+                    "juiz": "THAIS CAROLINE BRECHT ESTEVES GOUVEIA",
+                    "apensado": "",
+                    "distribuicao": "31/07/2025 às 01:09 - Direcionada",
+                    "controle": "2025/023962",
+                    "area": "Cível",
+                    "valor_acao": "R$ 724.808,06",
+                    "normalizado_valor_acao": 724808.06,
+                    "outros_numeros": "0041913-62.2006.8.26.0224, 224.01.2006.041913",
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": "Telecomunicações de São Paulo S/A Advogado:  Arystobulo de Oliveira Freitas",
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "31/07/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0567/2026 Data da Publicação: 03/08/2026"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Remetido ao DJE Relação: 0567/2026 Teor do ato: Vistos. Cuida-se de embargos de declaração. É o relatório. Não merece correção a decisão embargada. O inconformismo, que tem como real escopo a pretensão de reformar o decisum, não há como prosperar, porquanto inocorrentes as hipóteses de omissão, contradição, obscuridade ou erro material, sendo inviável a revisão em sede de embargos de declaração, em face dos estreitos limites do artigo 1.022, do CPC. A pretensão de revisão do julgado, em manifesta pretensão infringente, revela-se inadmissível, em sede de embargos. No mais, fundamentada a decisão, desnecessário analisar os demais argumentos das partes. Conforme anota Theotonio Negrão, in Código de Processo Civil e legislação processual em vigor, 22ª ed., Malheiros Editores, nota 17ª ao art. 535, pág. 360: O Juiz não está obrigado a responder todas as alegações das partes, quando já tenha encontrado motivo suficiente para fundar a decisão, nem se obriga a ater-se aos fundamentos indicados por elas e, tampouco, a responder um a um todos os seus argumentos (RJTJESP 115/207). Com essas considerações, REJEITO OS EMBARGOS DE DECLARAÇÃO. Intimem-se. Advogados(s): Arystobulo de Oliveira Freitas (OAB 82329/SP), Sonia Romao da Cunha (OAB 89202/SP)"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "30/07/2026",
+                            "movimento": "Indeferido o pedido Vistos. Cuida-se de embargos de declaração. É o relatório. Não merece correção a decisão embargada. O inconformismo, que tem como real escopo a pretensão de reformar o decisum, não há como prosperar, porquanto inocorrentes as hipóteses de omissão, contradição, obscuridade ou erro material, sendo inviável a revisão em sede de embargos de declaração, em face dos estreitos limites do artigo 1.022, do CPC. A pretensão de revisão do julgado, em manifesta pretensão infringente, revela-se inadmissível, em sede de embargos. No mais, fundamentada a decisão, desnecessário analisar os demais argumentos das partes. Conforme anota Theotonio Negrão, in Código de Processo Civil e legislação processual em vigor, 22ª ed., Malheiros Editores, nota 17ª ao art. 535, pág. 360: O Juiz não está obrigado a responder todas as alegações das partes, quando já tenha encontrado motivo suficiente para fundar a decisão, nem se obriga a ater-se aos fundamentos indicados por elas e, tampouco, a responder um a um todos os seus argumentos (RJTJESP 115/207). Com essas considerações, REJEITO OS EMBARGOS DE DECLARAÇÃO. Intimem-se."
+                        },
+                        {
+                            "data": "29/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "27/02/2015",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/03/2015",
+                            "tipo": "Pedido de Substituição de CDA"
+                        },
+                        {
+                            "data": "28/02/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/03/2018",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/10/2019",
+                            "tipo": "Petições Diversas Diversas - Outubro/19"
+                        },
+                        {
+                            "data": "30/10/2019",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "18/02/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "11/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "24/10/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "02/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/12/2025",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/12/2025",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "10/02/2026",
+                            "tipo": "Pedido de Expedição de Alvará"
+                        },
+                        {
+                            "data": "27/02/2026",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": [
+                        {
+                            "data": "04/05/2012",
+                            "tipo": "Inicial",
+                            "classe": "Execução Fiscal (em geral)",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "03/05/2012",
+                            "tipo": "Correção",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        },
+                        {
+                            "data": "25/01/2013",
+                            "tipo": "Evolução",
+                            "classe": "Execução Fiscal",
+                            "area": "Cível",
+                            "motivo": "-"
+                        }
+                    ]
+                },
+                {
+                    "processo": "1505899-42.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020521",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.176,76",
+                    "normalizado_valor_acao": 5176.76,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  Arystobulo de Oliveira Freitas   Advogada:  Silvia Leticia de Almeida Rocha",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "23/04/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "16/04/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0072/2024 Data da Publicação: 17/04/2024 Número do Diário: 3947"
+                        },
+                        {
+                            "data": "15/04/2024",
+                            "movimento": "Remetido ao DJE Relação: 0072/2024 Teor do ato: Vistos. Diante da manifestação do exequente (fls. 102), no sentido de que concorda com o seguro garantia (fls. 8/22), despachei nos autos dos Embargos à Execução Fiscal, processo 1004715-74.2021. Providencie o executado os documentos pertinentes ao seguro garantia ofertado. Fls. 103/104: anote-se. Int. Advogados(s): Silvia Leticia de Almeida (OAB 236637/SP), Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "17/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "24/08/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505903-79.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020525",
+                    "area": "Cível",
+                    "valor_acao": "R$ 4.604,92",
+                    "normalizado_valor_acao": 4604.92,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  Arystobulo de Oliveira Freitas   Advogada:  Silvia Leticia de Almeida Rocha",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "23/04/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "16/04/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0072/2024 Data da Publicação: 17/04/2024 Número do Diário: 3947"
+                        },
+                        {
+                            "data": "15/04/2024",
+                            "movimento": "Remetido ao DJE Relação: 0072/2024 Teor do ato: Vistos. Diante da manifestação do exequente (fls. 117), no sentido de que concorda com a apólice de garantia judicial, despachei nos autos dos Embargos à Execução Fiscal, processo 1004721-81.2021. Int. Advogados(s): Silvia Leticia de Almeida (OAB 236637/SP), Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "28/09/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "13/09/2022",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1508120-61.2021.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Taxa de Licenciamento de Estabelecimento",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/025077",
+                    "area": "Cível",
+                    "valor_acao": "R$ 2.131,31",
+                    "normalizado_valor_acao": 2131.31,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "Telefônica Brasil S/A Vivo Advogado:  Francisco Fellipe de Brito Ferraz Correa de Mello",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "13/02/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 21/01/2025 devido à alteração da tabela de feriados Prazo referente ao usuário foi alterado para 19/12/2024 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "11/11/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "01/11/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0499/2024 Data da Publicação: 04/11/2024 Número do Diário: 4084"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "26/11/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/04/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "27/06/2022",
+                            "tipo": "Pedido de Penhora"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "06/06/2024",
+                            "tipo": "Pedido de Extinção (ART. 26, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "14/10/2024",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1003643-47.2024.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Dívida Ativa",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/043304",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.581,53",
+                    "normalizado_valor_acao": 5581.53,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "07/07/2026",
+                            "movimento": "Contrarrazões Juntada Nº Protocolo: WFN7.26.40002293-7 Tipo da Petição: Contrarrazões de Apelação Data: 07/07/2026 21:05"
+                        },
+                        {
+                            "data": "15/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0347/2026 Data da Publicação: 16/06/2026"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 0347/2026 Teor do ato: Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se. Advogados(s): Francisco Fellipe de Brito Ferraz Correa de Mello (OAB 477909/SP)"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "12/06/2026",
+                            "movimento": "Proferido Despacho de Mero Expediente Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "03/07/2024",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "29/04/2025",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "07/07/2026",
+                            "tipo": "Contrarrazões de Apelação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1005214-53.2024.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Dívida Ativa",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/043407",
+                    "area": "Cível",
+                    "valor_acao": "R$ 41.567,41",
+                    "normalizado_valor_acao": 41567.41,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "29/06/2026",
+                            "movimento": "Contrarrazões Juntada Nº Protocolo: WFN7.26.40002175-2 Tipo da Petição: Contrarrazões de Apelação Data: 29/06/2026 17:38"
+                        },
+                        {
+                            "data": "10/06/2026",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0343/2026 Data da Publicação: 11/06/2026"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Remetido ao DJE Relação: 0343/2026 Teor do ato: Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se. Advogados(s): Francisco Fellipe de Brito Ferraz Correa de Mello (OAB 477909/SP)"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "09/06/2026",
+                            "movimento": "Proferido Despacho de Mero Expediente Intime-se a parte contrária para apresentar contrarrazões, no prazo legal. Após, remetam-se os autos ao Egrégio Tribunal de Justiça do Estado de São Paulo para apreciação do recurso. Intime-se."
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "03/07/2024",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "07/04/2025",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "29/06/2026",
+                            "tipo": "Contrarrazões de Apelação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505900-27.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020522",
+                    "area": "Cível",
+                    "valor_acao": "R$ 3.894,19",
+                    "normalizado_valor_acao": 3894.19,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  José Guilherme Carneiro Queiroz",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003479-3 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 20:24"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/05/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505902-94.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020524",
+                    "area": "Cível",
+                    "valor_acao": "R$ 3.640,01",
+                    "normalizado_valor_acao": 3640.01,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  José Guilherme Carneiro Queiroz",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003485-8 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 20:53"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "08/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "30/06/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "30/06/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "30/06/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "01/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "01/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "02/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "02/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "02/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "06/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "08/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "08/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "08/07/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505904-64.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020526",
+                    "area": "Cível",
+                    "valor_acao": "R$ 6.138,65",
+                    "normalizado_valor_acao": 6138.65,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  José Guilherme Carneiro Queiroz",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003484-0 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 20:51"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "10/11/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1505905-49.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020527",
+                    "area": "Cível",
+                    "valor_acao": "R$ 3.894,19",
+                    "normalizado_valor_acao": 3894.19,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  José Guilherme Carneiro Queiroz",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003476-9 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 20:17"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "03/12/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1506051-90.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/020648",
+                    "area": "Cível",
+                    "valor_acao": "R$ 3.894,19",
+                    "normalizado_valor_acao": 3894.19,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": "VIVO S.A. Advogado:  José Guilherme Carneiro Queiroz",
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003481-5 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 20:33"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "11/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "16/04/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "24/09/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1000405-93.2019.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Nulidade",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/016087",
+                    "area": "Cível",
+                    "valor_acao": "R$ 66.587,96",
+                    "normalizado_valor_acao": 66587.96,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "29/10/2024",
+                            "movimento": "Remetidos os Autos para o Tribunal de Justiça/Colégio Recursal - Processo Digital"
+                        },
+                        {
+                            "data": "29/10/2024",
+                            "movimento": "Certidão de Cartório Expedida Certidão - Remessa dos Autos à 2ª Instância - Art. 102 - NSCGJ"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 19/07/2024 devido à alteração da tabela de feriados Prazo referente ao usuário foi alterado para 23/07/2024 devido à alteração da tabela de feriados"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "12/03/2019",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "27/07/2021",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "12/09/2022",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "25/11/2022",
+                            "tipo": "Indicação de Provas"
+                        },
+                        {
+                            "data": "23/11/2023",
+                            "tipo": "Razões de Apelação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "25/06/2024",
+                            "tipo": "Contrarrazões de Apelação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1504554-41.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/019784",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.631,82",
+                    "normalizado_valor_acao": 1631.82,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003488-2 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 21:32"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "08/01/2021",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        },
+                        {
+                            "data": "08/02/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "04/03/2021",
+                            "tipo": "Pedido de Expedição de Mandado de Levantamento"
+                        },
+                        {
+                            "data": "24/08/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/11/2023",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1506684-04.2020.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Multas e demais Sanções",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021136",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.612,75",
+                    "normalizado_valor_acao": 1612.75,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Vara de destino – Setor de Execuções Fiscais – Foro de Marília. Redistribuição de processos conforme Provimento CSM nº 2.707/2023"
+                        },
+                        {
+                            "data": "20/02/2024",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.24.70003453-0 Tipo da Petição: Pedido de Habilitação Data: 12/01/2024 19:34"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "27/01/2021",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        },
+                        {
+                            "data": "16/02/2021",
+                            "tipo": "Pedido de Expedição de Mandado de Levantamento"
+                        },
+                        {
+                            "data": "16/02/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "08/06/2021",
+                            "tipo": "Petição Intermediária"
+                        },
+                        {
+                            "data": "24/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "12/07/2021",
+                            "tipo": "Pedido de Expedição de Mandado de Levantamento"
+                        },
+                        {
+                            "data": "24/10/2022",
+                            "tipo": "Pedido de Extinção (art. 924, II, do CPC)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "12/01/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004714-89.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021802",
+                    "area": "Cível",
+                    "valor_acao": "R$ 4.082,87",
+                    "normalizado_valor_acao": 4082.87,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "13/09/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "13/09/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "03/09/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0370/2024 Data da Publicação: 04/09/2024 Número do Diário: 4042"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "19/05/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2022",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2023",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004715-74.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021803",
+                    "area": "Cível",
+                    "valor_acao": "R$ 7.548,57",
+                    "normalizado_valor_acao": 7548.57,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "26/02/2025",
+                            "movimento": "Petição Juntada Nº Protocolo: WMIA.25.70034774-1 Tipo da Petição: Petições Diversas Data: 25/02/2025 18:25"
+                        },
+                        {
+                            "data": "18/04/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0079/2024 Data da Publicação: 19/04/2024 Número do Diário: 3949"
+                        },
+                        {
+                            "data": "17/04/2024",
+                            "movimento": "Remetido ao DJE Relação: 0079/2024 Teor do ato: Vistos. Concedo ao embargante o prazo de 30 (trinta) dias para que providencie o recolhimento COMPLEMENTAR da taxa judiciária prevista no Art. 4º, § 1º, da Lei 11.608 de 29/12/2003 (valor mínimo de 5 UFESP), sob pena de não recebimento dos presentes embargos. Não obstante, certifique-se na Execução Fiscal correspondente tão somente a interposição dos presentes embargos, independente de recebimento. Int. Advogados(s): Silvia Leticia de Almeida (OAB 236637/SP), Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/05/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "25/02/2025",
+                            "tipo": "Pedido de Juntada de Comprovante do Recolhimento das Custas Finais"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004716-59.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021804",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.678,37",
+                    "normalizado_valor_acao": 5678.37,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "15/12/2025",
+                            "movimento": "Decurso de Prazo Processo Digital - Certidão - Decurso de Prazo"
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "09/06/2025",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0268/2025 Data da Publicação: 10/06/2025"
+                        },
+                        {
+                            "data": "07/06/2025",
+                            "movimento": "Remetido ao DJE Relação: 0268/2025 Teor do ato: Vistos. Fls. 201/202: Anote-se. Fls. 175/199: Manifeste-se a embargada, no prazo de dez dias. Intime-se Advogados(s): Francisco Fellipe de Brito Ferraz Correa de Mello (OAB 477909/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/05/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2022",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2023",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "06/09/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/11/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "07/03/2025",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004717-44.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021805",
+                    "area": "Cível",
+                    "valor_acao": "R$ 56.786,37",
+                    "normalizado_valor_acao": 56786.37,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "07/03/2025",
+                            "movimento": "Pedido de Habilitação Juntado Nº Protocolo: WMIA.25.70039858-3 Tipo da Petição: Pedido de Habilitação Data: 06/03/2025 16:15"
+                        },
+                        {
+                            "data": "13/02/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 19/12/2024 devido à alteração da tabela de feriados Prazo referente ao usuário foi alterado para 21/01/2025 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "01/11/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0500/2024 Data da Publicação: 04/11/2024 Número do Diário: 4084"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "21/06/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "21/06/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "15/05/2024",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "06/03/2025",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004718-29.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021806",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.678,37",
+                    "normalizado_valor_acao": 5678.37,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "04/05/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "21/01/2025",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0016/2025 Data da Publicação: 22/01/2025 Número do Diário: 4127"
+                        },
+                        {
+                            "data": "20/01/2025",
+                            "movimento": "Remetido ao DJE Relação: 0016/2025 Teor do ato: Diante do exposto, JULGO IMPROCEDENTES os pedidos veiculados nos embargos, na forma do artigo 487, inciso I, do CPC. Por força da sucumbência, arcará a parte embargante com as custas e despesas processuais e honorários advocatícios em 10% do valor da causa, sendo que tal valor já abarca a execução e os embargos. Após o trânsito, certifique-se o desfecho destes embargos na autos da execução, trasladando-se cópia da sentença. Oportunamente, arquivem-se os autos, observadas as formalidades legais e de praxe. Advogados(s): Silvia Leticia de Almeida (OAB 236637/SP), Arystobulo de Oliveira Freitas (OAB 82329/SP)"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/06/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2022",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2023",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "06/09/2024",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004719-14.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021807",
+                    "area": "Cível",
+                    "valor_acao": "R$ 8.951,16",
+                    "normalizado_valor_acao": 8951.16,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "15/04/2026",
+                            "movimento": "Petição Juntada Nº Protocolo: WFN7.26.40001075-0 Tipo da Petição: Petições Diversas Data: 15/04/2026 10:10"
+                        },
+                        {
+                            "data": "14/04/2026",
+                            "movimento": "Certidão de Remessa da Intimação Para o Portal Eletrônico Expedida Certidão - Remessa da Intimação para o Portal Eletrônico"
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "13/02/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 05/02/2025 devido à alteração da tabela de feriados"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/06/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2022",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2023",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "04/12/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "15/04/2026",
+                            "tipo": "Pedido de Prosseguimento do Feito"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004720-96.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021808",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.678,37",
+                    "normalizado_valor_acao": 5678.37,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "13/02/2025",
+                            "movimento": "Suspensão do Prazo Prazo referente ao usuário foi alterado para 03/02/2025 devido à alteração da tabela de feriados Prazo referente ao usuário foi alterado para 27/11/2024 devido à alteração da tabela de feriados"
+                        },
+                        {
+                            "data": "23/11/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "21/11/2024",
+                            "movimento": "Petição Juntada Nº Protocolo: WMIA.24.70247035-3 Tipo da Petição: Petições Diversas Data: 21/11/2024 19:26"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/06/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2022",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2023",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "18/09/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "14/11/2024",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "21/11/2024",
+                            "tipo": "Pedido de Prosseguimento do Feito"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004721-81.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "LUCAS GAJARDONI FERNANDES",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021809",
+                    "area": "Cível",
+                    "valor_acao": "R$ 6.714,73",
+                    "normalizado_valor_acao": 6714.73,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "28/01/2025",
+                            "movimento": "Petição Juntada Nº Protocolo: WMIA.25.70012934-5 Tipo da Petição: Petições Diversas Data: 28/01/2025 17:10"
+                        },
+                        {
+                            "data": "23/04/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "16/04/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0072/2024 Data da Publicação: 17/04/2024 Número do Diário: 3947"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "26/05/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "28/01/2025",
+                            "tipo": "Pedido de Prosseguimento do Feito"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1004723-51.2021.8.26.0344",
+                    "classe": "Embargos à Execução Fiscal",
+                    "assunto": "Extinção da Execução",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "GUSTAVO HENRICHS FAVERO",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/021810",
+                    "area": "Cível",
+                    "valor_acao": "R$ 5.678,37",
+                    "normalizado_valor_acao": 5678.37,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        },
+                        {
+                            "data": "13/09/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "13/09/2024",
+                            "movimento": "Certidão de Não Consulta ao Teor da Informação - Contagem de Prazo do Ato - Expedida Certidão de Não Leitura - INTIMAÇÃO - Contagem de Prazo do Ato"
+                        },
+                        {
+                            "data": "03/09/2024",
+                            "movimento": "Certidão de Publicação Expedida Relação: 0370/2024 Data da Publicação: 04/09/2024 Número do Diário: 4042"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "15/06/2021",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "06/06/2022",
+                            "tipo": "Petições Diversas"
+                        },
+                        {
+                            "data": "29/07/2022",
+                            "tipo": "Impugnação aos Embargos à Execução Fiscal (ART. 17, DA LEI 6.830/80)"
+                        },
+                        {
+                            "data": "25/10/2022",
+                            "tipo": "Pedido de Habilitação"
+                        },
+                        {
+                            "data": "07/03/2023",
+                            "tipo": "Manifestação sobre a Impugnação"
+                        },
+                        {
+                            "data": "10/07/2024",
+                            "tipo": "Pedido de Habilitação"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                },
+                {
+                    "processo": "1502284-10.2021.8.26.0344",
+                    "classe": "Execução Fiscal",
+                    "assunto": "Taxa de Licenciamento de Estabelecimento",
+                    "foro": "Foro 7 - Núcleo 4.0",
+                    "vara": "Unidade 7 - Núcleo 4.0 Execuções Fiscais Municipais",
+                    "juiz": "FERNANDO AWENSZTERN PAVLOVSKY",
+                    "apensado": "",
+                    "distribuicao": "24/09/2025 às 01:39 - Direcionada",
+                    "controle": "2025/022355",
+                    "area": "Cível",
+                    "valor_acao": "R$ 1.491,08",
+                    "normalizado_valor_acao": 1491.08,
+                    "outros_numeros": null,
+                    "autor": null,
+                    "advogado": null,
+                    "exectdo": null,
+                    "reqte": null,
+                    "reqdo": null,
+                    "fiadterc": null,
+                    "indiciado": null,
+                    "dados_da_delegacia": [],
+                    "ultimas_movimentacoes": [
+                        {
+                            "data": "20/07/2026",
+                            "movimento": "Conclusos para Decisão"
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Decisão de 2ª Instância - Recurso Provido - Juntada APELAÇÃO – Decisão que extingue lote de execuções fiscais por falta de interesse de agir, nos termos da Resolução 547/2024, do CNJ, do Tema 1.184, do STF e do Provimento nº 2.738/2024, do CSM – Impossibilidade – Desatendimento dos critérios legais – Expediente administrativo que incluiu dezenas de processos com movimentação útil – Precedentes deste TJ/SP. Recurso provido."
+                        },
+                        {
+                            "data": "01/07/2026",
+                            "movimento": "Extinto o Processo sem Resolução do Mérito por Ausência das Condições da Ação Vistos. Trata-se de Expediente Administrativo para concentração dos atos judiciais num único procedimento (art. 295 e 314, das NSCGJ), processo nº 0000012-76.2025.8.26.0377, para EXTINÇÃO EM LOTE dos feitos constantes na relação já liberada. Observadas as devidas cautelas e verificada a pertinência da fundamentação para todos os processos, a extinção ocorrerá pela sentença cujo inteiro teor é o seguinte: Vistos. A presente execução fiscal preenche os requisitos previstos no Tema 1.184 da Repercussão Geral e na Resolução nº 547, do Conselho Nacional de Justiça: É legítima a extinção de execução fiscal de baixo valor pela ausência de interesse de agir, tendo em vista o princípio constitucional da eficiência administrativa, respeitada a competência constitucional de cada ente federado. Deverão ser extintas as execuções fiscais de valor inferior a R$ 10.000,00 (dez mil reais) quando do ajuizamento, em que não haja movimentação útil há mais de um ano sem citação do executado ou, ainda que citado, não tenham sido localizados bens penhoráveis. A identificação foi feita via banco de dados e o caso admite a extinção em lote nos termos dos art. 5º e 6º, do Provimento 2.738/2024, do Conselho Superior da Magistratura, uma vez que já decorreu o prazo do art. 7º, sem a manifestação mencionada. Artigo 5º - As execuções fiscais que se enquadrem nas hipóteses do Tema 1.184 e da Resolução nº 547 poderão ser extintas por lote, conforme dispõe os artigos 295 e 314 das Normas de Serviço da Corregedoria Geral da Justiça, e o recurso interposto será julgado por lista em 2º grau, vedada impugnação individualizadas nos autos originais. Artigo 6º - A Presidência do Tribunal de Justiça providenciará a identificação das execuções fiscais que se enquadrem no § 1º do artigo 1º da Resolução nº 547 e, em conjunto com a Corregedoria Geral da Justiça, orientará os Juízes quanto à forma de extinção desses processos Artigo 7º - O prazo de 90 dias, estabelecido no art. 1º da Resolução nº 547, corre independentemente de intimação específica do exequente. Diante do exposto, julgo extinto o processo, sem resolução do mérito, com fundamento no art. 485, VI, do Código de Processo Civil. A parte exequente será intimada somente no expediente administrativo para onde deverá ser direcionado eventual recurso interposto, vedada a impugnação individualizada nos autos originais (art. 5º, Provimento CSM 2.738/2024). Havendo recurso, a execução deverá aguardar o desfecho na fila específica, restando prejudicada a análise de outras questões. Mantida a sentença, as movimentações decorrentes deverão ser lançadas via banco de dados, em lote em cada um dos processos da relação, ficando facultada a concentração de mais de um ato num mesmo lançamento, observadas as cautelas de praxe, com especial atenção aos protocolos de comunicação TJSP/DATAJUD. Considerando as movimentações em lote e sua disponibilização ordinária nos assentos cartorários, extratos e no portal E-SAJ, fica dispensado o lançamento de documentos na pasta digital dos processos eletrônicos e a impressão e juntada nos processos físicos ora extintos. Com efeito, para perfeita identificação da extinção deverá ser lançada, via banco de dados, pendência perene, em destaque e sem possibilidade de encerramento pelos usuários do SAJ. Nos campos destinados ao complemento das movimentações, deverá constar a íntegra desta decisão, assim como dos principais elementos das movimentações subsequentes. Desde logo, ficam indeferidos eventuais pedidos de expedição de ofícios para baixa nos cadastros de inadimplentes públicos ou privados, uma vez que a execução foi extinta sem resolução do mérito, mantida a higidez do lançamento e da CDA, devendo eventual discussão ser travada na esfera administrativa ou em ação autônoma no foro competente. Fica prejudicada a análise de eventual exceção de pré-executividade oposta, não sendo devido honorários advocatícios na espécie. Eventuais pendências posteriores à extinção e ulterior destruição dos processos físicos deverão ser trazidas ao Juízo pelos interessados e serão tratadas em expediente ou procedimento administrativo apartado, sendo desnecessária a juntada da petição no processo físico. Em se tratando de extinção sem resolução do mérito não há custas finais ou despesas processuais a serem recolhidas ou reembolsadas nos processos ora extintos. Oportunamente, arquive-se o expediente com baixa e cautelas de praxe. P. I. C."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Redistribuído por Direcionamento (movimentação exclusiva do distribuidor) Redistribuição de processos conforme Projeto Execução Fiscal Eficiente. Deliberado no expediente 2024/19822."
+                        },
+                        {
+                            "data": "24/09/2025",
+                            "movimento": "Remetidos os Autos para o Cartório Distribuidor Local para Redistribuição"
+                        }
+                    ],
+                    "peticoes_diversas": [
+                        {
+                            "data": "07/11/2023",
+                            "tipo": "Petições Diversas"
+                        }
+                    ],
+                    "incidentes": [],
+                    "apensos": [],
+                    "audiencias": [],
+                    "historico_classes": []
+                }
+            ],
+            "site_receipt": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/IcvZCinDP9INeAVJg0mn-0JzEKf3QS_MVhZ5C_zWdT8=/1786132788/LYRIhE/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE2NTk0OC92dmdMNkhoQ3lxSlZmMTBicElOa1ZJWXNKZjM1ZUF6VS8xZGY2ZTU3OTQwYzVkODM1ZDBjNWU0NWEwYWM0MmJlMl8wX3hLZw==.html"
+        }
+    ],
+    "site_receipts": [
+        "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/IcvZCinDP9INeAVJg0mn-0JzEKf3QS_MVhZ5C_zWdT8=/1786132788/LYRIhE/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3Rqc3AvcHJpbWVpcm8tZ3JhdS8yMDI2MDczMTE2NTk0OC92dmdMNkhoQ3lxSlZmMTBicElOa1ZJWXNKZjM1ZUF6VS8xZGY2ZTU3OTQwYzVkODM1ZDBjNWU0NWEwYWM0MmJlMl8wX3hLZw==.html"
+    ]
+}

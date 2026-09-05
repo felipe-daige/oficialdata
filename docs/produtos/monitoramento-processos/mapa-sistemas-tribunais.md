@@ -1,0 +1,167 @@
+---
+status: levantamento
+atualizado: 2026-09-02
+owner: OficialData
+tags: [monitoramento-processos, cobertura, eproc, pje, projudi, esaj, expansao]
+---
+
+# Mapa de sistemas dos tribunais — o que cada TJ realmente roda
+
+> Levantado em 2026-09-02. Existe para que a próxima expansão comece de um MAPA e não de uma
+> tentativa. Todo número aqui é medido; onde não medi, está escrito que não medi.
+
+## O método, que vale mais que a tabela
+
+**O campo `link` de cada registro do DJEN é o permalink da origem.** Puxar 250 registros por
+`siglaTribunal` e contar o hostname responde, sem chute e sem varredura, a pergunta que decide
+tudo: *qual sistema este tribunal usa HOJE?*
+
+```bash
+curl -s -x "$PX" "https://comunicaapi.pje.jus.br/api/v1/comunicacao?siglaTribunal=TJRS&itensPorPagina=250" \
+  | python3 -c "import json,sys,collections;from urllib.parse import urlparse; \
+      d=json.load(sys.stdin); \
+      print(collections.Counter(urlparse(i['link']).netloc for i in d['items'] if i.get('link')))"
+```
+
+Foi assim que caíram duas suposições caras: o TJAM não é e-SAJ (é Projudi), e o TJSP já publica
+mais pelo eproc que pelo e-SAJ. Nenhuma das duas apareceria numa varredura de hostname.
+
+⚠️ `count` da API **satura em 10000** e não é o total. O filtro `siglaTribunal` funciona (conferido:
+40/40 no tribunal certo), mas quem ler `count` como volume vai reportar número inventado.
+
+## O censo (250 registros por tribunal, 2026-09-02)
+
+| família | tribunais (nº de publicações no host) |
+|---|---|
+| **eproc** (10) | TJAC 242 · TJTO 224 · TJSE 211 · TJMS 173 · TJSC 145 · **TJSP 144** · TJRS 142 · TJAL 49 · TJMG 38 · TJRJ 23 |
+| **PJe** (15) | TJAP · TJDFT · TJES · TJMA · TJMT · TJPA · TJPB · TJPI · TJRN · TJRO (250 cada) · TJPE 249 · TJCE 205 · TJBA 125 · TJRJ 45 · TJMG 9 |
+| **Projudi** (4) | TJGO 250 · TJPR 250 · TJBA 125 · TJAM 124 |
+| **e-SAJ** (4 com publicação) | TJAL 201 · TJSP 95 · TJMS 68 · TJCE 45 |
+| **proprietário** (4) | TJMG `www4/juridico/sf/*.jsp` 191 · TJRJ `gedcacheweb` 100 · TJSE `tjnet/*.wsp` 33 · TJPE 1 |
+
+Os totais somam mais que 27 porque **tribunal grande roda dois sistemas ao mesmo tempo**. Essa é a
+informação mais importante da tabela, e não a contagem.
+
+## 🔴 O e-SAJ está encolhendo debaixo do produto
+
+O TJSP publica **144 em `eproc1g` contra 95 em `esaj`**. A migração já é maioria no nosso maior
+tribunal. TJMS: 173 contra 68. TJAL: 49 contra 201.
+
+Processo que migra para o eproc **some da trilha e-SAJ em silêncio** — sem erro, sem exceção, só
+um "não existe" que parece resposta. O TJSP já tem a segunda porta (`consulta_unificada`) por
+causa disso; TJAL, TJMS e TJCE **não têm**, e ninguém mediu quanto do acervo deles já foi.
+
+Isto não é um item de expansão. É dívida sobre cobertura que já vendemos.
+
+## eproc — a maior alavanca que sobrou
+
+O formulário público do eproc indexa por **CPF/CNPJ e por OAB**, mais do que o e-SAJ entrega:
+
+```
+txtNumProcesso · txtCpfCnpj · txtStrOAB · txtStrParte · txtNumChave
+```
+
+Todos com `txtInfraCaptcha` — o captcha clássico do eproc/SEI, que o `CapSolver::resolverImagem`
+(`ImageToTextTask`) já sabe resolver, e que o 2Captcha resolve por ~R$ 0,015.
+
+| destino | resposta em 2026-09-02 | o que falta |
+|---|---|---|
+| **TJAC** 1g e 2g | `eproc1g/2g.tjac.jus.br/eproc` | construir |
+| **TJSC** 1g | `eprocwebcon.tjsc.jus.br/consulta1g` | construir |
+| **TJMG** 1g | `eproc-consulta-publica-1g.tjmg.jus.br/eproc` | construir |
+| **TJRJ** 1g | `eproc1g.tjrj.jus.br/eproc` | construir |
+| **TRF6** 1g e 2g | `eproc1g/2g.trf6.jus.br/eproc` | 🔴 já entregamos TRF6 por **PJe** |
+| **STM** | `eproc1g.stm.jus.br/eproc_1g_prod` | construir |
+| **TJMMG** | `eproc.tjmmg.jus.br/eproc1g` | construir |
+| **TJMRS** 1g e 2g | `eproc1g/2g.tjmrs.jus.br/eproc` | construir |
+| TJSE | `405` — o endpoint quer **POST**, não `GET` | remedir com POST |
+| TJTO | `404` em `/eprocV2_prod_1grau`; sem rota nos hosts base | remedir |
+| **TJMS** | ✅ **DESTRAVADO 2026-09-02** por proxy residencial: `200` de 42.133 b com `txtCpfCnpj`, `txtStrOAB`, `txtInfraCaptcha` | apontar fonte e medir acervo |
+| **TJAL** | `/eproc/` devolve `400` do SSO (`broker/eproc-tjal/login`). Não é WAF: **não há consulta pública** | fechado por login |
+| **TJRS** | só a `acao=processo_consulta_publica` dá `403` de 9 b (`cloudflare`), inclusive de Chromium com UA real; as outras `acao` dão `302` p/ Keycloak | busca pública por parte fechada |
+| TRF2 (jfrj, jfes) | `200` com formulário, **sem busca por documento** | ver nota abaixo |
+| TRF4 (jfpr, jfrs, jfsc) | `200` em `/eprocV2`, **sem nenhum campo de busca** | remedir |
+
+🔴 **Correção de 2026-09-02:** o TJSC esteve anotado aqui como "bot defense F5/Shape, muro real".
+Errado. O `bobcmn`/`TSPD` aparece na RAIZ do host; o caminho `/consulta1g/...` serve o formulário
+completo (52 KB, `txtCpfCnpj`, `txtStrOAB`, `txtInfraCaptcha`). Mais um caso de veto tirado do
+lugar errado do mesmo host.
+
+⚠️ **O prefixo do app muda por instalação, e o permalink do DJEN entrega qual é:** `/eproc`,
+`/eproc1g`, `/eprocV2`, `/eproc_1g_prod`, `/eprocV2_prod_1grau`, `/consulta1g`. Testar só `/eproc`
+produz `404` em cinco tribunais que estão de pé.
+
+🔴 **TRF2 randomiza os nomes dos campos a cada render** — `txtNum6976c84b410d3a5d038d2d9d9d8c86`,
+`txtStr8f6fc1e176162552c9dd7b9d0ce4dd`. Quem mapear campo por nome fixo quebra na primeira
+consulta; ali é preciso casar pelo rótulo.
+
+⚠️ **`403` e `405` não são veto** — são as duas assinaturas de medição incompleta que este produto
+já pagou três vezes (ver `esaj-direto.md` §os três vetos que caíram). Só o TJSC tem defesa que
+merece a palavra "bloqueado".
+
+### Os federais e trabalhistas — censo que faltava (2026-09-02)
+
+| tribunal | sistema | host |
+|---|---|---|
+| **os 24 TRTs** | PJe | `pje.trt<N>.jus.br` — **padrão uniforme, sem exceção** |
+| TRF1 · TRF3 · TRF5 | PJe | `pje1g/pje2g.trf<N>.jus.br` |
+| **TRF2 · TRF4 · TRF6** | **eproc** | TRF2 e TRF4 nos hosts das SEÇÕES (`jfrj`, `jfes`, `jfpr`, `jfrs`, `jfsc`) |
+| TST | PJe + próprio | `pje.tst.jus.br` (213) e `consultaprocessual.tst.jus.br` (37) |
+| STJ | próprio | `processo.stj.jus.br` |
+| STM | eproc | `eproc1g/2g.stm.jus.br` |
+| TSE | PJe | `pje.tse.jus.br` |
+| TJMSP | PJe | `pje.tjmsp` + `pje2grau.tjmsp` |
+| TJMMG · TJMRS | eproc | — |
+
+🔴 **Os 24 TRTs no mesmo motor e no mesmo padrão de host é a maior expansão por unidade de esforço
+que existe no mapa.** Já rodamos PJe em 5 tribunais.
+
+✅ **DESTRAVADO 2026-09-02 por proxy residencial.** O `403` era WAF por ASN de datacenter. A API
+pública é `/pje-consulta-api/api` (bundle Angular idêntico byte a byte em TRT2 e TRT12: um alvo,
+24 instalações). `dadosbasicos` respondeu em **22 dos 24**; ficha inteira provada em TRT2, TRT15
+(1º grau) e TRT4 (2º grau, 64 eventos). Abertos: **TRT3** (`405`) e **TRT12** (`403` no caminho da
+API, em 8 nós de saída). Receita completa em
+[`proxy-residencial-e-os-24-trts.md`](proxy-residencial-e-os-24-trts.md).
+
+🔴 **E o TRF6 está no motor errado:** entregamos por PJe, mas ele publica 232 de 250 no
+`eproc1g.trf6.jus.br` — cujo formulário público indexa por CPF/CNPJ **e por OAB**.
+
+### TRF4 — o item que o backlog dava por resolvido
+
+`eproc.trf4.jus.br/eproc2trf4/externo_controlador.php?acao=processo_consulta_publica` responde
+`200` com **zero referência a captcha** — o que confirma o "sem captcha" anotado no backlog. Mas a
+página **não traz os campos de busca**: só `hdnInfraPrefixoCookie` e afins. O formulário está em
+outro lugar. Não estava pronto; estava meio medido.
+
+## Projudi — o pior alvo, e agora com número
+
+| tribunal | landing | o que tem |
+|---|---|---|
+| TJGO | `200`, 110 KB | campo `nomeBusca`, **e login** |
+| TJPR · TJBA · TJAM | `200`, 1,9–3,2 KB | frame montado por JS, **nenhum link em HTML** |
+
+Três dos quatro nem expõem o caminho da consulta no HTML. Confirma a posição de último da fila —
+mas TJPR e TJGO são acervos grandes, e TJAM é o único caminho para o 1º grau do Amazonas, onde
+nosso e-SAJ devolve 8 processos para um réu que tem 1.857 no 2º grau.
+
+## Ordem sugerida, por retorno medido
+
+1. **A segunda porta do eproc em TJAL, TJMS e TJCE.** Não é tribunal novo: é tapar a fuga do que já
+   vendemos. O TJSP já tem o padrão pronto para copiar.
+2. **eproc em TJMG, TJRJ e TJAC** — os três que respondem `200` com formulário completo. Trazem
+   trilha, ficha, **e descoberta por OAB**, que hoje não existe em nenhuma fonte nossa.
+3. **PJe nos 10 que faltam da família** (TJAP, TJDFT, TJES, TJMT, TJPA, TJPB, TJPI, TJRN, TJRO,
+   TJBA). O motor existe e roda em 5; cada novo é config + família de captcha. ⚠️ Herda o corte em
+   15 movimentos e a ausência de 2ª instância — serve alerta, não histórico.
+4. **TJSE por POST** e **TJTO por outra saída** — dois `remedir` baratos.
+5. **Projudi** por último.
+
+## O que este mapa NÃO responde
+
+- **Volume por tribunal.** Saber que o TJRS roda eproc não diz quantos clientes nossos litigam lá.
+  A fila acima é por custo de construção, não por demanda medida.
+- **Se o `403` é do IP ou do país.** Todos os testes saíram do mesmo proxy BR. Um `403` que cai com
+  outra saída BR é um problema; um que não cai é outro.
+- **Quanto de trilha o eproc entrega.** A porta pública do eproc do TJSP dá **10 eventos e para**
+  (`esaj-direto.md` §muro dos 10 eventos). Presumir que as outras dão o processo inteiro repetiria
+  o erro que a janela de 15 do PJe já custou.

@@ -1,0 +1,32 @@
+{
+  "_nota": "Par request/response REAL da fonte `cndt` (ramo rpa_cndt), contrato v1, gerado pelo caminho de código F4. Arquivo ÚNICO: exemplo da doc (manifesto.exemplo) E fixture de teste (CndtFonteTest). Origem: smoke pago autorizado por Felipe em 2026-09-01, OCR 2Captcha 1 solve, CNPJ OPEN KNOWLEDGE BRASIL. Ledger: docs/provedores/cndt-tst/smokes.md. PDF correspondente: assets-privados/referencias/cndt/pdf-negativa.pdf.",
+  "request": {
+    "documento": "19131243000197",
+    "tipo_pessoa": "PJ"
+  },
+  "response": {
+    "code": 200,
+    "code_message": "Certidão emitida.",
+    "header": {
+      "billable": true,
+      "price": 0.4,
+      "api_version": "v1"
+    },
+    "data_count": 1,
+    "data": [
+      {
+        "versao": "v1",
+        "classe": "NEGATIVA",
+        "regular": true,
+        "conseguiu_emitir_negativa": true,
+        "certidao_codigo": "73893848/2026",
+        "emissao_data": "2026-09-01",
+        "data_validade": "2027-02-28",
+        "mensagem": "Certidão Negativa de Débitos Trabalhistas emitida.",
+        "arquivo_comprovante": "rpa/cndt/cndt__certidao__2026-09-01T22-57-47-756Z.pdf"
+      }
+    ],
+    "site_receipts": [],
+    "errors": []
+  }
+}

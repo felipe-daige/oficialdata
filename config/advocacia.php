@@ -1,0 +1,4237 @@
+<?php
+
+// Fontes com contrato, parâmetros do fluxo por pessoa, payload 200/611/612 e comprovantes
+// validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
+// `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
+$fontesPublicasValidadas = [
+    // TJSP — as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao` → `obter-certidao`).
+    // PROVADAS ponta a ponta em 2026-08-30: os 5 pedidos protocolados e BAIXADOS na primeira
+    // conferência (certidões 4276280/84/4276313/14/15), PDF com fé pública, "NADA CONSTAR" em
+    // todas, e a natureza de cada PDF conferida contra o `modelo` pedido. Sem GOV.BR, sem A1.
+    'certidao_tjsp_falencias',
+    'certidao_tjsp_inventarios',
+    'certidao_tjsp_civel',
+    'certidao_tjsp_criminal',
+    'certidao_tjsp_execucao_penal',
+    // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
+    // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
+    // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
+    'certidao_tjmg_civel',
+    // TJMG/RUPE criminal — VOLTOU À VENDA em 2026-08-28, com PDF real na mão: solicitação
+    // 202608280035512616, "CERTIDÃO CRIMINAL E DE EXECUÇÃO PENAL NEGATIVA", liberada no mesmo
+    // minuto, R$ 0,00 de origem.
+    //
+    // 🔴 Ela saiu da venda mais cedo no mesmo dia porque o pedido anterior (202608280035508046)
+    // devolveu uma "CERTIDÃO CÍVEL NEGATIVA" — pior que uma fonte quebrada, porque não falhava:
+    // ENTREGAVA, e o "NEGATIVA" do documento cível viraria ficha criminal limpa falsa num parecer.
+    // A causa NÃO era a ordem dos controles na tela (essa hipótese foi medida e refutada: o rádio
+    // vivo estava em CRIMINAL). Era a espera: `esperarAjax` era um sleep cego que não garantia que a
+    // resposta do RichFaces tivesse chegado, então o CLIENTE mostrava CRIMINAL enquanto o SERVIDOR
+    // ficava no default. Hoje a espera exige o `onafterajax` avançar, a etapa 2 reafirma o
+    // formulário inteiro antes do Salvar, e `RpaTjmgProvider::exigirNatureza` recusa a entrega se o
+    // PDF liberado não for da natureza pedida. Detalhe: docs/verticais/advocacia/certidao-tjmg-rupe.md §5.4
+    'certidao_tjmg_criminal',
+    // Bot privado via ponte MTProto. `/cpf3` foi medido com resposta real em 2026-08-26;
+    // contrato e smoke sanitizado em docs/provedores/skynet/.
+    'investigativa_cpf',
+    // `/nome` medido com resposta real em 2026-08-26 (fixture `tests/Fixtures/Skynet/nome.txt`):
+    // `RESULTADO`, `NOME`, `CPF`, `SEXO` e `NASCIMENTO` por candidato. Já rodava e cobrava dentro
+    // da investigação (`BuscarCpfPorNome`) desde então — o que faltava era a casca de `Fonte` para
+    // ela poder ser vendida na vitrine.
+    'busca_cpf_por_nome',
+    // `/telefone` e `/email` medidos com resposta real em 2026-08-27 (fixtures `telefone.txt` e
+    // `email.txt`). O `/telefone` devolve titular + endereço completo em registro ÚNICO; o
+    // `/email` devolve LISTA, com os dois caminhos medidos (1 e 2 resultados).
+    'titular_telefone',
+    'titular_email',
+    // `/placa` medido com resposta real em 2026-08-27 (fixture `tests/Fixtures/Skynet/placa.txt`):
+    // proprietário e possuidor nomeados, `EMISSÃO ULTIMO CRV` e `ULTIMA ATUALIZAÇÃO` do dia
+    // anterior. É o passo que confirma o dono de hoje da placa que o `historico_veicular` descobre.
+    'confirmacao_veicular',
+    // TJSP 1º grau lido DIRETO do e-SAJ público, R$ 0,00 — a primeira fonte gratuita que
+    // SUBSTITUI uma paga em vez de complementá-la.
+    //
+    // Smoke de 2026-09-01, `curl` puro do `app-1` (host alemão), sem proxy/browser/captcha/login:
+    // ficha `200` em ~1,8 s; relação por CNPJ `200` com 1.000 processos; "nada consta" da origem
+    // reconhecido; 5 fichas em rajada sem bloqueio. Contra a fixture PAGA do MESMO processo
+    // (`tjsp_primeiro_grau_por_processo.json`), todos os campos batem e as movimentações vão de
+    // **5 para 105**, com teor do ato.
+    //
+    // ⚠️ Vale só para o TJSP. Outros hosts de e-SAJ exigem smoke próprio: na mesma medição,
+    // `esaj.tjba.jus.br` e `esaj.tjsc.jus.br` recusaram conexão e `esaj.tjrn.jus.br` deu `403`.
+    // ✅ LIGADA em 2026-09-01, depois de o motivo do desligamento ter caído por MEDIÇÃO.
+    //
+    // 🔴 O bloqueio anterior ("o portal acha 2 dos 8 processos monitorados") foi medido sobre
+    // DADO DE SEED. Os 5 "processos que a InfoSimples enxerga e o portal não" são do
+    // `database/seeders/VideoDemoSeeder.php` — usuário `demo.video@oficialdata.com.br`, todos
+    // criados no mesmo segundo, com partes inventadas. Refeita a medição sobre os processos
+    // REAIS, o portal acha 5 de 5, com 8, 45, 64, 109 e 232 movimentações.
+    //
+    // A cobertura foi então medida de verdade, em 99 processos reais do TJSP com movimentação
+    // recente (números tirados do DJEN):
+    //
+    // | desfecho | qtd | quem cobre |
+    // |---|---|---|
+    // | ficha principal | 27 | esta fonte |
+    // | ficha de incidente | 16 | esta fonte (layout próprio, tratado) |
+    // | segredo de justiça | 21 | ninguém — a InfoSimples devolve registro VAZIO e cobra |
+    // | nativo do eproc | 34 | esta fonte, pela consulta unificada (~R$ 0,01) |
+    //
+    // Provado com chamada paga real: no `4001147-48.2025.8.26.0347` (eproc) a InfoSimples devolve
+    // `code 612` e cobra R$ 0,20; no `1008102-66.2025.8.26.0309` (segredo) devolve `code 200` com
+    // TODOS os campos em branco e cobra R$ 0,20. Em nenhum cenário medido a origem paga entrega
+    // mais que esta — e em dois ela entrega menos cobrando.
+    'tjsp_esaj_primeiro_grau',
+    // O outro acervo do MESMO portal (`cposg`). A ficha do 2º grau vem SEM movimentação — o
+    // portal as carrega por AJAX, de 5 em 5, com cursor — e a fonte percorre até o fim: 19 atos no
+    // recurso medido, contra os 5 do endpoint pago.
+    //
+    // ⚠️ Sem busca por documento da parte: `DOCPARTE` no `cposg` devolveu "Não existem
+    // informações" para um CNPJ com 1.000 processos no 1º grau. A fonte declara isso em
+    // `aceitaBuscaPorDocumento()` para o roteador não escolhê-la numa busca que sempre volta vazia.
+    'tjsp_esaj_segundo_grau',
+    // TJAL pelo MESMO motor, via proxy BR. Não substitui fonte paga: ABRE cobertura que não
+    // existia — Alagoas não está no catálogo da InfoSimples. Smoke 2026-09-01: `200` com 2.000
+    // processos na relação por CNPJ, mesmo parser do TJSP.
+    'tjal_esaj_primeiro_grau',
+    // TJCE, TJAC e TJAM — 2026-09-02, mesmo motor, mesma medição (contador de processos com a
+    // classe CSS idêntica à do TJSP, pelo proxy BR). Cobertura NOVA: nenhum está no catálogo pago.
+    'tjce_esaj_primeiro_grau',
+    'tjac_esaj_primeiro_grau',
+    'tjam_esaj_primeiro_grau',
+    /*
+     * 2º GRAU dos mesmos tribunais (2026-09-02) — o veto anterior errou o caminho E o eixo.
+     *
+     * O `503`/`404` anotado na config era do caminho da geração anterior: o SAJ6 mudou para
+     * `cposg5` (TJAL, TJCE, TJAC, TJMS) e `cposgcr` (TJAM), e publica isso no próprio menu
+     * (`/esaj/api/menus`). E a medição buscava por NÚMERO — este acervo responde por DOCUMENTO.
+     *
+     * `DOCPARTE` num só CNPJ, via proxy, sem captcha: TJAM 1.857 · TJMS 783 · TJAL 456 ·
+     * TJCE 431 · TJAC 10. Contador na mesma classe CSS que o `ProcessoParser` já lê.
+     *
+     * 🔴 Isto INVERTE o que `tjsp_esaj_segundo_grau` ensinou: lá o `DOCPARTE` volta vazio e a
+     * fonte declara `aceitaBuscaPorDocumento() === false`. Aquilo é medição do TJSP, não da
+     * família — e por isso estes cinco não sobrescrevem nada.
+     */
+    'tjal_esaj_segundo_grau',
+    'tjce_esaj_segundo_grau',
+    'tjac_esaj_segundo_grau',
+    'tjam_esaj_segundo_grau',
+    // TJMS — tribunal NOVO. Só o 2º grau entra: é grátis e sem captcha (783 processos).
+    // ⚠️ `tjms_esaj_primeiro_grau` fica FORA desta lista de propósito. Ele exige reCAPTCHA v3 e o
+    // solve ainda não está plugado no `EsajProvider`; ligado, responderia o formulário com `200`,
+    // que o parser lê como "nada consta". A classe ainda exige um SEGUNDO interruptor
+    // (`ESAJ_TJMS_1G_CAPTCHA_PRONTO`), então nem adicioná-la aqui por engano a acenderia.
+    'tjms_esaj_segundo_grau',
+    /*
+     * TRF6 pelo EPROC (2026-09-02) — não é tribunal novo, é o mesmo tribunal no acervo certo.
+     *
+     * 🔴 A fonte `trf6_pje_processos`, que segue registrada, devolve `nao_encontrado` para
+     * processo NATIVO do TRF6: 0 de 3 no censo, contra 2 de 2 nos herdados do TRF1. Zero exceção
+     * nas duas direções. E o DJEN mostra 232 de 250 publicações saindo por `eproc1g.trf6.jus.br`.
+     *
+     * Medido no `6024237-62.2025.4.06.3800`: **79 movimentações** (do evento 1 ao 79, sem buraco)
+     * contra as 15 da janela do PJe, mais juiz, assuntos com código CNJ, 10 documentos públicos e
+     * o PRAZO escrito no texto do evento.
+     *
+     * ⚠️ ÚNICA fonte processual com custo por chamada: ~R$ 0,015 de 2Captcha.
+     */
+    'trf6_eproc_processos',
+    /*
+     * Justiça do Trabalho pela API pública do `pjekz` — 2026-09-02. 22 TRTs × 2 graus = 44 fontes.
+     *
+     * 🔴 Antes disto a Justiça do Trabalho inteira era UM tribunal (TRT2) por uma fonte PAGA
+     * (`trt_processos`, R$ 1,00, só por número). Os outros 23 não tinham nada.
+     *
+     * ⚠️ **Liberar aqui NÃO acende a família.** `PjeConsultaApiProcessosFonteBase::pronta()` exige
+     * também `RPA_PROXY_RESIDENCIAL_ATIVO=true`: sem IP residencial a origem devolve `403` em todo
+     * caminho, e uma fonte que só sabe dar `retry` não pode estar no roteador dizendo que cobre o
+     * tribunal. A liberação é a decisão de PRODUTO; o proxy é a chave de operação, e ela está
+     * desligada. Ligar o proxy acende as 44 de uma vez — é intencional e está escrito aqui.
+     *
+     * ⚠️ Só por NÚMERO (`aceitaBuscaPorDocumento() === false`, medido): `consultaterceiros` aceita
+     * CPF/CNPJ mas exige login. Serve monitoramento, não prospecção.
+     *
+     * ⚠️ Custa ~R$ 0,015 de 2Captcha POR PROCESSO — segunda família de robô próprio que sai do
+     * nosso caixa, depois da `trf6_eproc_processos`.
+     */
+    'trt1_pje_consulta_api_primeiro_grau',
+    'trt1_pje_consulta_api_segundo_grau',
+    'trt2_pje_consulta_api_primeiro_grau',
+    'trt2_pje_consulta_api_segundo_grau',
+    'trt4_pje_consulta_api_primeiro_grau',
+    'trt4_pje_consulta_api_segundo_grau',
+    'trt5_pje_consulta_api_primeiro_grau',
+    'trt5_pje_consulta_api_segundo_grau',
+    'trt6_pje_consulta_api_primeiro_grau',
+    'trt6_pje_consulta_api_segundo_grau',
+    'trt7_pje_consulta_api_primeiro_grau',
+    'trt7_pje_consulta_api_segundo_grau',
+    'trt8_pje_consulta_api_primeiro_grau',
+    'trt8_pje_consulta_api_segundo_grau',
+    'trt9_pje_consulta_api_primeiro_grau',
+    'trt9_pje_consulta_api_segundo_grau',
+    'trt10_pje_consulta_api_primeiro_grau',
+    'trt10_pje_consulta_api_segundo_grau',
+    'trt11_pje_consulta_api_primeiro_grau',
+    'trt11_pje_consulta_api_segundo_grau',
+    'trt13_pje_consulta_api_primeiro_grau',
+    'trt13_pje_consulta_api_segundo_grau',
+    'trt14_pje_consulta_api_primeiro_grau',
+    'trt14_pje_consulta_api_segundo_grau',
+    'trt15_pje_consulta_api_primeiro_grau',
+    'trt15_pje_consulta_api_segundo_grau',
+    'trt16_pje_consulta_api_primeiro_grau',
+    'trt16_pje_consulta_api_segundo_grau',
+    'trt17_pje_consulta_api_primeiro_grau',
+    'trt17_pje_consulta_api_segundo_grau',
+    'trt18_pje_consulta_api_primeiro_grau',
+    'trt18_pje_consulta_api_segundo_grau',
+    'trt19_pje_consulta_api_primeiro_grau',
+    'trt19_pje_consulta_api_segundo_grau',
+    'trt20_pje_consulta_api_primeiro_grau',
+    'trt20_pje_consulta_api_segundo_grau',
+    'trt21_pje_consulta_api_primeiro_grau',
+    'trt21_pje_consulta_api_segundo_grau',
+    'trt22_pje_consulta_api_primeiro_grau',
+    'trt22_pje_consulta_api_segundo_grau',
+    'trt23_pje_consulta_api_primeiro_grau',
+    'trt23_pje_consulta_api_segundo_grau',
+    'trt24_pje_consulta_api_primeiro_grau',
+    'trt24_pje_consulta_api_segundo_grau',
+    // PJe pelo container (2026-09-02). Os dois com busca real provada: 30 processos cada.
+    'tjmg_pje_processos',
+    'tjma_pje_processos',
+    'tjpe_pje_processos',
+    'trf1_pje_processos',
+    'trf6_pje_processos',
+    // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
+    // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
+    'datajud_historico',
+    'sit_trabalho_escravo',
+    'pref_sp_ccm',
+    'carf_processo',
+    'cvm_processo_administrativo',
+    'ofac_sancoes',
+    'onu_sancoes',
+    'icij_offshore_leaks',
+    // Liberadas em 2026-07-27.
+    // `mp_sp_inquerito_civil` e `pref_sp_cadin`: smoke `612` (nada consta) com preço confirmado
+    // (R$ 0,24 e R$ 0,20) — ver `docs/provedores/infosimples/smokes.md` (rodada 2026-07-27).
+    'mp_sp_inquerito_civil',
+    'pref_sp_cadin',
+    // GOV.BR — liberadas em 2026-07-28 após o Felipe autorizar manualmente a credencial de sistema
+    // nos portais de origem (o 620 anterior era consentimento pendente, não credencial errada).
+    // Ambas fecharam com smoke `200` REAL (R$ 0,28 cada) e ambas expuseram erro de veredito na
+    // classificação, corrigido junto: ver `MteCertidaoDebitosFonte::vereditoDe` (flag ≠ veredito)
+    // e `PgeSpCndtFonte::vereditoDe` (falha de emissão ≠ positiva).
+    'mte_certidao_debitos',
+    'pge_sp_cndt',
+    // `trf2_processos` foi ligada em 2026-07-27 e REVERTIDA para gated em 2026-07-28.
+    //
+    // O smoke provou que `cnpj` é o param correto (612 billable R$ 0,24, nunca 606/607), mas só
+    // exercitou o caminho NEGATIVO. Dois CNPJs do RJ que comprovadamente litigam na Justiça
+    // Federal — Petrobras (33000167000101) e Axia/ex-Eletrobras (00001180000126) — devolveram
+    // ambos "Nenhum registro encontrado". A hipótese é que o eproc público não indexe busca por
+    // documento de parte (normalmente exige nº do processo ou OAB).
+    //
+    // Enquanto isso não for descartado, a fonte não pode ser vendida: "nada consta" numa busca de
+    // litígio é uma AFIRMAÇÃO, e cobrar R$ 1,00 por um falso negativo é pior do que devolver erro.
+    // Para reabrir: um smoke `200` com parte sabidamente presente no acervo eproc (não Apolo —
+    // são acervos distintos, ver docblock de Trf2ProcessosFonte).
+
+    /*
+     | CND Federal (RFB/PGFN) emitida pelo NOSSO robô, sem provedor no caminho.
+     |
+     | 🔴 Não é produto novo — é CAMINHO DE EXECUÇÃO da `cnd_federal`. O cliente compra "CND
+     | Federal", recebe a MESMA certidão com o mesmo código de autenticidade, e não escolhe (nem
+     | sabe) por onde saiu. Quem troca a instância é o `CaminhoDiretoResolver`.
+     |
+     | Medido em 2026-09-04 pelo caminho de produção (Laravel → nó amd64), 4 CNPJs variados:
+     | **8 de 10 com PDF**, 155–386 s por consulta. As outras 2 caem na fonte paga
+     | (`consultas.cnd_federal_direta.fallback_pago`), então ninguém fica sem certidão — e o
+     | cliente é cobrado UMA vez, pelo preço do produto, qualquer que tenha sido o caminho.
+     |
+     | ⚠️ Depende de um nó de RPA em **amd64**: o Google não publica Chrome para Linux arm64, e com
+     | o chromium de lá o placar é 0/120. `CndFederalDiretaFonte::pronta()` também exige
+     | `RpaClient::configurado()`, então sem o nó a fonte não se anuncia e a paga segue atendendo.
+     |
+     | Entra aqui, na lista VERSIONADA, e não no `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` do `.env`
+     | como as outras diretas: a liberação nasceu de uma medição publicada
+     | (`docs/plataforma/rpa/cnd-federal.md`) e vale ser auditável no git, não estado de ambiente.
+     */
+    // 🔴 DESLIGADA de novo em 2026-09-04 (2ª vez no mesmo dia), e desta vez por DOIS motivos que se
+    // somam. Ligar de volta é descomentar a linha — mas só depois de os dois caírem.
+    //
+    //  1. **A porta da Receita fechou.** O `023` voltou por volta das 05:47 UTC. Placar desde
+    //     então: 24/24 da sonda num nó amd64 novo e 10/10 do `rpa-cnd` em produção, todas
+    //     `400 "codigo":"023"`. Última entrega do robô foi 05:46 UTC (lote 554). Não é origem fora
+    //     do ar: a InfoSimples entregou o mesmo produto às 07:10, 08:34 e 08:46 — é recusa a NÓS.
+    //
+    //  2. **O fallback pago não existe mais.** Ele foi removido horas antes, por decisão de
+    //     produto (ver cabeçalho de `RfbCertidoesProvider`). Enquanto existia, robô barrado só
+    //     custava alguns segundos e a paga entregava. Sem ele, a troca de instância feita pelo
+    //     `CaminhoDiretoResolver` trocava uma fonte que ENTREGA em ~5 s por uma que entrega 0%.
+    //
+    // Sozinho, nenhum dos dois exigiria desligar. Juntos, significam que cada CND pedida sai sem
+    // certidão — e é a troca de instância, aqui, o único ponto que reverte isso sem tocar no
+    // provider. Fora da lista, `pronta()` devolve false, o resolver não troca nada e a
+    // `CndFederalFonte` do provedor volta a atender como sempre atendeu.
+    //
+    // ⚠️ Religar só faz sentido com o `023` reaberto E com um nó que caiba no orçamento de 20 s do
+    // cliente (`rpa.cnd_federal.timeout`): o free tier gasta 165–218 s por volta. Medições em
+    // docs/plataforma/rpa/cnd-federal.md §"Medição 2026-09-04".
+    //
+    // Histórico do 1º desligamento (lote 555, o `retry` que fazia o motor retentar o robô em
+    // ciclos de ~10 min): docs/plataforma/rpa/cnd-federal.md §"POR QUE FOI DESLIGADA".
+    // 🔴 DESLIGADA — mas por um motivo DIFERENTE do que se pensava, e a diferença importa para
+    // quem for religar.
+    //
+    // O `023` NÃO é (só) recusa permanente da Receita, e também NÃO é (só) máquina. Medido em
+    // 2026-09-04, receita de produção num nó E4.Flex (2 OCPU / 16 GB, sa-saopaulo-1):
+    //
+    //   20:24–20:26 → captcha passou em 4 de 4. Três PDFs pela 2ª via: 9,3 s · 10,9 s · 69,8 s.
+    //                 (a quarta deu `020` — a Receita recusando emitir para AQUELE CNPJ, não
+    //                 captcha.)
+    //   20:44–20:50 → 0 de 17, todas `023`.
+    //
+    // O mesmo padrão no nó free tier: entregou 04:00–05:46 e depois deu `023` o dia inteiro.
+    // Duas máquinas, dois IPs, a mesma forma — uma janela que funciona e depois horas fechada.
+    // A leitura que sobra é COTA POR IP: um punhado de voltas passa, o resto é recusado. No dia
+    // do teste foram ~49 voltas nesse IP; produção faz ~1 consulta por dia.
+    //
+    // ⚠️ Isso muda o que precisa ser medido antes de religar. Não é "a máquina aguenta?" — é
+    // "quantas voltas por dia esse IP tem, e em quanto tempo a cota volta?". Sem essa resposta,
+    // religar entrega nas primeiras consultas do dia e nada nas seguintes — o pior desfecho
+    // possível, porque parece funcionar.
+    //
+    // ⚠️ E religar exige revisar `rpa.cnd_federal.timeout` (hoje 45 s, casado com um nó sadio: no
+    // free tier a volta custa 165–218 s e nenhuma cabe).
+    //
+    // Correção de rota registrada: a sonda que mediu 24/24 `023` era instrumento ruim — replicava
+    // só o `validar-contribuinte`, não a receita inteira do `emissao.js`. Foi ela que produziu o
+    // diagnóstico errado de "parede permanente". Medir com o código de PRODUÇÃO é o que separou
+    // máquina, origem e cota.
+    // 'cnd_federal_direta',
+];
+
+// PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
+// certidão — não tem número, validade nem fé pública. Lista única: alimenta o grupo da vitrine
+// `grupos.processual.fontes` (de onde saem o chip "Não é certidão" e os rótulos do resultado) e o
+// preço abaixo. Duas listas divergiriam, e a divergência aqui é dinheiro.
+$fontesPesquisaProcessual = [
+    /*
+     * 🔴 TJSP, 1º GRAU: TROCADO em 2026-09-03 — o card é o NOSSO e-SAJ, não mais a fonte paga.
+     *
+     * A regra antiga ("e-SAJ que só troca a ORIGEM de algo já vendido fica de fora") diagnosticava
+     * certo o problema — dois cards idênticos do TJSP fariam o cliente adivinhar uma diferença que
+     * não existe para ele — e escolhia errado QUAL fica: manteve a PIOR. Medição de 2026-09-01, no
+     * mesmo processo (`0041913-62.2006.8.26.0224`):
+     *
+     * | | `tjsp_primeiro_grau` (InfoSimples) | `tjsp_esaj_primeiro_grau` (nosso) |
+     * |---|---|---|
+     * | movimentações | **5** | **105** |
+     * | teor do ato | 1 ato | **8 atos** |
+     * | ficha (classe, foro, vara, juiz, valor, partes) | ✅ | ✅ idêntico |
+     * | custo NOSSO | **R$ 0,20** | **R$ 0,00** |
+     *
+     * Um card só, e é o melhor. O cliente paga o mesmo e recebe 21× mais movimentação; no
+     * Corporativo (`enterprise`) sai por R$ 0,00 — ver `precos_por_plano` e `planos_ao_custo`.
+     *
+     * ⛔ `tjsp_primeiro_grau` sai da prateleira e segue REGISTRADA como queda: se o portal do TJSP
+     * cair, ela volta por configuração, sem código.
+     *
+     * 🔴 O 2º GRAU **NÃO** é trocado, e é medição, não esquecimento: `tjsp_esaj_segundo_grau` tem
+     * `aceitaBuscaPorDocumento() === false` — o `cposg` do TJSP não indexa por CPF/CNPJ, e esta
+     * vitrine vende por documento. O card da gratuita voltaria SEMPRE VAZIO. Por isso
+     * `tjsp_segundo_grau` (paga) continua aqui: é a única porta que entrega 2ª instância de SP por
+     * documento. É a mesma razão que mantém `trt_processos` fora desta lista.
+     *
+     * ✅ DENTRO: TJAL, TJCE, TJAC e TJAM. Nenhum existe no catálogo da InfoSimples, então não há
+     * card pago que os cubra. Fora daqui eles estariam no ar para o monitoramento e INVISÍVEIS
+     * na consulta avulsa — cobertura construída e não vendida. Os quatro são 1º grau e aceitam
+     * busca por documento da parte, que é a chave desta vitrine.
+     *
+     * ⚠️ O chip "Não é certidão" NÃO depende mais desta lista: ele vem do grupo, e o grupo agora
+     * sai de `MetadadosFonte`, que pergunta à própria fonte. Antes de 2026-09-02 as e-SAJ caíam
+     * em `cadastrais` por ausência em `consultas.fonte_etapa` — inclusive as que ficam fora daqui.
+     */
+    'tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau',
+    'tjal_esaj_primeiro_grau',
+    'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjam_esaj_primeiro_grau',
+    /*
+     * ✅ E o 2º GRAU dos mesmos quatro, mais o TJMS (2026-09-02). Entram pelo MESMO critério: são
+     * acervo que não existe no catálogo pago, e aceitam busca por documento — a chave da vitrine.
+     *
+     * 🔴 O motivo que mantém `tjsp_esaj_segundo_grau` fora NÃO se aplica aqui. Lá o card voltaria
+     * sempre vazio porque o `cposg` do TJSP não indexa por documento; nos portais SAJ6 ele indexa
+     * (1.857 · 783 · 456 · 431 · 10 processos num só CNPJ).
+     *
+     * ⚠️ O card do TJCE deve dizer TURMA RECURSAL: o acervo de lá é "Fórum das Turmas Recursais",
+     * não as Câmaras. Vender como "2ª instância do TJ" prometeria o recurso de vara cível comum,
+     * que não está neste acervo.
+     */
+    'tjal_esaj_segundo_grau', 'tjce_esaj_segundo_grau',
+    'tjac_esaj_segundo_grau', 'tjam_esaj_segundo_grau',
+    'tjms_esaj_segundo_grau',
+    /*
+     * PJe: mesma regra de sempre — entra quem ABRE cobertura, fica fora quem divide tribunal.
+     *
+     * ✅ `tjma_pje_processos`: o Maranhão não existe no catálogo pago. Sem card, a cobertura ficaria
+     *    só no monitoramento e ninguém conseguiria comprar a consulta avulsa.
+     * ✅ `tjmg_pje_processos` ENTROU em 2026-09-03, no lugar da paga `tjmg_processos`.
+     *
+     * 🔴 A regra antiga dizia que ele ficava fora porque "são acervos DIFERENTES (clássico vs.
+     * eletrônico)" e dois cards confundiriam. **A premissa era falsa, e agora está medida:**
+     * `pje.tjmg.jus.br/pje/ConsultaPublica` REDIRECIONA para `pje-consulta-publica.tjmg.jus.br`
+     * — mesma página, mesmos 49.305 bytes. É o MESMO portal, lido de duas formas.
+     *
+     * Duelo na mesma parte (CNPJ 02558157000162), 2026-09-03:
+     *
+     * |                    | `tjmg_processos` (InfoSimples) | `tjmg_pje_processos` (nossa) |
+     * |--------------------|-------------------------------|------------------------------|
+     * | processos achados  | 30                            | **30** (mesmo total)         |
+     * | fichas completas   | **1**                         | **25**                       |
+     * | movimentos         | 15 (de um processo)           | **361**                      |
+     * | partes             | 13 (de um processo)           | **228**                      |
+     * | documentos         | —                             | **202**                      |
+     * | custo NOSSO        | R$ 0,20 (billable)            | **R$ 0,00**                  |
+     *
+     * **Interseção 25 de 25, divergência ZERO** — nenhum processo que a paga acha e a nossa não.
+     * Os 5 restantes a nossa acha e declara em `fichas_truncadas` (teto de 25 fichas, que existe
+     * para não derrubar servidor público gratuito); a paga entrega os outros 29 como número CRU.
+     *
+     * ⛔ `tjmg_processos` sai da prateleira: mesmo dado, mesmo preço ao cliente, menos conteúdo e
+     * R$ 0,20 do nosso caixa. Continua REGISTRADA como queda — se o PJe cair, ela volta por
+     * configuração, sem código.
+     */
+    'tjma_pje_processos',
+    'tjmg_pje_processos',
+    // Os três da segunda leva ABREM cobertura e nenhum divide tribunal com fonte paga: Pernambuco
+    // não existe no catálogo, e as federais 1ª e 6ª Região não têm pesquisa processual paga (o
+    // `certidao_trf6_*` é CERTIDÃO, produto diferente). Todos entram na prateleira.
+    'tjpe_pje_processos', 'trf1_pje_processos', 'trf6_pje_processos',
+    'tjrj_processos', 'tjrj_eproc_processos',
+    // `trt_processos` NÃO entra: a consulta unificada da Justiça do Trabalho só aceita
+    // `grau` + `numero_processo`, então não há como comprá-la informando um CPF/CNPJ,
+    // que é a chave desta vitrine. Ela existe para o monitoramento, que endereça pelo
+    // número. Listá-la aqui venderia o que não se entrega.
+    'tse_processos', 'trf2_processos',
+    'trf5_processos',
+    // ⛔ `tjmg_processos` SAIU da prateleira em 2026-09-03 — substituída pela gratuita
+    // `tjmg_pje_processos`, que lê o MESMO portal e entrega 25 fichas onde ela entrega 1.
+    // Ver o duelo medido no bloco do PJe acima. Segue registrada como queda.
+    'mp_sp_inquerito_civil', 'carf_processo', 'comprot_processo',
+    'cade_processos', 'cvm_processo_administrativo', 'cnj_seeu_processos',
+];
+
+$fontesPublicasAdicionais = array_values(array_filter(array_map(
+    fn ($chave) => trim((string) $chave),
+    explode(',', (string) env('ADVOCACIA_FONTES_PUBLICAS_LIBERADAS', ''))
+)));
+
+// 🔴 O prazo do TJMG, dito ANTES da compra e com o número CERTO. As duas certidões (cível e
+// criminal) compartilham o fluxo inteiro, então compartilham este texto — duas cópias divergiriam
+// no dia em que o tribunal mudasse o prazo, e a que ficasse velha estaria mentindo numa tela de
+// cobrança.
+//
+// Três coisas medidas, e as três precisam estar aqui:
+//   1. a emissão direta é o caminho COMUM (o pedido de prova saiu no mesmo minuto), então prometer
+//      "2 dias" por padrão seria pessimismo que faz perder venda;
+//   2. quando cai na análise são **2 DIAS ÚTEIS**, não 48 horas, e o servidor pode PRORROGAR —
+//      pedido de sexta vence na terça;
+//   3. existe um terceiro ramo que a automação NÃO fecha: o tribunal pode atribuir pendência e
+//      exigir comparecimento ao Fórum da comarca com os documentos do alvo. Aí o dinheiro volta.
+// Fonte: cartilha da Corregedoria-Geral de Justiça (out/2019), §2.6 de
+// docs/verticais/advocacia/certidao-tjmg-rupe.md.
+// 🔴 O NÚMERO vem do mesmo env que `rpa.tjmg.prazo_dias_uteis` — o comentário de lá já dizia
+// "prazo que a TELA promete antes da compra", mas nada na tela o lia. Dois lugares com o número
+// escrito à mão divergiriam no dia em que o tribunal mudasse o prazo, e o que ficasse velho estaria
+// mentindo numa tela de cobrança. `TjmgPrazoNaVitrineTest` guarda a igualdade.
+$prazoDiasTjmg = (int) env('RPA_TJMG_PRAZO_DIAS_UTEIS', 2);
+
+$prazoTjmg = [
+    // Teto de 20 caracteres no chip do rodapé do card; 'Prazo: 2 dias úteis' tem 19.
+    'rotulo' => 'Prazo: '.$prazoDiasTjmg.' dias úteis',
+    // `PESO_ENTREGA` (2) na taxonomia do `CatalogoFontesAvulsas`: é aviso de que o resultado pode
+    // não sair na hora, não de algo que o usuário precise fazer antes de comprar. Fica abaixo do
+    // chip da comarca (PESO_ACAO), que é a escolha sem a qual a consulta nem roda.
+    'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_ENTREGA,
+    'texto' => 'A maioria das certidões sai na hora, em segundos. Quando o sistema do TJMG encontra '
+        .'uma inconsistência, o pedido vai para análise de um servidor e o tribunal informa a '
+        .'previsão de '.$prazoDiasTjmg.' DIAS ÚTEIS, que ele pode prorrogar — um pedido de sexta '
+        .'pode vencer na terça. Você não precisa esperar na tela: a consulta fica em andamento e '
+        .'avisamos quando a certidão sair. Em casos raros o tribunal atribui pendência e exige '
+        .'comparecimento ao Fórum da comarca com os documentos do consultado; nesse caso a '
+        .'automação não tem como concluir, e o valor volta para o seu saldo.',
+];
+
+return [
+    // Vertical advocacia — consulta à la carte por fonte (docs/verticais/advocacia/certidoes.md).
+    // PREÇO DE VENDA por fonte, em R$ (≠ consultas.fontes.*, que é o CUSTO InfoSimples usado no
+    // estorno). Default R$ 1,00/fonte (decisão 2026-07-21); ajuste guiado pelo header.price
+    // observado nas respostas. Override por fonte em 'precos'.
+    'preco_fonte_default' => (float) env('ADVOCACIA_PRECO_FONTE_DEFAULT', 1.00),
+
+    // Fontes EXCLUÍDAS do preço fixo por plano (`preco_avulsa_infosimples`, decisão 2026-08-22,
+    // ver SPEC_PRECO_AVULSA_INFOSIMPLES.md). Fonte de repasse (`FontePrecoDinamico`) já se exclui
+    // sozinha via instanceof — esta lista é só para fonte de CHAVE que não é InfoSimples e por
+    // isso não tem o custo baixo que sustenta o piso de R$0,40.
+    'preco_plano_excecoes' => [
+        // Provedor Direct Data, custo real R$1,84 — R$0,40 nela seria vender abaixo do custo.
+        'vinculos_societarios',
+        // Idem: `protestos` migrou para a Direct Data em 2026-08-27 e custa R$3,50 de tabela. No
+        // preço fixo do plano (piso R$0,40) cada consulta daria ~R$3,10 de prejuízo.
+        'protestos',
+        // Idem: `historico_veicular` é Direct Data e custa R$ 1,80 de tabela. No piso de
+        // R$ 0,40 do preço fixo por plano, cada consulta daria R$ 1,40 de prejuízo.
+        'historico_veicular',
+        // Idem: `obito_parentescos` é Direct Data e custa R$ 1,44 de tabela — no piso de R$ 0,40
+        // cada consulta daria R$ 1,04 de prejuízo.
+        // ⚠️ A irmã `obito` NÃO entra aqui de propósito: a R$ 0,36 de custo o piso de R$ 0,40
+        // ainda deixa margem (R$ 0,04). É a única fonte do catálogo em que o piso quase encosta no
+        // custo — se a fatura vier acima de R$ 0,40, ela precisa entrar nesta lista.
+        'obito_parentescos',
+        // Cadastral GRÁTIS (minhareceita.org, custo zero) — não é fonte InfoSimples, e o preço
+        // fixo do plano (mínimo R$0,40) transformaria a consulta cadastral em paga. Achado pelo
+        // teste `ConsultaAvulsaFontesTest > seleção só de fontes gratuitas respeita o cap` na
+        // implementação desta spec (2026-08-22): sem esta linha, `cadastro` custava R$1,00.
+        'cadastro',
+        // Provedor Skynet: consulta contada num plano próprio, fora da economia InfoSimples.
+        'investigativa_cpf',
+        // Idem, mesma ponte e mesmo plano do bot.
+        'busca_cpf_por_nome',
+        'titular_telefone',
+        'titular_email',
+        // Idem: mesma ponte, mesmo plano do bot. A diferença para a linha acima é que esta TEM
+        // escada por tier (`precos_por_plano`) — escapar do piso de R$ 0,40 não podia significar
+        // perder o benefício de assinatura na fonte que fecha a busca de veículos.
+        'confirmacao_veicular',
+    ],
+
+    // Preço comercial ABSOLUTO fora de inclusão explícita: não leva kit nem desconto percentual.
+    // A decisão para `/nome` e `/cpf3` foi R$ 1,00 nos planos que não incluem Skynet (2026-08-26).
+    // No Corporativo (`enterprise`), as cinco fontes Skynet estão em `fontes_inclusas` e custam
+    // R$ 0,00 em qualquer superfície (decisão 2026-09-01). A inclusão vence esta trava; nos demais
+    // planos ela preserva o mesmo R$ 1,00 na vitrine e dentro da investigação.
+    'precos_sem_desconto' => [
+        'investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email',
+    ],
+
+    // Expansão de páginas sob demanda (fontes `FontePaginada` — hoje só o TJSP, 25 por página).
+    // A página 1 vem na consulta normal a preço de fonte; as demais só rodam depois do usuário
+    // ver o preço EXATO (que só existe quando a origem informa quantas páginas há) e aceitar.
+    // Spec: docs/plataforma/camada-consultas/paginacao-sob-demanda.md.
+    'paginacao' => [
+        // R$ 1,00 = preço de fonte, 5× o custo InfoSimples (R$ 0,20/página). Era R$ 0,50 sob o
+        // argumento de "mesma chamada repetida, não trabalho novo"; virou preço cheio em
+        // 2026-08-01 por decisão comercial — página adicional é acervo adicional, e o desconto
+        // deixava a relação completa mais barata que consultar duas fontes.
+        'preco_pagina_adicional' => (float) env('ADVOCACIA_PRECO_PAGINA_ADICIONAL', 1.00),
+        // Teto por expansão: **20 páginas ≈ R$ 20,00**. Era 40 a R$ 0,50/página (≈ R$ 19,50); com
+        // a página a R$ 1,00 em 2026-08-01, manter 40 dobraria o gasto máximo de um clique para
+        // R$ 40,00. O teto sempre foi um limite de EXPOSIÇÃO em reais, não de páginas — o número
+        // acompanha o preço para o valor máximo ficar onde estava.
+        // Quem precisa de mais que 20 páginas repete a ação conscientemente, em vez de descobrir
+        // a conta depois.
+        'max_paginas' => (int) env('ADVOCACIA_MAX_PAGINAS_EXPANSAO', 20),
+        // Páginas por execução do job. `queue.connections.database.retry_after` é 90s e job que
+        // estoura isso é RE-EXECUTADO — pagaríamos de novo pela mesma página. 8 × ~1,5s dá folga.
+        'paginas_por_execucao' => (int) env('ADVOCACIA_PAGINAS_POR_EXECUCAO', 8),
+    ],
+
+    // E-mail para onde a certidão é enviada quando a fonte exige `email` no formulário (TRF
+    // unificada via CJF; TJs 2-etapas na fase 4).
+    //
+    // Caixa de SISTEMA que os tribunais usam como destino do documento E é lida por IMAP na trilha
+    // e-mail (docs/verticais/advocacia/certidoes.md). **Nunca o e-mail do usuário.**
+    //
+    // 🔴 É a caixa da MÁQUINA (`certidoes@`), separada do canal humano (`contato@`, remetente e
+    // destino das respostas de cliente) desde 2026-08-12. Misturar as duas faz o leitor IMAP varrer
+    // conversa de gente atrás de anexo de tribunal — e um e-mail humano com PDF anexado vira
+    // candidato a casar com pedido de certidão.
+    'email_solicitante' => env('ADVOCACIA_EMAIL_SOLICITANTE', 'certidoes@oficialdata.com.br'),
+
+    // Catch-all do domínio LIGADO (medido em 2026-08-29: 6 endereços inventados chegaram todos em
+    // `certidoes@`). É o que permite um endereço ÚNICO POR PEDIDO — `certidoes-<hash>@` — e com ele
+    // furar a janela de "1 uso a cada 30 min por endereço" do `email_envio` do TJSP: sem isso, as 5
+    // certidões de distribuição do mesmo alvo levariam 2h30 para sair.
+    // ⚠️ O separador é `-`: `+` foi medido e NÃO chega nesta hospedagem.
+    // Desligar devolve a caixa fixa (pedido continua saindo, sujeito à janela). Ver
+    // `App\Support\EmailPedidoCertidao` e docs/verticais/advocacia/certidoes-distribuicao-tjsp.md §3.
+    'catchall_pedidos' => (bool) env('ADVOCACIA_CERTIDOES_CATCHALL', true),
+
+    // (Removido: `cpf_solicitante` de sistema. O CPF do solicitante da CEAT é SEMPRE o do dono da
+    // conta — users.cpf, injetado no alvo pelo job. Um CPF de sistema como requerente emitiria
+    // certidão em nome de terceiro, PII. Sem CPF do dono → CEAT INDISPONÍVEL, não cobra.)
+
+    // Teto de presets pessoais ("meus planos") por usuário — a tela de consulta carrega todos a
+    // cada render, então a lista precisa de fim.
+    'max_presets_por_usuario' => (int) env('ADVOCACIA_MAX_PRESETS', 30),
+
+    // Fontes JÁ VALIDADAS com CPF real autorizado. As classes podem ter o branch PF pronto, mas
+    // `aceitaPessoa()` só libera o CPF quando a chave estiver nesta lista — evita vender uma
+    // capacidade apenas teórica antes de confirmar params, payload, cobrança e comprovante.
+    // CSV de CHAVES (não slugs). Ex.: cndt,certidao_stj.
+    'fontes_pf_liberadas' => array_values(array_filter(array_map(
+        fn ($chave) => trim((string) $chave),
+        explode(',', (string) env('ADVOCACIA_FONTES_PF_LIBERADAS', ''))
+    ))),
+
+    // As fontes validadas acima ficam públicas por decisão de produto. O CSV permite acrescentar
+    // outras depois; todas as demais permanecem registradas e visíveis como manutenção.
+    'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
+        $fontesPublicasValidadas,
+        $fontesPublicasAdicionais,
+    ))),
+
+    // Regionais trabalhistas com `200` PROVADO na consulta unificada `tribunal/trt/processo`.
+    //
+    // A unificada atende 22 regionais atrás de UM endpoint, mas cada uma é um PJe distinto por
+    // trás da fachada — e `trf2_processos` já custou a lição de que param publicado não é prova
+    // de índice. `TrtProcessosFonte::tribunaisAtendidos()` declara cobertura SÓ para o que está
+    // aqui; para as demais o `TribunalRouter` recusa antes de cobrar, dizendo a verdade.
+    //
+    // CSV de NÚMEROS de região (ex.: `2,15`). TRT3 (MG) e TRT23 (MT) não existem no catálogo
+    // InfoSimples e são descartados pela própria fonte, mesmo que apareçam aqui.
+    'trt_regioes_provadas' => array_values(array_filter(array_map(
+        fn ($regiao) => trim((string) $regiao),
+        explode(',', (string) env('ADVOCACIA_TRT_REGIOES_PROVADAS', ''))
+    ))),
+
+    // Dados criminais, mandados e execução penal são sensíveis. Código/testes podem existir, mas
+    // nenhuma fonte aparece nem roda em produção sem liberação individual após base legal + DPIA.
+    'fontes_sensiveis' => [
+        // Certidão CRIMINAL de pessoa no TJMG. Decisão de produto de 2026-08-27 (§7.3 do SDD):
+        // como a OficialData assina o pedido perante o tribunal, a criminal sobre terceiro exige
+        // finalidade declarada e trilha. A CÍVEL do mesmo tribunal **não** é sensível.
+        'certidao_tjmg_criminal' => true,
+        'investigativa_cpf' => (bool) env('SKYNET_CPF_HABILITADO', false),
+        // A busca por nome devolve CPF, nascimento e sexo de gente que não é o alvo — inclusive de
+        // homônimos que não têm relação nenhuma com o caso. Gate próprio: ligar a ficha de CPF não
+        // pode publicar junto a busca que parte de um nome qualquer.
+        'busca_cpf_por_nome' => (bool) env('SKYNET_NOME_HABILITADO', false),
+        // Busca reversa de contato: devolve o titular de um número/endereço que pode não ter
+        // relação nenhuma com o alvo — e o `/telefone` devolve ENDEREÇO RESIDENCIAL. Gate próprio
+        // por comando: ligar a busca por nome não pode publicar junto a localização de alguém.
+        'titular_telefone' => (bool) env('SKYNET_TELEFONE_HABILITADO', false),
+        'titular_email' => (bool) env('SKYNET_EMAIL_HABILITADO', false),
+        // A resposta de `/placa` nomeia o proprietário ATUAL — dado pessoal de terceiro que não é o
+        // alvo da investigação. Gate próprio: ligar a ficha de CPF não pode publicar junto a
+        // identificação de quem comprou o carro.
+        'confirmacao_veicular' => (bool) env('SKYNET_PLACA_HABILITADO', false),
+        'antecedentes_pf' => (bool) env('ADVOCACIA_ANTECEDENTES_PF_HABILITADO', false),
+        'antecedentes_sp' => (bool) env('ADVOCACIA_ANTECEDENTES_SP_HABILITADO', false),
+        'mandado_prisao' => (bool) env('ADVOCACIA_MANDADO_PRISAO_HABILITADO', false),
+        'cnj_seeu_processos' => (bool) env('ADVOCACIA_CNJ_SEEU_PROCESSOS_HABILITADO', false),
+        // Parentesco é dado pessoal de TERCEIRO que não é parte: o irmão vivo do investigado não
+        // pediu nada a ninguém. Gate próprio para que ligar a Direct Data (`CONSULTAS_DIRECTDATA_
+        // ATIVO`) não publique a rede familiar junto com as fontes patrimoniais. A irmã `obito`
+        // fica de fora: ela fala só do titular consultado.
+        'obito_parentescos' => (bool) env('ADVOCACIA_OBITO_PARENTESCOS_HABILITADO', false),
+    ],
+
+    // Safeguard LGPD para dado sensível (art. 11): antes de rodar fonte sensível, o advogado
+    // declara base legal + finalidade, persistidas na trilha de auditoria (consulta_lotes).
+    // Base legal do vertical advocacia: exercício regular de direitos em processo (art. 11, II, d)
+    // — o titular é terceiro (parte investigada), consentimento é inviável.
+    'sensivel' => [
+        'base_legal' => env('ADVOCACIA_SENSIVEL_BASE_LEGAL',
+            'Exercício regular de direitos em processo judicial, administrativo ou arbitral '
+            .'(LGPD art. 11, II, "d").'),
+        'finalidade_min' => 10,   // mínimo de caracteres da finalidade declarada
+        'retencao_dias' => (int) env('ADVOCACIA_SENSIVEL_RETENCAO_DIAS', 180),
+        // Por quantos dias a finalidade declarada na contratação segue autorizando os ciclos de
+        // monitoramento de fonte sensível. `0` = sem prazo.
+        //
+        // 🔴 Não é a mesma coisa que `retencao_dias` (quanto tempo a trilha é GUARDADA). Aqui é
+        // por quanto tempo a declaração ainda AUTORIZA: o art. 6º, III (necessidade) não sustenta
+        // consulta indefinida sobre dado sensível a partir de um texto escrito uma vez — encerrado
+        // o processo que a justificava, a repetição perdeu o motivo. Ligando o prazo, o ciclo
+        // deixa de rodar as fontes sensíveis e a assinatura pede reafirmação.
+        'monitoramento_validade_dias' => (int) env('ADVOCACIA_SENSIVEL_MONITORAMENTO_VALIDADE_DIAS', 0),
+    ],
+
+    // Campos adicionais do alvo exigidos antes de cobrar uma fonte PF. O controller valida de
+    // novo; o JS usa o mesmo mapa renderizado nos data-attributes para habilitar o submit.
+    'requisitos_pf' => [
+        'cadastro_pf' => ['birthdate'],
+        'cnd_federal' => ['birthdate'],
+        'bcb_valores_receber' => ['birthdate'],
+        'quitacao_eleitoral' => ['nome', 'birthdate'],
+        'antecedentes_pf' => ['nome', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento'],
+        // SP não aceita o CPF puro: o atestado é emitido contra o DOCUMENTO DE IDENTIDADE. Aqui
+        // ficam só os sempre-obrigatórios — o documento é um OU exclusivo (RG+dígito+expedição ou
+        // expedição da CIN) que a lista de requisitos, sendo um E, não sabe expressar.
+        // `AntecedentesSpFonte::aplicavelPara()` valida o ramo e `motivoIndisponivel()` explica.
+        'antecedentes_sp' => ['nome', 'birthdate', 'genero'],
+        'mandado_prisao' => [],
+        // UF de DOMICÍLIO (não a de nascimento): define a PRT que emite a certidão do MPT. Pedir
+        // explicitamente evita emitir na Procuradoria errada — a fonte ainda aceita o fallback
+        // por UF de nascimento nos caminhos sem formulário (retry/smoke).
+        'certidao_mpt' => ['uf'],
+        // Certidões de distribuição do TJSP em PF: a origem exige documento de IDENTIDADE além do
+        // CPF (`606` billable sem ele — medido em 2026-08-30). Como no `antecedentes_sp`, o
+        // documento é um OU exclusivo (RG × expedição da CIN) que esta lista, sendo um E, não
+        // expressa: quem valida é `TjspDistribuicaoFonteBase::identidade()`. Aqui fica o `nome`,
+        // que é sempre obrigatório.
+        // O `genero` é exigido em TODA PF (medido, não é do modelo 6 como o painel diz).
+        'certidao_tjsp_falencias' => ['nome', 'genero'],
+        'certidao_tjsp_inventarios' => ['nome', 'genero'],
+        'certidao_tjsp_civel' => ['nome', 'genero'],
+        // Os modelos 6 e 7 acrescentam a filiação materna; só o 6 pede o nascimento.
+        'certidao_tjsp_criminal' => ['nome', 'genero', 'nome_mae', 'birthdate'],
+        'certidao_tjsp_execucao_penal' => ['nome', 'genero', 'nome_mae'],
+    ],
+
+    // Campos exigidos de TODO alvo (PF ou PJ), além dos requisitos específicos de PF.
+    // 🔴 Fontes em JANELA FECHADA: código em produção, preço certo, mas **só admin seleciona e
+    // executa**. Estado do meio entre "invisível" e "vendendo", por onde toda fonte nova passa —
+    // o card continua no catálogo para todo mundo, com o motivo de manutenção, porque ele anuncia
+    // o estado do PRODUTO e não o privilégio de quem olha (mesma regra do selo BREVE da Busca de
+    // Bens). Gate único em `App\Support\JanelaFonte`; abrir é tirar a chave daqui, sem deploy.
+    //
+    // As duas de óbito entram porque a ENTREGA nunca foi exercida: não há conta PJ no portal do
+    // Registro Civil, não há operador na fila, e a allowlist do inbox
+    // (`consultas.inbox.remetentes_permitidos`) ainda não tem o domínio de onde a certidão chega —
+    // sem ele o PDF cai em quarentena e o pedido expira estornando o cliente.
+    'fontes_janela_admin' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+        'ADVOCACIA_FONTES_JANELA_ADMIN',
+        'obito_registro,certidao_obito',
+    ))))),
+
+    'requisitos_alvo' => [
+        'ibama_autuacoes' => ['ano'],
+        // O alvo do lote é o CPF/CNPJ do consulente; o imóvel é identificado pelo SQL (11 dígitos)
+        // da Prefeitura de São Paulo. Sem ele a fonte fica INDISPONÍVEL — não chama e não cobra.
+        'pref_sp_valor_referencia' => ['sql'],
+        // Vertical rural: o alvo continua sendo o CPF/CNPJ do consulente, e o IMÓVEL entra pelo
+        // seu próprio identificador.
+        'cafir_imovel' => ['cib'],
+        'nirf_imovel' => ['nirf'],
+        'car_imovel' => ['car'],
+        // Demonstrativo e ONR entram pelo MESMO número do CAR — campo já existe na tela.
+        'car_demonstrativo' => ['car'],
+        'onr_mapa_registro' => ['car'],
+        // O CCIR endereça o imóvel, não o titular: a doc pública diz "todos opcionais", mas o
+        // smoke de 2026-07-28 provou 606 FATURADO sem este trio.
+        'sncr_ccir' => ['codigo_imovel', 'uf_sede', 'municipio_sede'],
+        // Drill-down da parcela certificada: o alvo do lote segue sendo o CPF/CNPJ investigado, e
+        // quem endereça a consulta é o CÓDIGO DA PARCELA — que vem por prefill do bem descoberto
+        // pela `sigef_parcelas`, nunca da cabeça do usuário. Mesmo desenho da `confirmacao_veicular`
+        // abaixo. Sem ele a fonte fica INDISPONÍVEL: não chama a origem e não cobra.
+        'sigef_detalhes_parcela' => ['parcela_codigo'],
+        // Visualização de matrícula: o alvo do lote continua sendo o CPF/CNPJ do consulente, mas
+        // quem endereça a consulta é o IMÓVEL. Os 4 campos são obrigatórios por contrato — faltando
+        // qualquer um, a fonte fica INDISPONÍVEL e não chega a protocolar (nem a pagar emolumento).
+        // `imovel_municipio` é o do CARTÓRIO, não o do imóvel: provado no smoke de 2026-08-11, em
+        // que a matrícula de um imóvel de Fernando Prestes está registrada em Taquaritinga.
+        'registradores_matricula' => [
+            'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
+        ],
+        // Certidão de inteiro teor: MESMOS 4 campos da visualização. A API não expõe `PedidoPor`
+        // nem campo de endereço, então só existe o caminho pela matrícula/CNM — pedir por endereço
+        // é possível no portal (5 dias úteis) e inalcançável por aqui.
+        'registradores_certidao' => [
+            'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
+        ],
+        // O alvo do lote continua sendo o CPF/CNPJ investigado, mas quem endereça a consulta é a
+        // PLACA — ela vem por prefill do bem que a `historico_veicular` descobriu, e também pode
+        // ser digitada na venda avulsa (a placa costuma vir de fora do sistema, e quem a tem é
+        // justamente quem não sabe de quem é o carro). Sem ela a fonte fica INDISPONÍVEL e não
+        // chega a gastar consulta do plano do bot.
+        'confirmacao_veicular' => ['placa'],
+        // Mesmo desenho: o alvo do lote é o CPF/CNPJ investigado, e o NOME pesquisado é o que
+        // endereça a consulta. `nome_busca` e não `nome` — `nome` já é, em `requisitos_pf`, o nome
+        // do TITULAR do CPF (identidade que as certidões exigem). Reusar a chave faria o nome do
+        // alvo virar termo de busca sozinho, e o campo mudaria de significado conforme a fonte.
+        'busca_cpf_por_nome' => ['nome_busca'],
+        // As irmãs por contato, mesmo desenho: o argumento é o CONTATO, o alvo do lote segue sendo
+        // o documento investigado.
+        'titular_telefone' => ['telefone'],
+        'titular_email' => ['email'],
+    ],
+
+    // Rótulo humano de cada campo de `requisitos_alvo`/`requisitos_pf`. Sem isto a mensagem de
+    // validação devolvia a CHAVE crua ("imovel_matricula, imovel_cartorio, ...") — nome que não
+    // aparece em lugar nenhum da tela, então o usuário lê o erro e não sabe qual input preencher.
+    // Os textos espelham os rótulos de `public/js/consulta-fontes.js` (CAMPOS_ALVO e os campos PF):
+    // o erro tem que nomear o campo com as MESMAS palavras que estão em cima do input.
+    // `RotulosCamposCompletosTest` garante que todo requisito tenha rótulo aqui.
+    'rotulos_campos' => [
+        // Alvo (PF e PJ)
+        'ano' => 'Ano consultado',
+        'sql' => 'SQL do imóvel',
+        'cib' => 'CIB do imóvel rural',
+        'nirf' => 'NIRF do imóvel rural',
+        'car' => 'Nº do CAR',
+        'codigo_imovel' => 'Código do imóvel no SNCR',
+        'uf_sede' => 'UF da sede do imóvel',
+        'municipio_sede' => 'Município da sede do imóvel',
+        'imovel_matricula' => 'Nº da matrícula (ou CNM)',
+        'imovel_cartorio' => 'Cartório (nº do RI)',
+        'imovel_municipio' => 'Município do cartório',
+        'imovel_uf' => 'UF do cartório',
+        'placa' => 'Placa do veículo',
+        // Idêntico ao label do input em `public/js/campos-consulta.js`: o erro de validação nomeia
+        // o campo com as MESMAS palavras que estão em cima da caixa.
+        'parcela_codigo' => 'Código da parcela (SIGEF)',
+        // ⚠️ Não confundir com `nome`, três linhas abaixo. Aquele é o nome do TITULAR do CPF do
+        // alvo (identidade que certidões exigem); este é o termo PESQUISADO, de alguém que ainda
+        // não tem documento. Os rótulos precisam separar os dois na tela, senão o card mostra dois
+        // campos "Nome completo" e o usuário preenche o errado.
+        'nome_busca' => 'Nome completo pesquisado',
+        'telefone' => 'Telefone pesquisado',
+        'email' => 'E-mail pesquisado',
+        // Pessoa física
+        'nome' => 'Nome completo',
+        'birthdate' => 'Nascimento',
+        'uf_nascimento' => 'UF nascimento',
+        'uf' => 'UF domicílio',
+        'nome_mae' => 'Nome da mãe',
+        'nome_pai' => 'Nome do pai',
+        'titulo_eleitoral' => 'Título eleitoral',
+        'genero' => 'Gênero (documento)',
+        'rg' => 'RG (sem dígito)',
+        'rg_digito' => 'Dígito do RG',
+        'rg_expedicao' => 'Expedição do RG',
+        'cin_expedicao' => 'Expedição da CIN',
+    ],
+
+    // Esfera do órgão que emite o dado — o eixo do filtro que fica ACIMA das categorias na vitrine
+    // (`consulta-filtro-esfera`). Categoria responde "que assunto?" (judicial, ambiental); esfera
+    // responde "quem manda nisso?", que é a pergunta de quem monta uma due diligence: certidão
+    // federal, estadual e municipal são documentos DIFERENTES e independentes, e faltar uma é o
+    // furo mais comum de um dossiê.
+    //
+    // 🔴 Mapa EXPLÍCITO, nunca derivado do slug. `spu_dados_imoveis` é `sefaz/spu/...` no provedor
+    // e a SPU é FEDERAL (Secretaria de Patrimônio da União); derivar por prefixo a classificaria
+    // como estadual e o filtro mentiria. `EsferaFonteCompletaTest` garante que toda fonte do
+    // catálogo tenha entrada aqui — fonte nova sem esfera quebra o teste, não a tela.
+    //
+    // Cinco valores (ver `App\Support\EsferaFonte`): as três esferas da federação mais dois
+    // buckets que não são governo brasileiro e não cabem em nenhuma delas sem mentir —
+    // `cartorio` (registro público delegado: protesto, matrícula) e `internacional`.
+    'esferas' => [
+        // Pessoa física
+        'investigativa_cpf' => 'privada',
+        'busca_cpf_por_nome' => 'privada',
+        'titular_telefone' => 'privada',
+        'titular_email' => 'privada',
+        // O dado nasce no RENAVAM/Detran, mas chega por agregador privado sem comprovante da
+        // origem — a esfera diz de onde o DADO vem para nós, e aqui é fornecedor privado.
+        'confirmacao_veicular' => 'privada',
+        'cadastro_pf' => 'federal',
+        'quitacao_eleitoral' => 'federal',
+        'antecedentes_pf' => 'federal',
+        'antecedentes_sp' => 'estadual',
+        // Óbito se registra no CARTÓRIO de registro civil (é de lá que o SIRC se alimenta), e a
+        // esfera diz a ORIGEM do dado, não o fornecedor que o revende.
+        'obito' => 'cartorio',
+        'obito_registro' => 'cartorio',
+        'certidao_obito' => 'cartorio',
+        // ⚠️ INFERIDA, não declarada. A rede de parentesco e as sociedades da `AML` saem da base
+        // de CPF/CNPJ da Receita, não do registro civil — por isso `federal` e não `cartorio`,
+        // apesar de o óbito vir junto. A Direct Data não declara origem: fica pendente a auditoria
+        // que o §9 item 8 do contrato já exige de toda fonte `Fornecedor Externo`.
+        'obito_parentescos' => 'federal',
+        'cetesb_licenciamento' => 'estadual',
+        'cetesb_areas_contaminadas' => 'estadual',
+        'siam_processos' => 'estadual',
+        'mandado_prisao' => 'federal',
+
+        // Certidões judiciais. Justiça do Trabalho (TRT/TST) e Eleitoral (TSE) são ramos da
+        // Justiça FEDERAL — só a Justiça Comum é que se divide entre federal (TRF) e estadual (TJ).
+        'certidao_stj' => 'federal',
+        'certidao_trf' => 'federal',
+        'ceat_trt' => 'federal',
+        'certidao_mpt' => 'federal',
+        'certidao_mpf' => 'federal',
+        'certidao_tjms' => 'estadual',
+        'certidao_trf3' => 'federal',
+        // TRF6 é Justiça FEDERAL (6ª Região = Minas Gerais); TJMG e as duas da SEFAZ são estaduais.
+        'certidao_trf6_civel' => 'federal',
+        'certidao_trf6_criminal' => 'federal',
+        // A certidão judicial do TJMG é ESTADUAL na esfera, mas emitida POR COMARCA (298) — não
+        // existe "certidão cível de Minas Gerais". O próprio PDF diz: "abrange os processos apenas
+        // da comarca pesquisada", com exceção do SEEU (execução penal), que é estadual.
+        'certidao_tjmg_civel' => 'estadual',
+        'certidao_tjmg_criminal' => 'estadual',
+        'tjmg_processos' => 'estadual',
+        // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
+        'tjmg_pje_processos' => 'estadual',
+        // As leituras diretas do e-SAJ. Mesma esfera das gêmeas pagas (`tjsp_primeiro_grau` já
+        // estava aqui): quem publica o dado é a Justiça ESTADUAL — o que muda entre elas é por
+        // onde nós lemos, e a esfera descreve a origem, não o caminho.
+        'tjsp_esaj_primeiro_grau' => 'estadual',
+        'tjsp_esaj_segundo_grau' => 'estadual',
+        'tjal_esaj_primeiro_grau' => 'estadual',
+        'tjce_esaj_primeiro_grau' => 'estadual',
+        'tjac_esaj_primeiro_grau' => 'estadual',
+        'tjam_esaj_primeiro_grau' => 'estadual',
+        // 2º grau (2026-09-02) — mesmo grupo: continua tribunal estadual, muda o acervo.
+        'tjal_esaj_segundo_grau' => 'estadual',
+        'tjce_esaj_segundo_grau' => 'estadual',
+        'tjac_esaj_segundo_grau' => 'estadual',
+        'tjam_esaj_segundo_grau' => 'estadual',
+        'tjms_esaj_primeiro_grau' => 'estadual',
+        'tjms_esaj_segundo_grau' => 'estadual',
+        // Federal, não estadual: é TRF, e o grupo alimenta o rótulo da vitrine e do detalhe.
+        'trf6_eproc_processos' => 'federal',
+        // Justiça do Trabalho é ramo da Justiça FEDERAL — mesma leitura das certidões do TST.
+        'trt1_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt1_pje_consulta_api_segundo_grau' => 'federal',
+        'trt2_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt2_pje_consulta_api_segundo_grau' => 'federal',
+        'trt4_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt4_pje_consulta_api_segundo_grau' => 'federal',
+        'trt5_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt5_pje_consulta_api_segundo_grau' => 'federal',
+        'trt6_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt6_pje_consulta_api_segundo_grau' => 'federal',
+        'trt7_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt7_pje_consulta_api_segundo_grau' => 'federal',
+        'trt8_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt8_pje_consulta_api_segundo_grau' => 'federal',
+        'trt9_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt9_pje_consulta_api_segundo_grau' => 'federal',
+        'trt10_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt10_pje_consulta_api_segundo_grau' => 'federal',
+        'trt11_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt11_pje_consulta_api_segundo_grau' => 'federal',
+        'trt13_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt13_pje_consulta_api_segundo_grau' => 'federal',
+        'trt14_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt14_pje_consulta_api_segundo_grau' => 'federal',
+        'trt15_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt15_pje_consulta_api_segundo_grau' => 'federal',
+        'trt16_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt16_pje_consulta_api_segundo_grau' => 'federal',
+        'trt17_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt17_pje_consulta_api_segundo_grau' => 'federal',
+        'trt18_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt18_pje_consulta_api_segundo_grau' => 'federal',
+        'trt19_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt19_pje_consulta_api_segundo_grau' => 'federal',
+        'trt20_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt20_pje_consulta_api_segundo_grau' => 'federal',
+        'trt21_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt21_pje_consulta_api_segundo_grau' => 'federal',
+        'trt22_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt22_pje_consulta_api_segundo_grau' => 'federal',
+        'trt23_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt23_pje_consulta_api_segundo_grau' => 'federal',
+        'trt24_pje_consulta_api_primeiro_grau' => 'federal',
+        'trt24_pje_consulta_api_segundo_grau' => 'federal',
+        'sefaz_mg_cadin' => 'estadual',
+        'sefaz_mg_protesto' => 'estadual',
+        // IEF é autarquia ESTADUAL de Minas.
+        'certidao_florestal_mg' => 'estadual',
+        'certidao_tjrj' => 'estadual',
+        'certidao_tjsp' => 'estadual',
+        // As 5 de DISTRIBUIÇÃO do TJSP (família `pedido-certidao`) — Justiça Comum estadual de SP.
+        'certidao_tjsp_falencias' => 'estadual',
+        'certidao_tjsp_inventarios' => 'estadual',
+        'certidao_tjsp_civel' => 'estadual',
+        'certidao_tjsp_criminal' => 'estadual',
+        'certidao_tjsp_execucao_penal' => 'estadual',
+
+        // Integridade e sanções
+        'certidao_tcu' => 'federal',
+        'tcu_cnp' => 'federal',
+        'tcu_cni_inidoneo' => 'federal',
+        'tcu_cni_inabilitado' => 'federal',
+        'improbidade' => 'federal',
+        'cgu_cnc' => 'federal',
+        'cgu_cnc_agente_publico' => 'federal',
+        'ceis' => 'federal',
+        'cnep' => 'federal',
+        'cepim' => 'federal',
+        'leniencia' => 'federal',
+        'ceaf' => 'federal',
+        'tce_sp_apenados' => 'estadual',
+        'sit_trabalho_escravo' => 'federal',
+        // OFAC é do Tesouro dos EUA, ONU é organismo multilateral e o ICIJ é um consórcio de
+        // jornalistas. Nenhum é governo brasileiro — chamar de "federal" faria o filtro prometer
+        // uma certidão oficial que essas fontes não são.
+        'ofac_sancoes' => 'internacional',
+        'onu_sancoes' => 'internacional',
+        'icij_offshore_leaks' => 'internacional',
+
+        // Ambiental — IBAMA é autarquia federal.
+        'ibama_embargos' => 'federal',
+        'ibama_debitos' => 'federal',
+        'ibama_regularidade' => 'federal',
+        'ibama_autuacoes' => 'federal',
+
+        // Patrimônio e ativos
+        'bcb_valores_receber' => 'federal',
+        'inpi_marcas_titular' => 'federal',
+        'participacao_societaria' => 'federal',
+        // Serventia extrajudicial: o registro de imóveis, não órgão de governo.
+        'pesquisa_previa_bens' => 'cartorio',
+
+        // Imóveis. INCRA, RFB (CAFIR/NIRF) e SPU são federais; o registro de imóveis é serventia
+        // extrajudicial (cartório), e a prefeitura responde pelo imóvel urbano.
+        'sigef_parcelas' => 'federal',
+        'car_imovel' => 'federal',
+        'cafir_imovel' => 'federal',
+        'nirf_imovel' => 'federal',
+        'sncr_ccir' => 'federal',
+        'car_demonstrativo' => 'federal',
+        'onr_mapa_registro' => 'cartorio',
+        'registradores_matricula' => 'cartorio',
+        'registradores_certidao' => 'cartorio',
+        'spu_dados_imoveis' => 'federal',
+        'spu_certidao_imoveis' => 'federal',
+        'pref_sp_valor_referencia' => 'municipal',
+        'pref_sp_divida_ativa' => 'municipal',
+        'pref_sp_cadin' => 'municipal',
+
+        // Consultas processuais
+        'tjsp_primeiro_grau' => 'estadual',
+        'tjsp_segundo_grau' => 'estadual',
+        'tjrj_processos' => 'estadual',
+        'tjrj_eproc_processos' => 'estadual',
+        'tse_processos' => 'federal',
+        'trf2_processos' => 'federal',
+        'trf5_processos' => 'federal',
+        'mp_sp_inquerito_civil' => 'estadual',
+        'carf_processo' => 'federal',
+        'comprot_processo' => 'federal',
+        'cade_processos' => 'federal',
+        'cvm_processo_administrativo' => 'federal',
+        'cnj_seeu_processos' => 'federal',
+
+        // Passivo e insolvência
+        'pgfn_devedores' => 'federal',
+        'protestos' => 'cartorio',
+        'cenprot_sp_protestos' => 'cartorio',
+        // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
+        // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
+        'historico_veicular' => 'federal',
+        'falencias' => 'federal',
+        'mte_certidao_debitos' => 'federal',
+        'pge_sp_divida_ativa' => 'estadual',
+        'pge_sp_cndt' => 'estadual',
+
+        // Cadastro e certidões fiscais — o trio clássico da regularidade, um por esfera.
+        'cadastro' => 'federal',
+        'analise_fiscal' => 'federal',
+        'cnd_federal' => 'federal',
+        'cnd_estadual' => 'estadual',
+        'cnd_municipal' => 'municipal',
+        'crf_fgts' => 'federal',
+        'cndt' => 'federal',
+        'sintegra' => 'estadual',
+        'receita_situacao_fiscal' => 'federal',
+        'pref_sp_ccm' => 'municipal',
+        'cnd_municipal_direta' => 'municipal',
+        'cnd_estadual_direta_mg' => 'estadual',
+
+        // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
+        // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.
+        'jucesp_completa' => 'estadual',
+        'jucesp_nire_socio' => 'estadual',
+        'anvisa_empresa' => 'federal',
+        'pm_sp_licenca_bombeiros' => 'estadual',
+        'sivisa_sp' => 'estadual',
+    ],
+
+    // Fontes cuja EXECUÇÃO muda conforme a UF escolhida para a consulta — não é a mesma coisa que
+    // `uf_escopo` (que só avisa que o alvo é de outro estado). Aqui a UF é PARÂMETRO: ela decide
+    // qual endpoint responde (`sefaz/{uf}/certidao-debitos`), qual regional emite (PRT do MPT, TRT
+    // do CEAT) ou se a fonte roda (TJ estadual).
+    //
+    // Por que existe: a UF vinha do CADASTRO do alvo e o usuário não tinha como mudá-la. Uma
+    // empresa de SP nunca conseguia pedir a CND estadual do RJ — cenário normal em due diligence
+    // (a contraparte opera onde não é sede) e em contencioso (o processo corre onde o fato foi).
+    // Ver `App\Support\EscopoConsulta` e `docs/produtos/consulta-cnpj/README.md`.
+    'fontes_por_uf' => [
+        'ceat_trt',
+        'certidao_mpt',
+        'certidao_tjms',
+        'certidao_tjrj',
+        'certidao_tjsc',
+        'certidao_tjsp',
+        'cnd_estadual',
+        'cnd_municipal',
+        'jucesp_completa',
+        // A UF é o PARÂMETRO da busca, não um filtro: a Pesquisa Prévia varre os cartórios de UM
+        // estado por pedido, e cada estado é uma cobrança com preço próprio (SP R$ 7,62 × RJ
+        // R$ 122,39). Sem escolher a UF não há o que consultar.
+        'pesquisa_previa_bens',
+        'sintegra',
+        'sivisa_sp',
+    ],
+
+    // Subconjunto de `fontes_por_uf` em que o MUNICÍPIO também é parâmetro (o slug da CND
+    // Municipal é `pref/{uf}/{cidade}/cnd`). Trocar só a UF deixaria o município da sede antiga
+    // colado num estado novo, e o par não existe no catálogo do provedor: a fonte cairia em
+    // INDISPONÍVEL sem cobrar — seguro, mas ilegível para quem escolheu.
+    'fontes_por_municipio' => [
+        // O município escolhe a REGIONAL, não só o endereço: em São Paulo a capital responde pelo
+        // TRT2 e o interior pelo TRT15, e a comarca do TJ sai do município da sede. Trocar a UF sem
+        // poder trocar o município deixaria a comarca antiga colada no estado novo.
+        'ceat_trt',
+        'certidao_tjms',
+        'certidao_tjrj',
+        'certidao_tjsc',
+        'certidao_tjsp',
+        'cnd_municipal',
+        'pm_sp_licenca_bombeiros',
+        'sivisa_sp',
+    ],
+
+    // Fontes em que a COMARCA é parâmetro. Hoje só o TJMG, e ele é o motivo de o campo existir: a
+    // certidão judicial de Minas é emitida POR COMARCA — o próprio PDF diz que "abrange os
+    // processos apenas da comarca pesquisada" —, e são 298 comarcas para 853 municípios.
+    //
+    // 🔴 NÃO é `fontes_por_municipio` com outro nome. O município do alvo só acerta quando ele é
+    // SEDE de comarca (298 dos 853); nos outros ~555 `ComarcaTjmg::resolver()` devolve `null`, que
+    // significa "não sei qual" e deixava a fonte indisponível sem o usuário ter como escolher.
+    // Reaproveitar o campo `municipio` também colaria os dois sentidos num alvo só: a CND Municipal
+    // quer a cidade da sede e o TJMG quer a comarca competente, que raramente são a mesma — e
+    // trocar uma para acertar a outra faria a CND ser cobrada no município errado.
+    //
+    // Em branco continua valendo a sugestão pelo município, exatamente como antes deste campo.
+    // Ver `App\Support\EscopoConsulta`, `App\Support\ComarcaTjmg` e o §4 de
+    // `docs/verticais/advocacia/certidao-tjmg-rupe.md`.
+    'fontes_por_comarca' => [
+        'certidao_tjmg_civel',
+        'certidao_tjmg_criminal',
+    ],
+
+    /*
+     * Fontes FORA DE VENDA por decisão NOSSA — manutenção comercial.
+     *
+     * 🔴 É o único dos quatro estados de "não vende" que exprime uma DECISÃO, e por isso precisava
+     * existir. Os outros três dizem outra coisa e têm outro dono:
+     *
+     *   `pronta()` false            — a integração ainda não foi liberada ao público (gate de
+     *                                 lançamento: `fontes_publicas_liberadas`, `fontes_sensiveis`)
+     *   `CONSULTAS_FONTES_PAUSADAS` — a ORIGEM caiu; volta sozinha, e o card diz isso ao cliente
+     *   `fonte_precos.ativo` false  — despublicada no admin: o card SOME da vitrine
+     *
+     * ⚠️ Esta lista VENCE o `pronta()`, de propósito. `historico_veicular` e `obito_parentescos`
+     * já estavam fora de venda em 2026-09-02, mas por gate de lançamento — quem publicasse a
+     * fonte pelo caminho normal (`fontes_publicas_liberadas`) as recolocaria à venda sem tocar em
+     * nada que pareça preço, e a decisão de manutenção teria sumido em silêncio.
+     *
+     * O card CONTINUA visível, marcado como manutenção, com a frase de
+     * `catalogo_fontes.{chave}.motivo_manutencao`. Some da seleção, do carrinho e de
+     * `chavesDisponiveis()`, que é o que os quatro pontos do `ConsultaController` conferem antes
+     * de cobrar.
+     */
+    'fontes_em_manutencao' => [
+        // Decisão do Felipe, 2026-09-02. As duas são Direct Data: o provedor não devolve preço na
+        // resposta, então o custo delas não é MEDIDO como o das InfoSimples — vem do contrato,
+        // digitado à mão (R$ 1,80 e R$ 1,44 em `custo_provedor_tabela`). Vender com margem, ou ao
+        // custo de um número que ninguém conferiu na fatura, ao lado de um catálogo inteiro que
+        // virou repasse medido, é a incoerência que estamos apagando. Voltam quando o custo for
+        // confirmado na fatura do provedor.
+        'historico_veicular',
+        'obito_parentescos',
+    ],
+
+    // Metadados da VITRINE, inclusive para fontes que ainda não possuem classe Laravel. Estes
+    // campos nunca liberam execução: a autoridade operacional continua sendo FonteRegistry +
+    // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
+    'catalogo_fontes' => [
+        'investigativa_cpf' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Fonte investigativa agregada: endereços, telefones, filiação, parentes e e-mails associados ao CPF.',
+            'documentos_label' => 'CPF',
+            'especificidades' => [[
+                // 20 chars é o teto do rodapé do card (`CoberturaChipsVitrineTest`); acima disso
+                // o rótulo sai cortado, que informa menos que nada. "Descoberta, não prova" tinha
+                // 21 — o termo que já é o do domínio cabe e diz o mesmo.
+                'rotulo' => 'Sem fé pública',
+                'peso' => 4,
+                'texto' => 'Dados agregados por terceiro, sujeitos a desatualização. Servem para orientar a investigação; não têm fé pública nem substituem certidão.',
+            ]],
+        ],
+        // A única fonte do catálogo que PRODUZ o documento em vez de partir dele. `tipos_pessoa`
+        // traz PJ de propósito: quem investiga um CNPJ e quer o CPF do sócio que assinou faz a
+        // mesma pergunta — a entrada é o NOME, não o documento do alvo.
+        'busca_cpf_por_nome' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Nome completo',
+            'descricao' => 'CPF, nascimento e sexo das pessoas que correspondem a um nome completo — '
+                .'o caminho inverso, para quando só se tem o nome da parte.',
+            'especificidades' => [
+                [
+                    // Teto de 20 chars no rodapé do card (`CoberturaChipsVitrineTest`).
+                    'rotulo' => 'Homônimo',
+                    'peso' => 4,
+                    'texto' => 'Nome igual não é a mesma pessoa. A busca devolve todos os homônimos com nascimento e sexo para você escolher; a plataforma não decide por você.',
+                ],
+                [
+                    'rotulo' => 'Sem fé pública',
+                    'peso' => 4,
+                    'texto' => 'Base agregada privada, sem documento anexável. O CPF encontrado é indício: confirme-o na Receita antes de usá-lo como identificação.',
+                ],
+            ],
+        ],
+        // A ÚNICA fonte do catálogo que devolve endereço residencial a partir de um contato. É o
+        // que a torna vendável e o que a torna sensível — as duas coisas pelo mesmo motivo.
+        'titular_telefone' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Telefone',
+            'descricao' => 'Titular de um telefone, com CPF/CNPJ e o endereço cadastrado — para a '
+                .'ponta solta que não leva a documento nenhum.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Traz endereço',
+                    'peso' => 4,
+                    'texto' => 'Além do titular, devolve logradouro, número, bairro, município, UF e CEP do cadastro associado à linha.',
+                ],
+                [
+                    'rotulo' => 'Indício',
+                    'peso' => 4,
+                    'texto' => 'A origem não informa desde quando a linha é do titular: número portado, reaproveitado ou cadastro antigo produzem o mesmo registro.',
+                ],
+                [
+                    'rotulo' => 'Sem fé pública',
+                    'peso' => 4,
+                    'texto' => 'Base agregada privada, sem documento anexável. Serve para localizar e conferir; a citação exige a diligência de sempre.',
+                ],
+            ],
+        ],
+        // 🔴 A especificidade mais importante desta linha é a primeira, e ela é UMA MEDIÇÃO, não
+        // uma ressalva de praxe: no smoke de 2026-08-27 um endereço pessoal conhecido devolveu
+        // pessoa que não é a titular dele. Vender isso sem o aviso seria vender identificação.
+        'titular_email' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'E-mail',
+            'descricao' => 'Cadastros associados a um endereço de e-mail, com CPF/CNPJ, nascimento '
+                .'e sexo de cada um.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Indício fraco',
+                    'peso' => 5,
+                    'texto' => 'A origem não declara como o e-mail foi vinculado a cada cadastro. Endereço compartilhado, formulário preenchido por terceiro ou dado antigo geram o mesmo registro — em teste, um e-mail pessoal devolveu quem não era o titular.',
+                ],
+                [
+                    'rotulo' => 'Pode ter vários',
+                    'peso' => 4,
+                    'texto' => 'A busca devolve todos os cadastros ligados ao endereço; nenhum deles é apontado como o titular.',
+                ],
+                [
+                    'rotulo' => 'Sem fé pública',
+                    'peso' => 4,
+                    'texto' => 'Base agregada privada, sem documento anexável. Orienta a diligência; não identifica.',
+                ],
+            ],
+        ],
+        // Atestado da SSP-SP. A especificidade é obrigatória na vitrine: diferente de toda outra
+        // fonte PF, esta NÃO parte do CPF — é emitida contra o documento de identidade, dado que
+        // só o próprio titular fornece. Sem dizer isso no card, o usuário seleciona, não consegue
+        // preencher e conclui que a fonte está quebrada.
+        'antecedentes_sp' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Atestado de Antecedentes Criminais da Secretaria de Segurança Pública '
+                .'de São Paulo.',
+            'especificidades' => [[
+                'rotulo' => 'Exige RG-SP ou CIN',
+                'peso' => 3,
+                'texto' => 'O atestado é emitido contra o documento de identidade, não contra o CPF: '
+                    .'RG (número, dígito e data de expedição) emitido em São Paulo, ou a data de '
+                    .'expedição da CIN, que vale em todo o país. RG de outro estado é recusado pela '
+                    .'SSP-SP. Serve a casos em que a própria pessoa entrega os documentos '
+                    .'(admissão, locação, cadastro de inquilino).',
+            ]],
+        ],
+        // Ampliações PF de fontes já operacionais para CNPJ.
+        'cnd_federal' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão conjunta da Receita Federal e da PGFN sobre tributos federais e dívida '
+                .'ativa da União.',
+        ],
+        'cndt' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão negativa de débitos trabalhistas do TST: atesta ausência de execução '
+                .'trabalhista em todo o país.',
+        ],
+        'certidao_stj' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão negativa de ações e processos no Superior Tribunal de Justiça.',
+        ],
+        // "Unificada" ≠ nacional. O PDF real do CJF (comprovante 25/07/2026) traz UMA folha por
+        // região e veio com TRF1, TRF2, TRF4 e TRF5 — sem TRF3 (não respondeu naquela emissão) e
+        // sem TRF6 em nenhuma emissão observada. `detalhes_certidao.tribunais` também só devolve
+        // trf1..trf5 (docs/provedores/infosimples/README.md §5.1). Logo: Minas Gerais fica de fora e a
+        // certidão pode sair PARCIAL. Sem isso no card, o usuário compra achando que cobre o país.
+        'certidao_trf' => [
+            'descricao' => 'Certidão de distribuição cível da Justiça Federal, emitida numa única chamada pelo '
+                .'CJF, com uma folha por região.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'TRF1 a TRF5',
+                'peso' => 3,
+                // A lista completa (26 UFs + a que falta) vive em CertidaoTrfFonte::coberturaPorRegiao()
+                // e abre em painel pesquisável no clique; este texto é o resumo do tooltip e do
+                // resultado, onde não há modal.
+                'modal' => 'trf',
+                'texto' => 'Cobre as regiões 1 a 5 da Justiça Federal — 26 das 27 UFs. Minas Gerais '
+                    .'(TRF6) fica de fora. Só processos CÍVEIS: não cobre criminal nem eleitoral. '
+                    .'Região que não responder na hora da emissão sai de fora da certidão; as '
+                    .'efetivamente consultadas constam no PDF.',
+            ]],
+        ],
+        // CEAT é a fonte mais opaca do catálogo: quem responde é o TRT da SEDE, e o usuário não tem
+        // como saber qual é o dele. Três pegadinhas em uma fonte só — o Piauí (TRT22) não emite,
+        // São Paulo se divide por município entre TRT2 e TRT15, e TRT fora do ar na origem derruba
+        // a UF inteira até voltar. O rótulo declara só a ausência PERMANENTE (26 de 27): o que está
+        // fora do ar hoje é estado de runtime e vive no painel, que lê a config a cada render —
+        // congelar esse número aqui envelheceria dentro do `config:cache`.
+        'ceat_trt' => [
+            // PF planejada: o CEAT aceita `cpf` nos TRTs com contrato colado (2026-08-22).
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Ações trabalhistas em andamento no TRT da sede do consultado — quem atesta débito é '
+                .'a CNDT.',
+            'especificidades' => [[
+                'rotulo' => '26 de 27 UFs',
+                'peso' => 3,
+                // Lista completa (TRT por UF, os 46 municípios do TRT2 e o que está fora do ar
+                // agora) em CeatTrtFonte::coberturaPorTrt(), aberta pelo painel do clique. Este
+                // texto é o do tooltip e o do resultado pós-compra, onde não há painel.
+                'modal' => 'ceat',
+                'texto' => 'Quem responde é o TRT da SEDE do consultado: 26 das 27 UFs. O Piauí '
+                    .'(TRT22) não emite CEAT. Em São Paulo a competência é por MUNICÍPIO — Grande '
+                    .'São Paulo e Baixada Santista no TRT2, todo o interior no TRT15 —, então sem '
+                    .'o município no cadastro a consulta fica indisponível em vez de responder pela '
+                    .'região errada. TRT fora do ar na origem também deixa a consulta indisponível, '
+                    .'sem cobrança. A CEAT lista ações em andamento na região; para débito '
+                    .'trabalhista no país inteiro, a certidão é a CNDT.',
+            ]],
+        ],
+        'certidao_mpt' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão negativa de feitos do Ministério Público do Trabalho, unificada nacional.',
+        ],
+        'certidao_mpf' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão negativa de feitos no Ministério Público Federal.',
+        ],
+        'improbidade' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Condenações por improbidade administrativa e inelegibilidade no cadastro nacional do '
+                .'CNJ.',
+        ],
+        'ceis' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Empresas e pessoas inidôneas ou suspensas de licitar e contratar com a administração '
+                .'pública.',
+        ],
+        'cnep' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Punições aplicadas a empresas pela Lei Anticorrupção (Lei 12.846/2013).',
+        ],
+        // CEPIM e leniência são PJ, CEAF é PF — por natureza da BASE, não por gate nosso:
+        // impedimento e acordo recaem sobre entidade, expulsão recai sobre servidor.
+        'cepim' => [
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Entidades privadas sem fins lucrativos impedidas de celebrar convênio, repasse ou '
+                .'termo de parceria com a União.',
+        ],
+        'leniencia' => [
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Acordos de leniência firmados com a CGU. Não é sanção, mas é fato relevante de '
+                .'integridade.',
+        ],
+        'ceaf' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Expulsões da administração federal: demissão, cassação de aposentadoria e '
+                .'destituição de cargo em comissão.',
+        ],
+        'tce_sp_apenados' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Impedimentos do TCE-SP — complementa o TCU em licitação estadual e municipal '
+                .'paulista.',
+            'especificidades' => [[
+                'rotulo' => 'Só impedimentos',
+                'texto' => 'A consulta cobre os impedimentos de licitação, contrato, chamamento '
+                    .'público e celebração de parceria. Impedimento de repasse é outra emissão do '
+                    .'TCE-SP e não entra nesta consulta.',
+            ]],
+        ],
+        'cgu_cnc' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão da CGU que consolida numa emissão ePAD, CGU-PJ, CEIS, CNEP e CEPIM.',
+            'especificidades' => [[
+                'rotulo' => 'Tem validade',
+                'texto' => 'Diferente das consultas às bases avulsas, aqui a CGU emite uma certidão '
+                    .'com código de controle e data de validade — anexável em habilitação e licitação.',
+            ]],
+        ],
+        'cgu_cnc_agente_publico' => [
+            // PF por CONTRATO da origem (`cgu/cnc-tipo2` só publica `cpf`), não por gate nosso.
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Certidão da CGU para agentes públicos, consolidando ePAD, CGU-PAD e o '
+                .'Banco de Sanções.',
+            'especificidades' => [[
+                'rotulo' => 'Somente CPF',
+                'peso' => 3,
+                'texto' => 'A certidão de agente público é emitida apenas para pessoa física; para '
+                    .'empresas, use a Certidão Negativa Correcional de entes privados.',
+            ]],
+        ],
+        'crf_fgts' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Para pessoa física, aplica-se ao empregador inscrito no FGTS.',
+        ],
+
+        // Novas fontes públicas prioritárias.
+        'pgfn_devedores' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Se o CPF/CNPJ consta na Lista de Devedores da PGFN — dívida ativa da União e do '
+                .'FGTS, com o valor devido.',
+        ],
+        'tcu_cnp' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão negativa de processo de contas no Tribunal de Contas da União.',
+        ],
+        'tcu_cni_inidoneo' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Relação de inidôneos do TCU (tipo de relação 1).',
+        ],
+        'tcu_cni_inabilitado' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Relação de inabilitados do TCU (tipo de relação 2).',
+        ],
+        'bcb_valores_receber' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Informa se existem valores; não revela saldo ou instituição.',
+        ],
+        'inpi_marcas_titular' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Consulta a primeira página e informa quando existem páginas adicionais.',
+        ],
+        'participacao_societaria' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Empresas em que o CPF/CNPJ consta como sócio, na base nacional da Receita '
+                .'(dados abertos, competência mensal). Por CPF exige o nome completo: a Receita '
+                .'publica o CPF do sócio mascarado, e o casamento é indício, não prova.',
+        ],
+
+        // Verticais São Paulo F7–F10 — fontes de veredito com scaffold gated.
+        'mte_certidao_debitos' => [
+            'descricao' => 'Certidão de débitos na fiscalização do trabalho (SIT/MTE) — multas administrativas, '
+                .'não as execuções da CNDT.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => true,
+        ],
+        'sit_trabalho_escravo' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Cadastro de empregadores flagrados submetendo trabalhadores a condições análogas à '
+                .'escravidão (a \\\'lista suja\\\').',
+        ],
+        'pref_sp_divida_ativa' => [
+            'descricao' => 'Dívida ativa da Prefeitura de São Paulo pelo SQL do imóvel ou pela placa — a busca é '
+                .'pelo bem.',
+            'uf_escopo' => ['SP'],
+            'tipos_pessoa' => [],
+            'documentos_label' => 'Identificador',
+            'motivo_manutencao' => 'Aguardando o fluxo de consulta por placa ou SQL do imóvel.',
+            'especificidades' => [[
+                'rotulo' => 'Só SP, placa ou SQL',
+                'peso' => 3,
+                'texto' => 'Dívida ativa do MUNICÍPIO de São Paulo, e a origem não busca por '
+                    .'CPF/CNPJ: exige a placa do veículo ou o SQL do imóvel (a inscrição '
+                    .'imobiliária paulistana). Débito municipal de outra cidade não entra.',
+            ]],
+        ],
+        // As três abaixo são de ÓRGÃO paulista, e o nome do card não diz isso a quem não é do meio:
+        // "CADIN" e "Dívida Ativa" existem em todo ente federado. Sem o chip, o usuário de outro
+        // estado marca a consulta, paga e recebe nada-consta que não significa nada para ele.
+        'pref_sp_cadin' => [
+            'descricao' => 'Pendências no CADIN municipal de São Paulo, o cadastro de devedores da prefeitura.',
+            'uf_escopo' => ['SP'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só município de SP',
+                'peso' => 3,
+                'texto' => 'CADIN do MUNICÍPIO de São Paulo: registra pendência com a Prefeitura '
+                    .'paulistana (IPTU, ISS, multa municipal). Não cobre CADIN estadual, federal '
+                    .'nem outra cidade — nada consta aqui não diz nada sobre débito em outro ente.',
+            ]],
+        ],
+        'mp_sp_inquerito_civil' => [
+            'descricao' => 'Inquéritos civis instaurados pelo Ministério Público do Estado de São Paulo.',
+            'uf_escopo' => ['SP'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só o MP de SP',
+                'peso' => 3,
+                'texto' => 'Inquéritos civis do Ministério Público do ESTADO de São Paulo. Não '
+                    .'alcança MP de outro estado, MP Federal (MPF) nem MP do Trabalho (MPT), que '
+                    .'têm bases próprias.',
+            ]],
+        ],
+        'pge_sp_divida_ativa' => [
+            'descricao' => 'Consulta os débitos inscritos em dívida ativa estadual de SP. A certidão oponível é '
+                .'a e-CRDA da PGE.',
+            'uf_escopo' => ['SP'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só estado de SP',
+                'peso' => 3,
+                'texto' => 'Dívida ativa do ESTADO de São Paulo, inscrita na PGE-SP (ICMS, IPVA, '
+                    .'multa estadual). Dívida ativa da União é a PGFN e a municipal é da '
+                    .'prefeitura — cada uma tem consulta própria.',
+            ]],
+        ],
+        'pge_sp_cndt' => [
+            'descricao' => 'Certidão negativa de débitos inscritos em dívida ativa do Estado de São Paulo '
+                .'(e-CRDA), com validade.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => true,
+        ],
+        'carf_processo' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos administrativos fiscais em julgamento no CARF, a instância recursal dos '
+                .'autos de infração federais.',
+        ],
+        'comprot_processo' => [
+            'descricao' => 'Andamento de processos administrativos no COMPROT, o protocolo do Ministério da '
+                .'Fazenda.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'motivo_manutencao' => 'API pausada na origem; também aguarda o campo de período obrigatório.',
+        ],
+        'cade_processos' => [
+            'descricao' => 'Processos e documentos administrativos do CADE (defesa da concorrência) no sistema '
+                .'SEI.',
+            'tipos_pessoa' => [],
+            'documentos_label' => 'Nº do processo',
+            'motivo_manutencao' => 'Aguardando fluxo por processo/termo e política de paginação.',
+        ],
+        'cvm_processo_administrativo' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos administrativos sancionadores e inquéritos da CVM.',
+        ],
+        'cnj_seeu_processos' => [
+            'descricao' => 'Processos de execução penal na consulta pública do SEEU/CNJ.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'motivo_manutencao' => 'Aguardando decisão LGPD para dados de execução penal.',
+            'especificidades' => [
+                ['rotulo' => 'Acesso restrito', 'texto' => 'Consulta de execução penal sujeita a acesso e retenção restritos.'],
+                [
+                    'rotulo' => 'Só execução penal',
+                    'peso' => 3,
+                    'texto' => 'O SEEU é o sistema de EXECUÇÃO penal do CNJ: processos de '
+                        .'cumprimento de pena. Ação penal em curso, processo cível e trabalhista '
+                        .'ficam de fora, e a adesão ao SEEU varia por tribunal — ausência aqui não '
+                        .'prova ausência de execução.',
+                ],
+            ],
+        ],
+        'ofac_sancoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal aproximada; uma ocorrência é correspondência potencial.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal aproximada; resultado exige revisão humana.']],
+        ],
+        'onu_sancoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal na lista consolidada do Conselho de Segurança da ONU.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal com search_score; resultado exige revisão humana.']],
+        ],
+        'icij_offshore_leaks' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Pesquisa nominal na base Offshore Leaks; uma ocorrência é vínculo potencial.',
+            'especificidades' => [['rotulo' => 'Busca nominal', 'texto' => 'Busca nominal sem score; ocorrência não confirma vínculo ou ilícito.']],
+        ],
+
+        // F7 — CCM possui classe de dado; PF permanece em manutenção até smoke dirigido.
+        'pref_sp_ccm' => [
+            'uf_escopo' => ['SP'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Ficha do Cadastro de Contribuintes Mobiliários da Prefeitura de São Paulo.',
+            'especificidades' => [[
+                'rotulo' => 'Só município de SP',
+                'peso' => 3,
+                'texto' => 'O CCM é a inscrição municipal de quem presta serviço na cidade de São '
+                    .'Paulo. Empresa de outro município não tem CCM — tem a inscrição da prefeitura '
+                    .'dela, que esta consulta não enxerga.',
+            ]],
+        ],
+        // CENPROT-SP: irmã da `protestos` (IEPTB nacional), que está PAUSADA na origem. Origens
+        // distintas — esta cobre só SP, mas está de pé. Não são substitutas.
+        'cenprot_sp_protestos' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Protestos registrados nos cartórios de protesto do estado de São Paulo.',
+            'especificidades' => [[
+                'rotulo' => 'Só São Paulo',
+                'peso' => 3,
+                'texto' => 'Consulta os cartórios paulistas. Protesto em cartório de outro estado '
+                    .'não aparece aqui.',
+            ]],
+        ],
+        'anvisa_empresa' => [
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Autorização de Funcionamento (AFE): para quais atividades reguladas o CNPJ está '
+                .'autorizado.',
+            'especificidades' => [[
+                'rotulo' => 'Poucas empresas têm',
+                'texto' => 'A maioria das empresas não precisa de AFE. O achado é o inverso: atuar '
+                    .'em atividade regulada (farmácia, medicamento, cosmético, alimento) sem '
+                    .'autorização ativa.',
+            ]],
+        ],
+        'pm_sp_licenca_bombeiros' => [
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'AVCB/CLCB do Corpo de Bombeiros no endereço do estabelecimento.',
+            'especificidades' => [[
+                'rotulo' => 'Pelo endereço',
+                'peso' => 3,
+                'texto' => 'A licença é do imóvel, não do CNPJ. O endereço vem da consulta '
+                    .'cadastral — inclua o cadastro no mesmo lote. A exigência de AVCB depende da '
+                    .'ocupação e da área, então a ausência de licença não é, por si, irregularidade.',
+            ]],
+        ],
+        'sivisa_sp' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Licença sanitária estadual de São Paulo (SIVISA): situação e validade da '
+                .'licença do estabelecimento.',
+            'especificidades' => [[
+                'rotulo' => 'Só SP, por cidade',
+                'peso' => 3,
+                'texto' => 'A vigilância é estadual paulista e a consulta exige o município — que '
+                    .'vem da consulta cadastral do mesmo lote. Alvo de outro estado não é '
+                    .'consultado. Atinge muito mais empresas que a AFE da ANVISA: restaurante, '
+                    .'mercado, farmácia, clínica e salão precisam de licença sanitária.',
+            ]],
+        ],
+        'car_demonstrativo' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Demonstrativo do CAR: Reserva Legal, APP, área de uso restrito e '
+                .'condição do cadastro ambiental do imóvel.',
+            'especificidades' => [[
+                'rotulo' => 'Exige nº do CAR',
+                'peso' => 3,
+                'texto' => 'A consulta ao CAR diz que o imóvel tem cadastro; o demonstrativo diz se '
+                    .'a Reserva Legal está regular e quanto há de APP. Exige o número do CAR.',
+            ]],
+        ],
+        'onr_mapa_registro' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Cartório de registro (CNS) e matrículas do imóvel rural, pelo número do CAR.',
+            'especificidades' => [[
+                'rotulo' => 'Exige nº do CAR',
+                'peso' => 3,
+                'texto' => 'Descobre em qual serventia o imóvel está registrado — o passo antes de '
+                    .'pedir matrícula ou certidão de ônus. Exige o número do CAR.',
+            ]],
+        ],
+        'pesquisa_previa_bens' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            // A busca é POR ESTADO, e isso não é detalhe: cada UF é um pedido e uma cobrança, e o
+            // preço varia 16x entre estados. Dizer no chip evita o cliente descobrir no checkout.
+            'documentos_label' => 'CPF/CNPJ + UF',
+            'descricao' => 'Em quais matrículas o CPF/CNPJ do alvo aparece, varrendo os cartórios de '
+                .'registro de imóveis do estado escolhido — urbano ou rural. É a busca inversa: '
+                .'encontra o imóvel a partir da pessoa. Resultado é INDÍCIO de titularidade — diz que o documento consta '
+                .'na matrícula, não a que título. Uma UF por pedido; alcança registros a partir de '
+                .'01/01/1976 (antes é transcrição).',
+            'especificidades' => [
+                [
+                    // Rótulo sem número: a contagem sai do snapshot medido e a vitrine a injeta no
+                    // botão — congelar aqui envelheceria a cada remedição, como nas duas fontes de
+                    // documento acima.
+                    'rotulo' => 'Cobertura por estado',
+                    'peso' => 3,
+                    'modal' => 'onr_previa',
+                    'texto' => 'A prévia é POR ESTADO: você escolhe a UF e ela varre os cartórios '
+                        .'integrados dali. O município do imóvel não entra no pedido, e a origem não '
+                        .'publica quais serventias respondem por este serviço. Cada UF é um pedido e '
+                        .'uma cobrança, e o emolumento varia 16x entre estados.',
+                ],
+                [
+                    // Mesma razão das duas fontes de matrícula: o grupo dizia "propriedade rural"
+                    // até 2026-08-26 e o alcance real da varredura nunca foi afirmado em lugar
+                    // nenhum da vitrine.
+                    'rotulo' => 'Urbano e rural',
+                    'texto' => 'A varredura cobre o acervo do registro de imóveis da UF, sem separar '
+                        .'urbano de rural: aparece a matrícula em que o CPF/CNPJ consta, seja '
+                        .'apartamento, terreno ou fazenda.',
+                ],
+            ],
+        ],
+        'registradores_matricula' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            // O rótulo padrão diria "CPF e CNPJ", como se a busca fosse pelo documento da pessoa —
+            // e ela não é: o que localiza a matrícula é cartório + município + UF + número. O
+            // CPF/CNPJ do alvo só diz QUEM consulta. Aceitar os dois existe para a fonte não sumir
+            // de carteira PF, não porque o documento enderece a consulta.
+            // Não cabe inteiro na tarja do card (teto de 50% da largura) — "MATRÍCULA + CARTÓRIO DO
+            // IM…" truncava e não dizia nada. O que identifica a consulta são os dois primeiros.
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'Conteúdo da matrícula (proprietário, ônus, penhoras, área e cadeia de atos) em PDF '
+                .'do cartório. Vale para imóvel urbano ou rural.',
+            // Ordem importa: o preço de repasse ("a partir de R$ 31,00") ocupa a esquerda do rodapé
+            // e sobra UM chip. O primeiro é o que impede de comprar — sem o número da matrícula não
+            // há consulta. O resto vai para o "+N" (tooltip) e para a tela do resultado.
+            'especificidades' => [
+                [
+                    'rotulo' => 'Exige matrícula',
+                    'peso' => 3,
+                    // 🔴 Apontava para "ONR — Cartório e matrícula do imóvel" (o mapa por CAR) até
+                    // 2026-08-26. Para imóvel URBANO o conselho era falso: aquela fonte só aceita
+                    // número de CAR, que é cadastro RURAL — quem seguia o card não recebia nada.
+                    // Quem não sabe a matrícula usa a Pesquisa Prévia, que parte do CPF/CNPJ.
+                    'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF — e '
+                        .'o município é o do CARTÓRIO, não o do imóvel. Se você não tem a matrícula, '
+                        .'a Pesquisa Prévia ("Imóveis do titular — busca por CPF/CNPJ") localiza as '
+                        .'matrículas do alvo na UF escolhida; sendo imóvel rural com CAR, o mapa do '
+                        .'ONR aponta a serventia.',
+                ],
+                [
+                    // Era "Não é certidão": negação solta, e ao lado do chip "2 etapas" (que
+                    // prometia certidão) o card se contradizia. O carimbo do próprio cartório dá o
+                    // rótulo afirmativo — a frase inteira continua no tooltip.
+                    'rotulo' => 'Simples consulta',
+                    'peso' => 3,
+                    // Texto verificado no PDF real do pedido VM030132758 (2026-08-11): a tarja
+                    // diagonal do cartório diz exatamente isso. Prometer valor de certidão aqui
+                    // seria vender o que o documento nega na própria cara.
+                    'texto' => 'O documento sai carimbado "PARA SIMPLES CONSULTA — NÃO VALE COMO '
+                        .'CERTIDÃO". Serve para investigar e decidir; para escritura ou '
+                        .'financiamento é preciso a certidão de inteiro teor.',
+                ],
+                [
+                    'rotulo' => 'PDF digitalizado',
+                    'texto' => 'A matrícula vem como imagem escaneada pelo cartório, do jeito que o '
+                        .'livro foi registrado — leitura humana, sem campos pesquisáveis.',
+                ],
+                [
+                    // A tarja do card diz o grupo, e o grupo dizia "Imóveis e propriedade rural"
+                    // até 2026-08-26 — um cliente perguntou se a plataforma servia para imóvel
+                    // urbano. O registro de imóveis é a MESMA serventia para os dois: o que muda é
+                    // a matrícula, não o produto. Sem peso: o slot do rodapé é escasso e este chip
+                    // desfaz um mal-entendido, não impede uma compra.
+                    'rotulo' => 'Urbano e rural',
+                    'texto' => 'Vale para imóvel urbano e rural: a matrícula é do registro de '
+                        .'imóveis da comarca, seja apartamento, terreno ou fazenda.',
+                ],
+                [
+                    // Rótulo sem número: a contagem sai do snapshot (CoberturaOnr) e a vitrine a
+                    // injeta no botão. Número congelado aqui envelheceria a cada remedição.
+                    'rotulo' => 'Cobertura parcial',
+                    'peso' => 3,
+                    'modal' => 'onr_matricula',
+                    'texto' => 'Só sai onde o cartório está integrado ao ONR — a maior parte do país, '
+                        .'não o país inteiro. E a visualização alcança MENOS municípios que a '
+                        .'certidão de inteiro teor: há comarca que emite certidão e não oferece '
+                        .'visualização. O município que vale é o do CARTÓRIO onde a matrícula está '
+                        .'registrada, que pode não ser o do imóvel.',
+                ],
+            ],
+        ],
+        'registradores_certidao' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            // Mesma razão da irmã: o CPF/CNPJ do alvo diz QUEM consulta, não o que se busca.
+            'documentos_label' => 'Matrícula + cartório',
+            'descricao' => 'Certidão de inteiro teor com fé pública e assinatura do cartório — vale para '
+                .'escritura e processo, de imóvel urbano ou rural.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Tem fé pública',
+                    'peso' => 3,
+                    // É o que separa este produto da visualização, e é a razão de custar 3,3× mais.
+                    // Verificado no PDF real do pedido P26080439871D (2026-08-12): vem assinado e
+                    // conferível em assinador-web.onr.org.br.
+                    'texto' => 'Documento oficial assinado digitalmente pelo cartório, conferível no '
+                        .'validador do ONR. Ao contrário da visualização, vale como prova perante '
+                        .'terceiros, cartórios e juízo.',
+                ],
+                [
+                    'rotulo' => 'Sai em horas úteis',
+                    'peso' => 3,
+                    // Medido: pedido às 05h16, pronto às 11h34 do mesmo dia. Prometemos o que a
+                    // tabela do portal promete, não o que medimos uma vez — uma medição não é SLA.
+                    // 🔴 E o prazo é DO CARTÓRIO: a tabela de Taquaritinga (2026-08-13) publica
+                    // 4 h úteis para o inteiro teor por matrícula e 5 dias úteis para outros tipos
+                    // do MESMO cartório. Aqui, sem cartório escolhido, não existe número honesto —
+                    // o real aparece na tela do pedido, ao lado do preço, antes de pagar.
+                    'texto' => 'O cartório emite sob demanda: o pedido é protocolado na hora e a '
+                        .'certidão costuma ficar pronta em até 4 horas úteis. O prazo é publicado '
+                        .'por cada cartório e aparece junto do preço quando você informa a '
+                        .'serventia. Você é avisado quando o documento sair.',
+                ],
+                [
+                    'rotulo' => 'Exige matrícula',
+                    'peso' => 3,
+                    // 🔴 Apontava para "ONR — Cartório e matrícula do imóvel" (o mapa por CAR) até
+                    // 2026-08-26. Para imóvel URBANO o conselho era falso: aquela fonte só aceita
+                    // número de CAR, que é cadastro RURAL — quem seguia o card não recebia nada.
+                    // Quem não sabe a matrícula usa a Pesquisa Prévia, que parte do CPF/CNPJ.
+                    'texto' => 'Exige número da matrícula, cartório (1 = 1º RI), município e UF — e '
+                        .'o município é o do CARTÓRIO, não o do imóvel. Se você não tem a matrícula, '
+                        .'a Pesquisa Prévia ("Imóveis do titular — busca por CPF/CNPJ") localiza as '
+                        .'matrículas do alvo na UF escolhida; sendo imóvel rural com CAR, o mapa do '
+                        .'ONR aponta a serventia.',
+                ],
+                [
+                    'rotulo' => 'PDF digitalizado',
+                    // Mesma limitação da irmã, medida no documento real: 4 páginas, 7 imagens.
+                    'texto' => 'A certidão vem como imagem escaneada pelo cartório, do jeito que o '
+                        .'livro foi registrado — leitura humana, sem campos pesquisáveis.',
+                ],
+                [
+                    // A tarja do card diz o grupo, e o grupo dizia "Imóveis e propriedade rural"
+                    // até 2026-08-26 — um cliente perguntou se a plataforma servia para imóvel
+                    // urbano. O registro de imóveis é a MESMA serventia para os dois: o que muda é
+                    // a matrícula, não o produto. Sem peso: o slot do rodapé é escasso e este chip
+                    // desfaz um mal-entendido, não impede uma compra.
+                    'rotulo' => 'Urbano e rural',
+                    'texto' => 'Vale para imóvel urbano e rural: a matrícula é do registro de '
+                        .'imóveis da comarca, seja apartamento, terreno ou fazenda.',
+                ],
+                [
+                    'rotulo' => 'Cobertura parcial',
+                    'peso' => 3,
+                    'modal' => 'onr_certidao',
+                    'texto' => 'Só sai onde o cartório está integrado ao ONR — a maior parte do país, '
+                        .'não o país inteiro. A certidão de inteiro teor alcança MAIS municípios que '
+                        .'a visualização da matrícula, e em parte do Norte e Nordeste é a única das '
+                        .'duas que funciona. O município que vale é o do CARTÓRIO onde a matrícula '
+                        .'está registrada, que pode não ser o do imóvel.',
+                ],
+            ],
+        ],
+        'spu_dados_imoveis' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Imóveis da União (terreno de marinha, aforamento, ocupação) vinculados '
+                .'ao CPF/CNPJ.',
+            'especificidades' => [[
+                'rotulo' => 'Fora da matrícula',
+                'texto' => 'Terreno de marinha e ocupação de área da União não constam do registro '
+                    .'comum nem do CAR. Ocupar não é irregularidade — é vínculo patrimonial com '
+                    .'foro e laudêmio.',
+            ]],
+        ],
+        'spu_certidao_imoveis' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão da SPU sobre imóveis da União vinculados ao CPF/CNPJ, com '
+                .'código de controle.',
+            'especificidades' => [[
+                'rotulo' => 'Tem validade',
+                'texto' => 'Entrega certidão com código de controle e data de emissão — entra no '
+                    .'controle de vencimento junto com as demais certidões.',
+            ]],
+        ],
+        'jucesp_completa' => [
+            'uf_escopo' => ['SP'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Quadro societário atual da JUCESP mais o histórico de atos arquivados na Junta.',
+            'requer_autenticacao' => true,
+            'especificidades' => [
+                [
+                    'rotulo' => 'Histórico de atos',
+                    'texto' => 'A ficha simples diz quem é sócio hoje; esta diz quem ERA e em que data '
+                        .'saiu. Numa execução, a data da retirada do sócio é o que separa fraude à '
+                        .'execução de saída regular.',
+                ],
+                [
+                    // "Só SP" e não "Só empresa de SP": ao lado de `Certificado digital` (19 chars)
+                    // os dois chips não cabiam no rodapé e apareciam os DOIS cortados. O nome do
+                    // card já começa com JUCESP, e a frase inteira fica no tooltip.
+                    'rotulo' => 'Só SP',
+                    'peso' => 3,
+                    'texto' => 'A JUCESP é a Junta Comercial de São Paulo: só arquiva ato de empresa '
+                        .'registrada NESTE estado. Empresa de outra UF está na Junta do estado dela '
+                        .'(JUCERJA, JUCEMG…), que esta consulta não alcança.',
+                ],
+            ],
+        ],
+        'jucesp_nire_socio' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Empresas paulistas em que o CPF/CNPJ consta como sócio ou '
+                .'administrador — o caminho inverso da ficha.',
+            'requer_autenticacao' => true,
+            'especificidades' => [
+                [
+                    'rotulo' => 'Inclui inativas',
+                    'texto' => 'A busca traz também as empresas já baixadas: participação que o alvo '
+                        .'deixou é justamente o que interessa numa diligência de patrimônio.',
+                ],
+                [
+                    // Mesmo rótulo da ficha completa: é a mesma restrição, e chip diferente para a
+                    // mesma coisa faz o usuário procurar diferença que não existe.
+                    'rotulo' => 'Só SP',
+                    'peso' => 3,
+                    'texto' => 'A busca inversa varre o registro da JUCESP, a Junta Comercial de São '
+                        .'Paulo: devolve as empresas PAULISTAS do sócio. Participação em empresa '
+                        .'registrada em outro estado não aparece — nada consta aqui não é ausência '
+                        .'de patrimônio empresarial no país.',
+                ],
+            ],
+        ],
+        // ⚠️ `jucesp_ficha` SAIU do catálogo em 2026-07-30 (decisão do Felipe): a `jucesp_completa`
+        // entrega tudo o que ela entrega MAIS o histórico de atos, pelo MESMO custo de origem
+        // (R$ 0,26). Duas linhas quase iguais na vitrine faziam o cliente escolher às cegas.
+        //
+        // A CLASSE continua registrada e renderizável de propósito: resultado comprado antes desta
+        // data tem bloco `jucesp_ficha` e precisa continuar aparecendo no detalhe (por isso ORDEM,
+        // SIGLAS_DADOS e o braço do `match` no presenter ficaram), e o botão de emissão por NIRE lê
+        // os dois blocos (`FichaJucespService::FONTES_ORIGEM`) — só que agora EMITE a completa.
+        // Sumir do catálogo é sumir da VENDA, não do produto já vendido.
+        // Demais fontes de dado e GOV.BR/A1: somente catálogo, sem classe executável.
+
+        // F8 — fontes de dado do imóvel e fluxos cartoriais: somente catálogo.
+        // Classe de dado escrita em 2026-07-27 a partir do contrato colado (sem chamada de
+        // descoberta). Segue gated até o smoke fechar a grafia de `data_consulta`.
+        'pref_sp_valor_referencia' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + imóvel',
+            'descricao' => 'Valor Venal de Referência (base de cálculo do ITBI) de um imóvel de São Paulo.',
+            'especificidades' => [['rotulo' => 'Exige SQL', 'peso' => 3, 'texto' => 'Exige o SQL do imóvel (11 dígitos); não atesta regularidade.']],
+        ],
+
+        // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
+
+        // Ambiental.
+        'ibama_embargos' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de nada consta de embargos ambientais aplicados pelo IBAMA.',
+        ],
+        'ibama_debitos' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de débitos com o IBAMA — multas ambientais registradas no Sicafi.',
+        ],
+        'ibama_regularidade' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certificado do Cadastro Técnico Federal, exigido de quem exerce atividade '
+                .'potencialmente poluidora.',
+        ],
+        'ibama_autuacoes' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Consulta um ano por chamada e retorna a primeira página.',
+        ],
+        // ⚠️ A CETESB é o órgão ambiental PAULISTA — o resto do catálogo ambiental é federal
+        // (IBAMA, CAR). Deixar isso implícito faria a fonte parecer cobertura nacional.
+        // PF entra como PLANEJADA: o formulário aceitou 11 dígitos sem reclamar, mas CPF fictício
+        // devolvendo "nenhuma ocorrência" não prova que a base indexa pessoa física. Sem um CPF
+        // real COM processo, o card aparece para PF marcado em manutenção em vez de sumir — e o
+        // gate real continua sendo `aceitaPessoa()` na classe.
+        // Município FORA da cobertura do provedor, atendido no sistema da própria prefeitura. Os
+        // dois chips existem porque decidem a compra: quem não vê a lista de municípios acha que é
+        // a CND municipal genérica e compra para uma cidade que esta fonte não atende.
+        'cnd_municipal_direta' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de débitos municipais emitida direto no sistema da prefeitura, para '
+                .'municípios fora da cobertura do provedor. Sai o PDF oficial, com número de controle, '
+                .'chave de autenticidade e QR de validação.',
+            'especificidades' => [
+                [
+                    // Teto de 20 caracteres no chip: a lista completa vive no `texto`.
+                    // 🔴 O `modal` é o que faz o chip virar BOTÃO e abrir a lista. Sem ele o card
+                    // dizia "os municípios listados no card" e não listava nenhum — o nome da
+                    // única cidade atendida não aparecia em `/app/consultas` nem em `/apis`, e
+                    // quem buscava por ela no catálogo não achava a fonte. O rótulo renderizado
+                    // passa a ser a contagem VIVA (`_catalogo-fontes`, `$coberturaModais`).
+                    'rotulo' => 'Poucos municípios',
+                    'modal' => 'cnd_municipal_direta',
+                    'peso' => 3,
+                    'texto' => 'Atende apenas os municípios listados no card. Para as demais cidades, a '
+                        .'consulta é a CND Municipal comum — e se a cidade não estiver em nenhuma das '
+                        .'duas, não há caminho automático hoje.',
+                ],
+                [
+                    'rotulo' => 'Precisa do município',
+                    'texto' => 'A cidade vem do cadastro do consultado. Sem município na ficha a consulta '
+                        .'não roda — e não cobra.',
+                ],
+            ],
+        ],
+
+        'cetesb_licenciamento' => [
+            // 🔴 CNPJ e ponto final — não é "ainda não". O formulário da CETESB busca por CNPJ,
+            // razão social, endereço, CEP ou nº de solicitação, e NÃO tem campo de CPF (medido no
+            // HTML em 2026-08-24). Enquanto o catálogo declarava PF aqui, o card mostrava ao
+            // usuário de CPF o chip "CPF indisponível **no momento**" — prometendo, com data
+            // implícita, algo que a origem não tem. Fonte que não existe para um tipo some da
+            // vitrine daquele tipo; fonte que vai existir é que fica em manutenção.
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Unidades cadastradas no licenciamento ambiental da CETESB e as solicitações de '
+                .'licença de cada uma, com situação e data.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências,
+                // e um chip cortado informa menos que nenhum. O resto da frase vive no `texto`.
+                'rotulo' => 'SP · não é certidão',
+                'peso' => 3,
+                'texto' => 'A CETESB é o órgão ambiental do estado de São Paulo: a consulta cobre '
+                    .'unidades situadas em SP, inclusive filial de empresa de outra UF. É o espelho '
+                    .'da consulta pública de licenciamento, não uma certidão — não tem código de '
+                    .'autenticidade e não atesta regularidade ambiental. Só CNPJ: a busca da origem '
+                    .'não tem campo de CPF. O ambiental federal '
+                    .'(IBAMA e CAR) são outras consultas do catálogo.',
+            ]],
+        ],
+
+        // ⚠️ IRMÃ da de cima, e a diferença é a CHAVE DE BUSCA, não o assunto: o licenciamento
+        // entra por CNPJ; este cadastro NÃO TEM documento nenhum — a origem publica razão social e
+        // endereço, e nada mais. Por isso PF entra sem gate (não há índice de documento a
+        // proteger) e por isso o chip precisa dizer que o casamento é por nome: quem lê "3 áreas"
+        // sem essa ressalva atribui passivo ambiental a um homônimo.
+        'cetesb_areas_contaminadas' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Áreas contaminadas e reabilitadas cadastradas pela CETESB, com classificação, '
+                .'contaminante, meios impactados e endereço. A busca é por NOME — o cadastro não registra '
+                .'CNPJ nem CPF.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'SP · busca por nome',
+                'peso' => 3,
+                'texto' => 'O cadastro de áreas contaminadas da CETESB (publicado no DataGEO, a base '
+                    .'de dados espaciais do estado) identifica a área por razão social e endereço, '
+                    .'sem CNPJ nem CPF. O resultado é INDÍCIO: casa por nome, pode trazer homônimo e '
+                    .'não é certidão — confira endereço e município antes de atribuir a área ao '
+                    .'consultado. Cobre apenas o estado de São Paulo, e não atesta ausência de '
+                    .'passivo ambiental.',
+            ]],
+        ],
+
+        // ⚠️ O SIAM é o sistema ambiental de MINAS — o federal (IBAMA, CAR) é outro conjunto, e a
+        // CETESB é o vizinho paulista. PF entra SEM gate: o formulário da origem valida CPF num
+        // ramo próprio (`validaCPF`), e não há chamada paga a proteger.
+        'siam_processos' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos ambientais de Minas Gerais (SEMAD, FEAM, IEF e IGAM) em que o '
+                .'documento aparece como empreendedor ou como empreendimento.',
+            'uf_escopo' => ['MG'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências,
+                // e um chip cortado informa menos que nenhum. O resto da frase vive no `texto`.
+                'rotulo' => 'MG · não é certidão',
+                'peso' => 3,
+                'texto' => 'O SIAM é o sistema ambiental do estado de Minas Gerais: a consulta cobre '
+                    .'empreendimentos situados em MG, inclusive de empresa de outra UF. É o espelho '
+                    .'da consulta pública de processos — não tem código de autenticidade e não '
+                    .'atesta regularidade ambiental. A Certidão de Regularidade Florestal do IEF e o '
+                    .'ambiental federal (IBAMA, CAR) são outras consultas.',
+            ]],
+        ],
+
+        // Imóveis/rural: algumas fontes começam pela pessoa; outras pelo identificador do bem.
+        // sigef_parcelas: tem classe própria (SigefParcelasFonte) — metadata de auth só p/ a UI.
+        'sigef_parcelas' => [
+            'descricao' => 'Parcelas rurais georreferenciadas e certificadas pelo INCRA em nome do titular, com '
+                .'área e município.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => true,
+        ],
+        // Direct Data — 2º provedor. Fonte de DESCOBERTA (base revendida, sem comprovante):
+        // acha a participação, não prova. A prova é a ficha da junta comercial.
+        'vinculos_societarios' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Empresas em que o alvo é ou foi sócio, com cargo e datas de entrada e saída.',
+            'especificidades' => [['rotulo' => 'Indício', 'texto' => 'Base agregada, sem documento oficial — a prova da participação é a ficha da junta comercial.']],
+        ],
+        // Direct Data — mesma natureza da linha acima: DESCOBRE a placa, não prova a propriedade.
+        // As duas especificidades não são acabamento. A primeira é a razão de o bem nascer em
+        // `Bem::VINCULO_INDETERMINADO` (a base não separa dono atual de ex-dono nem data a
+        // aquisição); a segunda é a datação, porque a base é anual e quem compra precisa saber que
+        // carro transferido mês passado pode não estar aí. Sem as duas, seis placas na tela passam
+        // por RENAJUD.
+        'historico_veicular' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Veículos relacionados ao CPF/CNPJ em âmbito nacional, com placa, chassi, '
+                .'marca/modelo e município.',
+            // Fora de venda em 2026-09-02 (decisão do Felipe), junto com `obito_parentescos`. As
+            // duas são Direct Data: o provedor não devolve preço na resposta, então o custo delas
+            // não é MEDIDO como o das InfoSimples — vem do contrato, digitado à mão. Sem número
+            // verificável não dá para pôr no repasse do plano ao custo, e vender com margem ao
+            // lado de 73 fontes que passaram a ser repasse é a incoerência que estamos apagando.
+            // Sai da manutenção quando o custo for confirmado na fatura.
+            'motivo_manutencao' => 'Fora de venda enquanto revisamos o custo do provedor.',
+            'especificidades' => [
+                ['rotulo' => 'Indício', 'texto' => 'A base liga o veículo ao documento, mas não informa a data de aquisição nem separa proprietário atual de ex-proprietário.'],
+                ['rotulo' => 'Base anual', 'texto' => 'Retrato por ano de competência: veículo adquirido ou transferido há pouco pode não constar.'],
+            ],
+        ],
+        // O par da linha acima, e o motivo de ela poder ser vendida sem enganar: entra pela PLACA
+        // que a descoberta devolveu e diz de quem o veículo é HOJE. Medido em 2026-08-27: os três
+        // carros que a base anual ligou a um CPF real estavam, os três, em nome de terceiros.
+        'confirmacao_veicular' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'Placa do veículo',
+            'descricao' => 'Proprietário atual do veículo pela placa, com situação, restrições e a '
+                .'data do último Certificado de Registro (CRV).',
+            'especificidades' => [
+                ['rotulo' => 'Dono de hoje', 'texto' => 'Diferente da busca por CPF, esta consulta parte da placa e nomeia quem consta como proprietário no registro atual.'],
+                ['rotulo' => 'Data é teto', 'texto' => 'A emissão do último CRV indica desde quando, no máximo, o dono atual detém o veículo — o CRV também é reemitido em segunda via e mudança de município, então é indício de transferência, não prova.'],
+                ['rotulo' => 'Sem fé pública', 'texto' => 'A origem é agregador privado e não emite documento anexável. Prova de titularidade é o prontuário do Detran.'],
+            ],
+        ],
+        // Aprofundamento da parcela: entra pelo `parcela_codigo` que a `sigef_parcelas` devolve,
+        // nunca digitado. Traz município+UF+cartório (que a descoberta NÃO tem) e a situação do
+        // registro — é o gate honesto antes de gastar emolumento de matrícula.
+        'sigef_detalhes_parcela' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => true,
+            'documentos_label' => 'Código da parcela (SIGEF)',
+            'descricao' => 'Cartório, município e situação do registro de uma parcela certificada.',
+        ],
+        // Vertical rural — classes escritas em 2026-07-28 a partir da doc PÚBLICA da InfoSimples.
+        // Seguem gated até o smoke com identificador real de cada uma.
+        'car_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + CAR',
+            'descricao' => 'Dados e polígono do imóvel no Cadastro Ambiental Rural.',
+            'especificidades' => [['rotulo' => 'Só cadastro', 'texto' => 'O status é do cadastro ambiental, não da regularidade do titular.']],
+        ],
+        'cafir_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + CIB',
+            'descricao' => 'Ficha do imóvel rural no CAFIR da Receita Federal, incluindo titular e área.',
+        ],
+        'nirf_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + NIRF',
+            'descricao' => 'Certidão de regularidade fiscal do imóvel rural, com validade e comprovante.',
+        ],
+        'sncr_ccir' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + imóvel',
+            'descricao' => 'Certificado de Cadastro de Imóvel Rural (CCIR) do INCRA.',
+            'especificidades' => [['rotulo' => 'Exige CIB', 'peso' => 3, 'texto' => 'Exige o código do imóvel no SNCR, a UF e o município da sede.']],
+        ],
+
+        // Consulta processual por parte.
+        // Relação processual por tribunal: o card diz a SIGLA, e a sigla não diz a abrangência para
+        // quem não é do meio. Cada uma cobre um recorte — de região, de instância ou de acervo — e
+        // "nada consta" num recorte não é ausência de processo.
+        'tse_processos' => [
+            'descricao' => 'Processos eleitorais no PJe do Tribunal Superior Eleitoral em que o CPF/CNPJ figura '
+                .'como parte.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só o TSE, eleitoral',
+                'peso' => 3,
+                'texto' => 'Processos eleitorais no PJe do Tribunal Superior Eleitoral — a instância '
+                    .'superior. Não cobre os TREs (a Justiça Eleitoral de cada estado) nem a Justiça '
+                    .'comum: causa eleitoral que não subiu ao TSE não aparece.',
+            ]],
+        ],
+        'trf2_processos' => [
+            'descricao' => 'Processos no eproc da Justiça Federal da 2ª Região (RJ e ES) em que o CPF/CNPJ '
+                .'figura como parte.',
+            'uf_escopo' => ['RJ', 'ES'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só RJ e ES, eproc',
+                'peso' => 3,
+                'texto' => 'Justiça Federal da 2ª Região — Rio de Janeiro e Espírito Santo —, e '
+                    .'apenas o acervo do eproc, o sistema eletrônico atual. Processo antigo, que '
+                    .'ficou no Apolo, não entra nesta consulta.',
+            ]],
+        ],
+        'trf5_processos' => [
+            'descricao' => 'Processos na Justiça Federal da 5ª Região (AL, CE, PB, PE, RN e SE) em que o '
+                .'CPF/CNPJ figura como parte.',
+            'uf_escopo' => ['AL', 'CE', 'PB', 'PE', 'RN', 'SE'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a 5ª Região',
+                'peso' => 3,
+                'texto' => 'Justiça Federal da 5ª Região: Alagoas, Ceará, Paraíba, Pernambuco, Rio '
+                    .'Grande do Norte e Sergipe. Processo federal de outro estado corre em outra '
+                    .'região e não aparece aqui.',
+            ]],
+        ],
+        'tjrj_processos' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos no TJRJ em que o CPF/CNPJ figura como parte.',
+        ],
+        'tjrj_eproc_processos' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos no acervo eletrônico (eproc) do TJRJ em que o CPF/CNPJ figura como parte.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Acervo eproc',
+                    // O legado (`tribunal/tjrj/processo`) está bloqueado na origem e é OUTRA base:
+                    // prometer "o TJRJ" seria prometer o que não se consulta.
+                    'texto' => 'Cobre o sistema eletrônico atual do TJRJ. Processo antigo que nunca migrou '
+                        .'para o eproc não aparece nesta consulta.',
+                ],
+                [
+                    'rotulo' => 'Lista limitada',
+                    // Medido: 1000 itens redondos, sem `total`/`paginas` na resposta. É teto da
+                    // origem, não o acervo — dizer "constam 1000" a quem tem 4 mil seria mentira.
+                    'texto' => 'Partes com muitos processos podem ter a relação limitada pelo tribunal. '
+                        .'A quantidade exibida é o que a origem devolveu, não necessariamente o total.',
+                ],
+                [
+                    'rotulo' => 'Sem movimentações',
+                    'texto' => 'A busca por CPF/CNPJ lista os processos; o andamento de cada um vem na '
+                        .'consulta pelo número do processo.',
+                ],
+            ],
+        ],
+        'tjsp_primeiro_grau' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Processos de 1ª instância no TJSP em que o CPF/CNPJ figura como parte.',
+            'especificidades' => [[
+                'rotulo' => 'Só a 1ª página',
+                'texto' => 'O tribunal devolve 25 processos por página; a consulta traz a primeira e informa quantas existem.',
+            ]],
+        ],
+        'tjsp_segundo_grau' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Recursos e ações originárias de 2ª instância no TJSP em que o CPF/CNPJ figura como parte.',
+            'especificidades' => [[
+                'rotulo' => 'Não inclui 1º grau',
+                'texto' => 'O 2º grau é um acervo distinto do 1º: para cobertura completa, selecione as duas consultas.',
+            ]],
+        ],
+
+        // Próxima etapa autenticada.
+        'receita_situacao_fiscal' => [
+            'descricao' => 'Relatório de situação fiscal do e-CAC, item a item: pendências na Receita Federal e '
+                .'na PGFN.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => true,
+        ],
+        // `requer_autenticacao` caiu para `false` em 2026-08-27 junto com a troca de provedor: a
+        // exigência de credencial era da InfoSimples (login GOV.BR do solicitante em cada chamada),
+        // não da origem. A Direct Data lê o mesmo IEPTB sem login, e manter a flag pintaria na
+        // vitrine um selo "Certificado digital" que já não existe.
+        'protestos' => [
+            'descricao' => 'Títulos protestados em cartórios de protesto do país inteiro, pela base nacional do '
+                .'IEPTB.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'requer_autenticacao' => false,
+        ],
+        // Certidões judiciais em VALIDAÇÃO: params corretos (smoke 2026-07-25), mas a fonte oficial
+        // ainda não devolve contrato de sucesso estável no provedor. Visíveis como manutenção até
+        // liberar no gate (ADVOCACIA_FONTES_PUBLICAS_LIBERADAS).
+        // 🔴 TRF6 é o ÚNICO caminho para a Justiça Federal de MINAS GERAIS. A `certidao_trf`
+        // unificada devolve só `trf1..trf5`, e `CertidaoTrfFonte::coberturaPorRegiao()` já declara
+        // MG como região FORA — a vitrine ADMITE ao cliente que Minas não é coberta. Sem estas
+        // duas, o alvo mineiro paga a unificada e recebe certidão que não cita o estado dele.
+        // Cível e criminal são SEPARADAS porque `tipo_certidao` é escalar: uma chamada por tipo.
+        'certidao_trf6_civel' => [
+            'descricao' => 'Certidão de distribuição CÍVEL da Justiça Federal de Minas Gerais (6ª Região), '
+                .'emitida na hora e sem login GOV.BR.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'MG · só cível',
+                'peso' => 3,
+                'texto' => 'A 6ª Região da Justiça Federal é Minas Gerais — o estado que a certidão '
+                    .'unificada da Justiça Federal (regiões 1 a 5) NÃO cobre. Esta é só a CÍVEL: '
+                    .'a criminal é a outra consulta do catálogo, porque o tribunal emite uma por vez.',
+            ]],
+        ],
+        'certidao_trf6_criminal' => [
+            'descricao' => 'Certidão de distribuição CRIMINAL da Justiça Federal de Minas Gerais (6ª Região), '
+                .'emitida na hora e sem login GOV.BR.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'MG · só criminal',
+                'peso' => 3,
+                // Vale para PJ: é certidão de DISTRIBUIÇÃO, não antecedente criminal de pessoa —
+                // empresa figura em ação penal ambiental. Por isso não é fonte sensível LGPD.
+                'texto' => 'Feitos criminais distribuídos contra o consultado na Justiça Federal de '
+                    .'Minas Gerais, pessoa física ou jurídica. É certidão de distribuição, não '
+                    .'atestado de antecedentes. A cível é a outra consulta do catálogo.',
+            ]],
+        ],
+        'certidao_tjmg_civel' => [
+            'descricao' => 'Certidão CÍVEL da Justiça ESTADUAL de Minas Gerais (TJMG), 1ª instância, '
+                .'por comarca. Na maioria das vezes sai na hora; quando o tribunal precisa analisar, '
+                .'o prazo é de até '.$prazoDiasTjmg.' dias úteis.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [
+                [
+                    'rotulo' => 'MG · por comarca',
+                    'peso' => 4,
+                    'texto' => 'A certidão do TJMG é emitida POR COMARCA, não pelo estado: ela abrange '
+                        .'os processos apenas da comarca pesquisada. Escolha a comarca onde o alvo atua '
+                        .'— são 298, e a do domicílio é apenas a sugestão. Certidão NEGATIVA aqui '
+                        .'significa que não há processo EM ANDAMENTO na comarca, não que nunca houve.',
+                ],
+                // 🔴 O prazo precisa aparecer ANTES da compra, e precisa ser o prazo CERTO. Medido:
+                // a emissão direta é o caminho comum (o pedido de prova saiu no mesmo minuto), mas a
+                // cartilha da Corregedoria promete "2 DIAS ÚTEIS" — não 48 horas — quando cai na
+                // análise, e o servidor pode PRORROGAR essa previsão. Pedido de sexta vence terça.
+                // O terceiro ramo é o que a automação não fecha, e por isso está dito em voz alta.
+                $prazoTjmg,
+            ],
+        ],
+        'certidao_tjmg_criminal' => [
+            'descricao' => 'Certidão CRIMINAL da Justiça ESTADUAL de Minas Gerais (TJMG), 1ª instância, '
+                .'por comarca. Na maioria das vezes sai na hora; quando o tribunal precisa analisar, '
+                .'o prazo é de até '.$prazoDiasTjmg.' dias úteis.',
+            // Texto do card enquanto ela está fora da venda. Diz o que aconteceu sem prometer data:
+            // religar depende de um pedido criminal real cujo PDF venha escrito CRIMINAL.
+            'motivo_manutencao' => 'O formulário do TJMG estava devolvendo uma certidão CÍVEL para o '
+                .'pedido CRIMINAL, por causa de um recarregamento da tela do tribunal. Preferimos '
+                .'tirar a consulta do ar a entregar o documento errado — uma certidão cível sem '
+                .'apontamentos poderia ser lida como ficha criminal limpa. A certidão CÍVEL do TJMG '
+                .'continua disponível e não é afetada.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [
+                [
+                    'rotulo' => 'MG · por comarca',
+                    'peso' => 4,
+                    'texto' => 'Mesma regra de comarca da cível. Por tratar de feitos criminais sobre '
+                        .'pessoa, exige finalidade declarada e fica registrada na trilha de acesso.',
+                ],
+                $prazoTjmg,
+            ],
+        ],
+        'tjmg_processos' => [
+            'descricao' => 'Processos em que o consultado é parte no TJMG (PJe). É a leitura do acervo — o '
+                .'tribunal não emite certidão por esta via.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MG'],
+            'especificidades' => [[
+                'rotulo' => 'MG · não é certidão',
+                'peso' => 3,
+                // ⚠️ Esta frase dizia "não existe certidão cível ou criminal estadual de MG
+                // disponível". Era verdade até 2026-08-27, quando as duas entraram no catálogo
+                // (`certidao_tjmg_civel`/`_criminal`, via RUPE) — e virou o pior tipo de texto de
+                // vitrine: o que desaconselha o produto que a própria tela vende.
+                'texto' => 'Relação de processos do Tribunal de Justiça de Minas Gerais em que o '
+                    .'CPF/CNPJ figura como parte. É pesquisa, não certidão: mostra os processos, '
+                    .'mas não gera documento com código de autenticidade. Para o documento, as '
+                    .'certidões cível e criminal do TJMG são as outras consultas do catálogo.',
+            ]],
+        ],
+        'sefaz_mg_cadin' => [
+            'descricao' => 'Pendências no Cadastro Informativo de Inadimplência (CADIN) do estado de Minas Gerais.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MG'],
+        ],
+        'sefaz_mg_protesto' => [
+            'descricao' => 'Títulos da dívida ativa de Minas Gerais levados a protesto pela Fazenda estadual.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MG'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado) — 'Fazenda, não cartório'
+                // tem 21 e sairia com reticências justamente na palavra que faz a distinção.
+                'rotulo' => 'Não é de cartório',
+                'peso' => 3,
+                'texto' => 'Quem protestou aqui é a Fazenda de Minas Gerais, e o título é um PTA '
+                    .'(Processo Tributário Administrativo). É passivo diferente do protesto em '
+                    .'cartório: um alvo pode estar limpo numa base e não na outra.',
+            ]],
+        ],
+        'certidao_trf3' => [
+            'descricao' => 'Certidão de distribuição da Justiça Federal da 3ª Região (SP e MS), emitida na hora '
+                .'e sem login GOV.BR.',
+            'uf_escopo' => ['SP', 'MS'],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'motivo_manutencao' => 'Em validação: a fonte oficial (TRF3) está instável no provedor. Liberação em breve.',
+            'especificidades' => [[
+                'rotulo' => 'Só SP e MS',
+                'peso' => 3,
+                'texto' => 'A 3ª Região da Justiça Federal é São Paulo e Mato Grosso do Sul. Para as '
+                    .'demais UFs, a certidão unificada da Justiça Federal (regiões 1 a 5) é a outra '
+                    .'consulta do catálogo.',
+            ]],
+        ],
+        // TJMS não tem entrada aqui até agora: só preço. A sigla não diz "Mato Grosso do Sul" para
+        // quem não é do estado, e o pedido de 2 etapas custa espera antes de o erro aparecer.
+        'certidao_tjms' => [
+            'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
+                .'em até ~3 dias úteis.',
+            'uf_escopo' => ['MS'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só MS, cível',
+                'peso' => 3,
+                'texto' => 'Certidão do Tribunal de Justiça de Mato Grosso do Sul, 1º grau CÍVEL: '
+                    .'cobre as comarcas do estado, pela sede do consultado. Não é certidão criminal '
+                    .'e não alcança processo de outro estado nem da Justiça Federal.',
+            ]],
+        ],
+        'falencias' => [
+            'descricao' => 'Falências, recuperações judiciais e extrajudiciais no Banco Nacional de Falências e '
+                .'Recuperações do TST.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Base, não certidão',
+                'peso' => 3,
+                'texto' => 'Consulta o Banco Nacional de Falências e Recuperações, base nacional '
+                    .'alimentada pelos tribunais. É consulta a cadastro, não certidão do '
+                    .'distribuidor: para instruir contrato ou processo, o documento aceito é a '
+                    .'certidão da comarca da sede.',
+            ]],
+        ],
+        'mandado_prisao' => [
+            'descricao' => 'Se há mandado de prisão em aberto contra o CPF no Banco Nacional de Mandados de '
+                .'Prisão (BNMP/CNJ).',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Não é antecedentes',
+                'peso' => 3,
+                'texto' => 'Lista mandado de prisão em aberto no BNMP/CNJ. Não é atestado de '
+                    .'antecedentes nem certidão criminal: processo em curso, condenação já cumprida '
+                    .'e inquérito não aparecem — só o mandado vigente registrado pelo tribunal.',
+            ]],
+        ],
+        'certidao_tjrj' => [
+            'descricao' => 'Certidão cível do TJRJ. O pedido é protocolado na hora e a certidão sai em até 8 '
+                .'dias úteis.',
+            'uf_escopo' => ['RJ'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [
+                ['rotulo' => 'Só RJ', 'peso' => 3, 'texto' => 'Disponível apenas para empresas do Rio de Janeiro (RJ); a comarca é definida pelo município da sede.'],
+            ],
+        ],
+        'certidao_tjsp' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão cível de 1º grau do TJSP (distribuições em nome do consultado), '
+                .'emitida em duas etapas: o pedido é protocolado e a certidão sai depois.',
+            // 🔴 DESLIGADA desde 2026-07-31, reconferido em 2026-08-19: a origem aceita a etapa 1
+            // (`tribunal/tjsp/pedido-civel`), que é ONDE A COBRANÇA ACONTECE, enquanto
+            // `tribunal/tjsp/obter-cert-1grau` segue INDISPONÍVEL — cobraria o pedido sem ter como
+            // entregar a certidão. Ver docs/provedores/infosimples/README.md §4.6.
+            'motivo_manutencao' => 'O portal de certidões do TJSP aceita o pedido, mas não está '
+                .'entregando o documento. Como cobraríamos por uma certidão que não sai, a consulta '
+                .'fica suspensa até o tribunal normalizar. A pesquisa processual do TJSP (1º e 2º '
+                .'grau) continua disponível — mas ela lista processos, não emite certidão.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Vale fora de SP',
+                    'texto' => 'Ao contrário das certidões de comarca, esta pergunta se há processos '
+                        .'correndo em São Paulo — o consultado pode ser de qualquer estado, e é '
+                        .'justamente esse o caso que interessa investigar.',
+                ],
+                [
+                    'rotulo' => 'Sem prazo do TJ',
+                    'texto' => 'O pedido fica em andamento e a certidão é conferida automaticamente '
+                        .'até sair. O TJSP não declara prazo de emissão, então não prometemos data.',
+                ],
+            ],
+        ],
+        // ── TJSP · certidões de DISTRIBUIÇÃO (família `pedido-certidao` → `obter-certidao`) ──
+        //
+        // 🟢 Não exigem GOV.BR nem certificado A1, e a etapa 2 está saudável na origem — as duas
+        // coisas que faltam à `certidao_tjsp` acima. Enquanto o smoke pago não confirma o PDF, as
+        // cinco ficam FORA de `fontes_publicas_liberadas`: aparecem no catálogo em manutenção,
+        // `pronta()` = false, zero cobrança. Spec: docs/verticais/advocacia/certidoes-distribuicao-tjsp.md
+        'certidao_tjsp_falencias' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de distribuição de FALÊNCIAS, CONCORDATAS E RECUPERAÇÕES do TJSP, '
+                .'emitida em duas etapas: o pedido é protocolado e a certidão sai depois.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Certidão, não base',
+                    'peso' => 4,
+                    'texto' => 'É a certidão do distribuidor — documento autenticável —, não a consulta '
+                        .'ao Banco Nacional de Falências do TST, que é a outra fonte do catálogo e '
+                        .'serve como indício. Para instruir contrato ou processo, o aceito é este.',
+                ],
+                [
+                    'rotulo' => 'Vale fora de SP',
+                    'peso' => 3,
+                    'texto' => 'Pergunta se há distribuições em São Paulo: o consultado pode ser de '
+                        .'qualquer estado, e é justamente esse o caso que interessa investigar.',
+                ],
+                [
+                    'rotulo' => 'A cível já cobre',
+                    'peso' => 2,
+                    'texto' => 'A Certidão de Distribuição Cível em Geral do TJSP abrange este mesmo '
+                        .'alcance. Compre esta quando o destinatário exigir a certidão específica de '
+                        .'falências pelo nome — em licitação e em cartório é o caso comum.',
+                ],
+            ],
+        ],
+        'certidao_tjsp_inventarios' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Certidão de distribuição de INVENTÁRIOS, ARROLAMENTOS E TESTAMENTOS do TJSP, '
+                .'emitida em duas etapas.',
+            'especificidades' => [[
+                'rotulo' => 'Só pessoa física',
+                'peso' => 3,
+                'texto' => 'O objeto da distribuição é sucessão — inventário, arrolamento, testamento —, '
+                    .'que não existe para pessoa jurídica.',
+            ]],
+        ],
+        'certidao_tjsp_civel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de DISTRIBUIÇÃO CÍVEL EM GERAL do TJSP (SAJ SGC). É a mais ampla '
+                .'da família: cobre ações cíveis, família e sucessões, falências e recuperações, '
+                .'execuções fiscais e juizados especiais cíveis.',
+            'especificidades' => [
+                [
+                    // Lido no PDF real (certidão 4276284, 2026-08-30). Sem este aviso o comprador
+                    // leva as três e paga R$ 6,00 pelo que uma sozinha já cobre.
+                    'rotulo' => 'Contém as outras 2',
+                    'peso' => 4,
+                    'texto' => 'O documento do TJSP declara que esta certidão abrange também '
+                        .'falências/recuperações e sucessões — ou seja, contém o alcance das outras '
+                        .'duas certidões cíveis do catálogo. Elas só valem à parte quando o '
+                        .'destinatário exige a certidão ESPECÍFICA pelo nome (é comum em licitação '
+                        .'e em cartório).',
+                ],
+                [
+                    'rotulo' => 'Sem prazo do TJ',
+                    'peso' => 3,
+                    'texto' => 'O pedido fica em andamento e a certidão é conferida automaticamente até '
+                        .'sair. Na prática o TJSP emitiu na primeira conferência, mas não declara prazo '
+                        .'— então não prometemos data.',
+                ],
+            ],
+        ],
+        'certidao_tjsp_criminal' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Certidão de distribuição de AÇÕES CRIMINAIS do TJSP, emitida em duas etapas.',
+            'especificidades' => [
+                [
+                    // ≤20 chars: acima disso o rodapé do card corta o rótulo, e rótulo cortado
+                    // informa menos que nada. Os três dados estão no texto, que é o que o tooltip
+                    // e o resultado exibem inteiro.
+                    'rotulo' => 'Exige mãe e gênero',
+                    'peso' => 4,
+                    'texto' => 'A origem só protocola este modelo com gênero, nome da mãe e data de '
+                        .'nascimento do consultado. Sem eles a consulta fica indisponível e NÃO é '
+                        .'cobrada. A Certidão de Execução Criminal do TJSP cobre o lado penal sem '
+                        .'exigir nenhum desses dados.',
+                ],
+                [
+                    'rotulo' => 'Não é antecedente',
+                    'peso' => 3,
+                    'texto' => 'É certidão do TRIBUNAL, sobre ações distribuídas — não o atestado de '
+                        .'antecedentes da SSP-SP, que é a outra consulta do catálogo e exige RG paulista.',
+                ],
+            ],
+        ],
+        'certidao_tjsp_execucao_penal' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Certidão de EXECUÇÃO CRIMINAL do TJSP, emitida em duas etapas.',
+            'especificidades' => [[
+                'rotulo' => 'Só CPF e nome',
+                'peso' => 3,
+                'texto' => 'É a porta de menor atrito do lado penal: não pede gênero, filiação nem '
+                    .'data de nascimento, ao contrário da certidão de ações criminais.',
+            ]],
+        ],
+        'certidao_florestal_mg' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            // 🔴 O escopo é do ATO, não do domicílio do alvo (decisão do dono, 2026-08-31). A
+            // Portaria IEF 114/2017 obriga quem explora, transporta ou consome produto florestal
+            // EM MINAS — a serraria paulista com pátio em MG precisa da certidão tanto quanto a
+            // mineira. Por isso `uf_escopo_bloqueia` é `false`: a UF aparece como AVISO antes do
+            // pagamento e o cliente decide, em vez de a fonte sumir para quem tem a obrigação.
+            'uf_escopo' => ['MG'],
+            'uf_escopo_bloqueia' => false,
+            // Frase própria porque o texto genérico do aviso ("pode não haver o que encontrar")
+            // descreve fonte de LISTA, e aqui o que está em jogo é outra coisa: um requerimento
+            // pago, de 30 dias, sobre uma atividade que o alvo pode simplesmente não ter no estado.
+            'uf_escopo_aviso' => 'vale pela atividade florestal em Minas Gerais, não pela sede — '
+                .'peça se o alvo explora, transporta ou consome produto florestal no estado.',
+            'descricao' => 'Certidão de Regularidade Florestal do IEF de Minas Gerais — comprova a '
+                .'inexistência de débito florestal junto ao órgão. Sai Negativa, Positiva ou '
+                .'Positiva com efeitos de negativa, e vale 120 dias.',
+            // O texto de manutenção saiu em 2026-08-31, quando a DAE foi achada na norma e a fonte
+            // entrou em venda: dizer "em implantação, fechando o valor" ao lado de um preço real e
+            // de um botão que cobra é mentir na tela. Se a fonte voltar para manutenção (DAE
+            // zerada), o catálogo já tem motivo genérico — este campo é para explicação ESPECÍFICA.
+            'especificidades' => [
+                [
+                    // O prazo é o do art. 12 da Portaria IEF 114/2017 e precisa aparecer ANTES da
+                    // compra: é o dado que muda a decisão de quem tem audiência marcada.
+                    'rotulo' => 'Até 30 dias',
+                    'peso' => 4,
+                    'texto' => 'O IEF emite esta certidão em até 30 dias — é prazo do órgão, fixado '
+                        .'em portaria, não do OficialData. Você é avisado assim que ela ficar '
+                        .'pronta, e ela fica guardada em Meus Arquivos. Para regularidade ambiental '
+                        .'imediata, o catálogo tem as consultas do IBAMA e o CAR.',
+                ],
+                [
+                    'rotulo' => 'Só Minas Gerais',
+                    'peso' => 3,
+                    'texto' => 'O IEF certifica a regularidade florestal no âmbito de MG. Para o '
+                        .'ambiental federal, use as consultas do IBAMA; para São Paulo, a CETESB.',
+                ],
+                [
+                    // ≤20 chars: acima disso o rodapé do card corta, e rótulo cortado informa menos
+                    // que nada. A frase inteira segue no texto, que é o que o tooltip mostra.
+                    'rotulo' => 'Vale 120 dias',
+                    'peso' => 2,
+                    'texto' => 'É certidão com fé pública e validade de 120 dias, contada da '
+                        .'emissão pelo IEF — entra nos seus alertas de vencimento como as demais.',
+                ],
+            ],
+        ],
+        // Descrições do card do catálogo. A identidade visual do órgão fica separada em
+        // config/orgaos.php; esta seção continua sendo só contrato editorial da fonte.
+        'cadastro_pf' => [
+            'descricao' => 'Situação do CPF na Receita Federal e o nome oficial da base, reusado por quem exige '
+                .'grafia exata.',
+        ],
+        // 🔴 As duas especificidades de `obito` não são acabamento. A primeira é a razão de o
+        // cliente NÃO poder levar isto a um inventário achando que resolve o papel; a segunda é a
+        // única diferença palpável para o `ano_obito` que o `cadastro_pf` já entrega por R$ 0,20 —
+        // sem ela, o comprador não entende por que pagaria de novo.
+        'obito' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Se consta óbito para o CPF e em que data, sem exigir data de nascimento do '
+                .'consultado.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Não é a certidão',
+                    'texto' => 'A consulta informa o óbito; a certidão de óbito que instrui inventário é '
+                        .'emitida pelo cartório de registro civil.',
+                ],
+                [
+                    'rotulo' => 'Data completa',
+                    'texto' => 'A situação do CPF na Receita devolve só o ANO do óbito e exige a data de '
+                        .'nascimento; aqui entra o CPF sozinho e volta a data.',
+                ],
+            ],
+        ],
+        'obito_registro' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Onde está o registro de óbito: cartório, livro e folha — a localização do '
+                .'assento na base nacional do registro civil, sem emitir a certidão.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Não é a certidão',
+                    'texto' => 'Aqui sai a LOCALIZAÇÃO do registro, não um documento com fé pública. '
+                        .'Inventário, seguro e baixa de sócio pedem a certidão — o card ao lado.',
+                ],
+                [
+                    'rotulo' => 'Preço único no país',
+                    'texto' => 'A busca custa o mesmo em qualquer estado. Quem varia por UF é o emolumento, '
+                        .'e ele só existe quando a certidão é emitida.',
+                ],
+                [
+                    'rotulo' => 'Busca por nome e UF',
+                    'texto' => 'A base do registro civil indexa por nome, não por CPF. Homônimo é possível: '
+                        .'quando houver mais de um candidato, devolvemos todos em vez de escolher por você.',
+                ],
+            ],
+        ],
+        'certidao_obito' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'A certidão de óbito emitida pelo cartório de registro civil — o documento '
+                .'com fé pública que instrui inventário, seguro e baixa de sócio falecido.',
+            // A UF aparece como ESCOPO porque decide o preço (emolumento de cartório varia ~10x
+            // entre estados), não porque a fonte seja regional: a cobertura é nacional.
+            'especificidades' => [
+                [
+                    'rotulo' => 'Preço varia por UF',
+                    // `modal` transforma o chip em BOTÃO (painel `cobertura-certidao-obito`). Sem
+                    // ele o rodapé desenha só o tooltip, e a pergunta que traz o comprador até
+                    // aqui — "quanto custa no MEU estado?" — fica sem resposta clicável.
+                    'modal' => 'certidao_obito',
+                    'texto' => 'O emolumento é do cartório e é repasse: de R$ 18,60 (AL) a R$ 182,65 (PA). '
+                        .'O valor exato aparece antes da compra, depois de escolhida a UF do óbito.',
+                ],
+                [
+                    'rotulo' => 'A UF é a do óbito',
+                    'texto' => 'O assento fica no cartório do lugar do falecimento ou do domicílio '
+                        .'(art. 77 da Lei 6.015/73) — não é a UF de nascimento nem a da sede.',
+                ],
+                [
+                    'rotulo' => 'Sai em dias úteis',
+                    'texto' => 'Acervo antigo pode exigir busca no cartório de origem: só São Paulo (1940) '
+                        .'e Pernambuco (1976) declaram desde quando o acervo está indexado.',
+                ],
+                [
+                    'rotulo' => 'Data ajuda a achar',
+                    'texto' => 'Se você souber a data do falecimento, informe: a busca do assento é por '
+                        .'nome e período, e a data encurta a procura. Sem ela o cartório busca assim mesmo.',
+                ],
+                [
+                    'rotulo' => 'Já inclui a busca',
+                    // 🔴 A busca vai no preço mesmo quando o cliente sabe o cartório: é a conferência
+                    // do assento ANTES de pagar o emolumento, e é ela que evita comprar a certidão de
+                    // um homônimo — erro que custa o emolumento inteiro e não tem estorno na origem.
+                    // Quem só quer localizar o registro compra a busca sozinha, no card ao lado.
+                    'texto' => 'O preço já traz a conferência do assento no cartório certo. Se você só '
+                        .'precisa saber ONDE o óbito foi registrado, o card de busca sai bem mais barato.',
+                ],
+            ],
+        ],
+        // Sensível: parente é terceiro que não é parte. A vitrine precisa dizer as duas coisas que
+        // decidem a compra — que ela CONTÉM a consulta barata (senão o cliente soma as duas) e que
+        // o parentesco não é prova de filiação (senão vai ao juízo com uma base revendida).
+        'obito_parentescos' => [
+            'tipos_pessoa' => ['PF'],
+            'descricao' => 'Óbito do titular somado à rede familiar com CPF e grau de parentesco, e às '
+                .'sociedades em que ele figura.',
+            // Mesma decisão de 2026-09-02 da `historico_veicular`: custo de contrato, não medido, e
+            // o desta é o mais frouxo do catálogo ("~R$ 1,44"). Ela já estava atrás do gate LGPD
+            // (`ADVOCACIA_OBITO_PARENTESCOS_HABILITADO=false`); o motivo abaixo faz o card DIZER
+            // por que não vende, em vez de aparecer mudo.
+            'motivo_manutencao' => 'Fora de venda enquanto revisamos o custo do provedor.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Contém o óbito',
+                    'texto' => 'Responde o mesmo que a consulta de Óbito por CPF. Não é preciso comprar as '
+                        .'duas para o mesmo consultado.',
+                ],
+                [
+                    'rotulo' => 'Indício',
+                    'texto' => 'O grau vem de base cadastral revendida. Quem prova filiação e sucessão é a '
+                        .'certidão do registro civil.',
+                ],
+                [
+                    'rotulo' => 'Sem datas de sócio',
+                    'texto' => 'As sociedades vêm sem data de entrada e saída do sócio: para datar a saída, '
+                        .'a consulta é a de Vínculos societários.',
+                ],
+            ],
+        ],
+        'quitacao_eleitoral' => [
+            'descricao' => 'Se o eleitor está quite com a Justiça Eleitoral, com título, zona/seção e município '
+                .'de domicílio.',
+        ],
+        'antecedentes_pf' => [
+            'descricao' => 'Certidão de antecedentes criminais da Polícia Federal, com abrangência nacional.',
+        ],
+        'certidao_tcu' => [
+            'descricao' => 'Certidão consolidada do TCU: numa emissão, licitantes inidôneos (TCU), improbidade '
+                .'(CNJ), CEIS e CNEP.',
+        ],
+        'cadastro' => [
+            'descricao' => 'Ficha do CNPJ na Receita Federal: razão social, situação, endereço, CNAEs e quadro '
+                .'societário — e o raio-X tributário da mesma ficha: regime, histórico no Simples, '
+                .'CNAEs secundários, QSA detalhado e parecer.',
+        ],
+        // Fora da vitrine desde 2026-09-03 (ver `grupos.fiscal`). A entrada fica para as telas que
+        // renderizam lote antigo pela chave — descrição no passado, para ninguém procurar o card.
+        'analise_fiscal' => [
+            'descricao' => 'Raio-X tributário da ficha da Receita — hoje incluído na Situação Cadastral, '
+                .'sem custo.',
+        ],
+        'cnd_estadual' => [
+            // PF planejada: a unificada aceita `cpf` (contrato 2026-08-22). O checkbox só habilita
+            // quando a chave entrar em `ADVOCACIA_FONTES_PF_LIBERADAS` — até lá a vitrine mostra
+            // como em manutenção para pessoa física, em vez de esconder.
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de débitos estaduais na SEFAZ da UF do consultado.',
+        ],
+        'cnd_municipal' => [
+            // PF planejada, com cobertura MENOR que a de PJ: só os municípios cujo contrato traz
+            // `cpf` (`consultas.cnd_municipal.slugs_pf`). Ver `CndMunicipalFonte::aplicavelPara`.
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de débitos mobiliários na prefeitura do município do consultado. '
+                .'Nos municípios fora da cobertura do provedor a certidão sai direto no sistema da '
+                .'prefeitura, com chave de autenticidade e QR de validação.',
+            'especificidades' => [[
+                // Chip de COBERTURA: o `modal` é o que o transforma em botão que abre o painel
+                // pesquisável (`$coberturaModais` em `_catalogo-fontes`), e o rótulo renderizado é a
+                // contagem viva dos dois caminhos, não este texto. Era um `@if` hardcoded no blade
+                // até 2026-08-27; virou declaração quando a cobertura passou a ser fundida.
+                'rotulo' => 'Cobertura parcial',
+                'modal' => 'cnd_municipal',
+                'peso' => 3,
+                'texto' => 'A cobertura é parcial e a cidade vem do cadastro do consultado. Fora da '
+                    .'lista a consulta devolve indisponível — e não cobra.',
+            ]],
+        ],
+        'sintegra' => [
+            'descricao' => 'Inscrição estadual e situação do contribuinte de ICMS no SINTEGRA da UF.',
+        ],
+    ],
+
+    'precos' => [
+        // Consulta cadastral (situação + raio-X tributário) é GRÁTIS (minhareceita, custo zero) —
+        // plano Gratuito.
+        'cadastro' => 0.00,
+        // Chave LEGADA (2026-09-03): a Análise Fiscal virou parte do cadastro grátis e saiu da
+        // vitrine. Preço 0 aqui porque 5 lotes, 3 kits e os presets ainda carregam a chave — sem
+        // esta linha ela cairia no `preco_fonte_default` de R$ 1,00 e cobraria por nada.
+        'analise_fiscal' => 0.00,
+        'investigativa_cpf' => 1.00,
+        // 🔴 R$ 1,00 é o MESMO preço que `BuscarCpfPorNome` cobra dentro da investigação
+        // (`telegram.skynet.precos.nome`). Os dois caminhos fazem a mesma chamada ao mesmo bot;
+        // divergir aqui faria a superfície escolhida mudar o preço da pergunta.
+        'busca_cpf_por_nome' => 1.00,
+        // Mesma ponte, mesmo plano do bot, mesma chamada única: R$ 1,00 nas três. Preço diferente
+        // entre elas sugeriria qualidade diferente de dado, e o que muda é a PERGUNTA, não o custo.
+        'titular_telefone' => 1.00,
+        'titular_email' => 1.00,
+        // Confirmação de proprietário pela placa (Skynet). Preço CHEIO (sem assinatura); a escada
+        // por tier está em `precos_por_plano`. Decisão comercial do Felipe em 2026-08-27.
+        'confirmacao_veicular' => 1.00,
+        // 'cnd_municipal' => 1.50,  // exemplo de override pontual
+
+        // 🔴 Preço DINÂMICO de verdade: `PesquisaPreviaBensFonte` implementa `FontePrecoDinamico` e
+        // o valor real sai do EMOLUMENTO da UF (SP R$ 7,62 × RJ R$ 122,39 na origem — 16x). Este
+        // número é só o piso da vitrine ("a partir de"), calculado sobre a UF mais barata medida.
+        // Quem cobra é `precoPara()`, e UF sem emolumento conhecido não é vendida.
+        'pesquisa_previa_bens' => 12.19,
+
+        // Fonte de 2 ETAPAS custa ≥2 chamadas pagas (pedido + N conferências ~R$0,24 cada), então
+        // não cabe no R$ 1,00 das single-call — a R$ 1,00 a margem virava negativa no pior caso.
+        // Reverter é 1 linha se a decisão comercial for outra.
+        'certidao_tjms' => 2.00,
+        'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
+        'certidao_tjsp' => 2.00, // idem: pedido + N conferências
+        'certidao_tjsc' => 2.00,
+        // Distribuição do TJSP: mesma conta de 2 etapas (pedido + N conferências de R$ 0,20).
+        'certidao_tjsp_falencias' => 2.00,
+        'certidao_tjsp_inventarios' => 2.00,
+        'certidao_tjsp_civel' => 2.00,
+        'certidao_tjsp_criminal' => 2.00,
+        'certidao_tjsp_execucao_penal' => 2.00,
+
+        // CGU CNC: 1 chamada só, mas entrega DOCUMENTO (código de controle + validade + comprovante)
+        // no lugar do print de consulta que `ceis`/`cnep` devolvem. Preço próprio porque é produto
+        // diferente, não porque custa mais — o custo InfoSimples é o mesmo ~R$ 0,24. Sem isso, a
+        // consolidada canibalizaria `ceis` + `cnep` (R$ 1,00 cada) entregando mais por menos.
+        'cgu_cnc' => 2.00,
+        'cgu_cnc_agente_publico' => 2.00,
+
+        // Protestos IEPTB nacional (Direct Data, custo de tabela R$ 3,50). Único preço do catálogo
+        // ditado pelo CUSTO, não pelo padrão de R$ 1,00: a R$ 1,00 cada consulta perderia R$ 2,50.
+        // Este é o preço CHEIO (sem assinatura); a escada por tier está em `precos_por_plano`.
+        'protestos' => 5.90,
+
+        // Histórico Veicular Nacional (Direct Data, custo de tabela R$ 1,80). Fora do padrão
+        // de R$ 1,00 pelo mesmo motivo do `protestos`: o custo é próprio e alto demais para o
+        // piso da categoria InfoSimples. Preço CHEIO (sem assinatura); a escada por tier está
+        // em `precos_por_plano`.
+        'historico_veicular' => 4.90,
+
+        // Óbito e Parentesco (Direct Data `AML`, custo de tabela R$ 1,44). Fora do padrão de
+        // R$ 1,00 pelo mesmo motivo das duas acima: custo próprio e alto demais para o piso da
+        // categoria InfoSimples. Preço CHEIO; a escada por tier está em `precos_por_plano`.
+        // ⚠️ A irmã `obito` fica no default de R$ 1,00 (`preco_fonte_default`) de propósito: a
+        // R$ 0,36 de custo ela cabe no padrão, e um preço próprio só faria a triagem parecer cara
+        // ao lado desta — que é justamente o degrau que se quer vender.
+        'obito_parentescos' => 3.90,
+    ],
+
+    // Escada de preço POR FONTE e por TIER de assinatura. Eixo separado do
+    // `preco_avulsa_infosimples` (um número por plano para toda a categoria InfoSimples): existe
+    // para a fonte de custo alto e próprio, que fica em `preco_plano_excecoes` para escapar do piso
+    // de R$ 0,40 — mas escapar do piso não pode significar perder o benefício de plano, que é o
+    // incentivo de subida de tier.
+    //
+    // 🔴 **A chave é o `codigo` do plano, não o nome exibido, e os dois DIVERGEM no catálogo
+    // atual:** `enterprise` é o "Corporativo", `corporativo` é o "Escritório" e `escritorio` é o
+    // "Equipe". Escrever pelo nome da tela inverteria dois tiers em silêncio, e quem paga o plano
+    // mais caro receberia o preço do intermediário. Conferir em `subscription_plans.codigo` antes
+    // de mexer.
+    //
+    // Plano ausente do mapa cai no preço cheio de `precos` acima — ausência nunca vira desconto.
+    // Resolve em `App\Support\Consultas\PrecoFontePorPlanoResolver`.
+    /*
+    |--------------------------------------------------------------------------
+    | Custo REAL por chamada, por fonte — o que sai do nosso caixa
+    |--------------------------------------------------------------------------
+    |
+    | 🔴 Não é preço: é CUSTO. Cada número aqui foi medido no `header.price` que a InfoSimples
+    | devolve na própria resposta (log `InfoSimples consulta`), não estimado. A rodada de
+    | 2026-09-02 mostrou que o "R$ 0,20 por varredura" repetido nos comentários do produto é falso
+    | para o TJRJ, que cobra R$ 0,24 — 20% acima do que a conta de margem assumia.
+    |
+    | Serve ao plano AO CUSTO (`planos_ao_custo`): no topo da escada o cliente paga exatamente o
+    | que a consulta custa, e por isso o número precisa ser o real da fonte, não uma média.
+    |
+    | ⚠️ **Fonte ausente aqui não vale zero.** Quem não está mapeado cai no preço fixo do plano
+    | (`capabilities.preco_varredura_processo`), que é maior que qualquer custo conhecido — errar
+    | para cima é perder margem, errar para baixo é vender abaixo do custo.
+    |
+    | ⚠️ As fontes de ROBÔ PRÓPRIO não entram: elas custam R$ 0,00 e já têm escada em
+    | `precos_por_plano`, que é consultada antes desta tabela.
+    */
+    'custo_provedor' => [
+        // ═══ Medido em 2026-09-02 por `php artisan advocacia:custos-medidos` ═══
+        //
+        // 73 fontes, sobre todos os logs retidos. O comando NÃO escreve aqui de propósito: preço de
+        // cliente que se atualiza sozinho a partir de log é preço que ninguém revisou. Rode-o de
+        // novo depois de ligar fonte nova e cole o que ele imprimir — ele marca DIVERGE quando a
+        // origem remarcou e FALTA quando a fonte ainda não tem linha.
+        //
+        // ⚠️ **Fonte de DUAS ETAPAS não está aqui e não pode entrar**: `certidao_tjsp`,
+        // `certidao_tjrj`, `certidao_tjms`, `certidao_tjsc`, `certidao_tjsp_falencias`,
+        // `registradores_certidao` e `registradores_matricula` gastam pedido + N conferências +
+        // download, e o número medido é o de UMA etapa. Elas seguem no preço fixo do plano, que
+        // cobre o ciclo inteiro. O comando as separa sozinho.
+        //
+        // ⚠️ O valor é o MAIOR preço visto, não a média: o mês que vem pode ser o pior caso.
+        'antecedentes_pf' => 0.24, // 8 chamada(s) paga(s)
+        'antecedentes_sp' => 0.24, // 2 chamada(s) paga(s)
+        'bcb_valores_receber' => 0.20, // 6 chamada(s) paga(s)
+        'cadastro_pf' => 0.24, // 12 chamada(s) paga(s)
+        'cade_processos' => 0.24, // 2 chamada(s) paga(s)
+        'cafir_imovel' => 0.26, // 1 chamada(s) paga(s)
+        'car_demonstrativo' => 0.24, // 1 chamada(s) paga(s)
+        'car_imovel' => 0.20, // 1 chamada(s) paga(s)
+        'carf_processo' => 0.20, // 3 chamada(s) paga(s)
+        'ceaf' => 0.24, // 1 chamada(s) paga(s)
+        'ceis' => 0.24, // 5 chamada(s) paga(s)
+        'cenprot_sp_protestos' => 0.30, // 6 chamada(s) paga(s)
+        'cepim' => 0.24, // 1 chamada(s) paga(s)
+        'certidao_mpf' => 0.26, // 5 chamada(s) paga(s)
+        'certidao_mpt' => 0.24, // 4 chamada(s) paga(s)
+        'certidao_stj' => 0.20, // 5 chamada(s) paga(s)
+        'certidao_tcu' => 0.20, // 2 chamada(s) paga(s)
+        'certidao_trf' => 0.24, // 10 chamada(s) paga(s)
+        'certidao_trf3' => 0.24, // 1 chamada(s) paga(s)
+        'certidao_trf6_civel' => 0.24, // 4 chamada(s) paga(s)
+        'cgu_cnc' => 0.24, // 9 chamada(s) paga(s)
+        'cgu_cnc_agente_publico' => 0.24, // 3 chamada(s) paga(s)
+        'cnd_federal' => 0.30, // 64 chamada(s) paga(s)
+        'cnd_municipal' => 0.20, // 1 chamada(s) paga(s)
+        'cndt' => 0.24, // 52 chamada(s) paga(s)
+        'cnep' => 0.24, // 5 chamada(s) paga(s)
+        'cnj_seeu_processos' => 0.24, // 1 chamada(s) paga(s)
+        'crf_fgts' => 0.26, // 72 chamada(s) paga(s)
+        'cvm_processo_administrativo' => 0.20, // 4 chamada(s) paga(s)
+        'ibama_autuacoes' => 0.26, // 4 chamada(s) paga(s)
+        'ibama_debitos' => 0.28, // 4 chamada(s) paga(s)
+        'ibama_embargos' => 0.26, // 5 chamada(s) paga(s)
+        'ibama_regularidade' => 0.20, // 4 chamada(s) paga(s)
+        'icij_offshore_leaks' => 0.24, // 2 chamada(s) paga(s)
+        'improbidade' => 0.24, // 11 chamada(s) paga(s)
+        'inpi_marcas_titular' => 0.20, // 6 chamada(s) paga(s)
+        'jucesp_completa' => 0.26, // 2 chamada(s) paga(s)
+        'jucesp_ficha' => 0.26, // 7 chamada(s) paga(s)
+        'jucesp_nire_socio' => 0.26, // 5 chamada(s) paga(s)
+        'leniencia' => 0.24, // 1 chamada(s) paga(s)
+        'mandado_prisao' => 0.24, // 3 chamada(s) paga(s)
+        'mp_sp_inquerito_civil' => 0.24, // 5 chamada(s) paga(s)
+        'mte_certidao_debitos' => 0.28, // 4 chamada(s) paga(s)
+        'nirf_imovel' => 0.26, // 1 chamada(s) paga(s)
+        'ofac_sancoes' => 0.20, // 2 chamada(s) paga(s)
+        'onu_sancoes' => 0.20, // 2 chamada(s) paga(s)
+        'pge_sp_cndt' => 0.28, // 4 chamada(s) paga(s)
+        'pge_sp_divida_ativa' => 0.24, // 4 chamada(s) paga(s)
+        // Remedido em 2026-09-02: 6 chamadas pagas, `header.price` máximo R$ 0,30 (era R$ 0,26 com
+        // 5 chamadas). Única linha que a remedição mudou — as outras 72 bateram com o que já
+        // estava aqui.
+        'pgfn_devedores' => 0.30, // 6 chamada(s) paga(s)
+        'pm_sp_licenca_bombeiros' => 0.20, // 2 chamada(s) paga(s)
+        'pref_sp_cadin' => 0.20, // 12 chamada(s) paga(s)
+        'pref_sp_ccm' => 0.20, // 1 chamada(s) paga(s)
+        'pref_sp_valor_referencia' => 0.20, // 2 chamada(s) paga(s)
+        'sefaz_mg_cadin' => 0.20, // 1 chamada(s) paga(s)
+        'sefaz_mg_protesto' => 0.24, // 1 chamada(s) paga(s)
+        'sigef_detalhes_parcela' => 0.30, // 1 chamada(s) paga(s)
+        'sigef_parcelas' => 0.30, // 6 chamada(s) paga(s)
+        'sintegra' => 0.24, // 50 chamada(s) paga(s)
+        'sit_trabalho_escravo' => 0.20, // 2 chamada(s) paga(s)
+        'sivisa_sp' => 0.20, // 1 chamada(s) paga(s)
+        'sncr_ccir' => 0.26, // 2 chamada(s) paga(s)
+        'spu_certidao_imoveis' => 0.24, // 3 chamada(s) paga(s)
+        'spu_dados_imoveis' => 0.24, // 4 chamada(s) paga(s)
+        'tce_sp_apenados' => 0.24, // 5 chamada(s) paga(s)
+        'tcu_cni_inidoneo' => 0.24, // 5 chamada(s) paga(s)
+        'tcu_cnp' => 0.24, // 3 chamada(s) paga(s)
+        'tjmg_processos' => 0.20, // 3 chamada(s) paga(s)
+        'tjrj_eproc_processos' => 0.24, // 16 chamada(s) paga(s)
+        'tjrj_processos' => 0.24, // 9 chamada(s) paga(s)
+        'tjsp_primeiro_grau' => 0.20, // 132 chamada(s) paga(s)
+        'tjsp_segundo_grau' => 0.20, // 38 chamada(s) paga(s)
+        'trf2_processos' => 0.24, // 3 chamada(s) paga(s)
+        'trt_processos' => 0.20, // 2 chamada(s) paga(s)
+
+        // ── Quatro que o comando NÃO casa sozinho (2026-09-02) ──
+        // Ele traduz slug → chave pelo `FonteRegistry`, e estas quebram a tradução: duas DIVIDEM o
+        // slug com uma irmã (que ficou com a linha) e duas têm slug variável. O custo é medido
+        // igual, só que colado à mão.
+        'certidao_trf6_criminal' => 0.24,  // mesmo `tribunal/trf6/certidao` da cível
+        'tcu_cni_inabilitado' => 0.24,     // mesmo `tcu/cni` da `tcu_cni_inidoneo`
+        'ceat_trt' => 0.24,                // `tribunal/trt{n}/ceat`: 0,20 no TRT24 e 0,24 no TRT2/TRT23 — fica o pior
+        'cnd_estadual' => 0.28,            // `sefaz/certidao-debitos`: 0,20 (MS) · 0,24 (SP) · 0,28 (MT) — fica o pior
+
+        // ── Custo ZERO comprovado, fora da economia InfoSimples (2026-09-02) ──
+        // Zero aqui não é "não medimos": é o custo REAL. Duas são PJe lido com robô próprio, uma é
+        // a API pública do CNJ e a última é derivada — nenhuma gasta um centavo do nosso caixa, e
+        // mesmo assim cobravam o piso de R$ 0,40 do Corporativo, porque não estar em tabela nenhuma
+        // as jogava no preço fixo. Mesmo furo que o e-SAJ teve até ganhar escada.
+        //
+        // ⚠️ As quatro também têm linha em `precos_por_plano` (`enterprise => 0.00`). Não é
+        // duplicata inútil: aquela tabela é o que `VigilanciaPartes::fonteComEscadaPropria()` lê
+        // para saber que o tribunal é de robô próprio, e esta é o que precifica a consulta avulsa.
+        // Os dois números dizem o mesmo fato — o custo é zero — para dois mecanismos diferentes.
+        'tjmg_pje_processos' => 0.00,
+        'tjma_pje_processos' => 0.00,
+        'datajud_historico' => 0.00,
+        'analise_fiscal' => 0.00,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custo do CICLO — fonte que gasta mais de uma chamada por pedido
+    |--------------------------------------------------------------------------
+    |
+    | 🔴 Não é medição de UMA chamada, e por isso não mora em `custo_provedor`: é a SOMA do ciclo
+    | mínimo (pedido + as conferências que a origem exige até liberar). `advocacia:custos-medidos`
+    | mede uma etapa e separa estas fontes de propósito — o número inteiro é leitura, feita aqui.
+    |
+    | Conferências por pedido, contadas nos logs (chamadas PAGAS de `obter-*` ÷ pagas de
+    | `pedido-*`, arredondado para cima): TJSP 1 · TJRJ 1 · TJMS 1 · **TJSC 2**.
+    |
+    | ⚠️ **Era aqui que se perdia dinheiro.** As nove caíam no preço fixo do Corporativo, R$ 0,40,
+    | contra custo de R$ 0,44 a R$ 0,66: toda certidão de distribuição pedida pelo tier de topo saía
+    | no prejuízo desde 2026-08-22, quando o preço fixo passou a vencer a tabela de R$ 2,00 que
+    | existia justamente porque "a R$ 1,00 a margem virava negativa".
+    |
+    | ⚠️ Conferência a mais custa R$ 0,20. Tribunal mais lento sobe este bloco — a exposição é
+    | nossa, não do cliente.
+    */
+    'custo_provedor_ciclo' => [
+        // TJSP `pedido-civel` R$ 0,26 + 1 conferência R$ 0,20.
+        'certidao_tjsp' => 0.46,
+        // Distribuição do TJSP: as 5 naturezas saem do mesmo `pedido-certidao` R$ 0,24 + 1.
+        'certidao_tjsp_civel' => 0.44,
+        'certidao_tjsp_criminal' => 0.44,
+        'certidao_tjsp_falencias' => 0.44,
+        'certidao_tjsp_inventarios' => 0.44,
+        'certidao_tjsp_execucao_penal' => 0.44,
+        'certidao_tjrj' => 0.46,  // R$ 0,26 + 1
+        'certidao_tjsc' => 0.66,  // R$ 0,26 + **2**: é a que mais confere antes de liberar
+        'certidao_tjms' => 0.44,  // R$ 0,24 + 1
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custo de TABELA do provedor — o que a InfoSimples nunca vai medir
+    |--------------------------------------------------------------------------
+    |
+    | 🔴 Mesma natureza de `custo_provedor` (é CUSTO, não preço) e mesmo uso (o plano AO CUSTO paga
+    | este número), mas com outra PROCEDÊNCIA: aqui o número vem do contrato do provedor, porque
+    | `advocacia:custos-medidos` só sabe ler o `header.price` da InfoSimples. Fonte de outro
+    | provedor não aparece naquela medição — e ficava, por isso, fora do repasse ao custo.
+    |
+    | Foi o que a remedição de 2026-09-02 expôs: as quatro abaixo eram as ÚNICAS do catálogo que o
+    | Corporativo ainda pagava com margem, justamente as mais caras. O `protestos` saía a R$ 4,00
+    | sobre custo de R$ 3,50, e o `vinculos_societarios` a R$ 1,00 sobre custo de R$ 3,00 — este
+    | último abaixo do custo, para TODO plano.
+    |
+    | ⚠️ Número de CONTRATO, não medido: quem mexe no plano do provedor mexe aqui junto. Não existe
+    | comando que corrija esta tabela sozinho, e é o preço que o cliente de R$ 3.000/mês paga.
+    |
+    | ⚠️ Robô próprio continua FORA das três tabelas: custo R$ 0,00 já entregue pela escada de
+    | `precos_por_plano` e por `fontes_inclusas`. Escrever zero aqui não mudaria preço nenhum e
+    | daria à tabela de custo o poder de zerar fonte por engano de digitação.
+    */
+    'custo_provedor_tabela' => [
+        // Direct Data — as quatro. Custo de tabela citado nas escadas de `precos_por_plano`.
+        'protestos' => 3.50,
+        'historico_veicular' => 1.80,
+        'obito_parentescos' => 1.44,
+        // 🔴 R$ 3,00 é MAIOR que o preço cheio de R$ 1,00 desta fonte: fora do Corporativo ela
+        // segue vendida abaixo do custo, e corrigir isso é decisão comercial, não desta tabela.
+        // A via gratuita do mesmo dado é `participacao_societaria` (dump da RFB, custo zero).
+        'vinculos_societarios' => 3.00,
+    ],
+
+    /*
+     * Provedores que nos cobram POR CHAMADA. Fora desta lista, a chamada é robô nosso e custa
+     * R$ 0,00 — e é assim que {@see \App\Support\Consultas\CustoFonte} decide, ANTES de olhar as
+     * três tabelas de custo.
+     *
+     * 🔴 Existe por causa da `cndt`: ela tem R$ 0,24 medidos da época da InfoSimples e hoje sai
+     * pelo robô próprio (`consultas.cndt_provider` = `rpa_cndt`), uma troca STAGED e reversível
+     * sem deploy. Sem esta lista, a linha de custo antiga cobraria R$ 0,24 do Corporativo por uma
+     * chamada que não custa nada — e, no dia em que o flag voltar para a InfoSimples, o custo real
+     * volta junto sem ninguém precisar lembrar de reeditar a tabela. O custo segue o PROVEDOR DE
+     * HOJE, não o de quando alguém mediu.
+     *
+     * ⚠️ Robô próprio que passe a ter custo real (proxy pago, resolvedor de captcha) precisa
+     * entrar aqui E ganhar linha de custo — as duas coisas, ou o repasse continua vendendo a zero.
+     */
+    'provedores_pagos' => ['infosimples', 'directdata'],
+
+    /*
+     * Planos que pagam a varredura AO CUSTO em vez do preço de tabela.
+     *
+     * Decisão do Felipe em 2026-09-02, substituindo o "grátis em qualquer tribunal" de mais cedo
+     * no mesmo dia: no Corporativo (R$ 3.000) a consulta é repasse — R$ 0,00 onde lemos com robô
+     * próprio, R$ 0,24 no TJRJ, R$ 0,20 no TRT. Grátis onde o custo é real transformava cada parte
+     * vigiada em diária num prejuízo recorrente de R$ 5,04/mês.
+     *
+     * ⚠️ `enterprise` é o plano de TELA "Corporativo" (R$ 3.000). Ver o aviso de códigos no mapa
+     * abaixo.
+     */
+    'planos_ao_custo' => ['enterprise'],
+
+    'precos_por_plano' => [
+        /*
+         * ═══ TRIBUNAIS DE ROBÔ PRÓPRIO — escada de 2026-09-02 (decisão do Felipe) ═══
+         *
+         * Corporativo grátis · Escritório R$ 0,20 · Equipe R$ 0,30 · Pro R$ 0,50 · Essencial R$ 0,60
+         * · Gratuito paga o cheio (R$ 1,00).
+         *
+         * 🔴 **Só as fontes que NÓS lemos entram aqui.** O custo delas é R$ 0,00 (portal público,
+         * captcha desligado), então a escada é margem inteira e o desconto de tier não custa nada.
+         * As gêmeas PAGAS do mesmo tribunal — `tjsp_primeiro_grau`, `tjmg_processos` e as demais
+         * InfoSimples — ficam FORA: elas custam R$ 0,20 do nosso caixa por chamada, e cobrar
+         * R$ 0,20 do Escritório seria vender a zero de margem.
+         *
+         * ⚠️ `enterprise => 0.00` é redundante com `fontes_inclusas` do plano (que já zera estas
+         * chaves) e está aqui de propósito: se alguém tirar a fonte da capability, o preço do topo
+         * continua sendo o que foi decidido, em vez de saltar silenciosamente para o cheio.
+         *
+         * ⚠️ Os códigos DIVERGEM dos nomes de tela — `enterprise` é o "Corporativo", `corporativo`
+         * é o "Escritório" e `escritorio` é o "Equipe". Ver o aviso no topo deste mapa.
+         */
+        // ── Custo ZERO que NÃO era e-SAJ (2026-09-02) ──
+        // O e-SAJ já estava aqui; estas quatro custam o mesmo R$ 0,00 e mesmo assim cobravam o
+        // preço fixo de R$ 0,40 do Corporativo, porque "não ter escada" as jogava no piso. Duas são
+        // PJe lido com robô próprio, uma é API pública do CNJ e a última nem chama provedor.
+        //
+        // ⚠️ Só `enterprise` por ora: a decisão de 2026-09-02 foi sobre o tier de topo. Os demais
+        // continuam no preço fixo do plano deles até haver decisão comercial para a escada inteira.
+        //
+        // ⚠️ Ter linha aqui também marca a fonte como robô próprio para `VigilanciaPartes::
+        // fonteComEscadaPropria()`, que é o que se quer: nos dois PJe a vigilância passa a usar a
+        // tabela barata, como já faz no e-SAJ.
+        'tjmg_pje_processos' => ['enterprise' => 0.00],
+        'tjma_pje_processos' => ['enterprise' => 0.00],
+        'datajud_historico' => ['enterprise' => 0.00],
+        'analise_fiscal' => ['enterprise' => 0.00],
+
+        // TJSP 1º grau
+        'tjsp_esaj_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        /*
+         * 2º GRAU (2026-09-02) — escada CHEIA, igual à do 1º grau, por decisão comercial.
+         *
+         * Nada dobra sozinho com isto: a varredura de processo cobra por processo MONITORADO, pelo
+         * grau dele (`VarreduraProcessos::varrerGrupo` roteia por `$primeiro->grau`), e a vigilância
+         * de parte é assinada por tribunal+grau (`VigilanciaParte` tem as duas colunas). Nos dois
+         * caminhos o 2º grau é um destino que o cliente ESCOLHE — nunca um multiplicador do que ele
+         * já contratou. Por isso preço cheio não surpreende ninguém na fatura.
+         *
+         * Nosso custo nestes cinco é R$ 0,00: robô próprio, sem captcha.
+         */
+        // TJAL 2º grau — 456 processos por DOCPARTE (Câmaras)
+        'tjal_esaj_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJCE 2º grau — 431. ⚠️ o acervo é TURMA RECURSAL, não Câmara
+        'tjce_esaj_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJAC 2º grau — 10. Acervo pequeno, mas real
+        'tjac_esaj_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJAM 2º grau — 1.857, o maior dos cinco (caminho `cposgcr`)
+        'tjam_esaj_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJMS 2º grau — 783. Tribunal NOVO na plataforma
+        'tjms_esaj_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        /*
+         * TJMS 1º grau — escada igual, mas é a ÚNICA fonte e-SAJ com custo de caixa: reCAPTCHA v3,
+         * ~R$ 0,015/solve (2Captcha) ou ~US$ 0,008 (CapSolver), pelos números já medidos em
+         * `docs/plataforma/rpa/cndt-tst.md`. A escada existe desde já porque
+         * `VigilanciaPartes::fonteComEscadaPropria()` usa a PRESENÇA dela como teste de "é robô
+         * próprio" — sem a entrada, o destino seria precificado como fonte paga da InfoSimples.
+         *
+         * ⚠️ A fonte está DESLIGADA (`pronta()` exige `ESAJ_TJMS_1G_CAPTCHA_PRONTO`), então esta
+         * escada não cobra nada de ninguém hoje.
+         */
+        // TJMS 1º grau — gated até o solve do captcha ser provado
+        'tjms_esaj_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJSP 2º grau
+        'tjsp_esaj_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJAL
+        'tjal_esaj_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJCE
+        'tjce_esaj_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJAC
+        'tjac_esaj_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJAM
+        'tjam_esaj_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJMG/PJe
+        'tjmg_pje_processos' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJMA/PJe
+        'tjma_pje_processos' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJPE/PJe
+        'tjpe_pje_processos' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TRF1/PJe
+        'trf1_pje_processos' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TRF6/PJe
+        'trf6_pje_processos' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        /*
+         * TRF6 pelo eproc — mesma escada da gêmea PJe, e é decisão consciente.
+         *
+         * ⚠️ Esta é a ÚNICA fonte processual de robô próprio com custo real: ~R$ 0,015 de
+         * 2Captcha por chamada. Nos degraus de baixo (Essencial R$ 0,60) a margem é enorme; no
+         * Corporativo, que é `0.00`, ela é NEGATIVA — cada consulta sai do nosso caixa.
+         *
+         * Fica assim mesmo porque a alternativa é pior: a fonte que ela substitui responde
+         * "não consta" para a maioria do acervo do tribunal, e cobrar diferente do resto da
+         * família faria o cliente pagar mais para deixar de receber resposta errada.
+         */
+        'trf6_eproc_processos' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        /*
+         * Justiça do Trabalho pelo `pjekz` — mesma escada da família, e é decisão consciente.
+         *
+         * ⚠️ Segunda família processual de robô próprio COM custo real: ~R$ 0,015 de 2Captcha por
+         * PROCESSO (o token não reusa). No Corporativo, que é `0.00`, a margem é NEGATIVA — e aqui
+         * são 44 fontes, não uma como na `trf6_eproc_processos`.
+         *
+         * Fica assim mesmo porque o que ela substitui é pior: 23 dos 24 TRTs não tinham cobertura
+         * nenhuma, e o único que tinha saía por R$ 1,00 de fonte paga que só devolve o número.
+         * Cobrar diferente do resto da família faria o cliente pagar mais pelo tribunal onde a
+         * consulta é melhor.
+         */
+        'trt1_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt1_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt2_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt2_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt4_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt4_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt5_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt5_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt6_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt6_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt7_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt7_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt8_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt8_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt9_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt9_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt10_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt10_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt11_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt11_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt13_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt13_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt14_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt14_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt15_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt15_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt16_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt16_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt17_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt17_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt18_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt18_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt19_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt19_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt20_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt20_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt21_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt21_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt22_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt22_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt23_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt23_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt24_pje_consulta_api_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trt24_pje_consulta_api_segundo_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // CNJ/DataJud — mesmo custo nosso (R$ 0,00) e mesma escada das demais de robô próprio.
+        'datajud_historico' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 99)
+        ],
+
+        // Decisão comercial de 2026-08-27, sobre custo de tabela de R$ 3,50: margem de 14% no tier
+        // mais caro (o desconto é o benefício de assinatura, não venda no prejuízo) até 68% no
+        // preço cheio.
+        //
+        // ⚠️ O `enterprise` desta escada NÃO é mais o que o Corporativo paga: com a fonte em
+        // `custo_provedor_tabela` desde 2026-09-02, o caminho AO CUSTO devolve R$ 3,50 antes de
+        // esta linha ser lida (`CatalogoFontesAvulsas::precoDe`). A linha fica como piso de
+        // segurança — se `planos_ao_custo` for esvaziado, o topo volta para R$ 4,00 e não para o
+        // cheio de R$ 5,90. Mesma coisa nas duas escadas abaixo.
+        'protestos' => [
+            'enterprise' => 4.00,   // exibido como "Corporativo"
+            'corporativo' => 4.50,  // exibido como "Escritório"
+            'escritorio' => 5.00,   // exibido como "Equipe"
+            // `profissional`, `essencial` e `free` não entram: pagam o cheio (R$ 5,90).
+        ],
+        // Decisão comercial de 2026-08-27, sobre custo de tabela de R$ 1,80: R$ 3,00 no tier mais
+        // caro (definido pelo Felipe) e os mesmos degraus do `protestos` — +R$ 0,50 por tier abaixo,
+        // e +R$ 0,90 do último tier para o preço cheio. Margem de 67% no Corporativo a 172% no
+        // cheio; mais gorda que a do `protestos` porque aqui o custo é que é baixo, não o preço.
+        'historico_veicular' => [
+            'enterprise' => 3.00,   // exibido como "Corporativo"
+            'corporativo' => 3.50,  // exibido como "Escritório"
+            'escritorio' => 4.00,   // exibido como "Equipe"
+            // `profissional`, `essencial` e `free` não entram: pagam o cheio (R$ 4,90).
+        ],
+        // Decisão comercial de 2026-08-27 (Felipe): R$ 2,00 no tier mais caro, subindo até o cheio
+        // de R$ 3,90 que os três planos de ENTRADA pagam. Sobre custo de tabela de R$ 1,44 a escada
+        // cai exatamente nos degraus que `protestos` e `historico_veicular` já usam — +R$ 0,50 por
+        // tier e +R$ 0,90 do último para o cheio. Margem de 39% no Corporativo a 171% no cheio.
+        //
+        // ⚠️ 39% é a MENOR margem de tier do catálogo (o piso anterior era os 14% do `protestos`,
+        // sobre custo bem maior). Se a primeira fatura vier acima de R$ 1,44 de tabela, é este
+        // degrau que aperta primeiro — conferir antes de mexer nos de baixo.
+        'obito_parentescos' => [
+            'enterprise' => 2.00,   // exibido como "Corporativo"
+            'corporativo' => 2.50,  // exibido como "Escritório"
+            'escritorio' => 3.00,   // exibido como "Equipe"
+            // `profissional`, `essencial` e `free` não entram: pagam o cheio (R$ 3,90).
+        ],
+        // Confirmação de proprietário pela placa (2026-08-27). Custo é consulta do plano do bot,
+        // não repasse de tabela — por isso a escada desce até R$ 0,40 sem risco de vender abaixo do
+        // custo, ao contrário das Direct Data acima. Ela é cobrada POR PLACA: o alvo com três
+        // carros paga três vezes, e é por isso que o unitário precisa ser baixo.
+        'confirmacao_veicular' => [
+            'enterprise' => 0.40,   // exibido como "Corporativo"
+            'corporativo' => 0.60,  // exibido como "Escritório"
+            'escritorio' => 0.80,   // exibido como "Equipe"
+            // `profissional`, `essencial` e `free` não entram: pagam o cheio (R$ 1,00).
+        ],
+    ],
+
+    // TJMS — certidão cível de 2 etapas (fase 4). `modelo`/`comarca` exigem GRAFIA EXATA do eSAJ.
+    // VALIDADO por smoke real (pedido 10559945, 2026-07-22): modelo "WEB - Ação Cível" +
+    // comarca "Dourados" → 200. `comarca` default = Title-case do município (minhareceita manda
+    // em caixa alta); o mapa abaixo cobre exceções acentuadas / grafia divergente.
+    'tjms' => [
+        'modelo' => env('ADVOCACIA_TJMS_MODELO', 'WEB - Ação Cível'),
+        // Override município (CAIXA ALTA, como vem da minhareceita) → comarca (grafia exata eSAJ).
+        'comarca_por_municipio' => [
+            // exceções que o Title-case não acerta (acento / preposição minúscula):
+            // 'AGUA CLARA' => 'Água Clara', 'CORUMBA' => 'Corumbá', 'PONTA PORA' => 'Ponta Porã',
+        ],
+        // Cada conferência (`obter-certidao`) é uma chamada PAGA (~R$ 0,24). Intervalo curto e fixo
+        // dava margem NEGATIVA (12 polls = ~R$ 2,88 contra R$ 1,00 de receita). Escala + teto:
+        // 1ª em 1h (o TJMS costuma emitir no mesmo dia → resolve em 1 chamada), depois 4h/12h/24h.
+        // 1ª conferência 1h após o pedido; depois o backoff da escala. `prazo_inicial_min` é o
+        // 1º degrau: mantenha-o = intervalos_min[0] para uma cadência única (1h,+1h,+4h,+12h,+24h).
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJMS_PRAZO_INICIAL_MIN', 60),
+        'intervalos_min' => [60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJMS_MAX_VERIFICACOES', 5),
+    ],
+
+    // TJSP — certidão cível de 2 etapas. A etapa 1 (`pedido-civel`) exige credencial do
+    // SOLICITANTE (GOV.BR ou A1); a etapa 2 (`obter-cert-1grau`) NÃO. Fase de validação roda na
+    // credencial de SISTEMA do .env; antes da liberação pública passa a ser o certificado A1 do
+    // próprio usuário (decisão de 2026-07-31) — a troca é dentro de `credencialGovBr()`.
+    //
+    // ⚠️ Nenhum destes valores foi confirmado por smoke. `finalidade` e `pais` são os candidatos a
+    // `607` BILLABLE, e por isso saem por env: corrigir grafia é 1 variável, não 1 deploy.
+    'tjsp' => [
+        // Grafia exata do formulário. O contrato traz "Confirmação" como exemplo.
+        'finalidade' => env('ADVOCACIA_TJSP_FINALIDADE', 'Confirmação'),
+        // Obrigatório para PJ. Grafia NÃO confirmada — 1º suspeito se a etapa 1 devolver 607.
+        'pais' => env('ADVOCACIA_TJSP_PAIS', 'Brasil'),
+        // 1 = Comarcas/Turmas Recursais (default da origem); 2 = 2º grau, que é OUTRA certidão e
+        // outra cobrança — nunca disparar as duas no mesmo pedido.
+        'instancia' => env('ADVOCACIA_TJSP_INSTANCIA', '1'),
+        // O TJSP NÃO declara prazo de emissão (§4.6), então a 1ª conferência é mais tardia que a do
+        // TJMS: conferir cedo demais é pagar `obter` para ouvir "ainda não".
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJSP_PRAZO_INICIAL_MIN', 120),
+        'intervalos_min' => [120, 360, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJSP_MAX_VERIFICACOES', 5),
+    ],
+
+    // TJSP — as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao` → `obter-certidao`). Bloco
+    // próprio, e não o `tjsp` acima: a família nova não tem `finalidade`, `pais` nem `instancia`, e
+    // reaproveitar o bloco antigo faria a etapa 1 mandar param que a origem não conhece (`607`,
+    // billable). A etapa 2 é a saudável (100% / 1,0 s), mas cada conferência custa R$ 0,20 — daí o
+    // backoff escalonado. Spec: docs/verticais/advocacia/certidoes-distribuicao-tjsp.md
+    // Certidão de Regularidade Florestal do IEF/MG (atendimento assistido). O prazo é o do art. 12
+    // da Portaria IEF 114/2017 — até 30 dias do pagamento do DAE — e é o teto que faz o pedido
+    // falhar e estornar se o documento não chegar. Não encurtar para parecer melhor: quem promete
+    // o prazo é o órgão.
+    'florestal_mg' => [
+        'prazo_dias' => (int) env('ADVOCACIA_FLORESTAL_MG_PRAZO_DIAS', 30),
+
+        // 💰 A DAE (taxa estadual) é REPASSE, não receita — mesma natureza do emolumento do ONR, e
+        // por isso a mesma escada de margem por tier (`MargemOnrResolver`).
+        //
+        // 🔴 Guardada em **UFEMG**, não em reais: a taxa é FIXADA em unidades e o valor da UFEMG
+        // muda todo 1º de janeiro por resolução da SEF. Gravar R$ aqui significa vender pelo preço
+        // do ano passado a partir de janeiro, calado — e num produto de repasse a diferença sai do
+        // nosso caixa.
+        //
+        // ⚠️ `dae_ufemg = 0` mantém a fonte INDISPONÍVEL (o preço fica `null` e o catálogo não
+        // vende): enquanto o número real da certidão não for confirmado no DAE do IEF, é melhor não
+        // vender do que vender por um custo inventado.
+        //
+        // 📖 O NÚMERO DA NORMA é **6,873962 UFEMG** (= R$ 39,80 em 2026). Vem do art. 11 da
+        // Portaria IEF 114/2017 — "emolumentos ... no valor de R$ 22,35 ... corrigido anualmente
+        // com base na variação da UFEMG" —, com a portaria de 26/10/2017 e a UFEMG de 2017 em
+        // R$ 3,2514 (Resolução SEF 4.952/2016): 22,35 ÷ 3,2514 = 6,873962. **Preenchido no .env em
+        // 2026-08-31** — a fonte VENDE a R$ 79,80. Falta bater contra o DAE emitido no primeiro
+        // pedido: a norma diz quanto DEVE ser, o boleto diz quanto É. Se divergir, é só corrigir a
+        // chave — preço, vitrine e cobrança acompanham. Trilha: docs/verticais/utam-handoff-florestal.md
+        'dae_ufemg' => (float) env('ADVOCACIA_FLORESTAL_MG_DAE_UFEMG', 0),
+
+        // Valor da UFEMG do exercício corrente (SEF-MG). **2026: R$ 5,7899** — lido na tabela
+        // oficial "Taxas de Expediente 2026" (Lei 6.763/75, atualizada até a Lei 25.525 de
+        // 09/10/2025). 2025 era R$ 5,5310; o reajuste anual é exatamente o motivo de a taxa ficar
+        // em UFEMG e não em reais.
+        'ufemg_valor' => (float) env('ADVOCACIA_FLORESTAL_MG_UFEMG_VALOR', 5.7899),
+
+        // 🔴 PISO em reais sobre a margem. O percentual do ONR funciona porque lá o custo marginal
+        // é ~zero (RPA); aqui cada pedido consome TEMPO HUMANO — abrir o SEI, instruir, acompanhar,
+        // entregar. Sobre uma taxa pequena, 5% viram centavos e o pedido dá prejuízo. O piso é o
+        // que garante que a margem pague o atendimento, e some quando o percentual o supera.
+        //
+        // ⚠️ Com a DAE da norma (R$ 39,80 em 2026) o piso NUNCA some: 25% dela são R$ 9,95, e os 4
+        // tiers do `MargemOnrResolver` caem todos no piso — Corporativo e avulso pagam o mesmo
+        // R$ 79,80. Enquanto a taxa for desse tamanho, a escada de margem é decorativa aqui.
+        'margem_piso_reais' => (float) env('ADVOCACIA_FLORESTAL_MG_MARGEM_PISO', 40.00),
+    ],
+
+    'tjsp_distribuicao' => [
+        // O tribunal não declara prazo. 1 h é o compromisso entre "sai na hora" e não pagar
+        // conferência para ouvir "ainda não".
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJSP_DIST_PRAZO_INICIAL_MIN', 60),
+        'intervalos_min' => [60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJSP_DIST_MAX_VERIFICACOES', 5),
+    ],
+
+    // TJRJ — certidão cível de 2 etapas (RJ-only). `comarca`/`finalidade` exigem GRAFIA EXATA do
+    // site (validar por smoke antes de liberar). SLA até 8 dias úteis → backoff mais longo que o
+    // TJMS. `tipo_certidao=civel` é a regularidade da PJ. Fica gated em fontes_publicas_liberadas.
+    'tjrj' => [
+        'tipo_certidao' => env('ADVOCACIA_TJRJ_TIPO', 'civel'),
+        // ⚠️ A lista de finalidades é ESPECÍFICA por comarca+tipo_certidao (o endpoint devolve a
+        // lista no 608). NÃO há string única pras comarcas: Capital cível tem "Cadastro" mas não
+        // "Outros (Acao Civel)"; Petrópolis é o inverso (smoke 2026-07-25). Por isso o mapa
+        // por-comarca abaixo. O `finalidade` global é só o último recurso p/ comarca fora do mapa.
+        'finalidade' => env('ADVOCACIA_TJRJ_FINALIDADE', 'Cadastro'), // grafia exata do site
+        // Finalidade por comarca (grafia SEM acento, como o site devolve). Chave = comarca resolvida.
+        'finalidade_por_comarca' => [
+            'Capital' => 'Cadastro',              // validado (Petrobras, smoke 2026-07-25)
+            'Petrópolis' => 'Outros (Acao Civel)', // validado (FAMART, smoke 2026-07-25)
+        ],
+        // Município (CAIXA ALTA, minhareceita) → comarca (grafia exata). "Capital" p/ a capital.
+        'comarca_por_municipio' => [
+            'RIO DE JANEIRO' => 'Capital',
+            // Grafia do portal CJE (www3.tjrj.jus.br/CJE): "Petrópolis" com acento, Title case
+            // (sub-item de "Outras Comarcas"). A confirmar no smoke — se 606, ajustar pela grafia
+            // que o InfoSimples devolver no errors[].
+            'PETROPOLIS' => 'Petrópolis',
+        ],
+        // SLA de 8 dias úteis: 1ª conferência em 6h, depois 12h/24h/48h. Cada obter é pago.
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJRJ_PRAZO_INICIAL_MIN', 360),
+        'intervalos_min' => [360, 720, 1440, 2880],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJRJ_MAX_VERIFICACOES', 6),
+    ],
+
+    // TRF3 — Certidão de Distribuição (Justiça Federal 3ª Região, SP/MS). ESPECIAL: a etapa 1
+    // (`certidao-distr`) JÁ resolve o veredito + numero_certidao; a etapa 2 (`obter-certidao`) só
+    // baixa o PDF oficial. Sem GOV.BR. `abrangencia`/`tipo` default = Regional/Cível.
+    'trf3' => [
+        'abrangencia' => env('ADVOCACIA_TRF3_ABRANGENCIA', '1'), // 1 Regional
+        'tipo' => env('ADVOCACIA_TRF3_TIPO', '1'),               // 1 Cível
+        // Etapa 2 (download do PDF) sai em segundos: 1ª conferência rápida, poucas tentativas.
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TRF3_PRAZO_INICIAL_MIN', 2),
+        'intervalos_min' => [2, 10, 30],
+        'max_verificacoes' => (int) env('ADVOCACIA_TRF3_MAX_VERIFICACOES', 4),
+    ],
+
+    // TCE-SP Certidão de Apenados. `tipo_certidao` escolhe QUAL relação a origem devolve, e uma
+    // chamada atende UM tipo — trocar por env muda o produto inteiro; vender os dois exigiria 2
+    // chamadas pagas e decisão comercial, como na paginação sob demanda. Nunca fazer fan-out
+    // automático.
+    // ⚠️ `tipo_certidao` é INVERTIDO em relação ao que o painel documenta: **2 = licitação/
+    // contrato/chamamento/celebração de parceria** e **1 = repasse**. Provado por 2 smokes pagos em
+    // 2026-07-30 contra um CNPJ com impedimento de licitar VIGENTE e publicado pelo TCE-SP
+    // (51.093.616/0001-95, Art. 156 III da Lei 14.133/21, 06/10/2025→06/10/2028): o `tipo_certidao=1`
+    // devolveu certidão de "IMPEDIMENTOS DE REPASSE ... NÃO constam" (`nada_consta=true`), e o
+    // `tipo_certidao=2` devolveu "CONSTA(M) ... IMPEDIMENTO(S) DE LICITAÇÃO/CONTRATO/CHAMAMENTO
+    // PÚBLICO/CELEBRAÇÃO DE PARCERIA" com o apontamento listado. O default 1 anterior perguntava
+    // sobre repasse e devolvia "Negativa" para empresa impedida de licitar — falso nada consta numa
+    // fonte paga, o mesmo defeito de [[project-falso-nada-consta-lista]]. Nunca chegou a vender: a
+    // fonte está fora de `fontes_publicas_liberadas`.
+    'tce_sp' => [
+        'tipo_certidao' => env('ADVOCACIA_TCE_SP_TIPO_CERTIDAO', '2'),
+    ],
+
+    // JUCESP. `inclui_inativas` na busca por sócio: empresa que o alvo DEIXOU é o que interessa numa
+    // diligência de patrimônio (transferência, fraude à execução), então o default é incluir.
+    'jucesp' => [
+        'inclui_inativas' => (bool) env('ADVOCACIA_JUCESP_INCLUI_INATIVAS', true),
+        // 2ª chamada que EMITE a ficha, a partir de um NIRE devolvido pela busca por CNPJ. R$ 0,50 =
+        // mesma lógica da página adicional: é a mesma chamada de novo (custo R$ 0,26), não trabalho
+        // novo, então cobrar o preço cheio de fonte tornaria a ficha inviável. Medição de 2026-07-30:
+        // 3 de 4 CNPJs precisam desta etapa, então o preço tem de ser suave.
+        'preco_ficha_nire' => (float) env('ADVOCACIA_JUCESP_PRECO_FICHA_NIRE', 0.50),
+    ],
+
+    // SIVISA-SP. Grafia do `municipio` (param OBRIGATÓRIO da origem): `simples` manda "SAO PAULO",
+    // `com_uf` manda "SAO PAULO / SP" — a forma que o exemplo do painel ECOA. O eco do painel já se
+    // provou formatado e não literal no `pm/sp/licenca-bombeiros` (mesmo " / SP" no eco, e o smoke
+    // passou com o município puro), então o default é `simples` e a troca é por env: `611`/`612` são
+    // billable e descobrir a grafia na marra custa dinheiro a cada tentativa.
+    'sivisa' => [
+        'formato_municipio' => env('ADVOCACIA_SIVISA_FORMATO_MUNICIPIO', 'simples'),
+    ],
+
+    // CAR. `demonstrativo_pdf` troca o slug do demonstrativo para a variante que devolve o PDF:
+    // MESMA entrada e MESMA resposta, mais o documento. É toggle, não fonte nova — duas entradas de
+    // catálogo para a mesma pergunta cobrariam duas vezes pelo mesmo trabalho.
+    'car' => [
+        'demonstrativo_pdf' => (bool) env('ADVOCACIA_CAR_DEMONSTRATIVO_PDF', false),
+    ],
+
+    // ONR. A doc pública lista `camada` sem dizer os valores aceitos; mandar palpite é `606`
+    // faturado. Nasce VAZIO (param não é enviado) e só ganha valor depois que um smoke mostrar o
+    // que a origem espera.
+    'onr' => [
+        'camada' => env('ADVOCACIA_ONR_CAMADA', ''),
+    ],
+
+    // SPU. `tipo_certidao` é eixo de produto e eixo de produto já mentiu no TCE-SP (painel
+    // documentava 1 e 2 TROCADOS). Nasce vazio: sem valor, o param não vai e a origem aplica o
+    // default dela — o smoke mostra qual é antes de qualquer decisão.
+    'spu' => [
+        // OBRIGATÓRIO na origem: sem ele, `606` FATURADO ("É necessário informar o parâmetro
+        // 'tipo_certidao'", R$ 0,24 no smoke de 2026-07-30). O valor `1` foi PROVADO no mesmo dia:
+        // devolveu "Certidão Negativa de Débitos Patrimoniais" da Petrobras, com código de controle
+        // e PDF. Os demais valores seguem desconhecidos — descobrir custa R$ 0,24 por tentativa, e
+        // só vale se algum cliente pedir outro tipo.
+        'tipo_certidao' => env('ADVOCACIA_SPU_TIPO_CERTIDAO', '1'),
+    ],
+
+    // Grupos de apresentação da tela de seleção (ordem = ordem visual). As fontes judiciais
+    // da fase 2 entram em grupos novos (judicial, trabalhista, integridade, passivo).
+    // 🔎 SINÔNIMOS DA BUSCA DO CATÁLOGO — as palavras que o cliente digita e que NÃO estão no nome
+    // da fonte. O nome é escrito pelo órgão ("CEAT — Ações Trabalhistas"), mas quem procura digita
+    // o problema ("processo trabalhista", "reclamação de empregado"), o objeto ("carro", "fazenda")
+    // ou o apelido ("dinheiro esquecido"). Sem isto, a busca só encontra quem já sabe o nome — e
+    // quem já sabe o nome não precisa de busca.
+    //
+    // Entram no `data-busca` do card (invisíveis na tela) junto com nome, descrição, categoria,
+    // órgão e UF de escopo. Termo aqui é minúsculo e SEM acento: o `data-busca` passa por
+    // `Str::ascii` e o JS normaliza a digitação do mesmo jeito, então "protesto" acha "protestos" e
+    // "veículo" acha "veiculo". Errar a grafia é problema do fuzzy do JS, não desta lista.
+    'busca_sinonimos' => [
+        // Veículos: ninguém procura "histórico veicular" — procura o carro.
+        'historico_veicular' => 'carro moto caminhao automovel placa detran renavam frota veiculos',
+        'confirmacao_veicular' => 'carro moto placa detran renavam dono do carro proprietario veiculo',
+
+        // Imóvel urbano e registro.
+        'pesquisa_previa_bens' => 'casa apartamento terreno imovel imoveis bens patrimonio matricula',
+        'registradores_matricula' => 'matricula imovel cartorio registro de imoveis escritura casa terreno',
+        'registradores_certidao' => 'certidao de matricula inteiro teor cartorio registro de imoveis imovel',
+        'onr_mapa_registro' => 'cartorio do imovel registro de imoveis rural fazenda',
+        'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
+        'spu_dados_imoveis' => 'terreno de marinha uniao foro laudemio praia imovel publico',
+        'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
+
+        // Rural.
+        'sigef_parcelas' => 'fazenda sitio chacara terra rural gleba incra georreferenciamento area rural',
+        'sigef_detalhes_parcela' => 'fazenda terra rural gleba incra georreferenciamento matricula rural',
+        'car_imovel' => 'cadastro ambiental rural fazenda sitio area rural poligono reserva legal',
+        'car_demonstrativo' => 'reserva legal app area de preservacao fazenda rural ambiental',
+        'cafir_imovel' => 'itr terra nua fazenda imovel rural receita',
+        'nirf_imovel' => 'itr nirf cib fazenda imovel rural receita certidao rural',
+        'sncr_ccir' => 'ccir incra fazenda imovel rural certificado cadastro rural',
+
+        // Ambiental — "meio ambiente" é o termo que as pessoas usam; nenhum nome de fonte o tem.
+        'certidao_florestal_mg' => 'meio ambiente floresta madeira carvao lenha desmatamento ief semad sisema minas gerais reposicao florestal',
+        'ibama_embargos' => 'meio ambiente embargo area embargada multa ambiental desmatamento',
+        'ibama_debitos' => 'meio ambiente multa ambiental debito ambiental',
+        'ibama_regularidade' => 'meio ambiente ctf cadastro tecnico federal regularidade ambiental',
+        'ibama_autuacoes' => 'meio ambiente auto de infracao multa ambiental fiscalizacao',
+        'cetesb_licenciamento' => 'meio ambiente licenca ambiental licenciamento poluicao sao paulo',
+        'cetesb_areas_contaminadas' => 'meio ambiente contaminacao passivo ambiental solo poluicao sao paulo',
+        'siam_processos' => 'meio ambiente licenciamento ambiental minas gerais processo ambiental semad',
+
+        // Trabalhista.
+        'cndt' => 'trabalhista justica do trabalho divida trabalhista certidao negativa debito',
+        'ceat_trt' => 'trabalhista justica do trabalho reclamacao trabalhista empregado processo trabalhista trt',
+        'certidao_mpt' => 'trabalhista ministerio publico do trabalho inquerito trabalhista',
+        'mte_certidao_debitos' => 'trabalhista ministerio do trabalho multa trabalhista fiscalizacao',
+        'sit_trabalho_escravo' => 'lista suja trabalho escravo trabalho analogo escravidao',
+        'falencias' => 'falencia recuperacao judicial concordata insolvencia quebra',
+
+        // Criminal.
+        'antecedentes_pf' => 'ficha criminal antecedentes criminais crime policia federal atestado',
+        'antecedentes_sp' => 'ficha criminal antecedentes criminais crime policia civil atestado',
+        'mandado_prisao' => 'foragido procurado prisao crime bnmp mandado',
+        'cnj_seeu_processos' => 'execucao penal preso pena crime cumprimento de pena',
+
+        // Protesto e dívida.
+        'protestos' => 'titulo protestado cartorio de protesto divida protestada ieptb nacional',
+        'cenprot_sp_protestos' => 'titulo protestado cartorio de protesto divida protestada sao paulo',
+        'pgfn_devedores' => 'divida ativa devedor inadimplente lista de devedores uniao',
+        'pge_sp_divida_ativa' => 'divida ativa devedor inadimplente estado sao paulo',
+        'sefaz_mg_cadin' => 'cadin inadimplente divida estadual minas gerais',
+        'sefaz_mg_protesto' => 'protesto divida ativa estadual minas gerais',
+        'pref_sp_cadin' => 'cadin inadimplente divida municipal prefeitura sao paulo',
+
+        // Fiscal e cadastro.
+        // 🔴 Os termos da Análise Fiscal migraram para cá em 2026-09-03, junto com o dado: quem
+        // busca "regime tributário" tem de achar o card que hoje entrega isso, e um verbete
+        // apontando para a chave legada devolveria busca vazia (`BuscaCatalogoTest`).
+        'cadastro' => 'situacao cadastral cnpj cartao cnpj dados da empresa razao social '
+            .'regime tributario simples nacional lucro presumido lucro real parecer analise fiscal',
+        'cnd_federal' => 'certidao negativa receita federal pgfn regularidade fiscal debito federal',
+        'cnd_estadual' => 'certidao negativa sefaz estadual icms regularidade estadual debito estadual',
+        'cnd_municipal' => 'certidao negativa prefeitura iss municipal regularidade municipal debito municipal',
+        'crf_fgts' => 'fgts caixa regularidade fundo de garantia crf certidao',
+        'sintegra' => 'inscricao estadual icms cadastro de contribuinte',
+        'receita_situacao_fiscal' => 'pendencia fiscal ecac relatorio de situacao fiscal receita federal',
+        'pref_sp_ccm' => 'ccm inscricao municipal prefeitura sao paulo cadastro de contribuintes mobiliarios',
+
+        // Societária e licenças.
+        'jucesp_completa' => 'junta comercial contrato social socios quadro societario ficha cadastral empresa',
+        'jucesp_nire_socio' => 'empresas do socio busca inversa participacao societaria junta comercial',
+        'participacao_societaria' => 'socio quadro societario qsa empresas do socio participacao',
+        'anvisa_empresa' => 'afe autorizacao de funcionamento vigilancia sanitaria anvisa alvara',
+        'pm_sp_licenca_bombeiros' => 'avcb clcb bombeiros incendio vistoria alvara do corpo de bombeiros',
+        'sivisa_sp' => 'vigilancia sanitaria licenca sanitaria alvara sanitario sao paulo',
+        'inpi_marcas_titular' => 'marca registrada propriedade industrial patente inpi',
+
+        // Integridade.
+        'ceis' => 'licitacao empresa impedida inidonea sancao lista suja licitar',
+        'cnep' => 'lei anticorrupcao empresa punida sancao licitacao',
+        'cepim' => 'ong entidade impedida convenio sancao',
+        'leniencia' => 'acordo de leniencia delacao corrupcao cgu',
+        'improbidade' => 'improbidade administrativa condenacao cnj agente publico',
+        'certidao_tcu' => 'licitacao inidoneo inabilitado tribunal de contas',
+        'tce_sp_apenados' => 'licitacao apenado inidoneo tribunal de contas sao paulo',
+
+        // Pessoa e identificação — o grupo em que a busca por palavra rende mais.
+        'busca_cpf_por_nome' => 'achar cpf descobrir cpf pelo nome localizar pessoa',
+        'titular_telefone' => 'telefone celular numero dono do telefone localizar pessoa whatsapp',
+        'titular_email' => 'email e-mail dono do email localizar pessoa',
+        'obito' => 'morte falecido falecimento atestado de obito espolio',
+        'obito_registro' => 'obito falecido morte assento livro folha cartorio registro civil onde foi registrado busca',
+        'certidao_obito' => 'certidao de obito atestado de obito inventario espolio falecido morte cartorio registro civil segunda via',
+        'obito_parentescos' => 'familia parentes herdeiros espolio inventario falecido',
+        'bcb_valores_receber' => 'dinheiro esquecido valores a receber banco central svr saldo esquecido',
+
+        // Processual — quem procura digita "processo".
+        'tjsp_primeiro_grau' => 'processo judicial esaj acao tribunal de justica sao paulo',
+        'tjsp_segundo_grau' => 'processo judicial recurso apelacao esaj sao paulo segunda instancia',
+        'tjmg_processos' => 'processo judicial acao tribunal de justica minas gerais',
+        'tjmg_pje_processos' => 'processo judicial acao tribunal de justica minas gerais',
+        'tjrj_processos' => 'processo judicial acao tribunal de justica rio de janeiro',
+        'tjrj_eproc_processos' => 'processo judicial eproc acao tribunal de justica rio de janeiro',
+        'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
+        'trf5_processos' => 'processo judicial justica federal acao nordeste',
+        'tse_processos' => 'processo eleitoral justica eleitoral acao tse',
+        'carf_processo' => 'processo administrativo fiscal recurso tributario carf receita',
+        'comprot_processo' => 'processo administrativo ministerio da fazenda protocolo',
+        'cvm_processo_administrativo' => 'processo administrativo mercado de capitais cvm sancionador',
+        'mp_sp_inquerito_civil' => 'inquerito civil ministerio publico acao civil publica sao paulo',
+
+        // 🔴 A SIGLA da UF, para quem filtra o estado digitando "MG"/"SP" em vez de "Minas Gerais".
+        // O nome destes cards traz o estado por extenso ou dentro de uma sigla colada ("TJMG"), e
+        // busca por palavra inteira — que é a regra das siglas de 2 letras — não enxerga nenhum dos
+        // dois. Só entra onde a fonte é mesmo daquele estado: pôr "sp" num card nacional devolveria
+        // meio catálogo para quem pediu São Paulo.
+        'certidao_tjmg_civel' => 'mg minas gerais processo civel estadual comarca',
+        'certidao_tjmg_criminal' => 'mg minas gerais criminal estadual comarca ficha criminal',
+        'certidao_trf6_civel' => 'mg minas gerais justica federal civel',
+        'certidao_trf6_criminal' => 'mg minas gerais justica federal criminal',
+        'tjmg_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
+        'tjmg_pje_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
+        'sefaz_mg_cadin' => 'mg cadin inadimplente divida estadual minas gerais',
+        'sefaz_mg_protesto' => 'mg protesto divida ativa estadual minas gerais',
+        'siam_processos' => 'mg meio ambiente licenciamento ambiental minas gerais processo ambiental semad',
+        'certidao_florestal_mg' => 'mg meio ambiente floresta madeira carvao lenha desmatamento ief semad sisema minas gerais reposicao florestal',
+        'obito_registro' => 'obito falecido morte assento livro folha cartorio registro civil onde foi registrado busca crc arpen',
+        'certidao_obito' => 'certidao de obito atestado de obito inventario espolio falecido morte cartorio registro civil segunda via crc arpen',
+        'certidao_tjsp_civel' => 'sp sao paulo processo civel distribuicao',
+        'certidao_tjsp_criminal' => 'sp sao paulo criminal distribuicao ficha criminal',
+        'certidao_tjsp_falencias' => 'sp sao paulo falencia recuperacao judicial concordata',
+        'certidao_tjsp_inventarios' => 'sp sao paulo inventario espolio heranca',
+        'certidao_tjsp_execucao_penal' => 'sp sao paulo execucao penal pena crime',
+        'tjsp_primeiro_grau' => 'sp sao paulo processo judicial esaj acao tribunal de justica',
+        'tjsp_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
+        'certidao_tjrj' => 'rj rio de janeiro processo civel certidao',
+        'tjrj_processos' => 'rj rio de janeiro processo judicial acao',
+        'tjrj_eproc_processos' => 'rj rio de janeiro processo judicial eproc acao',
+        'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
+    ],
+
+    'grupos' => [
+        'pessoa_fisica' => [
+            'label' => 'Pessoa física',
+            // 🔴 `obito` e `obito_parentescos` (Direct Data) foram DESCONTINUADAS em 2026-09-02,
+            // por decisão do dono do produto. Elas respondiam "morreu, e quando" a partir de base
+            // revendida — sem fé pública, sem comprovante da origem, e com a qualidade que a
+            // revenda tem. Quem responde essa pergunta agora é `certidao_obito`, que traz o
+            // DOCUMENTO do cartório.
+            //
+            // As classes continuam registradas e o presenter continua sabendo desenhá-las: lote
+            // antigo tem de continuar abrindo. O que saiu foi a VENDA — ausência desta lista é o
+            // que tira a fonte do catálogo, como diz a nota do grupo `patrimonio`.
+            //
+            // `certidao_obito` vem logo depois do `cadastro_pf` pelo mesmo motivo que a antecessora
+            // vinha: a sequência de leitura é "o CPF existe" → "o titular morreu, e aqui está a
+            // prova".
+            'fontes' => ['busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'investigativa_cpf', 'cadastro_pf', 'obito_registro', 'certidao_obito', 'quitacao_eleitoral', 'antecedentes_pf', 'antecedentes_sp', 'mandado_prisao'],
+        ],
+        'judicial' => [
+            'label' => 'Certidões judiciais',
+            // `certidao_tjsp` entra AQUI mesmo estando fora de `fontes_publicas_liberadas`: sem
+            // aparecer, quem procura a certidão do TJSP não acha nada com esse nome e acaba
+            // comprando a pesquisa processual achando que é a mesma coisa (foi o que houve com o
+            // usuário 533). `pronta()` continua false → `selecionavel=false`, zero cobrança.
+            // 🔴 `certidao_tjsp` (família `pedido-civel` → `obter-cert-1grau`) SAIU da vitrine em
+            // 2026-08-30: a `certidao_tjsp_civel` entrega o mesmo documento por um caminho que
+            // funciona e sem GOV.BR. Manter as duas lado a lado ofereceria ao comprador uma opção
+            // que cobra o pedido e nunca entrega o download. A LEITURA do bloco antigo continua
+            // (resultado já comprado segue exibido), como a `jucesp_ficha` faz desde 2026-07-30.
+            'fontes' => ['certidao_stj', 'certidao_trf', 'ceat_trt', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+        ],
+        'integridade' => [
+            'label' => 'Integridade e sanções',
+            'fontes' => [
+                'certidao_tcu', 'tcu_cnp', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado',
+                'improbidade', 'cgu_cnc', 'cgu_cnc_agente_publico', 'ceis', 'cnep', 'cepim',
+                'leniencia', 'ceaf', 'tce_sp_apenados', 'sit_trabalho_escravo',
+                'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks',
+            ],
+        ],
+        'ambiental' => [
+            'label' => 'Ambiental',
+            'fontes' => [
+                // A ESTADUAL de MG do grupo, e a única de atendimento assistido: o IEF só emite por
+                // requerimento no SEI, então a etapa 1 é humana e o cliente não percebe diferença.
+                'certidao_florestal_mg',
+                'ibama_embargos', 'ibama_debitos', 'ibama_regularidade', 'ibama_autuacoes',
+                // Os dois ESTADUAIS do grupo, um por estado: SP (CETESB) e MG (SIAM). O resto é
+                // federal — deixar isso implícito faria o grupo parecer cobertura nacional.
+                'cetesb_licenciamento', 'cetesb_areas_contaminadas', 'siam_processos',
+            ],
+        ],
+        'patrimonio' => [
+            'label' => 'Patrimônio e ativos',
+            // 🔴 `confirmacao_veicular` vem logo depois da `historico_veicular` porque é o par
+            // dela: uma descobre a placa pelo CPF, a outra diz de quem a placa é HOJE. Esta lista é
+            // a AUTORIDADE da vitrine — `grupos()` itera por ela, e `chavesDisponiveis()` sai daí.
+            // Fonte registrada, precificada e liberada mas ausente daqui simplesmente não existe
+            // para o catálogo: `pronta()` responde `true` e a tela nunca a oferece.
+            'fontes' => [
+                'bcb_valores_receber', 'inpi_marcas_titular', 'participacao_societaria',
+                'historico_veicular', 'confirmacao_veicular',
+            ],
+        ],
+        // 🔴 Imóvel são DOIS grupos, não um. Enquanto foi um balde só ("Imóveis e propriedade
+        // rural"), a tarja do card — que é o `label` deste array, ver `_catalogo-fontes.blade.php`
+        // — carimbava PROPRIEDADE RURAL na certidão de inteiro teor do RI Digital, e um cliente
+        // escreveu em 2026-08-26 perguntando se a plataforma servia para imóvel urbano. Servia; o
+        // rótulo é que não dizia. O corte é pela ENTRADA da fonte: o que se pede ao registro
+        // (matrícula + cartório, ou CPF/CNPJ) atende urbano e rural; o que exige identificador
+        // rural (CAR, NIRF/CIB, código da parcela) só existe para fazenda.
+        'imoveis_registro' => [
+            'label' => 'Registro de imóveis',
+            'fontes' => [
+                // Pesquisa Prévia do ONR: acha a MATRÍCULA pelo CPF/CNPJ do titular — a pergunta
+                // inversa das duas abaixo, que exigem já saber qual é o imóvel. Vem primeiro de
+                // propósito: é o passo anterior no mesmo fluxo (achar → visualizar → certidão), e é
+                // para cá que os cards das outras duas mandam quem não sabe o número da matrícula.
+                'pesquisa_previa_bens',
+                'registradores_matricula', 'registradores_certidao',
+                // Patrimônio da União e valor de referência do ITBI paulistano: não são registro,
+                // mas são perguntas sobre o IMÓVEL que ninguém procura no grupo rural. Grupo
+                // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
+                'spu_dados_imoveis', 'spu_certidao_imoveis',
+                'pref_sp_valor_referencia',
+            ],
+        ],
+        'imoveis_rural' => [
+            'label' => 'Imóvel rural',
+            'fontes' => [
+                'sigef_parcelas',
+                // 🔴 REPOSTA em 2026-08-30. Saiu em 2026-07-28 sob o argumento de que "o drill-down
+                // por código não abre nenhum caso de uso novo" — o smoke pago de 2026-08-15 provou o
+                // contrário: a descoberta traz matrícula e CNS, mas **não traz município nem UF**, e
+                // sem os dois o `registradores/matric/pedido` não sai. O CNS também não resolve
+                // local: `Cartorio/dados/cartorios-onr.php` é rol nominal por município, sem CNS.
+                // Esta lista é a AUTORIDADE da vitrine (`chavesDisponiveis()` sai daqui), então
+                // ausência aqui deixava a oferta "Onde a fazenda está registrada" com
+                // `disponivel: false` no dossiê — botão que a tela desenha e nunca executa.
+                'sigef_detalhes_parcela',
+                'car_imovel', 'car_demonstrativo',
+                // Do ONR como as três de registro, e AINDA ASSIM rural: `params()` só manda `car`
+                // (`OnrMapaRegistroImoveisFonte`), e CAR é Cadastro Ambiental RURAL. Quem decide o
+                // grupo é a entrada aceita, não o operador que responde.
+                'onr_mapa_registro',
+                'cafir_imovel', 'nirf_imovel',
+                'sncr_ccir',
+            ],
+        ],
+        // 🔴 Categoria SEPARADA das certidões de propósito, e o rótulo diz o verbo, não o
+        // substantivo: aqui se PESQUISA um acervo, não se EMITE documento. O usuário 533 comprou
+        // `tjsp_primeiro_grau` (2026-08-17, lote 324) esperando a certidão do TJSP e recebeu o
+        // print da tela do e-SAJ — que é exatamente o que esta fonte entrega. "Consultas
+        // processuais" ao lado de "Certidões judiciais" não marcava a diferença; o chip
+        // `Não é certidão` (CatalogoFontesAvulsas::especificidades) fecha o resto.
+        'processual' => [
+            'label' => 'Pesquisa processual',
+            'fontes' => $fontesPesquisaProcessual,
+        ],
+        'passivo' => [
+            'label' => 'Passivo e insolvência',
+            'fontes' => [
+                // Protesto da FAZENDA de MG (PTA), não de cartório — passivo diferente do
+                // `cenprot_sp_protestos`, e o alvo pode estar limpo num e não no outro.
+                'sefaz_mg_protesto',
+                'sefaz_mg_cadin',
+                'pgfn_devedores', 'protestos', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
+                'pge_sp_divida_ativa', 'pge_sp_cndt',
+                // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
+                // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`
+                // já as tratava como passivo desde sempre: a vitrine é que dizia outra coisa.
+                'pref_sp_divida_ativa', 'pref_sp_cadin',
+            ],
+        ],
+        'fiscal' => [
+            'label' => 'Cadastro e certidões fiscais',
+            // `cadastro` (GRÁTIS, plano Gratuito) traz a ficha da RFB E o raio-X tributário.
+            // 🔴 `analise_fiscal` SAIU da vitrine em 2026-09-03: era o mesmo dado da mesma chamada,
+            // cobrado à parte só para monetizar a descoberta do regime. Virou um card só, grátis.
+            // A chave continua no registry e no histórico — some só da prateleira, como a
+            // `cnd_municipal_direta` abaixo.
+            'fontes' => [
+                'cadastro', 'cnd_federal',
+                // 🔴 `cnd_municipal_direta` SAIU da vitrine em 2026-08-27 e não volta: é caminho de
+                // EXECUÇÃO da `cnd_municipal`, não produto. Enquanto foram dois cards com o mesmo
+                // nome, "a minha cidade entra?" exigia abrir duas coberturas e nenhuma das duas
+                // mostrava a lista. Quem escolhe o caminho é o município do alvo, no
+                // `ProcessarConsultaJob`. A chave continua viva no registry, no histórico e no
+                // resultado — some só da prateleira.
+                'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'cndt', 'sintegra',
+                'receita_situacao_fiscal',
+                'pref_sp_ccm',
+            ],
+        ],
+        // Separado do `fiscal` em 2026-07-30: com a ficha completa da JUCESP e o SIVISA o grupo
+        // fiscal chegou a 16 fontes misturando certidão de débito com licença de funcionamento —
+        // coisas que o usuário procura em momentos diferentes. O CCM fica no fiscal: é inscrição
+        // municipal de tributo, não licença.
+        'societaria_licencas' => [
+            'label' => 'Societária e licenças',
+            'fontes' => [
+                'jucesp_completa', 'jucesp_nire_socio',
+                'anvisa_empresa', 'pm_sp_licenca_bombeiros', 'sivisa_sp',
+            ],
+        ],
+    ],
+];

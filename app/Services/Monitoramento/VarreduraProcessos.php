@@ -1,0 +1,416 @@
+<?php
+
+namespace App\Services\Monitoramento;
+
+use App\Models\Processo;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Persistencia\PersistenciaProcessos;
+use App\Support\Documento;
+use Illuminate\Support\Collection;
+
+/**
+ * Executa a varredura dos processos monitorados que venceram.
+ *
+ * A economia inteira mora no AGRUPAMENTO: uma consulta por documento devolve até 25 processos da
+ * mesma parte pelo mesmo preço de uma consulta por número, que devolve 1. Então processos que
+ * compartilham parte viram UMA chamada.
+ *
+ *   50 processos de 30 clientes  ⇒ 30 chamadas (não 50)
+ *   25 processos do mesmo CNPJ   ⇒  1 chamada  (não 25)
+ *
+ * O usuário pensa em processos; o motor escolhe a chamada mais barata que os cobre.
+ *
+ * ⚠️ A varredura por documento carrega a omissão da paginação instável (~6% por passada, medido):
+ * o processo monitorado pode não vir naquela página. Por isso o fallback por NÚMERO existe e é
+ * usado quando o alvo esperado não apareceu — aí a cobertura é exata, sem paginação.
+ *
+ * ⚠️ **Quem chega aqui JÁ PAGOU a varredura** (R$ 0,60, cobrados por `CobrancaMonitoramento` logo
+ * antes). Desde a mudança de unidade em 2026-08-18 isso cria um desfecho que a mensalidade
+ * absorvia sozinha: passada que não traz resposta nenhuma é serviço cobrado e não prestado. Todo
+ * caminho que sai daqui sem UMA resposta do tribunal tem de chamar `estornar()` — são dois, o
+ * tribunal fora do ar e o `$respostas === 0`, e ambos coincidem com o desfecho que já avisa a tela.
+ * Resposta parcial não estorna: o alvo que não veio na paginação teve o fallback por número, e
+ * grupo que recebeu dados foi atendido.
+ */
+class VarreduraProcessos
+{
+    public function __construct(
+        private TribunalRouter $router,
+        private ConsultaProvider $provider,
+        private PersistenciaProcessos $persistencia,
+        private MonitorarProcessoService $monitorar,
+        private \App\Services\AlertaCentralService $alertas,
+        private \App\Services\Consultas\ThrottleProvider $throttle,
+        // Progresso da espera. Emitir daqui (e não do job) é o que permite dizer QUAL tribunal
+        // está sendo consultado: quem resolve a fonte é este serviço, o job só entrega os ids.
+        private ProgressoVarredura $progresso,
+        // Estorno da varredura paga que não entregou — ver `estornar()`.
+        private \App\Services\SaldoService $saldo = new \App\Services\SaldoService,
+        private PrecoMonitoramento $precos = new PrecoMonitoramento,
+        // Resolve o provider POR FONTE. Ver `providerDe()`: sem isto a varredura chama o
+        // InfoSimples para toda fonte, inclusive as gratuitas que o roteador escolheu.
+        private \App\Services\Consultas\ProviderResolver $providers = new \App\Services\Consultas\ProviderResolver,
+    ) {}
+
+    /**
+     * Varre um lote de processos vencidos.
+     *
+     * Os envios de e-mail são agrupados POR USUÁRIO: uma passada da varredura manda no máximo uma
+     * mensagem para cada um, mesmo que 40 processos da carteira tenham movimentado. O alerta na
+     * Central continua sendo um por processo (é o que faz o card ser acionável) — o agrupamento
+     * acontece na ENTREGA, não na origem.
+     *
+     * @param  Collection<int, Processo>  $processos
+     * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
+     */
+    public function executar(Collection $processos): array
+    {
+        $total = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
+
+        foreach ($processos->groupBy('user_id') as $userId => $doUsuario) {
+            $r = $this->alertas->agruparEnvios((int) $userId, fn () => $this->varrerDoUsuario($doUsuario));
+
+            foreach (array_keys($total) as $k) {
+                $total[$k] += $r[$k];
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * @param  Collection<int, Processo>  $processos
+     * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
+     */
+    private function varrerDoUsuario(Collection $processos): array
+    {
+        $total = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
+
+        foreach ($this->agrupar($processos) as $grupo) {
+            $r = $this->varrerGrupo($grupo);
+
+            foreach (array_keys($total) as $k) {
+                $total[$k] += $r[$k];
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Agrupa por (usuário, parte, tribunal) — a chave da chamada mais barata.
+     *
+     * Processo sem parte associada fica sozinho: será consultado pelo número, que é o único
+     * caminho quando não se tem o documento (e é justamente o caso do monitoramento avulso, em
+     * que o usuário cola só o número CNJ).
+     *
+     * A chave mora no `Processo` porque a TELA também precisa dela: é por ela que o detalhe
+     * descobre que um processo sem assinatura está sendo lido de carona neste grupo
+     * (`Processo::lidoDeCarona()`). Duas cópias divergiriam, e a divergência apareceria como
+     * cobertura falsa.
+     *
+     * @param  Collection<int, Processo>  $processos
+     * @return Collection<string, Collection<int, Processo>>
+     */
+    private function agrupar(Collection $processos): Collection
+    {
+        return $processos->groupBy(fn (Processo $p) => $p->chaveDeVarredura());
+    }
+
+    /**
+     * @param  Collection<int, Processo>  $grupo
+     * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
+     */
+    private function varrerGrupo(Collection $grupo): array
+    {
+        $resultado = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
+        $primeiro = $grupo->first();
+        $fonte = $this->router->resolver($primeiro->numero_cnj, $primeiro->grau);
+
+        if (! $fonte instanceof FonteProcessual || ($fonte instanceof Fonte && ! $fonte->pronta())) {
+            // Tribunal saiu do ar depois da assinatura: adia sem cobrar e sem alarmar. A fonte
+            // volta por env, sem deploy — é o padrão de saúde de origem do projeto.
+            // Não há o que devolver: com o preço por varredura (2026-08-18), tentativa que não
+            // consultou não gerou débito. O modelo mensal precisava esticar `cobrado_ate` um dia
+            // aqui, senão o cliente pagava 30 dias e recebia 20 de vigilância.
+            $grupo->each(fn (Processo $p) => $p->update([
+                'monitoramento_pausado_motivo' => 'cobertura',
+                'proxima_varredura_em' => now()->addDay(),
+            ]));
+
+            $this->estornar($grupo, 'o tribunal estava fora do ar');
+
+            // Terminal para a ESPERA, não para a assinatura: sem isto o banner do detalhe ficaria
+            // girando à toa até o teto do poll, porque a próxima tentativa é só amanhã.
+            // A mensagem NÃO repete o título que a tela põe acima dela ("O tribunal está fora do
+            // ar no momento") — texto duplicado em duas linhas seguidas parece defeito de render.
+            $this->progresso->indisponivel(
+                $grupo,
+                'O monitoramento segue ativo e tentamos de novo automaticamente — nada foi '
+                    .'cobrado por esta tentativa.',
+            );
+
+            return $resultado;
+        }
+
+        $this->progresso->consultando($grupo, $this->rotuloTribunal($primeiro));
+
+        $porDocumento = $this->documentoDoGrupo($grupo, $fonte);
+
+        // Uma chamada por documento cobre até 25 processos; sem documento, é uma por número.
+        $alvos = $porDocumento !== null
+            ? [['documento' => $porDocumento, 'processo' => null, 'grau' => $primeiro->grau]]
+            : $grupo->map(fn (Processo $p) => [
+                'documento' => null,
+                'processo' => $p->numero_cnj,
+                'grau' => $p->grau,
+                // Autorização do cliente para ler o feito inteiro no eproc, quando ele a deu.
+                'eproc_chave' => $p->eproc_chave,
+            ])->all();
+
+        $vistos = [];
+        $respostas = 0;
+
+        foreach ($alvos as $alvo) {
+            $raw = $this->consultar($fonte, $alvo);
+            $resultado['chamadas']++;
+
+            if ($raw === null) {
+                continue;
+            }
+
+            if ($respostas++ === 0) {
+                $this->progresso->registrando($grupo);
+            }
+
+            $r = $this->persistencia->gravar(
+                $fonte,
+                $raw,
+                $primeiro->user_id,
+                $primeiro->participante_id,
+                $primeiro->cliente_id,
+                // Consulta por número (sem documento) devolve o registro sem o campo `processo`
+                // preenchido — ver docblock de `PersistenciaProcessos::gravar()`.
+                $alvo['documento'] === null ? $alvo['processo'] : null,
+            );
+
+            $resultado['processos'] += $r['processos'];
+            $resultado['movimentacoes_novas'] += $r['movimentacoes_novas'];
+            $resultado['notificadas'] += $r['notificadas'];
+
+            foreach ($fonte->registrosDe($raw) as $registro) {
+                $vistos[] = Processo::normalizarNumero($registro[$fonte->chaveNumeroNoRegistro()] ?? null);
+            }
+        }
+
+        // Alvo monitorado que NÃO apareceu na varredura por documento: pode ser omissão da
+        // paginação instável (medido: ~6% por passada). Consulta pelo número, que não pagina —
+        // cobertura exata onde o cliente está pagando por ela.
+        if ($porDocumento !== null) {
+            $faltantes = $grupo->reject(fn (Processo $p) => in_array($p->numero_cnj, $vistos, true));
+
+            foreach ($faltantes as $p) {
+                if (! $fonte->aceitaNumeroProcesso()) {
+                    continue;
+                }
+
+                $raw = $this->consultar($fonte, [
+                    'documento' => null,
+                    'processo' => $p->numero_cnj,
+                    'grau' => $p->grau,
+                    'eproc_chave' => $p->eproc_chave,
+                ]);
+                $resultado['chamadas']++;
+
+                if ($raw === null) {
+                    continue;
+                }
+
+                $respostas++;
+                // Fallback por número tem o mesmo defeito do bloco acima: o campo `processo` do
+                // registro vem vazio nesta origem.
+                $r = $this->persistencia->gravar($fonte, $raw, $p->user_id, $p->participante_id, $p->cliente_id, $p->numero_cnj);
+                $resultado['processos'] += $r['processos'];
+                $resultado['movimentacoes_novas'] += $r['movimentacoes_novas'];
+                $resultado['notificadas'] += $r['notificadas'];
+            }
+        }
+
+        $houve = $resultado['movimentacoes_novas'] > 0;
+        $grupo->each(fn (Processo $p) => $this->monitorar->agendarProxima($p->fresh(), $houve));
+
+        // Desfecho EXPLÍCITO, sempre — inclusive quando a passada não trouxe movimentação nova.
+        // A tela deduzia o fim da contagem de movimentações, e por isso a varredura silenciosa
+        // deixava o spinner girando até o usuário dar F5.
+        if ($respostas === 0) {
+            $this->estornar($grupo, 'o tribunal não respondeu');
+            $this->progresso->falhar($grupo);
+        } else {
+            $this->progresso->concluir($grupo, $resultado['movimentacoes_novas']);
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Devolve ao saldo a varredura que foi cobrada e não entregou dado nenhum.
+     *
+     * Chamado só nos desfechos SEM nenhuma resposta do tribunal. O valor é recalculado com o
+     * mesmo `PrecoMonitoramento` que cobrou — reler o preço é seguro porque a passada inteira dura
+     * segundos, e guardar o valor cobrado exigiria carregá-lo por toda a cadeia só para este caso.
+     *
+     * Best-effort de propósito: falhar o estorno não pode derrubar a varredura dos outros grupos,
+     * e o log deixa o rastro para conferência manual. Um estorno perdido custa R$ 0,60; uma
+     * exceção aqui pararia a passada inteira.
+     *
+     * @param  Collection<int, Processo>  $grupo
+     */
+    private function estornar(Collection $grupo, string $motivo): void
+    {
+        foreach ($grupo as $processo) {
+            $user = $processo->user;
+
+            if ($user === null) {
+                continue;
+            }
+
+            try {
+                $this->saldo->add(
+                    $user,
+                    // 🔴 A MESMA fonte que a cobrança usou para precificar. Estorno que ignora a
+                    // fonte devolve o preço fixo do plano onde se cobrou o da escada — devolveria
+                    // R$ 0,40 a quem pagou R$ 0,00 num tribunal de robô próprio, virando crédito
+                    // do nada a cada falha de varredura.
+                    $this->precos->porVarreduraDe(
+                        $user,
+                        $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau),
+                    ),
+                    'monitoramento_processo_refund',
+                    "Estorno da verificação de {$processo->numero_formatado} — {$motivo}",
+                    $processo,
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Falha ao estornar varredura de processo', [
+                    'processo_id' => $processo->id,
+                    'erro' => $e->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Rótulo do tribunal para a espera — `TJSP · 1º grau`.
+     *
+     * Sigla, não slug de fonte: quem está esperando é advogado, e `tjsp_processos_1grau` não é
+     * nome de tribunal. O grau entra porque ele muda o ACERVO consultado (e a cobrança).
+     */
+    private function rotuloTribunal(Processo $processo): string
+    {
+        $sigla = \App\Support\Monitoramento\TribunalCnj::sigla((string) $processo->tribunal);
+
+        return $processo->grau ? $sigla.' · '.$processo->grau.'º grau' : $sigla;
+    }
+
+    /**
+     * Documento da parte comum ao grupo, quando a consulta por documento é viável.
+     *
+     * Exige que a fonte aceite o documento E que a parte exista — processo avulso (só número) não
+     * tem documento nenhum, e é o caso do monitoramento que o usuário cria colando o CNJ.
+     *
+     * ⚠️ A checagem de `aceitaBuscaPorDocumento()` não é otimização: a consulta unificada da
+     * Justiça do Trabalho só aceita `grau` + `numero_processo`, e mandar o documento para lá
+     * devolve `607` **cobrado**, sem processo nenhum. Uma varredura inteira agrupada por parte
+     * viraria uma chamada paga por grupo, toda vez.
+     */
+    private function documentoDoGrupo(Collection $grupo, FonteProcessual $fonte): ?string
+    {
+        if (! $fonte->aceitaBuscaPorDocumento()) {
+            return null;
+        }
+
+        $primeiro = $grupo->first();
+        $parte = $primeiro->participante ?? $primeiro->cliente;
+
+        if ($parte === null) {
+            return null;
+        }
+
+        $documento = Documento::normalizar((string) $parte->documento);
+
+        return $documento !== '' ? $documento : null;
+    }
+
+    /**
+     * `grau` viaja no alvo porque o número CNJ não o carrega e nem toda fonte o infere: no TJSP
+     * ele escolhe o ENDPOINT (1º e 2º grau são acervos separados), enquanto na unificada
+     * trabalhista é um param obrigatório da mesma chamada. Quem sabe o grau é o `Processo`.
+     *
+     * @param  array{documento: ?string, processo: ?string, grau?: ?int}  $alvo
+     * @return array<string,mixed>|null
+     */
+    private function consultar(FonteProcessual $fonte, array $alvo): ?array
+    {
+        $entrada = array_filter([
+            'tipo_pessoa' => strlen((string) $alvo['documento']) === 11 ? 'PF' : 'PJ',
+            'documento' => $alvo['documento'],
+            'cpf' => strlen((string) $alvo['documento']) === 11 ? $alvo['documento'] : null,
+            'cnpj' => strlen((string) $alvo['documento']) === 14 ? $alvo['documento'] : null,
+            'processo' => $alvo['processo'],
+            'grau' => $alvo['grau'] ?? null,
+            'eproc_chave' => $alvo['eproc_chave'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        try {
+            // Throttle do provedor (~1 req/s no InfoSimples). Uma varredura horária dispara uma
+            // chamada por GRUPO em sequência; sem esperar, uma carteira com dezenas de partes bate
+            // rajada na origem e leva 606/607 — que são BILLABLE (docs/provedores/infosimples/README.md).
+            // Todo outro consumidor do provider já faz isso; este era o único que não fazia.
+            $this->throttle->aguardar($fonte instanceof Fonte ? $fonte->provider() : 'infosimples');
+
+            $resp = $this->providerDe($fonte)->consultar($fonte->slugPara($entrada), $fonte->params($entrada));
+
+            // Só `sucesso` alimenta o acervo. Erro/indisponível não pode virar "processo sumiu" —
+            // a ausência precisa ser silenciosa, nunca alerta.
+            return $resp->status === 'sucesso' ? $resp->raw : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * O provider que ESTA fonte declara — não o que foi injetado.
+     *
+     * 🔴 Bug medido em produção em 2026-09-01, na primeira varredura real depois de o e-SAJ
+     * gratuito ser ligado. O `ConsultaProvider` injetado vem do binding do `AppServiceProvider`,
+     * que é fixo em `'infosimples'`. O `TribunalRouter` escolhia corretamente a fonte gratuita, e
+     * o slug dela (`esaj/tjsp/primeiro-grau`) saía pelo provedor PAGO, que respondia
+     * `code 602 — O serviço informado na URL não é válido`.
+     *
+     * O desfecho era `fatal`, `consultar()` devolvia `null`, e a varredura terminava com
+     * "0 movimentações novas | 0 alertas". **Falha silenciosa completa**: o processo do cliente
+     * ficava parado no acervo enquanto o tribunal andava, e nada na tela nem no comando dizia que
+     * a origem nunca tinha sido perguntada.
+     *
+     * O provider injetado continua servindo à InfoSimples — é por ele que os testes injetam o
+     * fake. Fonte de qualquer outro provider é resolvida na hora, pelo `ProviderResolver`, que já
+     * devolve tudo envolvido em `ProviderObservado` (breaker, custo e saúde seguem valendo).
+     */
+    private function providerDe(FonteProcessual $fonte): ConsultaProvider
+    {
+        $nome = $fonte instanceof Fonte ? $fonte->provider() : 'infosimples';
+
+        // ⚠️ Provider injetado que NÃO se chama `infosimples` é injeção DELIBERADA — o fake dos
+        // testes, ou um consumidor que já escolheu. Respeitá-lo é o que impede este desvio de
+        // arrastar a suíte para a rede: os testes registram o fake em `ConsultaProvider::class`,
+        // e resolver por cima dele faria uma varredura de teste consultar o tribunal DE VERDADE.
+        if ($this->provider->nome() !== 'infosimples') {
+            return $this->provider;
+        }
+
+        return $nome === 'infosimples' ? $this->provider : $this->providers->resolver($nome);
+    }
+}

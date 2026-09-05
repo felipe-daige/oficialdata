@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Services\Consultas;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Providers\CetesbProvider;
+use App\Services\Consultas\Providers\CnjImprobidadeProvider;
+use App\Services\Consultas\Providers\DataGeoProvider;
+use App\Services\Consultas\Providers\DataJudProvider;
+use App\Services\Consultas\Providers\DirectDataProvider;
+use App\Services\Consultas\Providers\EprocProvider;
+use App\Services\Consultas\Providers\EsajProvider;
+use App\Services\Consultas\Providers\InfoSimplesProvider;
+use App\Services\Consultas\Providers\MinhaReceitaProvider;
+use App\Services\Consultas\Providers\PjeConsultaApiProvider;
+use App\Services\Consultas\Providers\PjeProvider;
+use App\Services\Consultas\Providers\PortalTransparenciaProvider;
+use App\Services\Consultas\Providers\ProviderObservado;
+use App\Services\Consultas\Providers\RfbCertidoesProvider;
+use App\Services\Consultas\Providers\RfbDumpProvider;
+use App\Services\Consultas\Providers\RpaCndtProvider;
+use App\Services\Consultas\Providers\RpaOnrProvider;
+use App\Services\Consultas\Providers\RpaTjmgProvider;
+use App\Services\Consultas\Providers\SefazMgCdtProvider;
+use App\Services\Consultas\Providers\SiamProvider;
+use App\Services\Consultas\Providers\SkynetProvider;
+use App\Services\Consultas\Providers\WebCidadaoProvider;
+use App\Services\Consultas\Saude\FonteSaudeService;
+
+/**
+ * Resolve o nome de provider declarado pela Fonte (`provider()`) na instância concreta. Fonte única
+ * do mapa nome→classe — antes duplicado em ProcessarConsultaJob e CertidaoPedidoService, o que fazia
+ * um provider novo precisar ser adicionado em dois match e podia divergir (um estoura, o outro degrada).
+ *
+ * Toda instância sai ENVOLVIDA em `ProviderObservado`, o que faz a detecção de saúde da origem
+ * (docs/plataforma/camada-consultas/saude-fontes.md) valer para todas as entradas do provedor, e não só para a Consulta
+ * CNPJ. Este é o ponto de convergência: feature nova que consulte origem externa herda detecção,
+ * bloqueio de venda e trilha sem escrever nada.
+ */
+class ProviderResolver
+{
+    public function resolver(string $nome): ConsultaProvider
+    {
+        $provider = match ($nome) {
+            'minhareceita' => app(MinhaReceitaProvider::class),
+            'infosimples' => app(InfoSimplesProvider::class),
+            'directdata' => app(DirectDataProvider::class),
+            // Origem PÚBLICA e gratuita, raspada por HTTP direto — sem token, sem fatura e sem o
+            // container de RPA (o formulário responde a curl puro, medido). Entra aqui pelo mesmo
+            // motivo do `rfb_dump`: herdar job, progresso, estorno, trilha e detecção de saúde.
+            'cetesb' => app(CetesbProvider::class),
+            // Mesma natureza da CETESB: portal ambiental estadual legado, público e gratuito, que
+            // responde a HTTP direto. Aqui é Minas (SEMAD/FEAM/IEF/IGAM).
+            'siam' => app(SiamProvider::class),
+            // Consulta processual pública dos tribunais que rodam SAJ. Terceiro da mesma família
+            // (público, gratuito, HTTP direto, sem RPA) — e o primeiro que SUBSTITUI uma fonte
+            // paga: entrega os mesmos campos do endpoint da InfoSimples, mais o histórico inteiro
+            // de movimentações e o teor dos atos, por R$ 0,00.
+            'esaj' => app(EsajProvider::class),
+            // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
+            // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
+            // aqui está o contrato comum, com captcha de imagem e a trilha inteira.
+            'eproc' => app(EprocProvider::class),
+            // A API pública do `pjekz` da Justiça do Trabalho. Irmã do `pje` em nome e nada
+            // mais: aquele dirige um NAVEGADOR porque o PJe legado não entrega a tabela a `curl`;
+            // este é REST, e os hosts do legado (`pje1g.trf1`, `pje1g.trf3`) devolvem `404` em
+            // `/pje-consulta-api/`. São dois softwares, e um não substitui o outro.
+            'pje_consulta_api' => app(PjeConsultaApiProvider::class),
+            // PJe pelo container de RPA. Irmão do `esaj` em natureza (processual, público, R$ 0,00)
+            // e oposto em caminho: o e-SAJ devolve HTML a `curl`, o PJe só entrega a tabela a um
+            // navegador — o botão faz `A4J.AJAX.Submit` sem `reRender`. Ver `PjeProvider`.
+            'pje' => app(PjeProvider::class),
+            // DataJud do CNJ — a trilha COMPLETA por número, onde a consulta pública do PJe
+            // entrega só os 15 movimentos mais recentes. Grátis, sem captcha e sem proxy; em troca,
+            // 2 a 4 semanas de atraso, então é fonte de HISTÓRICO e nunca de alerta.
+            'datajud' => app(DataJudProvider::class),
+            // CNJ improbidade direto do portal (consultar_requerido.php) — HTTP + reCAPTCHA v2, no lugar
+            // da revenda InfoSimples. Emite a Certidão oficial. Flip staged por `consultas.improbidade_provider`;
+            // `ImprobidadeFonte::provider()` só devolve este nome quando a env vira. Fallback InfoSimples é
+            // interno ao provider.
+            'cnj_improbidade' => app(CnjImprobidadeProvider::class),
+            // Portal da Transparência (CGU) — API oficial de dados abertos das 4 fontes de sanção
+            // (CEIS, CNEP, CEPIM, leniência), no lugar da revenda InfoSimples. HTTP direto, grátis,
+            // sem captcha. Troca STAGED per-fonte: `{Ceis,Cnep,Cepim,Leniencia}Fonte::provider()` lê
+            // `config('consultas.{chave}_provider')`, default `infosimples` — este ramo só é
+            // alcançado quando a flip vira. A API não valida entrada; o provider confere o match do
+            // alvo registro a registro (spec §3/§8).
+            'portal_transparencia' => app(PortalTransparenciaProvider::class),
+            // Sistema tributário de prefeitura (WebCidadão/Memory). Como CETESB e SIAM: público,
+            // gratuito e sem login — a diferença é que ele EMITE documento, e o formulário tem
+            // captcha, resolvido pelo CapSolver a custo nosso.
+            'webcidadao' => app(WebCidadaoProvider::class),
+            // GeoServer público da SEMIL/SIMA (IDE-SP). É por onde sai o cadastro de áreas
+            // contaminadas da CETESB — o portal dela está atrás de WAF e responde `202` a tudo.
+            'datageo' => app(DataGeoProvider::class),
+            // Não é origem externa: lê o dump da RFB do banco local. Entra aqui mesmo assim para
+            // herdar job, progresso, estorno e trilha — e porque a saúde dele também importa
+            // (banco fora do ar é indisponibilidade real, só que nossa).
+            'rfb_dump' => app(RfbDumpProvider::class),
+            // Bot de Telegram de terceiro, alcançado pela ponte MTProto — sem API, sem envelope
+            // e sem contrato. Entra aqui pelo mesmo motivo da CETESB: herdar job, progresso,
+            // estorno, trilha e detecção de saúde em vez de reimplementar tudo num caminho à parte.
+            'skynet' => app(SkynetProvider::class),
+            // 🔴 O único provider que gasta dinheiro NOSSO no ato (emolumento do saldo no ONR).
+            // Não fala com o portal na hora: enfileira e devolve — ver RpaOnrProvider.
+            'rpa_onr' => app(RpaOnrProvider::class),
+            // TJMG/RUPE: fala com o contêiner de RPA na hora — a emissão costuma ser IMEDIATA
+            // (medido 2026-08-27), então a consulta fecha em tela em vez de virar pedido assíncrono.
+            'rpa_tjmg' => app(RpaTjmgProvider::class),
+            // CNDT/TST: emissão direta no portal do tribunal, captcha PRÓPRIO de imagem resolvido
+            // por OCR no Laravel. Origem GRATUITA — o preço cobre automação + OCR + arquivamento.
+            // Troca STAGED: `CndtFonte::provider()` lê `config('consultas.cndt_provider')`, default
+            // `infosimples`, então este ramo só é alcançado quando a flip da F3 acontecer.
+            'rpa_cndt' => app(RpaCndtProvider::class),
+            // CND Federal (RFB/PGFN) direto no portal da Receita, pelo contêiner de RPA. Origem
+            // GRATUITA e sem provedor no meio: é o ÚNICO provider que devolve `price: 0.0` até no
+            // sucesso. A porta é probabilística (hCaptcha invisível), então "não passou" é caminho
+            // normal e vira `retry` — nunca veredito, nunca cobrança.
+            // ⚠️ Exige nó de RPA com Google Chrome em amd64: em arm64 o placar é 0/120.
+            'rfb_certidoes' => app(RfbCertidoesProvider::class),
+            // CDT da SEFAZ-MG: origem pública e gratuita como CETESB/SIAM, com uma diferença —
+            // ela EXIGE LOGIN, e o login é o certificado A1 no handshake TLS. Não passa pelo
+            // contêiner de RPA: o portal responde a HTTP direto depois de autenticado.
+            'sefaz_mg_cdt' => app(SefazMgCdtProvider::class),
+            // Fonte cuja etapa 1 é HUMANA (a origem não tem porta automática): aceita o pedido sem
+            // sair para a rede e deixa o motor assíncrono entregar. Ver o docblock do provider.
+            'assistido' => app(\App\Services\Consultas\Assistido\AtendimentoAssistidoProvider::class),
+            default => throw new \RuntimeException("Provider não suportado: {$nome}"),
+        };
+
+        // Já observado (ex.: fake de teste registrado no container) não é envolvido de novo —
+        // dupla observação contaria o mesmo voto duas vezes.
+        if ($provider instanceof ProviderObservado) {
+            return $provider;
+        }
+
+        return new ProviderObservado(
+            $provider,
+            app(FonteSaudeService::class),
+            app(FonteRegistry::class),
+            app(\App\Services\Provedores\RegistroCustoProvedor::class),
+        );
+    }
+}

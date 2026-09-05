@@ -1,0 +1,109 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\User;
+use App\Services\Api\EspecificacaoRegistradoresCertidao;
+use App\Services\Api\LatenciaFonteService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+
+uses(RefreshDatabase::class);
+
+/**
+ * Latência publicada nos `limites()` — a invariante 7 (o que não foi medido não é publicado).
+ */
+function loteMedido(User $owner, int $segundos, string $fonte = 'registradores_certidao'): void
+{
+    $inicio = now()->subHours(2);
+
+    $lote = ConsultaLote::create([
+        'user_id' => $owner->id,
+        'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'origem' => ConsultaLote::ORIGEM_API,
+        'fontes_selecionadas' => [$fonte],
+        'total_participantes' => 1,
+        'processado_em' => $inicio->copy()->addSeconds($segundos),
+    ]);
+
+    // 🔴 `created_at` não é `$fillable` (o Eloquent o gerencia), então passá-lo no `create()` é
+    // silenciosamente ignorado e o lote nasce com `now()` — o que dava duração NEGATIVA aqui.
+    $lote->forceFill(['created_at' => $inicio])->saveQuietly();
+}
+
+beforeEach(fn () => Cache::flush());
+
+it('não publica percentil com poucas amostras — é SLA inventado', function () {
+    $owner = User::factory()->create();
+
+    // 19 amostras: uma abaixo do mínimo. Um p95 tirado daqui seria "a pior das poucas que eu vi".
+    foreach (range(1, 19) as $i) {
+        loteMedido($owner, 100 + $i);
+    }
+
+    expect(app(LatenciaFonteService::class)->medir('registradores_certidao'))
+        ->toMatchArray(['latencia_p50_s' => null, 'latencia_p95_s' => null, 'amostras' => 19]);
+});
+
+it('publica p50 e p95 a partir de 20 amostras, arredondando para cima', function () {
+    $owner = User::factory()->create();
+
+    foreach (range(1, 20) as $i) {
+        loteMedido($owner, $i * 10);
+    }
+
+    $medido = app(LatenciaFonteService::class)->medir('registradores_certidao');
+
+    expect($medido['amostras'])->toBe(20);
+    // 🔴 Para CIMA: o cliente dimensiona timeout com este número, e um segundo a menos vira
+    // timeout dele numa consulta que teria respondido.
+    expect($medido['latencia_p50_s'])->toBe(105);
+    expect($medido['latencia_p95_s'])->toBe(191);
+
+    // E chega à doc pelo `limites()`, que é o que a página publica.
+    expect(app(EspecificacaoRegistradoresCertidao::class)->limites())
+        ->toMatchArray(['latencia_p50_s' => 105, 'timeout_maximo_s' => 540]);
+});
+
+it('ignora consulta feita na TELA — ela fecha quando a última fonte do lote termina', function () {
+    $owner = User::factory()->create();
+
+    foreach (range(1, 30) as $i) {
+        // `origem` nula = veio da tela. Um lote de tela pode carregar várias fontes e fechar na
+        // mais lenta; atribuir essa espera a uma fonte rápida publicaria latência que ela não tem.
+        ConsultaLote::create([
+            'user_id' => $owner->id,
+            'status' => ConsultaLote::STATUS_CONCLUIDO,
+            'origem' => null,
+            'fontes_selecionadas' => ['registradores_certidao'],
+            'total_participantes' => 1,
+            'processado_em' => now()->addSeconds(9999),
+        ]);
+    }
+
+    expect(app(LatenciaFonteService::class)->medir('registradores_certidao')['amostras'])->toBe(0);
+});
+
+it('não mistura fontes: cada uma publica a própria espera', function () {
+    $owner = User::factory()->create();
+
+    foreach (range(1, 25) as $i) {
+        loteMedido($owner, 30, 'registradores_matricula');
+    }
+
+    expect(app(LatenciaFonteService::class)->medir('registradores_matricula')['latencia_p50_s'])->toBe(30);
+    expect(app(LatenciaFonteService::class)->medir('registradores_certidao')['amostras'])->toBe(0);
+});
+
+it('a Pesquisa Prévia mantém o 72 s do lote 351 enquanto a produção não dá amostras', function () {
+    // Medição de UMA execução ainda é melhor que "não medido" — mas cede lugar ao percentil real
+    // assim que ele existir.
+    expect(app(App\Services\Api\EspecificacaoPesquisaPreviaBens::class)->limites()['latencia_p50_s'])->toBe(72);
+
+    $owner = User::factory()->create();
+    foreach (range(1, 20) as $i) {
+        loteMedido($owner, 200, 'pesquisa_previa_bens');
+    }
+    Cache::flush();
+
+    expect(app(App\Services\Api\EspecificacaoPesquisaPreviaBens::class)->limites()['latencia_p50_s'])->toBe(200);
+});

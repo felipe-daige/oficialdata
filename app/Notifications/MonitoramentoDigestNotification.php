@@ -1,0 +1,288 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Alerta;
+use App\Support\Mail\Blocos;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/**
+ * Digest diário do monitoramento: o que aconteceu na carteira.
+ *
+ * Nasceu do monitoramento PROCESSUAL e por um tempo foi só dele. Desde o catálogo à la carte
+ * (2026-08), alerta de consulta — protesto, CADIN, dívida ativa, sanção — cai no mesmo e-mail, e
+ * cada produto tem a sua palavra, o seu botão e a sua ressalva. O que separa os dois é o
+ * `processo_id` no `detalhes` do alerta.
+ *
+ * Na cadência padrão (`imediato`), prazo e decisão NÃO passam por aqui — saem na hora. Este e-mail
+ * carrega o que antes ficava mudo: movimentação relevante e mudança cadastral de severidade baixa,
+ * que existiam só na Central e nunca chegavam a ninguém. Na cadência `diario` o usuário desligou o
+ * e-mail imediato e TUDO chega aqui — por isso o rodapé muda de frase: prometer "prazos são
+ * avisados na hora" a quem desligou o imediato é dizer o contrário do que o produto faz.
+ *
+ * Agrupado por CLIENTE, não por processo: é assim que o escritório divide o próprio trabalho —
+ * "o que preciso ver do cliente X hoje". Ver docs/verticais/advocacia/feats/digest-e-alertas.md.
+ *
+ * @property Alerta[] $alertas
+ */
+class MonitoramentoDigestNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    /** Máximo de itens no corpo, por grupo. O resto fica na Central. */
+    private const ITENS_POR_GRUPO = 6;
+
+    /** @var array<string, list<array{titulo:string,severidade:string,url:?string}>> nome da parte => itens */
+    private array $grupos;
+
+    private int $total;
+
+    /**
+     * Processos citados no e-mail inteiro (alertas + vésperas), sem repetição.
+     *
+     * Quando é UM só, o botão principal deixa de ser "Ver os processos" e passa a abrir aquele
+     * processo. É o caso mais comum do digest e o que mais custava: o e-mail nomeava o número, o
+     * botão devolvia uma listagem, e o advogado tinha de reencontrar ali o que já lhe foi dito.
+     *
+     * @var list<int>
+     */
+    private array $processos;
+
+    /**
+     * Quantos itens de cada natureza há em cada grupo: `[nome do cliente => ['processo' => n,
+     * 'consulta' => n]]`.
+     *
+     * Existe porque este e-mail nasceu do monitoramento PROCESSUAL e chamava tudo de processo. Com
+     * o catálogo à la carte, alerta de protesto, CADIN e dívida ativa passou a cair aqui — e saía
+     * anunciado como "1 processo", com botão para o acervo judicial. O cliente clicava e aterrissava
+     * num lugar que não tem nada a ver com o que o e-mail acabou de contar.
+     *
+     * @var array<string, array{processo: int, consulta: int}>
+     */
+    private array $naturezaPorGrupo = [];
+
+    /** Total de itens que NÃO são de processo (monitoramento de consulta à la carte). */
+    private int $totalConsultas = 0;
+
+    /**
+     * @param  array<int, Alerta>  $alertas
+     * @param  array<int, string>  $nomes  id da parte => nome, resolvidos por quem monta o digest
+     * @param  list<array<string,mixed>>  $vesperas  prazos que começam a correr amanhã
+     * @param  string  $cadencia  cadência do usuário — muda o que o rodapé pode prometer
+     */
+    public function __construct(
+        array $alertas,
+        private array $nomesClientes = [],
+        private array $nomesParticipantes = [],
+        private array $vesperas = [],
+        private string $cadencia = 'imediato',
+    ) {
+        $this->total = count($alertas);
+        $this->grupos = [];
+
+        foreach ($alertas as $alerta) {
+            $processoId = (int) ($alerta->detalhes['processo_id'] ?? 0);
+            $nome = $this->nomeDaParte($alerta);
+
+            $this->naturezaPorGrupo[$nome] ??= ['processo' => 0, 'consulta' => 0];
+            $this->naturezaPorGrupo[$nome][$processoId > 0 ? 'processo' : 'consulta']++;
+
+            if ($processoId <= 0) {
+                $this->totalConsultas++;
+            }
+
+            $this->grupos[$nome][] = [
+                'titulo' => $alerta->titulo,
+                // A severidade viaja junto porque o digest deixou de ser só "o que ficou mudo": o
+                // usuário em cadência diária recebe AQUI o que era imediato, e pintar um prazo como
+                // "risco baixo" apagaria a única pista de urgência que o e-mail tem.
+                'severidade' => in_array($alerta->severidade, ['alta', 'media', 'baixa'], true)
+                    ? $alerta->severidade
+                    : 'baixa',
+                // Sem processo, o item aponta para o PRÓPRIO alerta na Central: é lá que está o
+                // detalhe do que mudou. Antes ficava sem link, o que fazia sentido enquanto tudo
+                // aqui era processo e a ausência do id era só um registro antigo.
+                'url' => $processoId > 0
+                    ? self::urlDoProcesso($processoId)
+                    : self::urlDoAlerta((int) $alerta->id),
+            ];
+        }
+
+        // Grupo mais movimentado primeiro: é onde o dia do advogado começa.
+        uasort($this->grupos, fn ($a, $b) => count($b) <=> count($a));
+
+        $this->processos = collect($alertas)
+            ->map(fn (Alerta $a) => (int) ($a->detalhes['processo_id'] ?? 0))
+            ->merge(collect($this->vesperas)->map(fn (array $v) => (int) ($v['processo_id'] ?? 0)))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private static function urlDoProcesso(int $id): string
+    {
+        return url('/app/processos/'.$id);
+    }
+
+    private static function urlDoAlerta(int $id): string
+    {
+        return url('/app/alertas/'.$id);
+    }
+
+    private function nomeDaParte(Alerta $alerta): string
+    {
+        if ($alerta->cliente_id && isset($this->nomesClientes[$alerta->cliente_id])) {
+            return $this->nomesClientes[$alerta->cliente_id];
+        }
+
+        if ($alerta->participante_id && isset($this->nomesParticipantes[$alerta->participante_id])) {
+            return $this->nomesParticipantes[$alerta->participante_id];
+        }
+
+        // Processo monitorado por número avulso não tem parte no cadastro — e continua precisando
+        // aparecer. Balde nomeado é melhor que sumir do e-mail.
+        return 'Sem cliente vinculado';
+    }
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $partes = count($this->grupos);
+        $vesperas = count($this->vesperas);
+
+        $mail = Blocos::comEtiqueta(new MailMessage, 'Resumo do dia', Blocos::AMBAR);
+
+        $temProcesso = $this->total > $this->totalConsultas || $vesperas > 0;
+        $temConsulta = $this->totalConsultas > 0;
+
+        // O assunto anuncia o que é MAIS caro perder. Prazo que começa amanhã vence a contagem de
+        // novidades: quem lê a caixa de entrada na diagonal precisa ver a data, não o volume.
+        //
+        // Fora isso, o assunto diz de QUAL produto é a novidade — "nos seus processos" num e-mail
+        // sobre protesto em cartório manda o leitor procurar no lugar errado antes mesmo de abrir.
+        $novidades = $this->total.' '.($this->total === 1 ? 'novidade' : 'novidades');
+        $mail->subject(match (true) {
+            $vesperas > 0 => $vesperas.' '.($vesperas === 1 ? 'prazo começa' : 'prazos começam').' a correr amanhã',
+            $temProcesso && $temConsulta => $novidades.' na sua carteira',
+            $temConsulta => $novidades.' no seu monitoramento',
+            default => $novidades.' nos seus processos',
+        });
+
+        $mail->greeting($this->total > 0 ? 'O que mudou hoje na sua carteira' : 'Sua agenda de amanhã');
+
+        // A véspera vem ANTES do resumo: é a única parte do e-mail com prazo próprio, e enterrá-la
+        // sob a lista de novidades faria dela nota de rodapé de um dia útil que não volta.
+        if ($vesperas > 0) {
+            $mail->line(Blocos::aviso(
+                $vesperas === 1
+                    ? 'Um prazo começa a correr amanhã'
+                    : $vesperas.' prazos começam a correr amanhã',
+                'A data é o INÍCIO da contagem, não o vencimento — o prazo final depende do ato e '
+                    .'do rito, e não é calculado aqui.',
+                'atencao',
+            ));
+
+            $mail->line(Blocos::listaAlertas(array_map(fn (array $v) => [
+                'titulo' => $v['processo'].' — '.$v['detalhe']
+                    .' · começa em '.$v['data']->format('d/m/Y'),
+                'severidade' => 'media',
+                'valor_risco' => 0.0,
+                'url' => ($v['processo_id'] ?? 0) > 0
+                    ? self::urlDoProcesso((int) $v['processo_id'])
+                    : null,
+            ], array_slice($this->vesperas, 0, self::ITENS_POR_GRUPO))));
+
+            if ($vesperas > self::ITENS_POR_GRUPO) {
+                $mail->line('E mais **'.($vesperas - self::ITENS_POR_GRUPO)
+                    .'** na agenda de prazos.');
+            }
+        }
+
+        if ($this->total > 0) {
+            $mail->line('Registramos **'.$this->total.'** '
+                .($this->total === 1 ? 'novidade' : 'novidades')
+                .' em '.$partes.' '.($partes === 1 ? 'cliente' : 'clientes').'.');
+        }
+
+        foreach ($this->grupos as $nome => $itens) {
+            $mail->line('**'.$nome.'** — '.count($itens).' '.$this->substantivoDoGrupo($nome, count($itens)));
+
+            $mostrados = array_slice($itens, 0, self::ITENS_POR_GRUPO);
+            $mail->line(Blocos::listaAlertas(array_map(
+                fn (array $item) => $item + ['valor_risco' => 0.0],
+                $mostrados,
+            )));
+
+            $resto = count($itens) - count($mostrados);
+
+            if ($resto > 0) {
+                $mail->line('E mais **'.$resto.'** neste cliente.');
+            }
+        }
+
+        // O botão leva ao que o e-mail acabou de anunciar. Um botão que aterrissa longe do assunto
+        // custa a mesma busca que o e-mail existia para poupar.
+        //
+        // Ordem de precisão: um único processo citado (e nada de consulta junto) ⇒ a tela DELE, com
+        // a linha do tempo onde a novidade está; prazo amanhã ⇒ a agenda; qualquer mistura, ou só
+        // consulta ⇒ a Central de alertas, que é a única tela que mostra os dois produtos.
+        [$rotulo, $destino] = match (true) {
+            count($this->processos) === 1 && ! $temConsulta => ['Ver o processo', self::urlDoProcesso($this->processos[0])],
+            $vesperas > 0 => ['Ver a agenda de prazos', url('/app/prazos')],
+            $temConsulta => ['Ver os alertas', url('/app/alertas')],
+            default => ['Ver os processos', url('/app/processos/acervo')],
+        };
+
+        $mail->action($rotulo, $destino);
+
+        $mail->line(match (true) {
+            // Na cadência padrão a promessa vale e precisa ser lembrada — mas prometer prazo e
+            // decisão a quem só monitora consulta é falar de um produto que ele não contratou.
+            $this->cadencia === 'imediato' && $temProcesso => 'Prazos e decisões não esperam este resumo — eles são avisados na hora.',
+            $this->cadencia === 'imediato' => 'Mudança grave é avisada na hora — este resumo junta o que ficaria só na Central.',
+            $this->cadencia === 'diario' => 'Você escolheu receber tudo uma vez por dia, inclusive prazos e decisões. '
+                .'Para voltar ao aviso na hora, mude a cadência em Configurações › Notificações.',
+            // Semanal só recebe este e-mail por causa da véspera: a data já está marcada e não
+            // volta. Dizer isso evita que o e-mail pareça um erro de cadência.
+            default => 'Você escolheu receber as movimentações uma vez por semana. Este aviso é '
+                .'exceção: prazo que começa a correr não espera o resumo de segunda.',
+        });
+
+        // Cada produto tem a sua ressalva. Só a judicial, num e-mail que só fala de certidão e
+        // protesto, é ressalva de coisa nenhuma.
+        if ($temProcesso) {
+            $mail->line('Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de '
+                .'Justiça nem ao sistema do tribunal, e não constitui aviso oficial de prazo.');
+        }
+
+        if ($temConsulta) {
+            $mail->line('Cada consulta vale para a data em que foi feita e não substitui a emissão '
+                .'do documento junto ao órgão.');
+        }
+
+        return $mail->line('Para ajustar estes avisos, vá em Configurações › Notificações.');
+    }
+
+    /**
+     * "processo(s)", "consulta(s)" ou "novidade(s)" — a palavra que descreve o que este cliente
+     * juntou no dia. Grupo misto não vira "processos": o neutro é o único que não mente.
+     */
+    private function substantivoDoGrupo(string $nome, int $quantos): string
+    {
+        $natureza = $this->naturezaPorGrupo[$nome] ?? ['processo' => 0, 'consulta' => 0];
+
+        return match (true) {
+            $natureza['consulta'] === 0 => $quantos === 1 ? 'processo' : 'processos',
+            $natureza['processo'] === 0 => $quantos === 1 ? 'consulta' : 'consultas',
+            default => $quantos === 1 ? 'novidade' : 'novidades',
+        };
+    }
+}

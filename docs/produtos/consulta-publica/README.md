@@ -1,0 +1,251 @@
+---
+status: em-andamento
+atualizado: 2026-08-24
+owner: OficialData
+tags: [produtos, consulta-publica, landing, seo, aquisicao]
+---
+
+# Consulta pública de CNPJ (`/consulta`)
+
+> Ferramenta aberta — **sem login, sem saldo, sem cobrança** — que devolve o dossiê cadastral de
+> qualquer CNPJ e permite baixá-lo. É porta de entrada de aquisição, não um produto pago.
+> Entregue em 2026-08-16. Este é o documento vivo da feature.
+
+---
+
+## 1. O que está no ar
+
+| Rota | Papel |
+|---|---|
+| `/consulta` | Formulário. `?cnpj=` válido redireciona para a URL canônica |
+| `/consulta/{cnpj}` | Resultado. `{cnpj}` restrito a 14 dígitos; throttle `30,1` por IP |
+| `/consulta/{cnpj}/export/{pdf\|csv\|json}` | Download livre; throttle `10,1` por IP |
+| `/consulta-cnpj`, `/consulta-cnpj/{cnpj}` | `301` para as novas — a URL nasceu assim e viveu algumas horas |
+
+Código: `App\Services\Publico\ConsultaCnpjPublicaService` +
+`App\Http\Controllers\Landing\ConsultaCnpjPublicaController` +
+`resources/views/landing_page/paginas/consulta.blade.php` +
+`resources/views/landing_page/partials/modal-catalogo.blade.php` (⚠️ **autossuficiente desde
+2026-08-19**: estilo `.od-cat-*` e o IIFE do `<dialog>` moram DENTRO do parcial, não mais inline
+nesta página — a `/precos` passou a incluir o mesmo modal, e inline aqui rendia lá um diálogo sem
+estilo que não abria) +
+`resources/views/reports/consulta-cnpj-publica.blade.php` (PDF).
+
+Entradas: item **Consulta CNPJ** no header (desktop e mobile), cartão da ferramenta na home logo
+abaixo do hero, e `/consulta` no `sitemap.xml`.
+
+## 2. A origem é a mesma do produto pago
+
+`minhareceita.org` (dados abertos da RFB), o mesmo provedor da fonte `cadastro`, e a **mesma
+normalização** — `CadastroFonte::normalizar`. Fonte única de propósito: se o mapeamento de campo
+mudar lá, muda aqui. Página pública e consulta paga não podem divergir sobre o que a Receita diz do
+mesmo CNPJ.
+
+Cache de 12h por CNPJ (`consulta_cnpj_publica:v2:{cnpj}`). A versão muda quando o shape normalizado
+ganha campo novo; a v2 invalidou os payloads antigos que ainda não continham `email`. A RFB
+republica a base uma vez por mês.
+
+🔴 **Falha de origem não entra no cache com validade cheia.** Seria transformar 30 segundos de
+queda da minhareceita em 12 horas de "indisponível" para todo mundo.
+
+🔴 **`503` e `404` são telas diferentes.** "A origem não respondeu" ≠ "a Receita não tem esse CNPJ".
+Tratar as duas como "nada consta" produz decisão errada do outro lado da tela — é o defeito que a
+busca de bens já pagou uma vez para aprender.
+
+## 3. Decisões que não devem ser refeitas
+
+- **CPF de sócio não sai na página nem no export.** A RFB publica mascarado (`***112108**`, 6
+  dígitos do meio); republicar isso numa página aberta e indexável entrega o material de correlação
+  em massa que o mascaramento existe para dificultar. Atrás de
+  `config('consultas.publico.exibir_cpf_socio')`, padrão `false`.
+- **E-mail cadastral continua fora da rota pública e dos exports.** O normalizador compartilhado
+  passou a preservá-lo para a consulta autenticada e para o canvas de investigação, mas
+  `ConsultaCnpjPublicaService::paraVisitante()` o remove na fronteira usada pela página e pelos
+  exports. `consultar()` preserva o payload interno para não apagar o contato do canvas privado.
+- **A página declara o que NÃO cobre**, na própria página e no PDF: não é certidão, não lista as
+  filiais do mesmo CNPJ raiz (a base aberta é por estabelecimento), não traz CPF de sócio, não tem
+  inscrição estadual nem municipal.
+- **CNPJ inexistente responde `404` + `noindex`.** São 60 milhões de URLs possíveis; só as que
+  existem de fato merecem ser rastreadas. O sitemap lista só `/consulta`.
+- **Export livre, sem cadastro** (PDF, CSV, JSON). É o que separa esta página de um cartão CNPJ que
+  só se lê na tela. O directd gata o Excel atrás de conta; aqui não.
+- **CSS autocontido nos blades**, como header e footer. `public-site.css` passa pelo build do Vite e
+  classe nova exigiria `npm run build`; nenhum arquivo de `public/build` foi tocado.
+- **Nada da primeira dobra usa `od-reveal`.** `.od-js .od-reveal` nasce com `opacity: 0` e só
+  aparece quando o observer do `inicio.js` marca `--visible` — conteúdo de primeira dobra não pode
+  depender de JS para existir.
+
+## 4. Modal do catálogo
+
+Botão no hero e na seção de sócios abrem **um modal único** com o catálogo pago: logo do órgão,
+descrição, preço, grupo e quais documentos a fonte aceita. Cada cartão é um link para
+`/cadastro?origem=catalogo&fonte={chave}` — visitante anônimo não tem saldo, alvo nem finalidade
+declarada, então oferecer "consultar" ali só produziria um `401` disfarçado.
+
+- **Modal único, não um por tipo de documento.** Sócio pode ser CPF **ou** CNPJ (holding no quadro
+  societário é comum); duas janelas obrigavam o visitante a adivinhar em qual estava o que procura.
+  Também tirou 41 cartões duplicados do HTML.
+- Filtro no cliente: busca por texto (índice montado no servidor em `data-busca`, com acento
+  normalizado dos dois lados) + segmentos `Todas` / `CNPJ` / `CPF`.
+- `<dialog>` nativo com `showModal()`: foco preso, `Esc` e *top layer* vêm do navegador.
+  Centralização é explícita (`position: fixed; inset: 0; margin: auto`) porque `max-height` menor
+  que a viewport encosta o bloco no topo em parte dos navegadores.
+
+🔴 **O modal mostra o catálogo INTEIRO, inclusive fonte em manutenção ou indisponível, e sem marcar
+o estado** — decisão do Felipe em 2026-08-16. A vitrine pública responde "o que a plataforma
+cobre", não "o que está de pé neste minuto". Custo aceito: alguém pode criar conta por uma fonte
+que hoje não emite. **Se virar reclamação, o conserto é marcar o estado no cartão, não voltar a
+esconder a fonte.** `porGrupo()` e a vitrine autenticada seguem separando `disponivel` do resto —
+disponibilidade real continua sendo dita antes de cobrar.
+
+⚠️ O filtro de documento lê `tipos_pessoa_planejados`, não `tipos_pessoa`. Fonte em manutenção
+**para PF** chega com `tipos_pessoa: ["PJ"]` e `planejados: ["PF","PJ"]` — pelo primeiro, a
+manutenção que paramos de exibir voltaria pela porta dos fundos, sumindo a fonte do filtro CPF.
+`pref_sp_divida_ativa` e `cade_processos` não declaram nenhum dos dois e só aparecem em "Todas".
+
+## 5. Sócios: consultar e monitorar
+
+Cada linha do quadro societário mostra o tipo por extenso (**Pessoa física · CPF** ou **Pessoa
+jurídica · CNPJ**) e traz dois botões: **Consultar** (abre o modal já filtrado pelo tipo daquele
+sócio) e **Monitorar** (`/cadastro?origem=monitorar-socio`). O mesmo par existe no hero para o CNPJ.
+
+Para isso, `CadastroFonte::normalizar` passou a mapear `qsa[].tipo` a partir do
+`identificador_de_socio` da RFB (`1` = PJ, `2` = PF, `3` = estrangeiro). **É o único campo que diz
+por qual documento o sócio se consulta** — o documento em si vem mascarado e não serve para deduzir.
+Adição pura ao normalizador compartilhado; nada foi removido.
+
+## 5b. Celular: o que foi medido e por quê (16/08/2026)
+
+O dossiê foi desenhado em 1440px e no celular tinha três problemas de layout, todos medidos a
+390px reais (não a 500px — ver a armadilha do headless em §8).
+
+- **Duas barras disputando o topo.** O header do site é `sticky top: 0` e a barra de seções também
+  estava; ao voltar de uma âncora as duas empilhavam e liam como "dois headers". A barra agora
+  gruda em `--od-header-h` e o `scroll-margin-top` das seções sai da mesma variável, para âncora e
+  barra nunca saírem de sincronia.
+- **A barra ficava por cima do rodapé.** `sticky` gruda até o fim do bloco que contém o elemento, e
+  ela era irmã direta do `<body>`. Envolvida num wrapper que termina com o dossiê, sai de cena
+  quando as seções acabam.
+- **`scroll-padding-top` SOMA com `scroll-margin-top`.** O header mobile declara o primeiro; com os
+  dois cheios a âncora parava ~90px abaixo das barras. Abaixo de 768px a margem cobre só a barra de
+  seções.
+
+**Decisões que não devem ser refeitas:**
+
+- **A lista de sócios é cortada em 10 no celular**, com botão para abrir o resto. Não é preferência
+  estética: com 212 sócios (44.230.464/0001-60) a página media **61.113px — 72 telas — e 91,5%
+  disso era essa seção**. Tudo que vem depois (download do dossiê, CTA de certidões, rodapé) estava
+  fora de alcance na prática. Com o corte, 8.391px. No desktop a tabela continua inteira.
+- **O cartão "Resumo" sobe para o topo no celular.** A coluna lateral desempilha por último, então
+  ele caía a 97,5% da página — resumo no fim da página não é resumo. Feito com `display: contents`
+  no `<aside>` + `order`, sem duplicar markup e sem tocar o desktop, onde a lateral segue `sticky`.
+- **O quadro societário vira cartão empilhado abaixo de 768px**, com o cabeçalho da coluna virando
+  rótulo (`data-rotulo`). Quatro colunas mediam 503px dentro de um cartão de 308px. Custo aceito: o
+  cartão é mais alto que a linha, e foi por isso que o corte em 10 virou obrigatório junto.
+- **A barra de seções quebra em duas linhas no celular**, com `--od-nav-h` acompanhando. As sete
+  seções medem 627px; em 390px as duas últimas ("Localização", "Origem do dado") ficavam fora da
+  borda, e ninguém rola uma barra de navegação para descobrir que ela rola.
+- **Estilo de tabela em classe, não em `style=` inline.** Declaração inline vence media query, e a
+  versão celular precisa sobrepor padding e alinhamento das células.
+
+## 6. SEO
+
+`title` e `meta description` montados do dado real de cada empresa. JSON-LD `Organization` +
+`BreadcrumbList` + `FAQPage`, com o FAQ respondido a partir do dado daquele CNPJ — FAQ genérico é
+uma página só para o buscador e nenhuma para quem lê. Breadcrumb visível: Início › Consulta CNPJ ›
+UF › razão social. A home linka três CNPJs de exemplo (Banco do Brasil, Petrobras, Magazine Luiza),
+o que também dá ao rastreador três amostras do padrão `/consulta/{cnpj}`.
+
+## 7. Achados do code review (2026-08-16) — corrigidos
+
+Cinco defeitos reais, todos com armadilha que vale lembrar:
+
+- 🔴 **O filtro do modal não escondia nada.** `item.hidden = true` não vence
+  `.od-cat-card { display: flex }`: declaração de autor ganha do `[hidden] { display: none }` da
+  folha do agente de usuário, independente de especificidade. Só o contador mudava — e numa busca
+  sem resultado a tela mostrava "Nenhuma fonte com esse termo" **e** a grade cheia embaixo.
+  Corrigido com `.od-cat-card[hidden] { display: none; }`.
+- 🔴 **Queda de origem virava 500, não 503.** `Http::get()` **lança** em DNS, conexão recusada e
+  timeout; só devolve `RespostaProvider` quando alguma resposta HTTP chegou. A forma mais comum de
+  "a minhareceita caiu" pulava o ramo `indisponivel` inteiro e deixava a tela de 503 inalcançável
+  justamente no caso para o qual foi escrita. O caminho pago escapa por rodar em
+  `ProcessarConsultaJob`, com retry de fila; esta chamada é síncrona e não tem essa rede.
+- ⚠️ **`trim($texto, ' ·desde ')` comia o fim da qualificação no CSV.** O 2º argumento é lista de
+  caracteres, não sufixo: sem data de entrada, `"Presidente"` virava `"President"` (medido).
+  E `·` tem 2 bytes, que o `trim` byte a byte pode partir. Agora monta por partes.
+- `Route::redirect` descarta a query — `/consulta-cnpj?cnpj=…` caía no formulário vazio.
+- Entrada não numérica (`?cnpj=empresa xyz`) recarregava sem mensagem, porque o gate olhava o valor
+  já filtrado por `Cnpj::digitos()`, que é `''`. Agora olha o bruto.
+
+Fora do escopo desta feature, achado no mesmo review: **o alias POST de `/criar-conta` perde erros
+de validação e o input** — `back()` cai no GET, que hoje é 301 para `/cadastro`, e o flash envelhece
+no caminho. É da sessão do cadastro; ver `routes/web.php` e `AuthController::signup()`.
+
+## 8. O que falta
+
+1. ~~Testes automatizados~~ — **feitos**: `tests/Feature/Landing/ConsultaPublicaTest.php`, 16 casos
+   (37 asserções), sem banco, com a origem mockada. Prendem os dois achados do review, o CPF de
+   sócio fora do HTML e do JSON, os três formatos de export e o 301 com query string.
+2. **Medir peso da página.** O modal embute 85 cartões inline (~163 KB de HTML). Vale medir se
+   compensa carregar o catálogo sob demanda.
+3. **Reversa CPF → empresas e lista de filiais.** São as duas coisas que a minhareceita não faz por
+   construção (é indexada por CNPJ) e que fechariam o dossiê. Ver a F5 de
+   [`../busca-de-bens/estado-atual.md`](../busca-de-bens/estado-atual.md) — a pipeline magra de
+   dados abertos da RFB serve às duas.
+4. ~~Verificação visual em 390px~~ — **feita em 16/08/2026**, e a premissa estava errada duas
+   vezes. O headless **fotografa** estado rolado: o que não funciona é `--screenshot` de linha de
+   comando, não CDP (`Runtime.evaluate` para rolar, depois `Page.captureScreenshot`). E
+   `--window-size` abaixo de ~500px é **ignorado** — pedir 390 devolve `innerWidth: 500`, então
+   toda medida "em 390px" feita assim é mentira: cai no mesmo breakpoint com 110px a mais de
+   largura, e overflow horizontal não aparece. Para 390 real,
+   `Emulation.setDeviceMetricsOverride`. Achados e correções em §5b.
+
+   Duas armadilhas de medição que valem para a próxima página: `<link>` do Google Fonts deixa o PNG
+   inteiro branco mesmo com `--virtual-time-budget`; e `/consulta/{cnpj}` é `throttle:30,1`, com
+   `retry-after` de ~200-270s quando estoura — juntar todas as medidas e prints numa carga por URL.
+
+## 9. Segundo code review (2026-08-16) — corrigidos
+
+- 🔴 **`</script>` escapava do JSON-LD.** `JSON_UNESCAPED_SLASHES` remove o escape de `/`, e esse
+  escape era a única coisa impedindo que um `</script>` dentro de um valor fechasse o bloco. Os
+  valores vêm da resposta da minhareceita (razão social, nome fantasia, endereço) numa página
+  pública, sem autenticação e indexável de propósito. `JSON_HEX_TAG` nos três blocos — dois aqui e
+  um em `partials/breadcrumb-schema.blade.php`, que esta página alimenta com a razão social.
+- 🔴 **`decodeURIComponent` sem guarda derrubava o SPA inteiro.** Um `%` solto no fragmento
+  (`/precos#desconto-50%`) lança `URIError` dentro do handler de `DOMContentLoaded`, e tudo que é
+  registrado depois no mesmo handler morre junto.
+- ⚠️ **`/consulta` sem entrada em `_spaScriptOverrides`** fazia o boot derivar `/js/consulta.js`,
+  que não existe: um 404 de script em toda visita ao dossiê.
+- ⚠️ Gravação da posição de scroll rodava a cada frame junto de uma varredura O(n) do
+  `sessionStorage`. Passou a 200ms, com a varredura no `pagehide`.
+
+- ⚠️ **Título e canonical não acompanhavam o Back** entre dois CNPJs: o swap do SPA troca só o
+  `#app` e o `<head>` continua o da primeira carga. Resolvido com um elemento oculto
+  `[data-spa-meta]` que a resposta XHR carrega (título + canonical vindos do `$seo`) e que o
+  `renderizar()` do `spa.js` aplica e remove. **O mecanismo é genérico** — qualquer view que emita
+  o elemento passa a ser atendida, então é o caminho para as outras páginas da landing quando
+  precisarem.
+
+Todos os achados dos dois reviews estão fechados. Nenhum pendente conhecido nesta página.
+
+## 10. Rolagem travada no celular (2026-08-20) — corrigido
+
+Relato: tocar nos atalhos de seção do dossiê pelo celular levava à seção certa, mas depois a página
+não rolava; o F5 desfazia. Reproduzido em Chromium com emulação de toque (390×844) e fechado em
+duas frentes, nenhuma delas nesta view:
+
+- 🔴 **`popstate` de fragmento fazia o SPA refazer a página.** Tocar em `#socios` disparava
+  `hashchange` **e** `popstate`; o handler de volta do histórico não distinguia os dois e chamava
+  `navegar()`, que rebaixava 212 KB de HTML e trocava o `#app` inteiro no meio da rolagem que o
+  atalho acabara de disparar. Guarda por `pathname+search` em `resources/js/spa.js` — decisão e
+  medição em [`docs/plataforma/spa.md`](../../plataforma/spa.md).
+- 🔴 **Menu mobile aberto congelava a página.** O menu põe `overflow-hidden` no `body` e só fechava
+  pelo botão ou por link de dentro: tocar no conteúdo (o gesto natural de dispensar) deixava a
+  trava de pé sobre um dossiê de 8.500px. Agora fecha também por toque fora, `Esc` e ao cruzar
+  ≥1024px — ver [`docs/comercial/landing/header-desktop-menu-mobile.md`].
+
+## Log de progresso
+
+- **2026-08-24** — O e-mail cadastral passou a alimentar somente superfícies autenticadas; a
+  remoção ficou em `paraVisitante()` (HTML e exports), com teste simultâneo de preservação interna
+  e não exposição pública.

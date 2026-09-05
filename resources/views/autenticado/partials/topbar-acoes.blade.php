@@ -1,0 +1,99 @@
+{{-- Bloco de ações da topbar: saldo, tour, novidades, alertas e atalho do perfil.
+
+     Vive num partial próprio porque aparece em DOIS lugares — a topbar do desktop e a faixa
+     mobile do `layouts/app` (onde a trilha não cabe). Duplicar o markup era garantir que o
+     mobile ficasse sem a novidade seguinte. `$compacto` some com o texto, nunca com o botão:
+     sumir com o sino no celular é esconder o alerta de quem só usa celular. --}}
+@php($__compacto = $compacto ?? false)
+
+<div class="topbar__acoes {{ $__compacto ? 'topbar__acoes--compacto' : '' }}" data-topbar-acoes>
+    {{-- Saldo: leitura para todo mundo (é da conta, compartilhado), recarga só para o dono —
+         mesma regra do EnforceAccountAccess, que barra /app/saldo para colaborador. --}}
+    <div class="topbar__saldo" title="Plano {{ $topbarPlano ?? 'Gratuito' }} · saldo disponível">
+        <svg class="topbar__saldo-icone" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7.5A2.5 2.5 0 016.5 5H18a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V7.5zm0 0A2.5 2.5 0 006.5 10H20m-4 3h4v4h-4a2 2 0 010-4z"></path>
+        </svg>
+        <span class="topbar__saldo-rotulo">Saldo</span>
+        <span class="topbar__saldo-valor" data-topbar-saldo>@brl($topbarSaldo ?? 0)</span>
+
+        @if($topbarEhDono ?? true)
+            {{-- `data-no-active` em todo link daqui: o `setActiveLink` do layout.js pinta
+                 qualquer `[data-link]` genérico de `text-gray-600` (e de `text-blue-500` quando
+                 casa a rota). Sem o atributo, o rótulo branco do botão azul nascia cinza —
+                 ilegível sobre #1e4fa0, medido no headless antes de entregar. --}}
+            <a href="/app/saldo" data-link data-no-active class="topbar__recarregar" title="Adicionar saldo">
+                <svg class="topbar__recarregar-icone" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 5v14M5 12h14"></path>
+                </svg>
+                <span class="topbar__recarregar-rotulo">Recarregar</span>
+            </a>
+        @endif
+    </div>
+
+    {{-- Tour guiado: o botão nasce antes do tour de propósito, para o lugar dele na barra já
+         estar definido quando a trilha guiada existir. Enquanto isso ele se anuncia como EM BREVE
+         (2026-08-18) — apagado, com o selo no canto e `aria-disabled` — em vez de parecer uma
+         ação pronta que só decepciona depois do clique. Continua clicável de propósito: quem
+         clica recebe `#modal-tour-breve` (em `layouts/app`), que diz que a função está em
+         desenvolvimento e leva ao suporte. --}}
+    <button type="button" class="topbar__icone topbar__icone--em-breve" data-topbar-tour
+            aria-disabled="true" aria-haspopup="dialog"
+            title="Tour guiado da plataforma — em desenvolvimento" aria-label="Tour guiado da plataforma — em desenvolvimento">
+        <span class="topbar__selo-em-breve" aria-hidden="true">breve</span>
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+    </button>
+
+    {{-- Novidades. O painel é preenchido por fetch ao abrir (`/app/novidades`): a topbar
+         sobrevive à navegação SPA, então markup renderizado no full load envelheceria na tela. --}}
+    <div class="topbar__pop" data-topbar-novidades>
+        <button type="button" class="topbar__icone" data-topbar-novidades-btn
+                aria-expanded="false" aria-haspopup="dialog"
+                title="Novidades do produto" aria-label="Novidades do produto">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.63 8.41m5.96 5.96a14.93 14.93 0 01-5.84 2.58m-.12-8.54a6 6 0 00-7.38 5.84h4.8m2.58-5.84a14.93 14.93 0 00-2.58 5.84m2.7 2.7c-.1.02-.21.04-.31.06a15.09 15.09 0 01-2.45-2.45c.02-.1.04-.2.06-.31m-2.24 2.39a4.49 4.49 0 00-1.76 4.31 4.49 4.49 0 004.31-1.76M16.5 9a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path>
+            </svg>
+            <span class="topbar__badge" data-topbar-novidades-badge style="background-color: #1e4fa0;"
+                  @if(($topbarNovidades ?? 0) < 1) hidden @endif>{{ ($topbarNovidades ?? 0) > 99 ? '99+' : ($topbarNovidades ?? 0) }}</span>
+        </button>
+
+        <div class="topbar__painel" data-topbar-novidades-painel role="dialog" aria-label="Novidades do produto" hidden>
+            <div class="topbar__painel-topo">
+                <span class="topbar__painel-titulo">Novidades</span>
+                <span class="topbar__painel-hint">O que mudou por aqui</span>
+            </div>
+            <div class="topbar__painel-corpo" data-topbar-novidades-lista>
+                <p class="topbar__painel-vazio">Carregando…</p>
+            </div>
+        </div>
+    </div>
+
+    @if($topbarVerAlertas ?? true)
+        <a href="/app/alertas" data-link data-no-active class="topbar__icone" data-topbar-alertas
+           title="{{ ($topbarAlertas ?? 0) > 0 ? $topbarAlertas.' alerta(s) ativo(s)' : 'Alertas' }}"
+           aria-label="{{ ($topbarAlertas ?? 0) > 0 ? 'Alertas — '.$topbarAlertas.' ativos' : 'Alertas' }}">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+            </svg>
+            @if(($topbarAlertas ?? 0) > 0)
+                <span class="topbar__badge" style="background-color: #b45309;" aria-hidden="true">{{ $topbarAlertas > 99 ? '99+' : $topbarAlertas }}</span>
+            @endif
+        </a>
+    @endif
+
+    {{-- Tema: vivia numa faixa própria acima dos chips de Visão no dashboard, e nessa faixa ele
+         brigava por espaço com os TRÊS chips no celular (390px), que já saíam apertados sozinhos.
+         A topbar é o lugar que já existe em toda tela — dashboard, prazos, investigação... — sem
+         precisar abrir a sidebar. Some pra quem não tem o tema liberado (`is_admin`): o próprio
+         componente decide, ver components/theme-toggle.blade.php. --}}
+    <x-theme-toggle />
+
+    {{-- Avatar = iniciais do ATOR, a mesma peça do hero de /app/perfil e do rodapé da sidebar
+         (`x-avatar-usuario` + `App\Support\AvatarUsuario`). O boneco genérico não dizia de quem
+         era a sessão — e numa conta com equipe é exatamente isso que o canto precisa dizer. --}}
+    <a href="/app/perfil" data-link data-no-active class="topbar__perfil" title="{{ $topbarNome ?? 'Perfil' }} — abrir perfil"
+       aria-label="Perfil de {{ $topbarNome ?? 'usuário' }}">
+        <x-avatar-usuario :user="$topbarAtor ?? null" tamanho="md" />
+    </a>
+</div>

@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Services\Provedores;
+
+use App\Models\ProvedorCusto;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Support\AccountContext;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Grava no ledger o que uma chamada custou de fato.
+ *
+ * 🔴 **É best-effort por construção, igual à camada de saúde.** Este código roda DEPOIS de uma
+ * chamada já paga: se ele estourar, o dinheiro já saiu e a consulta do cliente já está pronta.
+ * Deixar a exceção subir transformaria um erro de contabilidade em falha de produto — o cliente
+ * perderia o resultado de algo que nós pagamos. Por isso tudo aqui é engolido e logado.
+ */
+class RegistroCustoProvedor
+{
+    /**
+     * Origem da chamada, quando quem chama sabe dizer. Fica em propriedade e não em parâmetro
+     * porque o `ProviderObservado` é um decorator genérico: ele não conhece a feature que o
+     * invocou, e obrigar cada uma das 12 entradas a passar isso adiante mudaria 12 assinaturas.
+     */
+    private ?string $origem = null;
+
+    private ?int $loteId = null;
+
+    /** Marca a origem das próximas gravações neste processo. Ver {@see esquecerContexto()}. */
+    public function contexto(?string $origem, ?int $loteId = null): void
+    {
+        $this->origem = $origem;
+        $this->loteId = $loteId;
+    }
+
+    public function esquecerContexto(): void
+    {
+        $this->origem = null;
+        $this->loteId = null;
+    }
+
+    public function registrar(string $provedor, string $slug, ?string $fonteChave, RespostaProvider $resposta): void
+    {
+        try {
+            // 🔴 Só entra o que o provedor DECLAROU ter faturado. Inferir cobrança pelo código de
+            // retorno é o erro que a doc do InfoSimples proíbe: 606/607/619/620 cobram apesar de
+            // parecerem falha, e um 200 de provedor gratuito não cobra nada. O sinal é o
+            // `billable`, sempre.
+            if (! $resposta->foiFaturada()) {
+                return;
+            }
+
+            // Faturado sem preço é contradição do provedor — registrar com 0 apagaria o gasto da
+            // soma e o saldo derivado passaria a mentir para MAIS. Preferimos a linha ausente e o
+            // log ruidoso: divergência na próxima conferência é visível, gasto silencioso não.
+            if ($resposta->price === null) {
+                Log::warning('Custo de provedor faturado sem price', [
+                    'provedor' => $provedor, 'slug' => $slug, 'code' => $resposta->httpCode,
+                ]);
+
+                return;
+            }
+
+            ProvedorCusto::create([
+                'provedor' => $provedor,
+                'slug' => $slug,
+                'fonte_chave' => $fonteChave,
+                'custo_reais' => $resposta->price,
+                'billable' => $resposta->billable,
+                'code' => $resposta->httpCode,
+                'status' => $resposta->status,
+                'account_id' => $this->contaAtual(),
+                'consulta_lote_id' => $this->loteId,
+                'origem' => $this->origem,
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao registrar custo de provedor', [
+                'provedor' => $provedor, 'slug' => $slug, 'erro' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Custo que NÃO vem de uma resposta de provider — o emolumento que o cartório debita da nossa
+     * conta pré-paga no portal quando um pedido é aceito.
+     *
+     * 🔴 **Existe porque o derivado do RI Digital estava congelado.** `provedor_custos` só era
+     * escrito pelo `ProviderObservado`, que registra o que a INFOSIMPLES fatura (R$ 0,26 por
+     * chamada) sob o provedor `infosimples`. O emolumento — R$ 23 numa visualização, R$ 77 numa
+     * certidão — sai de outro caixa, o do portal, e não passava por lugar nenhum: em 2026-08-31 a
+     * tabela tinha **zero** linhas de `ridigital`, então `SaldoProvedorService::situacao()`
+     * calculava `gasto_desde_marco = 0` e o saldo derivado ficava parado no valor do último marco
+     * para sempre. Medido no mesmo dia: derivado dizia R$ 130,34 e o portal tinha R$ 81,30.
+     *
+     * O efeito era o pior possível para um alerta: ele **nunca dispararia** enquanto o marco
+     * estivesse acima do limiar, mesmo com o portal zerado — e é justamente o derivado que sustenta
+     * o monitoramento quando a conta vira corporativa e o `info-conta` para de devolver saldo.
+     *
+     * `billable` é `true` e `code` é 200 porque isto só é chamado quando o pedido foi ACEITO: o
+     * emolumento saiu. Pedido recusado não chega aqui.
+     */
+    public function registrarEmolumento(string $provedor, string $fonteChave, float $emolumento, ?int $loteId = null): void
+    {
+        try {
+            // Zero é DESCONHECIDO, nunca grátis (o MA devolve R$ 0,00 de emolumento). Registrar
+            // zero afundaria a média e faria o derivado mentir para mais — o mesmo defeito que
+            // este método existe para corrigir.
+            if ($emolumento <= 0) {
+                Log::warning('Emolumento não registrado no ledger: valor ausente ou zero', [
+                    'provedor' => $provedor, 'fonte' => $fonteChave, 'valor' => $emolumento,
+                ]);
+
+                return;
+            }
+
+            ProvedorCusto::create([
+                'provedor' => $provedor,
+                // Não é um slug de API: é o ato que consumiu o caixa. Nomeado para que a tela de
+                // custos não misture emolumento com chamada de provedor na mesma linha.
+                'slug' => 'emolumento/'.$fonteChave,
+                'fonte_chave' => $fonteChave,
+                'custo_reais' => round($emolumento, 2),
+                'billable' => true,
+                'code' => 200,
+                'status' => 'sucesso',
+                'account_id' => $this->contaAtual(),
+                'consulta_lote_id' => $loteId ?? $this->loteId,
+                'origem' => $this->origem,
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            // Mesma regra do `registrar()`: isto roda DEPOIS de um ato pago. Falhar aqui não pode
+            // custar ao cliente o documento que ele já comprou.
+            Log::warning('Falha ao registrar emolumento no ledger', [
+                'provedor' => $provedor, 'fonte' => $fonteChave, 'erro' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * A conta que se beneficiou da chamada, quando há uma.
+     *
+     * Nulo é resultado legítimo e frequente: varredura de monitoramento, scheduler e smoke rodam em
+     * CLI, sem request e sem contexto de conta — e continuam sendo dinheiro que saiu.
+     */
+    private function contaAtual(): ?int
+    {
+        if (! app()->bound(AccountContext::class)) {
+            return null;
+        }
+
+        try {
+            return app(AccountContext::class)->account()->id;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+}

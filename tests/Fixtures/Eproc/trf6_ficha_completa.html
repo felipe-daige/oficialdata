@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="pt-br" >
+<head >
+<link rel="shortcut icon" href="/imagens/icons/favicons/favicon.ico" /><meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no"><input id="url_log_erro_javascript" name="url_log_erro_javascript" type="hidden" value="controlador_ajax.php?acao_ajax=log_erro_javascript&acao_origem=processo_seleciona_publica" />
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta name="robots" content="noindex"/>
+<title>:: eproc - Consulta Processual - Detalhes do Processo  ::</title>
+<script type="text/javascript" src="/ruxitagentjs_ICA15789NPRTUVXfqrux_10343260715123811.js" data-dtconfig="rid=RID_-1795072269|rpid=-1293870075|domain=trf6.jus.br|reportUrl=https://bf01127tuf.bf.dynatrace.com/bf|app=25998ba45776d177|cors=1|owasp=1|featureHash=ICA15789NPRTUVXfqrux|rdnt=1|uxrgce=1|cuc=r6ny3qig|mel=100000|expw=1|dpvc=1|lastModification=1787952618181|postfix=r6ny3qig|tp=500,50,0|srbbv=2|agentUri=/ruxitagentjs_ICA15789NPRTUVXfqrux_10343260715123811.js" data-config='{"revision":1787952618181,"beaconUri":"https://bf01127tuf.bf.dynatrace.com/bf","agentUri":"/ruxitagentjs_ICA15789NPRTUVXfqrux_10343260715123811.js","environmentId":"r6ny3qig","modules":"ICA15789NPRTUVXfqrux"}' data-envconfig='{"tracestateKeyPrefix":"7dd9cdc1-86052078"}' data-appconfig='{"app":"25998ba45776d177","disableUserTracking":true}'></script><link rel="stylesheet" href="css/dist/bundle-bs4.4e03c2164e9d6fbfac1a.css"><link rel="stylesheet" href="css/dist/bundle-bs4-contrast.8a38e6148b1264875ca8.css"><link rel="stylesheet" href="css/dist/bundle-global.6f8c6f8e978ead5f3d49.css"><link rel="stylesheet" href="css/dist/bundle-infra.74dcfa6d713134e5ef04.css"><link rel="stylesheet" href="css/dist/bundle-infra-contrast.079c8a1d7910fa75d7f4.css"><link href="infra_js/multiple-select/multiple-select.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+<script>var INFRA_PATH_CSS = "infra_css",
+    INFRA_PATH_IMAGENS = "infra_css\/imagens",
+    INFRA_PATH_JS = "infra_js",
+    INFRA_PATH_SVG = "infra_css\/svg",
+    INFRA_LUPA_TIPO_JANELA = 1,
+    INFRA_BARRA_TIPO_JANELA = 1,
+    INFRA_TIPO_ALERTA = 1,
+    ENV = "prod",
+    LOGAR_ERROS_JS = true;</script>				<script charset="utf-8" src="js/dist/runtime.29e3254c61c00a76ae7c.js"></script><script charset="utf-8" src="js/dist/npm.jquery-ui.92a8e650f4b5451c6e81.js"></script><script charset="utf-8" src="js/dist/npm.jquery.db93d612e517c67739d5.js"></script><script charset="utf-8" src="js/dist/npm.js-cookie.14f3186a57736ae5e5ad.js"></script><script charset="utf-8" src="js/dist/npm.jquery-contextmenu.b5636b90f0dde6f99c2c.js"></script><script charset="utf-8" src="js/dist/npm.expose-loader.370c01bb730bd4cf7283.js"></script><script charset="utf-8" src="js/dist/shared.3039ad4cb600f3010d90.js"></script><script charset="utf-8" src="js/dist/3247.8bb6ac9bcdbce41b9548.js"></script><script charset="utf-8" src="js/dist/websocket.7ebbb902a90ae666e646.js"></script><script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.trf4.048901bf561adaacb78f.js"></script><script charset="utf-8" src="js/dist/npm.imask.9e5eaf4d2efafb4fe47c.js"></script><script charset="utf-8" src="js/dist/npm.hotwired.3ef291892b97e281f78f.js"></script><script charset="utf-8" src="js/dist/npm.core-js.ea72d3965a96975854a9.js"></script><script charset="utf-8" src="js/dist/npm.moment.b821744409b917fab105.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-fileinput.51b9a0b4102ca12b573b.js"></script><script charset="utf-8" src="js/dist/npm.local-storage-fallback.d08fdb4590045f5272b9.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap-select.add788e9a401a483f286.js"></script><script charset="utf-8" src="js/dist/npm.yaireo.e79196e7996e1f57dd9f.js"></script><script charset="utf-8" src="js/dist/npm.axios.5be569efb5d72b6a3b1f.js"></script><script charset="utf-8" src="js/dist/npm.tempusdominus-bootstrap-4.9ff0eb91c9e5f49a0bc1.js"></script><script charset="utf-8" src="js/dist/npm.regenerator-runtime.58f1def8d4ab41d513f8.js"></script><script charset="utf-8" src="js/dist/npm.popper.js.e70d69dbb5554c640b2b.js"></script><script charset="utf-8" src="js/dist/npm.lodash.throttle.09bbb3940da5a2421739.js"></script><script charset="utf-8" src="js/dist/npm.jstree.f1bc0f58dfe777fe3bbd.js"></script><script charset="utf-8" src="js/dist/npm.cookie.2919f10e6c4063394e0a.js"></script><script charset="utf-8" src="js/dist/npm.bs-custom-file-input.b5579505d605be14552c.js"></script><script charset="utf-8" src="js/dist/npm.bootstrap.83f4700d85eceac25b4a.js"></script><script charset="utf-8" src="js/dist/npm.abortcontroller-polyfill.12791e4b290d1f27570e.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.4ce3e37330ae2c42e136.js"></script><script charset="utf-8" src="js/dist/3354.202830f13311b592fae9.js"></script><script charset="utf-8" src="js/dist/main.447cf9e0b540b4712499.js"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUtil.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraCookie.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraUpload.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraMenu.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraBotaoMenu.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAcaoMenu.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTabelaDinamica.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraLupas.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraSelectEditavel.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraAjax.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraTooltip.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/InfraPagina.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/calendario/v1/InfraCalendario.js?9.22.12-3.0.8"></script>
+				<script type="text/javascript" charset="iso-8859-1" src="infra_js/arvore/InfraArvore.js?9.22.12-3.0.8"></script>
+                <script type="text/javascript" charset="utf-8" src="js/exibir-aviso.js?9.22.12-3.0.8"></script><script type="text/javascript" charset="iso-8859-1" src="infra_js/infra_pagina_renderer/bs4/main.js?9.22.12-3.0.8"></script><script>
+    function abreArvore(link){
+    $('<a href="'+ link +'" target="_blank">Árvore</a>')[0].click();
+    }
+</script>
+<body class="bootstrap-styles instancia-1g" onload="infraProcessarResize(); infraProcessarMouseDown();" class=&quot;bg-light&quot;>
+
+    
+
+    <div id="divInfraAreaGlobal">
+        
+                    <div class="bootstrap-styles navbar-wrapper">
+                
+<nav id="navbar-accessibility" class="accessibility-bar bg-instancia collapse" data-id="69"
+     data-ativo="S">
+    <a href="#divInfraBarraLocalizacao" id="ancora-conteudo" tabindex="0" title="Conteúdo principal da página (Alt+1 e ENTER)" class="item-acessibilidade">Ir para conteúdo</a>
+    <a href="#sidebar-searchbox" id="ancora-menu" tabindex="0" title="(Alt+M)" class="item-acessibilidade">Ir para menu</a>
+
+    
+            <a href="#/" id="btn-aumentar-fonte" tabindex="0" title="Aumentar fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_increase</i>
+        </a>
+        <a href="#/" id="btn-diminuir-fonte" tabindex="0" title="Dimiuir fonte" class="item-acessibilidade" data-id="70"
+           data-ativo="N" data-numvalor="">
+            <i class="material-icons icon-aligned-sm" aria-hidden="true">text_decrease</i>
+        </a>
+        <a href="#/" id="btn-theme-contrast" tabindex="0" title="Alto contraste" data-id="68" data-ativo="N"
+       class="item-acessibilidade">
+        <i class="material-icons icon-aligned-sm" aria-hidden="true">contrast</i>
+    </a>
+    <a href="#/" id="btn-vlibras" tabindex="0" title="Habilitar o tradutor para libras" class="item-acessibilidade">
+        <img src="imagens/icons/maos_libras.png" aria-hidden="true"/> Libras
+    </a>
+    <input type="hidden" id="link-usuario-configuracao-personalizacao" value="controlador_ajax.php?acao_ajax=usuario_configuracao_personalizacao&amp;acao_origem=processo_seleciona_publica"/>
+    <a href="externo_controlador.php?acao=tutorial_acessibilidade&amp;acao_origem=processo_seleciona_publica" id="btn-pagina-acessibilidade" tabindex="0" title="Acessibilidade (Alt+F1)" class="item-acessibilidade">Acessibilidade</a>
+
+    </nav>                <nav id='navbar' class="navbar text-white d-xl-flex bg-instancia ">
+                    <div class="d-flex w-100 justify-content-between" style="font-size: 14px;">
+    <div class="d-flex align-items-center">
+                    <div style="padding: 8px">
+
+                                
+                <button
+                    type="button"
+                    class="btn btn-link"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-expanded="true"
+                    aria-controls="sidebar-wrapper"
+                >
+                    <i title="Abrir menu" aria-hidden="true" class="material-icons navbar-icons">menu</i>
+                </button>
+            </div>
+        
+        <div><a href='https://sjmg.trf6.jus.br/' title='https://sjmg.trf6.jus.br/'>
+						<span class='pr-3 d-none text-white d-sm-block'>Seção Judiciária de Minas Gerais</span>
+						<span class='navbar-span pr-3 d-block d-sm-none'>jfmg</span>
+					</a>
+				</div>
+    </div>
+    <div class="d-none d-flex align-items-center">
+        
+            </div>
+</div>
+                </nav>
+            </div>
+            <!-- Modal -->
+            <div class="bootstrap-styles">
+                <div class="modal fade" id="modal-pesquisar-processo" tabindex="-1" aria-labelledby="pesquisaProcessoModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="pesquisaProcessoModalLabel">Pesquisar processo</h5>
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="infraButton" data-dismiss="modal">Cancelar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        
+                    <div id='wrapper' class="abre-automaticamente">
+        
+                                
+            <div class="bootstrap-styles">
+                <nav id="sidebar-wrapper" aria-labelledby="menu-title" aria-expanded="true" class="abre-automaticamente show menu-dark">
+                    <h2 id="menu-title" class="sr-only">Menu lateral</h2>
+                    <div class="menu-searchbox input-group input-group-sm">
+                        <input id="sidebar-searchbox" type="text" class="form-control menu-search-box" style="margin: 5px;" title="Pesquisar no menu (Alt + m)" placeholder="Pesquisar no Menu (Alt + m)">
+                    </div>
+                    <ul id="main-menu" class="sidebar-nav search-list">
+                        
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=tutorial_acessibilidade"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-25"
+           aria-label="Acessibilidade"
+         >
+            <span class="menu-item-text">Acessibilidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=principal"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-1"
+           aria-label="Entrar no Sistema"
+         >
+            <span class="menu-item-text">Entrar no Sistema</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=pauta_audiencias"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-3"
+           aria-label="Audiências"
+         >
+            <span class="menu-item-text">Audiências</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-4"
+           aria-label="Cadastre-se AQUI!"
+         >
+            <span class="menu-item-text">Cadastre-se AQUI!</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-4">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_advogado_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-5"
+           aria-label="Cadastrar Advogado"
+         >
+            <span class="menu-item-text">Cadastrar Advogado</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_jus_postulandi_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-6"
+           aria-label="Cadastrar Jus Postulandi"
+         >
+            <span class="menu-item-text">Cadastrar Jus Postulandi</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_conciliador_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-7"
+           aria-label="Cadastrar Conciliador"
+         >
+            <span class="menu-item-text">Cadastrar Conciliador</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=selecionar_tipo_representante_legal_pj_cadastrar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-22"
+           aria-label="Cadastrar Representante Legal de PJ"
+         >
+            <span class="menu-item-text">Cadastrar Representante Legal de PJ</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-12"
+           aria-label="Consulta Pública"
+         >
+            <span class="menu-item-text">Consulta Pública</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-12">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica_chave/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-15"
+           aria-label="Consulta Documento pela Chave"
+         >
+            <span class="menu-item-text">Consulta Documento pela Chave</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_consulta_publica"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-30"
+           aria-label="Consulta Processo"
+         >
+            <span class="menu-item-text">Consulta Processo</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class='has-submenu'>
+
+        <a href="#"
+           class="collapsed"
+           tabindex="0"
+           data-toggle="collapse"
+           data-target="#menu-ul-27"
+           aria-label="Consulta Autenticidade"
+         >
+            <span class="menu-item-text">Consulta Autenticidade</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+                    <ul class="collapse" id="menu-ul-27">
+                
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_certidao_narratoria"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-28"
+           aria-label="Certidão Narratória"
+         >
+            <span class="menu-item-text">Certidão Narratória</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_parte_procurador_procuracao_certidao_validacao/consultar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-32"
+           aria-label="Certidão de Poderes da Procuração"
+         >
+            <span class="menu-item-text">Certidão de Poderes da Procuração</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_autenticidade_documentos"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-29"
+           aria-label="Documentos"
+         >
+            <span class="menu-item-text">Documentos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+            </ul>
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=fale"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-16"
+           aria-label="Fale Conosco"
+         >
+            <span class="menu-item-text">Fale Conosco</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://eproc-jur.trf6.jus.br/eproc/externo_controlador.php?acao=jurisprudencia@jurisprudencia/pesquisar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-31"
+           aria-label="Jurisprudência"
+         >
+            <span class="menu-item-text">Jurisprudência</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="https://portal.trf6.jus.br/e-proc/normativos/"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-18"
+           aria-label="Legislação"
+         target="_blank"  >
+            <span class="menu-item-text">Legislação</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=lista_publica_de_peritos_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-24"
+           aria-label="Lista Pública de Peritos"
+         >
+            <span class="menu-item-text">Lista Pública de Peritos</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=processo_distribuicao_listar"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-19"
+           aria-label="Lista de Distribuição"
+         >
+            <span class="menu-item-text">Lista de Distribuição</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=precedente_qualificado_publico/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-33"
+           aria-label="Precedentes Qualificados"
+         >
+            <span class="menu-item-text">Precedentes Qualificados</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+
+    <li class=''>
+
+        <a href="externo_controlador.php?acao=consulta_publica/sessao_julgamento/index"
+           class="collapsed"
+           tabindex="0"
+           data-toggle=""
+           data-target="#menu-ul-20"
+           aria-label="Sessões de Julgamento TR"
+         >
+            <span class="menu-item-text">Sessões de Julgamento TR</span>
+            <span class="sub-arrow material-icons">arrow_drop_down</span>
+        </a>
+
+            </li>
+                                            </ul>
+                    <div id="empty-space" style="height: 200px"></div>
+                </nav>
+                <div id="sidebar-wrapper-background"></div>
+            </div>
+                            <div id='page-content-wrapper' class="bootstrap-styles">
+                <div id='divInfraAreaTela' class='infraAreaTela mt-2'>
+                    <div id='divInfraAreaTelaD' class="container-fluid">
+                                                    <div class='bootstrap-styles' id='divInfraBarraLocalizacao'>
+				<div class='pl-0 pr-0 pt-1 col-md-12 justify-content-between d-flex'>
+					<h1>Consulta Processual - Detalhes do Processo </h1>
+				</div>
+			</div>
+                                                                        <script>
+                            $(document).ready(function () {
+                                $('#menu-btn').on('click', function () {
+                                    var isExpanded = $(this).attr('aria-expanded') === 'true';
+                                    $(this).attr('aria-expanded', !isExpanded);
+
+                                    $('#sidebar-wrapper').attr('aria-expanded', !isExpanded);
+                                });
+                            });
+                        </script>
+                            <form id="frmProcessoLista" method="post"
+          action="externo_controlador.php?acao=processo_selecionar&acao_origem=processo_consultar&acao_retorno=processo_consultar">
+        <input type="hidden" id="hdnInfraTipoPagina" name="hdnInfraTipoPagina" value="1"/>
+<div id="divInfraBarraComandosSuperior" class="infraBarraComandos">
+<input type="button" name="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaProcesso');" class="infraButton btn btn-primary" /><button type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" 
+    onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&hash=31552c89c24f8436cb56f4295ed0e7f7';"
+            class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>
+</div><div id="divInfraAreaDados" class="infraAreaDados" style="height:auto;">
+<div id="divInfraAreaProcesso"><fieldset id="fldAssuntos" class="infraFieldset" style="font-size: 13px"><legend class="infraLegendObrigatorio">Capa do Processo</legend><div class="col-auto d-md-flex mb-0"><dt id="lblNumProcesso" style="font-weight: normal" class="mr-1">Nº do Processo: </dt><dd id="txtNumProcesso" class="infraLabelObrigatorio user-select-all">6024237-62.2025.4.06.3800</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblAutuacao" style="font-weight: normal" class="mr-1">Data de autuação: </dt><dd id="txtAutuacao" class="infraLabelObrigatorio">25/04/2025 13:14:56</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblSituacao" style="font-weight: normal" class="mr-1">Situação: </dt><dd id="txtSituacao" class="infraLabelObrigatorio user-select-all">MOVIMENTO</dd></div><div class="col-auto d-md-flex mb-0 mt-2"><dt id="lblOrgaoJulgador" style="font-weight: normal" class="mr-1">Órgão Julgador: </dt><dd class="cursor-pointer mb-0"><span id="txtOrgaoJulgador" class="infraLabelObrigatorio font-weight-bold" onmouseover="return infraTooltipMostrar('<div>Fone: (31) 3501-1010</div><div>Email: seexec.atendimento.mg@trf6.jus.br</div>', 'Informações do Órgão', 300);" onmouseout="return infraTooltipOcultar()" tabindex="0">Juízo Titular da 05ª Vara de Execução Fiscal, Extrajudicial e Jef Adjunto</span></dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblMagistrado" style="font-weight: normal" class="mr-1">Juiz(a): </dt><dd id="txtMagistrado" class="infraLabelObrigatorio">GUSTAVO MOREIRA MAZZILLI</dd></div><div class="col-auto d-md-flex mb-0"><dt id="lblClasse" style="font-weight: normal" class="mr-1">Classe da ação: </dt><dd id="txtClasse" class="infraLabelObrigatorio">Execução Fiscal (Vara Execução)</dd></div></fieldset><fieldset id="fldAssuntos" class="infraFieldset"><legend class="infraLegendObrigatorio">Assuntos</legend><table width="95%" class="infraTable" summary="Assuntos">
+<tr><th class="infraTh" width="15%">Código</th><th class="infraTh" width="75%">Descrição</th>
+                              <th class="infraTh" width="10%">Principal</th></tr>
+<tr class="infraTrClara"><td>0312</td><td>Dívida Ativa, DIREITO TRIBUTÁRIO</td><td align="center">Sim</td></tr>
+</table>
+</fieldset><fieldset id="fldPartes" class="infraFieldset"><legend class="infraLegendObrigatorio">Partes e Representantes</legend><table class="infraTable " summary="Partes e Representantes">
+<tr><th class="infraTh" width="50%">EXEQUENTE</th><th class="infraTh" width="50%">EXECUTADO</th></tr>
+<tr class="infraTrClara"><td>&nbsp;&nbsp;&nbsp; - UNIÃO - FAZENDA NACIONAL&nbsp;&nbsp;&nbsp;(00.3**************)<br/><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DANIELLE GUIMARAES DINIZ&nbsp;&nbsp;&nbsp;P1436779<br/></td><td>&nbsp;&nbsp;&nbsp; - ASA BOLSAS E ACESSORIOS EM COURO LTDA&nbsp;&nbsp;&nbsp;(18.8**************)</td></tr>
+<tr><th class="infraTh" colspan=2>PERITO</th></tr><tr class="infraTrClara"><td align="center" colspan=2>&nbsp;&nbsp;&nbsp; THAIS COSTA BASTOS TEIXEIRA&nbsp;&nbsp;&nbsp;(034.**********)</td></tr>
+</table>
+</fieldset><fieldset id="fldInformacoesAdicionais" class="infraFieldset"><legend class="infraLegendObrigatorio">Informações Adicionais</legend><div class="row px-3" style="font-size:13px;"><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Valor da Causa:</strong>  <span>551.757,84</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Ação Coletiva de subst. processual:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Admitida execução:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Antecipação de Tutela:</strong>  <span>Não Requerida</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Depósito Judicial:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Grande devedor:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Penhora no rosto dos autos:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Penhora/apreensão de bens:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Petição Urgente:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Reconvenção:</strong>  <span>Não</span></div><div class="col-12 col-lg-4 mb-2 d-flex">  <strong class="mr-1">Vista Ministério Público:</strong>  <span>Não</span></div></div></fieldset><table width="95%" class="infraTable" summary="Assuntos">
+<tr><th class="infraTh">Evento</th><th class="infraTh">Data/Hora</th><th class="infraTh">Descrição</th><th class="infraTh">Usuário</th><th class="infraTh">Documentos</th></tr>
+<tr class="infraTrClara"><td>79</td><td>02/09/2026 02:54:09</td><td>Disponibilizado no Diário Eletrônico - Edital - no dia 02/09/2026<br><b>Prazo do edital:</b> 11/09/2026<br><b>Prazo de citação/intimação:</b> 18/09/2026</td><td>secde</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>78</td><td>26/08/2026 11:46:09</td><td>PETIÇÃO - Refer. ao Evento: 76</td><td>P1436779</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>77</td><td>26/08/2026 11:46:08</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 76</td><td>P1436779</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>76</td><td>19/08/2026 15:37:31</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 75<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 10 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 27/08/2026 00:00:00<br/> Data final: 10/09/2026 23:59:59</td><td>jfmg1011022</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>75</td><td>17/08/2026 10:42:22</td><td>PETIÇÃO</td><td>PERMG000629</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>74</td><td>04/07/2026 01:06:38</td><td>Decorrido prazo - Refer. aos Eventos: 56 e 57</td><td>SECFP</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>73</td><td>26/06/2026 14:35:24</td><td>Juntada de certidão - suspensão do prazo - Motivo: FERIADO JUSTIÇA FEDERAL em 29/06/2026</td><td>tr81</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>72</td><td>26/06/2026 01:45:17</td><td>Decorrido prazo - Refer. aos Eventos: 63 e 65</td><td>SECFP</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>71</td><td>19/06/2026 00:02:06</td><td>Confirmada a intimação eletrônica - Refer. aos Eventos: 63 e 65 - Ciência Tácita</td><td>SECJF</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>70</td><td>11/06/2026 23:58:33</td><td>Confirmada a intimação eletrônica - Refer. aos Eventos: 56 e 57 - Ciência Tácita</td><td>SECJF</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>69</td><td>11/06/2026 14:54:48</td><td>PETIÇÃO - Refer. ao Evento: 64</td><td>PERMG000629</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>68</td><td>11/06/2026 14:51:39</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 64</td><td>PERMG000629</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>67</td><td>10/06/2026 14:48:04</td><td>PETIÇÃO</td><td>P1571049</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>66</td><td>08/06/2026 15:12:07</td><td>Ato ordinatório praticado - Documento encaminhado à disponibilização no Diário Eletrônico - no dia 02/09/2026</td><td>jfmg1010975</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381780938707982528325332715220&evento=381780938707982528325338216464&key=b3ab71f0b61ef5aac9a5fdbb4792a0260e56c0e0c9f377008a50d45affafaa9e&hash=ccc10de138ea7bc5bd62004b39e4a4f0" target="_blank" aria-label="Visualizar documento EDITAL1 do tipo html " data-nome="EDITAL" data-mimetype="html" data-doc="381780938707982528325332715220"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />EDITAL1</a> </td></tr>
+<tr class="infraTrClara"><td>65</td><td>08/06/2026 15:11:17</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 62<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 5 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 19/06/2026 00:00:00<br/> Data final: 25/06/2026 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>64</td><td>08/06/2026 15:11:17</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 62<br/>(PERITO -  THAIS COSTA BASTOS TEIXEIRA)<br/> Prazo: 5 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 12/06/2026 00:00:00<br/> Data final: 18/06/2026 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>63</td><td>08/06/2026 15:11:16</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 62<br/>(EXECUTADO -  ASA BOLSAS E ACESSORIOS EM COURO LTDA)<br/> Prazo: 5 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 19/06/2026 00:00:00<br/> Data final: 25/06/2026 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>62</td><td>08/06/2026 15:11:15</td><td>Expedição de Edital - leilão</td><td>jfmg1010975</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381780938707982528325332715220&evento=381780938707982528325332727687&key=b3ab71f0b61ef5aac9a5fdbb4792a0260e56c0e0c9f377008a50d45affafaa9e&hash=f7157c120fa6c82eafb565026badb768" target="_blank" aria-label="Visualizar documento EDITAL1 do tipo html " data-nome="EDITAL" data-mimetype="html" data-doc="381780938707982528325332715220"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />EDITAL1</a> </td></tr>
+<tr class="infraTrClara"><td>61</td><td>02/06/2026 16:37:58</td><td>PETIÇÃO - Refer. ao Evento: 59</td><td>PERMG000629</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>60</td><td>02/06/2026 16:37:58</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 59</td><td>PERMG000629</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>59</td><td>01/06/2026 14:44:10</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 55<br/>(PERITO -  THAIS COSTA BASTOS TEIXEIRA)<br/> Prazo: 5 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 03/06/2026 00:00:00<br/> Data final: 11/06/2026 23:59:59</td><td>jfmg1011022</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>58</td><td>01/06/2026 14:43:15</td><td>Expedida/certificada a comunicação eletrônica - Email Enviado</td><td>jfmg1011022</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>57</td><td>01/06/2026 14:34:00</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 55<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 15 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 12/06/2026 00:00:00<br/> Data final: 03/07/2026 23:59:59</td><td>jfmg1011022</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>56</td><td>01/06/2026 14:33:59</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 55<br/>(EXECUTADO -  ASA BOLSAS E ACESSORIOS EM COURO LTDA)<br/> Prazo: 15 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 12/06/2026 00:00:00<br/> Data final: 03/07/2026 23:59:59</td><td>jfmg1011022</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>55</td><td>28/05/2026 14:11:36</td><td>Despacho</td><td>ju303</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381779986838815487775300815050&evento=381779986838815487775300829295&key=ef92ed441ce85f3d24037ef2b290e5de9ce66be8aaf559310157ca088a15ef45&hash=2da96293d86ef44af7eb03a0b0ed6b6e" target="_blank" aria-label="Visualizar documento DESPADEC1 do tipo html " data-nome="DESPADEC" data-mimetype="html" data-doc="381779986838815487775300815050"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />DESPADEC1</a> </td></tr>
+<tr class="infraTrEscura"><td>54</td><td>28/05/2026 11:24:28</td><td>Conclusos para decisão/despacho</td><td>jfmg99903</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>53</td><td>11/03/2026 11:33:24</td><td>PETIÇÃO - Refer. ao Evento: 51</td><td>P1571049</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>52</td><td>11/03/2026 11:33:23</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 51</td><td>P1571049</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>51</td><td>04/03/2026 00:37:03</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 50<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 10 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 12/03/2026 00:00:00<br/> Data final: 25/03/2026 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>50</td><td>04/03/2026 00:37:03</td><td>Ato ordinatório praticado</td><td>SECAUTOLOC</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381772593741986895450101837309&evento=381772593741986895450101848911&key=69217315ef3173b617dafa337b7e91b65be03e9cdeffa3c7bec72534c586c09c&hash=b6909dfd512aa3232084d5f737ed6082" target="_blank" aria-label="Visualizar documento ATOORD1 do tipo html " data-nome="ATOORD" data-mimetype="html" data-doc="381772593741986895450101837309"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />ATOORD1</a> </td></tr>
+<tr class="infraTrClara"><td>49</td><td>03/03/2026 01:08:25</td><td>Decorrido prazo - Refer. ao Evento: 43</td><td>SECFP</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>48</td><td>11/02/2026 09:46:04</td><td>Juntada de certidão - cancelamento da suspensão de prazo - 13/02/2026 até 13/02/2026</td><td>tr55</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>47</td><td>10/02/2026 17:17:50</td><td>Juntada de certidão - suspensão do prazo - 18/02/2026 - Motivo: SUSPENSÃO DE PRAZOS - DECISÃO PRESI 50/2026</td><td>tr55</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>46</td><td>10/02/2026 17:15:31</td><td>Juntada de certidão - suspensão do prazo - Motivo: FERIADO NACIONAL em 17/02/2026</td><td>tr81</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>45</td><td>10/02/2026 13:55:42</td><td>Juntada de certidão - suspensão do prazo - 13/02/2026 - Motivo: SUSPENSÃO DE PRAZOS - Decisão PRESI 50/2026</td><td>tr156</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>44</td><td>08/01/2026 12:19:05</td><td>Juntada de certidão - suspensão do prazo - Motivo: FERIADO JUSTIÇA FEDERAL em 16/02/2026</td><td>tr81</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>43</td><td>12/12/2025 18:33:06</td><td>Juntada de mandado cumprido - Refer. ao Evento: 28<br/>(EXECUTADO -  ASA BOLSAS E ACESSORIOS EM COURO LTDA)<br/> Prazo: 30 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 15/12/2025 00:00:00<br/> Data final: 02/03/2026 23:59:59</td><td>jfmg190903</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>42</td><td>12/12/2025 14:00:34</td><td>CIÊNCIA, COM RENÚNCIA AO PRAZO - Refer. ao Evento: 39</td><td>P1571025</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>41</td><td>12/12/2025 14:00:34</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 39</td><td>P1571025</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>40</td><td>09/12/2025 09:23:30</td><td>Juntado(a)</td><td>jfmg9349es</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>39</td><td>05/12/2025 20:29:14</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 38<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 30 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 15/12/2025 00:00:00<br/> Data final: 24/02/2026 23:59:59</td><td>ju303</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>38</td><td>05/12/2025 20:29:14</td><td>Despacho</td><td>ju303</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381764934632497178841289401374&evento=381764934632497178841289415671&key=f32b2e9041bcd7b83fb9050a389f4355824042f3914a727c2af31ee40cf3d3e7&hash=dd87251d9780950d2663ce2eec8cc4e3" target="_blank" aria-label="Visualizar documento DESPADEC1 do tipo html " data-nome="DESPADEC" data-mimetype="html" data-doc="381764934632497178841289401374"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />DESPADEC1</a> </td></tr>
+<tr class="infraTrClara"><td>37</td><td>05/12/2025 17:50:14</td><td>Conclusos para decisão/despacho</td><td>jfmg99903</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>36</td><td>25/11/2025 18:08:20</td><td>PETIÇÃO - Refer. ao Evento: 34</td><td>P1111576</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>35</td><td>25/11/2025 18:08:20</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 34</td><td>P1111576</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>34</td><td>20/11/2025 05:57:28</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 33<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 10 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 26/11/2025 00:00:00<br/> Data final: 10/12/2025 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>33</td><td>20/11/2025 05:57:27</td><td>Ato ordinatório praticado</td><td>SECAUTOLOC</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381763608202131251759909184341&evento=381763608202131251759909196211&key=edf7b2cc4c6959e3ac10ff72b6e5cd225eec5d022d91fbff04cde889d3c3b892&hash=5c67aa7df301fa36ddbd27077a2720bf" target="_blank" aria-label="Visualizar documento ATOORD1 do tipo html " data-nome="ATOORD" data-mimetype="html" data-doc="381763608202131251759909184341"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />ATOORD1</a> </td></tr>
+<tr class="infraTrEscura"><td>32</td><td>18/11/2025 07:02:41</td><td>Juntado(a)</td><td>jfmg9349es</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>31</td><td>05/11/2025 15:34:40</td><td>Recebido o mandado para cumprimento pelo oficial de justiça - Refer. ao Evento: 28</td><td>jfmg45303</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>30</td><td>04/11/2025 15:31:59</td><td>Juntada de certidão - Refer. ao Evento: 28</td><td>jfmg1010290</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>29</td><td>24/09/2025 17:45:56</td><td>Recebido o mandado para cumprimento pelo oficial de justiça - Refer. ao Evento: 28</td><td>jfmg1010390</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>28</td><td>24/09/2025 11:16:05</td><td>Expedição de mandado</td><td>jfmg1011109</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>27</td><td>26/08/2025 15:24:35</td><td>PETIÇÃO - Refer. ao Evento: 25</td><td>P1111576</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>26</td><td>26/08/2025 15:24:35</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 25</td><td>P1111576</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>25</td><td>20/08/2025 16:45:33</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 24<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 30 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 27/08/2025 00:00:00<br/> Data final: 07/10/2025 23:59:59</td><td>ju303</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>24</td><td>20/08/2025 16:45:32</td><td>Decisão interlocutória</td><td>ju303</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381755695150676852800494539762&evento=381755695150676852800494554755&key=6cb76b95014991c095a03616786a8ae69af428b0fb1ca36de31569f732b5ec2b&hash=32ed8e14e906d1610a8ea8e957dfeb4f" target="_blank" aria-label="Visualizar documento DESPADEC1 do tipo html " data-nome="DESPADEC" data-mimetype="html" data-doc="381755695150676852800494539762"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />DESPADEC1</a> </td></tr>
+<tr class="infraTrClara"><td>23</td><td>20/08/2025 00:35:43</td><td>Conclusos para decisão/despacho</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>22</td><td>24/07/2025 12:17:32</td><td>PETIÇÃO - Refer. ao Evento: 20</td><td>P1571273</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>21</td><td>24/07/2025 12:17:32</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 20</td><td>P1571273</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>20</td><td>16/07/2025 00:32:23</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 19<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 10 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 25/07/2025 00:00:00<br/> Data final: 07/08/2025 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>19</td><td>16/07/2025 00:32:22</td><td>Ato ordinatório praticado</td><td>SECAUTOLOC</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381752635401977015287282457903&evento=381752635401977015287282473029&key=86848be22c95614b168042c30834ad0fb04a88e63e9b0ba949144cc5d6e278ac&hash=063ea8abdea1a75a502285b114d14bd6" target="_blank" aria-label="Visualizar documento ATOORD1 do tipo html " data-nome="ATOORD" data-mimetype="html" data-doc="381752635401977015287282457903"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />ATOORD1</a> </td></tr>
+<tr class="infraTrEscura"><td>18</td><td>11/07/2025 10:37:43</td><td>Juntada de mandado cumprido - Refer. ao Evento: 16</td><td>jfmg96803</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>17</td><td>09/07/2025 09:39:42</td><td>Recebido o mandado para cumprimento pelo oficial de justiça - Refer. ao Evento: 16</td><td>jfmg10423ps</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>16</td><td>09/07/2025 09:36:40</td><td>Expedição de mandado</td><td>jfmg1011109</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>15</td><td>27/06/2025 14:02:26</td><td>Decisão interlocutória</td><td>ju303</td><td></td></tr>
+<tr class="infraTrEscura"><td>14</td><td>27/06/2025 00:54:44</td><td>Conclusos para decisão/despacho</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>13</td><td>09/06/2025 13:26:55</td><td>PETIÇÃO - Refer. ao Evento: 11</td><td>P1436779</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>12</td><td>09/06/2025 13:26:55</td><td>Confirmada a intimação eletrônica - Refer. ao Evento: 11</td><td>P1436779</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>11</td><td>03/06/2025 00:50:38</td><td>Expedida/certificada a intimação eletrônica<br>Refer.  ao Evento 10<br/>(EXEQUENTE -  UNIÃO - FAZENDA NACIONAL)<br/> Prazo: 10 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 10/06/2025 00:00:00<br/> Data final: 25/06/2025 23:59:59</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>10</td><td>03/06/2025 00:50:37</td><td>Ato ordinatório praticado</td><td>SECAUTOLOC</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381748595902386890077830336441&evento=381748595902386890077830351934&key=89e46830c9153a825e366f00030d28306f6fe7c654997602b0c62b8bfd97a037&hash=23c0289e0fa228d9d66b4cd90527c23d" target="_blank" aria-label="Visualizar documento ATOORD1 do tipo html " data-nome="ATOORD" data-mimetype="html" data-doc="381748595902386890077830336441"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />ATOORD1</a> </td></tr>
+<tr class="infraTrClara"><td>9</td><td>02/06/2025 08:56:19</td><td>Juntada de mandado não cumprido - Refer. ao Evento: 7</td><td>jfmg96803</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>8</td><td>27/05/2025 12:15:41</td><td>Recebido o mandado para cumprimento pelo oficial de justiça - Refer. ao Evento: 7</td><td>jfmg10423ps</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>7</td><td>26/05/2025 15:09:59</td><td>Expedição de mandado</td><td>jfmg1011109</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>6</td><td>20/05/2025 01:01:25</td><td>Decorrido prazo - Refer. ao Evento: 5</td><td>SECFP</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>5</td><td>19/05/2025 21:04:43</td><td>Juntada de Carta pelo Correio - Comprovante de entrega - Refer. ao Evento: 4<br/>(EXECUTADO -  ASA BOLSAS E ACESSORIOS EM COURO LTDA)<br/> Prazo: 5 dias Status:FECHADO<br/> Data inicial da contagem do prazo: 08/05/2025 00:00:00<br/> Data final: 14/05/2025 23:59:59</td><td>CORREIOS</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrEscura"><td>4</td><td>30/04/2025 09:06:31</td><td>Expedição de Carta pelo Correio - 1 carta</td><td>jfmg1010944</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>3</td><td>29/04/2025 07:37:35</td><td>Despacho</td><td>ju303</td><td><a class="infraLinkDocumento" href="controlador.php?acao=acessar_documento_publico&doc=381745923025482706503301345232&evento=381745923025482706503301355087&key=0e280000a557faf4d9759b52ca0aa6c5290c4032c5f976649c2005a783dddf76&hash=9bcac0498bebc824041899d2e1356324" target="_blank" aria-label="Visualizar documento DESPADEC1 do tipo html " data-nome="DESPADEC" data-mimetype="html" data-doc="381745923025482706503301345232"><img src="infra_css/imagens/consultar.gif" title="Visualizar Documento" alt="Visualizar" class="infraImgNormal" />DESPADEC1</a> </td></tr>
+<tr class="infraTrEscura"><td>2</td><td>29/04/2025 00:25:27</td><td>Conclusos para decisão/despacho</td><td>SECAUTOLOC</td><td>Evento não gerou documento(s)</td></tr>
+<tr class="infraTrClara"><td>1</td><td>25/04/2025 13:14:56</td><td>Distribuído por sorteio (MGBHZEF05T)</td><td>P2346872</td><td>Evento não gerou documento(s)</td></tr>
+</table>
+</div><div id="divInfraBarraComandosInferior" class="infraBarraComandos">
+<br /><input tabindex="0" type="button" name="btnImprimir" value="Imprimir" onclick="infraImprimirDiv('divInfraAreaProcesso');" class="infraButton btn btn-primary" />&nbsp;
+<button tabindex="0" type="button" accesskey="V" name="btnVoltar" id="btnVoltar" value="Voltar" 
+    onclick="location.href='externo_controlador.php?acao=processo_consulta_publica&hash=31552c89c24f8436cb56f4295ed0e7f7';"
+            class="infraButton btn"><span class="infraTeclaAtalho">V</span>oltar</button>&nbsp;
+</div>
+    </form>
+                <link rel="stylesheet" href="css/dist/bundle-jquery-ui.e3bd7f6ac8b4ac3742bd.css">
+                <script charset="utf-8" src="js/dist/npm.lodash.7e8d6ae734003ec18add.js"></script><script charset="utf-8" src="js/dist/npm.marked.ba6cfddd67995a84bad9.js"></script><script charset="utf-8" src="js/dist/npm.unorm.47cc161ba83e52f1e6ae.js"></script><script charset="utf-8" src="js/dist/npm.lodash.debounce.191b0f64bbcdf669f89f.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons.851336fcb766320233cf.js"></script><script charset="utf-8" src="js/dist/npm.pdfmake.61cc0450e2a5af08d343.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net.2f928245904c88325960.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select.4f12cbea803e9743c7db.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-select-bs4.79be88935ba4f35b2256.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup.93ba3420cdba631aea19.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-rowgroup-bs4.9e84b03ed914f52a1724.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive.149053dfe724d7e5227d.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-responsive-bs4.054c4b66d217da398913.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-buttons-bs4.d258718e2b7101f458a0.js"></script><script charset="utf-8" src="js/dist/npm.datatables.net-bs4.bac12b9c70f4806f457d.js"></script><script charset="utf-8" src="js/dist/npm.plupload.04190cc81e53c54d6293.js"></script><script charset="utf-8" src="js/dist/npm.jszip.49e0f853af13b429baa9.js"></script><script charset="utf-8" src="js/dist/npm.focus-within-polyfill.9da5adff5426235e5862.js"></script><script charset="utf-8" src="js/dist/5298.0d6f5a9340e5e72e1d8e.js"></script><script charset="utf-8" src="js/dist/466.c1f1fcbc1c8a9b6fbef0.js"></script><script charset="utf-8" src="js/dist/1504.4ce3e37330ae2c42e136.js"></script><script charset="utf-8" src="js/dist/4312.48aca1eee5ac2ef5a26f.js"></script><script charset="utf-8" src="js/dist/main-pos.70273987203ae5d77fe6.js"></script>                
+			<link href="infra_css/infra-barra-progresso.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" /><link href="infra_css/infra-impressao-global.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="print" />
+	<link href="infra_css/infra-ajax.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/calendario/v1/infra-calendario.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+				<link href="infra_js/mapa/infra-mapa.css?9.22.12-3.0.8" rel="stylesheet" type="text/css" media="all" />
+		                        <div class="bootstrap-styles">
+                            
+                        </div>
+                    </div>
+                </div>
+                            </div>
+        </div>
+    </div>
+
+                        <div class="bootstrap-styles ">
+                <button id="backTop" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para início" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_up</i>
+                </button>
+                <button id="backBottom" type="button" class="btn btn-light shadow-sm" style="display:none;" aria-label="Navegar para fim" tabindex="-1">
+                    <i class="material-icons p-0">keyboard_arrow_down</i>
+                </button>
+            </div>
+            
+    <input type="hidden" id="hdnInfraPrefixoCookie" name="hdnInfraPrefixoCookie" value="TRF6_Eproc_"/>
+
+            <script>
+            $(function() {
+                if(window.ClienteWebsocket) {
+                    delete window.ClienteWebsocket;
+                }
+                var currentScript;
+                currentScript = document.currentScript || document.scripts[document.scripts.length - 1];
+                currentScript.parentNode.removeChild(currentScript);
+            })
+        </script>
+    
+    <div id="infraDivImpressao" class="infraImpressao"></div>
+    
+
+    <div class='bootstrap-styles' aria-live="polite">
+        <div id="toasts-container" class="d-block flex-column-reverse w-100 p-2 align-content-end h-100 w-100 fixed-bottom pe-none" style="pointer-events: none"></div>
+    </div>
+
+    <script src="js/siscom_desktop_icone.js"></script>
+</body>
+
+
+
+</html>

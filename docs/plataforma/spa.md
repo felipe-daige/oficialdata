@@ -1,0 +1,97 @@
+---
+status: concluido
+atualizado: 2026-08-20
+owner: Codex
+tags: [plataforma, spa]
+---
+
+# Navegação SPA e histórico do navegador
+
+> **Status:** concluído em 2026-07-16
+> **Owner:** Codex
+> **Backlog:** correção transversal solicitada em 2026-07-16; ainda sem entrada dedicada em `docs/backlog.md`
+
+## Contexto
+
+A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#app`, mantendo sidebar e shell. O retorno pelo histórico do navegador apresenta regressões visuais e funcionais em várias views.
+
+## Estado atual / Arquitetura
+
+- `resources/js/spa.js` intercepta links com `data-link`, usa `history.pushState()` e trata `popstate`.
+- Navegações normais substituem todo o `#app`; paginações dentro de `[data-spa-list]` substituem apenas a lista.
+- Cada entrada desta aba mantém um snapshot do HTML e do scroll em cache de memória limitado a 24 páginas. `popstate` restaura esse snapshot imediatamente; se ele não existir, o SPA busca a rota novamente.
+- Scripts inline já executados no carregamento inicial não são repetidos. Nos swaps, scripts externos são deduplicados e módulos conhecidos expõem funções `init*` para ligar os eventos ao novo DOM.
+- `limparRecursos()` só desmonta a view quando a resposta vencedora estiver pronta para substituir o DOM. SSE, timers, animações e listeners registrados são encerrados nesse momento.
+- Toda navegação e inicialização assíncrona carrega um token; respostas e retries de uma navegação abandonada não podem modificar a tela atual.
+
+## Gaps / Plano de fases
+
+- [x] Fase 1: reproduzir retornos quebrados e identificar as causas comuns.
+- [x] Fase 2: tornar o histórico determinístico para swaps completos e parciais.
+- [x] Fase 3: proteger a navegação contra respostas atrasadas e reinicialização obsoleta de scripts.
+- [x] Fase 4: validar navegação direta, voltar e avançar em rotas representativas.
+
+## Testes
+
+- `npm run build` — aprovado com Vite 7.1.12.
+- `node --check` em `resources/js/spa.js`, `public/js/efd-importacao-progresso.js` e `public/js/xml-importacao-progresso.js` — aprovado.
+- `git diff --check` — aprovado.
+- Auditoria real em Chromium autenticado: navegação direta e retorno em cerca de 30 rotas da sidebar, incluindo Dashboard, Clientes, Notas, BI, Clearance, consultas, cadastros e importações — URL, título, conteúdo e sidebar coerentes, sem exceções JavaScript.
+- Sequência dedicada Dashboard → Clientes → Notas → voltar → avançar → Alertas → voltar → BI → voltar, mais retorno imediato durante uma nova navegação — aprovada, sem erros de console ou callbacks obsoletos.
+- O tempo observado para restaurar a tela anterior caiu de aproximadamente 2,4–2,7 s para 32–62 ms no mesmo ambiente.
+- A suíte Pest direcionada não pôde ser executada: a imagem atual do container não inclui dependências de desenvolvimento (`vendor/bin/pest` e o comando Artisan `test` estão ausentes).
+
+## Decisões já tomadas
+
+- 2026-07-16 — A correção deve ficar no núcleo do SPA; não serão aplicados remendos view a view sem evidência de problema específico.
+- 2026-07-16 — O histórico usa cache de memória por aba; um reload ou uma entrada expulsa do limite de 24 páginas usa fetch/full reload como fallback seguro.
+- 2026-07-16 — O cleanup ocorre no commit da troca de DOM, não no começo do fetch, para a view visível continuar funcional durante a navegação.
+- 2026-07-16 — Scripts autenticados sem bundle declarado não geram mais tentativas convencionais cegas para `/js/<pagina>.js`.
+- 2026-07-16 — Paginação parcial também cria uma entrada restaurável do histórico.
+- 2026-08-20 — **`popstate` de fragmento (`#secao`) não é navegação.** O navegador dispara
+  `popstate` junto com `hashchange` quando alguém toca num link de âncora do MESMO documento. O
+  handler tratava isso como volta de histórico e chamava `navegar()`: fetch da própria página +
+  swap do `#app` inteiro a cada toque num atalho — medido em `/consulta/{cnpj}`, 212 KB de HTML
+  rebaixados e todos os `<script>` inline reexecutados, no meio da rolagem que o atalho acabara de
+  disparar (no celular a página fica sem responder ao dedo até o swap terminar). A guarda compara
+  `pathname+search` do destino com `_urlRenderizada`: igual = mesmo documento, o SPA só leva o
+  scroll até a âncora (ou até a posição em cache, quando a volta é para a URL sem fragmento) e
+  retorna. Vale também para página PÚBLICA — o handler de clique ignora caminho fora de `/app/`,
+  mas o `popstate` não ignorava nada.
+
+- 2026-08-20 — **Modal movido para o `<body>` é portal do SPA e morre no swap (`data-spa-portal`).**
+  Dois modais (`#comprovante-preview-modal` e `#expandir-paginas-modal`) se reparentam para o
+  `<body>` ao abrir, para escapar de ancestrais com `transform`/`overflow`. Como o swap troca só o
+  `#app`, eles SOBREVIVIAM à navegação — e o HTML novo trazia OUTRA cópia com o mesmo id (o
+  `@once` é por REQUISIÇÃO, então todo fragmento AJAX do `detalhe-blocos` também carrega o modal).
+  O clique achava a cópia nova, movia ela para o FIM do `<body>` — atrás do órfão — e os
+  `getElementById` seguintes do MESMO clique passavam a devolver o ÓRFÃO: o iframe carregava no
+  modal escondido e o exibido ficava com `about:blank`. O preview abria **em branco** e só um F5
+  resolvia. `limparRecursos()` agora remove `body > [data-spa-portal]` (devolvendo o
+  `overflow-hidden` do body se o órfão estava aberto), e cada handler ainda deduplica e lê os
+  filhos DENTRO da própria instância — swap parcial de container não passa pelo `limparRecursos()`.
+
+## Decisões em aberto
+
+- Nenhuma para esta correção.
+
+## Log de progresso
+
+- 2026-07-16 — Auditoria inicial de `resources/js/spa.js`, layouts autenticados e respostas AJAX iniciada.
+- 2026-07-16 — Reproduzido o intervalo quebrado: `popstate` alterava a URL, desmontava a view atual e aguardava novo fetch antes de reconstruir o DOM.
+- 2026-07-16 — Implementados snapshots de histórico, restauração de scroll, proteção por token, fallback de recarga e reinicialização explícita dos módulos externos.
+- 2026-07-16 — Adicionado cleanup reinicializável aos módulos de progresso EFD/XML.
+- 2026-07-16 — Corrigido `});` excedente em `participantes-importados.blade.php`, que causava `Unexpected token ')'` após navegação SPA.
+- 2026-07-16 — Validação transversal e sequência final em navegador limpo concluídas sem erros.
+- 2026-08-20 — Guarda de fragmento no `popstate` (ver decisões). Medido em Chromium com emulação de
+  celular (390×844, toque real) na `/consulta/00000000000191`: antes, cada toque num atalho do
+  dossiê disparava `GET /consulta/{cnpj}` + `GET /api/csrf-token` e trocava o `#app`; depois, zero
+  requisições e `#app` intacto. Voltar e avançar entre fragmentos continuam pousando na posição
+  certa (0 e 2059px na medição), também sem rede.
+- 2026-08-20 — Preview do comprovante abria em branco (ver decisões). Reproduzido em Chromium
+  headless com um fixture de 2 cópias do modal e o `onclick` real extraído do blade: antes,
+  `{"copias":2,"visiveis":1,"src":"about:blank","titulo":""}`; depois,
+  `{"copias":1,"visiveis":1,"src":"/preview.pdf?preview=1","titulo":"Comprovante X"}`. O mesmo
+  defeito atingia o modal de compra de páginas (`_expansao-paginas`), onde a conta — páginas,
+  total, saldo depois — era escrita na cópia errada e o usuário via os campos vazios com o botão
+  de confirmar sem `origem`.

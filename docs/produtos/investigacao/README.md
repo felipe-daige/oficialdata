@@ -1,0 +1,3169 @@
+---
+status: em-andamento
+atualizado: 2026-09-04
+owner: OficialData
+tags: [produtos, investigacao, busca-de-bens, advocacia]
+---
+
+# Canvas de investigação — a rede de um CPF/CNPJ
+
+> **F1 a F8 entregues em 2026-08-23.** Rota `/app/investigacao`, em janela fechada (gate
+> `App\Support\BuscaBens::liberada()` — só admin). Referência de formato: o Mr Watson; a fluidez
+> perseguida é a do canvas do n8n.
+
+O produto que as telas de hoje não entregam é a **relação**. `/app/consultas` responde por fonte,
+`/app/bens` responde por bem, e a ligação entre um CPF, as empresas dele e os bens dessas empresas
+só existia na cabeça de quem copiava documento de uma tela para a outra. Aqui ela é o objeto na
+tela: nós arrastáveis, arestas com o vínculo escrito, e de qualquer nó o caminho para consultar.
+
+**Nada de motor novo.** O canvas é camada de apresentação sobre peças que já estavam em produção —
+por isso a F1 saiu sem provedor novo, sem migration de dados e sem um segundo caminho de cobrança.
+
+## 1. De onde vem cada aresta
+
+| Direção | Origem | Custo | Estado |
+|---|---|---|---|
+| documento → empresas | `participacao_societaria` (dump da RFB, local), já projetado em `bens_encontrados` como `Bem::TIPO_EMPRESA` | **custo nosso R$ 0** · venda R$ 1,00 · 0,80 · 0,60 por plano, **inclusa no Corporativo** (2026-08-23) | ✅ base carregada, competência 2026-07 |
+| CNPJ → sócios (QSA) | ficha cadastral da minhareceita | **R$ 0 para nós e para o cliente**, em todos os planos | ✅ |
+| documento → imóvel/marca/crédito | `spu_*`, `sigef_*`, `inpi_marcas_titular`, `bcb_valores_receber`, via `bens_encontrados` | já pago | ✅ |
+| documento → imóvel por titular | `pesquisa_previa_bens` (ONR) | variável por UF | fonte pronta, protocolo travado |
+| imóvel conhecido → visualização / inteiro teor | `registradores_matricula` · `registradores_certidao` (RI Digital/ONR) | variável por cartório | ✅ cotação antes do protocolo |
+| parcela rural detalhada → CCIR | `sncr_ccir`, ofertado a partir do `codigo_imovel` que o `sigef_detalhes_parcela` publica | R$ 1,00 | ✅ no ar desde 2026-08-31 (`200` provado). O município da sede fica em branco no prefill de propósito — o do bem é o do cartório |
+
+Fontes e preços vivem em [`../busca-de-bens/estado-atual.md`](../busca-de-bens/estado-atual.md). O canvas
+não conhece provedor: ele lê `bens_encontrados` e `consulta_resultados`.
+
+### 1.1 O que a linha AFIRMA (revisão de 2026-08-25)
+
+A etiqueta da linha vinha da qualificação crua, e o vínculo era `socio` para tudo que saísse do QSA.
+Três correções, todas medidas nas cinco investigações em produção:
+
+| Situação | Antes | Agora |
+|---|---|---|
+| QSA publica **Administrador** / Diretor / Procurador | vínculo `socio`, etiqueta "Administrador", contado como Societário | vínculo `administrador`, filtro **Administração** próprio (`Bem::vinculoPorQualificacao()`) |
+| participação **encerrada** com cargo | etiqueta "Sócio-Administrador", igual à viva | etiqueta "Ex-sócio"; o cargo desce para o drawer |
+| apontamento do ONR (`INDETERMINADO`) | 19 linhas escritas "Vínculo não informado" | etiqueta "Apontamento"; a frase inteira fica no drawer |
+
+Por que a primeira importa mais que as outras duas: a Receita publica, na **mesma** lista, quem tem
+cota e quem só assina pela empresa. Chamar os dois de sociedade escreve na tela uma participação no
+capital que a fonte nunca afirmou — em execução, é a diferença entre penhorar cota e não ter o que
+penhorar. Pelo mesmo motivo, administrador morto **não** vira espólio: `marcarEspolio()` continua
+valendo só para `socio`/`ex_socio`, e agora acerta porque as duas coisas deixaram de ser a mesma.
+
+Toda aresta passou a carregar `vinculo_rotulo`, `explicacao`, `confianca_rotulo`,
+`confianca_explicacao` e `qualificacao` — é o que o painel da linha mostra ("O que esta linha
+afirma", relação · qualificação publicada · confiança · fonte · período). Aresta de **proveniência**
+("consultado aqui") vai com confiança `null`: ela não afirma nada sobre o alvo, e antes o payload
+carimbava `INDICIO` nela. Contato e endereço, que não existem no vocabulário de bem, têm rótulo e
+explicação próprios em `GrafoService::RELACOES_FORA_DO_PATRIMONIO` — antes caíam no fallback e o
+telefone da empresa era explicado como "pode ser dono, ex-dono, credor ou usufrutuário".
+
+A correção desceu para a ESCRITA em 2026-08-25: `PatrimonioService` classifica pela qualificação
+(dump da RFB) e pelo cargo (`vinculos_societarios` da Direct Data) antes de gravar, então `/app/bens`
+e o dossiê dizem o mesmo que o canvas. As 9 linhas de empresa já persistidas foram conferidas — todas
+com qualificação "Sócio"/"Sócio-Administrador", nenhuma muda de vínculo; não houve backfill.
+
+## 1.1 O dono da placa (2026-09-04)
+
+Veículo com `proprietario_documento`/`possuidor_documento` em `detalhes` deixa de ser um nó de bem
+mudo: o dono de hoje vira **nó de pessoa consultável**, e entra na fila da caminhada como qualquer
+documento — tem bens e sociedades próprias.
+
+🔴 **A aresta sai do CARRO, não do alvo.** O que o cadastro de veículos afirma é "esta placa é desta
+pessoa"; ligar alvo → dono direto inventaria uma relação pessoal que nenhuma fonte declarou. Quem lê
+o quadro precisa ver por onde a ligação passa — é o que separa linha de investigação de palpite.
+
+Vínculo `proprietario` (proprietário) ou `detentor` (possuidor), confiança `REGISTRO_OFICIAL`. Dono
+que É o próprio alvo não vira nó: já está desenhado, e o vínculo da linha do bem já o diz.
+
+O cruzamento com o cadastro do usuário sai de `App\Services\Patrimonio\DonosDeVeiculo`, calculado
+uma vez por nível da caminhada (uma query) — ver `docs/produtos/busca-de-bens/estado-atual.md` §14.
+
+## 2. 🔴 A restrição que define a tela: o CPF do sócio vem mascarado
+
+A Receita publica `***550179**` no lugar do CPF do sócio PF — no QSA da minhareceita e no dump da
+RFB. Medido na origem em 2026-08-23 (`minhareceita.org/00000000000191`).
+
+A rede caminha **CPF → empresa**, mas **não caminha empresa → sócio PF** sozinha. Como o canvas
+trata isso, e por que assim:
+
+- o nó de sócio PF nasce no estado **`incompleto`**: borda tracejada e chip "Sem CPF". Ele existe
+  porque a **sociedade é fato**; o que não está provado é a identidade. O botão **Buscar** oferece
+  somente a participação societária local compatível com máscara + nome (§10); nenhuma fonte que
+  exija o CPF completo é mostrada ou executada;
+- 🔴 **nó mascarado nunca vira `Participante`/`Cliente`** — mesma regra do CNPJ mascarado do
+  clearance (`CnpjMascaradoResolver`);
+- quando a pessoa **já está no cadastro do usuário com o MESMO nome**,
+  `GrafoService::promoverMascarados()` reconhece sozinho: casamento por máscara idêntica **e** nome
+  canônico idêntico (`NomeCanonico`), com **colisão degradando para não identificado** — dois
+  cadastros com o mesmo nome e máscara deixam o nó incompleto em vez de escolher um;
+- 🔴 **quando a máscara bate e o nome não, o canvas PERGUNTA** (`sugerirIdentidades()`, F7). Era o
+  buraco que deixava a rede errada em silêncio: a mesma pessoa é `LUCIA ELIZABETE DEVECCHI` na RFB
+  e `Lucia` no cadastro, e exigir nome igual mantinha o nó incompleto **para sempre — inclusive
+  quando o CPF inteiro já estava desenhado no próprio quadro, como a raiz da investigação**;
+- ⚠️ promover o nó **reaponta as arestas** dele (`reapontarArestas`). Sem isso o sócio identificado
+  aparece solto: o card completo é desenhado, a linha continua apontando para o `masc_…` que sumiu,
+  o canvas descarta a aresta órfã, e a sociedade some da tela justamente quando se sabe **mais**
+  sobre a pessoa.
+
+Sócio **PJ** não tem o problema de identidade: o QSA informa o tipo e publica o CNPJ inteiro ou
+somente a raiz de 8 dígitos (`cnpj_basico`). No segundo contrato, `Cnpj::daRaiz()` recompõe a matriz
+`0001` e calcula os dígitos verificadores; a cadeia holding → operacional continua exata e o nó
+nunca cai no estado “Sem CPF”.
+
+## 2.1 A sociedade é conferida contra o QSA de hoje (2026-08-24)
+
+O dump `socios` é o retrato de uma competência fechada (hoje 2026-07) e o arquivo sai com meses de
+atraso. Toda empresa pendurada num sócio mascarado passa por `GrafoService::conferirSociedadeNoQsa()`
+antes de virar nó:
+
+| QSA da empresa nesta abertura | O que o canvas faz |
+|---|---|
+| publica a mesma máscara + nome canônico | desenha, com `conferencia_qsa: Sociedade confirmada…` |
+| publica outros sócios e não a pessoa | **descarta o nó e a aresta** — dump vencido |
+| não veio, ou veio vazio | desenha com `⚠️ Não conferida` na ficha |
+
+⚠️ Participação **encerrada** não é conferida: ela existe porque sumiu do QSA. E QSA vazio nunca
+desmente — empresário individual, natureza de exterior e ficha que não chegou têm todos QSA vazio,
+e apagar por silêncio é o mesmo defeito do falso "nada consta".
+
+A conferência mede VIGÊNCIA, não identidade: as duas pontas são a mesma evidência pública (máscara +
+nome), então a aresta continua `INDICIO` e ninguém é promovido por ela.
+
+## 2.2 Óbito e espólio (2026-08-24)
+
+Nem o dump nem o QSA dizem que o sócio morreu — a Receita mantém o falecido publicado até a empresa
+alterar o contrato social. Respondem **três fontes do catálogo**, e o canvas lê as três porque o
+painel do nó vende as três (`GrafoService::BLOCOS_OBITO`, na ordem de qualidade da resposta):
+
+| Bloco | Fonte | O que devolve |
+|---|---|---|
+| `obito` | Óbito por CPF (Direct Data) — **fixa no painel do nó** desde 2026-08-27 | `consta_obito` + a **data** do falecimento, só com o CPF |
+| `obito_parentescos` | Óbito e Parentesco (Direct Data) — opcional, sensível | a mesma resposta somada aos parentes |
+| `cadastro_pf` | Situação do CPF (Receita) — fixa | `falecido` + só o **ano**, e exige data de nascimento |
+
+O canvas apenas **relê** esses resultados de `consulta_resultados`
+(`GrafoService::obitosPorDocumento()`), sem disparar consulta nem cobrar. Fonte de óbito nova entra
+em `BLOCOS_OBITO` — o carimbo do nó não pode ter uma segunda lista de "quem responde isso".
+
+🔴 **Ausência de resposta não é "estava vivo".** Consulta indisponível, alvo não encontrado ou
+veredito indeterminado deixam o campo NULO, e o bloco é ignorado: quem cai aqui é lido do resultado
+anterior, nunca carimbado como vivo pela fonte que não respondeu.
+
+- nó com óbito: chip vermelho **Óbito 2019** (sem gênero — a fonte devolve a data, não o gênero) e a
+  linha `Óbito` no topo da ficha. O SELO continua sendo o ANO, que é o que cabe no card; a data
+  completa vai no `meta.obito` junto da origem que respondeu (`obito_data` no nó);
+- arestas `socio`/`ex_socio` que saem dele ganham `· espólio` (`marcarEspolio()`, passe único
+  DEPOIS de `resolverIdentidades()`, que é quando o sócio promovido reaponta as arestas dele);
+- a aresta **não** enfraquece: a participação é real e vale penhora. Muda contra QUEM ela corre —
+  o espólio, no inventário — não SE ela corre.
+
+🔴 `cadastro_pf` exige **CPF + data de nascimento**. O campo passou a existir no próprio painel do
+nó: `requisitos_faltantes` (novo no contrato de `/acoes`) desconta do requisito o que o perfil PF da
+conta já guardou, e quando sobra só `birthdate` o canvas coleta a data ali, grava em
+`/app/consulta/nova/perfil-pf` e executa. Data vazia ou futura morre no navegador — 606/607 na
+InfoSimples é FATURADO. Todo o resto (RG, nome da mãe, UF da busca) continua indo ao painel.
+
+## 3. Regra de ouro do que é salvo
+
+> **O jsonb guarda LAYOUT e ANOTAÇÃO. Nunca guarda FATO.**
+
+`investigacoes.grafo` guarda posição, viewport, nota, nó/imagem manual, vínculos declarados pelo
+usuário, elementos removidos do quadro e os ids dos nós mascarados que o usuário escolheu ampliar
+(`expansoes_mascaradas`). Essa última chave é **intenção
+de expansão**, não resultado: razão social, sócio, vínculo, imóvel e confiança são re-derivados a
+cada abertura. Congelar fato no jsonb faria a tela desenhar como vigente uma sociedade que a
+competência seguinte da RFB já desfez, sem ninguém ver o desmentido — a mesma classe de defeito do
+falso "nada consta".
+
+A trava é a validação de `InvestigacaoController::salvar()`: o POST só escreve apresentação,
+anotação e decisões locais do quadro. Nós `man_…`/`img_…` podem carregar `rotulo`, `sub`, `nota`,
+`tipo_manual` e o identificador opaco da imagem; relações declaradas usam exclusivamente IDs
+`lnk_…`; exclusões derivadas viram lápides locais. Campo de fato que chegue no payload é descartado,
+e há teste para isso.
+
+## 4. Arquitetura entregue
+
+| Arquivo | Papel |
+|---|---|
+| `app/Services/Investigacao/GrafoService.php` | `derivar()` (BFS em lote, 1 query por classe de dado por nível) · `aplicarExpansoesMascaradas()` · `adicionarConsultas()` (§14-16, com `imovelDaConsulta()` e `bensPorLoteEFonte()`) · `mesclar()` (layout sobre fato) · `aplicarIdentificacoes()` · `promoverMascarados()` · `sugerirIdentidades()` · `reapontarArestas()` |
+| `app/Models/Investigacao.php` | `layoutPorNo()`, `viewport()` (zoom sempre em 0,10–2,5 — ver §17.9), `expansoesMascaradas()` |
+| `app/Models/IdentidadeDeclarada.php` | tabela `identidades_declaradas`: a identidade do sócio mascarado declarada pelo usuário, com escopo de conta |
+| `app/Http/Controllers/Dashboard/InvestigacaoController.php` | index · criar · show · grafo (JSON) · salvar · excluir · **acoes** · **expandirMascarado** · **informacoes** · **identificar** |
+| `resources/views/autenticado/investigacao/{index,canvas,em-breve}.blade.php` | lista, quadro, vitrine |
+| `public/js/investigacao.js` | o canvas (vanilla, sem dependência): pan/zoom, arranjo, filtros reais, nós, ações discretas, drawer e persistência versionada do layout |
+| `routes/web.php` · `ModuloRotas` · `PaletteRegistry` · `sidebar.blade.php` | rota, módulo `consultas`, Ctrl+K, item em CONSULTAS com selo `Breve` |
+| `app/Services/Patrimonio/OfertasPatrimonio.php` | oferta de aprofundamento por bem, com prefill — **compartilhado com o dossiê `/app/bens`** |
+| `tests/Feature/Investigacao/CanvasInvestigacaoTest.php` | suíte de regressão do canvas, ações e documentos registrais |
+
+⚠️ A tabela `investigacoes` entrou na migration **existente**
+(`2026_01_30_000...consulta_resultados`, a mesma de `bens_encontrados`), que já rodou — precisou de
+**DDL manual**, aplicada em 2026-08-23. Registrada em [`../plataforma/schema.md`](../plataforma/schema.md).
+
+### Por que o canvas é vanilla e não uma biblioteca de grafo
+
+Três decisões carregam a fluidez, e todas as três são de ~10 linhas:
+
+1. **Um único `transform`.** O `<svg>` das arestas e o `<div>` dos nós vivem dentro do mesmo
+   `.inv-world`. Pan e zoom mexem numa matriz só — aresta nunca descola do card, e o pan não
+   re-renderiza DOM.
+2. **Zoom ancorado no cursor:** `pos' = cursor - (cursor - pos) * (z'/z)`.
+3. **Arrastar move só o card e as arestas dele.** A posição do card divide pelo zoom, senão ele foge
+   do ponteiro fora de 100%.
+
+⚠️ **Todo CSS do canvas é CSS puro com prefixo `inv-` e mora no `<style>` da própria Blade.** Não
+existe uma segunda camada que espere o carregamento para mover toolbar, busca, filtros ou nós no
+DOM: a geometria medida pelo motor é a mesma que chega à tela. Classe Tailwind inédita não sai no
+bundle sem `npm run build`, e `public/build/` não está no git.
+
+⚠️ **Arranjo automático em DUAS passadas.** A altura de um card só existe depois do DOM. Na primeira
+passada o arranjo usa o palpite `ALTURA_PADRAO`; sem a segunda, os nós de um mesmo nível saem
+**empilhados uns por cima dos outros** (visto no render de 2026-08-23, três sócios no mesmo
+retângulo).
+
+Um nível ganha **subcolunas balanceadas** quando é a ALTURA dele que decide o zoom do “ajustar à
+tela” — ver §17.1. O caso real da Investigação 4 tem 18 imóveis, além de outros nós no mesmo nível:
+uma coluna única passava de três mil pixels de altura.
+O arranjo relacional introduzido no v6 e preservado no layout v10 mantém a profundidade real e abre
+duas faixas verticais: relações societárias acima,
+patrimônio abaixo. Empresa e imóveis encontrados a partir da raiz continuam no mesmo nível lógico,
+mas deixam de parecer uma sequência falsa `empresa → imóvel`; o fan-out patrimonial também não
+empurra sócios e empresas correlacionadas para a direita. Dentro da faixa societária, os nós são
+agrupados pela assinatura exata dos pais: empresas exclusivas de uma PF, empresas compartilhadas
+por duas PFs e empresas exclusivas da outra PF formam blocos separados, em vez de serem distribuídas
+por round-robin. Nenhum fato é agrupado ou escondido. A chave técnica da fonte permanece no JSON,
+mas cards e dossiê usam o nome comercial de `consultas.fonte_nome`, com fallback legível para
+camel/snake case.
+
+Relações cujo destino/origem é `imovel_*` aparecem no filtro **Imóveis**, inclusive quando a ONR
+corretamente grava o vínculo `INDETERMINADO`; classificar o objeto não promove o alvo a proprietário.
+O card de imóvel prioriza CNS, localização, data da pesquisa e ressalvas de cobertura. O dossiê
+detalha matrícula, cartório, CNS, protocolo e fonte — todos dados já persistidos, sem nova consulta.
+
+**A ficha do CNPJ também é rede, não rodapé do card.** Telefone, e-mail e endereço da ficha
+cadastral viram nós derivados próprios, ligados à empresa. O id nasce do valor: duas
+empresas com o mesmo telefone, e-mail ou localização convergem no mesmo ponto e tornam a correlação
+visível. Esses fatos não entram no jsonb; somente posição, ocultação e anotação atravessam a
+reabertura. O layout v9 dá a esses nós o card compacto de ícone + tipo + valor e mostra o rótulo de
+cada aresta numa cápsula central, com o ponto na cor da confiança. A mesma cápsula é redesenhada na
+exportação PNG.
+
+Na auditoria de 2026-08-24, entre 30 fichas históricas com razão social, todas guardavam endereço,
+8 tinham telefone e **nenhuma** guardava e-mail — o normalizador antigo o descartava. O canvas
+agora completa lacunas pela ficha pública autenticada da Minha Receita, preservando o snapshot já
+persistido e usando um orçamento único de até `RFB_ENRIQUECIMENTO_MAX` novas chamadas por abertura;
+fichas em cache não consomem o teto. Se a origem continuar sem o contato, telefone/e-mail/endereço
+do dump oficial de `Estabelecimentos` preenchem a lacuna em lote; só depois o cadastro da conta
+entra como fallback **DECLARADO**, com badge “informado”, nunca como registro oficial. A rota
+pública continua sem expor e-mail: o corte acontece em `paraVisitante()`, na fronteira anônima, e
+não mais no payload interno compartilhado com a investigação.
+
+O SPA religa a tela por `window.initInvestigacao` — nome derivado do slug `/app/investigacao`, o que
+evita tocar em `resources/js/spa.js` (que exigiria build).
+
+## 5. O que o canvas NÃO faz
+
+- 🔴 **Não cobra.** Consultar usa o mesmo executor à la carte de `/app/consultas?documento=…`, o
+  caminho único com cotação, saldo, safeguard LGPD, throttle e estorno. Exceção temporária da
+  janela admin: a raiz mascarada lê o dump local diretamente; §10 registra a trava de abertura.
+- 🔴 **Não expande sozinho** — nem a expansão grátis. Um alvo com 372 participações (o perfil de
+  laranja profissional, medido no dump) viraria centenas de reais num clique.
+- Teto de **300 nós** e profundidade **3**; o corte é declarado no status, não escondido.
+- 🔴 **Não age em lote no que custa.** A seleção múltipla do §12 move, alinha, oculta e remove — e
+  só. Consultar e guardar continuam sendo clique explícito, nó a nó, pelos dois motivos acima.
+
+## 5.1 F2 — ampliar a rede de dentro do quadro (2026-08-23)
+
+Clicar num nó abre o **dossiê**; a lupa discreta abre um único drawer com a relação societária e
+todas as demais fontes aplicáveis que o canvas oferece àquele tipo. As reticências concentram
+detalhes, anotação e remoção — consultas não têm uma segunda porta escondida ali. Preço, estado da
+origem e motivo de manutenção continuam saindo do `CatalogoFontesAvulsas` — número escrito na tela
+diverge do cobrado no dia seguinte.
+
+| Endpoint | O que faz | Escreve? |
+|---|---|---|
+| `GET /app/investigacao/{id}/acoes?documento=` | expansões aplicáveis ao nó, com preço, disponibilidade e requisitos | não |
+| `GET /app/investigacao/{id}/acoes?no_id=masc_…` | única expansão aplicável à identidade provisória: empresas por máscara + nome | não |
+| `POST /app/investigacao/{id}/expandir-mascarado` | escolhe rederivar aquele nó pelo snapshot local da RFB | só o **id da intenção**, nunca empresas/vínculos |
+| `POST /app/investigacao/{id}/identificar` | identidade do sócio mascarado: `conferir` · `confirmar` · `recusar` · `desfazer` | só a **declaração** (§9) |
+
+**Cada nó vê doze ações, não noventa.** `EXPANSOES` no controller tem quinze chaves porque seis
+delas dependem do tipo de pessoa (`investigativa_cpf`, `cadastro_pf` e `obito` só em PF; `cadastro`,
+`sintegra` e `jucesp_completa` só em PJ); o restante é participação societária, seis buscas
+patrimoniais e dois documentos registrais. Pesquisa Nacional de Bens (ONR), SPU, SIGEF/INCRA, INPI e Banco Central aparecem
+**à la carte**; visualização da matrícula e certidão de inteiro teor completam o fluxo ONR como
+escolhas independentes. Cada ação conserva preço, gate e requisitos próprios; o pack obrigatório
+`busca-de-bens` saiu somente do canvas. O resto do catálogo continua em `/app/consultas`, linkado do
+próprio painel: repetir a vitrine inteira aqui seria montar um segundo checkout.
+
+**Quem cobra continua sendo `POST /app/consulta/nova/fontes/executar`.** O canvas escolhe as chaves
+e chama o MESMO endpoint do painel à la carte; nenhum débito nasce no módulo. Depois ele acompanha
+o lote por polling de `/app/consulta/lote/{id}/status` e **recarrega a rede** — os nós novos vêm da
+derivação, não de um parser paralelo em JavaScript.
+
+⚠️ **A recarga espera 1,5 s depois do estado terminal, e repete 4 s adiante.** O `FecharLoteService`
+marca o lote como concluído DENTRO da transação e só então projeta os bens (`persistirScores` →
+`PatrimonioService::persistir`). Recarregar no milissegundo da virada pega a rede sem os nós que a
+consulta acabou de comprar.
+
+🔴 **Fonte que exige dado que o quadro não tem** (nascimento, RG, UF ou identificação registral do
+imóvel) não é executada daqui: o cartão vira um caminho para o painel, que tem o formulário.
+Visualização e inteiro teor exigem matrícula/CNM, número e município do cartório e UF; não são busca
+reversa por CPF/CNPJ. Mandar o POST sem o campo ou reprova em `aplicavelPara()` ou vira `606`/`607`
+**faturado** na origem.
+
+**Guardar usa o `resolverAlvo` de sempre, sem o modal genérico.** A posição do nó já responde ao
+vínculo: a raiz entra em `clientes`; os documentos encontrados entram em `participantes` como
+`investigado` da raiz. Para CNPJ, a razão social vem da ficha pública da Minha Receita e a digitação
+fica como fallback; para PF, a finalidade LGPD continua obrigatória. O servidor rederiva tudo da
+investigação e ignora tentativas do payload de trocar raiz e relacionado.
+
+## 5.2 F3 — do bem localizado para o documento que o descreve (2026-08-23)
+
+O nó de imóvel carrega o **próximo passo vendável**, com o preço e a URL já preenchida
+(matrícula · cartório · município · UF). É o atalho que fecha a cadeia:
+
+```
+pesquisa prévia / SIGEF  →  imóvel no quadro  →  matrícula no cartório certo
+```
+
+🔴 **A regra estava partida ao meio e foi extraída para `App\Services\Patrimonio\OfertasPatrimonio`.**
+O catálogo das ofertas morava no `BuscaBensController`; o filtro por bem e a montagem da URL com
+prefill moravam **dentro da blade** do dossiê. O canvas teria de copiar a metade que está no
+template — e prefill divergente não é cosmético: manda o pedido para o cartório errado, e
+emolumento pago não estorna. Hoje as duas telas leem do mesmo serviço.
+
+⚠️ **São links para `/app/consultas`, não execução inline**, e por dois motivos concretos: a
+matrícula é repasse de emolumento (o valor só existe depois de escolher a serventia) e o formulário
+do imóvel é do painel.
+
+Duas correções que só apareceram ao **olhar o render**:
+
+- os dois botões saíam rotulados **"Ver a matrícula 45281 assim mesmo"**. A condição da ressalva era
+  `prefill_imovel`, que o `sigef_detalhes_parcela` também tem — ele prometia um documento que não
+  entrega. Hoje a ressalva é da matrícula, e só dela;
+- o aviso vermelho do INCRA aparecia sob as duas ofertas pelo mesmo motivo. O texto virou
+  `oferta['ressalva']`, emitido pelo serviço: as duas telas que vendem a oferta dizem a mesma coisa.
+
+## 6. F4 — acabamento entregue
+
+Nó manual com título/apoio editáveis, busca que preserva o contexto da rede e exportação PNG estão
+entregues. A decisão de desenho e os limites de persistência estão em
+[`f4-acabamento.md`](f4-acabamento.md).
+
+### 6.1 Vínculos manuais, imagens e exclusão real do quadro (2026-08-23)
+
+Qualquer par de elementos — pessoa, empresa, bem, nota ou imagem — pode ser ligado manualmente.
+Cada card expõe conectores nas duas laterais: o usuário arrasta uma linha provisória, solta sobre
+outro elemento e nomeia a relação, como num editor visual de fluxo. Não existe modo escondido nem
+botão de seleção na toolbar; `Enter`/`Espaço` no conector oferece o equivalente por teclado. A linha
+nasce tracejada e identificada como declaração do usuário; ela nunca recebe confiança/fonte de uma
+relação derivada. Clicar numa linha abre seu painel: relação manual permite editar o rótulo, e
+qualquer linha pode ser apagada só daquele quadro.
+
+**Inserir imagem** aceita JPG/PNG de até 10 MB. O arquivo usa o armazenamento privado e a quota da
+conta (`ArquivoUsuarioService`); o jsonb guarda apenas o identificador opaco e a apresentação do
+nó. O preview continua autenticado por `/app/arquivos/{id}/preview`, e a exportação PNG incorpora a
+imagem como data URL antes da rasterização. Apagar o nó do canvas não destrói o arquivo da central
+`Meus Arquivos` — são duas intenções diferentes.
+
+**Remover do quadro não apaga a origem.** Nota/imagem sai de `grafo.nos`; nó derivado ganha uma
+lápide em `nos_removidos`; linha derivada ganha `arestas_removidas`; vínculo manual sai de
+`arestas_manuais`. Assim o elemento não reaparece na abertura seguinte, mas cadastro, consulta e
+fato de origem permanecem preservados. A remoção também elimina do quadro as linhas órfãs e pode
+ser desfeita imediatamente com `Ctrl/Cmd+Z`. Para fatos derivados, também pode ser revertida depois,
+inclusive após reabrir a investigação, em **Itens removidos**; conteúdo manual apagado não vira
+lápide e só tem o desfazer imediato. Os rótulos da lista são rederivados da fonte vigente e nunca
+congelados no jsonb. Uma nova consulta respeita a decisão local: não ressuscita o elemento
+silenciosamente e avisa no card quando reencontra vínculo que continua removido. O minimapa foi
+removido; enquadramento e zoom seguem na toolbar.
+
+Associação manual tem uma saída direta: ao passar o mouse sobre a linha — ou focá-la pelo teclado —
+aparece um **× no ponto médio**. O controle fica com 24 px visuais independentemente do zoom, remove
+somente `arestas_manuais` e salva imediatamente; relações derivadas de fontes não exibem esse ×.
+
+## 7. F5 — decisão no nó, dossiê no canvas (2026-08-23)
+
+O card expõe no hover, foco ou seleção apenas duas ações circulares: **Consultas e relações** (lupa)
+e **Informações** (reticências). O clique simples abre Informações; teclado (`Enter`/`Espaço`)
+produz o mesmo resultado. A lupa abre um **drawer sobreposto à direita** com todas as ações
+aplicáveis do canvas — relação societária, buscas patrimoniais e documentos — e preserva o caminho
+único de cotação, saldo e estorno. O drawer não participa do layout: abrir “Lucia · CPF · Buscar”
+não tira 320px do canvas nem desloca visualmente a rede; em tela estreita ele vira uma folha
+inferior. Os cards do drawer usam as mesmas marcas institucionais locais de `/app/consultas`
+(`config/orgaos.php`) e o mesmo fallback de monograma — nenhuma imagem externa ou identidade
+visual paralela.
+
+**Informações usa o mesmo drawer**, com título, documento e conteúdo do dossiê: ligações do grafo,
+relação como cliente/participante, consultas já realizadas, bens encontrados, certidões emitidas e
+processos/movimentações já presentes no acervo do usuário. Para CNPJ, acrescenta a ficha aberta da
+RFB via Minha Receita com cache de 12 h — leitura gratuita, sem criar consulta nem cadastro. Existe
+um único painel contextual por vez; trocar o nó troca o contexto sem cobrir a rede com janelas. O
+estado do painel é transitório e não entra em `st.nos`, no layout salvo nem na exportação. Os
+resultados permanecem dentro da execução correspondente na trilha cronológica — inclusive quando
+há retry — e cada cartão continua sendo montado pelo `ResultadoDetalhePresenter`, com fatos
+principais, listas, link do lote e o preview protegido de comprovante usado em Consultas.
+
+Na expansão `participacao_societaria` de uma **PF**, o clique não executa imediatamente: antes de
+qualquer cobrança, um modal mostra o nome e o CPF completos e exige duas confirmações separadas —
+nome civil completo, sem abreviação, conforme documento oficial; e CPF pertencente à mesma pessoa.
+O nome pode ser corrigido ali: antes da consulta, o canvas chama o endpoint canônico do perfil PF
+com `atualizar_nome_ficha=true`, sincroniza a ficha Cliente/Participante e redesenha o card; o mesmo
+valor segue em `dados_pf` para a busca e fica no perfil privado. A confirmação reduz erro de
+cadastro e falso casamento, mas não muda o teto da fonte: como os dígitos ocultos não existem no
+dump, o resultado continua `INDICIO`. Para **PJ não há modal**: o CNPJ vem completo ou como raiz de
+8 dígitos calculável pela regra oficial da matriz, e o cruzamento é exato.
+
+`GET /app/investigacao/{id}/informacoes?documento=` é leitura autenticada e limitada; ele nunca
+envia o json bruto de uma fonte nem permite consultar acervo de outra conta. A única leitura fora
+do acervo é a ficha cadastral pública de CNPJ, normalizada e reduzida a campos de apresentação.
+
+## 8. F6 — guardar raiz e entidades relacionadas (2026-08-23)
+
+O quadro tem duas classes de cadastro. A **raiz** é a pessoa ou empresa cuja diligência o usuário
+abriu e escolheu guardar; ela vira `Cliente`, a entidade que organiza o caso. Os demais CPF/CNPJ
+descobertos são entidades observadas e viram `Participante` dela. Essa distinção não cria papel em
+`clientes`: a procedência fica em `origem_tipo=INVESTIGACAO` e no `origem_ref`.
+
+**A porta responde por si** (mesma regra das portas de `papel`, F2 da identidade). O canvas não
+pergunta mais nada sobre vínculo:
+
+| O que | Destino | Metadado |
+|---|---|---|
+| alvo principal | `Cliente` | `origem_tipo=INVESTIGACAO`; sem `papel`; FK `investigacoes.alvo_cliente_id` |
+| entidade relacionada | `Participante` da raiz | `papel=investigado`, `origem_tipo=INVESTIGACAO` |
+| trilha | `origem_ref` | `{investigacao_id, investigacao_nome, criado_em, lgpd}` |
+
+🔴 **Só a raiz vira Cliente.** A trava é de servidor, não de tela: com `origem=investigacao`,
+`resolverAlvo` compara o documento com `investigacoes.alvo_documento`. Payload forjado não promove
+um relacionado. Se a raiz já era participante, o clique a promove pelo trigger de identidade; se
+um relacionado já pertence a outro cliente, o vínculo existente é preservado e a operação é
+recusada. Relacionado só pode ser guardado depois da raiz.
+
+**Nenhum RELACIONADO nasce sozinho.** Expandir a rede não cadastra ninguém: guardar um nó
+descoberto é clique explícito do usuário, nó a nó. Uma rede de laranja profissional (372
+participações medidas no dump) despejaria centenas de participantes de uma vez, e o teto de 300 nós
+do quadro viraria teto de carteira.
+
+🔴 **A RAIZ é a exceção, e desde 2026-08-26 ela nasce junto com o quadro** — ver §8.1. A regra
+acima dizia "nada nasce sozinho" e valia para os dois; o que a motivava, porém, era só o fan-out,
+que a raiz não tem: ela é UM documento, digitado de propósito por quem abriu a diligência.
+
+**A finalidade de LGPD é da diligência, não do documento.** `POST /app/investigacao/{id}/finalidade`
+declara uma vez, e cada PF guardada dali herda o texto em `origem_ref.lgpd`. `resolverAlvo` lê a
+finalidade **do banco**, nunca do payload — a trilha tem de carregar o que o usuário declarou, e
+não o que um cliente resolveu mandar. Declaração não se sobrescreve: rodar de novo devolve a
+primeira (`ja_declarada`); trocar o motivo de uma diligência é abrir outra.
+
+Na lista `/app/participantes`, esses alvos ganham o filtro **Investigação** e o badge leva de volta
+ao quadro. Não ficam escondidos: papel e origem classificam, nunca fecham porta (regra dura nº 4 de
+[`../../plataforma/identidade/README.md`](../../plataforma/identidade/README.md)).
+
+Para CNPJ sem cadastro, `FichaCadastralPublica` consulta a Minha Receita com cache e sugere a razão
+social oficial no card. O dump oficial da RFB possui razão social em `Empresas`, mas a carga local
+atual importa somente `Socios*.zip`; por isso o dump local não é usado como fallback inexistente.
+
+## 8.1 O alvo vira Cliente na ABERTURA (2026-08-26)
+
+Até aqui, `criar()` só **ligava** um cliente que já existisse: quem investigava um documento novo
+abria o quadro e o alvo não existia em lugar nenhum da conta. Guardar era um clique a mais, dentro
+do canvas, que quase ninguém dava — e sem a raiz guardada o `resolverAlvo` recusa salvar qualquer
+relacionado ("Guarde primeiro o alvo principal"). O caso inteiro ficava preso atrás de um passo
+invisível.
+
+Agora a abertura guarda. Quem escreve é a ação única
+[`App\Actions\Investigacao\GuardarRaizComoCliente`](../../../app/Actions/Investigacao/GuardarRaizComoCliente.php),
+chamada por `criar()` depois de a investigação existir.
+
+| Alvo | O que a tela pede | De onde vem o resto |
+|---|---|---|
+| **CPF** | nome completo (opcional) · **finalidade LGPD**, se houver nome · nascimento (opcional, recomendado) | nada — CPF não tem cadastro público |
+| **CNPJ** | nada, se a RFB publicar | `FichaCadastralPublica` (minhareceita, grátis, cache 12 h) preenche razão social, situação, natureza, porte, capital, CNAE, UF e município via `AtualizarFichaCadastralService` |
+
+### Abrir não exige cadastro (2026-08-28)
+
+A primeira versão desta regra **barrava** o CPF novo sem nome. Ela foi derrubada: abrir não
+consulta, não cobra e não trata dado pessoal nenhum — o quadro só relê o acervo da conta e o
+snapshot público da RFB. Exigir cadastro ali cobrava o preço (atrito no passo 1) por um benefício
+que só aparece muito depois, e barrava justamente o caso mais comum de quem chega com uma intimação
+na mão: só o documento. O caminho "quadro aberto SEM cliente, com motivo declarado" já existia e já
+rodava para o CNPJ; hoje o CPF usa o mesmo.
+
+Sobra **uma** trava, e ela é sobre o CADASTRO, não sobre a abertura: **nome digitado + finalidade
+curta = 422**. Nome digitado é intenção declarada de guardar o alvo agora, e guardar PF é tratar
+dado pessoal. Deixar passar abriria o quadro e engoliria o cadastro em silêncio
+(`finalidade_pendente`), o que é pior que a recusa — o usuário digitou o nome justamente para
+cadastrar. A tela reflete a regra: o campo de nome é **opcional**, e o campo de finalidade **só
+aparece quando há nome digitado**.
+
+| Entrada | Abre? | Cadastro |
+|---|---|---|
+| CPF, sem nome | sim | pendente (`nome_pendente`); o canvas marca o card da raiz com **Cadastro pendente** |
+| CPF, com nome e sem finalidade | **não** — 422 `campo: finalidade` | — |
+| CPF, com nome e finalidade | sim | criado |
+| CPF que já é cliente/participante | sim | ligado; não pede nada (não trata dado novo) |
+| CNPJ | sempre | razão social pública, ou pendente com motivo |
+| CPF mascarado | sim, com nome civil | nunca vira cliente (`mascarado`) |
+| só nome / razão social | sim | nunca vira cliente (`so_nome`) |
+
+**Reabrir nunca passa a exigir nada.** A trava só vale para investigação NOVA: quem abriu antes da
+regra não pode ser barrado por ela.
+
+**O cadastro é consequência da abertura, nunca condição dela.** Quando não dá, `criar()` devolve
+`cliente_motivo` e o quadro abre assim mesmo. Os cinco motivos, todos declarados como constantes na
+ação: `mascarado` (a RFB publica 6 dígitos; cadastro sobre máscara não identifica ninguém) ·
+`nome_pendente` (conferido ANTES de `finalidade_pendente`: sem nome não há cadastro possível, e
+pedir base legal para cadastrar ninguém é frase sem saída) · `finalidade_pendente` · `ja_participante` (promover exige a checagem de movimento
+que vive no `resolverAlvo` — reimplementá-la aqui seria uma segunda verdade sobre a mesma
+invariante) · `teto_do_plano`.
+
+⚠️ **A criação passa pelo chokepoint `EntitlementService::firstOrCreateClienteComCap()`**, o mesmo
+do import XML e do "decidir depois". Hoje `limiteClientes()` devolve `null` (ilimitado) e ele nunca
+recusa; se o teto for ligado um dia, o caso já degrada certo em vez de estourar.
+
+### 8.1.1 Descobrir o nome a partir do CPF — a única rota paga do grupo
+
+Quem não sabe o nome do alvo topava com um muro: o campo é obrigatório e não há cadastro público de
+CPF. `POST /app/investigacao/identidade` resolve isso pelo bot (`/cpf3`) e devolve nome, nascimento
+e filiação para **preencher o formulário** — não cadastra ninguém.
+
+🔴 **Por que não é uma `Fonte` do catálogo.** A `InvestigativaCpfFonte` faz a MESMA chamada, mas o
+executor canônico cobra contra um alvo já cadastrado. Aqui o alvo não existe: é o nome dele que
+falta. Usar a fonte exigiria criar o cadastro anônimo primeiro, que é justamente o que a abertura
+passou a recusar. É o mesmo motivo pelo qual `BuscarCpfPorNome` (§9) também debita direto.
+
+- **Finalidade obrigatória** (`min` = `advocacia.sensivel.finalidade_min`) — é busca de dado de
+  gente a partir de dado de gente, e é a MESMA finalidade que o POST de abertura grava.
+- **Estorna** quando a ponte não responde: o cliente não assume o risco da origem. Sem retry
+  automático — a mensagem pode ter saído.
+- **Idempotente por chave**, e o retry é conferido ANTES do atalho do perfil PF. A ordem importa:
+  `priv_cpf_cadastro` guarda nome, nascimento e filiação, mas **não o sexo** — consultado primeiro,
+  ele faria um retry HTTP devolver uma resposta MENOR que a original.
+- **Não recobra o que já se sabe.** Identidade já no perfil PF volta com `preco: 0`, mesmo sob uma
+  chave de idempotência nova.
+
+## 8.2 Começar sem documento nenhum: só o nome (2026-08-26)
+
+A porta de entrada exigia CPF, CNPJ ou máscara. A busca-viva do campo aceita nome desde a F-porta,
+mas só varre o **acervo da própria conta** — então quem chega com a intimação na mão, o nome dito no
+telefone e nenhum cadastro parava ali: a lista dizia "nada casa com FULANO" e mandava colar um
+documento que a pessoa não tem. Esse era o beco.
+
+Agora a diligência abre sem documento. `investigacoes.alvo_documento` virou **nullable** (delta
+aplicado em produção em 2026-08-26; a migration `2026_01_30_100000_create_consulta_resultados_table`
+foi editada no mesmo commit) e `alvo_tipo` ganhou dois valores provisórios.
+
+| `alvo_tipo` | O que é | `alvo_documento` |
+|---|---|---|
+| `documento` | CPF/CNPJ inteiro | preenchido |
+| `cpf_mascarado` | os 6 dígitos que a RFB publica | a máscara |
+| **`nome`** | só o nome de uma PESSOA | **nulo** |
+| **`razao_social`** | só a razão social de uma EMPRESA | **nulo** |
+
+🔴 **São duas constantes e não uma com um campo `tipo_pessoa` ao lado**, porque PF e PJ não
+compartilham nada no caminho de resolução — e é esse caminho que a coluna precisa endereçar.
+
+### 8.2.0 A porta: uma linha, e o resto no modal
+
+Quando o texto digitado não é documento, tem pelo menos duas palavras e **nada na conta casa com
+ele**, a busca oferece abrir assim mesmo. A oferta é **uma linha** de altura fixa:
+
+```
+Nada na sua conta casa com "Guilherme Rigonati". → Abrir diligência só com o nome
+```
+
+🔴 **A escolha inteira mora no modal `#modal-alvo-por-nome`** — pessoa × empresa, com o preço em
+cada botão, mais a finalidade (pessoa) ou o aviso de cobertura parcial (empresa).
+
+**Confirmar no modal ABRE E BUSCA, no mesmo clique (2026-08-26).** Até então o botão só criava a
+diligência e mandava o usuário ao canvas, onde ele encontrava um painel com um botão para fazer a
+busca que já tinha pedido — o nome digitado, o tipo escolhido e a finalidade declarada, e ainda
+faltava um clique dentro de outra tela. Hoje o clique encadeia `POST /app/investigacao` →
+`POST /{id}/alvo/buscar`, e o rótulo diz o que vai acontecer: **`Abrir e buscar o CPF · R$ 1,00`**
+(pessoa) ou **`Abrir e procurar o CNPJ`** (empresa, grátis).
+
+| Resultado da busca | O que a tela faz |
+|---|---|
+| **um só candidato** | o servidor já promoveu o alvo; o quadro abre com o documento no lugar |
+| **vários** | os homônimos aparecem **no próprio modal**; escolher chama `/alvo/definir` e entra |
+| **nenhum** | o erro explica, e o modal oferece `Abrir o quadro assim mesmo` |
+| **origem fora / falha** | idem: a diligência JÁ existe, e esconder o link dela seria pior |
+
+🔴 **O modal não fecha enquanto a chamada paga está no ar.** `Escape`, véu e Cancelar viram aviso.
+Fechar ali tem dois desfechos e nenhum bom: ou a resposta atira o usuário para outra tela depois de
+ele mandar cancelar, ou ela é descartada e o R$ 1,00 compra uma tela que ninguém viu. A bandeira cai
+em `finally` — se caísse só no caminho feliz, o primeiro erro trancaria o modal para sempre.
+
+🔴 **Com o alvo já promovido, o botão NÃO volta a clicar.** A troca de tela do SPA é assíncrona, e um
+segundo clique naquela janela reabriria o fluxo inteiro: `alvo_nome_canonico` foi zerado na promoção,
+o mesmo nome não reencontra este quadro, e sairiam um quadro DUPLICADO e uma segunda cobrança.
+
+⚠️ **`base_indisponivel` não é "nada consta".** O dump da RFB fora do ar devolve zero empresas com
+esse status, e a tela dizia "nada encontrado para este nome" — afirmando o que ninguém verificou. Os
+dois textos são distintos no modal e no painel do canvas.
+
+⚠️ **O preço do modal vem de `telegram.skynet.precos.nome`, não de `.cpf`.** São duas buscas
+diferentes (`/nome` parte do nome, `/cpf3` parte do CPF) com chaves de preço separadas; o botão
+anunciava a segunda e cobrava a primeira. Hoje o controller manda `buscaCpfPorNome` (preço + gate)
+para a view, e o modal escreve os dois no dataset — o JS precisa do gate para não gastar uma ida à
+rede atrás de um 503 que a tela já podia prever.
+
+🔴 **A chave de idempotência é UMA por abertura do modal, e zera junto com o resto.** Reaproveitá-la
+devolveria do cache (10 min, no servidor) o resultado do nome ANTERIOR — e o usuário abriria um
+quadro com o CPF de outra pessoa. Dentro da mesma abertura ela é o contrário: repetir depois de um
+erro de rede traz a mesma lista **sem cobrar de novo**.
+
+O motivo é de layout, e é o mesmo defeito que a tela já pagou duas vezes. A primeira versão punha
+tudo inline: um bloco de ~150 px que **aparecia e sumia a cada tecla** que cruzava o limiar de duas
+palavras, e crescia de novo ao escolher "pessoa" (abre a finalidade) — empurrando a prévia e a lista
+para baixo no meio da digitação. É a mesma classe de problema que obrigou o esqueleto da prévia a
+nascer com 140 ms de atraso (§ "Esqueleto") e o menu do usuário da sidebar a virar popover
+(`docs/plataforma/sidebar.md`): **crescer no fluxo rouba altura de quem está embaixo.**
+
+⚠️ **O modal abre por CLIQUE, nunca sozinho.** Modal que aparece enquanto a pessoa digita
+interrompe alguém que ainda não pediu nada — a linha convida, o clique decide. Cada abertura
+recomeça do zero (tipo e finalidade zerados): o tipo escolhido da vez anterior não é resposta para
+um nome novo, e finalidade sobrando na caixa viraria declaração de outra diligência.
+
+O `Escape` é registrado **uma vez**, no sinal de limpeza do SPA, e guardado pela visibilidade do
+modal — não num ciclo de `add`/`remove` por abertura, que vaza quando a navegação troca a tela com
+o modal aberto (regra de `feedback_spa_listener_cleanup`).
+
+### 8.2.1 O quadro provisório
+
+`GrafoService::derivarSomenteNome()` desenha UMA raiz e nada mais: `estado = incompleto`,
+`documento = null`, `raiz_provisoria`, `exige_confirmacao` e a marca própria **`so_nome`** — que é o
+que distingue do nó mascarado. Nenhuma origem é consultada e nada é cobrado ao abrir.
+
+A marca importa porque o drawer bifurca nela: o nó mascarado abre `blocoIdentificar` ("informe o CPF
+inteiro", conferido contra os seis dígitos), e a raiz só-nome abre `blocoDescobrirAlvo`. Uma tela só
+para os dois pediria o CPF inteiro justamente a quem abriu a diligência por não saber o CPF.
+
+### 8.2.2 Descobrir o documento
+
+`POST /app/investigacao/{id}/alvo/buscar` — dois caminhos que não se parecem:
+
+| Alvo | Origem | Custo | Devolve |
+|---|---|---|---|
+| pessoa (`nome`) | bot, `/nome`, via `BuscarCpfPorNome` | `telegram.skynet.precos.nome` (R$ 1,00) | CPF, nascimento e sexo de cada homônimo |
+| empresa (`razao_social`) | dump local da RFB | **R$ 0,00** | CNPJ inteiro de cada empresa com aquela razão social |
+
+**O serviço da pessoa é o MESMO do nó mascarado**, com a máscara agora nullable: débito, estorno,
+trava e idempotência num caminho só. A diferença é o filtro e **onde** a conclusão é escrita.
+
+🔴 **Candidato ÚNICO é promovido pela própria busca (2026-08-26), e a resposta volta com `definido`**
+— o mesmo payload de `/alvo/definir`, sem segunda cobrança. Vale para os dois caminhos: um CPF, um
+CNPJ. Antes a lista de um item só ainda exigia um clique de confirmação: uma pergunta sem
+alternativa, feita depois de a busca já ter sido paga, que deixava o quadro parado a um passo do
+fim. Com **dois ou mais** candidatos nada é decidido — aí a escolha é do usuário, e ela é real.
+
+⚠️ Os dois caminhos de escrita são o mesmo método: `InvestigacaoController::promoverAlvo()`, privado,
+chamado pela rota `/alvo/definir` (depois de validar a escolha do usuário) e pela `/alvo/buscar`
+(quando não há escolha a fazer). Duplicar o bloco faria a promoção automática divergir da manual
+justamente no que ela tem de delicado — zerar `alvo_nome_canonico` e cadastrar o alvo como Cliente.
+
+⚠️ **A promoção automática do nó MASCARADO é outra coisa e continua exigindo a máscara**
+(`BuscarCpfPorNome::confirmar()`, que grava `IdentidadeDeclarada`): lá a chave de identidade é
+`(user, máscara, nome canônico)`, e sem os seis dígitos não há o que gravar. Os dois autos não se
+misturam — um promove o ALVO da diligência, o outro declara a identidade de um NÓ.
+
+**A empresa sai do dump por um detalhe do layout da RFB:** quando o sócio é pessoa jurídica
+(`ident_socio = 1`), `nome_socio` é a razão social dela e `doc_socio` é o **CNPJ inteiro**, sem
+máscara. Busca reversa por nome empresarial não existe em provedor nenhum que a plataforma compra —
+InfoSimples e DirectData recebem CNPJ, e o bot só resolve pessoa —, então este é o único caminho que
+temos.
+
+⚠️ **A cobertura da empresa é PARCIAL, e a resposta carrega o aviso.** Só aparece quem é sócia de
+outra: holding, empresa de grupo, controladora. Empresa que não participa de ninguém não está no
+arquivo de sócios, e "nada consta" ali **não** quer dizer que ela não existe.
+
+⚠️ **Custa uma varredura.** O snapshot tem 28 M linhas / 2,76 GB e é indexado só por `doc_socio`
+(`ImportadorSocios::indexar()`). Medido em produção em 2026-08-26: **2,91 s** para um nome comum.
+Cabe num botão explícito com indicador de espera; **não** cabe em busca-viva por tecla. Se virar
+caminho quente, o índice em `nome_socio` (~1,5 GB, mais minutos na carga mensal) entra com número de
+uso na mão — não antes.
+
+### 8.2.3 Definir o alvo
+
+`POST /app/investigacao/{id}/alvo/definir` promove: `alvo_tipo` vira `documento`, a coluna é
+preenchida, `alvo_nome_canonico` é **zerado** (com documento no lugar ele deixa de ser a chave da
+linha; mantê-lo faria uma segunda abertura pelo mesmo nome cair neste quadro) e o alvo vira Cliente
+pelo **mesmo** `GuardarRaizComoCliente` da abertura (§8.1).
+
+🔴 **Anda em UM sentido só.** Investigação que já tem documento não é reapontada: o quadro inteiro —
+layout, notas, vínculos manuais, consultas pagas — foi montado em cima daquele alvo, e trocá-lo por
+baixo transformaria o trabalho salvo em legenda de outra pessoa. Alvo diferente é investigação
+diferente. O tipo do documento também precisa casar com o do alvo: raiz de pessoa não vira CNPJ.
+
+**Finalidade LGPD:** pessoa exige **já na abertura**, e a régua aqui é diferente da do CPF do §8.1 —
+lá ela guarda o CADASTRO, aqui guarda a BUSCA. O único passo seguinte de um alvo só-nome de pessoa é
+pesquisar dado pessoal a partir de dado pessoal, e a declaração é pré-requisito dele. Empresa não
+pede: PJ não é titular de dado pessoal, e a busca dela é leitura de base pública local.
+
+## 9. F7 — a identidade do sócio mascarado: sugerir, confirmar, desfazer (2026-08-23)
+
+O quadro que motivou a fase: raiz `Lucia` → `DEVECCHI & CAMPOS LTDA` → QSA da própria empresa
+devolve `LUCIA ELIZABETE DEVECCHI`, mascarada. A máscara `***400228**` é **exatamente** a do CPF da
+raiz, desenhado a dois centímetros dali, e mesmo assim o nó nascia `Sem CPF` e assim ficava.
+
+🔴 **A causa era usar o NOME como chave de identidade.** `promoverMascarados()` exigia máscara +
+nome canônico idênticos contra o cadastro; o cadastro do usuário chamava a pessoa de `Lucia`.
+Nenhuma quantidade de confirmação resolvia, e o botão "Conferir" — que só validava e oferecia
+*guardar na base* — não tinha efeito nenhum para quem já estava na base (`guardavel: false`): daí a
+sensação certeira de que **clicar não fazia nada**. Não fazia mesmo: não existia onde guardar
+"este nó mascarado é este CPF".
+
+**A identidade agora tem três caminhos, em ordem de força:**
+
+| Caminho | Quem decide | Automático? |
+|---|---|---|
+| declaração do usuário (`aplicarIdentificacoes`) | quem investiga | sim, nas aberturas seguintes |
+| máscara **+** nome canônico no cadastro (`promoverMascarados`) | o par, que é inequívoco | sim |
+| máscara bate, nome não (`sugerirIdentidades`) | **ninguém** — a tela pergunta | não |
+
+Os candidatos vêm do **próprio quadro primeiro** (CPF inteiro já desenhado; a raiz é o caso
+comum) e do cadastro depois. O nó continua `incompleto` — não consulta, não vira cadastro — e
+ganha `sugestoes` + a meta `Pode ser …`, que aparece no card. O botão inline passa a dizer
+**Identificar** em vez de *Informações* quando há pergunta pendente.
+
+⚠️ **Máscara sozinha não promove.** Ela esconde 3 dígitos e o DV: vale ~1 em 1.000 — evidência forte
+demais para calar, fraca demais para um quadro que decide penhora. Por isso o clique existe.
+
+**Onde a declaração mora, e por que isso não fura a regra de ouro (§3):** na tabela
+`identidades_declaradas` — chave `(user_id, máscara, nome canônico)` → CPF, com `decisao`
+`confirmada`/`recusada`. O que está salvo não é o fato da origem — quem é sócio de quem — e sim a
+**decisão de quem investiga**. A trava é que ela só é aplicada enquanto **a máscara publicada
+continuar batendo com o CPF declarado**: um payload forjado não gruda CPF nenhum, e uma origem que
+trocou de sócio faz a linha virar inerte em vez de virar verdade velha desenhada como atual.
+
+🔴 **O escopo é a CONTA, não o quadro** — e a primeira versão errou nisso. Guardada em
+`investigacoes.grafo`, a declaração morria com a investigação: excluir o quadro e reabrir o mesmo
+documento obrigava a identificar a mesma pessoa de novo, e um segundo quadro (outra raiz, mesma
+sócia) nunca aproveitava a resposta. Quem aquela pessoa é não depende de qual diligência está
+aberta. `investigacao_id` fica como **trilha** (`nullOnDelete`): diz de onde veio, não prende.
+
+A recusa é guardada pelo mesmo motivo: sem ela, "não é ela" duraria até a próxima abertura de
+qualquer quadro. Desfazer apaga a declaração e o nó volta ao estado incompleto, com a pergunta.
+
+⚠️ **O autosave reescreve o `grafo` inteiro** — foi o que matou a primeira versão dentro da própria
+investigação (o primeiro arraste de card apagava a identificação). Hoje `salvar()` só grava layout,
+e identidade nenhuma passa por ele. Há teste para as duas coisas.
+
+Ao confirmar, o nó mascarado **funde-se** ao nó que já existia e `reapontarArestas()` leva a
+sociedade junto — o par (raiz, empresa) fica com uma aresta só, e não duas. O nome que a Receita
+publica sobrevive como meta `Nome na Receita`: é a única pista de que o cadastro está abreviado, e
+é ele que fontes que pedem nome civil exigem. Desfazer devolve o nó ao estado incompleto.
+
+## 10. Começar sem CPF completo: máscara + nome (2026-08-23)
+
+A porta de entrada aceita `***123456**` (inclusive pontuada como `***.123.456-**`) **somente com o
+nome civil completo**. A investigação nasce com `alvo_tipo=cpf_mascarado`; a máscara fica em
+`investigacoes.alvo_documento` e o nome usado no casamento fica imutável em `alvo_nome` /
+`alvo_nome_canonico`. 🔴 **Nada disso entra em `participantes.documento`.**
+
+O grafo consulta o snapshot local da RFB por máscara + nome e desenha as empresas ativas e
+encerradas. A raiz é “provisória”, sem documento consultável, e todas as arestas permanecem
+`INDICIO`, mesmo depois de o usuário clicar **Confirmar como hipótese**. Esse clique grava somente
+`investigacoes.alvo_confirmado_em`: significa “aceito máscara + nome como hipótese deste quadro”,
+não “este é o CPF” nem “a Receita confirmou o vínculo”.
+
+Se um CPF completo do próprio quadro/cadastro gera a mesma máscara, ele aparece como candidato —
+inclusive quando o nome coincide. Nesta porta ninguém é promovido automaticamente: o usuário
+confirma ou recusa. Confirmar grava a decisão em `identidades_declaradas`, reaponta as arestas e
+torna o nó consultável; **ainda assim não cadastra**. Criar `Participante` continua sendo outro
+clique explícito, com finalidade LGPD.
+
+O mesmo caminho funciona quando a investigação começou por um CPF completo e encontrou um
+**sócio mascarado no meio da rede**. Esse card agora tem **Buscar** e oferece somente **Empresas em
+que pode ser sócio**. Antes de gravar, um modal mostra nome, máscara, competência, quantidade de
+empresas e o critério do casamento; o POST exige `hipotese_confirmada=accepted`. Não existe mais a
+expansão silenciosa que fazia “Sócio · desde…” parecer conclusão. O clique grava o id determinístico
+do nó (`máscara + nome canônico`) em `grafo.expansoes_mascaradas` e, depois do aceite, em
+`grafo.expansoes_mascaradas_confirmadas`, com teto de 20 escolhas por investigação. Essa separação
+faz expansões legadas sumirem até serem revisadas no modal novo. `GrafoService` consulta o snapshot
+vigente novamente e liga as empresas como `INDICIO`. Nó e ligação ficam âmbar e dizem “CPF não
+confirmado”. O modal formata a competência por extenso e oferece **Informar CPF e confirmar
+identidade**: esse atalho fecha a hipótese e abre, já focado, o mesmo campo canônico de identificação
+do nó, cuja gravação passa por `POST /identificar` e valida o CPF contra a máscara. Se o QSA deixar de
+publicar aquele nó, o id salvo fica inerte — não ressuscita empresa antiga. O autosave preserva a
+chave gerida pelo servidor e ignora qualquer tentativa do navegador de inventá-la. **Nenhum
+`Participante` é criado.**
+
+O snapshot societário só contém `Socios*.zip`, portanto a raiz do CNPJ sozinha não tem razão social
+nem capital. Depois do aceite, a consulta cadastral pública da Minha Receita complementa razão
+social, situação, natureza jurídica, porte, capital, início, CNAE e endereço. O teto
+`RFB_ENRIQUECIMENTO_MAX` limita apenas **novas chamadas HTTP por recarga**; todas as fichas do cache
+compartilhado de 12 h são reaproveitadas, mesmo depois da oitava posição. Assim as recargas avançam
+progressivamente pelas empresas ainda sem ficha, em vez de as mesmas oito monopolizarem o teto.
+Esse dado não é salvo no `grafo` nem cria consulta; é rederivado. Se a origem pública cair, o
+vínculo continua na tela como indício e a ficha declara indisponibilidade em vez de repetir o CNPJ
+como se fosse nome.
+
+✅ **DECIDIDO em 2026-08-29 (Felipe): a expansão do sócio mascarado pelo dump é GRÁTIS para todo
+mundo, e continua assim depois de abrir o gate.**
+
+A decisão estava travando a liberação do módulo, e a pergunta era legítima: a leitura direta do dump
+entrega a mesma relação que a fonte `participacao_societaria` vende (R$ 1,00 · 0,80 · 0,60 por plano,
+inclusa no Corporativo). O que a torna defensável é o custo: **o dump é local, a chamada externa é
+zero**, e o que ele entrega é a REDE — empresa e vínculo —, não a ficha. Quem quiser razão social,
+capital, situação, natureza e CNAE continua passando pelo checkout canônico, e é lá que a fonte se
+paga.
+
+⚠️ O que isso NÃO autoriza: transformar a expansão em varredura. Os tetos existentes continuam de
+pé — 20 escolhas por investigação, nenhuma expansão automática, e o alvo com 372 participações (o
+perfil de laranja profissional, medido no dump) segue exigindo clique a clique. Grátis é o preço,
+não a ausência de limite.
+
+## 11. A porta de entrada: buscar pelo nome e ver a rede antes de abrir (2026-08-24)
+
+A tela de lista era um **formulário**: uma caixa de texto surda que só aceitava o documento
+digitado de cor, e uma tabela que contava `nos` do jsonb. Dois defeitos de produto vinham daí.
+
+**1. Quem sabe o nome e não o CPF ficava sem caminho.** Numa carteira com dezenas de clientes e
+investigados, abrir um quadro exigia sair da tela para copiar o número em `/app/clientes`. O campo
+virou um **combobox sobre o acervo da conta** (`GET /app/investigacao/busca`): nome OU documento,
+com clientes, investigados e quadros já abertos na mesma lista, cada linha carregando o tamanho do
+acervo daquele alvo — que é o que responde "vale abrir?". Precedência ao deduplicar: investigação
+salva > cliente > investigado; o mesmo CNPJ não aparece três vezes por morar em três tabelas.
+Documento colado que não existe no acervo continua abrindo, marcado como **Documento novo**.
+
+🔴 **Máscara sai da busca antes de tudo.** A conta guarda CPF inteiro, então `***233629**` nunca
+casa com um cadastro — mas os seis dígitos casariam por acidente com o **miolo** de outro CPF na
+busca por documento, e a tela ofereceria a pessoa errada. O caminho da máscara é o campo de nome
+civil ao lado, nunca esta lista.
+
+**2. "Abrir canvas" era um salto no escuro.** O usuário descobria o quadro vazio depois de trocar
+de tela, e a lista não ajudava a escolher entre dois alvos. `GET /app/investigacao/previa` devolve
+a rede **antes** de navegar: a identidade do alvo, as cinco contagens do que o quadro vai desenhar
+(empresas ligadas, bens localizados, pessoas, sócios só com máscara, contatos), a repartição dos
+bens por tipo, uma **miniatura em SVG** com amostra em rodízio por classe, e os próximos passos com
+o preço do mesmo catálogo de `/app/consultas`.
+
+⚠️ **A prévia não gasta nem chamada gratuita.** `GrafoService::derivarLocal()` é a mesma caminhada
+em largura de `derivar()` com orçamento **zero** de chamadas públicas novas — ficha já cacheada
+continua valendo, ida síncrona à Minha Receita não acontece. Um campo que dispara rede a cada tecla
+é latência garantida para quem ainda nem decidiu abrir. Nada é criado: `Investigacao::count()`
+continua zero depois de uma prévia.
+
+🔴 **A raiz mascarada é raiz.** Ela nasce `NO_INCOMPLETO` com `raiz_provisoria`, não `NO_RAIZ`.
+Sem tratar isso em `resumirGrafo()`, o alvo caía na contagem de "sócios só com máscara" e a
+miniatura elegia raiz a primeira empresa da amostra, invertendo a hierarquia inteira do desenho.
+
+**A listagem passou a contar FATO, não layout.** `nos` do jsonb é posição salva: um quadro nunca
+arrastado mostrava "0 nós" com 18 imóveis por trás. As linhas agora trazem **o que já tem**
+(empresas · bens · consultas, de um único agrupamento com `count(*) filter (where ...)` — somar
+sociedade e imóvel na mesma tabela diria "29 bens" para quem tem 8 imóveis e 21 sociedades) ao lado
+de **seu trabalho** (nós arranjados, anotações, identidades confirmadas), badge de tipo, data
+relativa ("há 3 dias" responde "isto está parado?"), filtro por nome/documento, chips de tipo que
+se escondem quando não há nenhum daquele tipo, e quatro ordenações. Tudo no cliente: o teto é 100
+investigações por usuário, e paginar no servidor custaria uma ida ao banco por tecla.
+
+**A miniatura tem dois desenhos.** Largo: anéis concêntricos com profundidade medida sobre as
+arestas da amostra, mais repulsão em eixo de menor sobreposição (sem física) para nó de nível 2
+não cair em cima do pai. Estreito (< 560 px): camadas empilhadas, duas por linha — anel não cabe
+em 340 px de viewBox, dois cards de 148 px em lados opostos se sobrepõem à raiz e nenhuma repulsão
+resolve porque a raiz é fixa. O painel é **revelado antes de desenhar**: elemento `hidden` mede 0,
+e a figura larga saía sempre, ilegível no celular.
+
+Todo CSS da tela mora no `<style>` da própria view, com prefixo `invl-`, pelo mesmo motivo do
+canvas: classe Tailwind inédita não sai no CSS servido sem `npm run build`, e `public/build/` não
+está no git.
+
+**O campo vazio folheia a carteira.** Quem não lembra o nome do cliente também não consegue
+digitá-lo: uma caixa que só responde a busca obriga a pessoa a sair da tela para descobrir o que
+existe. Foco no campo vazio (ou o chevron à direita) lista **todos os clientes e investigados** em
+ordem alfabética, misturando as três origens antes do corte — sem isso os 60 primeiros seriam
+sempre investigações e clientes, e nenhum investigado apareceria. Cada linha declara o cadastro de
+onde veio (`Cliente` · `Investigado` · `Quadro aberto`), e o teto de `MAX_FOLHEAR = 60` é dito na
+tela junto com o total (`mostrando 60 de 214`) — lista truncada em silêncio faz o cliente da
+posição 61 virar "não existe" na cabeça de quem procurou. Folhear **não pré-seleciona** a primeira
+linha: Enter numa lista aberta para olhar abriria o quadro de um alvo qualquer. O total conta
+documento distinto entre as duas tabelas (`union`), porque um mesmo CNPJ pode ter migrado de
+cliente para participante e somar as duas inflaria o número.
+
+🔴 **O `<select>` da barra precisa do opt-out do design system.** `resources/css/app.css` tem o
+contrato "quem declarou, manda": `.auth-ui select` é forçado a 40px/14px/500 **a menos que** o
+autor declare `py-*` (altura) e um tamanho de fonte (`text-xs|sm|base|lg`). Sem as duas classes o
+"Mexidas há menos tempo" saía 9px mais alto que os chips e 4px mais alto que o filtro ao lado. Com
+`py-1.5 text-xs` ele sai da regra e o `.invl-select` (fora de `@layer`, portanto acima da
+utilitária) manda: os três controles medem 36px.
+
+## 12. F9 — seleção múltipla e ações de bloco (2026-08-24)
+
+Até aqui o quadro sabia selecionar **um** nó. Arrumar um ramo de oito empresas custava oito
+arrastes, e esconder um bloco de ruído não existia como gesto.
+
+**O atalho é Shift + arrastar no fundo.** Arrastar o fundo sem modificador continua sendo o pan —
+o gesto mais usado da tela, e o que não podia ser reaprendido. Shift **soma** à seleção, como em
+qualquer editor visual: `Shift+clique` num card entra ou sai do bloco, e um segundo retângulo
+acrescenta em vez de trocar. `Ctrl/Cmd+A` marca tudo que está visível, `Esc` limpa, `Delete`
+remove o bloco inteiro.
+
+### 12.1 A regra que segura o resto da tela
+
+`st.selecionados` (um `Set`) passou a mandar, e `st.selecionado` virou **espelho do caso de um só
+nó**: com nenhum ou com vários marcados, ele fica `null`.
+
+| marcados | `st.selecionado` | o que a tela faz |
+|---|---|---|
+| nenhum | `null` | igual a antes |
+| um | o id | igual a antes, byte a byte |
+| vários | `null` | drawer, rastro e ações do card se calam; a barra de bloco aparece |
+
+Os doze pontos que liam `st.selecionado` — o rastro, a classe do card, a guarda da resposta
+assíncrona de `carregarAcoes`, o Delete de um nó, a restauração depois de uma consulta —
+**continuaram valendo sem alteração**, porque em modo múltiplo eles veem exatamente o `null` que já
+sabiam tratar. É também o que preserva de graça a regra do §7: um único painel contextual por vez.
+
+### 12.2 🔴 O bloco só faz layout — não consulta e não guarda
+
+A barra oferece **alinhar, distribuir, fixar/soltar, ocultar, remover do quadro e limpar**. Não
+existe "consultar os 12 selecionados" nem "guardar os 12 como participante", e a ausência é
+deliberada: é a mesma trava do §5. Um alvo com 372 participações — o perfil de laranja profissional
+medido no dump — viraria centenas de reais num clique, e o teto de 300 nós do quadro viraria teto
+de carteira. Expandir e guardar continuam sendo clique explícito, nó a nó.
+
+Tudo que a barra faz é local, gratuito e reversível com `Ctrl/Cmd+Z`. O gesto inteiro é **um**
+desfazer: `removerNo` foi partido em `retirarNoDoQuadro` (só a mutação) + `finalizarRemocao`
+(redesenho, gravação e aviso), então remover N cards empilha um desfazer, redesenha uma vez e grava
+uma vez — não N.
+
+### 12.3 Ocultar ganhou escritor
+
+`oculto` já viajava no POST, era validado no servidor e voltava em `GrafoService` — mas **nada no
+cliente escrevia `true`**. O botão **Ocultar** da barra é o primeiro escritor, e o desfazer dele já
+existia na toolbar: o olho "Mostrar N nós ocultos". Ocultar não é remover: não grava lápide, não
+mexe em cadastro, consulta nem fato de origem. Zero trabalho de back-end, zero migration.
+
+### 12.4 Armadilhas do retângulo
+
+- **Coordenada.** O laço nasce em px de tela e o hit-test é em mundo (`(tela - view) / zoom`): o
+  zoom mora no `transform` de `.inv-world`, não no layout. Card selecionado por **interseção** —
+  encostou, entrou —, não por contenção.
+- **Listeners no `window`, não `setPointerCapture`.** O arrasto sobrevive ao ponteiro sair do
+  quadro, e o gesto continua reproduzível por evento sintético na verificação.
+- **`preventDefault` no `pointerdown`**, senão o Chrome inicia seleção de texto no Shift+arrasto e
+  o retângulo fica atrás de um bloco azul.
+- **Limiar de 3px** antes de desenhar: abaixo disso o gesto ainda é um clique no fundo.
+- A barra e o laço entraram na lista de seletores que impede o pan de nascer sobre controle
+  sobreposto — sem isso os botões pareceriam vivos sem executar.
+
+## 13. F10 — o catálogo inteiro dentro do quadro (2026-08-24)
+
+Até aqui o painel do nó vendia **onze** fontes curadas (`InvestigacaoController::EXPANSOES`) e
+mandava o resto para `/app/consultas` por um link. Trocar de tela para ligar uma CND custava o
+quadro: quem voltava perdia o nó selecionado, a rede rolada e o zoom.
+
+**Agora “ver catálogo” abre modal, e o catálogo é o mesmo — as ~94 fontes de `/app/consultas`**,
+com preço, estado, marca do órgão, esfera e motivo de manutenção saindo do mesmo
+`CatalogoFontesAvulsas`. O canvas não tem vitrine paralela: se tivesse, a tela prometeria um número
+e a cobrança do dia seguinte faria outro.
+
+### 13.1 Fixa é piso, não opção
+
+As fontes de `EXPANSOES` chegam ao modal com `fixa: true`: **marcadas, com o checkbox travado e um
+pino ao lado do nome**. Sem o ícone, um checkbox marcado que não desmarca parece bug — o pino é o
+que diz "esta está aqui porque é fixa", não "porque eu escolhi". O que o usuário marca entra no
+mesmo painel, abaixo das fixas, na ordem do catálogo.
+
+Chave fixa mandada pelo navegador no POST é descartada em silêncio (ela já está no painel por
+definição); chave que não existe no catálogo é recusada com 422 — o jsonb não guarda nome de fonte
+inventado.
+
+### 13.1.1 A marca do órgão em cada linha
+
+O item do catálogo usa a MESMA peça do card do painel (`marcaAcao`): logo oficial local sobre o
+monograma determinístico, com o monograma reaparecendo se a imagem falhar. Numa lista de 94 linhas
+é o que deixa reconhecer a fonte antes de ler o nome. Medido em produção: **65 logos carregam, 0
+quebradas, 16 caem no monograma** — as fontes sem ativo local de marca (CETESB, CAR, TJMG, CARF,
+COMPROT, SEFAZ-MG, CND estadual/municipal…). Para promover qualquer uma delas basta o arquivo em
+`public/images/orgaos` e uma linha em `config/orgaos.php`.
+
+Três chaves ganharam marca que **já existia** e nunca tinha sido mapeada: `certidao_tjsp` → TJSP,
+`protestos` → CENPROT (base nacional do IEPTB) e `falencias` → TST (a origem é
+`tribunal/tst/banco-falencias`). O monograma também parou de virar `PC(`: pontuação é removida
+antes da inicial.
+
+### 13.2 A escolha é do CASO, não do nó
+
+`grafo.catalogo_fontes` guarda só as chaves opcionais, e vale para a diligência inteira: a pergunta
+"que fontes eu uso neste caso?" é do caso, não de cada card. O filtro por tipo de pessoa é
+consequência do catálogo, não uma segunda lista — fonte só de PJ escolhida no caso simplesmente não
+aparece no nó PF, **e continua salva** para os nós PJ.
+
+Como o autosave do layout reescreve o `grafo` inteiro a cada arraste, `catalogo_fontes` entrou na
+mesma regra de `expansoes_mascaradas`: é escrita só pelo `salvarCatalogo` e o `salvar` a carrega
+adiante. Sem isso o primeiro arrasto apagaria a escolha, calado.
+
+Teto de **40** fontes opcionais por investigação, no cliente e no servidor. Não é limite técnico: é
+onde o painel do nó deixaria de ser decisão e viraria a vitrine inteira rolando num drawer de
+380px. Quem precisa das 94 continua tendo `/app/consultas`, que é a tela feita para comprar em lote.
+
+### 13.3 🔴 Marcar não é consultar
+
+Escolher fonte só faz o card aparecer no painel. Nenhuma das duas rotas novas
+(`GET/POST /app/investigacao/{id}/catalogo`) consulta origem, cobra ou escreve cadastro — cobrar
+continua sendo o clique explícito no botão de cada card, pelo `executarFontes` de sempre.
+
+Duas classes de fonte não executam do quadro e viram caminho para o painel, com o motivo escrito no
+card:
+
+| caso | por que | o que o card faz |
+|---|---|---|
+| pede dado que o quadro não tem (UF, nascimento, RG) | `aplicavelPara` reprova ou vira 606/607 FATURADO na origem | link "Informar os dados e consultar" |
+| dado sensível (LGPD art. 11) | `executarFontes` exige `finalidade_sensivel`, e o campo é do painel | link "Declarar finalidade e consultar" |
+
+## 14. F11.1 — a consulta já paga vira nó do quadro (2026-08-25)
+
+Até aqui a consulta realizada só existia **dentro do drawer** de Informações: uma lista atrás de um
+clique. O produto entrega a RELAÇÃO, e "este documento foi consultado nesta fonte, nesta data" é
+relação como qualquer outra — é o que explica de onde veio o resto do desenho.
+
+🔴 **Custo zero.** É releitura de `consulta_resultados`, que a conta já pagou: abrir o quadro não
+dispara fonte, não cota emolumento e não cobra. Nenhum caminho de cobrança novo.
+
+### 14.1 Um hub colapsado por alvo
+
+`MAX_NOS` é teto do quadro INTEIRO e é compartilhado com as entidades. Um alvo trabalhado tem
+dezenas de consultas: despejá-las soltas empurraria para fora da rede a empresa que ainda nem foi
+desenhada. Então cada alvo com consultas ganha **um** nó `Consultas · N fontes`, e os cards só
+aparecem quando o usuário abre.
+
+Abrir é `POST /app/investigacao/{id}/consultas/expandir` — interruptor, não escrita irreversível: o
+mesmo POST fecha. O jsonb guarda só o id do hub (`expansoes_consultas`), que é **intenção**;
+fonte, data e veredito são rederivados a cada abertura, como manda a regra de ouro (§3). O id é
+conferido contra o grafo DERIVADO — hub que não existe naquela investigação não vira chave salva.
+
+Como as outras chaves geridas pelo servidor, ela é **carregada adiante** pelo `salvar()`: o autosave
+troca o layout inteiro a cada arraste e fecharia sozinho o grupo que o usuário acabou de abrir.
+
+### 14.1.1 🔴 O card é a FONTE, nunca a execução (2026-08-25)
+
+Quinze consultas do mesmo alvo na mesma fonte continuam **um** card. `consultasPorDocumento`
+deduplica por `chave`: a leitura mais nova vence (é a que vale), e as anteriores viram linhas de
+`execucoes` — data, `lote_id` e veredito de cada uma, com teto em `MAX_EXECUCOES_POR_FONTE` (12).
+
+Um card por execução seria o desenho errado por dois motivos: enterra a rede societária embaixo do
+extrato do que foi comprado, e repete quinze vezes uma informação que só muda em três campos. O
+quadro responde "o que já sei sobre este alvo"; o extrato mora na ficha e em `/app/consultas`.
+
+Onde cada coisa aparece:
+
+| Onde | O que mostra | Teto |
+|---|---|---|
+| Card no quadro | a fonte, com a leitura mais nova e `N execuções` | `MAX_CONSULTAS_POR_ALVO` (12) |
+| Ficha do card | as execuções daquela fonte, cada uma com os dois atalhos | 12 |
+| Ficha do grupo | **todas** as fontes já consultadas do alvo | sem teto |
+
+Cada linha (do histórico e da lista do grupo) carrega **dois** atalhos: `Resultado`, que abre
+`/app/consulta/lote/{lote_id}`, e `Comprovante`, que abre
+`/app/consulta/resultado/{resultado_id}/comprovante/{fonte}?preview=1`. O endereçamento é por
+`resultado_id`, não por lote: é o que separa a execução de terça da de quinta. O `Comprovante` só é
+desenhado quando existe de verdade — `temComprovante()` confere as MESMAS duas portas do
+`ConsultaComprovanteController` (arquivo local arquivado ou URL da origem), porque um botão que
+leva a 404 é pior que botão nenhum.
+
+### 14.1.2 O clique no grupo é leitura, e desenhar é um botão (2026-08-25)
+
+O nó `Consultas` era o único card do quadro cujo clique não abria nada: disparava o toggle direto.
+Como os cards nascem numa **coluna à direita de toda a rede**, em quadro grande eles nascem fora da
+tela — e clicar parecia não fazer efeito nenhum.
+
+Agora o clique abre a ficha (`blocoHubConsultas`) com a lista inteira de fontes, e desenhar no
+quadro é o botão `data-inv-mostrar-consultas` lá dentro. Ao abrir, `alternarConsultas` enquadra o
+grupo com `focarNo` — sem isso o botão mente sobre ter funcionado. Depois do `recarregar` a ficha é
+repintada do dado novo, senão o rótulo do botão contaria o estado anterior.
+
+Cor: consulta é **índigo** (`#eef2ff` / borda `#c7d2fe`, grupo `#e0e7ff` tracejado). Antes dividia o
+cinza-quase-branco com o resto do quadro e o que já foi pago se perdia na rede. Marinho é raiz,
+verde é bem, âmbar é espera de documento, azul-royal é contato — índigo estava livre.
+
+### 14.1.3 🔴 O veredito que MUDOU entre duas execuções (2026-08-25)
+
+Quinze execuções "Nada consta" e uma que virou "Consta" liam **idênticas**: o histórico era uma
+coluna de datas com o mesmo rótulo repetido. Mudança de veredito é o único motivo real para ter
+reconsultado, e é o achado do caso — tem de ser a primeira coisa visível, não algo a garimpar.
+
+`marcarMudancaDeVeredito()` publica, por fonte e por execução, `mudou_veredito` (bool) e
+`situacao_anterior` (string). A comparação roda **no fim**, num `array_map` sobre `$mapa` antes do
+`return` — dentro do laço a lista `execucoes` ainda está sendo montada linha a linha, e a "execução
+anterior" simplesmente não foi lida ainda.
+
+⚠️ **Estado de espera não é veredito.** "Em emissão" virando "Consta" é a MESMA consulta terminando,
+e "Consta" virando "Em emissão" é uma execução nova ainda em fila. Nenhuma das duas é notícia, então
+o par é ignorado quando **qualquer um dos lados** está `aguardando` — por isso `aguardando` viaja
+dentro de cada execução, e não só no card. Sem essa regra todo documento assíncrono acenderia
+vermelho, e o vermelho pararia de valer.
+
+Onde aparece: chip do card (`chipDe`), linha de meta `Veredito mudou / era X` em `perigo`, nota na
+`Situação` da ficha (`blocoConsulta`), a linha marcada dentro do histórico (`historicoDaFonte`) e a
+linha da fonte na ficha do grupo (`blocoHubConsultas`).
+
+**A cor é vermelha, e o rótulo continua sendo o veredito de hoje.** O chip não vira "mudou": ele
+mantém "Consta"/"Nada consta" (que precisa ler igual em `/app/consultas`) e troca só a cor para
+`#991b1b`. Vermelho aqui significa *olhe esta*, não *veredito ruim* — e o que era antes fica na
+linha de meta logo abaixo, porque cor que alarma sem explicar é ruído. Vermelho e não o âmbar da
+espera: esperar documento e a certidão ter virado são coisas diferentes e não podem ler igual
+(`.is-mudou` vs `.is-consulta-aguardando`).
+
+### 14.1.4 Quanto já foi gasto neste alvo — e por que o número é RATEIO (2026-08-25)
+
+O grupo dizia "12 fontes" e não dizia o preço. O preço é o número que decide a **próxima** compra,
+e ele não estava em lugar nenhum do quadro.
+
+🔴 **O custo não existe por fonte nem por resultado.** Conferido no schema: `consulta_resultados`
+não tem coluna de valor; o dinheiro mora só em `consulta_lotes.creditos_cobrados`. Como um lote pode
+cobrir vários participantes, atribuir o valor inteiro a um alvo **super-conta**. `gastoPorDocumento()`
+divide cada lote por `total_participantes` — o mesmo rateio que a ficha do participante já fazia
+(`ParticipanteController`) — e publica `rateado: true` quando algum lote foi dividido. A tela então
+diz **"R$ 50,00 aprox."**, e a ficha explica o rateio em uma frase. Precisão inventada sobre dinheiro
+é pior do que a aproximação declarada.
+
+Unidade: **reais**. `creditos_cobrados` já é R$ (o `RebaseLedgerReaisCommand` rebaseou a coluna), e é
+o mesmo número que `/app/consulta/nova/fontes/executar` devolve como `valor_cobrado_reais`. O rótulo
+sai formatado do servidor (`R$ 50,00`): o canvas não tem formatador de moeda, e um improvisado no
+cliente faria o mesmo valor ler diferente da tela de consultas.
+
+Duas correções que o número exige para não mentir:
+
+- **Estorno entra na conta.** `creditos_cobrados` é o débito da ABERTURA e não sabe de devolução — o
+  mesmo erro que fez o lote #354 anunciar R$ 43,00 de uma consulta devolvida no mesmo minuto. O
+  desconto é feito numa única consulta agregada ao ledger (`credit_transactions`, `consulta_refund`),
+  e não com `custoLiquido()` lote a lote: um alvo trabalhado tem dezenas de lotes.
+- **Sem `MAX_RESULTADOS_LIDOS`.** O teto de 300 corta CARDS, não dinheiro. Um total que parasse no
+  tricentésimo resultado seria menor que o real, e número de dinheiro que mente para baixo é pior do
+  que número nenhum.
+
+⚠️ O gasto é do **documento**, não da lista deste grupo: cobre também a consulta que o quadro
+pendurou no imóvel (§15). O dinheiro saiu do alvo de qualquer jeito.
+
+Onde aparece: meta do hub (`Gasto neste alvo · R$ 50,00 aprox.`) e um grupo próprio na ficha
+(`blocoHubConsultas`), com a contagem de lotes pagos e a frase que declara o rateio.
+
+### 14.1.5 ⚠️ Idade da consulta — piso de atenção, nunca vencimento (2026-08-25)
+
+"12/01/2026" é lido como recente sem esforço nenhum. Uma certidão de oito meses pode já não servir
+para o uso que o cliente vai dar a ela, e o card não dizia isso.
+
+A idade é calculada **no servidor** (`diasDesde()`): `consultado_em` chega ao cliente como texto
+pt-BR, e o navegador não tem como contar dias em cima disso. Cada execução e cada fonte publica
+`dias` (int), `idade` ("hoje", "há 12 dias", "há 8 meses") e `velha` (bool).
+
+🔴 **`velha` NÃO significa vencida.** Não existe regra de validade por fonte no sistema — está no
+backlog. Certidão federal, matrícula e antecedente têm prazos próprios e diferentes, e nenhum deles
+é este número. O piso é único e configurável (`consultas.idade_alerta_dias`, env
+`CONSULTAS_IDADE_ALERTA_DIAS`, 180 dias), e o que ele diz é *confira se ainda serve* — afirmar
+vencimento seria inventar validade de documento que ninguém mediu.
+
+**O âmbar da idade não é o âmbar da espera.** Espera de documento (`is-consulta-aguardando`) é
+dinheiro parado numa fila de cartório: fundo âmbar e chip pulsando. Consulta velha
+(`is-consulta-velha`) é um resultado que talvez não sirva mais: borda **pontilhada** âmbar, sem
+pulso e sem trocar o fundo. E a espera **vence** — um card em fila nunca recebe as duas classes ao
+mesmo tempo, senão as duas marcas leriam como uma coisa só.
+
+### 14.1.6 🔴 Reconsultar da linha — marcar não é consultar (2026-08-25)
+
+Repetir uma consulta exigia sair da ficha, abrir o catálogo e reachar a fonte no meio de 94 linhas.
+Agora cada linha (histórico da fonte e lista do grupo) tem **Reconsultar**, ao lado de `Resultado` e
+`Comprovante`.
+
+🔴 **O botão não cobra.** Ele liga a fonte na seleção do caso e abre o painel do alvo — as três
+fases (parâmetros, preço, confirmação, §13.3) continuam exatamente onde estavam. Um botão de linha
+que disparasse cobrança seria a pior forma possível de gastar emolumento não estornável.
+
+Nenhuma rota nova: reaproveita `GET/POST /app/investigacao/{id}/catalogo` e depois `abrirBusca()`.
+Duas armadilhas resolvidas:
+
+- **O payload não sabia em QUEM.** A linha sabia qual fonte e não sabia o dono: o pai do card é o
+  hub, ou o imóvel (§15), nunca o alvo. `adicionarConsultas` passou a carimbar `alvo_id` em cada
+  item, no hub e em cada card.
+- **`salvarCatalogo` SUBSTITUI a seleção inteira.** Mandar só a chave da linha apagaria todas as
+  outras fontes que a diligência já tinha ligado. Por isso o GET vem antes e o que sobe é a união.
+
+O listener é **um só**, delegado no corpo do drawer: as fichas são repintadas por `innerHTML` a cada
+abertura, e religar botão a botão a cada repintura é o caminho curto para vazar listener.
+
+### 14.1.7 O grupo soma o que as consultas trouxeram (2026-08-25)
+
+"Valeu a pena?" respondido sem abrir nada: o hub publica `produziu` — a **união deduplicada** dos ids
+de bem de todas as fontes do grupo. Somar as listas por fonte contaria duas vezes o bem que duas
+fontes alcançaram e inflaria o retorno da diligência. (O banco já ajuda:
+`bens_encontrados_alvo_bem_uq` impede gravar o mesmo imóvel duas vezes para o mesmo alvo — o dedupe
+aqui é cinto e suspensório.)
+
+⚠️ **Quem conta é o cliente.** A lista sobe crua porque os nós que o usuário removeu do quadro só são
+filtrados no `montarInvestigacao`, DEPOIS de o hub ser montado. `bensNoQuadro()` filtra por
+`st.porId` — a mesma regra que o card já usava — e alimenta a meta do hub (`Trouxe ao quadro · 4`) e
+um grupo na ficha com os bens listados um a um. Contar no servidor prometeria bem que a tela não
+mostra.
+
+### 14.2 🔴 Quem decide o que é um card é o presenter, não o jsonb
+
+As chaves cruas de `resultado_dados` **não são fontes**. Uma consulta cadastral de CNPJ grava `qsa`,
+`cnaes`, `endereco`, `situacao_cadastral`, `telefone_1` — partes da MESMA consulta. Lidas como
+chaves, o quadro desenharia seis consultas que ninguém pediu e um número que não bate com o da tela
+de consultas.
+
+O card sai de `ResultadoDetalhePresenter::blocos()`, o mesmo de `/app/consultas` e do drawer: mesmo
+título, mesmo veredito, mesma cor de badge. `$esperadas` vai vazio de propósito — com ele o
+presenter emite card de fonte NUNCA consultada, e o quadro afirmaria consulta que não aconteceu.
+
+**Dedupe por fonte, a mais recente vence.** Reconsultar a mesma certidão três vezes é a mesma
+pergunta feita de novo, não três pontos diferentes da rede; o contador vira `repeticoes` e a trilha
+cronológica completa, com retry, continua no drawer e na tela do lote.
+
+### 14.3 A linha é PROVENIÊNCIA, não vínculo
+
+"Foi consultado aqui" não liga duas entidades. A aresta sai cinza (`#94a3b8`), tracejada, **sem
+rótulo** e com grupo de filtro próprio (`Consultas feitas`) para poder ser desligada inteira. Se
+entrasse como aresta normal ela herdaria a cor da confiança, e a linha vermelha da sociedade não
+conferida se perderia no meio de dezenas de linhas de consulta. Etiqueta em cada linha teria o mesmo
+destino da qualificação do sócio (§ miniatura): o card já se chama pelo nome da fonte.
+
+⚠️ A prévia da lista (`derivarLocal`) **não** passa por aqui: quem ainda não abriu o quadro não
+precisa carregar a trilha de consultas. `adicionarConsultas()` roda só no `derivarInvestigacao()`.
+
+## 15. F11.2 — o documento registral responde pelo IMÓVEL (2026-08-25)
+
+Matrícula e inteiro teor não são fatos sobre a pessoa: são fatos sobre o BEM. Quando o contexto
+persistido do pedido (`_alvo_contexto.imovel_matricula`) endereça uma matrícula que já está
+desenhada, o card nasce pendurado nela — e **sai do grupo da pessoa**. A mesma consulta em dois
+lugares faria o contador do hub mentir.
+
+```
+Fulano ──▶ Imóvel matrícula 173267 ──▶ [Visualização da matrícula · PDF]
+   │                                └──▶ [Inteiro teor · Em emissão · previsão 26/08 às 14h]
+   └──▶ Consultas · 5 fontes
+```
+
+Documento de imóvel **não fica atrás de hub**: são poucos por matrícula (teto de
+`MAX_DOCUMENTOS_POR_IMOVEL`), e é exatamente o que se quer ver ao olhar o imóvel.
+
+### 15.1 ⚠️ Matrícula sozinha não ancora
+
+O número se repete entre serventias — "matrícula 12.345" existe em quase todo cartório do país.
+Pendurar o inteiro teor do 9º RI no imóvel do 4º, **dentro do quadro que embasa uma penhora**, é o
+tipo de erro que só aparece no protocolo. A regra de `imovelDaConsulta()`:
+
+| o bem do quadro publica | ancora quando |
+|---|---|
+| cartório (e o pedido também) | os dígitos do cartório batem |
+| só UF | a UF bate |
+| nenhum dos dois | **não ancora** — fica com a pessoa, que é o vínculo de que se tem certeza |
+
+### 15.2 Documento pago e ainda em fila
+
+🔴 O lote da certidão de inteiro teor fecha com **sucesso** e o PDF só existe horas depois. Sem
+estado próprio, o card viraria cinza de "terminou" sobre dinheiro parado numa fila de cartório — e
+espera cega é o que faz o cliente pedir de novo e pagar um segundo emolumento **não estornável**.
+
+- o card fica âmbar, com o chip pulsando, e o `sub` troca a data pela **previsão**;
+- previsão, protocolo e janela de expediente saem do `acompanhamento` do
+  `ResultadoDetalhePresenter` — o MESMO relógio do card de `/app/consultas`, não uma segunda regra
+  de prazo;
+- o **hub fechado denuncia**: `Aguardando a origem · N`. Sem essa linha, o único jeito de saber que
+  há documento pago esperando seria abrir o grupo;
+- a espera é lida do dado bruto (`status_consulta = EM_EMISSAO`) além do painel: o bloco do
+  presenter nem sempre publica badge, e "Em emissão", "Autorizar" e "Não concluiu" dividem o mesmo
+  âmbar na fita.
+
+## 16. F11.3 — o card responde "o que eu ganhei com isso?" (2026-08-25)
+
+Passar o mouse (ou focar) o card de consulta **acende os nós e as arestas que aquela consulta
+trouxe** para o quadro, com o mesmo rastro que já existia para o nó comum. O drawer lista os mesmos
+itens em "O que esta consulta trouxe".
+
+A origem do vínculo é o banco, não o navegador: `bens_encontrados` guarda `consulta_lote_id` e
+`fonte` de cada bem projetado, então o par (lote, fonte) devolve exatamente os nós daquela consulta
+(`bensPorLoteEFonte()`). A alternativa considerada era o diff `vizinhosAntes` que o JS já calcula ao
+executar — mas ele só existe **na aba que executou** e se perde no primeiro recarregamento; a
+resposta precisa sobreviver a reabrir o quadro amanhã.
+
+Só entram ids que ESTE quadro desenhou: a consulta pode ter trazido bem que o usuário depois
+removeu, e acender um id que não existe não acende nada.
+
+## 17. 🔴 O satélite de consulta não entra no esqueleto do arranjo (2026-08-25)
+
+Nó de consulta é nó como qualquer outro, e por isso entrou direto no `arranjar()` — o que
+**quebrou o "Reorganizar"**. Dois defeitos, os dois medidos no código do arranjo:
+
+1. a largura de cada nível é `quantidadeFaixas * COLUNA`, e `cursorHorizontal` soma nível a nível.
+   Um alvo com 12 consultas abria faixas novas e **empurrava a cadeia societária inteira para a
+   direita** a cada clique no botão;
+2. o card de documento pendurado num IMÓVEL caía na faixa **relacional**, enquanto o imóvel vive na
+   faixa **patrimonial**, lá embaixo — a linha atravessava o quadro inteiro, exatamente o efeito
+   que a separação em faixas existe para evitar.
+
+O arranjo agora ignora `estado === 'consulta'` ao montar os níveis e ao medir o fundo da rede, e
+posiciona os satélites no fim, relativos a quem os trouxe:
+
+| satélite | onde fica |
+|---|---|
+| documento de imóvel | logo **abaixo** do bem, na mesma coluna, com o cursor da faixa contando com ele (senão o próximo imóvel nasce por cima do PDF do anterior) |
+| grupo `Consultas` e seus cards | logo **abaixo do dono**, recuados, como sub-lista dele — ver §17.1 |
+
+A regra em uma linha: **a leitura do que já foi consultado não pode refluir sobre a rede que ela
+apenas descreve.** Ordem estável por id — "Reorganizar" é determinístico e não embaralha.
+
+### 17.1 🔴 O "Reorganizar" foi refeito: deck junto do dono e formato de tela (layout v10, 2026-08-26)
+
+A coluna à direita da §17 resolveu o refluxo e criou dois problemas piores, os dois medidos na
+investigação 8 (29 nós, 2 grupos de consulta abertos):
+
+1. **a certidão ficava a 2.400 px do CNPJ que ela certifica.** A linha de proveniência atravessava
+   o quadro inteiro e a coluna abria mil pixels de vazio à direita; responder “o que já consultei
+   desta empresa” exigia varrer a rede com o olho;
+2. **o quadro só cabia a 25 % de zoom** — o piso do `ZOOM_MIN`, ou seja, nem cabia: 2.680 × 2.919 px
+   num canvas de 1.268 × 816. A 25 % o texto do card deixa de existir.
+
+Três mudanças, e as três valem para qualquer quadro:
+
+**O deck.** Hub e cards de consulta nascem embaixo do dono (`LINHA_DECK = 64`, recuo `RECUO_DECK =
+32` por nível de sub-lista). Eles não disputam coluna com sócio, contato ou imóvel: `alturaOcupada()`
+soma o deck à altura do card, então o espaço já vem **reservado** na coluna e nada colide. O deck é
+ancorado na posição REAL do dono, depois de `afastarDosFixos` — é assim que ele segue também o card
+que a pessoa fixou à mão. Documento de imóvel entra pelo mesmo caminho (o imóvel não tem hub, o
+documento pendura direto nele).
+
+**A repartição segue o FORMATO da tela, não uma contagem.** O teto antigo era por família (6 irmãos)
+e nunca disparava quando o volume estava repartido: na investigação 8 as 13 folhas de contato vinham
+em famílias de 2 a 4 e o nível media 2.900 px. Agora o custo do quadro é o lado que está
+restringindo o “ajustar à tela” — `max(altura, largura / PROPORCAO_ALVO)`, com `PROPORCAO_ALVO = 1.6`
+—, e a busca abre mais uma subcoluna no nível mais alto **enquanto isso baixar o custo**. Quando a
+largura assume, ela para sozinha. Não há constante de altura para calibrar à mão.
+
+⚠️ **A altura de um obstáculo inclui o deck.** No arranjo parcial (expansão), `afastarDosFixos`
+mede cada card por `alturaOcupada` — card MAIS deck. O deck não está na lista de obstáculos (ele é
+reancorado logo depois), e medir só o card faria um nó automático pousar em cima da certidão de um
+card que a pessoa fixou à mão.
+
+⚠️ **A busca mede RODANDO a colocação, não estimando.** `simular()` devolve as coordenadas em vez de
+escrever nos nós. Estimar a altura de um nível pela soma dos blocos erra por um fator de três: o que
+estica um nível não é o volume dele, é o espalhamento dos pais — cada família é centrada no pai e as
+que não cabem se afastam. Foi essa estimativa que deixou a investigação 5 num fio de 5.000 px.
+
+**Cada família ocupa quantas subcolunas o TAMANHO dela pedir.** Fan-out de um pai só (18 imóveis,
+20 sócios) precisa ser repartido por dentro — os irmãos são intercambiáveis e continuam sob o mesmo
+pai. Nível com dezenas de famílias pequenas (17 empresas com composições societárias diferentes, na
+investigação 5) não tem o que repartir por dentro: ali o que resolve é cada família INTEIRA numa
+subcoluna. Os dois casos saem da mesma conta — uma **cota por coluna** (`total do nível ÷ subcolunas`)
+diz quantas colunas a família pede, e ela vai para a janela CONTÍGUA menos carregada. Família nunca se
+mistura com a vizinha, então nenhuma ligação nova passa por cima de card de outro pai, e a moldura
+"Via Fulano" continua sendo um retângulo.
+
+⚠️ **Isso já foi um `if` entre os dois modos, e o `if` quebrava a busca.** O modo virava quando as
+subcolunas passavam do número de famílias, e num nível `[10, 1, 1]` a subida 1→2→3 não melhorava nada:
+a busca desistia antes de chegar no arranjo bom, que só aparecia em 4. A cota não tem esse degrau.
+
+`LINHA` caiu de 96 para 72 px: o piso real é 60 (32 px da barra de ações em `top: calc(100% + 9px)`
+mais 19 px do kicker de origem do card seguinte), e o resto era respiro multiplicado por vinte e
+cinco intervalos.
+
+Medido nas cinco investigações em produção, com `Reorganizar` e depois `Ajustar à tela`:
+
+| quadro | nós | antes | depois |
+|---|---|---|---|
+| 8 · SD Student Travel | 29 | 2.680 × 2.919 · **25 %** | 2.200 × 1.547 · **47 %** |
+| 5 · Mercado Livre | 52 | fio vertical de 5.000 px · **25 %** | 3.640 × 2.205 · **33 %** |
+| 4 · Lucia (18 imóveis) | 30 | — | 3.160 × 2.273 · **32 %** |
+| 7 · Banco do Brasil | 44 | — | 2.680 × 1.689 · **43 %** |
+| 6 · João Salomão | 5 | — | 760 × 894 · **82 %** |
+
+⚠️ **`LAYOUT_VERSION` foi para 10, e isso descarta a coordenada salva** (nós manuais preservam a
+posição, e o `fixado` de quem arrastou um card é limpo). É o comportamento de sempre da troca de
+versão: coordenada da anatomia anterior é dado de apresentação, não preferência eterna. Quadro
+reabre já rearranjado e salva sozinho.
+
+### 17.2 🔴 A LINHA passou a ter regra: espinha no deck, eixo no card do meio e desvio de card (layout v11, 2026-08-26)
+
+Três defeitos apontados na revisão do quadro 8, e os três eram da mesma família — a linha
+desenhando o que o arranjo não tinha decidido:
+
+**1. O deck lia como pilha, não como lista.** O hub ligava a cada card por uma reta quase vertical,
+e a reta até o terceiro card passava por trás dos dois primeiros. Com quatro certidões sob uma
+empresa eram **quatro** das sete linhas-sobre-card do quadro. Agora a ligação do deck é um
+**colchete**: sai pela base do dono, desce por uma espinha no meio do recuo (`ESPINHA_DECK =
+RECUO_DECK / 2`) e entra no card pela esquerda. Espinha e cards não dividem abscissa, então a linha
+para o último card não encosta em nenhum dos de cima — é o desenho de árvore de arquivos, e ele
+resolve alinhamento e cruzamento de uma vez.
+
+**2. Quem mira o pai é o card do MEIO, não a caixa do bloco.** A família era centrada pela caixa,
+e a caixa inclui o deck pendurado em cada irmão. Como o deck do último irmão é altura que ninguém
+vê acima dele, os três filhos da raiz do quadro 8 nasciam **250 px acima** do pai e nenhuma linha
+saía reta. `eixoDaFaixa()` mede a que distância do topo do bloco está o centro do irmão do meio
+(com número par, o vão entre os dois centrais) e é ESSE ponto que encosta no eixo do pai. A linha
+do meio fica horizontal, as de cima e de baixo saem espelhadas.
+
+⚠️ **O nível se desloca pela mediana PONDERADA dos resíduos, não pela média.** Duas famílias que
+disputam a mesma altura não podem ambas ficar no eixo. A média repartia o erro por igual e
+entortava as duas: no quadro 8, o leque de 4 empresas do sócio e a única empresa que chegou pelo
+telefone ficavam ambos 230 px fora. A mediana ponderada pelo número de nós zera o resíduo de quem
+tem mais linhas e é o mínimo de desvio total possível — quatro linhas retas e uma torta, em vez de
+cinco tortas.
+
+> ⚠️ **Superado pelo §17.6 (2026-08-26): o desvio inteiro foi removido, a linha é sempre reta.**
+> O que sobrou desta seção é a espinha do deck (item 1) e o eixo no card do meio (item 2).
+
+**3. Linha que cruza card agora desvia.** A reta continua sendo o padrão (é a identidade do quadro,
+e a maioria das ligações já estava limpa), mas quando ela **corta um card** o traçado escolhe entre
+candidatas ortogonais: cotovelo pelo corredor do destino, cotovelo pelo corredor da origem e rota em
+S por um **corredor livre** — uma altura em que dá para atravessar a faixa entre as duas colunas sem
+tocar em card, calculada a partir dos vãos entre as linhas de cards. Vence a que menos cruza; empate,
+a mais curta e com menos curvas. Vizinho na mesma coluna que teria a reta cortando quem está no meio
+contorna pelo corredor lateral. Cantos arredondados (`RAIO_CANTO = 14`).
+
+⚠️ **O card é engordado por `MARGEM_ROTA = 22` no teste de cruzamento.** Linha que passa raspando a
+borda lê igual a linha que passa por trás — e é a margem que faz as dezoito linhas de um mesmo leque
+escolherem o mesmo desenho, em vez de uma delas cortar a grade na diagonal só porque coube entre
+dois cards.
+
+⚠️ **A entrada é sempre pela esquerda ou pela direita, nunca por cima.** O card só tem conector
+nesses dois lados (`ancoraConector`); rota que terminasse no topo deixaria a linha morrendo onde não
+há nada. A candidata de entrada pelo topo chegou a existir e foi retirada por isso.
+
+**O rótulo mudou de trecho.** Ele mora no trecho mais longo da METADE FINAL da rota, não no mais
+longo de todos: numa rota desviada, o trecho mais longo costuma ser o tronco que várias linhas
+dividem, e na investigação 4 os dezoito “Apontamento” empilhavam ali, um por cima do outro, longe do
+imóvel que nomeiam.
+
+**Arrastar o dono leva o deck junto.** Enquanto o deck vivia numa coluna à direita, nada tinha de
+seguir ninguém; colado embaixo do dono, arrastar a empresa sozinha deixaria as certidões órfãs no
+meio do quadro, presas por uma linha atravessada. O arraste agora inclui o deck de cada card
+selecionado, o encaixe na grade de 8 px é calculado pelo card que a pessoa pegou e aplicado igual ao
+resto (arredondar cada um por si entortava o conjunto em até 7 px), e **card de consulta nunca vira
+`fixado`** — ele é posição derivada do dono, e marcá-lo faria o próximo “Reorganizar” deixar o deck
+para trás.
+
+Medido nas cinco investigações em produção (`Reorganizar` + `Ajustar à tela`), com o cruzamento
+contado por segmento × card:
+
+| quadro | nós | linhas sobre card (v10 → v11) | quadro na v11 |
+|---|---|---|---|
+| 8 · SD Student Travel | 29 | **7 → 0** | 2.200 × 1.605 · 46 % |
+| 5 · Mercado Livre | 52 | — → **0** | 3.640 × 2.206 · 33 % |
+| 4 · Lucia (18 imóveis) | 30 | — → **0** | 3.160 × 2.085 · 35 % |
+| 7 · Banco do Brasil | 44 | — → **0** | 2.680 × 1.689 · 43 % |
+| 6 · João Salomão | 5 | — → **0** | 760 × 894 · 82 % |
+
+Recolher e reabrir um grupo de consultas por clique real (29 → 26 → 29 nós): zero sobreposição e
+zero linha sobre card nos três estados. Arraste de card com 30 movimentos: sem erro de JS, deck
+preservando o recuo de 32 px e o dono caindo na grade de 8.
+
+⚠️ **`LAYOUT_VERSION` foi para 11** — a regra de colocação mudou, então a coordenada salva na v10 é
+descartada como sempre (nó manual preserva a posição; o `fixado` de quem arrastou um card é limpo).
+
+### 17.3 🔴 O leque virou tronco, e o desvio virou local (layout v12, 2026-08-26)
+
+> ⚠️ **Os itens 2 e 3 desta seção foram REMOVIDOS pelo §17.6 (2026-08-26)** — não existe mais malha
+> de corredores nem tronco de leque; a linha é reta. O item 1 (a faixa patrimonial andando no
+> próprio ritmo) segue valendo.
+
+A v11 tirou as linhas de cima dos cards, e sobraram três desperdícios que só aparecem em quadro
+grande — os três medidos nos quadros 4, 5 e 7:
+
+**1. A faixa patrimonial estava pagando largura na rede relacional.** O avanço de cada nível era o
+MAIOR entre as subcolunas das duas faixas. Os 18 imóveis da investigação 4 abrem 5 subcolunas no
+nível 1 e empurravam os contatos da empresa para **1.900 px à direita dela**: um vão vazio no meio
+do quadro, atravessado por três linhas longas. As duas faixas não podem colidir — o patrimônio
+começa abaixo de toda a rede —, então agora cada uma anda no seu ritmo e o bloco patrimonial só
+respeita o bloco patrimonial anterior. O quadro 4 foi de 3.160 × 2.085 (35 %) para **2.712 × 1.935
+(38 %)**.
+
+**2. O desvio dava a volta no quadro.** A v11 procurava uma altura livre de ponta a ponta da
+travessia, e num quadro cheio a única que existe fica acima (ou abaixo) de tudo: na investigação 7
+a linha subia 900 px, atravessava o quadro inteiro pelo topo e descia — uma moldura de fios em
+volta da rede. Agora existe uma **malha de corredores** (as ruas verticais no meio do vão entre
+colunas e as horizontais no meio do vão entre linhas de cards) e a linha acha o menor caminho nela
+por Dijkstra, com **pedágio por curva** (`PEDAGIO_CURVA = 90`) para preferir o traçado com menos
+dobras. A busca roda numa JANELA da malha — as ruas entre os dois extremos, com folga de uma coluna
+e duas linhas —, e só é chamada quando nem a reta nem os dois cotovelos passam.
+
+**3. 🔴 O leque virou TRONCO — e é a mudança que mais muda a cara do quadro.** Todas as linhas de um
+leque saem do mesmo ponto, então elas se cruzam entre si em diagonal: na investigação 5, os 21
+vínculos de administração de três sócios viravam um emaranhado num vão de 200 px. Agora um leque
+desce por um tronco dentro do vão e entra em cada card pela esquerda, como organograma. Linha de
+irmã se SOBREPÕE à irmã em vez de cruzá-la.
+
+⚠️ **Leque tem dois sentidos, e cobrir só um deixa o pior caso de fora.** O que ABRE (uma empresa e
+seus vinte sócios) tronca do lado do pai; o que CONVERGE (as 41 pessoas que administram o Banco do
+Brasil — cada uma com UMA aresta) tronca do lado do filho. A primeira versão só olhava o nó de
+origem e por isso não mudava nada justamente no quadro 7. Cada nó recebe o seu corredor dentro do
+vão, repartido de cima para baixo entre os nós da mesma coluna, e os dois sentidos usam METADES
+diferentes do vão — assim um tronco nunca cai em cima do outro.
+
+**O filho que está na altura do pai continua com a linha reta**: o tronco tem comprimento zero para
+ele. É a mesma linha que o §17.2 garante para o irmão do meio.
+
+**Rótulo de irmã não empilha em cima de irmã.** Cada irmã recebe uma fração diferente do trecho
+(0,3 a 0,7, na ordem estável do id): eram oito “Diretor” um sobre o outro no quadro 7 e dezoito
+“Apontamento” no tronco do quadro 4.
+
+⚠️ **Altura se lê em LOTE, antes da primeira escrita.** `alturaDe` lê `offsetHeight` e o laço
+escreve o `d` de cada linha no SVG; ler depois de escrever obriga o browser a refazer o layout na
+hora, uma vez por aresta. E **durante o arraste a busca cara não roda**: vale o desvio barato, e o
+traçado definitivo sai ao soltar. Medido no quadro 7 (44 nós, arrastando a raiz): `atualizarArestas`
+custa **3,8 ms** de mediana e 12,5 ms de pico por movimento do ponteiro.
+
+| quadro | nós | v11 | v12 |
+|---|---|---|---|
+| 4 · Lucia (18 imóveis) | 30 | 3.160 × 2.085 · 35 % | **2.712 × 1.935 · 38 %** |
+| 5 · Mercado Livre | 52 | 3.640 × 2.206 · 33 % | igual — o ganho foi todo no traçado |
+| 7 · Banco do Brasil | 44 | 2.680 × 1.689 · 43 % | igual — moldura de fios eliminada |
+| 8 · SD Student Travel | 29 | 2.200 × 1.605 · 46 % | igual |
+| 6 · João Salomão | 5 | 760 × 894 · 82 % | igual |
+
+Zero linha sobre card nos cinco quadros, em três estados (recém-carregado, depois de `Reorganizar` e
+depois de recolher/reabrir um grupo de consultas). `LAYOUT_VERSION` foi para **12**.
+
+### 17.4 🔴 A coluna passou a olhar para os FILHOS (2026-08-26)
+
+A colocação por famílias do §17.1 só sabe olhar para trás: ela centra cada família nos **pais** e
+empurra para baixo quem não cabe. Isso deixa dois defeitos que nenhum ajuste de espaçamento
+conserta, porque a informação que falta não existe no momento em que ela decide — quem tem muitos
+filhos nunca descobre **onde eles couberam**, e o vão aberto por uma família que se afastou fica
+aberto para sempre. É a origem das diagonais longas atravessando o quadro e do branco entre uma
+coluna cheia e a vizinha vazia.
+
+Agora, depois que a colocação decidiu quem fica em **qual coluna**, um passo de refino resolve cada
+coluna inteira de uma vez: cada nó pede o centro (a mediana) dos vizinhos de **um lado só**, e sai a
+colocação que menos desvia desses pedidos sem inverter a ordem vertical nem invadir o vão do
+vizinho. O vão sai da conta antes, descontado de cada pedido, então "não-decrescente" e "não colide"
+viram a mesma coisa, e o passo é o algoritmo de blocos adjacentes — cada nó entra e sai uma vez.
+
+🔴 **A primeira passada olha para os FILHOS, não para os pais.** Repetir o lado dos pais só confirma
+o que a colocação acabou de decidir. O lado errado custou caro nos dois quadros medidos: no da
+Sollosit o arranjo ficava 3.640 px de largura contra 2.680, com a aresta mais longa em 1.936 px
+contra 1.120. As passadas alternam a partir daí e **convergem em duas** nos nove quadros reais;
+`PASSADAS_REFINO` fica em 4 por folga, e cai para 2 acima de 300 nós.
+
+**Preservar a ORDEM é o que mantém a moldura "Via Fulano" um retângulo** e o resultado
+determinístico — "Reorganizar" continua caindo sempre no mesmo lugar. Card fixado à mão entra como
+âncora de peso alto: ele restringe os vizinhos e não sai do lugar.
+
+⚠️ **O peso das folhas sem opinião não muda a FORMA do quadro** — quando a coluna funde num bloco
+só, ele apenas translada tudo. Foi medido (0,05 contra 1: os 35 nós andaram os mesmos −438 px) e não
+é constante para calibrar.
+
+⚠️ **Duas coisas foram tentadas nesta rodada e REVERTIDAS, com medição:**
+
+- **Pesar o custo do quadro pela área** (em vez de só o lado que decide o zoom). Com o refino no
+  lugar, não muda nada em nenhum dos nove quadros — o ganho que parecia dele era do refino.
+- **Recomeçar o BFS dentro de um componente desconectado**, para a ilha virar árvore em camadas como
+  a rede principal. É **pior**: empilhada numa coluna só, as ligações internas medem a distância
+  entre dois cards vizinhos; espalhada em camadas, cada uma passa a medir uma coluna inteira — num
+  quadro com ilha de 4 nós, as três arestas internas saíram de 222/222/366 px para 480/961/966 px.
+  Ilha continua numa coluna própria à direita.
+
+Medido nos **nove quadros reais** do banco, com as posições rodadas pelo `arranjar` de verdade:
+
+| quadro | nós | comprimento médio da aresta | maior aresta | cruzamentos | linha sobre card |
+|---|---|---|---|---|---|
+| 4 · Lucia | 20 | 757 → **631** | 1.542 | 6 → **1** | 20 → **14** |
+| 5 · Mercado Livre | 35 | 1.095 → **1.020** | 1.928 → **1.543** | 60 → **55** | 49 → **35** |
+| 7 · Banco do Brasil | 44 | 1.534 → 1.533 | 2.533 → 2.523 | 0 | 85 → **78** |
+| 9 · Hidratop | 24 | 691 → **589** | 1.476 → **1.217** | 26 → **17** | 21 → 23 |
+| 11 · Sollosit | 35 | 1.217 → **757** | 1.999 → **1.120** | 36 → **13** | 27 → **21** |
+| 12 · Nichilas | 30 | 609 → 603 | 1.266 → **985** | 0 → 1 | 10 → **8** |
+| 6 · João · 8 · SD · 10 · Usina | 5·29·6 | inalterados | | | |
+| **total** | | **−10 %** | **−13 %** | **−31 %** | **−15 %** |
+
+Área somada dos nove: **−7 %**. **Zero sobreposição de cards** em todos, antes e depois. O único
+quadro que ficou com a caixa maior é o 12 (2.680 × 1.840 → 3.160 × 2.045), e em troca a aresta mais
+longa dele encolheu 22 %.
+
+⚠️ O refino roda DENTRO da `simular`, que a busca de formato chama dezenas de vezes — o custo é o
+que decide `PASSADAS_REFINO`. Medido: 22 ms para 35 nós e **208 ms para 500** (contra 135 ms sem o
+refino), num único `arranjar` completo.
+
+`LAYOUT_VERSION` **não muda**: a anatomia dos nós é a mesma e a coordenada salva continua válida.
+Quem quiser o arranjo novo clica em **Reorganizar**, que é a intenção explícita de refazer o quadro.
+
+### 17.5 🔴 O rótulo encosta no CARD, não no meio do feixe (2026-08-26)
+
+"De quem é este rótulo" era a pergunta que o quadro não respondia. A pílula do vínculo ficava no
+trecho MAIS LONGO da rota — e num leque o trecho mais longo é justamente o **tronco que várias
+linhas dividem**. A descrição pousava no meio do feixe, cercada de linhas que não eram a dela: no
+quadro 7 os "Diretor" e "Conselheiro de Administração" se amontoavam todos junto do Banco do Brasil,
+a 1.500 px da pessoa que cada um qualifica. A fração por irmã do §17.3 (0,3 a 0,7) só evitava que
+uma pílula cobrisse a outra — nenhuma delas passava a apontar para a sua ligação.
+
+**O pedaço terminal é o único que a linha não divide com ninguém**: no leque que ABRE é o ramo que
+entra em cada filho, no que CONVERGE é o que sai de cada pai. A pílula encosta ali, a 10 px do card.
+
+- **O lado é o de menos companhia**, pelo grau que o tronco já calcula (`grausPorNo`) — nenhuma
+  segunda regra. Empate vai para o destino, que é como a relação se lê: o vínculo qualifica quem
+  CHEGA ("Sócio-Administrador" pertence à pessoa, não à empresa de onde a linha saiu).
+- **Extremo compartilhado põe as pílulas em FILA** ao longo do pedaço, na ordem estável do id. Sem
+  isso, três sócios entrando na mesma empresa pelo mesmo ponto davam 46 pílulas sobre pílula no
+  quadro 5.
+- 🔴 **Basta o CENTRO caber no pedaço.** O ramo que entra num card mede o meio do vão entre colunas
+  (100 px) e "Endereço associado" mede 122: exigir a pílula inteira reprovava **92 dos 239** rótulos,
+  que caíam de volta no meio da rota — os seis "Endereço associado" do quadro 11 voltavam a empilhar
+  no tronco, que é o defeito original. Deixando o centro decidir, ela no máximo cobre a **própria**
+  dobra, e não o feixe de outras seis linhas.
+
+Medido nos **nove quadros reais**, rodando o traçado de verdade (`arranjar` + `atualizarArestas`)
+sobre 198 pílulas:
+
+| | antes | depois | |
+|---|---|---|---|
+| pílula a mais de 320 px dos dois cards que descreve | 49 | **4** | −92 % |
+| pílula sobre outra pílula | 41 | **11** | −73 % |
+| pílula sobre linha de outra aresta | 494 | **201** | −59 % |
+| pílula sobre card | 34 | **18** | −47 % |
+
+O preço aceito: **14 das 198** ficam a menos de 26 px de uma dobra — a dobra da própria linha.
+
+⚠️ **A posição na fila vira MAPA antes do laço das arestas, nunca `indexOf` dentro dele.**
+`atualizarArestas` roda inteira a cada movimento do ponteiro durante o arraste; a busca linear por
+aresta faria o custo virar quadrático no número de linhas.
+
+O `ancoraDaRota` (meio do trecho mais longo, com a fração por irmã) continua vivo como último
+recurso, para quando nenhum dos dois extremos comporta nem o centro da pílula — dois cards quase
+encostados.
+
+### 17.6 🔴 A rede virou RETA (2026-08-26)
+
+O pedido veio olhando o Mr Watson: as linhas de lá são **retas**, saem do meio de um lado do card e
+entram no meio do lado de frente do outro. O quadro daqui era o oposto — tronco no vão da coluna,
+cotovelo pelo corredor e, em último caso, Dijkstra sobre a malha de ruas do §17.3. Aquilo tudo
+servia a **um** invariante (nenhuma linha passa por trás de card) e cobrava o quadro inteiro em
+ângulo reto, com a mesma ligação mudando de desenho conforme o vizinho: **1.068 dobras** nos nove
+quadros, contra 22 linhas retas em 239.
+
+Agora a reta é a única regra. Sobraram duas peças do traçado antigo:
+
+- **`caminhoDaRota`**, que com dois pontos é a própria reta (o arredondamento de canto só age em
+  rota de 3 pontos).
+- **`rotaDoDeck`** (§17.2), a espinha do deck de consultas — o deck é uma **pilha sob o dono**, não
+  uma rede, e a reta até o quarto item passaria por trás dos três primeiros.
+
+Foram embora, com o código: `rotaDeLeque`, `malhaDeCorredores`, `rotaPelaMalha`, `melhorRota`,
+`cruzamentosDaRota`, `segmentoCortaCard`, `comprimentoDaRota`, `ordenarUnicos`, o repartidor de
+trilhas do tronco, o cache de cards/malha, o flag `arrastandoCard` e as constantes `RECUO_ROTA`,
+`PEDAGIO_CURVA` e `MARGEM_ROTA`. Somando o recuo novo da pílula, o arquivo encolheu **395 linhas**. `grausPorNo` ficou: quem usa hoje é o RÓTULO
+(§17.5), não o traçado.
+
+**A pílula passou a medir o recuo até sair do CARD, não do ponto de saída.** Numa reta inclinada,
+andar 70 px ao longo da linha rende pouco no eixo que importa: "Sócio-Administrador" (210 px)
+encostava na borda e deitava metade de si por cima do card que nomeia — **85 das 198** pílulas,
+contra 18 no traçado ortogonal, que saía sempre na perpendicular. `ancoraNoExtremo` agora recebe o
+retângulo do card do extremo e avança até a pílula inteira limpar ele.
+
+Medido nos nove quadros reais, rodando `arranjar` + `atualizarArestas` de verdade:
+
+| | ortogonal | reta | |
+|---|---|---|---|
+| linhas retas (de 239) | 22 | **209** | as 30 restantes são a espinha do deck |
+| dobras no quadro | 1.068 | **60** | −94 % |
+| pílula sobre linha de outra aresta | 201 | **79** | −61 % |
+| pílula sobre outra pílula | 11 | **1** | −91 % |
+| pílula sobre card | 18 | **9** | −50 % |
+| pílula em cima de uma dobra | 14 | **0** | não há dobra |
+| 🔴 **linha por trás de card** | **9** | **87** | o preço |
+
+🔴 **O preço é explícito: 87 das 239 linhas passam por trás de um card** (77 delas por mais de
+120 px — não é raspão). **Todas as 87 cruzam um card de uma coluna INTERMEDIÁRIA**, nenhuma cruza
+card fora do caminho: é a aresta que pula coluna encontrando quem está no meio. Concentra-se onde
+o nível é repartido em subcolunas — no quadro 7 (Banco do Brasil, 41 administradores em 4
+subcolunas) são 34 das 43 linhas; nos quadros pequenos, 1 ou 2.
+
+**Se isso incomodar, o conserto é no LAYOUT, não no traçado.** Quem põe um card no meio de uma reta
+é a repartição do nível em subcolunas do §17.1; um arranjo pensado para rede reta (mais folga
+horizontal por subcoluna, ou irmãos ordenados para deixar corredor) tira a linha de trás do card
+sem devolver o cotovelo. Reintroduzir o desvio devolve as 1.068 dobras e desfaz o pedido.
+
+> **Foi o que se fez, no mesmo dia — ver §17.7.** O cliente devolveu o quadro chamando essas 87 de
+> "bagunça", e a subcoluna que as criava passou a ser **vetada**: 108 → 7 (a contagem subiu de 87
+> para 108 quando o harness passou a medir também as ligações de mesma coluna e a bater no acervo
+> recarregado). O preço mudou de lado: o quadro ficou alto, não ilegível.
+
+`LAYOUT_VERSION` **não muda** — a anatomia e as coordenadas são as mesmas; mudou só o `d` das
+linhas.
+
+### 17.7 🔴 Subcoluna que põe linha por trás de card virou VETO (2026-08-26)
+
+O §17.6 entregou a rede reta e nomeou o preço: **108 linhas passando por trás de card**. O cliente
+viu o quadro pronto e devolveu o diagnóstico certo — *"agora fica tudo uma bagunça com vários se
+sobrepondo, até quando tem poucos"* — apontando a `/app/investigacao/10`, uma raiz com **cinco
+filhos**, onde o telefone e a localização caíam numa coluna, o presidente e um diretor noutra, e a
+linha até o segundo diretor cruzava o card do primeiro.
+
+Categorizando as 108 no harness: **100 eram a mesma coisa** — aresta que pula coluna encontrando
+quem está no meio, sempre num nível repartido em **subcolunas**. É consequência direta da linha
+reta: enquanto a rota desviava, a subcoluna 1 era alcançável por cima ou por baixo; com a reta, o
+único caminho até ela **passa pela subcoluna 0**.
+
+Então a subcoluna deixou de ser uma troca livre de altura por largura:
+
+```js
+if (candidato.travessias > arranjo.travessias) { return; }
+```
+
+`travessiasDe(posicoes)` refaz o traçado de `atualizarArestas` sobre as coordenadas candidatas e
+conta quantas linhas cortariam um card — incluindo o **espaço reservado do deck**, que transborda o
+recuo. A comparação é com o arranjo **aceito**, não com zero: quadro que já nasce com travessia
+(card fixado à mão sobre um corredor) continua podendo melhorar de formato.
+
+**Ligação dentro da MESMA coluna ganhou a espinha.** A reta vertical entre dois vizinhos de pilha é
+a figura certa; com um terceiro card no meio ela vira um risco **por dentro** dele — no quadro da
+Hidratop, a linha entre o primeiro telefone e a empresa atravessava outro telefone, uma foto de
+fachada e um card de empresa. `pilhaObstruida()` detecta e `rotaDeEspinha()` contorna pelo corredor
+livre à direita, a mesma figura do deck (§17.2). Espinhas do mesmo corredor se afastam por
+`PASSO_ESPINHA` (14 px, até 4 faixas), senão duas viram uma linha só aos olhos.
+
+Medido nos nove quadros reais:
+
+| | reta sem veto | com veto | |
+|---|---|---|---|
+| 🔴 **linha por trás de card** | **108** | **7** | −94 % |
+| … com corda > 120 px | 93 | **1** | |
+| … pulando coluna | 100 | **0** | era o defeito |
+| … dentro da mesma coluna | 5 | **0** | virou espinha |
+| … contra o deck do próprio dono | 3 | 7 | o resíduo |
+| linhas retas (de 257) | 227 | 218 | as 9 viraram espinha |
+| largura somada | 20.280 | 13.080 | −36 % |
+| 🔴 **altura somada** | **14.296** | **27.974** | o preço |
+
+**O resíduo são 7 grazes contra o deck de consultas do PRÓPRIO nó de origem.** O deck é indentado
+32 px e mantém os 280 px de largura, então ele ultrapassa a borda direita do dono em 32 px (64 no
+segundo recuo) — e a linha que sai dali descendo forte raspa essa faixa. Corda de 19 a 121 px,
+sempre na margem em branco do card. Consertar de verdade é estreitar o card do deck, o que muda a
+anatomia dele; não vale o troco.
+
+🔴 **O preço, explícito: o quadro fica ALTO.** Um leque grande só cabe numa coluna. O caso extremo é
+a `/app/investigacao/7` (Banco do Brasil, **41 administradores** — 33 Diretor, 7 Conselheiro,
+1 Presidente): era 2.680 × 1.766 com 34 linhas cruzando card, virou **760 × 8.411** sem nenhuma.
+
+**Medido a um zoom em que o card se LÊ (0,75), a conta é outra e quase não mudou** — o que interessa
+não é a caixa do quadro, é quanto se rola para ler tudo:
+
+| quadro | telas antes | telas depois | eixos de rolagem |
+|---|---|---|---|
+| 4 | 1,5 | 1,5 | só vertical |
+| 5 | 2,9 | 3,5 | só vertical |
+| 7 | 2,3 | 3,1 | só vertical |
+| 8 | 1,6 | 2,1 | só vertical |
+| 9 | 1,8 | 2,0 | só vertical |
+| 11 | 3,5 | 3,9 | dois eixos |
+| 12 | 3,0 | 2,7 | dois eixos |
+
+Área a percorrer: **+15 % na média**. E a rolagem passou de **dois eixos em 6 dos 9 quadros para um
+eixo em 7 dos 9** — o quadro ficou mais estreito que a tela, e ler virou descer, não varrer.
+
+⚠️ **A pasta (§22) NÃO cobre esse caso, por decisão escrita.** `FAMILIAS_AGRUPAVEIS` recolhe
+atributo (telefone, e-mail, endereço, parentesco) e imóvel; **sociedade e administração estão
+explicitamente de fora** (§22.2), porque recolher um sócio esconderia a sociedade. Estender a pasta
+a leque GRANDE de administração — "33 diretores" num card só, a partir de um teto alto e só para nó
+de grau 1 — é a única saída que faz o quadro caber, e é decisão de produto em aberto, não dívida
+técnica. Enquanto ela não existir, o quadro do BB é uma tira alta.
+
+⚠️ **Escapatória por altura foi testada e REPROVADA.** Liberar a subcoluna quando o quadro passa de
+um teto (2.500 / 3.500 / 5.000 px) devolve 20 a 85 linhas por trás de card e **não faz o quadro
+caber assim mesmo**: com o teto em 5.000, o quadro 7 vai a 1.240 × 4.226 e continua exigindo o
+mesmo zoom. Para um leque de 43, nenhum arranjo cabe na tela — só mostrar menos cards cabe.
+
+`LAYOUT_VERSION` **não muda**: a anatomia é a mesma, o arranjo é que escolhe outro formato.
+
+### 17.8 🔴 O rótulo virou uma CAMADA acima de todas as linhas (2026-08-26)
+
+Em SVG quem manda é a ordem do documento. Com a pílula dentro do `<g>` da própria aresta, ela ficava
+**sob** toda linha desenhada depois dela — e a rede reta e mais estreita do §17.7 deixou o feixe
+muito mais denso: **245 pares pílula-riscada-por-linha** nos nove quadros, contra 96 antes do veto,
+sendo **112 riscos que de fato aparecem** (a linha vem depois na ordem). É metade da "bagunça" que o
+cliente viu.
+
+O `#inv-edges` passou a ter dois `<g>`: **linhas embaixo, rótulos em cima**. A pílula é **irmã** da
+linha, não filha, e leva a mesma classe `inv-aresta-grupo` e o mesmo `data-aresta` — os toggles de
+estado (`is-rastreada`, `is-apagada`, `is-filtrada`, `is-selecionada`) varrem
+`.inv-aresta-grupo` inteiro e pegam as duas peças de uma vez, então **nenhum seletor do CSS mudou**.
+
+- Sem `tabindex`/`role` no grupo do rótulo: quem responde a clique e teclado é a linha, e um segundo
+  ponto de foco pelo mesmo vínculo seria uma parada a mais no Tab por nada.
+- O **×** de desfazer associação manual **fica com a linha**: ele se revela por `:hover` no grupo, e
+  a pílula tem `pointer-events: none` — na camada de cima o hover nunca chegaria nele.
+- A **exportação** (`arestasEmSvg`) emite todas as pílulas depois de todas as linhas, pelo mesmo
+  motivo: emitir cada uma logo abaixo da sua linha faria o PNG baixado divergir da tela.
+
+### 17.9 O piso do zoom caiu para 0,10 (2026-08-26)
+
+Consequência direta do §17.7. Enquanto o arranjo trocava altura por subcolunas, quadro nenhum
+passava de ~2.300 px e o piso de **0,25** nunca era alcançado. Com a tira alta, o **"enquadrar"**
+batia no piso e devolvia um recorte centrado em vez do quadro inteiro — o gesto que existe para
+responder "onde eu estou" passou a mentir justamente no quadro em que a pergunta aparece. E o
+minimapa não cobre a falta: ele **foi removido**, com "enquadrar e zoom são suficientes para
+orientação" escrito no lugar.
+
+O piso agora é o do **conteúdo**, não o do texto: a 0,10 o card é uma marca de 28 px e ninguém lê
+nada — é o mapa, e é para isso que se pede enquadrar. `Investigacao::viewport()` guarda o mesmo
+piso; travado em 0,25 no servidor, recarregar desfazia o enquadramento.
+
+## 18. F12 — o endereço vira imagem (2026-08-25)
+
+O nó `Localização` mostrava uma linha de texto. Endereço é a única informação da ficha que se
+**reconhece** antes de se ler, e num dossiê saber se o CNPJ funciona num prédio comercial, num
+galpão ou na sala da casa de alguém muda a leitura de tudo que está em volta. Agora o card traz a
+foto e o painel abre satélite, fachada e a rua arrastável.
+
+`config/mapas.php` · `App\Support\Mapas\{PreviaLocalizacao, Geocodificador, Coordenada}` ·
+`GET /app/investigacao/{id}/localizacao/{token}` · miniatura e painel em `public/js/investigacao.js`.
+
+### 18.1 Custo: R$ 0, e o teto é o tier do Google
+
+Nada disso passa pelo `SaldoService` — é custo nosso, não item de venda. Cabe no gratuito:
+Street View metadata é ilimitado, Embed é ilimitado, Static e Geocoding dão 10k/mês cada. Com o
+canvas em janela fechada (`BuscaBens::liberada()`), o volume é de dezenas por mês.
+⚠️ **Ao abrir o produto, isto vira a primeira coisa a revisar**: a partir daí Static custa
+~US$2/1000 e Street View ~US$7/1000, sem teto por conta.
+
+### 18.2 São DUAS chaves, e trocar uma pela outra não é organização
+
+| Chave | Quem chama | Trava | APIs |
+|---|---|---|---|
+| `MAPAS_GOOGLE_KEY_WEB` | o browser, no `<img>` | referrer `https://oficialdata.com.br/*` + assinatura | Static, Street View, Embed |
+| `MAPAS_GOOGLE_KEY_SERVIDOR` | o Laravel | IP da VPS (v4 **e** v6, em CIDR) | Geocoding, Street View metadata |
+
+🔴 **O Geocoding RECUSA chave com restrição de referrer** — `API keys with referer restrictions
+cannot be used with this API`. Não é escolha nossa. Unificar as duas obriga a escolher entre deixar
+a chave do HTML sem trava ou ficar sem geocodificação.
+
+`MAPAS_GOOGLE_SIGNING_SECRET` é a segunda tranca da chave web: a assinatura cobre path + query,
+então quem copiar a chave da página consegue no máximo repetir a MESMA requisição. O segredo nunca
+sai do servidor — quem assina é o Laravel, o browser recebe a URL pronta. **O Embed API é a única
+das três que recusa o parâmetro `signature`**; a trava dele é só o referrer, aceitável porque não
+há cota a queimar.
+
+### 18.3 🔴 A foto nunca aparece sem a data da captura
+
+Street View é foto de quando o carro passou — de meses a uma década atrás. Sem carimbo, uma imagem
+de 2019 dentro de um dossiê é lida como o imóvel de hoje e sustenta conclusão errada. Por isso
+`capturada_em` viaja no MESMO array da URL (não é campo opcional que a view escolhe ignorar), o
+card imprime a data sobre a miniatura e o painel a repete ao lado da legenda. Mesma decisão do
+commit `621c08a9`.
+
+### 18.4 🔴 Fachada exige coordenada precisa; satélite não
+
+A ordem de geocodificação é BrasilAPI CEP v2 (grátis) → Google Geocoding, e ela inverte quando o
+endereço tem NÚMERO: aí o Google vem primeiro, porque o CEP nunca chega à casa certa. Medido em
+2026-08-24: 6 de 7 CEPs de capitais têm coordenada na BrasilAPI (Rio Branco não).
+
+O que a precisão decide:
+
+| `location_type` | Precisão | Satélite | Fachada |
+|---|---|---|---|
+| `ROOFTOP` | `rotulo` | ✅ | ✅ |
+| `RANGE_INTERPOLATED` | `rua` | ✅ | ✅ |
+| `GEOMETRIC_CENTER` · `APPROXIMATE` · CEP | `aproximada` | ✅ | ❌ `endereco_impreciso` |
+
+Com o centro do CEP, o Street View devolve com a maior naturalidade a foto de uma rua qualquer do
+município — e ela apareceria ao lado do nome da empresa como se fosse o endereço dela. O satélite
+continua útil na mesma coordenada porque o telhado ao menos situa a quadra.
+
+⚠️ **Sem `MAPAS_GOOGLE_KEY_SERVIDOR` preenchida, NENHUMA fachada aparece**: o geocode cai só na
+BrasilAPI, cuja precisão é sempre `aproximada`.
+
+🔴 **O CEP sai da linha de busca quando o endereço tem número.** Medido na origem em 2026-08-25:
+`Av. Brig. Faria Lima, 3477, Itaim Bibi, São Paulo, SP` devolve `ROOFTOP`, e a MESMA linha com o
+CEP no fim cai para `GEOMETRIC_CENTER` — o Google passa a casar a região postal em vez da casa, e
+`GEOMETRIC_CENTER` é justamente a precisão que barra a fachada. Passá-lo como
+`components=postal_code` derruba do mesmo jeito. Em quatro outros endereços testados (SP, Campo
+Grande, Dourados, Rio Branco) tirar o CEP não piorou nada. Sem número ele volta, porque aí é ele
+quem estreita a região.
+
+⚠️ **O metadado do Street View usa a chave WEB, não a de servidor.** A de servidor é restrita ao
+Geocoding — pedir Street View com ela devolve `This API key is not authorized to use this service
+or API`, e a fachada sumia com a mensagem errada `sem_cobertura`. A chave web responde à chamada de
+servidor porque o referrer só é cobrado nos endpoints de IMAGEM.
+
+### 18.5 🔴 `heading`: a diferença entre a fachada e o asfalto
+
+Sem `heading`, a Street View Static aponta a câmera na direção em que o **carro seguia** — devolve
+a via à frente, não o imóvel. Medido em 2026-08-25: um panorama da Paulista sem `heading` devolveu
+o **interior de um túnel**, entregue como se fosse o endereço da empresa. O rumo correto vai da
+posição do PANORAMA (que o metadado devolve, e que fica na via) até a coordenada do imóvel — por
+isso `metadadoFachada()` guarda `location.lat/lng` além do `pano_id`. `pitch: 8` levanta a câmera
+para rua estreita com prédio alto.
+
+⚠️ Onde há túnel sob a via, o panorama mais próximo pode ser o de DENTRO dele — `source=outdoor`
+não exclui túnel. Pelo mesmo motivo, prédio recuado com entrada coberta pode devolver o panorama da
+marquise em vez da fachada da rua (visto em Faria Lima 3477). Não há sinal no metadado para
+detectar nenhum dos dois; é limite conhecido da origem, e o botão **Andar pela rua** é o
+contrapeso — de lá o usuário caminha até o ponto certo.
+
+**Validado em produção (2026-08-25)** com endereço real em 4 municípios: São Paulo, Campo Grande,
+Dourados e Rio Branco — todos com fachada de rua legível, inclusive Rio Branco, cujo CEP não tem
+coordenada na BrasilAPI.
+
+### 18.6 A prévia é preguiçosa, e o token existe por segurança
+
+Montar a prévia custa duas idas à rede. O canvas desenha a rede inteira de uma vez: vinte empresas
+fariam quarenta chamadas síncronas antes do primeiro pixel, para prévias que ninguém abriria. Então
+`preparar()` **não vai à rede** — devolve o que já estiver em cache e, para o resto, um token; a
+tela troca o token pela imagem em `GET /{id}/localizacao/{token}` quando de fato mostra o nó.
+
+🔴 **O token é a chave de cache de um endereço que o SERVIDOR leu da ficha.** Sem ele, o endpoint
+seria um geocodificador aberto, pago por nós, com o texto ditado pelo navegador. A rota exige
+40 hexadecimais e a investigação ser do usuário.
+
+Estados de `fachada_ausente`, e por que são três: `pendente` (passagem só-cache, ainda não se
+perguntou), `sem_cobertura` (perguntou-se e o Google nunca passou na rua), `endereco_impreciso` (a
+coordenada não sustenta a foto — este tem conserto: completar o número no cadastro).
+
+### 18.7 O dinheiro: `/app/admin/mapas`
+
+A prévia é a única coisa da plataforma que consome API paga **sem passar pelo `SaldoService`** —
+custo nosso, não item de venda. Se subir sozinha, ninguém é avisado por uma cobrança recusada: a
+conta simplesmente chega. Por isso tem tela própria em **Sistema › Mapas e geolocalização**, com
+tile na Visão Geral do console.
+
+`AdminMapasController` · `App\Services\Mapas\ConsumoMapasService` · ledger em `provedor_custos`
+com `provedor = 'google_maps'` e `fonte_chave` **nula** (mapa não é fonte do catálogo; preenchê-la
+faria a prévia de endereço aparecer na análise de margem POR FONTE como se fosse consulta vendida).
+
+🔴 **Tela separada de `/app/admin/provedores` de propósito.** Lá o modelo é PRÉ-PAGO: há saldo, ele é
+conferido na origem, o gasto o consome. O Google é PÓS-PAGO com franquia — não há saldo a ler, há
+fatura a evitar. Misturar faria a tela de caixa mentir sobre quanto ainda temos.
+
+**O teto é freio de mão, não alarme.** Atingido, `PreviaLocalizacao::habilitada()` devolve `false`, a
+prévia para de emitir imagem e o nó volta a ser texto. Fica em `habilitada()` para valer nos DOIS
+caminhos (grafo e endpoint) — checar só num deles deixaria a porta lateral aberta. `0` desliga o
+freio; definido em **R$ 50** em 2026-08-25.
+
+O valor persiste em `comercial_parametros`, registrado em `ComercialParametroService::DEFAULTS` com
+`grupo => GRUPO_EXTERNO`. O grupo existe por duas razões ao mesmo tempo: a chave **não cai em
+`orfaos()`** (onde o admin poderia apagá-la achando que é lixo de feature morta) e **não aparece** em
+`/app/admin/comercial` — dois controles para o mesmo valor divergem, como já aconteceu com a troca de
+visão e o sino de alertas.
+
+⚠️ **O teto NÃO protege contra chave roubada.** Ele conta o que o NOSSO servidor emite. A chave web é
+pública por construção (vai no HTML) e o referrer se falsifica com uma linha de curl — verificado em
+2026-08-25: `Referer` forjado devolve `200` sem assinatura nenhuma. Quem usa a chave direto no Google
+nunca passa por nós, e o contador fica cego. A defesa real é do lado do Google: **cota por API**
+(Console → APIs e serviços → Cotas) e **alerta de orçamento** (Faturamento → Orçamentos e alertas).
+O teto do app é a terceira camada — impede que o uso LEGÍTIMO dispare quando o produto abrir.
+
+**O número é estimativa, e a tela diz isso.** Duas razões independentes: o Google nunca declara preço
+na resposta (≠ `header.price` da InfoSimples), e a imagem é baixada pelo NAVEGADOR — contamos a
+EMISSÃO, que é o teto do que pode ter sido cobrado. Dentro da franquia, R$ 0,00 é **fato**
+(`billable = false`), não arredondamento.
+
+### 18.8 Defeitos que só a revisão pegou (2026-08-25)
+
+- 🔴 **`Cache::remember` não guarda `null`** — relê, acha nulo e roda o callback de novo. Medido: **3
+  chamadas ao Google para o mesmo endereço irresolúvel**, e seriam infinitas. Corrigido com sentinela
+  (`SEM_RESULTADO`) e TTL menor no negativo (7 dias contra 180 do acerto: coordenada não envelhece,
+  base de endereço melhora). ⚠️ Falha de REDE não entra na sentinela longa — cachear indisponibilidade
+  por 180 dias apagaria um dado que existe.
+- **Promessa compartilhada entregava a um só.** Dois nós com o mesmo endereço compartilham o token; a
+  promessa gravava direto em `no.previa`, então o segundo esperava para sempre por um dado escrito no
+  objeto do primeiro. Agora ela resolve COM o resultado e cada chamador grava no seu nó.
+- **Escrita por nó a cada render.** O cache é `database`: o grafo gravava um token por nó em toda
+  pintura, inclusive para endereço já resolvido que a tela nunca pediria de volta. Grava só quando
+  ainda falta buscar algo.
+- **Card redesenhado perdia a imagem em silêncio** — o `.then` escrevia no elemento capturado, já fora
+  do documento. Reconsulta pelo id. Imagem que dá 404 (`return_error_code`) esconde a tira em vez de
+  mostrar ícone quebrado.
+- **A view admin saía como HTML cru**: o controller devolvia a parcial sem envolver em
+  `autenticado.layouts.app`, o que as outras telas admin fazem. Junto: duas classes Tailwind de valor
+  arbitrário não existiam no CSS compilado (`public/build/` não está no git) — viraram CSS próprio na
+  view, sem depender de `npm run build`; e o seletor de mês mostrava "August de 2026" porque
+  `translatedFormat` segue `app.locale`.
+
+### 18.9 🔴 O endereço da Fonte Investigativa não tinha prévia nenhuma (2026-08-26)
+
+Sintoma relatado no quadro 4: no MESMO canvas, o card `Endereço cadastral` da RFB mostrava a
+fachada e os seis endereços da ficha investigativa mostravam **texto**.
+
+Não era lentidão, cota nem falha do Google. `GrafoService` só monta `previa` quando a ficha traz
+`endereco_partes` — as partes CRUAS, que só a RFB manda (`FichaCadastralPublica::paraGrafo`). A
+Fonte Investigativa entrega o endereço numa linha só:
+
+```
+R HAYEL BON FAKER, 2277 -  - JD S PEDRO, DOURADOS-MS 79810050
+```
+
+Sem as partes, `PreviaLocalizacao::preparar()` nunca era chamada, o nó nascia sem token e
+`htmlMiniaturaPrevia()` devolvia string vazia — **nunca pedia imagem nenhuma**.
+
+`App\Support\Mapas\EnderecoTexto` desmonta essa linha (`LOGRADOURO, NÚMERO - COMPLEMENTO -
+BAIRRO, MUNICÍPIO-UF CEP`), expande a abreviatura do logradouro e do bairro e devolve as mesmas
+chaves que o geocodificador já entende. ⚠️ O docblock de `FichaCadastralPublica` avisa que desmontar
+linha com regex erra — e continua valendo: **quem TEM as partes segue passando as partes**. Aqui o
+alvo é um formato só, fixo, medido em 12 endereços de 2 fichas reais; o que não casa devolve `null`
+e o card volta a ser exatamente o que era.
+
+**A segunda função é DEDUP, e ela conserta um defeito vizinho.** O id do nó é hash do TEXTO, então
+`R PONTA PORA, 615 -  - JD AMERICA, DOURADOS-MS 79824130` e `RUA PONTA PORA, 615, JARDIM AMERICA —
+DOURADOS/MS — 79824130` eram **dois cards** apontando para a mesma casa — e só um deles com foto.
+`idInformacao()` passou a chavear localização por `EnderecoTexto::canonico()` (CEP + número +
+esqueleto do logradouro, sem acento e sem abreviatura), a mesma decisão que o telefone já tinha.
+Sem CEP, o município entra na chave: "Rua das Flores, 100" existe em toda cidade do país.
+
+⚠️ Chave nova = **id novo**: coordenada salva e lápide de remoção que apontavam para o hash antigo
+ficam inertes, como sempre acontece quando a anatomia do id muda.
+
+## 19. O painel do nó lê o TIPO DE PESSOA, e a oferta sabe o que já entregou (2026-08-25)
+
+Dois defeitos da mesma tela, achados no caso #8 (`SD STUDENT TRAVEL LTDA`, CNPJ).
+
+### 19.1 🔴 Requisito de PF não vale para CNPJ
+
+O card **Valores a receber (Banco Central)** e o da **CND Federal** pediam **data de nascimento** de
+um CNPJ. A causa: `CatalogoFontesAvulsas` devolve o mapa cru de `advocacia.requisitos_pf` sem olhar o
+tipo do alvo, e `InvestigacaoController::acoes()` somava esse mapa para todo mundo. `/app/consultas`
+sempre fez o recorte (`consulta-fontes.js`: `if (alvo.tipoPessoa === 'PF')`) — o canvas não fazia.
+
+Hoje `requisitos_pf` só entra quando `tipo_pessoa === 'PF'`; `requisitos_alvo` e `requisitos_acao`
+continuam valendo para os dois, porque a UF da Pesquisa Prévia é parâmetro comercial da busca, não
+dado pessoal.
+
+### 19.2 A abertura da PJ é fato público — a tela preenche, não pergunta
+
+Tirado o nascimento, o BCB de PJ caía em `INDISPONÍVEL`: `BcbValoresReceberFonte::aplicavelPara()`
+exige a **data de abertura**, e o cadastro local só ganha essa coluna depois de uma consulta
+cadastral paga (`ProcessarConsultaJob` a propaga do `cadastro` no mesmo lote). Todo CNPJ nunca
+consultado ficava fora da fonte.
+
+A minhareceita publica a abertura de graça e o canvas **já leu a ficha** para derivar a rede. Então:
+
+- a ficha pública passa a ser lida para **todo PJ** (era condicionada a `sintegra`/`jucesp` estarem
+  no catálogo do caso — quem tirasse as duas perdia o dado);
+- `data_inicio_atividade` entra no contexto de aplicabilidade **e** viaja na ação como
+  `parametros_automaticos`, que o JS mescla no `dados_pf` do POST canônico;
+- `ConsultaController` aceita `dados_pf.*.data_inicio_atividade` (validado por `DataInformada`) e
+  usa o valor **só quando o cadastro local está vazio** — o dado que o usuário mantém continua
+  vencendo.
+
+⚠️ `parametros_automaticos` é fato **público do alvo**, nunca dado que o usuário teria de digitar.
+Requisito que a pessoa responde continua sendo `requisitos_faltantes`, com campo na fase 2.
+
+### 19.3 O botão parou de vender de novo o que já foi entregue
+
+O rótulo era `Consultar` para sempre. O preço disso está no histórico da conta: os lotes **#376,
+#377 e #378** são o MESMO CNPJ com as MESMAS oito fontes pagas em 55 minutos, e os **#369, #370 e
+#371** o mesmo `cadastro` três vezes — nada na tela separava "ainda não fiz" de "já está pronto".
+
+`InvestigacaoController::fontesJaConsultadas()` lê, por documento, o que a conta já consultou:
+
+- a lista de fontes sai de **`consulta_lotes.fontes_selecionadas`** (o que foi PEDIDO), nunca das
+  chaves de `resultado_dados` — elas misturam fonte com sub-bloco do pipeline cadastral (`qsa`,
+  `endereco`) e **não têm entrada para o `cadastro`**, que grava na raiz;
+- só conta resultado em `sucesso`: consulta que falhou e foi estornada não pode virar "já
+  consultada", ou a tela esconderia uma entrega que o usuário ainda não teve;
+- a data exibida passa por `HoraBr` (o Laravel grava em UTC; lote fechado depois das 21h sairia
+  datado de amanhã).
+
+O card então diz `Consultar novamente` — e, quando a fonte é paga, escreve que **repetir é uma nova
+cobrança**. Ao fim do lote o painel relê `/acoes` sozinho: o payload guardado em `st.acoesDados` é o
+de ANTES da consulta e continuaria oferecendo tudo como primeira vez.
+
+**Caso especial `cadastro` (`ja_no_quadro`).** A rede do canvas é derivada da **mesma origem
+gratuita** do `cadastro` (minhareceita): razão social e QSA aparecem no quadro antes de qualquer
+consulta registrada. O botão dizia "Consultar sem custo" para algo que o usuário estava vendo. Com
+ficha no quadro e nenhum lote, o card vira `Consultar novamente` com `consultada_em = null` — sem
+data, porque inventá-la seria mentir — e a dica explica o que a consulta acrescenta: a versão de
+hoje e o registro na conta, com comprovante.
+
+## 20. 🔴 O sócio identificado no meio da caminhada continua sendo caminhado (2026-08-25)
+
+Sintoma: um sócio real do acervo aparecia com **6 participações societárias em `/app/bens`** e uma
+única empresa no quadro — justamente a empresa por onde ele havia entrado na rede.
+
+Não era dado faltando. As 6 linhas estavam em `bens_encontrados` (`fonte = participacao_societaria`).
+Era **ordem de execução** no `GrafoService`:
+
+1. Quem vem do QSA nasce **mascarado** (`***036521**`, no formato que a RFB publica), com
+   `documento = null`.
+2. A caminhada em largura só enfileira quem tem documento — o nó mascarado nunca entrava na fila.
+3. `resolverIdentidades()` rodava **uma vez, depois da caminhada inteira**. O nó virava
+   `pf_…`, consultável… e **mudo**: ninguém mais leria `bensPorDocumento()` para ele.
+
+A correção resolve a identidade **ao fim de cada nível** e devolve o documento promovido à fila,
+enquanto ainda há profundidade para gastar (`resolverIdentidadesPendentes()`). O filtro por chave
+`máscara|nome` — a mesma do casamento — evita repetir as 3 queries de identidade a cada nível;
+chave nova, inclusive a de um homônimo com a mesma máscara, refaz a rodada.
+
+A passada final **continua existindo**: a saída por teto (`MAX_NOS`) pula a resolução do nível, e
+sem ela o sócio ficaria mascarado com as arestas apontando para um id que não existe mais.
+
+Medido num quadro real de produção: **6 nós / 5 arestas → 29 / 29**, com as 6 sociedades dele
+no nível 2 e o QSA delas no nível 3. Quando as duas pontas se encontram (a aresta do dump e a do
+QSA da empresa), vence o QSA: mesma ligação, `REGISTRO_OFICIAL` em vez de indício.
+
+## 21. O dossiê do nó: profundidade e CORRELAÇÕES (2026-08-26)
+
+O drawer de Informações respondia "o que existe salvo sobre este documento" — certidão, consulta,
+bem, processo, cada bloco por si. A pergunta que fecha diligência é outra: **o que estes registros
+dizem QUANDO POSTOS LADO A LADO**. Duas empresas do alvo no mesmo endereço, o mesmo sócio em três
+quadros, o mesmo imóvel apontando para dois alvos da conta, um cadastro seu no polo contrário de um
+processo — nada disso está em fonte nenhuma: nasce do cruzamento, e antes só existia se alguém
+abrisse quatro telas e lembrasse de comparar.
+
+Montagem inteira em `App\Services\Investigacao\DossieDoNo`; o controller ficou com autenticação,
+gate e validação do documento. Mesma rota (`GET /app/investigacao/{id}/informacoes?documento=`),
+mesmas chaves de antes — o que havia continua onde estava.
+
+🔴 **Orçamento ZERO de chamada paga.** Tudo é `select` no acervo do próprio usuário, mais a ficha
+pública de CNPJ que já está no cache gratuito de 12 h. Abrir a ficha de um nó não pode cobrar, e um
+dossiê que consulta origem ao abrir vira fan-out de emolumento no primeiro clique.
+
+### 21.1 O que cada bloco passou a dizer
+
+| Bloco | Antes | Agora |
+|---|---|---|
+| **Certidões** | órgão · status · "arquivo salvo" | **vale hoje?** (`Vencida há 3 dias` / `Vence hoje` / `Válida por mais N dias`, com semáforo), código de controle, **o PDF abre daqui** (Meus Arquivos) e o link da consulta que a emitiu |
+| **Certidões pedidas** | não existiam na ficha | pedido em `CertidaoPedido::ABERTOS` aparece como **pedida, ainda não entregue** |
+| **Processos** | número · tribunal · classe | **polo do alvo** (Executado, Requerente…), partes, valor da causa, distribuição, grau, foro/vara, área |
+| **Movimentações** | 12 no total | **as 3 últimas de CADA processo** |
+| **Bens** | uma linha de três palavras | fatos que a fonte publicou junto (cartório, CNS, capital, CNAE, situação, entrada na sociedade) e o **quadro societário** da empresa |
+| **Consultas** | 8 últimas | 8 últimas **de N**, com o gasto rateado no alvo |
+| **Identidade** | ficha só para CNPJ | **PF ganhou ficha**: nome na Receita, nascimento, nome da mãe, UF — o que a `cadastro_pf` já paga tinha e a tela não mostrava |
+| **Vigilância e risco** | não existia | alertas abertos, processos monitorados, vigilância de parte e score fiscal do alvo |
+
+⚠️ **"Sem validade declarada" não é vencimento.** Existe origem que não publica prazo; carimbar
+vencida uma certidão dessas é inventar fato contra o próprio acervo — por isso o chip é cinza, e
+não vermelho.
+
+🔴 **O teto de movimentações era global**, e um processo movimentado engolia a cota inteira: dez
+andamentos de uma ação e nenhum das outras onze. Agora o corte é por processo.
+
+### 21.2 As sete correlações
+
+Todas locais, todas sobre o acervo do próprio usuário:
+
+| Chave | O que casa | O que ela NÃO afirma |
+|---|---|---|
+| `socio_recorrente` | a mesma pessoa no quadro de ≥ 2 empresas do alvo (máscara + nome canônico) | identidade — o CPF do sócio vem mascarado; afirma **repetição** |
+| `endereco_societario` | ≥ 2 empresas do alvo no mesmo endereço da RFB | nada por si: contabilidade e sede compartilhada produzem o mesmo sinal |
+| `bem_compartilhado` | mesmo identificador de bem em outro alvo da conta | que os registros sejam o mesmo fato — cada um mantém vínculo e confiança da sua fonte |
+| `processo_compartilhado` | mesmo `numero_cnj` em outro alvo da conta | de que lado cada um está — quem responde isso é a linha "Partes" |
+| `contraparte_no_acervo` | nome de outro cadastro seu **no polo** de um processo do alvo | identidade: o casamento é por nome publicado pelo tribunal, sem documento na origem |
+| `contato_compartilhado` | telefone/e-mail que outro cadastro da conta também publica | patrimônio: contato repetido liga administração — contador, escritório, família |
+| `janela_societaria` | entrada em sociedade a < 180 dias da distribuição de um processo do alvo | **fraude, blindagem ou intenção**. É coincidência de datas entre dois fatos públicos |
+
+🔴 **Cada bloco termina no que ele não afirma, na própria tela** (`nao_afirma`). Correlação lida
+como conclusão é o que produz petição errada, e a `janela_societaria` é a que mais convida ao erro:
+ela desenha a silhueta de fraude à execução sem nenhuma prova de intenção. O texto diz isso com
+todas as letras, e a palavra "fraude" só aparece na frase que a nega.
+
+🔴 **Nenhuma máscara é completada.** O sócio recorrente é reconhecido por `máscara + nome canônico`
+— o mesmo teto de `promoverMascarados()` (§2). A máscara viaja como veio: é ela que permite
+reconhecer a mesma pessoa em dois quadros, e completá-la seria republicar o que o mascaramento
+existe para dificultar.
+
+### 21.3 Na tela
+
+As correlações são o **primeiro grupo e o único aberto por padrão**: são a única coisa da ficha que
+nenhuma outra tela entrega, e enterradas embaixo de seis grupos fechados ninguém as encontraria. O
+resto segue a anatomia de sempre — cartões altos sob "Informações avançadas", fechados.
+
+Três detalhes de CSS que valem para a próxima ficha: `.inv-acao-topo` é **grid de 42 px** para a
+marca do órgão e espremia título com chip; `.inv-no-chip` é `position: absolute` do card da rede e
+sai do fluxo dentro do drawer. Daí `.inv-ficha-topo` e `.inv-ficha-chip`. O semáforo de validade
+(`.inv-validade.is-vencida|is-vencendo|is-valida|is-indefinida`) se lê antes da data.
+
+Custo medido em produção (2026-08-26): **16 queries / 177 ms** num CPF com 19 bens e 11 consultas,
+**18 / 24 ms** num CPF com 6 sociedades — a mesma ordem de grandeza de `RelacoesDoAlvo`, que faz o
+lado do dossiê de `/app/bens`.
+
+Suíte da Investigação: 148 testes / 1.133 asserções (6 novos aqui).
+
+## 22. As folhas repetidas viram PASTA (2026-08-26)
+
+A Fonte Investigativa (`/cpf3`) devolve, de um CPF só, dezenas de telefones, e-mails e endereços; a
+pesquisa prévia do ONR devolve dezoito matrículas. Cada valor virava um card irmão do mesmo pai, e
+a investigação 4 saía com **~40 folhas num nível** — o arranjo abria subcolunas até o "ajustar à
+tela" cair para 32 %, e um telefone passava a ocupar a mesma área visual da empresa que decide o
+caso.
+
+🔴 **A rede desenha ENTIDADE; atributo é dossiê do dono.** Telefone, e-mail, endereço, parente e
+apontamento de matrícula descrevem quem já está no quadro — não são um segundo personagem da
+história. A partir de `MIN_PARA_AGRUPAR` (4) folhas da mesma família num mesmo dono, elas nascem
+dentro de um card colapsado: `Telefones · 10 números`.
+
+`GrafoService::agruparFolhas()` (último passo da derivação) · `POST /{id}/informacoes/expandir` ·
+`Investigacao::expansoesInformacoes()` · `.inv-no.is-grupo` em `public/js/investigacao.js`.
+
+### 22.1 🔴 A exceção que é o produto inteiro
+
+**Valor com dois ou mais donos NUNCA entra numa pasta.** O mesmo telefone na mãe e no filho, o
+mesmo endereço em duas empresas, é exatamente o achado que justifica existir um canvas em vez de
+uma lista — recolhê-lo dentro de uma pasta apagaria a resposta. Ele continua desenhado solto, com
+as duas linhas à vista, e a própria ficha da pasta diz isso ao usuário.
+
+Por construção, não por exceção escrita à mão: **agrupa-se só o nó de GRAU 1**, e compartilhar dono
+é ter grau 2. O mesmo grau protege o resto da tela de graça — sócio já expandido, imóvel com
+documento registral pendurado e alvo com consultas abertas têm todos grau ≥ 2 e ficam de fora.
+
+### 22.2 O que é agrupável, e por que pelo VÍNCULO
+
+`FAMILIAS_AGRUPAVEIS` lista os vínculos de ATRIBUTO — telefone, e-mail, endereço e parentesco —, e
+imóvel entra pelo OBJETO (a pesquisa prévia grava `INDETERMINADO` de propósito, então ler o vínculo
+jogaria as 18 matrículas fora de qualquer família).
+
+⚠️ Decidir pelo TIPO DE CARD seria o desenho errado: um sócio pendurado numa empresa só também é um
+nó de pessoa de grau 1, e recolhê-lo esconderia a sociedade — o oposto do que a tela existe para
+mostrar. Sociedade (`socio`), administração (`administrador`) e patrimônio não-imóvel não têm
+família aqui, e por isso nunca entram numa pasta.
+
+Ficam de fora também o card que a pessoa **fixou à mão** e o que ela **removeu do quadro**: o gesto
+do usuário não é desfeito por um número.
+
+### 22.3 A pasta MOSTRA antes de abrir
+
+Um card escrito só "Telefones · 10" trocaria dez cards por um clique **e** dez cards. Ele traz as
+três primeiras linhas de verdade, o rodapé conta o resto (`+7 · ver todos`), e a pasta de endereços
+herda a miniatura do primeiro item — endereço é a única informação da ficha que se reconhece antes
+de se ler (§18).
+
+🔴 **A foto da pasta leva o selo `1 de N`.** Ela é de UM dos endereços; sem dizer qual, apresenta-se
+como "o endereço desta pessoa" — o mesmo tipo de mentira silenciosa que a data da captura existe
+para evitar (§18.3).
+
+Clicar é LER: abre a ficha com a lista inteira, sem teto. Desenhar no quadro é um botão explícito lá
+dentro — mesma decisão do hub de consultas (§14.1.2), e aqui ela pesa mais, porque explodir 18
+matrículas é gesto caro de desfazer.
+
+🔴 **A linha da pasta carrega a evidência MAIS FRACA dela.** Um balde de telefones pode misturar o
+número publicado na Receita (cadastro oficial) com o que a base agregada associou (indício); pintar
+a linha de azul-registro faria uma pasta de um dado oficial e nove pistas se apresentar inteira como
+cadastro.
+
+### 22.4 O contador dos filtros passou a contar ITENS
+
+O chip de vínculo somava ARESTAS. Com a pasta, 17 matrículas são uma aresta só — o chip dizia
+`Imóveis 2` ao lado de um card escrito `17 matrículas`, dois números da mesma coisa e um deles
+falso. Agora a aresta que aponta para uma pasta vale o total dela.
+
+Junto, dois grupos de filtro que estavam errados desde a Fonte Investigativa: `telefone_investigativo`,
+`email_investigativo` e `endereco_investigativo` caíam em **Outros** (o filtro "Contato e localização"
+desligava metade das linhas de contato e deixava a outra metade acesa), e filiação/parente ganharam
+**Parentesco** próprio — relação entre pessoas não é contato.
+
+⚠️ **`LAYOUT_VERSION` foi para 13, e isso descarta a coordenada salva.** As posições apontavam para
+cards que agora moram dentro de um nó que não existia; sem a troca, o quadro reabria com um punhado
+de posições órfãs e a rede espremida num canto. Comportamento de sempre da troca de versão (§17.1).
+
+Medido nos quadros de produção, com `Reorganizar` + `Ajustar à tela`:
+
+| quadro | antes | depois |
+|---|---|---|
+| 4 · Lucia | ~40 nós · **32 %** | 20 nós (4 pastas) · **44 %** |
+| 9 · Hidratop | ~50 nós · **~30 %** | 24 nós (3 pastas) · **44 %** |
+
+Suíte da Investigação: 201 testes / 1.431 asserções (12 novos aqui, mais 8 de `EnderecoTexto`).
+
+⚠️ **O dossiê em PDF agrupa igual.** `DossieExport` roda o mesmo `agruparFolhas()` sobre a rede
+local: a figura promete ser "o quadro que o usuário arrumou", e sem isto ela sairia com as 40 folhas
+que o canvas recolheu — empilhadas na coluna de órfãos do `GrafoImagem`, já que o layout salvo passou
+a ter coordenada só para as pastas. Nada se perde no documento: contato, endereço e bem são conteúdo
+de FICHA, e continuam impressos por extenso.
+
+## 23. O card diz o que a consulta RESPONDEU (2026-08-27)
+
+O quadro sabia que a fonte respondeu e qual foi o veredito — `Consta`, `Nada consta`, a data e a
+idade. Não sabia **o quê**. Quantos protestos, quais placas, até quando a certidão vale, em quantos
+cartórios o nome apareceu: tudo isso morava atrás de `Abrir o resultado completo`, que é outra aba,
+um card por vez, toda vez. Um alvo com doze fontes custava doze abas para uma conferência de
+relance.
+
+🔴 **Releitura, custo zero, sem vocabulário paralelo.** Tudo sai do MESMO bloco que o
+`ResultadoDetalhePresenter` já monta para `/app/consultas` e que a derivação já lia para descobrir a
+situação do card — `GrafoService::resumoDoBloco()` só encolhe o que já estava em memória. Nenhuma
+query nova, nenhuma origem chamada, nenhuma cobrança. E nenhum texto inventado aqui: "Consta" no
+canvas e "Positiva" na tela de consultas seria o mesmo defeito que a fita de `certidoes()` existe
+para não repetir.
+
+| Onde | O que mostra |
+|---|---|
+| Card no quadro | **uma frase**, cortada em 2 linhas por CSS (`.inv-no-resumo`), com o texto inteiro no `title` |
+| Ficha do card | grupo **"O que a consulta respondeu"**: a frase da origem, os pares rotulados e as primeiras linhas de cada relação |
+| Ficha do grupo `Consultas` | a mesma frase em cada fonte da lista — é onde o alvo é lido inteiro, de uma vez |
+
+**A frase é a `mensagem` da própria origem** ("Constam 4 título(s) protestado(s)", "17 matrículas em
+59 cartórios consultados"). As fontes cadastrais não têm nenhuma (`cadastro_pf`,
+`investigativa_cpf`, `cadastro`), e aí os dois primeiros itens preenchidos fazem o papel dela —
+sem esse fallback o card mais rico do quadro seria justamente o que fica mudo.
+
+⚠️ **Tetos, porque o resumo viaja no grafo derivado**, que sobe inteiro a cada abertura do quadro
+(227 KB numa investigação de 97 nós). `MAX_ITENS_RESUMO` 8 · `MAX_LISTAS_RESUMO` 4 ·
+`MAX_LINHAS_POR_LISTA` 3 · `MAX_CHARS_LINHA_RESUMO` 180, com `mb_strimwidth` (cortar por byte parte
+o acento e devolve lixo ao JSON). `participacao_societaria` concatena ficha, capital, CNAE e
+endereço numa linha só de ~400 caracteres — sem teto o payload do canvas viraria o extrato de
+compras do cliente, que é exatamente o que o quadro não é.
+
+Item **sem valor** não entra: o presenter publica placeholder para manter a ordem da ficha completa,
+e no resumo ele viraria "Validade: —" ocupando a linha que o achado precisa. Em lista cortada a
+contagem diz o tamanho real (`3 de 17`) — "3" sozinho seria uma afirmação errada sobre o achado.
+
+O botão `Abrir o resultado completo` continua onde estava: isto responde o de relance, não substitui
+a trilha.
+
+## 24. O CPF sem nome descobre quem é, de dentro do quadro (2026-08-29)
+
+A diligência aberta só com o documento — o caso de quem recebe uma intimação — nasce com a raiz
+rotulada pelo próprio CPF. Duas consequências, as duas corrigidas aqui:
+
+**(1) A ficha do card AFIRMAVA um nome que ninguém informou.** `linhasResumoDrawer` imprimia
+`Nome da pessoa · 714.963.590-38` e, na linha seguinte, `CPF · 714.963.590-38`. O rótulo do nó cai
+no `documentoFormatado` quando não há cadastro nem ficha (`GrafoService::noPessoa`), e a tabela
+usava esse rótulo cru. Agora passa por `nomeDoNo()`, que devolve vazio quando o rótulo é o próprio
+documento — o mesmo teste que o formulário de guardar já fazia em `precisaNome`, e que faltava
+aqui. Sem nome, a linha simplesmente não existe: a ficha mostra o CPF e para.
+
+**(2) O passo que resolve isso só existia na tela de ABERTURA.** O botão
+`Não sei o nome — descobrir pelo CPF` (`/cpf3`, R$ 1,00) morava em `/app/investigacao`, e quem já
+estava dentro do quadro tinha de sair, voltar à lista e reabrir para alcançá-lo. Ele passa a viver
+nos dois lugares onde a pergunta aparece: na **ficha do card** (acima da tabela de identidade, cuja
+primeira linha é justamente o nome) e no **painel da lupa**, imediatamente acima do campo
+`Nome da pessoa` do formulário de guardar — que pede exatamente o dado que falta.
+
+🔴 **Não é a mesma fonte do nó mascarado, e por isso não é o mesmo botão.** `busca_cpf_por_nome`
+(`/nome`) parte do NOME e devolve o CPF: é o caminho do sócio que a Receita publica com seis
+dígitos. Aqui o CPF é inteiro e conhecido, e o que falta é o nome — `/cpf3`. Gate e preço são
+independentes (`telegram.skynet.comandos.{cpf,nome}`, `telegram.skynet.precos.{cpf,nome}`) e viajam
+separados no payload do grafo (`descoberta_cpf` ao lado de `busca_cpf`): deduzir um do outro
+escreveria no botão um número que não é o que sai do saldo.
+
+| | Endpoint | Parte de | Devolve |
+|---|---|---|---|
+| nó mascarado | `POST /app/investigacao/{id}/buscar-cpf` | nome + máscara | candidatos com CPF |
+| alvo sem nome | `POST /app/investigacao/{id}/descobrir-nome` | nó com CPF inteiro | nome, nascimento, filiação |
+
+**O navegador só aponta o nó.** O CPF é rederivado do grafo pelo `no_id` (mesma trava do
+`buscar-cpf`) — sem isso a rota seria uma busca paga por documento arbitrário. O servidor recusa
+nó que já tem nome (`422`, sem chamar a origem): não há o que comprar. A finalidade LGPD é a **da
+investigação**, declarada uma vez; no painel de guardar o botão reaproveita o campo do próprio
+formulário, para não desenhar dois campos para a mesma declaração.
+
+**Descobrir não cadastra ninguém.** A resposta preenche o campo, renomeia o card e — só quando o
+título ainda era o documento — troca o nome da investigação, que assim deixa de se chamar pelo CPF
+na lista. Guardar em Clientes continua sendo o clique explícito do formulário ao lado. O efeito
+durável do dado é o perfil PF (`priv_cpf_cadastro`), que faz a segunda tentativa não cobrar de novo.
+
+Testes: `tests/Feature/Investigacao/DescobrirIdentidadeCpfTest.php` (4 casos novos: descoberta na
+raiz com troca de título, recusa sem finalidade, recusa de nó fora do quadro, recusa de nó que já
+tem nome — os três últimos sem tocar no saldo).
+
+## Log de progresso
+
+- **2026-09-04 (o CPF colado na porta virava telefone)** — `669.996.722-08` tem os mesmos 11
+  dígitos de `(66) 99967-2208`, e a porta lia a pontuação do CPF como separador de telefone: a tela
+  recusava o documento (“Informe um CPF completo…”) e, uma linha abaixo, oferecia **descobrir de
+  quem é este telefone**. O servidor abria mesmo — `ComandoSkynet::telefone()` só contava dígitos,
+  então bastava confirmar para gastar consulta do plano numa diligência de linha telefônica contra
+  o CPF de alguém. A guarda passou a ser a PONTUAÇÃO: **ponto e barra são de documento**, nunca de
+  telefone, nos dois lados (`detectarSemente()` em `public/js/investigacao.js` e
+  `ComandoSkynet::telefone()`). Junto: a recusa de documento passou a falar do NÚMERO digitado
+  (dígito verificador que não fecha, ou quantos dígitos chegaram) em vez de repetir o catálogo do
+  que a tela aceita, e o convite “abrir só com o nome” virou faixa com ícone e botão de contorno —
+  como `<p>` em `display:flex` ele dependia de `[hidden]{display:none}` explícito, e o link
+  sublinhado no meio da frase não era alvo de dedo em celular nenhum.
+
+- **2026-09-01:** o modal **Abrir sem documento** ganhou opções pessoa/empresa com seleção
+  inequívoca, botões com hierarquia e área de erro em bloco, legível também no celular. Recusas
+  ligadas ao dado informado (`nome`, `documento` ou semente) agora fecham o modal, exibem a mensagem
+  junto da porta de abertura e devolvem foco/seleção ao campo; erro de finalidade permanece no
+  modal, ao lado do campo que precisa ser corrigido.
+
+- **2026-09-01:** preço apresentado de forma canônica em toda a Investigação — abertura, prévia,
+  canvas, ações do drawer, confirmação e catálogo do nó recebem `preco` efetivo e `preco_cheio`.
+  Quando o plano reduz o valor, a tabela aparece riscada ao lado do que o usuário paga; quando o
+  efetivo chega a zero, o rótulo é sempre **Incluso**, nunca “Grátis” ou “R$ 0,00”.
+
+- **2026-08-29 (o imóvel do ONR parou de se dizer urbano, e o usuário pode dizer o que ele é)** —
+  A Pesquisa Prévia projetava `imovel_urbano` em toda linha, e o registro de imóveis **não separa
+  zona**: matricula a fazenda e o apartamento na mesma serventia, e o contrato do PNB não devolve
+  campo de zona nenhum. Eram 722 linhas em produção afirmando o que a origem calou. Novo tipo
+  `imovel_matriculado`, backfill por `bens:reclassificar-imoveis`, e a classe do card virou
+  `is-imovel-matricula`. A ZONA passou a existir como atributo, com duas origens e precedência
+  explícita: a declaração de quem leu a matrícula vence o cruzamento com o INCRA, e a origem viaja
+  colada ao valor. O controle é a mesma peça no dossiê `/app/bens` e no drawer do nó
+  (`bens._classificacao` + `bem-classificacao.js`), gravando pelo mesmo endpoint. Zona e domínio são
+  eixos separados de propósito — terreno de marinha na orla é urbano E da União. Detalhe em
+  [`../busca-de-bens/estado-atual.md`](../busca-de-bens/estado-atual.md) §13.
+
+- **2026-08-29 (a decisão comercial que travava a liberação)** — Expansão do sócio mascarado pelo
+  dump da RFB fica **grátis para todos** (§10). Custo nosso é zero e o que ela entrega é a rede, não
+  a ficha; a `participacao_societaria` continua vendendo o cadastro. Os tetos de 20 escolhas por
+  quadro e a proibição de expansão automática seguem valendo.
+
+
+- **2026-08-29** — **O alvo aberto só com o CPF deixou de dizer que o nome dele é o CPF, e ganhou o
+  botão que descobre quem é.** A ficha do card imprimia `Nome da pessoa · 714.963.590-38` (rótulo do
+  nó cru, que cai no documento formatado quando não há cadastro): passou por `nomeDoNo()` e a linha
+  some quando não há nome. E a descoberta paga por CPF (`/cpf3`, R$ 1,00), que só existia na tela de
+  abertura, entrou na ficha do card e no painel da lupa, acima do campo `Nome da pessoa`, pelo novo
+  `POST /app/investigacao/{id}/descobrir-nome` — irmão inverso do `buscar-cpf` do nó mascarado, com
+  gate e preço próprios. Detalhe na seção 24.
+
+- **2026-08-29** — **O quadro parou de abrir devagar e em branco, e o parentesco passou a ter uma
+  grafia só.** Três coisas independentes, medidas na investigação 20 (135 nós):
+  **(1) o enriquecimento cadastral era SERIAL.** `comFichasPublicas` gasta até
+  `rfb.enriquecimento_max` (8) idas à Minha Receita por montagem, uma depois da outra — 6,6 s de
+  tela parada, medidos contra a origem real. Agora saem juntas
+  (`MinhaReceitaProvider::consultarMuitos`, `Http::pool`, largura casada com o teto de 8): as mesmas
+  8 fichas frias em **2,0 s**. O contrato por ficha não mudou — mesmo cache de 12 h, mesma
+  classificação de status, falha de origem continua fora do cache. O orçamento agora é decrementado
+  POR REFERÊNCIA pelo próprio lote, o que também matou o `Cache::has` por CNPJ que existia só para
+  contar quantas faltavam. **(2) três N+1 contra o banco**, todos por instância nova a cada `app()`:
+  `ComercialParametroService` (104 leituras de `comercial_parametros`, via `precoReferencia()` das
+  fontes de cartório), `ConsumoMapasService::tetoAtingido` (28 `SUM(custo_reais)`, uma por nó de
+  endereço) e `FonteSaudeService::estados` (105 leituras do cache `database`). Os três viraram
+  `scoped` no `AppServiceProvider`, com memo — e o de saúde é estático, invalidado por
+  `IntegracaoStatus` em toda escrita, senão o worker congelaria o breaker no estado em que subiu.
+  Resultado: **335 → 159 queries** por montagem. **(3) enquanto isso o canvas era um retângulo
+  pontilhado vazio**, com a palavra "carregando…" na barra de cima — tela parada sem forma lê como
+  tela quebrada. Agora tem a silhueta da rede (`#inv-carregando`: raiz azul à esquerda, ramos à
+  direita, linhas entre eles, faixa com spinner). Nasce visível no blade, porque entre a pintura do
+  HTML e a primeira linha do JS cabe um quadro de tela; some no `finally` de `carregar()`, inclusive
+  no ramo de erro, onde a mensagem precisa ficar à vista; e **não aparece na recarga pós-consulta**,
+  que preserva a view — cobri-la esconderia o nó de onde a consulta partiu.
+  **O parentesco:** o mapa `MAE → Mãe` vivia privado no `ResultadoDetalhePresenter`, então só o
+  relatório saía bonito. No canvas o card mostrava `MAE` cru ao lado do `Mãe` que o próprio grafo
+  escreve para a filiação, e o inventário (`obito_parentescos`) ainda trazia uma terceira grafia,
+  `Irmão(A)`. Virou `App\Support\Parentesco`, fonte única de card, aresta, drawer, relatório e
+  ficha investigativa; a chave dobra caixa, acento e os parênteses de gênero, então `IRMA(O)`,
+  `IRMAO(A)` e `Irmão(A)` caem todos em `Irmã(o)`. Grau fora do mapa passa **INTACTO** — inventar
+  acento em palavra desconhecida erra mais do que não mexer, e o caminho para deixar um grau bonito
+  é entrar no mapa. Resultado já pago é normalizado também na LEITURA (`obito_parentescos` gravou
+  `Irmão(A)` no jsonb; regravar consulta paga para corrigir grafia não é opção). Testes:
+  `tests/Unit/Support/ParentescoTest.php`, `CardInvestigativaCpfTest`, `ObitoTest` e um caso novo em
+  `CanvasInvestigacaoTest`.
+
+- **2026-08-29** — **A data de nascimento parou de ser perguntada três vezes.** O card
+  `Ficha da pessoa` pede o nascimento porque `receita-federal/cpf` o exige como param — sem ele a
+  origem FATURA a tentativa (606/607) —, e o campo mora no próprio card justamente para pular a
+  fase 2. O que estava errado era tudo em volta: **(1)** o `resultado_dados` de uma consulta paga
+  nunca ensinava o perfil durável do CPF — `investigativa_cpf` devolve nascimento, filiação e título
+  eleitoral, e os quatro campos morriam no jsonb, então a fonte seguinte pedia de novo o que o
+  cliente tinha acabado de comprar; **(2)** a data digitada na ABERTURA era descartada em quatro dos
+  cinco caminhos de `GuardarRaizComoCliente` (já é cliente, já é participante, sem nome, sem
+  finalidade) e também na recusa 422 do próprio controller, que nem chega na action — e o nome é
+  campo OPCIONAL na tela, então quem preenchia só o nascimento perdia o dado sempre; **(3)** a
+  prévia não devolvia o nascimento conhecido, então o campo abria vazio, e o bloco de identificação
+  sumia inteiro quando o NOME era conhecido — CPF com nome no acervo e data faltando nunca era
+  perguntado ali. Agora: `FecharLoteService::lembrarIdentidadePf()` colhe pelo mapa
+  `IDENTIDADE_PF_POR_FONTE`, ao lado do score e dos bens (derivado, try/catch próprio, fora da
+  transação monetária); a colheita **só preenche buraco** — `lembrarIdentidade()` é "novo vence"
+  porque nasceu servindo input do usuário, e deixar uma origem sem fé pública derrubar um `nome_mae`
+  corrigido à mão devolveria o `608` FATURADO que a correção existia para evitar; `nome` fica fora,
+  porque `nome_oficial` é da Receita e já vem do `ProcessarConsultaJob`. Só o campo da RAIZ do bloco
+  entra: `obito_parentescos` traz `data_nascimento` de cada PARENTE dentro de `registros`, e
+  confundir os dois gravaria a data da mãe no perfil do filho. 13 testes novos
+  (`ColheitaIdentidadePfTest`, `NascimentoNaAberturaTest`).
+
+- **2026-08-27** — **A consulta de óbito virou fixa no painel do nó, e o carimbo do quadro passou a
+  ler as três fontes que respondem óbito.** `obito` (Direct Data, R$ 0,36, só CPF de entrada) estava
+  no catálogo opcional: quem não a ligasse no modal seguia investigando as sociedades de um falecido
+  sem nenhum sinal na tela — e óbito muda o ALVO do quadro inteiro (participação vira espólio,
+  penhora corre contra o inventário). Agora ela entra em `EXPANSOES` junto das cadastrais, e
+  `GrafoService::obitosPorDocumento()` lê `obito` → `obito_parentescos` → `cadastro_pf` nessa
+  precedência (as Direct Data devolvem a DATA; a Receita, só o ano), com a origem citada no
+  `meta.obito`. Campo nulo continua sendo "a fonte não respondeu", nunca "estava vivo". A irmã
+  `obito_parentescos` NÃO é fixa: é sensível (parente é terceiro que não é parte) e continua
+  ofertada pelo modal do catálogo. Ver §2.2. 3 testes novos no canvas.
+
+- **2026-08-27** — **O card da consulta passou a dizer o que a consulta respondeu.** O quadro tinha
+  o veredito e a data; o CONTEÚDO exigia abrir `/app/consulta/lote/{id}` em outra aba, um card por
+  vez. Agora a frase da origem vai no card, a ficha ganha o grupo "O que a consulta respondeu"
+  (frase + itens + primeiras linhas de cada relação) e a ficha do grupo `Consultas` repete a frase
+  em cada fonte — que é onde o alvo é lido inteiro. Releitura do MESMO bloco do
+  `ResultadoDetalhePresenter` que a derivação já lia: nenhuma query nova, nenhuma origem chamada,
+  nenhuma cobrança. Tetos declarados porque o resumo viaja no grafo derivado. Ver §23.
+
+- **2026-08-27** — 🔴 **CPF identificado já entra na carteira, e o INPI parou de dizer que o
+  titular é "regular".** Dois defeitos de vocabulário, um em cada ponta. **(1)** Confirmar a
+  identidade de um nó mascarado (pelo `/identificar`, tanto vindo da busca paga por nome quanto do
+  campo "informe o CPF inteiro") ainda abria o formulário **"Guardar entidade relacionada"** — uma
+  segunda decisão para a MESMA intenção: quem pagou a busca, conferiu o candidato e clicou em
+  confirmar já disse que é ela, e o formulário só repetia o nome que a origem devolveu. O canvas
+  passa a guardar sozinho, chamando o MESMO escritor de sempre
+  (`POST /app/consulta/nova/alvo/resolver`, `origem: investigacao`) — o servidor continua sendo
+  quem rederiva o destino pela posição do nó (raiz → Cliente; descoberto → **Participante
+  investigado do Cliente raiz**), o papel e a finalidade da diligência. Nenhum escritor novo de
+  `Participante` nasceu. Falta de Cliente raiz ou de finalidade continua sendo 422 legítimo e cai
+  no formulário de antes, com o motivo escrito — a identidade confirmada NÃO é desfeita por causa
+  do cadastro. **(2)** O INPI (`inpi_marcas_titular`) não estava em
+  `ResultadoDetalhePresenter::SEM_VEREDITO`, então o `CertidaoBadge` lia `status: "Negativa"` como
+  **"Regular" verde** e `status: "Positiva"` como **"Irregular" vermelho**: o titular era carimbado
+  de irregular exatamente por ter as marcas que o cliente pagou para encontrar (o resultado 1298
+  saía "Regular" por não ter nenhuma). Marca, parcela rural (`sigef_parcelas`,
+  `sigef_detalhes_parcela`) e vínculo societário (`vinculos_societarios`) são **ativo e relação, não
+  regularidade** — a pergunta que a fonte responde é *tem ou não tem*. As quatro entraram em
+  `SEM_VEREDITO`, e o chip da fita passou a mostrar a CONTAGEM (`Nenhuma marca` / `3 marcas`, verde
+  no achado e âmbar no zero, nunca vermelho) por `CONTAGEM_LISTA` + `chipContagemLista()` — um só
+  método, porque os dois loops de `certidoes()` (`SIGLAS` e `SIGLAS_DADOS`) precisam do mesmo chip e
+  foi justamente a ausência dele no loop das siglas que deixou o INPI carimbado.
+
+- **2026-08-27** — 🔴 **A fusão de pessoa citada parou de inventar parentesco, e a ponte do Telegram
+  parou de reenviar sozinha.** Revisão da entrega de 26/08 achou cinco defeitos que só aparecem
+  depois que alguém clica. **(1)** `NomeCompativel` casa nomes IDÊNTICOS, e pai e filho homônimos
+  (o normal no Brasil, sem `JUNIOR` nenhum) viravam par candidato: o card da pessoa oferecia
+  fundi-la com o próprio pai, e a fusão deixava a aresta `pai_informado` saindo e chegando no mesmo
+  nó. Agora citação pendurada na pessoa por linha de parentesco sai da lista antes da comparação de
+  nome (`parentescoJaDesenhado()`), e `reapontarArestas()` descarta laço. **(2)** A declaração de
+  citação gravava `mascara(CPF escolhido)` — reconferência que batia sempre, por construção — e caía
+  no mesmo balde do sócio mascarado: confirmar uma sócia fundia, sozinha e em silêncio, qualquer
+  citação homônima em QUALQUER quadro. Passou a gravar o sentinela
+  `IdentidadeDeclarada::CITADA`, que separa as duas populações por construção. **(3)** O `recusar`
+  do endpoint `mesma-pessoa` era write-only: ninguém lia a linha, e a pergunta voltava a cada
+  abertura enquanto a tela dizia "sugestão descartada". **(4)** Nome com dois CPFs confirmados
+  fundia pelo maior id — escolha no escuro, o oposto da regra da própria sugestão; agora não funde.
+  **(5)** `InvestigativaCpfFonte` virou `FonteNaoIdempotente`: sem o contrato, o `retry` do silêncio
+  do bot entrava no auto-retry in-job E na fila de pendências, e a plataforma reenviava `/cpf3`
+  sozinha — o padrão de spam que custa a CONTA do Telegram, não a mensagem. No mesmo passo,
+  `EnviarPeloTelegramJob` passou a mandar para dead-letter a falha DURANTE o envio
+  (`ConnectionException` escapava do `catch` e ganhava as 25 retentativas da fila) e `HTTP_*` saiu
+  dos códigos retentáveis: ponte que quebrou pode ter quebrado depois de entregar ao MTProto.
+
+  Mais três, do mesmo lote. **(6)** `RespostaSkynet::reconhecida()` separa "não achei" de "não
+  respondi": o parser degrada tudo para `null` de propósito, então aviso de limite de plano, sessão
+  recusada e formato mudado eram lidos como alvo sem ficha — cobrado, NÃO estornável e gravado no
+  acervo como **nada consta** sobre quem a origem nunca consultou. O portão exige duas chaves do
+  vocabulário do comando (o cabeçalho do bot vem em caixa-alta matemática Unicode e não serve de
+  âncora); vale no `SkynetProvider` e no `BuscarCpfPorNome`. ⚠️ O "não encontrado" legítimo do
+  `/cpf3` ainda não foi medido: até ser, ele cai como não faturado, e o risco fica conosco. O do
+  `/nome` já passa, porque traz `RESULTADO`. **(7)** `BuscarCpfPorNome` grava o cache da resposta
+  paga ANTES de confirmar a identidade: uma falha na escrita derivada deixava o usuário sem
+  resultado, sem estorno (correto — o bot respondeu) e sem cache, e o clique seguinte, com a mesma
+  chave de idempotência, cobrava de novo. **(8)** A revisão achou `RENDA PRESUMIDA: 12.345,67` sendo
+  lido como **12.345** — doze mil impressos como doze reais, defeito que a fixture (`1954,70`) não
+  exercita e que só apareceria na ficha de quem ganha mais. O campo acabou **saindo inteiro** em vez
+  de ser corrigido: palpite sem método declarado, impresso com duas casas ao lado de dado cadastral
+  conferido, é lido como fato — e rotular "presumida" não desfaz a precisão aparente. Some do
+  parser, da fonte e da tela; se um dia entrar renda, entra de fonte que diga de onde tirou.
+
+  E o rodapé. **(9)** O cache da busca é da CONTA e a identidade é gravada sob o ATOR — os dois
+  escopos certos, o encontro deles enganando: o colaborador recebia "CPF confirmado" do cache e o nó
+  continuava mascarado ao recarregar, porque a declaração não existe sob o id dele. Agora
+  `confirmado` só volta para quem confirmou; a lista de candidatos continua lá, e confirmar não
+  cobra. **(10)** `parDaLinha` fazia `ltrim` por BYTE numa lista com `•` (três bytes): espaço
+  inquebrável e zero-width, que mensagem de Telegram carrega, sobravam colados na chave e o campo
+  sumia em silêncio — e linha começando por `…` (`E2 80 A6`) tinha dois bytes arrancados. Uma
+  varredura `/u` resolve os dois. **(11)** `ComandoSkynet::telefone` só tirava o `55` do país de 13
+  dígitos; fixo tem **12**, e `+55 67 3333-4444` era recusado como "10 ou 11" tendo exatamente isso
+  depois do prefixo — `TelefoneBr::canonico` já tratava, este era o único lugar que discordava.
+
+  E os dois que estavam na prateleira, fechados no mesmo dia. **(12) A declaração de pessoa citada
+  deixou de atravessar investigações.** A do sócio mascarado vale na conta inteira porque a máscara
+  publicada viaja com ela e é reconferida do outro lado; aqui o que sustenta a resposta é o NOME, e
+  nome não é chave — "esta mãe é aquele CPF", dita uma vez, fundia um homônimo do outro lado do
+  acervo sem ninguém perguntar. `declaracoesCitadas()` passou a filtrar por `investigacao_id`; quem
+  leva o id até lá é a propriedade `investigacaoAtual`, posta em `derivarInvestigacao()` (o caminho
+  tem seis assinaturas que não têm o que fazer com uma investigação), e `derivarLocalMascarado()`,
+  que roda fora de qualquer quadro, deixa em `null` e não lê declaração de citada nenhuma.
+  **(13) O id da pessoa citada carrega a ORIGEM, não só o nome.** Chaveado só pelo nome, o pai de um
+  alvo e o pai homônimo de outro viravam UM nó — e o quadro afirmava que os dois alvos são irmãos.
+  ⚠️ **O preço é o oposto e é consciente:** a MESMA pessoa citada por dois alvos passa a ser dois
+  cards, e o layout salvo daqueles nós reposiciona uma vez (o id mudou). Deixar de mostrar uma
+  ligação é omissão; mostrar uma que não existe é afirmação falsa — e quando um dos dois ganha CPF,
+  `sugerirPessoaJaNoQuadro()` reata o que puder, como pergunta.
+
+  Fora do lote: `ComandoSkynet::Telefone->exigencia()` dizia "10 ou 11 no total" depois de o
+  normalizador passar a aceitar o `+55` junto — a frase que o usuário lê ao ser recusado agora
+  descreve o que a peneira realmente aceita.
+
+- **2026-08-26** — 🔴 **A rede reta parou de riscar card, e o rótulo subiu para uma camada própria**
+  (§17.7 e §17.8). O cliente devolveu a entrega do §17.6 com o diagnóstico certo — "*fica tudo uma
+  bagunça com vários se sobrepondo, até quando tem poucos*" — apontando um quadro de **cinco
+  filhos** em que a linha até o segundo diretor cruzava o card do primeiro. Duas causas, duas
+  correções. **(1)** Das 108 linhas por trás de card, **100 pulavam coluna num nível repartido em
+  subcolunas**: com a reta, a subcoluna 1 só é alcançável ATRAVESSANDO a subcoluna 0. A repartição
+  virou **veto** (`travessiasDe` + `if (candidato.travessias > arranjo.travessias) return;`), e a
+  ligação de mesma coluna com card no meio passou a contornar pela **espinha**
+  (`pilhaObstruida`/`rotaDeEspinha`, faixas de 14 px). Resultado: **108 → 7**, e as 7 são grazes
+  contra o deck do próprio dono. **(2)** A pílula ficava sob toda linha desenhada depois dela —
+  **245 pares**, 112 riscos visíveis. O `#inv-edges` ganhou **duas camadas** (linhas embaixo,
+  rótulos em cima); a pílula virou irmã da linha com a mesma classe e o mesmo `data-aresta`, então
+  nenhum seletor do CSS mudou. 🔴 **O preço, explícito: o quadro fica ALTO** — o leque de 41
+  administradores do Banco do Brasil foi de 2.680 × 1.766 (com 34 cruzamentos) para 760 × 8.411
+  (com nenhum). Medido a um zoom em que o card se lê, porém, a área a percorrer subiu só **15 %** e
+  a rolagem passou de dois eixos em 6 dos 9 quadros para **um eixo em 7 dos 9** — o quadro ficou
+  mais estreito que a tela. Para o leque de 43 nenhum arranjo cabe: escapatória por altura foi
+  testada e reprovada (devolve 20 a 85 cruzamentos e não faz caber), e a **pasta hoje NÃO cobre
+  administração** por decisão escrita (§22.2) — estendê-la é decisão de produto em aberto. Junto,
+  o piso do zoom caiu de 0,25 para **0,10** nos dois lados (§17.9): com a tira alta o "enquadrar"
+  batia no piso e devolvia recorte em vez do quadro inteiro. `LAYOUT_VERSION` não muda. 225 testes
+  do diretório verdes.
+
+- **2026-08-26** — **Abrir pelo nome passou a buscar o documento no mesmo clique** (§8.2). O modal
+  criava a diligência e largava o usuário no canvas diante de um painel pedindo que ele mandasse
+  fazer a busca que acabara de pedir — nome digitado, tipo escolhido, finalidade declarada, e ainda
+  um clique em outra tela. Hoje confirmar encadeia `POST /app/investigacao` →
+  `POST /{id}/alvo/buscar`, com o rótulo dizendo o preço (`Abrir e buscar o CPF · R$ 1,00`). E
+  **resultado único é promovido pela própria busca**, nos dois caminhos: pergunta sem alternativa,
+  feita depois de a busca já ter sido paga, não é conferência — é o quadro parado a um passo do fim.
+  Homônimo continua sendo escolha do usuário, agora dentro do próprio modal, sem entrar no quadro
+  para decidir. `promoverAlvo()` virou o caminho de escrita único das duas rotas. De quebra, o modal
+  parou de anunciar o preço de `/cpf3` e passou a anunciar o de `/nome`, que é o que ele cobra.
+  4 testes novos/reescritos em `AlvoPorNomeTest` (225 do diretório, verdes).
+
+- **2026-08-26** — **O quadro sem documento deixou de dar 500** (§8.2). Abrir a diligência só pelo
+  nome gravava `alvo_documento` nulo — estado que o modelo documenta como legítimo — mas
+  `GrafoService::documentoFormatado()` exigia `string`: `/app/investigacao/13` respondeu **500** um
+  segundo depois de a diligência nascer. O `/grafo` já sabia desenhar a raiz provisória; quem
+  quebrava era o cabeçalho da página que a mostra. O formatador passou a aceitar `?string` e a
+  devolver **string vazia** quando não há dígitos (antes, `Cnpj::formatar('')` devolveria um CNPJ de
+  zeros), e a correção cobre de uma vez os 16 pontos de chamada. Dois defeitos vizinhos do mesmo
+  estado saíram junto: a lista derivava o tipo de pessoa do COMPRIMENTO do documento e rotulava a
+  pessoa sem CPF como **"Empresa"** (agora usa `Investigacao::alvoTipoPessoa()`), e a busca da porta
+  de entrada montava um atalho morto (`data-inv-atalho=""`) que ainda ocupava a chave vazia e
+  bloqueava clientes e participantes. Na tela: o cabeçalho do canvas diz *documento a descobrir* e a
+  célula da lista mostra `—`. 2 testes novos em `AlvoPorNomeTest` (15 no arquivo).
+
+- **2026-08-26** — **A rede virou RETA** (§17.6). A linha sai do meio de um lado do card e entra no
+  meio do lado de frente do outro, como no Mr Watson; o tronco de leque, os cotovelos e a busca de
+  caminho pela malha de corredores foram removidos (o arquivo encolheu **395 linhas**, incluindo `rotaDeLeque`,
+  `rotaPelaMalha`, `melhorRota`, `cruzamentosDaRota` e as constantes `RECUO_ROTA`/`PEDAGIO_CURVA`/
+  `MARGEM_ROTA`). Sobreviveram a espinha do deck de consultas (pilha, não rede) e o `caminhoDaRota`.
+  A pílula do vínculo passou a medir o recuo até sair do CARD, não do ponto de saída — sem isso ela
+  deitava sobre o card que nomeia em 85 dos 198 rótulos. Medido nos nove quadros reais: linhas retas
+  **22 → 209** de 239, dobras **1.068 → 60**, pílula sobre linha de outra aresta **−61 %**, sobre
+  outra pílula **−91 %**, sobre card **−50 %**. 🔴 O preço, explícito: **linha por trás de card vai
+  de 9 para 87** — todas cruzando card de coluna INTERMEDIÁRIA (34 das 43 no quadro 7, onde 41
+  administradores abrem em 4 subcolunas). O conserto disso é no layout, não no traçado.
+  `LAYOUT_VERSION` não muda.
+
+- **2026-08-26** — **O rótulo do vínculo encostou no card** (§17.5). A pílula ficava no trecho mais
+  longo da rota, que num leque é o TRONCO que várias linhas dividem: a descrição pousava no meio do
+  feixe e não se sabia de qual ligação era — no quadro 7 os "Diretor" se amontoavam todos junto do
+  Banco do Brasil, longe da pessoa que qualificam. Agora ela encosta no card pelo pedaço terminal, o
+  único que a linha não divide com ninguém, do lado de menos companhia (o grau que o tronco já
+  calcula), em FILA quando o extremo é compartilhado, e basta o CENTRO caber no pedaço. Medido nos
+  nove quadros reais sobre 198 pílulas: a mais de 320 px dos dois cards **−92 %**, sobre outra pílula
+  **−73 %**, sobre linha de outra aresta **−59 %**, sobre card **−47 %**.
+
+- **2026-08-26** — **A coluna passou a olhar para os filhos** (§17.4). A colocação por famílias só
+  centra nos PAIS, então quem tem muitos filhos nunca descobria onde eles couberam e o vão aberto por
+  uma família que se afastou ficava aberto — as diagonais longas e o branco entre colunas dos quadros
+  11 e 12. Um passo de refino resolve cada coluna inteira de uma vez (mediana dos vizinhos de um lado
+  só + blocos adjacentes, preservando a ordem vertical), e a PRIMEIRA passada olha para os filhos.
+  Medido nos nove quadros reais: comprimento médio da aresta **−10 %**, maior aresta **−13 %**,
+  cruzamentos **−31 %**, linha sobre card **−15 %**, área **−7 %**, zero sobreposição. No Sollosit a
+  aresta mais longa caiu de 1.999 px para 1.120 px. Pesar o custo pela área e recompor ilha em
+  camadas foram tentados e **revertidos com medição**. `LAYOUT_VERSION` não muda — a anatomia é a
+  mesma; o arranjo novo vem pelo botão **Reorganizar**.
+
+- **2026-08-26** — **A diligência passou a poder começar sem documento nenhum** (§8.2). A porta de
+  entrada exigia CPF, CNPJ ou máscara, e a busca-viva só varre o acervo da própria conta: quem
+  chegava com o nome e nenhum cadastro lia "nada casa com FULANO" e era mandado colar um documento
+  que não tinha. `alvo_documento` virou nullable e `alvo_tipo` ganhou `nome` (pessoa) e
+  `razao_social` (empresa); o quadro nasce com uma raiz provisória `so_nome` que não consulta, não
+  cobra e não cadastra. Descobrir o documento é `POST /{id}/alvo/buscar`: pessoa pelo bot (R$ 1,00,
+  reusando `BuscarCpfPorNome` com máscara agora nullable — e, nesta primeira versão, **sem
+  confirmação automática**; ⚠️ superado no mesmo dia pela entrada acima, que promove o candidato
+  único) e empresa pelo dump local (R$ 0,00, via
+  `ident_socio = 1`, onde `nome_socio` é a razão social e `doc_socio` o CNPJ inteiro). `POST
+  /{id}/alvo/definir` promove a investigação e guarda o Cliente pelo mesmo escritor do §8.1 — num
+  sentido só. ⚠️ A busca de empresa varre 28 M linhas em ~2,9 s (medido em prod) e cobre apenas
+  empresa que é sócia de outra; o aviso viaja na resposta para "nada consta" não virar "não existe".
+  A porta ficou em **uma linha** com a escolha no modal (§8.2.0): inline, o bloco crescia a cada
+  tecla e empurrava prévia e lista — o mesmo defeito do esqueleto e do menu do usuário.
+
+- **2026-08-26** — **As folhas repetidas viram pasta, e o endereço da Fonte Investigativa ganhou
+  foto** (§22 e §18.9, layout v13). Com o `/cpf3` no ar, um CPF trazia dezenas de telefones,
+  e-mails e endereços; somados às 18 matrículas do ONR, o quadro 4 tinha ~40 folhas num nível só e
+  cabia na tela a 32 %. Agora, a partir de 4 folhas da mesma família num mesmo dono, elas nascem
+  dentro de um card colapsado que já mostra as três primeiras — e **valor com dois donos nunca
+  entra na pasta**, porque a coincidência é o achado que justifica o canvas. Quadro 4: 20 nós e
+  44 %; quadro 9: 24 nós e 44 %. No mesmo passo, o endereço da ficha investigativa passou a ser
+  desmontado em partes (`EnderecoTexto`), o que lhe dá satélite e fachada como o da RFB já tinha, e
+  faz os dois — que descrevem a MESMA casa em formatos diferentes — virarem um nó só. Os filtros de
+  vínculo pararam de jogar contato investigativo em "Outros", ganharam **Parentesco** e passaram a
+  contar itens em vez de linhas.
+
+- **2026-08-26** — **O alvo passou a virar Cliente na abertura** (§8.1). Antes, `criar()` só
+  ligava cliente pré-existente: investigar documento novo abria um quadro cujo alvo não existia em
+  lugar nenhum da conta — e sem a raiz guardada o `resolverAlvo` recusa salvar qualquer
+  relacionado, então o caso inteiro ficava preso atrás de um passo invisível dentro do canvas.
+  Agora a abertura guarda, pela ação única `GuardarRaizComoCliente`. CPF pede nome + finalidade
+  LGPD (e nascimento, opcional, que é o campo que `cadastro_pf` e a CND Federal exigem depois);
+  CNPJ não pede nada e se enche pela minhareceita via `AtualizarFichaCadastralService`. Só o CPF
+  barra a abertura, e só a investigação NOVA — reabrir quadro antigo nunca passa a exigir o que a
+  regra nova pede. Cadastro impossível devolve `cliente_motivo` e o quadro abre assim mesmo.
+  Entrou também `POST /app/investigacao/identidade` (§8.1.1): descobre nome e nascimento pelo
+  `/cpf3` **antes** de o alvo existir — a única rota paga do grupo, com estorno, idempotência e
+  atalho grátis pelo perfil PF já conhecido. A regra "nada nasce sozinho" do §8 passou a valer só
+  para os RELACIONADOS: o que a motivava era o fan-out da rede, que a raiz não tem.
+
+- **2026-08-26** — **A lupa deixou de ser beco para quem chega com máscara.** A prévia de
+  `/app/investigacao` oferecia ao alvo mascarado UM passo só — o cruzamento local do dump, que por
+  construção nunca identifica ninguém — e quem parava ali concluía que a máscara era o fim da
+  linha. A descoberta paga do CPF existe desde a F7, mas só aparecia DENTRO do canvas, no drawer do
+  nó (`blocoIdentificar`). Agora `passosDisponiveis()` devolve os dois caminhos, com a diferença
+  escrita no preço: cruzar o dump (R$ 0,00, fica em indício) e **descobrir o CPF e a data de
+  nascimento** (`/nome`, R$ 1,00, devolve o documento inteiro). O passo pago com o bot desligado
+  aparece **indisponível**, nunca escondido — esconder a porta repetiria o beco por outro motivo.
+  O gate (`telegram.ponte.ativa` + `telegram.skynet.comandos.nome`) e o preço viraram fonte única
+  (`buscaCpfPorNomeLigada()` / `precoBuscaCpfPorNome()`), lidos também pelo payload do canvas: a
+  tela que ANUNCIA o passo e a que EXECUTA divergindo é a promessa que não se cumpre depois do
+  clique.
+
+- **2026-08-26** — Sócio com CPF mascarado ganhou **Buscar CPF pelo nome** (R$ 1,00): `/nome`
+  consulta o Skynet com finalidade LGPD, filtra os candidatos pelo nome canônico e pela máscara da
+  Receita e permite confirmação quando sobra mais de um. CPF confirmado libera a **Fonte
+  Investigativa** (R$ 1,00 fixo, sem desconto), que executa `/cpf3`, persiste a ficha em
+  `consulta_resultados` e projeta endereços, telefones, e-mails, filiação e parentes no canvas.
+  Possíveis vizinhos são descartados. Smokes reais: 24 candidatos para José de Matos da Silva e 13
+  para Caio Caires, ambos em mensagem comum; a ponte também suporta `.txt` textual até 512 KiB.
+
+- **2026-08-26** — **Leque virou tronco e desvio virou local** (§17.3, layout v12). A faixa
+  patrimonial parou de pagar largura na rede relacional (quadro 4: 3.160 → 2.712 px, 35 % → 38 %);
+  o desvio deixou de dar a volta no quadro e passa por uma malha de corredores com pedágio por
+  curva; e o leque — nos DOIS sentidos, o que abre e o que converge — desce por um tronco no vão e
+  entra no card pela esquerda, acabando com o emaranhado de diagonais. Rótulo de irmã deixou de
+  empilhar. Altura lida em lote e busca cara suspensa no arraste: 3,8 ms por movimento.
+
+- **2026-08-26** — **O realce de trilha passou a subir até a raiz.** O hover acendia só o anel de 1
+  salto: sócio que chega à raiz PELA empresa via a empresa acender e a raiz continuar apagada — a
+  procedência que o realce promete saía pela metade em qualquer nó a 2+ saltos. `caminhoAteRaiz`
+  (BFS, arestas de relação varridas antes das de proveniência) entra somado ao anel de vizinhos,
+  que fica de pé — CNPJ compartilhado segue acendendo os dois PFs de origem. Nó órfão, sem caminho
+  até a raiz, mantém só o anel.
+
+- **2026-08-26** — **A linha ganhou regra** (§17.2, layout v11). O deck de consultas deixou de ser
+  pilha e virou colchete (espinha no meio do recuo, entrada pela esquerda do card); quem mira o eixo
+  do pai passou a ser o card do MEIO da família, com a mediana ponderada resolvendo a disputa entre
+  duas famílias no mesmo nível; e linha que cortava card agora desvia por corredor livre, com o card
+  engordado em 22 px para não valer passar raspando. Das 7 linhas sobre card da investigação 8
+  sobraram **0**, nas cinco investigações. Arrastar o dono leva o deck junto, e card de consulta
+  nunca vira `fixado`.
+
+- **2026-08-26** — **O dossiê do nó passou a cruzar o acervo** (§21). Certidão diz se vale hoje e
+  abre o PDF; pedido em fila deixou de parecer ausência de certidão; o processo diz de que lado o
+  alvo está, e as movimentações passaram a ser as últimas de CADA um. Bem, empresa e PF ganharam o
+  que a fonte já tinha publicado. E entraram **sete correlações** — sócio que se repete, empresas no
+  mesmo endereço, bem e processo em comum com outro alvo, cadastro seu no polo contrário, contato
+  compartilhado e movimento societário perto da distribuição —, cada uma dizendo na tela o que
+  **não** afirma. Zero chamada paga: é `select` no acervo. `DossieDoNo` novo; 6 testes novos.
+
+- **2026-08-26** — **O "Reorganizar" foi refeito** (§17.1, layout v10). O grupo de consultas saiu da
+  coluna à direita — onde ficava a 2.400 px do CNPJ que certificava — e virou **deck embaixo do
+  dono**, com a altura reservada na coluna. E a repartição em subcolunas deixou de ser contagem de
+  irmãos e passou a perseguir o FORMATO da tela: a busca abre subcoluna no nível mais alto enquanto
+  isso baixar `max(altura, largura / 1,6)`, medindo pela colocação de verdade em vez de estimar. A
+  investigação 8 saiu de 25 % para 47 % de zoom no "ajustar à tela"; a 5, de um fio de 5.000 px para
+  2.205. `LINHA` 96 → 72.
+
+- **2026-08-25** — **O sócio identificado no meio da caminhada voltou a ser caminhado** (§20). O nó
+  que nasce mascarado nunca era enfileirado, e a identidade só era resolvida depois da caminhada
+  inteira: o sócio promovido ficava consultável e mudo, com o patrimônio dele visível só em
+  `/app/bens`. A identidade passou a ser resolvida ao fim de cada nível, devolvendo o documento
+  promovido à fila. Um quadro real saiu de 6 nós para 29. 1 teste novo.
+
+- **2026-08-25** — **O painel do nó lê o tipo de pessoa, e a oferta sabe o que já entregou** (§19).
+  O card do BCB Valores a Receber e o da CND Federal pediam data de nascimento de um CNPJ:
+  `requisitos_pf` era somado para todo alvo. Tirado o nascimento, o BCB de PJ precisava da data de
+  abertura — fato público que a tela agora preenche sozinha (`parametros_automaticos`) em vez de
+  virar campo ou beco. E o botão parou de dizer `Consultar` para fonte já entregue: virou
+  `Consultar novamente`, com a data da última e o aviso de nova cobrança quando é paga. 4 testes
+  novos.
+
+- **2026-08-25** — **O grupo de consultas deixou de ser só um contador** (§14.1.3 a §14.1.7). Cinco
+  entregas sobre a mesma tela: o veredito que MUDOU entre duas execuções ganhou marca própria
+  (vermelha, e estado de espera não conta como veredito); o hub passou a dizer **quanto já foi
+  gasto no alvo** — rateado por lote e declarado como rateio, porque não existe custo por fonte no
+  banco; a idade da consulta virou "há 8 meses" com piso configurável e o aviso de que piso não é
+  validade legal; cada linha ganhou **Reconsultar**, que só MARCA a fonte e leva ao painel onde o
+  preço já existe; e o grupo passou a somar os bens únicos que aquelas consultas trouxeram. 8 testes
+  novos (134 no total no canvas).
+
+- **2026-08-25** — **Painel de gasto + revisão da prévia** (§18.7, §18.8). O consumo do Google Maps
+  ganhou tela própria em `/app/admin/mapas` com teto mensal que FREIA a emissão de imagem (R$ 50), e
+  tile na Visão Geral. A revisão do código da véspera achou quatro defeitos, o pior deles geral:
+  `Cache::remember` não guarda `null`, então endereço que a origem não resolve era reconsultado para
+  sempre — 3 chamadas medidas onde deveria haver 1. 20 testes novos.
+
+- **2026-08-25** — **F12: o endereço virou imagem** (§18). O nó `Localização` era uma linha de
+  texto; agora traz satélite do lote e fachada do Street View, com a rua arrastável sob clique.
+  Custo R$ 0 (tier gratuito do Google, fora do `SaldoService`). Três decisões que não são detalhe:
+  a data da captura viaja junto da URL porque foto sem carimbo se passa por "hoje" num dossiê; a
+  fachada só sai em coordenada precisa, porque o centro do CEP fotografaria a casa errada; e o
+  `heading` é calculado do panorama até o imóvel — sem ele a câmera olha para onde o carro seguia e
+  um teste real devolveu o interior de um túnel da Paulista. São duas chaves do Google por
+  imposição do provedor: o Geocoding recusa chave com restrição de referrer. 10 testes novos.
+
+- **2026-08-25** — **Conserto do "Reorganizar"** (§17). O nó de consulta entrou no `arranjar()`
+  como nó comum e passou a disputar coluna com a rede: 12 consultas de um alvo abriam faixas e
+  empurravam a cadeia societária para a direita, e o documento de imóvel caía na faixa relacional
+  enquanto o imóvel ficava na patrimonial — linha atravessando o quadro. Satélite saiu do esqueleto
+  e ganhou posição relativa a quem o trouxe.
+
+- **2026-08-25** — **F11.2 e F11.3** (§15, §16). O documento registral passou a responder pelo
+  IMÓVEL: casando `_alvo_contexto.imovel_matricula` com o bem do quadro, a matrícula e o inteiro
+  teor nascem pendurados nele e saem do grupo da pessoa — com a trava do cartório, porque número de
+  matrícula se repete entre serventias. Documento pago e em fila virou estado próprio (âmbar,
+  previsão no lugar da data, `Aguardando a origem · N` no hub fechado), lido do
+  `acompanhamento` do presenter e do `status_consulta` bruto. E o card agora acende o que aquela
+  consulta trouxe ao quadro, a partir de `bens_encontrados.consulta_lote_id` + `fonte` — não do
+  diff do navegador, que morre no primeiro recarregamento.
+
+- **2026-08-25** — **F11.1: a consulta já paga virou nó** (§14). Hub `Consultas · N fontes` por
+  alvo, colapsado; abre e fecha em `POST /{id}/consultas/expandir`, com a intenção guardada em
+  `expansoes_consultas` e carregada adiante pelo `salvar()`. Os cards vêm do
+  `ResultadoDetalhePresenter` — as chaves cruas do jsonb misturam fonte com sub-bloco do pipeline
+  cadastral (`qsa`, `cnaes`, `endereco`) e desenhariam consultas que ninguém pediu. Aresta de
+  proveniência: cinza, tracejada, sem rótulo, com filtro próprio. Custo zero: releitura de
+  `consulta_resultados`.
+
+- **2026-08-25** — Fases 2 e 3 ganharam CSS. Mesma falta do acompanhamento, na tela que decide o
+  débito: `.inv-fase-topo`, `.inv-fase-voltar`, `.inv-fase-passo`, `.inv-confirma`,
+  `.inv-confirma-linha`, `.inv-param` e `.inv-campo-area` não existiam no `<style>` — a confirmação
+  saía como "FonteFicha da pessoa / AlvoLucia Elizabete Devecchi / ValorR$ 0,40", rótulo colado no
+  valor. Agora: cabeçalho de fase com voltar e pílula "Passo N de 3", cartão de confirmação com a
+  MARCA da origem no topo (a mesma do cartão da fase 1), pares rótulo/valor em grade e o valor numa
+  faixa própria em 18px navy — verde quando é "Sem custo". Fase 2 ficou com bloco por campo,
+  textarea com altura mínima e erro pendurado no campo certo. Novo na confirmação: o **documento**
+  do alvo aparece abaixo do nome (conferir nome sem número não pega homônimo). Auditoria de classe
+  emitida × classe definida rodada no arquivo inteiro: sobraram só ids e `for=`. De quebra,
+  `.inv-casebar-nome` usava `font: 700 16px/1.3 inherit` — atalho inválido (`inherit` não vale como
+  família), descartado pelo browser: o nome do caso vinha no tamanho padrão do `<input>`.
+
+- **2026-08-25** — Vocabulário visual de espera no drawer. A marcação de acompanhamento
+  (`painelExecucao`, `blocoEspera`, os fantasmas) existia inteira em `investigacao.js` e **não tinha
+  uma linha de CSS** no `<style>` do canvas: `.inv-progresso`, `.inv-progresso-trilho`,
+  `.inv-progresso-barra`, `.inv-spinner` e toda a família `.inv-espera-*` caíam como texto corrido
+  empilhado — a tela parada que o painel foi feito para evitar. Entrou o bloco de estilo: spinner de
+  anel, trilho com barra em degradê, listras andando dentro dela (o percentual pode ficar parado
+  minutos numa origem lenta; o movimento é o que separa "demorando" de "travou"), shimmer e
+  cronômetro do `ProgressoAutomacao`, pílula de tempo, pontos de "etapa N de M" (pontos, não uma
+  segunda régua), aviso de lentidão em âmbar, card de fila com contador grande, linha do tempo do
+  pedido e selo de origem aberta/fechada. Três "carregando…" em texto viraram fantasmas com a
+  silhueta do que vem (catálogo do nó, dossiê remoto, modal do catálogo), o que também matou o
+  salto de altura na abertura do drawer. Novo: o percentual não anda para trás (snapshot de cache
+  atrasado fazia a barra recuar) e a consulta ganha um último quadro — barra cheia e verde, relógio
+  parado, spinner virando ✓ — no 1,5 s entre o lote fechar e a rede recarregar. Tudo morre em
+  `prefers-reduced-motion`. Medido em bancada headless com o CSS real da blade, a 500 px e a 390 px.
+
+- **2026-08-24** — Catálogo completo dentro do quadro (§13). "Ver catálogo" virou modal com as ~94
+  fontes de `/app/consultas`, buscáveis e agrupadas; o que o usuário marca entra no painel do nó e
+  fica guardado em `grafo.catalogo_fontes` para a investigação inteira (teto de 40). As fontes
+  fixas aparecem marcadas, travadas e com pino. Fonte sensível passou a virar caminho para o painel
+  em vez de botão que devolveria 422. Cada linha leva a marca oficial do órgão (65 logos, 16
+  monogramas) e três marcas que já existiam entraram no mapa. 6 testes novos no canvas.
+
+- **2026-08-24** — Seleção múltipla no quadro (§12). Shift+arrasto no fundo abre o retângulo;
+  Shift+clique soma um card; `Ctrl/Cmd+A` marca o visível. `st.selecionados` (Set) virou a fonte da
+  verdade e `st.selecionado` ficou como espelho do caso de UM — foi o que deixou os doze leitores
+  antigos intactos e calou drawer, rastro e ações do card em modo múltiplo sem tocar neles. A barra
+  de bloco faz só layout: alinhar, distribuir, fixar, ocultar, remover, limpar. **Sem consulta e sem
+  guardar em lote**, pela trava do §5. `removerNo` foi partido em `retirarNoDoQuadro` +
+  `finalizarRemocao`: N cards saem com um desfazer, um redesenho e uma gravação. `oculto` ganhou o
+  primeiro escritor do cliente — o campo já ia e voltava no jsonb e o desfazer dele já era o olho da
+  toolbar. Gesto medido em bancada headless com a blade e o JS reais: laço marca 3 de 5, arrastar um
+  move os três pelo mesmo delta, um `Ctrl+Z` devolve o bloco, ocultar 3 leva o quadro de 5 para 2
+  cards e acende o olho com "3". Suíte da Investigação: 100 testes / 863 asserções.
+
+- **2026-08-24** — A lista virou porta de entrada: busca-viva por nome sobre clientes, investigados
+  e quadros salvos (`/busca`), prévia da rede com miniatura em SVG e preço do próximo passo
+  (`/previa`), e listagem contando acervo real em vez de nós de layout. Nenhum dos dois endpoints
+  consulta origem externa ou cobra — `GrafoService::derivarLocal()` deriva com orçamento zero de
+  chamada pública nova. Máscara sai da busca antes de tudo, para os seis dígitos não casarem com o
+  miolo de outro CPF. O campo vazio folheia a carteira inteira (clientes + investigados, ordem
+  alfabética, teto de 60 declarado com o total ao lado). Junto: os três controles da barra de
+  filtro foram nivelados em 36px — o `<select>` exige `py-1.5 text-xs` para sair do contrato de
+  40px de `.auth-ui select`. Suíte da Investigação: 98 testes / 841 asserções.
+
+- **2026-08-24** — Data da rede em pt-BR e contato com o valor à vista. A RFB, o dump societário e
+  a Minha Receita publicam ISO, e o canvas exibia isso cru: "desde 2022-03-16" na aresta, na ficha
+  do sócio e no início de atividade da empresa; competência mensal saía "2026-07". `DataBr` ganhou
+  `formatar()` — reconhecimento por FORMA, nunca `Carbon::parse` solto, porque o valor chega de
+  campo de texto livre da origem e o que não tem forma de data volta como veio. Aplicado no funil:
+  `GrafoService::aresta()` cobre as quatro origens de vínculo de uma vez, mais `meta` do nó e
+  `FichaCadastralPublica::paraDossie`; o JS mantém rede de segurança (`comDataBr`) para valor ISO
+  que venha de outro endpoint, casando só o campo inteiro. Junto: em nó de contato o `rotulo` é o
+  TIPO e o dado mora no `sub` — a relação escrevia "Contato telefônico → Telefone" em vez do
+  número (`identificaVizinho`).
+
+- **2026-08-24** — O drawer virou UMA grade rótulo/valor. Eram três primitivas divergentes
+  (`inv-resumo-item` em grid de 42%, `inv-linha` em flex `space-between`, `inv-resultado-item` em
+  2 colunas de 8px) e o valor alinhado à DIREITA: endereço, natureza jurídica e texto de
+  movimentação processual quebravam com a margem esquerda serrilhada. Agora rótulo em coluna fixa
+  (`clamp(84px, 29%, 124px)`), valor à esquerda, `is-num` para documento/data/dinheiro, e uma 3ª
+  informação opcional (`inv-dl-nota`) para o CONTEXTO do dado — desde quando, validade, origem.
+  Em folha inferior o par empilha. Junto: a **ficha pública deixou de abrir bloco próprio** e passou
+  a completar a tabela de identidade do topo (`[data-inv-identidade]` + `htmlResumoDrawer`), que
+  repetia razão social, situação, natureza, porte, capital e início de atividade seis linhas abaixo
+  das mesmas seis; `chaveRotulo` casa as grafias divergentes das duas origens ("Porte" × "Porte da
+  empresa"). **Telefone, e-mail e endereço saíram de "Relações no quadro"** quando só este nó os
+  publica — como aresta eles só informam algo se o mesmo ponto tocar outro nó, e aí a linha diz
+  "compartilhado com N outros nós". O grupo do acervo virou **"No seu cadastro"**, para não se
+  confundir com as arestas do grafo. Suíte da Investigação: 84 testes / 774 asserções.
+
+- **2026-08-24** — O drawer de Informações foi refeito como dossiê lateral inspirado na anatomia
+  do Sr. Watson: ocupa cerca de um terço do quadro sem alterar sua geometria, identifica PF/PJ no
+  cabeçalho, apresenta dados básicos em linhas rótulo/valor e organiza o acervo em cartões altos
+  sob **Informações avançadas**. Os módulos continuam derivados do acervo real e fechados por
+  padrão; no mobile, a mesma peça permanece como folha inferior. Suíte da Investigação: 83 testes /
+  762 asserções.
+
+- **2026-08-24** — A view de detalhe passou a ser um espaço de trabalho fixo, sem rolagem da
+  página: o canvas ocupa toda a altura disponível abaixo da topbar e a rede continua navegável por
+  pan/zoom. A toolbar ganhou **Tela inteira**, com Fullscreen API, saída por `Esc`, fallback visual
+  e cleanup ao navegar pelo SPA.
+
+- **2026-08-24** — O drawer do CNPJ passou a oferecer SINTEGRA como enriquecimento direto da IE e
+  JUCESP completa conforme a UF cadastral gratuita da RFB. Os dois cards continuam visíveis quando
+  não se aplicam, porém sem controle clicável e com o motivo. O SINTEGRA exige UF brasileira válida
+  e não se aplica a entidade domiciliada no exterior; nesses cards a linha de IE também é omitida.
+  A marca oficial do portal SINTEGRA foi centralizada em `config/orgaos.php` para catálogo público,
+  catálogo autenticado e canvas. Nenhuma chamada paga é usada para descobrir aplicabilidade.
+
+- **2026-08-24** — A ficha curta de CNPJ deixou de usar porte como substituto da inscrição
+  estadual: IE persistida aparece com UF/situação e sua ausência fica explícita como “Não
+  disponível”, sem disparar SINTEGRA. A atividade principal agora omite o código CNAE e ganhou um
+  badge próprio, mais legível no canvas e no PNG. Validado também contra a Investigação 5, cujos
+  resultados cadastrais persistidos não possuem bloco SINTEGRA nem IE.
+
+- **2026-08-24** — Corrigida a causa do e-mail ausente na Investigação 5: o CNPJ do Mercado Livre
+  estava no quadro, mas a Minha Receita devolvia `email: null`. A pipeline local do dump RFB passou
+  a projetar e-mail/telefones de `Estabelecimentos*.zip`; o grafo usa essa base oficial apenas para
+  preencher lacunas. Regressão cobre `naoresponder@mercadolivre.com`.
+
+- **2026-08-24** — O card de imóvel urbano passou a começar pela identidade registral: matrícula
+  no título, cartório no subtítulo e força da evidência no chip. CNS, localização, protocolo e data
+  da pesquisa formam a ficha curta; cartório indisponível e acervo incompleto têm precedência como
+  alertas. O card do CNPJ passou a incluir a IE já cadastrada e, quando existe resultado SINTEGRA
+  persistido, sua UF e situação — abrir o canvas não consulta nem cobra a fonte. A mesma anatomia
+  entra no PNG; o layout subiu para v9 para recalcular as alturas.
+
+- **2026-08-24** — Fechado o caminho real do e-mail no canvas: a redaction saiu do payload interno
+  e ficou somente em `paraVisitante()`; resultados históricos com contato ausente são completados
+  pela ficha pública cacheada v2, sob orçamento global de 8 chamadas por abertura; cadastro local
+  é fallback declarado. Suíte direcionada: 116 testes / 795 asserções.
+
+- **2026-08-24** — O card do CNPJ ganhou uma ficha curta de quatro linhas inspirada na hierarquia
+  do Mr Watson: atividade, status cadastral em badge, capital social e porte/natureza. Os campos
+  continuam vindo da ficha real; “categoria” e situação de inscrição estadual não são inferidas
+  quando o acervo não as possui. A mesma ficha entra na exportação PNG; o layout subiu para v8
+  para recalcular a altura dos cards.
+
+- **2026-08-24** — O arranjo automático e o botão “Reorganizar a rede” ganharam corredores mais
+  amplos: 480 px entre colunas e 96 px entre cards. O aumento preserva as famílias e abre espaço
+  para os rótulos das relações sem alterar os dados ou a persistência das posições manuais.
+
+- **2026-08-24** — A ficha cadastral deixou de ficar achatada no card do CNPJ: cada telefone,
+  e-mail e localização persistidos virou nó correlacionável, com card compacto inspirado na
+  referência do Mr Watson. Todas as relações ganharam badge central com ponto na cor da confiança,
+  inclusive no PNG; o layout subiu para v7. Suíte: 73 testes / 644 asserções.
+
+- **2026-08-24** — As três ações ONR do drawer ganharam badges de cobertura que abrem as mesmas
+  listas pesquisáveis de `/app/consultas`: estado e emolumento na Pesquisa Prévia; municípios e
+  abas distintas para visualização da matrícula e inteiro teor. Nos nós de imóvel, visualização e
+  certidão também passaram a usar marca ONR, hierarquia de texto e CTA específicos iguais aos cards
+  de fonte. Nenhuma cobertura ou regra de oferta foi duplicada.
+
+- **2026-08-24** — Os CTAs das consultas no drawer passaram a compartilhar o mesmo fundo
+  azul-marinho e alinhamento central horizontal/vertical, inclusive quando o texto quebra em duas
+  linhas; preço, disponibilidade e fluxo de execução não mudaram.
+
+- **2026-08-24** — A lupa deixou de filtrar apenas “Relação principal”: ficha/QSA, participação
+  societária, patrimônio e documentos aplicáveis aparecem no mesmo drawer. “Outras fontes e
+  consultas” saiu das reticências, e o retorno da última busca não substitui mais a lupa — depois
+  de consultar, a mesma porta continua disponível. O catálogo completo segue linkado no rodapé.
+
+- **2026-08-24** — A base relacional introduzida no layout v6 passou a preservar famílias em
+  expansões societárias densas. No caso
+  da Investigação 5, CNPJs exclusivos de Fernando, compartilhados por Fernando+João e exclusivos de
+  João ocupam blocos distintos; a distribuição não intercala mais origens por round-robin. Hover
+  destaca temporariamente o ramo direto e clique o mantém aceso; CNPJ compartilhado revela os dois
+  PFs de origem. Cada
+  família ganhou moldura e título próprios, e o card do CNPJ declara `Via <PF>` ou `Via <PF + PF>`;
+  as molduras são rederivadas em toda abertura, mas arrastar manualmente as dissolve e impede que
+  elas mintam sobre um arranjo customizado.
+  Todas as relações usam curvas suaves entre os cards, preservando sem alteração o destaque aprovado
+  por hover/clique.
+
+- **2026-08-24** — O feedback da lupa societária passou a separar três fatos: ficha com QSA vazio,
+  sócios já conectados e novos vínculos. No caso real da `MERCADOLIBRE, INC.`, a ficha brasileira
+  existe, está ativa e já vem da Minha Receita; o que a origem não publicou foi o QSA da entidade
+  domiciliada no exterior. Drawer, resultado do clique e descrição da fonte agora explicam em
+  linguagem leiga que os proprietários no exterior não estão disponíveis nessa consulta e apontam
+  “Em que empresas é sócio” para localizar as participações brasileiras. Quando um sócio publicado
+  já está em outro ponto do canvas, o mesmo nó é reaproveitado e ganha uma aresta para cada empresa.
+
+- **2026-08-24** — Corrigido o caso real da Investigação 5: expansão por máscara não rebaixa mais
+  uma aresta já oficial do QSA (as quatro ligações diretas da Mercado Livre permanecem azuis);
+  sócia PJ publicada pela RFB apenas com raiz de 8 dígitos ganha o CNPJ matriz calculado —
+  `MERCADOLIBRE, INC.` virou `05.528.233/0001-85`, nunca “CPF”; e fichas cadastrais em cache não
+  consomem mais o teto síncrono, fazendo `37.679.449/0001-38` exibir a razão social no card. Suíte:
+  67 testes / 536 asserções; JSON real da investigação validado no container.
+
+- **2026-08-24** — O reorganizador passou ao layout v5: empresas e imóveis irmãos conservam a
+  profundidade real, mas ocupam faixas verticais distintas. No caso da Investigação 4, isso elimina
+  a falsa leitura de uma cadeia `empresa → imóveis`; os 18 imóveis continuam balanceados em
+  subcolunas e ligados diretamente à raiz.
+
+- **2026-08-24** — O caso real da Investigação 5 (duas PFs ligadas a três empresas em comum)
+  deixou de empilhar os CNPJs recém-descobertos. Expansão agora recompõe todas as faixas automáticas,
+  mantém o nó consultado no mesmo ponto da tela e trata cards arrastados como obstáculos; **Organizar**
+  limpa as exceções e reconstrói o quadro inteiro. Validado no Chromium: 19 nós, zero colisões.
+
+- **2026-08-24** — Layout v4 passou a priorizar a cadeia de pessoas e empresas e levou imóveis para
+  uma faixa patrimonial final. Relações de imóveis ganharam filtro próprio; cards e dossiê exibem
+  CNS, cartório, data, protocolo e alertas já existentes no resultado ONR, sem promover o indício
+  registral a propriedade confirmada.
+
+- **2026-08-24** — Associações manuais ganharam um × no meio da linha no hover/foco, com tamanho
+  constante mesmo no canvas afastado. A ação remove e salva imediatamente, continua reversível por
+  `Ctrl/Cmd+Z` na sessão e nunca aparece em vínculos derivados de fontes.
+
+- **2026-08-24** — Layout v3 passou a quebrar fan-outs numerosos em subcolunas de até seis cards;
+  a Investigação 4 (18 imóveis) deixa de formar uma coluna vertical gigante sem esconder nós ou
+  vínculos. Fontes de bens agora exibem o nome comercial no card e no dossiê, nunca a chave crua em
+  camel/snake case; chaves internas e nós manuais foram preservados.
+
+- **2026-08-24** — Corrigido o nome civil confirmado no modal de participação societária: ele já
+  chegava à consulta e ao perfil PF, mas não atualizava a ficha nem o card. O canvas agora usa
+  `POST /app/consulta/nova/perfil-pf` com sincronização explícita antes de executar; o grafo usa
+  `Cliente::nomeExibicao()`, preservando `nome` como campo canônico de PF mesmo diante de
+  `razao_social` legada. A ficha real da Lucia na Investigação 4 foi sincronizada com o valor já
+  informado. Suítes Investigação + perfil PF: 84 testes / 540 asserções.
+
+- **2026-08-24** — Remoção de fatos derivados virou decisão reversível do quadro: linguagem
+  “Remover”, painel **Itens removidos** para restaurar nós/arestas após recarga e aviso quando uma
+  nova consulta societária reencontra vínculo que continua fora do quadro. A origem permanece
+  intacta; nomes e relações da lista são rederivados, nunca persistidos no layout. Suíte:
+  62 testes / 473 asserções.
+
+- **2026-08-24** — Revisão pós-integração: autosaves foram serializados para uma resposta antiga
+  não restaurar exclusões, apagar nó/aresta inicia o salvamento imediatamente, nomes longos de
+  imagem respeitam o teto do card e IDs manuais ficaram reservados a `lnk_…`. O arraste entre
+  conectores passou em smoke Chromium com pan/zoom; o autosave passou com latência artificial e
+  exclusão durante uma requisição em voo. Suíte: 61 testes / 445 asserções.
+
+- **2026-08-23** — Guardar passou a distinguir posição: a raiz vira Cliente com origem da
+  investigação e os relacionados viram Participantes investigados dela. A investigação ganhou
+  `alvo_cliente_id`; razão social de CNPJ vem da Minha Receita com fallback manual. O card foi
+  refeito com hierarquia, respiro e ação separada do texto.
+
+- **2026-08-23** — O canvas passou a ligar manualmente qualquer par de elementos, ganhou imagens
+  privadas como nós e trocou “ocultar” por exclusão persistente do quadro para nós e arestas, sem
+  apagar fatos/fontes. A ligação agora é arrastada diretamente entre conectores dos cards, sem
+  botão/modo na toolbar. Imagens entram também no PNG exportado; o minimapa foi removido. 55 testes
+  / 399 asserções no recorte da Investigação.
+
+- **2026-08-23** — A lupa deixou de executar automaticamente a ficha/QSA gratuita: ela abre a
+  confirmação com descrição e preço, e somente o botão do card inicia a consulta. Corrigido também
+  o cap promocional que bloqueava a conta admin Corporativo da Investigação 4 por ela ter assinatura
+  ativa atribuída sem uma transação `purchase`; assinatura paga e admin não são trial gratuito. O
+  pan do canvas deixou de capturar cliques da toolbar — “mostrar ocultos” volta a restaurar os cards.
+
+- **2026-08-23** — Corrigido o drawer “Relação principal” que só concluía o carregamento para o
+  nó-raiz já selecionado (caso real: Lúcia na Investigação 4). Lupa e menu contextual agora
+  selecionam o nó antes da requisição assíncrona; respostas de outros cards deixam de ser
+  descartadas com o placeholder “carregando o que dá para consultar…” preso na tela.
+
+- **2026-08-23** — Reconstrução do acabamento de usabilidade inspirado nas referências do Mr
+  Watson, sem copiar a interface e sem reparenting pós-carga: busca, toolbar vertical e filtros
+  derivados das relações já nascem no canvas; os cards de 280 px têm anatomia por tipo, lupa +
+  reticências no hover/foco e feedback local quando a expansão não acha vínculo novo. Dossiê e
+  consultas dividem um drawer organizado por grupos. Layout ganhou `layout_version=2`, invalida
+  coordenadas antigas incompatíveis e preserva a raiz legível no celular. O arranjo e o roteamento
+  de arestas do commit concorrente `ef91aa71` foram preservados. 47 testes / 333 asserções.
+
+- **2026-08-23** — Correção do caso real da Investigação 4 (`LENITA DE CAMPOS`): expansão de sócio
+  mascarado passou a exigir revisão/aceite explícito da hipótese, e nó + ligação exibem `INDÍCIO`.
+  Empresas derivadas ganharam ficha cadastral pública cacheada (razão social, situação, natureza,
+  porte, capital, início, CNAE e endereço), sem criar participante, persistir fato no layout ou
+  abrir caminho de cobrança. O modal foi compactado, passou a formatar a competência por extenso e
+  ganhou atalho para o fluxo canônico de identificação quando o usuário possui o CPF completo.
+
+- **2026-08-23** — Sócio mascarado encontrado dentro de uma investigação com raiz completa ganhou
+  **Buscar → Empresas em que pode ser sócio**. É a única ação compatível com máscara + nome; fontes
+  que exigem CPF completo permanecem ocultas. A seleção persiste apenas o id do nó e rederiva fatos
+  do snapshot RFB em cada abertura, sempre como `INDICIO`, sem criar participante. 61 testes / 357
+  asserções no recorte Investigação + RFB.
+
+- **2026-08-23** — Os cards de fontes do drawer ganharam as mesmas marcas institucionais locais da
+  vitrine de Consultas, com monograma quando não há ativo confiável. Participação societária passou
+  a usar oficialmente a marca da Receita Federal nas duas telas; o CTA que pede dados adicionais
+  ficou restrito à navegação e não tenta mais executar a primeira fonte antes de abrir o formulário.
+
+- **2026-08-23** — O painel “Buscar” deixou de ser uma coluna flex de 320px e virou drawer
+  sobreposto ao canvas; a rede mantém largura e geometria ao abrir. Em telas estreitas, a mesma
+  peça vira folha inferior, preservando uma faixa visível do quadro.
+
+- **2026-08-23** — Investigação passou a começar por CPF mascarado + nome completo. O snapshot RFB
+  gera a raiz provisória e as empresas como `INDICIO`; confirmar a hipótese grava só a decisão do
+  quadro, enquanto confirmar um CPF completo usa `identidades_declaradas`. Máscara nunca vira
+  `Participante`, e nem a confirmação completa cadastra automaticamente. DDL idempotente aplicado
+  nos bancos principal/teste (`alvo_tipo`, nomes do alvo e `alvo_confirmado_em`); 58 testes / 329
+  asserções no recorte Investigação + RFB.
+
+- **2026-08-23** — O pack “Buscar bens deste documento” (quatro bases por R$ 3,60 no estado
+  observado) saiu do painel da Investigação. O fluxo patrimonial agora tem sete ações à la carte:
+  cinco buscas — Pesquisa Nacional de Bens/ONR, SPU, SIGEF/INCRA, INPI e BCB — mais visualização da
+  matrícula e certidão de inteiro teor do RI Digital/ONR. A prévia coleta UF; os dois documentos
+  coletam matrícula/CNM, número e município do cartório e UF, sempre no formulário com cotação antes
+  do protocolo. O nó de imóvel conhecido oferece visualização e inteiro teor com esses campos já
+  preenchidos. O kit continua existindo no produto Busca de Bens; a decisão é específica do canvas.
+
+- **2026-08-23** — Rótulos de custo do painel de expansão foram normalizados pelo preço efetivo:
+  fonte paga mostra o valor e qualquer fonte a R$ 0 mostra “Sem custo” no badge e “Consultar sem
+  custo” no CTA. A
+  causa do zero (gratuita ou inclusa no plano) permanece interna à cotação e à cobrança.
+
+- **2026-08-23** — F7 (2ª rodada): a identidade declarada saiu de `investigacoes.grafo` e virou a
+  tabela `identidades_declaradas`, com escopo de **conta**. Excluir o quadro deixava de valer a
+  identificação, e um segundo quadro da mesma sócia perguntava tudo de novo — o dado é sobre a
+  pessoa, não sobre a diligência. `investigacao_id` fica como trilha (`nullOnDelete`). O modal de
+  excluir investigação deixou de ser `confirm()` nativo: diz QUAL quadro, conta o que se perde
+  (nós arranjados, anotações, nós à mão, identidades confirmadas) e nomeia o que **fica** —
+  consultas pagas, bens, certidões e participantes guardados. 33 testes / 170 asserções.
+
+- **2026-08-23** — F7: sócio mascarado cuja máscara bate com um CPF já conhecido passou a ser
+  **sugerido** no nó (candidatos do próprio quadro primeiro, cadastro depois) e confirmado em 1
+  clique; nome deixou de ser chave de identidade. `POST /identificar` ganhou `confirmar`/`recusar`/
+  `desfazer` e passou a gravar a declaração em `grafo.identidades`, sempre reconferida contra a
+  máscara na leitura — o autosave não a apaga mais. Fim do "cliquei em Conferir e nada aconteceu":
+  o botão gravava nada e oferecia *guardar* a quem já estava na base. 31 testes / 160 asserções.
+
+- **2026-08-23** — Preço das duas expansões do canvas fechado: `cadastro` (CNPJ → sócios) segue
+  R$ 0 para todos, e `participacao_societaria` (CPF → empresas) ficou **inclusa no Corporativo**
+  via capability `fontes_inclusas` — custo nosso é zero nas duas (minhareceita e dump local da
+  RFB). Vitrine e canvas passaram a dizer "Incluso", com o preço de tabela riscado.
+
+- **2026-08-23** — Cards de fonte do drawer passaram a reutilizar a marca institucional do catálogo:
+  `cadastro` e `participacao_societaria` exibem Receita Federal, e `spu_dados_imoveis` usa a
+  assinatura branca original do portal oficial Imóveis da União sobre seu fundo azul-escuro.
+
+- **2026-08-23** — F6: guardar um documento do quadro deixou de abrir o modal de associação. O alvo
+  nasce participante `investigado` da empresa própria, com `origem_tipo=INVESTIGACAO` e a
+  investigação carimbada em `origem_ref`; o canvas não cria Cliente nem por payload forjado. A
+  finalidade de LGPD passou a ser da diligência (`investigacoes.finalidade_lgpd`), declarada uma
+  vez e lida do banco. Filtro **Investigação** em `/app/participantes`, com o badge voltando ao
+  quadro. 25 testes / 130 asserções no canvas.
+
+- **2026-08-23** — Iteração intermediária, substituída pela reconstrução de UX no mesmo dia:
+  dossiês chegaram a coexistir como quadros soltos. A qualificação societária real na aresta e os
+  ajustes de roda/zoom foram preservados; os quadros soltos foram removidos em favor de um único
+  drawer contextual.
+
+- **2026-08-23** — Participação societária de PF ganhou confirmação prévia de identidade: nome
+  completo e CPF são conferidos separadamente antes da cobrança; o nome revisado segue no
+  `dados_pf` canônico e o modal declara que a máscara da RFB mantém o resultado como indício. CNPJ
+  segue direto, sem confirmação. 21 testes / 103 asserções no canvas.
+
+- **2026-08-23** — F5 entregue: clique no nó abre o dossiê e hover/foco revela lupa/reticências;
+  busca e informações usam o mesmo drawer contextual com relações de cadastro, consultas, bens,
+  certidões, processos e movimentações. O histórico de consultas usa os nomes comerciais da fonte,
+  status em português e uma linha do tempo compacta — nunca slugs internos. Resultado e comprovante
+  ficam dentro da execução exata que os produziu. 20 testes / 93 asserções no canvas nessa fase.
+
+- **2026-08-23** — F4 entregue: anotação manual persistida sem virar fato, busca no quadro e
+  exportação SVG→PNG sem dependência. O estado vazio deixou de cobrir o nó-raiz; na UX atual, clique
+  abre o dossiê e a lupa abre a relação principal. 19 testes / 78 asserções no canvas nessa fase.
+
+- **2026-08-23** — F3 entregue: oferta de aprofundamento no nó do bem, com a regra extraída para
+  `OfertasPatrimonio` (fonte única com o dossiê `/app/bens`). 3 testes novos (17 no total).
+
+- **2026-08-23** — F2 entregue: painel do nó com expansões e preço à vista, execução pelo
+  `executarFontes`, acompanhamento por polling e recarga da rede; "Informar o CPF" no nó mascarado.
+  5 testes novos (14 no total).
+
+- **2026-08-23** — F1 entregue. Achado que mudou o desenho: a `CadastroFonte` **não** grava um bloco
+  `cadastro`; ela espalha `qsa`, `razao_social`, `situacao_cadastral` e `endereco` na **raiz** de
+  `resultado_dados` (0 de 21 fichas tinham a chave `cadastro`). Procurar pelo bloco aninhado abria o
+  canvas sem nenhum sócio, calado.

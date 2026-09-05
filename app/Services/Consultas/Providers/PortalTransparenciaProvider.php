@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Dto\SancaoCguConsultaV1;
+use App\Services\Consultas\PortalTransparencia\EndpointCgu;
+use App\Services\Consultas\PortalTransparencia\PortalTransparenciaTradutor;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Portal da Transparência (CGU) — API oficial de dados abertos, no lugar da revenda InfoSimples
+ * das 4 fontes de sanção (CEIS, CNEP, CEPIM, leniência). Contrato medido:
+ * `docs/provedores/portal-transparencia/README.md` (§2 endpoints e param do alvo, §4 shapes).
+ *
+ * 🔴 A API NÃO valida a entrada: documento inválido, param errado ou ausente devolvem `200` + a
+ * primeira página GLOBAL do acervo (sanções de terceiros). Guard em duas camadas: valida 11/14
+ * dígitos ANTES da chamada, e confere registro a registro que o documento bate com o alvo —
+ * divergiu → `fatal`, nunca Positiva.
+ *
+ * 🔴 Sem fallback. Falha do caminho nativo → `retry` billable:false. Nunca entrega lista parcial.
+ */
+class PortalTransparenciaProvider implements ConsultaProvider
+{
+    public function __construct(private PortalTransparenciaTradutor $tradutor = new PortalTransparenciaTradutor) {}
+
+    public function nome(): string
+    {
+        return 'portal_transparencia';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        $endpoint = EndpointCgu::deSlug($slug);
+
+        if ($endpoint === null) {
+            return $this->retry("slug fora do mapa do Portal da Transparência: {$slug}");
+        }
+
+        $consulta = SancaoCguConsultaV1::de($params);
+        $doc = $consulta->documento;
+
+        if (! $consulta->documentoValido() || (! $endpoint->aceitaCpf() && strlen($doc) !== 14)) {
+            return new RespostaProvider(
+                'fatal', 422, ['_faltando' => 'documento'],
+                'A consulta de sanção não foi feita: o alvo veio sem CPF/CNPJ válido para esta fonte. O valor volta ao seu saldo.',
+                billable: false, price: 0.0,
+            );
+        }
+
+        $chave = trim((string) config('consultas.providers.portal_transparencia.api_key', ''));
+        if ($chave === '') {
+            return $this->retry('PORTAL_TRANSPARENCIA_API_KEY ausente');
+        }
+
+        $base = rtrim((string) config('consultas.providers.portal_transparencia.base_url', 'https://api.portaldatransparencia.gov.br/api-de-dados'), '/');
+        $timeout = (int) config('consultas.providers.portal_transparencia.timeout', 30);
+        $pausaMs = (int) config('consultas.providers.portal_transparencia.pausa_ms', 250);
+        $teto = (int) config('consultas.providers.portal_transparencia.max_registros', 2000);
+
+        $itens = [];
+        $paginas = [];
+        $tamanhoPagina = null;
+        $assinaturaAnterior = null;
+        $truncado = false;
+
+        for ($pagina = 1; ; $pagina++) {
+            try {
+                $resp = $this->fazerGet($base, $endpoint, $doc, $pagina, $timeout);
+            } catch (\Throwable $e) {
+                return $this->retryPagina($pagina, 'exceção: '.$e->getMessage());
+            }
+
+            if (in_array($resp->status(), [401, 403, 429], true)) {
+                if (in_array($resp->status(), [403, 429], true)) {
+                    usleep(((int) config('consultas.providers.portal_transparencia.backoff_ms', 1200)) * 1000); // 1 backoff curto
+                    try {
+                        $resp = $this->fazerGet($base, $endpoint, $doc, $pagina, $timeout);
+                    } catch (\Throwable $e) {
+                        return $this->retryPagina($pagina, 'exceção no backoff: '.$e->getMessage());
+                    }
+                }
+
+                if (in_array($resp->status(), [401, 403, 429], true)) {
+                    return $this->retryPagina($pagina, 'HTTP '.$resp->status().' (auth/rate-limit)');
+                }
+            }
+
+            if (! $resp->successful()) {
+                return $this->retryPagina($pagina, 'HTTP '.$resp->status());
+            }
+
+            // Procedência ANTES de interpretar o corpo: o que prova a consulta são os bytes que
+            // chegaram, não a lista que deduzimos deles.
+            $paginas[] = $this->procedenciaDaPagina($base, $endpoint, $doc, $pagina, $resp);
+
+            $lote = $resp->json();
+            if (! is_array($lote) || ! array_is_list($lote)) {
+                return $this->retryPagina($pagina, 'corpo não é uma lista JSON');
+            }
+
+            // Guard de match do alvo: TODO item tem de bater. Divergiu = param ignorado pela API.
+            foreach ($lote as $item) {
+                if (! $this->itemBateComAlvo($endpoint, (array) $item, $doc)) {
+                    return new RespostaProvider(
+                        'fatal', 422, ['_motivo' => 'registro divergente do alvo'],
+                        'A fonte devolveu um registro que não corresponde ao documento consultado. '
+                            .'A consulta não foi considerada e o valor volta ao seu saldo.',
+                        billable: false, price: 0.0,
+                    );
+                }
+            }
+
+            $qtd = count($lote);
+
+            if ($pagina === 1 && $qtd === 0) {
+                return new RespostaProvider(
+                    'nao_encontrado', 200, ['data' => [], 'data_count' => 0],
+                    'Nada consta para este documento.', billable: false, price: 0.0,
+                    // 🔴 A Negativa precisa da procedência TANTO QUANTO a Positiva: é o desfecho em
+                    // que não há registro nenhum para tabelar, então a página da origem é a única
+                    // evidência de que a pergunta foi feita e a resposta veio vazia.
+                    paginas: $paginas,
+                );
+            }
+
+            // Origem que IGNORA `pagina` repete a página anterior (medido na revenda: `pagina=2`
+            // devolveu os mesmos 15 itens). A relação real termina na página anterior — não faz
+            // merge desta, nem afirma um total inflado por duplicatas que passariam no guard.
+            $assinatura = md5(serialize($lote));
+            if ($assinaturaAnterior !== null && $assinatura === $assinaturaAnterior) {
+                break;
+            }
+            $assinaturaAnterior = $assinatura;
+
+            // Tamanho de página vem da página 1: o page size da CGU não é medido por endpoint, e
+            // um `$qtd < 15` fixo venderia uma página-1-de-10 legítima como relação completa.
+            $tamanhoPagina ??= $qtd;
+
+            $itens = array_merge($itens, $lote);
+
+            if (count($itens) >= $teto) {
+                $itens = array_slice($itens, 0, $teto);
+                $truncado = true;
+                break;
+            }
+
+            // Parada: página vazia, ou menor que a página 1 (última página da relação).
+            if ($qtd === 0 || $qtd < $tamanhoPagina) {
+                break;
+            }
+
+            if ($pausaMs > 0) {
+                usleep($pausaMs * 1000);
+            }
+        }
+
+        $envelope = $this->tradutor->paraEnvelope($slug, $itens, $doc, $truncado);
+
+        // 🔴 `billable`/`price` são o custo do PROVEDOR, não o preço de venda — o
+        // `RegistroCustoProvedor` grava `custo_reais = price` sempre que `billable === true`, e a
+        // CGU não fatura nada. Declarar o preço da fonte aqui inventaria R$ 1,00 de gasto por
+        // consulta em `provedor_custos`. Mesma declaração dos outros gratuitos (`SiamProvider`,
+        // `DataJudProvider`, `RfbDumpProvider`). O que o cliente paga continua vindo de
+        // `Fonte::custoCreditos()`, que não passa por aqui.
+        return new RespostaProvider(
+            'sucesso', 200, $envelope, null,
+            billable: false,
+            price: 0.0,
+            paginas: $paginas,
+        );
+    }
+
+    /**
+     * Procedência de UMA chamada da varredura: de onde veio, com quê, e o hash do que voltou.
+     *
+     * Existe porque a CGU não emite documento: o comprovante é nosso, e sem isto ele seria a nossa
+     * palavra sobre o que a API respondeu. Pior — o código de conferência do PDF deriva do SHA-256
+     * da origem (`ComprovanteArquivador::assinaturaDaOrigem`), então com a procedência vazia ele
+     * regride para identificadores fixos e sai IGUAL em duas consultas do mesmo alvo no mesmo dia.
+     *
+     * 🔴 `params` NUNCA leva a `chave-api-dados` — ela vai por header e é credencial nossa; o
+     * comprovante é um documento que o cliente arquiva, anexa a parecer e encaminha a terceiro.
+     *
+     * @return array<string, mixed>
+     */
+    private function procedenciaDaPagina(
+        string $base,
+        EndpointCgu $endpoint,
+        string $doc,
+        int $pagina,
+        Response $resp,
+    ): array {
+        $corpo = $resp->body();
+
+        return [
+            'titulo' => 'Portal da Transparência — '.$endpoint->path().' (página '.$pagina.')',
+            'url' => "{$base}/{$endpoint->path()}",
+            'metodo' => 'GET',
+            'params' => [$endpoint->paramAlvo() => $doc, 'pagina' => $pagina],
+            'http' => $resp->status(),
+            'bytes' => strlen($corpo),
+            'sha256' => hash('sha256', $corpo),
+            // A origem é uma API: o que se arquiva é o JSON cru, não uma tela. `formato` é o que
+            // impede o job de captura de tentar fotografar isto e chamá-lo de "tela da origem".
+            'formato' => 'json',
+            'corpo' => $corpo,
+        ];
+    }
+
+    /** GET único da varredura — 1 ponto de verdade para os headers, o path e os params por alvo. */
+    private function fazerGet(string $base, EndpointCgu $endpoint, string $doc, int $pagina, int $timeout): Response
+    {
+        return Http::timeout($timeout)
+            ->withHeaders(['chave-api-dados' => trim((string) config('consultas.providers.portal_transparencia.api_key', ''))])
+            ->acceptJson()
+            ->get("{$base}/{$endpoint->path()}", [
+                $endpoint->paramAlvo() => $doc,
+                'pagina' => $pagina,
+            ]);
+    }
+
+    /** @param array<string,mixed> $item */
+    private function itemBateComAlvo(EndpointCgu $endpoint, array $item, string $doc): bool
+    {
+        $so = fn ($v) => preg_replace('/\D/', '', (string) $v);
+
+        return match ($endpoint->familia()) {
+            'ceis_cnep' => in_array($doc, [
+                $so($item['pessoa']['cnpjFormatado'] ?? ''),
+                $so($item['pessoa']['cpfFormatado'] ?? ''),
+            ], true),
+            'cepim' => $so($item['pessoaJuridica']['cnpjFormatado'] ?? '') === $doc,
+            'leniencia' => in_array($doc, array_map(
+                fn ($s) => $so($s['cnpj'] ?? ''),
+                (array) ($item['sancoes'] ?? []),
+            ), true),
+        };
+    }
+
+    private function retry(string $motivo): RespostaProvider
+    {
+        return new RespostaProvider('retry', 0, ['_motivo' => $motivo],
+            'A consulta ao Portal da Transparência está temporariamente indisponível. O valor não foi cobrado.',
+            billable: false, price: 0.0);
+    }
+
+    /** Falha numa página > 1 nunca vira lista parcial — descarta tudo. */
+    private function retryPagina(int $pagina, string $motivo): RespostaProvider
+    {
+        return $this->retry("página {$pagina}: {$motivo}");
+    }
+}

@@ -1,0 +1,1687 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Concerns\RespondeAjax;
+use App\Http\Controllers\Controller;
+use App\Models\CalculoAtualizacao;
+use App\Models\Cliente;
+use App\Models\Participante;
+use App\Models\Processo;
+use App\Services\Correcao\PreviaValorDoProcesso;
+use App\Services\Monitoramento\AcervoAgrupado;
+use App\Services\Monitoramento\LinhaDoTempoProcesso;
+use App\Services\Monitoramento\MonitorarProcessoService;
+use App\Services\Monitoramento\PrecoMonitoramento;
+use App\Services\Monitoramento\TribunalRouter;
+use App\Services\SaldoService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Monitoramento de movimentações processuais — listagem, timeline e assinatura por processo.
+ *
+ * Spec: docs/produtos/monitoramento-processos/README.md
+ */
+class ProcessosController extends Controller
+{
+    use RespondeAjax;
+
+    private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
+
+    /**
+     * Teto de movimentações carregadas por processo.
+     *
+     * Existia como `limit(200)` e se perdeu quando a trilha virou eager load. Feito antigo tem
+     * milhares de atos; sem teto, uma tela de detalhe (e cada um dos 40 processos do PDF em lote)
+     * hidrata todos em memória.
+     */
+    private const MOVIMENTACOES_MAX = 200;
+
+    public function __construct(
+        private MonitorarProcessoService $monitorar,
+        private TribunalRouter $router,
+        private SaldoService $saldo,
+        private PrecoMonitoramento $precos,
+        private \App\Services\Advocacia\CatalogoFontesAvulsas $catalogo,
+        private AcervoAgrupado $agrupado,
+        private LinhaDoTempoProcesso $linhaDoTempo,
+        private PreviaValorDoProcesso $previaValor,
+        private \App\Services\Monitoramento\PolosProcesso $polos,
+        private \App\Services\Correcao\MemoriaAtualizacao $memoriaAtualizacao,
+        private \App\Services\Monitoramento\AgendaPrazos $agenda,
+    ) {}
+
+    /**
+     * Quantos processos monitorados o painel lista antes de mandar para o acervo.
+     *
+     * Teto e não paginação: o painel responde "o que está sob cobertura", e quem tem carteira
+     * grande vai para o acervo, que é a tela com filtro, ordenação e paginação. Paginar aqui
+     * reconstruiria o acervo dentro do painel.
+     */
+    private const MONITORADOS_NO_PAINEL = 8;
+
+    /** Teto de itens em cada bloco de "precisa de você". Fila de trabalho, não relatório. */
+    private const ITENS_POR_BLOCO = 5;
+
+    /**
+     * Painel do monitoramento: o que exige ação hoje, depois a carteira, depois o comércio.
+     *
+     * **Reformulado em 2026-08-10.** A tela anterior tinha 4 tiles, a faixa de preço e um botão
+     * para o acervo — ~350px de conteúdo numa tela de 1400px, e nenhum processo. Ela repetia o
+     * acervo em números ("82 conhecidos, 3 em monitoramento" aparecia duas vezes na mesma tela) e
+     * calava justamente sobre o que perde valor com o tempo: prazo correndo, movimentação não
+     * lida e processo que movimentou sem assinatura — sinais que só existiam na OUTRA tela.
+     *
+     * A ordem dos blocos é a ordem em que a informação apodrece. Prazo é irreversível; movimentação
+     * não vista custa o dia de trabalho; a oferta comercial espera. Resumo e faixa de preço não
+     * sumiram — viraram uma faixa de uma linha e um rodapé, porque número que não muda a decisão
+     * de agora não merece um cartão.
+     *
+     * Não vira acervo: aqui é teto fixo, sem filtro e sem paginação. "Onde está o processo do
+     * cliente X" continua em `/app/processos/acervo`.
+     */
+    public function index(Request $request)
+    {
+        if (! Auth::check()) {
+            return $this->isAjaxRequest($request)
+                ? response('Não autenticado', 401)
+                : redirect()->route('login');
+        }
+
+        $userId = (int) Auth::id();
+        $view = 'autenticado.processos.index';
+
+        // A carteira paga, pelo MESMO caminho da lista do acervo (`pagina()` + `_lista-processos`):
+        // o painel mostra um recorte daquela lista, não uma segunda leitura dela. Markup próprio
+        // aqui faria o badge de prazo, o de novidade e o cadeado divergirem entre as duas telas.
+        $monitorados = $this->pagina(
+            Processo::query()
+                ->where('user_id', $userId)
+                ->where('monitorado', true)
+                ->with([
+                    'participante:id,razao_social,documento',
+                    'cliente:id,tipo_pessoa,nome,razao_social,nome_fantasia,documento',
+                ]),
+            1,
+            self::MONITORADOS_NO_PAINEL,
+        );
+        $ids = $monitorados->pluck('id')->all();
+
+        $data = $this->dadosComuns($userId) + [
+            'totalAcervo' => Processo::where('user_id', $userId)->count(),
+            // Um cliente é "em dia" quando não sobrou movimentação não vista nele. Contar PARTES,
+            // e não processos, é o que responde "de quem eu preciso cuidar hoje".
+            'partesComNovidade' => $this->partesComNovidade($userId),
+            'monitorados' => $monitorados,
+            'ultimas' => $this->ultimasMovimentacoes($ids),
+            'prazos' => $this->prazosPorProcesso($ids),
+            'verificadoRef' => $monitorados->max('ultima_verificacao_em'),
+            'densidade' => $this->densidadeDaRequest($request),
+            'agenda' => $this->agendaDoPainel($userId),
+            'naoVistas' => $this->movimentacoesNaoVistas($userId),
+            'gruposTravados' => $this->agrupado->paginar(
+                $this->queryTravados($userId),
+                $userId,
+                1,
+                self::ITENS_POR_BLOCO,
+            )['grupos'],
+            // Pausa silenciosa em produto de prazo é o risco jurídico do negócio: o processo
+            // continua na lista com cara de coberto e o tribunal não está sendo relido.
+            'pausados' => Processo::where('user_id', $userId)
+                ->where('monitorado', true)
+                ->whereNotNull('monitoramento_pausado_motivo')
+                ->count(),
+        ];
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * O acervo: a lista de processos com filtros, em duas leituras da mesma massa.
+     *
+     * A visão por PARTE (uma linha por cliente, que expande sob demanda) é o **default**: o acervo
+     * de um escritório mistura processos de dezenas de clientes, e uma lista plana de números CNJ
+     * não diz de quem é nada — obriga a abrir um a um só para se localizar. Quem chegou com um
+     * número na mão usa a busca, que é caminho direto; quem chegou sem nada pensa em cliente.
+     *
+     * `?modo=lista` volta à lista plana e o `<select>` de modo preserva a escolha na URL.
+     */
+    public function acervo(Request $request)
+    {
+        if (! Auth::check()) {
+            return $this->isAjaxRequest($request)
+                ? response('Não autenticado', 401)
+                : redirect()->route('login');
+        }
+
+        $userId = (int) Auth::id();
+        $view = 'autenticado.processos.acervo';
+
+        // Recorte por PARTE — a aterrissagem da busca por documento. O acervo de um escritório
+        // mistura processos de dezenas de clientes; depois de pagar para descobrir os de um CPF/
+        // CNPJ, o usuário precisa ver exatamente esses para decidir o que monitorar.
+        $alvo = $this->alvoDaRequest($request);
+        $query = $this->listagemFiltrada($request, $userId, $alvo);
+
+        $perPage = 25;
+        $page = max(1, (int) $request->get('page', 1));
+        // Recorte por parte já É um grupo só: agrupar de novo devolveria uma árvore de um galho —
+        // por isso `$alvo` força a lista plana, independente do modo pedido.
+        $modo = $alvo === null && $request->get('modo') !== 'lista' ? 'clientes' : 'lista';
+
+        $data = $this->dadosComuns($userId) + [
+            'modo' => $modo,
+            'ordem' => $this->ordemDaRequest($request),
+            'densidade' => $this->densidadeDaRequest($request),
+            'filtro' => $request->get('filtro'),
+            'busca' => $request->get('busca'),
+            'area' => $request->get('area'),
+            // Só as áreas que ESTE acervo tem: `<select>` que oferece opção sem resultado é ruído
+            // que promete conteúdo inexistente.
+            'areasDisponiveis' => Processo::where('user_id', $userId)
+                ->whereNotNull('area')
+                ->distinct()
+                ->orderBy('area')
+                ->pluck('area')
+                ->all(),
+            'alvoSelecionado' => $alvo,
+        ];
+
+        if ($modo === 'clientes') {
+            $grupos = $this->agrupado->paginar($query, $userId, $page, $perPage);
+
+            $data += [
+                'grupos' => $grupos['grupos'],
+                'processos' => collect(),
+                'ultimas' => collect(),
+                'paginacao' => \Illuminate\Support\Arr::except($grupos, ['grupos'])
+                    + ['total_processos' => (clone $query)->count()],
+            ];
+        } else {
+            $total = (clone $query)->count();
+            $processos = $this->pagina($query, $page, $perPage, $data['ordem']);
+            $ids = $processos->pluck('id')->all();
+
+            $data += [
+                'grupos' => [],
+                'processos' => $processos,
+                'ultimas' => $this->ultimasMovimentacoes($ids),
+                'prazos' => $this->prazosPorProcesso($ids),
+                // Referência da varredura: a linha só imprime "Verificado em" quando DIVERGE disto.
+                // Antes, a data vinha em toda linha — 25 repetições do mesmo timestamp, porque a
+                // varredura roda em lote. Informação de sistema idêntica em tudo não distingue nada
+                // e comia uma das seis colunas da faixa.
+                'verificadoRef' => $processos->max('ultima_verificacao_em'),
+                'paginacao' => [
+                    'total' => $total,
+                    'page' => $page,
+                    'per_page' => $perPage,
+                    'total_pages' => max(1, (int) ceil($total / $perPage)),
+                    'total_processos' => $total,
+                ],
+            ];
+        }
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * Os processos de UMA parte, em HTML, para o grupo expandir sem recarregar a tela.
+     *
+     * Devolve o mesmo partial que a lista plana usa: dois markups para a mesma linha divergiriam,
+     * e o que divergiria primeiro é o `data-selecionar-processo` de que a barra de lote depende.
+     */
+    public function grupo(Request $request)
+    {
+        if (! Auth::check()) {
+            return response('Não autenticado', 401);
+        }
+
+        $userId = (int) Auth::id();
+        $alvo = $this->alvoDaRequest($request);
+        // Processo sem vínculo é a AUSÊNCIA de parte, não uma parte de id vazio: ele não tem
+        // `?alvo=` e precisa do próprio sentinela, senão o filtro chega em branco e o endpoint
+        // devolve o acervo inteiro achando que o recorte não se aplicava.
+        $semVinculo = $request->get('grupo') === 'sem-vinculo';
+
+        // Sem alvo válido (ou de outra conta) não há grupo: 404 em vez de devolver o acervo
+        // inteiro, que é o que um filtro silenciosamente ignorado faria.
+        abort_if($alvo === null && ! $semVinculo, 404);
+
+        $query = $this->listagemFiltrada($request, $userId, $alvo);
+
+        if ($semVinculo) {
+            $query->whereNull('participante_id')->whereNull('cliente_id');
+        }
+
+        // Teto alto de propósito: o grupo é a carteira de UM cliente e cortá-la em páginas dentro
+        // do acordeão esconderia processo atrás de um segundo nível de paginação.
+        $processos = $this->pagina(
+            $query,
+            max(1, (int) $request->get('page', 1)),
+            200,
+            $this->ordemDaRequest($request),
+        );
+        $ids = $processos->pluck('id')->all();
+
+        return response(view('autenticado.processos._lista-processos', [
+            'processos' => $processos,
+            'ultimas' => $this->ultimasMovimentacoes($ids),
+            // As MESMAS variáveis da lista plana: o partial é um só, e faltar aqui faria o grupo
+            // expandido perder o badge de prazo e a densidade escolhida — a divergência entre as
+            // duas telas que o comentário do partial existe para impedir.
+            'prazos' => $this->prazosPorProcesso($ids),
+            'verificadoRef' => $processos->max('ultima_verificacao_em'),
+            'densidade' => $this->densidadeDaRequest($request),
+            // Dentro do grupo a parte é constante e já está no cabeçalho do acordeão; a área segue
+            // a mesma regra da lista.
+            'areasDisponiveis' => Processo::where('user_id', $userId)
+                ->whereNotNull('area')->distinct()->pluck('area')->all(),
+            'dentroDeGrupo' => true,
+        ])->render())->header('Content-Type', 'text/html');
+    }
+
+    /**
+     * Listagem base do acervo, já com escopo do dono, busca textual, recorte por parte e situação.
+     *
+     * Método único porque as três telas que leem o acervo (lista plana, grupos e expansão de um
+     * grupo) precisam responder pelo MESMO conjunto: filtro aplicado em um lugar e esquecido no
+     * outro faria o contador do grupo divergir do que ele abre.
+     *
+     * @param  array{tipo: string, id: int}|null  $alvo
+     * @return \Illuminate\Database\Eloquent\Builder<Processo>
+     */
+    private function listagemFiltrada(Request $request, int $userId, ?array $alvo)
+    {
+        $query = Processo::query()
+            ->where('user_id', $userId)
+            ->with([
+                'participante:id,razao_social,documento',
+                'cliente:id,tipo_pessoa,nome,razao_social,nome_fantasia,documento',
+            ]);
+
+        if ($busca = trim((string) $request->get('busca'))) {
+            $digitos = Processo::normalizarNumero($busca);
+
+            $query->where(function ($q) use ($busca, $digitos) {
+                // Só casa o número quando há dígitos: busca textual ("execução fiscal") normaliza
+                // para string vazia, e `LIKE '%%'` casa TODA linha não-nula — o OR virava
+                // trivialmente verdadeiro e a tela devolvia o acervo inteiro fingindo ter
+                // filtrado. Numa fila de trabalho isso leva o advogado ao processo errado.
+                if ($digitos !== '') {
+                    $q->orWhere('numero_cnj', 'like', "%{$digitos}%")
+                        // Numeração ALTERNATIVA do mesmo feito (numeração física antiga, número
+                        // local do foro). Processo de 1995 vive na pasta do escritório por esse
+                        // número, e sem isto digitá-lo não achava nada — `286011995010693` tem 15
+                        // dígitos e jamais casaria com o CNJ de 20.
+                        // Ver docs/verticais/advocacia/feats/busca-por-numeracao-antiga.md.
+                        ->orWhere('numeros_busca', 'like', "%{$digitos}%");
+                }
+
+                $q->orWhere('classe', 'ilike', "%{$busca}%")
+                    ->orWhere('assunto', 'ilike', "%{$busca}%");
+            });
+        }
+
+        // Área do feito (Cível, Criminal, Fazenda Pública…): a única dimensão categórica confiável
+        // da fonte, preenchida em 100% do corpus. O criminalista não quer a execução fiscal na
+        // mesma lista.
+        if ($area = trim((string) $request->get('area'))) {
+            $query->where('area', $area);
+        }
+
+        if ($alvo !== null) {
+            $query->where($alvo['tipo'].'_id', $alvo['id']);
+        }
+
+        if ($request->get('filtro') === 'monitorados') {
+            $query->where('monitorado', true);
+        } elseif ($request->get('filtro') === 'movimentados') {
+            // "Mexeu e eu ainda não vi": a fila real de trabalho do advogado.
+            //
+            // Era `notificada_em IS NULL`, que parou de funcionar quando o gate de cobertura passou
+            // a DRENAR a fila de aviso de processo sem assinatura — todo processo não pago ficava
+            // com `notificada_em` preenchido e desaparecia justamente deste filtro, que é o que
+            // alimenta a oferta de assinatura. O critério agora é o mesmo da tela: chegou depois da
+            // última visita do usuário.
+            $query->whereHas('movimentacoes', fn ($q) => $q
+                ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                ->tap($this->desdeAUltimaVisita('processo_movimentacoes')));
+        } elseif ($request->get('filtro') === 'travados') {
+            // A vitrine da conversão: processo SEM assinatura que movimentou depois da descoberta.
+            // É exatamente o conjunto que o atalho "selecionar os que movimentaram" pré-marca — e
+            // o mesmo que o bloco de oferta do painel conta, por isso a regra é uma função só.
+            $this->somenteTravados($query);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Uma página de processos na ordem de UTILIDADE, não cronológica: quem tem novidade primeiro,
+     * depois os monitorados (é o que o usuário paga para acompanhar), e só então o resto do
+     * acervo. A fonte ordena por distribuição, que não serve para nada aqui.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Processo>  $query
+     * @return \Illuminate\Database\Eloquent\Collection<int, Processo>
+     */
+    private function pagina($query, int $page, int $perPage, string $ordem = self::ORDEM_PADRAO)
+    {
+        return $query
+            ->withCount([
+                'movimentacoes as movimentacoes_count',
+                // Novidade não vista: é o que põe o processo no topo da fila de trabalho.
+                //
+                // O critério é `detectada_em > processos.visto_em`, e não `notificada_em IS NULL`:
+                // o notificador marca `notificada_em` na própria varredura das 6h, então o contador
+                // zerava antes do digest das 18h chegar — o usuário clicava no e-mail e via a
+                // listagem intacta. "Avisado" não é "visto".
+                'movimentacoes as nao_vistas_count' => fn ($q) => $q
+                    ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                    ->tap($this->desdeAUltimaVisita('processo_movimentacoes')),
+                // Alteração cadastral conta como novidade pelo mesmo motivo que ela existe: a fonte
+                // devolve só o estado atual, e mudança de vara ou de parte muitas vezes NÃO vem
+                // acompanhada de movimentação. Fora daqui, o único aviso era o e-mail — e a tela
+                // que ele mandava abrir não tinha o que mostrar.
+                'alteracoes as alteracoes_novas_count' => $this->desdeAUltimaVisita('processo_alteracoes'),
+                // TRAVADA: chegou depois da descoberta num processo SEM assinatura. Não é "novidade
+                // que o usuário ainda não viu" — é novidade que ele ainda não COMPROU, e por isso
+                // não zera quando ele abre a tela. Some quando ele assina.
+                //
+                // Conta aqui, e não em PHP, porque a listagem pagina 25 e a decisão de mostrar o
+                // cadeado tem de vir na mesma query da linha.
+                'movimentacoes as travadas_count' => fn ($q) => $q
+                    ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                    ->foraDaCobertura(),
+            ])
+            ->tap(fn ($q) => $this->aplicarOrdem($q, $ordem))
+            // Desempate final SEMPRE, em toda ordenação: sem chave estável, duas páginas do mesmo
+            // filtro podem repetir ou perder linhas (o PostgreSQL não promete ordem em empate, e
+            // `prazo`/`valor` empatam muito — 60 dos 82 processos deste acervo têm prazo).
+            ->orderByDesc('id')
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage)
+            ->get();
+    }
+
+    /**
+     * Ordenações oferecidas ao usuário. `utilidade` é o padrão e o que a tela sempre fez.
+     *
+     * Existe porque a ordem por utilidade era invisível E inegociável: o acervo já vinha ordenado
+     * por "quem tem novidade primeiro", mas nada na tela dizia isso, e quem queria varrer por prazo
+     * ou por valor da causa não tinha como.
+     */
+    public const ORDENS = [
+        'utilidade' => 'Utilidade (novidade primeiro)',
+        'prazo' => 'Prazo mais próximo',
+        'movimentacao' => 'Movimentação mais recente',
+        'valor' => 'Maior valor da ação',
+    ];
+
+    public const ORDEM_PADRAO = 'utilidade';
+
+    /** @param  \Illuminate\Database\Eloquent\Builder<Processo>  $query */
+    private function aplicarOrdem($query, string $ordem): void
+    {
+        match ($ordem) {
+            // Prazo mais PRÓXIMO primeiro, e nulo por último: `NULLS LAST` explícito porque no
+            // PostgreSQL o default de `ASC` é `NULLS LAST` mas de `DESC` é `NULLS FIRST` — deixar
+            // implícito faria a mudança de sentido encher a primeira página de processos sem prazo.
+            'prazo' => $query->orderByRaw(
+                '(select max(m.prazo_inicio_em) from processo_movimentacoes m'
+                .' where m.processo_id = processos.id) desc nulls last',
+            ),
+            'movimentacao' => $query->orderByRaw(
+                '(select max(m.data) from processo_movimentacoes m'
+                .' where m.processo_id = processos.id) desc nulls last',
+            ),
+            'valor' => $query->orderByRaw('processos.valor_acao desc nulls last'),
+            default => $query
+                ->orderByDesc('nao_vistas_count')
+                // Chave secundária, e não soma com a de cima: PostgreSQL não aceita alias dentro de
+                // expressão no ORDER BY, e ato do tribunal pesa mais que diff cadastral de qualquer
+                // forma. Somar exigiria repetir as duas subqueries inteiras por um empate raro.
+                ->orderByDesc('alteracoes_novas_count')
+                ->orderByDesc('monitorado')
+                ->orderByDesc('ultima_verificacao_em'),
+        };
+    }
+
+    /** Ordenação pedida, validada contra o catálogo. Valor forjado degrada para o padrão. */
+    private function ordemDaRequest(Request $request): string
+    {
+        $ordem = (string) $request->get('ordem', '');
+
+        return isset(self::ORDENS[$ordem]) ? $ordem : self::ORDEM_PADRAO;
+    }
+
+    /**
+     * Densidade da lista, LEMBRADA na sessão.
+     *
+     * Sessão e não query string: a escolha é preferência do usuário, não recorte do conteúdo —
+     * carregar `densidade=` em toda URL sujaria os links, a paginação e o histórico do SPA, e
+     * bastaria um link sem o parâmetro para a lista voltar sozinha ao outro modo.
+     */
+    private function densidadeDaRequest(Request $request): string
+    {
+        if (in_array($request->get('densidade'), ['compacto', 'detalhado'], true)) {
+            $request->session()->put('processos.densidade', $request->get('densidade'));
+        }
+
+        return $request->session()->get('processos.densidade', 'detalhado');
+    }
+
+    /**
+     * O prazo que importa em cada processo — o mais RECENTE que a trilha conhece.
+     *
+     * Sobe para o cabeçalho da linha porque é a informação mais cara do produto e vivia no rodapé
+     * cinza, a zona de menor atenção: no acervo medido, 60 dos 82 processos têm prazo, e um deles
+     * mostrava "Prazo a partir de 05/08" quando já era dia 06 — prazo correndo sussurrando.
+     *
+     * O mais recente, e não o mais próximo do futuro: prazo já iniciado é o que está CORRENDO, e é
+     * ele que o advogado precisa ver. Prazo futuro aparece com outra cor.
+     *
+     * @param  list<int>  $processoIds
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Carbon>
+     */
+    private function prazosPorProcesso(array $processoIds): \Illuminate\Support\Collection
+    {
+        if ($processoIds === []) {
+            return collect();
+        }
+
+        // `get()` e `mapWithKeys`, nunca `pluck('prazo', 'processo_id')`: o `pluck` do query builder
+        // REESCREVE o select com as duas colunas pedidas, e o `max(prazo_inicio_em) as prazo` do
+        // `selectRaw` era descartado silenciosamente — a coleção voltava vazia e o badge de prazo
+        // simplesmente não aparecia, sem erro nenhum.
+        return DB::table('processo_movimentacoes')
+            ->whereIn('processo_id', $processoIds)
+            ->whereNotNull('prazo_inicio_em')
+            ->groupBy('processo_id')
+            ->selectRaw('processo_id, max(prazo_inicio_em) as prazo')
+            ->get()
+            ->mapWithKeys(fn ($r) => [
+                (int) $r->processo_id => \Illuminate\Support\Carbon::parse($r->prazo),
+            ]);
+    }
+
+    /**
+     * Filtro "entrou depois da última vez que o usuário abriu este processo".
+     *
+     * Subquery correlacionada com `processos.visto_em` — por isso o nome da tabela vem por
+     * parâmetro em vez de a coluna ser adivinhada: movimentação e alteração usam a MESMA regra e
+     * divergir entre as duas faria o badge contar uma e esquecer a outra.
+     *
+     * `visto_em` nulo ⇒ tudo é novo. Só acontece em processo criado depois da migration, porque o
+     * backfill carimbou o acervo existente.
+     */
+    private function desdeAUltimaVisita(string $tabela): \Closure
+    {
+        return fn ($q) => $q->where(fn ($w) => $w
+            ->whereNull('processos.visto_em')
+            ->orWhereColumn($tabela.'.detectada_em', '>', 'processos.visto_em'));
+    }
+
+    /**
+     * Movimentação de destaque de cada processo. Prefere a mais recente que NÃO seja ruído: 47% do
+     * corpus é administrativo interno ("Remetidos os Autos para o Cartório Distribuidor"), e exibir
+     * isso como a novidade do processo engana o usuário — ele conclui que nada relevante aconteceu.
+     * Só quando não há nada além de ruído é que o ruído aparece.
+     *
+     * @param  list<int>  $processoIds
+     * @return \Illuminate\Support\Collection<int, \App\Models\ProcessoMovimentacao>
+     */
+    private function ultimasMovimentacoes(array $processoIds): \Illuminate\Support\Collection
+    {
+        if ($processoIds === []) {
+            return collect();
+        }
+
+        return \App\Models\ProcessoMovimentacao::query()
+            ->whereIn('processo_id', $processoIds)
+            ->orderByDesc('data')->orderByDesc('id')
+            ->get()
+            ->groupBy('processo_id')
+            ->map(
+                fn ($movs) => $movs->firstWhere('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                    ?? $movs->first(),
+            );
+    }
+
+    /**
+     * Os compromissos que entram no painel — só os COBERTOS, e no máximo `ITENS_POR_BLOCO`.
+     *
+     * A fonte é a mesma `AgendaPrazos` de `/app/prazos`: uma regra própria aqui faria as duas
+     * telas discordarem sobre o que está correndo, que é a divergência mais cara do produto
+     * (memory feedback-fonte-unica-entre-features).
+     *
+     * **Fora do monitoramento não entra na lista, entra na contagem.** Em processo sem assinatura
+     * a data do prazo é exatamente o que a trava comercial esconde — é o mesmo motivo pelo qual
+     * `_linha-processo` não imprime o badge de prazo quando há novidade travada. A agenda completa
+     * continua mostrando esses itens com a ressalva de cobertura; o painel só não os usa como
+     * chamariz de urgência.
+     *
+     * Em curso ANTES dos futuros: prazo que já começou tem relógio correndo contra o advogado, e
+     * é o único item desta tela cujo custo de perder é irreversível.
+     *
+     * @return array{itens: \Illuminate\Support\Collection<int, array<string,mixed>>, total: int, descobertos: int}
+     */
+    private function agendaDoPainel(int $userId): array
+    {
+        $compromissos = $this->agenda->montar($userId);
+        [$cobertos, $descobertos] = $compromissos->partition(fn (array $c) => (bool) $c['monitorado']);
+
+        $hoje = now()->startOfDay();
+        [$emCurso, $futuros] = $cobertos->partition(fn (array $c) => $c['data']->lt($hoje));
+
+        return [
+            'itens' => $emCurso
+                // Entre os que já começaram, o de ontem é o que ainda tem prazo sobrando — mesma
+                // ordem do bloco "Em curso" da agenda.
+                ->sortByDesc(fn (array $c) => $c['data']->timestamp)
+                ->values()
+                ->concat($futuros->values())
+                // Vocabulário de distância pela fonte única (`PrazoRelativo`): a linha do acervo
+                // usa o MESMO, e as duas convivem na mesma tela — quando cada uma tinha a própria
+                // gramática, o painel dizia "Prazo em curso" e o card logo abaixo "PRAZO DESDE
+                // 03/08/2026" para o mesmo prazo.
+                //
+                // `array_replace` e não `+`: a união de arrays PRESERVA a chave da esquerda, e
+                // `cor` já vem do `AgendaPrazos` (âmbar) — o vermelho de "em curso" nunca chegaria
+                // à tela, em silêncio.
+                ->map(function (array $c) use ($hoje) {
+                    $relativo = \App\Support\PrazoRelativo::de($c['data'], $hoje);
+
+                    // Audiência guarda o roxo próprio: é data MARCADA pelo tribunal, não contagem
+                    // que corre contra o advogado — pintá-la de vermelho diria a coisa errada.
+                    if (($c['tipo'] ?? '') === \App\Services\Monitoramento\AgendaPrazos::TIPO_AUDIENCIA) {
+                        unset($relativo['cor']);
+                    }
+
+                    return array_replace($c, $relativo);
+                })
+                // Um processo, uma linha. A unidade de ação aqui é o processo (abrir e despachar),
+                // não o compromisso: o acervo medido tem feitos com dois e três prazos abertos, e
+                // sem isto o painel repetia o mesmo número CNJ três vezes seguidas e empurrava os
+                // outros clientes para fora do teto. A agenda continua listando um por um — lá a
+                // unidade é a data.
+                ->unique('processo_id')
+                ->take(self::ITENS_POR_BLOCO)
+                ->values(),
+            'total' => $cobertos->count(),
+            'descobertos' => $descobertos->count(),
+        ];
+    }
+
+    /**
+     * As movimentações que o usuário ainda não leu, em processos MONITORADOS.
+     *
+     * Monitorado só: em processo sem assinatura o que chegou depois da descoberta está travado, e
+     * imprimir o teor aqui anularia a trava que o acervo e a linha do tempo sustentam. Esse
+     * conjunto tem bloco próprio nesta tela — o da oferta.
+     *
+     * `visto_em` e não `notificada_em`: o notificador carimba na varredura das 6h, então contar
+     * por aviso zerava a fila antes de o digest das 18h trazer o usuário até aqui. "Avisado" não é
+     * "visto" — a mesma regra do acervo e do contador do topo.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\ProcessoMovimentacao>
+     */
+    private function movimentacoesNaoVistas(int $userId): \Illuminate\Support\Collection
+    {
+        return \App\Models\ProcessoMovimentacao::query()
+            ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+            ->whereHas('processo', fn ($q) => $q
+                ->where('user_id', $userId)
+                ->where('monitorado', true)
+                ->where(fn ($p) => $p->whereNull('processos.visto_em')
+                    ->orWhereColumn('processo_movimentacoes.detectada_em', '>', 'processos.visto_em')))
+            ->with([
+                'processo:id,numero_cnj,numero_formatado,classe,participante_id,cliente_id',
+                'processo.participante:id,razao_social',
+                'processo.cliente:id,tipo_pessoa,nome,razao_social,nome_fantasia',
+            ])
+            ->orderByDesc('data')
+            ->orderByDesc('id')
+            ->limit(self::ITENS_POR_BLOCO)
+            ->get();
+    }
+
+    /** O acervo do usuário reduzido aos processos travados — base do bloco de oferta do painel. */
+    private function queryTravados(int $userId)
+    {
+        return $this->somenteTravados(Processo::query()->where('user_id', $userId));
+    }
+
+    /**
+     * O recorte comercial: processo SEM assinatura que movimentou DEPOIS da descoberta.
+     *
+     * Uma definição só para o filtro do acervo e para o bloco do painel. Duas cópias fariam o
+     * painel oferecer um número que a lista não confirma — e é sobre esse número que o usuário
+     * clica em "assinar".
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Processo>  $query
+     * @return \Illuminate\Database\Eloquent\Builder<Processo>
+     */
+    private function somenteTravados($query)
+    {
+        return $query->where('monitorado', false)
+            ->whereHas('movimentacoes', fn ($q) => $q
+                ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                ->foraDaCobertura());
+    }
+
+    /**
+     * Quantas PARTES têm ao menos uma movimentação não vista — o "de quem cuidar hoje".
+     *
+     * A chave vem do `AcervoAgrupado` para o painel contar exatamente as partes que o acervo
+     * mostra. Uma definição própria aqui já divergiu uma vez: um `coalesce` cru dos dois ids
+     * colapsava `participante_id = 5` e `cliente_id = 5` na mesma chave (as sequências das duas
+     * tabelas são independentes, então esse encontro é comum), e o painel dizia "em 1 parte"
+     * enquanto o acervo abria 2 grupos.
+     *
+     * `avulso:{id}` dá a cada processo sem vínculo uma parte própria: somá-los como uma só faria
+     * 30 processos avulsos com novidade aparecerem como um único cliente.
+     */
+    private function partesComNovidade(int $userId): int
+    {
+        return (int) (Processo::query()
+            ->where('user_id', $userId)
+            ->whereHas('movimentacoes', fn ($q) => $q->whereNull('notificada_em')
+                ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO))
+            ->selectRaw('count(distinct '.AcervoAgrupado::chaveParteSql("'avulso:' || id::text").') as partes')
+            ->value('partes') ?? 0);
+    }
+
+    /**
+     * O que painel e acervo compartilham: preço, saldo, carteira e as opções dos modais.
+     *
+     * @return array<string, mixed>
+     */
+    private function dadosComuns(int $userId): array
+    {
+        return [
+            // Oferta da busca por documento: uma linha por CHAMADA vendável, com o preço dela.
+            'fontesBusca' => $this->fontesDeBusca(),
+            // Cobertura do MONITORAMENTO — tudo que se vende, inclusive tribunal que só responde
+            // por número de processo. Não confundir com a `coberturaPorDocumento()` da vigilância,
+            // que é um subconjunto: lá o endereço é o CPF/CNPJ.
+            // Com preço ANOTADO por tribunal: desde 2026-09-02 a varredura não custa o mesmo em
+            // todo lugar (robô próprio tem escada por plano, a gêmea paga da InfoSimples não), e
+            // um preço único no topo da tela deixou de valer para a lista inteira.
+            'tribunaisCobertura' => $this->precos->anotarCobertura(
+                Auth::user(),
+                $this->router->coberturaDetalhada(),
+            ),
+            // Nome do plano do usuário: o preço da lista é o DELE, e sem dizer qual plano está
+            // sendo precificado a tabela lê como preço de tabela.
+            'planoNome' => app(\App\Services\Entitlements\EntitlementService::class)->planFor(Auth::user())->nome,
+            // Preço vigente do usuário (tabela + desconto do plano) — a mesma fonte que a
+            // cobrança usa. Mostrar o preço cheio aqui e cobrar o com desconto (ou o contrário) é
+            // o pior bug de billing. `precoVarredura` é o número CERTO; `mensalEstimado` é
+            // projeção do ritmo atual e a tela precisa rotulá-la como tal.
+            'precoVarredura' => $this->precos->porVarreduraDe(Auth::user()),
+            'mensalEstimado' => $this->precos->mensalEstimadoDe(Auth::user()),
+            // O que JÁ saiu do caixa em varredura de processo nos últimos 30 dias, lido da trilha
+            // de crédito. A projeção diz quanto deve custar; esta linha diz quanto está custando —
+            // e as duas divergem de propósito (carteira nova, pausa por saldo, cadência afrouxada).
+            'gastoMonitoramento30' => $this->precos->gastoUltimos30DiasDe(Auth::user()),
+            'saldo' => $this->saldo->getBalance(Auth::user()),
+            'totaisTopo' => [
+                'monitorados' => Processo::where('user_id', $userId)->where('monitorado', true)->count(),
+                // Mesma regra da listagem e da trilha: "não visto" é medido contra `visto_em` (a
+                // leitura do usuário). Era `notificada_em IS NULL`, que o dreno do gate de cobertura
+                // passou a preencher em todo processo sem assinatura — o número do topo caía para
+                // perto de zero e a tela dizia que não havia nada a fazer.
+                'nao_vistas' => \App\Models\ProcessoMovimentacao::query()
+                    ->join('processos', 'processos.id', '=', 'processo_movimentacoes.processo_id')
+                    ->where('processos.user_id', $userId)
+                    ->where('processo_movimentacoes.tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                    ->where(fn ($q) => $q->whereNull('processos.visto_em')
+                        ->orWhereColumn('processo_movimentacoes.detectada_em', '>', 'processos.visto_em'))
+                    ->count(),
+                // Quantos processos movimentaram SEM assinatura — o tamanho da oferta. É o número
+                // que o atalho de seleção em lote vai pré-marcar.
+                'travados' => Processo::where('user_id', $userId)
+                    ->where('monitorado', false)
+                    ->whereHas('movimentacoes', fn ($q) => $q
+                        ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
+                        ->foraDaCobertura())
+                    ->count(),
+            ],
+            'clientes' => Cliente::where('user_id', $userId)->orderBy('razao_social')->get(['id', 'razao_social']),
+            // Lote da busca por documento em andamento. A espera saiu do modal e virou estado da
+            // tela: com o id na URL ela sobrevive a reload, ao voltar do SPA e à aba fechada — o
+            // modal não sobrevivia a nenhum dos três. Fica no comum porque painel e acervo são
+            // duas aterrissagens possíveis da mesma busca.
+            // Spec: docs/produtos/monitoramento-processos/espera-fora-do-modal.md
+            'loteBusca' => ctype_digit((string) request()->get('lote')) ? (int) request()->get('lote') : null,
+            // Canal do progresso vivo. Viaja na URL pelo mesmo motivo do lote: sem ele, uma recarga
+            // no meio da busca deixaria a tela sem saber em qual tribunal a consulta está e a
+            // espera voltaria a ser um spinner cego.
+            'tabBusca' => preg_match('/^[\w-]{1,64}$/', (string) request()->get('tab'))
+                ? (string) request()->get('tab')
+                : null,
+        ];
+    }
+
+    /** Timeline completa de um processo. */
+    public function show(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return $this->isAjaxRequest($request)
+                ? response('Não autenticado', 401)
+                : redirect()->route('login');
+        }
+
+        // `movimentacoes` com TETO: um feito antigo tem milhares, e o eager load sem limite
+        // hidratava todas em memória a cada render (o smoke do TRT mediu 178 num processo só).
+        // O teto vale para a trilha; a contagem honesta do rodapé vem de `withCount`.
+        $processo = Processo::where('user_id', Auth::id())
+            ->with([
+                'participante', 'cliente', 'alteracoes', 'vinculos.ligado',
+                'movimentacoes' => fn ($q) => $q->limit(self::MOVIMENTACOES_MAX),
+            ])
+            ->withCount('movimentacoes')
+            ->findOrFail($id);
+
+        // Lido ANTES do carimbo: é este valor que decide o que a trilha marca como novo. Carimbar
+        // primeiro apagaria o destaque na mesma request em que ele deveria aparecer — o usuário
+        // abriria o processo vindo do e-mail e não veria nada realçado, que é o bug de origem.
+        $vistoEm = $processo->visto_em;
+
+        // A trilha única (movimentações + alterações + petições + audiências + marcos) vem do
+        // service; a tela só desenha. `$movimentacoes` continua sendo passada porque é ela que
+        // decide o banner de "primeira coleta a caminho" — petição antiga na timeline não prova
+        // que já varremos o processo.
+        $linhaDoTempo = $this->linhaDoTempo->montar($processo, vistoEm: $vistoEm);
+
+        // Query crua de propósito: `Processo::update()` mexeria em `updated_at`, e abrir a tela
+        // não é alteração do processo. Sem eventos também — visita não dispara observer.
+        DB::table('processos')->where('id', $processo->id)->update(['visto_em' => now()]);
+
+        $view = 'autenticado.processos.show';
+        $data = [
+            'processo' => $processo,
+            'movimentacoes' => $processo->movimentacoes,
+            // Total real, para o rodapé não mentir quando a trilha bate no teto de 200.
+            'totalMovimentacoes' => (int) ($processo->movimentacoes_count ?? $processo->movimentacoes->count()),
+            'linhaDoTempo' => $linhaDoTempo,
+            'contagensLinha' => $this->linhaDoTempo->contagens($linhaDoTempo),
+            'precoVarredura' => $this->precos->porVarreduraDe(Auth::user()),
+            // Quanto o valor da causa vale hoje. Não persiste e não cobra — IPEADATA e BCB são
+            // gratuitos. Ver docs/verticais/advocacia/feats/calculo-judicial-no-processo.md.
+            'previaValor' => $this->previaValor->calcular($processo),
+            'calculosDoProcesso' => $this->calculosDoProcesso($processo),
+            // Partes com nome separado dos advogados e, quando o nome casa com EXATAMENTE um
+            // cadastro do usuário, o link para a ficha. Ver docs/verticais/advocacia/feats/partes-do-processo.md
+            'partes' => $this->partesDoProcesso($processo),
+        ];
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * Partes do processo, legíveis e acionáveis.
+     *
+     * O card mostrava o texto cru da fonte, com nome e advogados grudados. Aqui o nome sai
+     * separado, os advogados viram linha secundária e — quando o nome bate com EXATAMENTE um
+     * cliente/participante do usuário — a ficha vira link.
+     *
+     * O documento (que é o que habilitaria consultar a parte) só existe quando ela já está no
+     * cadastro: o e-SAJ manda o polo sem CPF/CNPJ, e nome não é chave.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function partesDoProcesso(Processo $processo): array
+    {
+        return array_map(function (array $parte) use ($processo) {
+            $cadastro = $this->polos->noCadastro($processo->user_id, $parte['nome']);
+
+            return $parte + [
+                'cadastro' => $cadastro,
+                'url' => $cadastro === null ? null : ($cadastro['tipo'] === 'cliente'
+                    ? route('app.cliente.detalhes', $cadastro['id'])
+                    : route('app.participante', $cadastro['id'])),
+                // "Consultar esta parte" só existe com documento conhecido, e leva ao MESMO painel
+                // à la carte de sempre (`?documento=` já resolve o alvo lá dentro). Sem fonte
+                // pré-marcada: quem escolhe o que comprar é o usuário, e criar um segundo caminho
+                // de cobrança aqui duplicaria a regra de preço em dois lugares.
+                'consulta_url' => $cadastro === null || $cadastro['documento'] === null
+                    ? null
+                    : route('app.consulta.nova', ['documento' => $cadastro['documento']]),
+            ];
+        }, $this->polos->legiveis($processo));
+    }
+
+    /**
+     * Cálculos de atualização judicial que apontam para este processo.
+     *
+     * O vínculo é por NÚMERO, não por FK: a decisão do porte de 2026-07-28 manteve
+     * `calculos_atualizacao.numero_processo` como texto livre para que cálculo avulso — sem
+     * processo no acervo — continuasse existindo. A comparação é por dígitos, do mesmo jeito que o
+     * resto do sistema compara número de processo.
+     *
+     * @return \Illuminate\Support\Collection<int, CalculoAtualizacao>
+     */
+    private function calculosDoProcesso(Processo $processo): \Illuminate\Support\Collection
+    {
+        return CalculoAtualizacao::doUsuario($processo->user_id)
+            ->whereRaw("regexp_replace(coalesce(numero_processo, ''), '\\D', '', 'g') = ?", [$processo->numero_cnj])
+            ->orderByDesc('updated_at')
+            ->limit(20)
+            ->get(['id', 'titulo', 'data_correcao', 'updated_at']);
+    }
+
+    /**
+     * O cálculo salvo mais recente deste processo, já com a memória rodada.
+     *
+     * É o que a prévia do cabeçalho NÃO é: a prévia corrige o valor da causa e nada mais, enquanto
+     * o cálculo salvo carrega juros, multa e honorários do caso — os parâmetros que o advogado
+     * definiu. Num relatório que vai ao cliente final, a prévia sozinha subestima o débito.
+     *
+     * Recalcula em vez de guardar total: a série de índices continua sendo publicada depois que o
+     * usuário salvou, e um total congelado envelheceria em silêncio dentro do PDF.
+     *
+     * @return array{calculo:CalculoAtualizacao,memoria:array<string,mixed>}|null
+     */
+    private function calculoSalvoDoProcesso(Processo $processo): ?array
+    {
+        return $this->calculosSalvosDe(collect([$processo]))[$processo->numero_cnj] ?? null;
+    }
+
+    /**
+     * O mesmo, para VÁRIOS processos — uma query só.
+     *
+     * O lote roda com até 40 processos. Chamar a versão de um por processo fazia 40 SELECTs em
+     * `calculos_atualizacao`, cada um com `regexp_replace` sobre a coluna — expressão que nenhum
+     * índice atende, então eram 40 varreduras sequenciais da tabela num único PDF. Aqui a
+     * normalização acontece UMA vez, em SQL, e o casamento por dígitos é feito em memória.
+     *
+     * @param  \Illuminate\Support\Collection<int, Processo>  $processos
+     * @return array<string, array{calculo:CalculoAtualizacao,memoria:array<string,mixed>}>
+     *                                                                                      indexado pelo `numero_cnj` (só dígitos) do processo
+     */
+    private function calculosSalvosDe(\Illuminate\Support\Collection $processos): array
+    {
+        $numeros = $processos->pluck('numero_cnj')->filter()->unique()->values();
+
+        if ($numeros->isEmpty()) {
+            return [];
+        }
+
+        // Dono vem dos PRÓPRIOS processos, não de `Auth::id()`: o método precisa continuar correto
+        // fora de uma request (comando, job) e o escopo por usuário é o que impede o cálculo de
+        // outra conta com o mesmo número de entrar no relatório.
+        $donos = $processos->pluck('user_id')->filter()->unique();
+
+        if ($donos->count() !== 1) {
+            return [];
+        }
+
+        $calculos = CalculoAtualizacao::doUsuario((int) $donos->first())
+            ->whereRaw(
+                "regexp_replace(coalesce(numero_processo, ''), '\\D', '', 'g') in (".
+                    $numeros->map(fn () => '?')->implode(',').')',
+                $numeros->all(),
+            )
+            ->with('lancamentos')
+            // Mais recente por último: o `foreach` abaixo sobrescreve, então o que sobra no mapa é
+            // o de `updated_at` maior — mesmo critério do `orderByDesc(...)->first()` de antes.
+            ->orderBy('updated_at')
+            ->get();
+
+        $mapa = [];
+
+        foreach ($calculos as $calculo) {
+            $chave = Processo::normalizarNumero($calculo->numero_processo);
+
+            // Fonte de índices fora do ar derruba a SEÇÃO, nunca o relatório: um PDF que falha
+            // inteiro porque o IPEADATA caiu é pior que um PDF sem um bloco.
+            $memoria = $this->memoriaAtualizacao->tentar(
+                $this->memoriaAtualizacao->entradaDoModelo($calculo),
+            );
+
+            if ($memoria !== null) {
+                $mapa[$chave] = ['calculo' => $calculo, 'memoria' => $memoria];
+            }
+        }
+
+        return $mapa;
+    }
+
+    /**
+     * Relatório PDF de UM processo — o entregável que o escritório repassa ao cliente final.
+     *
+     * Aceita o mesmo recorte da tela (`grupo` e `dias`): relatório de 500 eventos não é relatório.
+     * Ver docs/verticais/advocacia/feats/relatorio-pdf-do-processo.md.
+     */
+    public function relatorioPdf(Request $request, int $id)
+    {
+        if (! Auth::check()) {
+            return redirect()->route('login');
+        }
+
+        $processo = Processo::where('user_id', Auth::id())
+            ->with([
+                'participante', 'cliente', 'alteracoes', 'vinculos.ligado',
+                'movimentacoes' => fn ($q) => $q->limit(self::MOVIMENTACOES_MAX),
+            ])
+            ->findOrFail($id);
+
+        $recorte = $this->recorteDoRelatorio($request);
+
+        return \App\Support\PdfReport::render('reports.processo.individual', [
+            'processo' => $processo,
+            'eventos' => $this->eventosDoRelatorio($processo, $recorte),
+            'recorte' => $recorte,
+            'previaValor' => $this->previaValor->calcular($processo),
+            'calculoSalvo' => $this->calculoSalvoDoProcesso($processo),
+            'geradoEm' => now(),
+        ])->download('processo_'.$processo->numero_cnj.'.pdf');
+    }
+
+    /**
+     * Relatório PDF de TODOS os processos de uma PARTE, num documento só.
+     *
+     * A parte vem na chave canônica do acervo (`participante:12` / `cliente:5`, resolvida por
+     * `alvoDaRequest`) — não em `?cliente=`. No acervo real os processos chegam vinculados ao
+     * PARTICIPANTE, não ao cliente: uma versão que só aceitasse cliente nunca dispararia em
+     * produção, e a existência dos dois campos é justamente o motivo de a chave ter prefixo.
+     *
+     * Teto de 40 processos pelo mesmo motivo do dossiê em lote: o render do dompdf é síncrono e a
+     * trilha multiplica tabelas. Estourar o teto degrada para os 40 mais recentes com aviso na
+     * capa, em vez de devolver erro ou um PDF truncado em silêncio.
+     */
+    public function relatorioLotePdf(Request $request)
+    {
+        if (! Auth::check()) {
+            return redirect()->route('login');
+        }
+
+        // Parte inválida ou de outra conta devolve 404 em vez do acervo inteiro — que é o que um
+        // filtro silenciosamente ignorado entregaria.
+        $alvo = $this->alvoDaRequest($request);
+        abort_if($alvo === null, 404);
+
+        $query = Processo::where('user_id', Auth::id())
+            ->where($alvo['tipo'] === 'participante' ? 'participante_id' : 'cliente_id', $alvo['id'])
+            ->with(['participante', 'cliente', 'alteracoes', 'vinculos.ligado',
+                'movimentacoes' => fn ($q) => $q->limit(self::MOVIMENTACOES_MAX)])
+            ->orderByDesc('ultima_vez_visto_em')
+            ->orderByDesc('id');
+
+        $total = (clone $query)->count();
+        $processos = $query->limit(self::LOTE_PDF_MAX)->get();
+        $recorte = $this->recorteDoRelatorio($request);
+
+        // Um lote de 40 processos com trilha cheia é o pior caso medido do dompdf neste repo.
+        ini_set('memory_limit', '1024M');
+        set_time_limit(240);
+
+        // Uma query para os 40, fora do `map`: por processo seriam 40 varreduras sequenciais de
+        // `calculos_atualizacao` (o `regexp_replace` do casamento por dígitos não usa índice).
+        $calculos = $this->calculosSalvosDe($processos);
+
+        return \App\Support\PdfReport::render('reports.processo.lote', [
+            'parte' => $alvo,
+            'processos' => $processos->map(fn (Processo $p) => [
+                'processo' => $p,
+                'eventos' => $this->eventosDoRelatorio($p, $recorte),
+                'previaValor' => $this->previaValor->calcular($p),
+                'calculoSalvo' => $calculos[$p->numero_cnj] ?? null,
+            ]),
+            'recorte' => $recorte,
+            'total' => $total,
+            'geradoEm' => now(),
+        ])->download('processos_'.\Illuminate\Support\Str::slug($alvo['nome'] ?: 'parte').'.pdf');
+    }
+
+    /** Teto de processos por PDF em lote. */
+    private const LOTE_PDF_MAX = 40;
+
+    /**
+     * Recorte pedido pela tela, já validado. Grupo desconhecido e período fora da lista viram
+     * "tudo" — o PDF nunca sai vazio por causa de query param inventado.
+     *
+     * @return array{grupo:?string,dias:?int,rotulo:string}
+     */
+    private function recorteDoRelatorio(Request $request): array
+    {
+        $grupo = (string) $request->query('grupo', '');
+        $grupo = isset(LinhaDoTempoProcesso::GRUPOS[$grupo]) ? $grupo : null;
+
+        $dias = (int) $request->query('dias', 0);
+        $dias = in_array($dias, [30, 90, 180, 365], true) ? $dias : null;
+
+        $partes = array_filter([
+            $grupo !== null ? LinhaDoTempoProcesso::GRUPOS[$grupo]['label'] : null,
+            $dias !== null ? "últimos {$dias} dias" : null,
+        ]);
+
+        return [
+            'grupo' => $grupo,
+            'dias' => $dias,
+            'rotulo' => $partes === [] ? 'Trilha completa' : implode(' · ', $partes),
+        ];
+    }
+
+    /**
+     * @param  array{grupo:?string,dias:?int,rotulo:string}  $recorte
+     * @return \Illuminate\Support\Collection<int, array<string,mixed>>
+     */
+    private function eventosDoRelatorio(Processo $processo, array $recorte): \Illuminate\Support\Collection
+    {
+        // Sem teto ANTES do filtro: o recorte precisa ver a trilha inteira, senão um relatório de
+        // "últimos 90 dias" sairia sem eventos que estão dentro da janela.
+        $eventos = $this->linhaDoTempo->montar($processo, null)
+            // Os cards COMERCIAIS ficam de fora: são aviso para o ASSINANTE, não fato do processo.
+            // Este PDF sai com a marca do escritório e é repassado ao cliente final — mandar junto
+            // um "ative o monitoramento" ou um "Assine para ver" seria upsell do OficialData dentro
+            // do entregável do advogado, e ainda contaria ao cliente dele que o caso não está sendo
+            // acompanhado. Ver docs/verticais/advocacia/feats/relatorio-pdf-do-processo.md.
+            //
+            // Pela LISTA e não por um tipo nomeado à mão: o filtro já nasceu citando só `trava` e
+            // o card `travado` entrou depois, vazando "Assine para ver" para o PDF.
+            ->reject(fn (array $e) => in_array(
+                $e['tipo'] ?? null,
+                LinhaDoTempoProcesso::TIPOS_COMERCIAIS,
+                true,
+            ));
+
+        if ($recorte['grupo'] !== null) {
+            $eventos = $eventos->where('grupo', $recorte['grupo']);
+        }
+
+        if ($recorte['dias'] !== null) {
+            $limite = now()->subDays($recorte['dias'])->startOfDay();
+            $eventos = $eventos->filter(fn ($e) => $e['data']->greaterThanOrEqualTo($limite));
+        }
+
+        return $eventos->values();
+    }
+
+    /**
+     * Checagem de cobertura ANTES de cobrar — o formulário chama no blur do campo.
+     *
+     * Existe porque a cobertura não é nacional (7 de 27 estaduais). Deixar o usuário assinar e
+     * descobrir depois que o tribunal não é atendido seria vender silêncio.
+     */
+    public function verificarCobertura(Request $request)
+    {
+        $numero = (string) $request->input('numero', '');
+        $motivo = $this->router->motivoNaoCobre($numero);
+
+        return response()->json([
+            'coberto' => $motivo === null,
+            'motivo' => $motivo,
+            'numero_formatado' => Processo::formatarNumero($numero),
+            'tribunal' => Processo::tribunalDoNumero($numero),
+        ]);
+    }
+
+    public function monitorar(Request $request)
+    {
+        $validado = $request->validate([
+            'numero' => ['required', 'string', 'max:40'],
+            'cliente_id' => ['nullable', 'integer'],
+            'participante_id' => ['nullable', 'integer'],
+            // Período de verificação escolhido pelo cliente; ausente = automático.
+            'periodo' => ['nullable', 'integer'],
+        ]);
+
+        // Escopo do dono: id de outra conta não pode virar vínculo.
+        $clienteId = $validado['cliente_id'] ?? null;
+        if ($clienteId && ! Cliente::where('user_id', Auth::id())->whereKey($clienteId)->exists()) {
+            $clienteId = null;
+        }
+
+        $participanteId = $validado['participante_id'] ?? null;
+        if ($participanteId && ! Participante::where('user_id', Auth::id())->whereKey($participanteId)->exists()) {
+            $participanteId = null;
+        }
+
+        $r = $this->monitorar->ativar(
+            Auth::user(),
+            $validado['numero'],
+            $clienteId,
+            $participanteId,
+            $validado['periodo'] ?? null,
+        );
+
+        if (! $r['ok']) {
+            return response()->json(['ok' => false, 'erro' => $r['erro']], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'processo_id' => $r['processo']->id,
+            'numero_formatado' => $r['processo']->numero_formatado,
+            // Busca abatida: o usuário precisa VER o dinheiro voltar, senão a promessa da tela de
+            // busca ("abatemos no primeiro processo") vira texto que ninguém confere.
+            'abatido' => $r['abatido'],
+        ]);
+    }
+
+    /**
+     * Liga o monitoramento de VÁRIOS processos — o desfecho da busca por documento.
+     *
+     * A busca em si não é feita aqui: ela é uma consulta à la carte comum (a mesma que o painel
+     * de consulta executa), porque é uma chamada paga ao provedor e reusar o motor evita um
+     * segundo caminho de cobrança. O que este endpoint faz é o passo seguinte, que é nosso:
+     * transformar em assinatura os processos que a consulta trouxe para o acervo.
+     */
+    public function monitorarLote(Request $request)
+    {
+        $validado = $request->validate([
+            // Teto de 200: a página do TJSP devolve 25 e ninguém liga 200 processos de propósito.
+            // Serve de guarda contra request forjado, não de limite de produto.
+            'numeros' => ['required', 'array', 'min:1', 'max:200'],
+            'numeros.*' => ['string', 'max:40'],
+            'cliente_id' => ['nullable', 'integer'],
+            'participante_id' => ['nullable', 'integer'],
+            'periodo' => ['nullable', 'integer'],
+        ]);
+
+        $clienteId = $validado['cliente_id'] ?? null;
+        if ($clienteId && ! Cliente::where('user_id', Auth::id())->whereKey($clienteId)->exists()) {
+            $clienteId = null;
+        }
+
+        $participanteId = $validado['participante_id'] ?? null;
+        if ($participanteId && ! Participante::where('user_id', Auth::id())->whereKey($participanteId)->exists()) {
+            $participanteId = null;
+        }
+
+        $r = $this->monitorar->ativarVarios(
+            Auth::user(),
+            $validado['numeros'],
+            $clienteId,
+            $participanteId,
+            $validado['periodo'] ?? null,
+        );
+
+        return response()->json($r, $r['ok'] ? 200 : 422);
+    }
+
+    /**
+     * Estado da consulta disparada pela busca por documento, para a tela esperar sem SSE.
+     *
+     * O lote roda em fila e a tela precisa saber quando parar de esperar. Devolve também quantos
+     * processos daquela parte o acervo já conhece e se a origem avisou que há mais páginas — a
+     * paginação é chamada PAGA, então continuar tem de ser decisão explícita do usuário, nunca
+     * fan-out automático.
+     */
+    public function statusBusca(Request $request, int $loteId)
+    {
+        $lote = \App\Models\ConsultaLote::where('user_id', Auth::id())->findOrFail($loteId);
+
+        $terminais = [
+            \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+            \App\Models\ConsultaLote::STATUS_FINALIZADO,
+            \App\Models\ConsultaLote::STATUS_ERRO,
+        ];
+
+        $alvo = $this->alvoDaRequest($request);
+        $encontrados = $alvo === null ? 0 : Processo::where('user_id', Auth::id())
+            ->where($alvo['tipo'].'_id', $alvo['id'])
+            ->count();
+
+        return response()->json([
+            'concluido' => in_array($lote->status, $terminais, true),
+            'erro' => $lote->status === \App\Models\ConsultaLote::STATUS_ERRO,
+            'encontrados' => $encontrados,
+            'tem_mais_paginas' => $this->loteTemMaisPaginas($lote),
+            // Um tribunal por badge, todos visíveis desde o primeiro instante. Vêm do LOTE, não da
+            // tela: é o que foi realmente cobrado, e listar o que o frontend achou que marcou
+            // deixaria a barra prometer uma consulta que não foi paga.
+            'fontes' => $this->fontesDoLote($lote),
+            'progresso' => $this->progressoDoLote($request),
+        ]);
+    }
+
+    /**
+     * Rótulo de cada chamada paga do lote, na ordem do catálogo.
+     *
+     * @return list<array{chave: string, nome: string}>
+     */
+    private function fontesDoLote(\App\Models\ConsultaLote $lote): array
+    {
+        return array_values(array_map(fn ($chave) => [
+            'chave' => (string) $chave,
+            'nome' => \App\Support\NomeFonte::de($chave),
+        ], (array) ($lote->fontes_selecionadas ?? [])));
+    }
+
+    /**
+     * Progresso vivo da consulta, lido do MESMO cache que a tela de consulta usa.
+     *
+     * `ProcessarConsultaJob` já emite `progresso:{user}:{tab}` com a fonte da vez, o índice, o
+     * percentual e o aviso de origem lenta — a busca só não estava lendo, e por isso a tela tinha
+     * um spinner girando por tempo indeterminado. Fonte única: quem muda o contrato de progresso
+     * muda para as duas telas de uma vez.
+     *
+     * Vem por POLL e não por SSE porque o banner já pergunta "acabou?" a cada ciclo; abrir uma
+     * segunda conexão só para o mesmo cache seria dois canais com dois ciclos de vida para errar.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function progressoDoLote(Request $request): ?array
+    {
+        $tab = (string) $request->get('tab', '');
+
+        if ($tab === '' || ! preg_match('/^[\w-]{1,64}$/', $tab)) {
+            return null;
+        }
+
+        $p = \Illuminate\Support\Facades\Cache::get('progresso:'.Auth::id().':'.$tab);
+
+        if (! is_array($p)) {
+            return null;
+        }
+
+        return [
+            'fonte_nome' => $p['fonte_nome'] ?? null,
+            'fonte_indice' => $p['fonte_indice'] ?? null,
+            'fonte_total' => $p['fonte_total'] ?? null,
+            'pct' => $p['progresso'] ?? null,
+            'mensagem' => $p['mensagem'] ?? null,
+            // Origem lenta: dizer que a demora é do órgão evita o usuário fechar a página achando
+            // que travou — é o motivo de o campo existir no contrato.
+            'aviso_lento' => $p['fonte_aviso_lento'] ?? null,
+        ];
+    }
+
+    /**
+     * A linha de base já chegou? — o que a tela de destino pergunta enquanto espera.
+     *
+     * `ativar()` despacha `VarrerProcessosJob` para o processo que entrou sem histórico, e até ele
+     * rodar a timeline fica vazia. Esta rota é o que troca o banner "coletando" pelo conteúdo.
+     *
+     * Lê o BANCO: `ultima_verificacao_em` e a contagem de movimentações. Nenhuma chamada externa —
+     * pela mesma razão que `statusBusca` lê `tem_mais_paginas` do resultado já persistido: a
+     * pergunta "já chegou?" não pode custar dinheiro.
+     *
+     * Aceita `?ids=1,2,3` para a listagem acompanhar um lote inteiro numa requisição só.
+     */
+    public function statusLinhaDeBase(Request $request, ?int $id = null)
+    {
+        $ids = $id !== null
+            ? [$id]
+            : array_slice(array_filter(array_map(
+                'intval',
+                explode(',', (string) $request->get('ids')),
+            )), 0, 200);
+
+        if ($ids === []) {
+            return response()->json(['processos' => []]);
+        }
+
+        $processos = Processo::query()
+            ->where('user_id', Auth::id())
+            ->whereIn('id', $ids)
+            ->withCount('movimentacoes')
+            ->get(['id', 'numero_formatado', 'ultima_verificacao_em', 'monitoramento_pausado_motivo']);
+
+        // Id de outra conta simplesmente não volta na lista. Rota de leitura de estado, consultada
+        // em loop: 404 por item transformaria o poll da listagem em falha inteira.
+        if ($id !== null && $processos->isEmpty()) {
+            return response()->json(['erro' => 'Processo não encontrado.'], 404);
+        }
+
+        return response()->json([
+            // Rótulos da strip, na ordem — as mesmas 3 etapas para todo processo. Vêm do serviço
+            // que EMITE o progresso, não redigitados aqui: rótulo divergente faria o badge da vez
+            // não casar com a frase do banner.
+            'etapas' => \App\Services\Monitoramento\ProgressoVarredura::ETAPAS,
+            'processos' => $processos->map(fn (Processo $p) => [
+                'id' => $p->id,
+                'numero_formatado' => $p->numero_formatado,
+                // "Coletado" é ter movimentação, não ter sido verificado: a varredura pode voltar
+                // com a fonte fora do ar, e dizer "pronto" com a tela vazia é o defeito original.
+                'coletado' => $p->movimentacoes_count > 0,
+                'movimentacoes' => $p->movimentacoes_count,
+                'verificado_em' => $p->ultima_verificacao_em?->toIso8601String(),
+                'pausado_motivo' => $p->monitoramento_pausado_motivo,
+                // Etapa da vez + desfecho EXPLÍCITO da varredura. Sem isto o frontend precisava
+                // deduzir "acabou" da contagem de movimentações, e uma passada que não trouxe
+                // nada novo deixava o spinner girando até o usuário dar F5.
+                'progresso' => \App\Services\Monitoramento\ProgressoVarredura::ler(
+                    (int) Auth::id(),
+                    (int) $p->id,
+                ),
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * A origem avisou que a relação continua em outra página?
+     *
+     * Lê o resultado persistido em vez de reconsultar: cada página é uma chamada cobrada, e a
+     * pergunta "vim tudo?" não pode custar dinheiro.
+     */
+    private function loteTemMaisPaginas(\App\Models\ConsultaLote $lote): bool
+    {
+        $chaves = (array) ($lote->fontes_selecionadas ?? []);
+
+        foreach (\App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->get() as $resultado) {
+            $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+
+            foreach ($chaves as $chave) {
+                if (! empty($dados[$chave]['tem_mais_paginas'])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Parte escolhida no filtro `?alvo=participante:12` / `?alvo=cliente:5`, já com escopo do dono.
+     *
+     * Devolve null para qualquer coisa fora do padrão ou de outra conta — o filtro simplesmente
+     * não se aplica, em vez de erro. É filtro de listagem, não rota de recurso.
+     *
+     * @return array{tipo: string, id: int, chave: string, nome: string, documento: string}|null
+     */
+    private function alvoDaRequest(Request $request): ?array
+    {
+        if (! preg_match('/^(participante|cliente):(\d+)$/', (string) $request->get('alvo'), $m)) {
+            return null;
+        }
+
+        [$tipo, $id] = [$m[1], (int) $m[2]];
+
+        $parte = $tipo === 'participante'
+            ? Participante::where('user_id', Auth::id())->find($id)
+            : Cliente::where('user_id', Auth::id())->find($id);
+
+        if ($parte === null) {
+            return null;
+        }
+
+        $documento = (string) ($parte->documento ?? '');
+
+        return [
+            'tipo' => $tipo,
+            'id' => $id,
+            'chave' => "{$tipo}:{$id}",
+            'nome' => trim((string) ($parte->razao_social ?: ($parte->nome ?? ''))) ?: $documento,
+            'documento' => $documento,
+        ];
+    }
+
+    /**
+     * Chamadas processuais que podem ser vendidas AGORA na busca por documento.
+     *
+     * Dupla condição, de propósito: a fonte precisa estar `pronta()` (cobertura real do
+     * monitoramento) **e** selecionável no catálogo à la carte — é o motor à la carte que vai
+     * executar a busca, e oferecer aqui uma chave que ele recusa seria um botão que só falha
+     * depois do clique.
+     *
+     * @return list<array{chave: string, nome: string, preco: float, tipos_pessoa: list<string>}>
+     */
+    private function fontesDeBusca(): array
+    {
+        // A ordem é a do CATÁLOGO (`config/advocacia.php`, grupo `processual`), não o alfabeto: em
+        // ordem alfabética o TJRJ subia na frente do TJSP, que é o acervo mais procurado e precisa
+        // ser a primeira linha da lista. Iterar `chavesDisponiveis()` (que já vem ordenado pelos
+        // grupos) em vez de ordenar depois mantém uma fonte única de ordenação — tribunal novo
+        // entra na posição em que o catálogo o coloca, sem lista paralela pra manter aqui.
+        $vendaveis = [];
+
+        foreach ($this->router->fontesVendaveis() as $fonte) {
+            $vendaveis[$fonte->chave()] = $fonte;
+        }
+
+        $out = [];
+
+        foreach ($this->catalogo->chavesDisponiveis() as $chave) {
+            $fonte = $vendaveis[$chave] ?? null;
+
+            if ($fonte === null) {
+                continue;
+            }
+
+            $out[] = [
+                'chave' => $chave,
+                'nome' => \App\Support\NomeFonte::de($chave),
+                // 🔴 COM o comprador. Sem `userId`, `precoDe()` pula os três blocos que dão
+                // desconto — inclusão no plano, preço fixo por plano e escada por fonte — e cai no
+                // preço CHEIO. A tela anunciava R$ 1,00 a todo mundo, inclusive ao Corporativo, que
+                // tem estas fontes inclusas a R$ 0,00: o cliente lia um preço que não era o dele.
+                // `planFor()` já resolve o dono da conta, então o id do usuário logado basta.
+                'preco' => $this->catalogo->precoDe($chave, [], Auth::id()),
+                'tipos_pessoa' => array_values(array_map('strtoupper', $fonte->aceitaPessoa())),
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Troca o período de verificação de um processo já monitorado. */
+    /**
+     * Guarda (ou apaga) a chave de acesso do eproc que o CLIENTE forneceu.
+     *
+     * 🔴 A porta pública do eproc mostra 10 eventos e para — 10 de 71 no processo medido, com oito
+     * meses invisíveis. O "listar todos" leva ao login e não há brecha técnica: o que abre o feito
+     * inteiro é a chave que o tribunal entrega a quem é PARTE. Colá-la aqui é o cliente nos
+     * autorizando a ler o que ele já pode ler.
+     *
+     * ⚠️ Guardada `encrypted` (cast no modelo) — é credencial, não metadado. Campo vazio APAGA,
+     * que é como o cliente revoga sem precisar falar com ninguém.
+     *
+     * ⚠️ Nunca devolvida na resposta. A tela diz se existe, jamais qual é: eco de credencial num
+     * JSON é como ela vaza para log de proxy e histórico de navegador.
+     */
+    public function salvarChaveEproc(Request $request, int $id)
+    {
+        $processo = Processo::where('user_id', Auth::id())->findOrFail($id);
+
+        $validado = $request->validate([
+            'chave' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $chave = preg_replace('/\s+/', '', (string) ($validado['chave'] ?? ''));
+
+        $processo->forceFill(['eproc_chave' => $chave === '' ? null : $chave])->save();
+
+        if ($chave === '') {
+            return response()->json(['ok' => true, 'tem_chave' => false, 'abriu' => null]);
+        }
+
+        // 🔴 TESTA NA HORA, e isto é o ponto do recurso estar em beta.
+        //
+        // O caminho de sucesso da chave nunca foi medido: sem uma chave válida, o POST do eproc
+        // devolve o formulário com `200`, indistinguível de "faltou campo". Deixar a descoberta
+        // para a próxima varredura significaria que ninguém — nem o usuário, nem nós — saberia se
+        // funcionou. A primeira chave real de um cliente É o nosso smoke, e ela só vira medição se
+        // alguém olhar o resultado no instante em que ela é colada.
+        //
+        // ⚠️ Custa ~R$ 0,01 de captcha NOSSO por tentativa, não do cliente. É barato pelo que
+        // compra: a resposta honesta na tela e o layout que falta documentar.
+        $abriu = $this->chaveAbreOProcesso($processo);
+
+        Log::info('chave eproc testada', [
+            'processo_id' => $processo->id,
+            'tribunal' => $processo->tribunal,
+            'abriu' => $abriu,
+        ]);
+
+        return response()->json([
+            'ok' => true,
+            'tem_chave' => true,
+            'abriu' => $abriu,
+            'mensagem' => $abriu
+                ? 'Chave aceita — passamos a ler o processo inteiro nas próximas verificações.'
+                : 'O tribunal não abriu o processo com esta chave. Ela fica guardada e tentamos de '
+                    .'novo na próxima verificação; enquanto isso seguimos com a consulta pública, '
+                    .'que mostra os atos mais recentes.',
+        ]);
+    }
+
+    /**
+     * A chave abre a ficha inteira? Uma consulta, sem persistir nada.
+     *
+     * Devolve `false` tanto para chave recusada quanto para porta fora do ar — do lado de fora as
+     * duas são iguais (formulário de volta com `200`), e prometer distinguir seria inventar. O que
+     * o usuário precisa saber é se funcionou, e essa resposta é honesta nos dois casos.
+     */
+    private function chaveAbreOProcesso(Processo $processo): bool
+    {
+        $fonte = app(\App\Services\Monitoramento\TribunalRouter::class)
+            ->resolver($processo->numero_cnj, $processo->grau);
+
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\Fonte || $fonte->provider() !== 'esaj') {
+            return false;
+        }
+
+        $alvo = ['processo' => $processo->numero_cnj, 'eproc_chave' => $processo->eproc_chave];
+
+        try {
+            $resposta = app(\App\Services\Consultas\ProviderResolver::class)
+                ->resolver('esaj')
+                ->consultar($fonte->slugPara($alvo), $fonte->params($alvo));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        // Ficha SEM declaração de janela = veio pela chave (a porta pública sempre declara os 10).
+        // É o único sinal que separa "a chave abriu" de "caiu para a consulta pública".
+        $registro = $resposta->raw['data'][0]['processos'][0] ?? null;
+
+        return $resposta->status === 'sucesso'
+            && is_array($registro)
+            && ! isset($registro['janela_movimentacoes']);
+    }
+
+    public function alterarPeriodo(Request $request, int $id)
+    {
+        $processo = Processo::where('user_id', Auth::id())->findOrFail($id);
+
+        // String vazia da tela = "automático", que é diferente de período inválido.
+        $periodo = $request->input('periodo');
+        $periodo = ($periodo === null || $periodo === '') ? null : $periodo;
+
+        if (! $this->monitorar->definirPeriodo($processo, $periodo)) {
+            return response()->json(['ok' => false, 'erro' => 'Período inválido.'], 422);
+        }
+
+        $processo->refresh();
+
+        return response()->json([
+            'ok' => true,
+            'frequencia_dias' => $processo->frequencia_dias,
+            'automatico' => ! $processo->periodoFixadoPeloCliente(),
+        ]);
+    }
+
+    /**
+     * O que muda ao parar de monitorar ESTE processo — leitura pura de banco, sem custo.
+     *
+     * Mesma regra do precheck do clearance: a pergunta "o que eu perco?" não pode cobrar nada.
+     *
+     * Existe porque o `confirm()` nativo que ficava aqui não conseguia dizer nem QUAL processo
+     * estava prestes a parar — numa listagem de 25 linhas, "este processo" é indistinguível entre a
+     * linha certa e a de cima. E as três coisas que decidem o clique (o que fica, o que para de ser
+     * verificado, e o que acontece com o dinheiro) só existem no servidor.
+     *
+     * ⚠️ Duas perguntas que este endpoint respondia em 2026-07-31 deixaram de existir com o preço
+     * por varredura: "perco a faixa de volume?" (não há faixa) e "até quando o ciclo já pago
+     * vale?" (não há ciclo pago — parar de monitorar para de cobrar na hora, sem resíduo). O modal
+     * ganhou em troca a única resposta que importa agora: quanto este processo vinha custando no
+     * ritmo dele.
+     */
+    public function previaDesmonitorar(Request $request, int $id)
+    {
+        $processo = Processo::where('user_id', Auth::id())
+            ->withCount('movimentacoes')
+            ->findOrFail($id);
+
+        $user = Auth::user();
+        $carteira = $this->precos->quantidadeMonitorada($user);
+
+        return response()->json([
+            'id' => $processo->id,
+            'numero' => $processo->numero_formatado ?: $processo->numero_cnj,
+            'classe' => $processo->classe,
+            'tribunal' => $processo->tribunal,
+            'monitorado' => (bool) $processo->monitorado,
+            'movimentacoes' => (int) $processo->movimentacoes_count,
+            // Prazos JÁ registrados continuam na agenda — a movimentação está persistida. O que
+            // para é a detecção dos PRÓXIMOS, e é essa a distinção que o modal precisa fazer.
+            'prazos_futuros' => $processo->movimentacoes()
+                ->whereNotNull('prazo_inicio_em')
+                ->whereDate('prazo_inicio_em', '>=', now()->toDateString())
+                ->count(),
+            // Deste processo, não da carteira: o preço depende do TRIBUNAL dele — robô próprio
+            // tem escada própria. Um número genérico aqui mostraria custo que este processo não tem.
+            'preco_varredura' => round($this->precos->porVarreduraDe(
+                $user,
+                $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau),
+            ), 2),
+            'carteira' => $carteira,
+            // O que ESTE processo vinha custando no ritmo dele — é o número que para de ser
+            // cobrado. Estimativa, porque a cadência pode ter mudado no meio do mês.
+            'mensal_estimado' => round(
+                $this->precos->mensalEstimadoPorProcesso($user, $processo->frequencia_dias),
+                2,
+            ),
+            'frequencia_dias' => max(1, (int) $processo->frequencia_dias),
+            // Vigilância da parte é OUTRA assinatura, com outra cobrança. Sem esta linha, quem
+            // para o último processo de um cliente sai achando que zerou a conta dele.
+            'vigilancia_parte' => $this->vigilanciaDaParte($processo),
+        ]);
+    }
+
+    /** Nome da parte sob vigilância ATIVA ligada a este processo, ou null. */
+    private function vigilanciaDaParte(Processo $processo): ?string
+    {
+        if ($processo->participante_id === null && $processo->cliente_id === null) {
+            return null;
+        }
+
+        $vigilancia = \App\Models\VigilanciaParte::query()
+            ->where('user_id', $processo->user_id)
+            ->where('status', \App\Models\VigilanciaParte::STATUS_ATIVA)
+            ->where(function ($q) use ($processo) {
+                if ($processo->participante_id !== null) {
+                    $q->orWhere('participante_id', $processo->participante_id);
+                }
+                if ($processo->cliente_id !== null) {
+                    $q->orWhere('cliente_id', $processo->cliente_id);
+                }
+            })
+            ->with(['participante', 'cliente'])
+            ->first();
+
+        return $vigilancia?->nomeDaParte();
+    }
+
+    public function desmonitorar(Request $request, int $id)
+    {
+        $processo = Processo::where('user_id', Auth::id())->findOrFail($id);
+
+        $this->monitorar->desativar($processo);
+
+        return response()->json(['ok' => true]);
+    }
+
+}

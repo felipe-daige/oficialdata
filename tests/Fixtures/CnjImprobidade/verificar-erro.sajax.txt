@@ -1,0 +1,1 @@
++:var res = { 0: '<span class=\'msgmErro\'>O Campo Código é Obrigatório.</span>', 1: 'txtImagem', 2: '' }; res;

@@ -1,0 +1,260 @@
+<?php
+
+use App\Jobs\ProcessarConsultaJob;
+use App\Models\ConsultaLote;
+use App\Models\Participante;
+use App\Models\PrivCpfCadastro;
+use App\Models\User;
+use App\Services\Consultas\PreconsultaCpfStore;
+use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Telegram\SkynetService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Mockery\MockInterface;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Cache::flush();
+    config()->set('telegram.ponte.ativa', true);
+    config()->set('telegram.skynet.comandos.cpf', true);
+    config()->set('telegram.skynet.precos.cpf', 1.00);
+    config()->set('advocacia.fontes_publicas_liberadas', ['investigativa_cpf']);
+});
+
+const CPF_PREFILL_ALVO = '52998224725';
+const CNPJ_PREFILL_ALVO = '11444777000161';
+const FINALIDADE_PREFILL_ALVO = 'Diligência patrimonial para exercício regular de direitos';
+
+function fichaCpfPreenchimento(): string
+{
+    return <<<'TXT'
+• CPF: 52998224725
+• NOME: LUCIA ELIZABETE DEVECCHI
+• SEXO: F
+• NASCIMENTO: 10/04/1959
+• MÃE: MARIA DEVECCHI
+• PAI: JOSE DEVECCHI
+• STATUS RECEITA FEDERAL: REGULAR
+TXT;
+}
+
+function skynetPreenchendoCpf(): void
+{
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'cpf',
+            'argumento' => CPF_PREFILL_ALVO,
+            'respondeu' => true,
+            'texto' => fichaCpfPreenchimento(),
+            'respostas' => [],
+        ]);
+    }));
+}
+
+it('preenche CNPJ novo pela ficha pública sem cobrar nem criar alvo', function () {
+    $user = User::factory()->create(['credits' => 8.00]);
+    app()->instance(FichaCadastralPublica::class, new class extends FichaCadastralPublica
+    {
+        public function __construct() {}
+
+        public function consultar(string $cnpj): array
+        {
+            return [
+                'status' => 'sucesso',
+                'cnpj' => $cnpj,
+                'dados' => ['razao_social' => 'EMPRESA TESTE LTDA'],
+                'consultado_em' => now()->toIso8601String(),
+                'do_cache' => false,
+            ];
+        }
+    });
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/prefill', [
+        'documento' => CNPJ_PREFILL_ALVO,
+        'tab_id' => 'fontes-prefill-cnpj',
+    ])->assertOk()
+        ->assertJsonPath('status', 'preenchido')
+        ->assertJsonPath('nome', 'EMPRESA TESTE LTDA')
+        ->assertJsonPath('gratuito', true)
+        ->assertJsonPath('origem', 'Receita Federal via Minha Receita');
+
+    expect((float) $user->fresh()->credits)->toBe(8.0)
+        ->and(Participante::query()->count())->toBe(0);
+});
+
+it('reaproveita gratuitamente a identidade PF já conhecida', function () {
+    $user = User::factory()->create(['credits' => 8.00]);
+    PrivCpfCadastro::create([
+        'user_id' => $user->id,
+        'cpf' => CPF_PREFILL_ALVO,
+        'nome' => 'PESSOA CONHECIDA',
+        'birthdate' => '1980-05-03',
+        'nome_mae' => 'MAE CONHECIDA',
+    ]);
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/prefill', [
+        'documento' => CPF_PREFILL_ALVO,
+        'tab_id' => 'fontes-prefill-cpf',
+    ])->assertOk()
+        ->assertJsonPath('status', 'preenchido')
+        ->assertJsonPath('nome', 'PESSOA CONHECIDA')
+        ->assertJsonPath('dados_pf.birthdate', '1980-05-03')
+        ->assertJsonPath('origem', 'Já conhecido nesta conta');
+
+    expect((float) $user->fresh()->credits)->toBe(8.0);
+});
+
+it('oferece o preço sem consultar e só cobra após o clique explícito', function () {
+    $user = User::factory()->create(['credits' => 8.00]);
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/prefill', [
+        'documento' => CPF_PREFILL_ALVO,
+        'tab_id' => 'fontes-paga-cpf',
+    ])->assertOk()
+        ->assertJsonPath('status', 'oferecer_consulta')
+        ->assertJsonPath('consulta_cpf.disponivel', true)
+        ->assertJsonPath('consulta_cpf.preco_reais', 1);
+
+    expect((float) $user->fresh()->credits)->toBe(8.0);
+
+    skynetPreenchendoCpf();
+    $resposta = $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO,
+        'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-idempotente-001',
+        'tab_id' => 'fontes-paga-cpf',
+    ])->assertOk()
+        ->assertJsonPath('nome', 'LUCIA ELIZABETE DEVECCHI')
+        ->assertJsonPath('nascimento', '1959-04-10')
+        ->assertJsonPath('pai', 'JOSE DEVECCHI');
+
+    $token = (string) $resposta->json('preconsulta_token');
+    expect(strlen($token))->toBe(64)
+        ->and((float) $user->fresh()->credits)->toBe(7.0)
+        ->and(app(PreconsultaCpfStore::class)->obter(
+            $user,
+            $token,
+            CPF_PREFILL_ALVO,
+            'fontes-paga-cpf',
+        ))->not->toBeNull();
+
+    // Retry HTTP: mesma resposta/token, sem segunda mensagem e sem segundo débito.
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO,
+        'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-idempotente-001',
+        'tab_id' => 'fontes-paga-cpf',
+    ])->assertOk()->assertJsonPath('preconsulta_token', $token);
+
+    expect((float) $user->fresh()->credits)->toBe(7.0);
+});
+
+it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () {
+    Bus::fake();
+    $user = User::factory()->create(['credits' => 8.00]);
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => CPF_PREFILL_ALVO,
+        'tipo_documento' => 'PF',
+        'razao_social' => 'LUCIA ELIZABETE DEVECCHI',
+    ]);
+    skynetPreenchendoCpf();
+
+    $token = (string) $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO,
+        'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-lote-00000001',
+        'tab_id' => 'fontes-lote-cpf',
+    ])->assertOk()->json('preconsulta_token');
+
+    $execucao = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$participante->id],
+        'fontes' => ['investigativa_cpf'],
+        'tab_id' => 'fontes-lote-cpf',
+        'finalidade_sensivel' => FINALIDADE_PREFILL_ALVO,
+        'dados_pf' => [[
+            'tipo' => 'participante',
+            'id' => $participante->id,
+            'tipo_pessoa' => 'PF',
+            'documento' => CPF_PREFILL_ALVO,
+            'nome' => 'LUCIA ELIZABETE DEVECCHI',
+            'preconsulta_token' => $token,
+        ]],
+    ])->assertOk()
+        ->assertJsonPath('valor_cobrado_reais', 0);
+
+    $lote = ConsultaLote::findOrFail($execucao->json('consulta_lote_id'));
+    expect((float) $user->fresh()->credits)->toBe(7.0)
+        ->and((float) $lote->creditos_cobrados)->toBe(0.0);
+
+    Bus::assertBatched(function ($batch) use ($token) {
+        $job = collect($batch->jobs)->first();
+
+        return $job instanceof ProcessarConsultaJob
+            && $job->preconsultas === ['investigativa_cpf' => $token]
+            && $job->precosVenda['investigativa_cpf'] === 0.0;
+    });
+
+    expect(app(PreconsultaCpfStore::class)->respostaParaLote(
+        $user->id,
+        $token,
+        CPF_PREFILL_ALVO,
+        'fontes-lote-cpf',
+        $lote->id,
+    )?->raw['estruturado']['nome'] ?? null)->toBe('LUCIA ELIZABETE DEVECCHI');
+});
+
+it('recusa token de outra aba antes de debitar o lote', function () {
+    Bus::fake();
+    $user = User::factory()->create(['credits' => 8.00]);
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => CPF_PREFILL_ALVO,
+        'tipo_documento' => 'PF',
+        'razao_social' => 'LUCIA ELIZABETE DEVECCHI',
+    ]);
+    skynetPreenchendoCpf();
+
+    $token = (string) $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO,
+        'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-aba-000000001',
+        'tab_id' => 'aba-original-cpf',
+    ])->assertOk()->json('preconsulta_token');
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$participante->id],
+        'fontes' => ['investigativa_cpf'],
+        'tab_id' => 'outra-aba-cpf',
+        'finalidade_sensivel' => FINALIDADE_PREFILL_ALVO,
+        'dados_pf' => [[
+            'tipo' => 'participante',
+            'id' => $participante->id,
+            'tipo_pessoa' => 'PF',
+            'documento' => CPF_PREFILL_ALVO,
+            'nome' => 'LUCIA ELIZABETE DEVECCHI',
+            'preconsulta_token' => $token,
+        ]],
+    ])->assertStatus(422)->assertJsonPath('preconsulta_invalida', true);
+
+    expect((float) $user->fresh()->credits)->toBe(7.0)
+        ->and(ConsultaLote::query()->count())->toBe(0);
+});
+
+it('renderiza os atalhos no modal e envia o token somente pelo payload do alvo', function () {
+    $user = User::factory()->create();
+    $html = $this->actingAs($user)->get('/app/consultas')->assertOk()->getContent();
+    $js = file_get_contents(public_path('js/consulta-fontes.js'));
+
+    expect($html)
+        ->toContain('alvo-assoc-prefill-status')
+        ->toContain('alvo-assoc-descobrir-cpf-btn')
+        ->and($js)
+        ->toContain('/app/consulta/nova/alvo/prefill')
+        ->toContain('/app/consulta/nova/alvo/descobrir-cpf')
+        ->toContain('payload.preconsulta_token');
+});

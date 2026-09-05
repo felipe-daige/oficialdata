@@ -1,0 +1,76 @@
+---
+status: em-andamento
+atualizado: 2026-09-01
+owner: OficialData
+tags: [provedor, cndt, tst, smokes, ledger]
+---
+
+# CNDT/TST — ledger de smokes
+
+> Append-only. Toda emissão REAL (dirige robô no sistema do TST + gasta OCR) entra aqui: data,
+> alvo, classe, OCR, latência, custo. Origem gratuita — o custo é OCR nosso.
+
+## 2026-09-01 — F2, emissão provada ponta a ponta
+
+**Autorização:** Felipe (explícita). `RPA_CNDT_PERMITIR_EMISSAO=true` temporário no contêiner.
+**Instrumento:** `php artisan cndt:smoke 19131243000197 --fixtures`.
+**Alvo:** `19.131.243/0001-97` — OPEN KNOWLEDGE BRASIL (MATRIZ E FILIAIS), regular.
+
+| Rodada | OCR | Solves | Acerto 1ª | Classe | Certidão nº | Latência total |
+|---|---|---|---|---|---|---|
+| 1 | CapSolver | 2 | não (1/2) | NEGATIVA | 73869460/2026 | ~15 s |
+| 2 | CapSolver | 6 | não (1/6) | NEGATIVA | 73871062/2026 | ~44 s |
+| 3 | 2Captcha | 1 | **sim (1/1)** | NEGATIVA | 73871745/2026 | ~13 s |
+
+**Custo:** ~8 solves CapSolver (~US$ 0,008) + 1 solve 2Captcha (~R$ 0,015). Origem: **R$ 0,00**.
+Nada cobrado do cliente, nenhum lote criado.
+
+### Achados
+
+- ✅ **Emissão + download + classificação funcionam.** O PDF do TST traz o texto num stream
+  `FlateDecode` (não é só imagem — só o brasão é JPEG). `textoDoPdf` infla e lê título + nº.
+- 🔴 **Captcha do TST derruba o CapSolver:** ~25% de acerto na 1ª (8 solves). **2Captcha resolveu
+  de primeira** (amostra 1). Decisão em aberto #4 do SDD: **usar `RPA_CNDT_OCR_PROVIDER=2captcha`**
+  (mais lento ~5 s, mais caro ~R$ 0,015, mas confiável). Áudio (WAV) fica de contingência.
+- 🔴 **2 bugs do F1 corrigidos no smoke:** (a) o container devolvia `pdfCaminhoLaravel: app/rpa/…`
+  e `adotarArquivoDoRpa` exige `rpa/…`; (b) a detecção de sucesso/erro era por PRESENÇA de
+  `#divSucesso`/`#divErro`/frase (que estão sempre no DOM) e por regex de `pfnc` no innerHTML
+  (a `emissao-view.html` limpa já traz `pfnc=` hard-coded) — falso-positivo em toda página.
+  Agora: sucesso = `podeFazerDownload=='true'`, erro = `.erros li`, PDF por CDP download.
+- **Latência:** desafio (chromium + JSF + `GET /api`) ~6–8 s · OCR CapSolver ~0,2 s / 2Captcha ~5 s
+  · emissão + download incluídos. Ponta a ponta com 2Captcha na 1ª: ~13 s.
+- **Fixture capturada:** `assets-privados/referencias/cndt/pdf-negativa.pdf` (86 KB). **Faltam**
+  `pdf-positiva-efeito` e `pdf-positiva` — exigem CNPJ com débito trabalhista (garantido/suspenso e
+  exigível); nenhum à mão.
+
+## 2026-09-01 — F4, emissão pelo caminho de código novo (contrato tipado)
+
+**Autorização:** Santiago, em nome do Felipe (explícita). **Instrumento:** `php artisan cndt:smoke
+19131243000197 --fixtures`. **Alvo:** `19.131.243/0001-97` — OPEN KNOWLEDGE BRASIL, regular.
+
+| Rodada | OCR | Solves | Acerto 1ª | Classe | Certidão nº | Latência |
+|---|---|---|---|---|---|---|
+| 1 | 2Captcha (`wnfm95`) | 1 | **sim** | NEGATIVA | 73893848/2026 | desafio 7,1 s + OCR 5,3 s = **13,7 s** |
+
+**Custo:** 1 solve 2Captcha (~R$ 0,015). Origem: **R$ 0,00**. Nada cobrado, nenhum lote criado.
+
+### Achados
+
+- ✅ **O caminho F4 emite igual.** `RpaCndtProvider::sucesso()` agora constrói `CndtResultadoV1` e
+  serializa via `paraProvider()`; `CndtFonte::mapearSucesso()` reidrata e projeta. O `data[0]` e o
+  bloco de `resultado_dados` saem idênticos ao caminho F2/F3 — o smoke passou sem ajuste.
+- ✅ **`latenciaP50 = 13 s` do manifesto confirmado** (13,7 s ponta a ponta, 1ª tentativa). `p95`
+  segue `null` até o 1º lote real.
+- Exemplo real regravado do resultado desta rodada: `tests/Fixtures/Consultas/cndt-v1-exemplo.json`
+  (nº 73893848/2026). É a mesma fixture que `CndtFonteTest` lê e que `manifesto.exemplo` publica.
+- `RPA_CNDT_PERMITIR_EMISSAO` **fica ligada** — é o estado de go-live da F3 (o lembrete do comando
+  de desligar vale para quem liga a trava só para o smoke, não para produção em `rpa_cndt`).
+
+### Pendente
+
+- [ ] Fixtures das classes `POSITIVA_COM_EFEITO_NEGATIVA` e `POSITIVA` (quando houver alvo com
+      débito trabalhista garantido/suspenso e exigível).
+- [x] F3: `CONSULTAS_CNDT_PROVIDER=rpa_cndt` em produção; `CndtFonte::pronta()` segue o gate do
+      provider ativo. Canário pós-flip 14/14 e saúde inicial operacional em 2026-09-01.
+- [x] F4: contrato tipado (`CndtResultadoV1`) + `manifesto()` + card de API própria
+      (`EspecificacaoCndt`, `integravel()=false`). Emissão real pelo caminho novo provada acima.

@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Abas das duas famílias de tela da conta: "Minha conta" e "Assinatura e saldo".
+ *
+ * Existe porque o rodapé da sidebar carregava 13 linhas (2 headings + 8 destinos + divisores)
+ * para telas que são o MESMO assunto — e metade delas já tinha porta na topbar (avatar → perfil,
+ * chip → saldo) e no Ctrl+K. O menu virou 1 destino por família; quem escolhe a tela é a aba,
+ * que é rota de verdade (server-side): deep link, botão voltar e breadcrumb continuam valendo.
+ *
+ * Fonte única dos rótulos e dos gates — o blade não repete `canManageTeam()`, e o
+ * `PaletteRegistry` (Ctrl+K) lê os mesmos endereços. Aba nova entra AQUI, não na view.
+ *
+ * ⚠️ A família financeira NÃO tem gate próprio: `EnforceAccountAccess::isBillingRoute` já barra
+ * colaborador nas três rotas. Duplicar o gate aqui seria uma segunda regra para divergir.
+ */
+class AbasConta
+{
+    public const CONTA = 'conta';
+
+    public const FINANCEIRO = 'financeiro';
+
+    /** Título da família — é o `<h1>` da tela, e a aba vira o subtítulo. */
+    public static function titulo(string $familia): string
+    {
+        return match ($familia) {
+            self::FINANCEIRO => 'Assinatura e saldo',
+            default => 'Minha conta',
+        };
+    }
+
+    /** @return list<array{id: string, label: string, href: string}> */
+    public static function para(string $familia): array
+    {
+        return match ($familia) {
+            self::FINANCEIRO => self::financeiro(),
+            default => self::conta(),
+        };
+    }
+
+    /** @return list<array{id: string, label: string, href: string}> */
+    public static function conta(): array
+    {
+        return self::visiveis([
+            ['id' => 'perfil', 'label' => 'Perfil', 'href' => '/app/perfil', 'visivel' => true],
+            ['id' => 'equipe', 'label' => 'Equipe e acessos', 'href' => '/app/perfil/equipe', 'visivel' => self::gereConta()],
+            ['id' => 'atividade', 'label' => 'Atividade', 'href' => '/app/perfil/equipe/atividade', 'visivel' => self::gereConta()],
+            ['id' => 'privacidade', 'label' => 'Privacidade', 'href' => '/app/perfil/privacidade', 'visivel' => true],
+            ['id' => 'notificacoes', 'label' => 'Notificações', 'href' => '/app/perfil/configuracoes', 'visivel' => true],
+            // API e integração. Mesmo gate da tela: dono + assinatura ativa Essencial ou acima.
+            // Aba que aparece para quem toma 403 ao clicar é pior que aba ausente.
+            //
+            // ⚠️ A URI fica em `/app/apis/tokens`, fora do prefixo `/app/perfil`. É de propósito: a
+            // tela já existe nesse endereço, está no Ctrl+K e pode estar em favorito de integrador.
+            // A aba é NAVEGAÇÃO, não rota — mudar o endereço para ficar bonito na lista quebraria
+            // link de quem já usa.
+            ['id' => 'api', 'label' => 'API e consumo', 'href' => '/app/apis/tokens', 'visivel' => self::podeGerenciarApi()],
+        ]);
+    }
+
+    /**
+     * URI preservada de propósito: `/app/planos` é `back_url` de preapproval no Mercado Pago
+     * (`CriarAssinaturaMercadoPago`, `SincronizarPreapprovalPlans`) e destino da landing. Mudar
+     * o endereço quebraria o retorno de assinaturas JÁ criadas — a unificação aqui é de
+     * navegação, não de rota.
+     *
+     * @return list<array{id: string, label: string, href: string}>
+     */
+    public static function financeiro(): array
+    {
+        return self::visiveis([
+            ['id' => 'saldo', 'label' => 'Saldo e recarga', 'href' => '/app/saldo', 'visivel' => true],
+            ['id' => 'consumo', 'label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'visivel' => true],
+            ['id' => 'planos', 'label' => 'Planos', 'href' => '/app/planos', 'visivel' => true],
+        ]);
+    }
+
+    /** Só o dono com assinatura ativa Essencial ou superior. Trial não libera token de API. */
+    private static function podeGerenciarApi(): bool
+    {
+        if (! app()->bound(AccountContext::class)) {
+            // Catálogo estático/CLI não tem conta para consultar. O gate real continua no
+            // controller; em request autenticado o ResolveAccountContext sempre está ligado.
+            return true;
+        }
+
+        $contexto = app(AccountContext::class);
+
+        return $contexto->isOwner()
+            && \App\Support\AcessoApi::liberado($contexto->account());
+    }
+
+    /** Mesmo gate do `PaletteRegistry`: sem contexto (fluxo legado) a aba aparece. */
+    private static function gereConta(): bool
+    {
+        return ! app()->bound(AccountContext::class)
+            || app(AccountContext::class)->canManageTeam();
+    }
+
+    /**
+     * @param  list<array{id: string, label: string, href: string, visivel: bool}>  $abas
+     * @return list<array{id: string, label: string, href: string}>
+     */
+    private static function visiveis(array $abas): array
+    {
+        return array_values(array_map(
+            function (array $aba): array {
+                unset($aba['visivel']);
+
+                return $aba;
+            },
+            array_filter($abas, fn (array $aba): bool => $aba['visivel'])
+        ));
+    }
+}

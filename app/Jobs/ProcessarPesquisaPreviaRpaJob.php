@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\PesquisaPreviaPedido;
+use App\Services\Rpa\PesquisaPreviaService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * A FILA entre o Laravel e o RPA — a arquitetura cravada em 2026-08-19:
+ * *"deve haver uma fila de pedidos entre o Laravel e o(s) RPA(s) sempre, para não ter conflitos"*.
+ *
+ * 🔴 **Por que a fila existe: a sessão do portal é ÚNICA por conta.** Dois pedidos rodando em
+ * paralelo na mesma conta se atropelam — um sobrescreve o cookie jar / o token do outro no meio de
+ * um ato PAGO. A requisição web nunca fala com o RPA; ela grava a linha, enfileira e devolve na
+ * hora. Aqui os pedidos passam um a um.
+ *
+ * O serial é garantido em DUAS camadas, de propósito:
+ *   - aqui, `WithoutOverlapping` chaveado pela CONTA: dois jobs da mesma conta não rodam juntos,
+ *     mesmo com vários workers — e somar contas passa a ser paralelismo real, sem tocar em código;
+ *   - no container, mutex por conta + 1 browser/1 aba.
+ * A de cima impede o conflito nascer; a de baixo é a rede de segurança se um worker escapar.
+ *
+ * 🔴 **`tries = 1` e nenhum `release()` cego.** Retry automático aqui é bug de dinheiro: protocolar
+ * de novo paga de novo, e o portal já mostrou devolver erro COM o débito feito. Só há reenfileiro
+ * quando NADA aconteceu no portal (disjuntor aberto, saldo insuficiente, trava fechada) — e mesmo
+ * assim com teto de tentativas. O resto é trabalho da reconciliação (`rpa:reconciliar`).
+ */
+class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 1;
+
+    /** Criar + pagar + poll curto no container. Acima disso é a origem travando, não trabalho. */
+    public int $timeout = 300;
+
+    /** Teto de esperas por indisponibilidade/saldo. Depois disso o pedido espera humano, não fila. */
+    private const TENTATIVAS_MAX = 8;
+
+    /** Backoff da espera, em minutos: origem em manutenção dura dezenas de minutos. */
+    private const ESPERA_MINUTOS = 10;
+
+    public function __construct(public int $pedidoId) {}
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        $conta = PesquisaPreviaPedido::find($this->pedidoId)?->conta ?? 'principal';
+
+        // `dontRelease()`: job que esbarrou no lock é descartado, não empilhado — a fila não pode
+        // inchar de duplicatas da mesma conta. Quem garante que ninguém se perde é a varredura.
+        return [(new WithoutOverlapping("rpa:conta:{$conta}"))->dontRelease()];
+    }
+
+    public function handle(PesquisaPreviaService $servico): void
+    {
+        $pedido = PesquisaPreviaPedido::find($this->pedidoId);
+
+        if ($pedido === null || ! in_array($pedido->estado, [PesquisaPreviaPedido::ENFILEIRADO, PesquisaPreviaPedido::CRIADO], true)) {
+            return; // já resolvido, divergente ou apagado: nada a fazer, e repetir custaria dinheiro
+        }
+
+        $porta = $servico->podeProtocolar($pedido);
+
+        if (! $porta['pode']) {
+            $this->adiar($pedido, (string) $porta['codigo'], (string) $porta['motivo']);
+
+            return;
+        }
+
+        $pedido->increment('tentativas');
+
+        // Etapa 1 — criar (grátis). Um pedido que já tem protocolo NÃO é criado de novo: a linha é
+        // a memória que impede o segundo emolumento.
+        if (! $pedido->tocouOPortal()) {
+            $servico->protocolar($pedido);
+            $pedido->refresh();
+
+            if (! $pedido->tocouOPortal()) {
+                return; // falhou sem tocar no portal; o erro já está gravado na linha
+            }
+        }
+
+        // Etapa 2 — pagar (debita). Só sai daqui pago, divergente ou pendente para a varredura.
+        if ($pedido->estado === PesquisaPreviaPedido::CRIADO) {
+            $servico->pagar($pedido);
+        }
+
+        Log::info('Pesquisa Prévia processada pela fila do RPA', [
+            'pedido' => $pedido->id,
+            'conta' => $pedido->conta,
+            'estado' => $pedido->refresh()->estado,
+            'protocolo' => $pedido->protocolo,
+        ]);
+    }
+
+    /**
+     * Nada aconteceu no portal: guarda o motivo e tenta de novo mais tarde — ou para, se já esperou
+     * demais. Parar é melhor que insistir: pedido preso por saldo precisa de depósito, não de fila.
+     */
+    private function adiar(PesquisaPreviaPedido $pedido, string $codigo, string $motivo): void
+    {
+        $pedido->increment('tentativas');
+        $pedido->update(['erro' => ['codigo' => $codigo, 'mensagem' => $motivo]]);
+
+        if ($pedido->tentativas >= self::TENTATIVAS_MAX) {
+            Log::warning('Pesquisa Prévia parada: esperou demais para poder protocolar', [
+                'pedido' => $pedido->id, 'codigo' => $codigo, 'tentativas' => $pedido->tentativas,
+            ]);
+
+            return;
+        }
+
+        self::dispatch($pedido->id)->onQueue('rpa')->delay(now()->addMinutes(self::ESPERA_MINUTOS));
+    }
+}

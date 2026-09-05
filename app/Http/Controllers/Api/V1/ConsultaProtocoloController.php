@@ -1,0 +1,405 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Account;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Consultas\FonteRegistry;
+use App\Support\Api\EscoposApi;
+use App\Support\Api\RespostaApi;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * `GET /v1/consultas/{protocolo}` — o acompanhamento do `202`.
+ *
+ * §4.2 de docs/plataforma/api/padrao-de-implementacao.md: fonte que não cabe em chamada síncrona
+ * devolve protocolo, e o cliente pergunta aqui. **Não cobra e não chama origem nenhuma** — lê a
+ * linha que o motor já escreveu. Polling que reexecuta é polling que cobra duas vezes.
+ *
+ * 🔴 O escopo é CONFERIDO contra a fonte que o lote executou, e não derivado do que o cliente
+ * mandou: o protocolo é um número na URL, e sem esta conferência um token com escopo de uma fonte
+ * leria o resultado de outra. Conferir ≠ derivar — quem decide o que o token pode continua sendo
+ * `abilities`.
+ *
+ * O polling é BARATO por desenho: o estado vem no envelope, não paginando o resultado inteiro.
+ */
+class ConsultaProtocoloController extends Controller
+{
+    /** Campos em que as fontes guardam o comprovante da origem. */
+    private const CHAVES_COMPROVANTE = ['site_receipt', 'site_receipts', 'comprovante_url', 'comprovante'];
+
+    /**
+     * Nomes do envelope (§2). Nenhum deles pode chegar à raiz de `data[0]` vindo de uma fonte.
+     *
+     * 🔴 Não é hipótese: o campo `estado` de uma fonte já colidiu com o `estado` do transporte
+     * e fez toda impressão bem-sucedida chegar marcada como falha (playbook §3.1). Com o
+     * achatamento de `data[0]` a superfície de colisão passou a ser TODA chave da fonte, então
+     * a colisão deixa de ser teórica e ganha guarda: bate, não achata.
+     *
+     * @var list<string>
+     */
+    private const RESERVADOS_ENVELOPE = ['code', 'code_message', 'header', 'data', 'data_count', 'site_receipts', 'errors'];
+
+    public function __construct(
+        private readonly CatalogoApisProprias $catalogo,
+        private readonly EscoposApi $escopos,
+        private readonly FonteRegistry $registry,
+    ) {}
+
+    public function __invoke(Request $request, string $protocolo): JsonResponse
+    {
+        /** @var Account $conta */
+        $conta = Auth::guard('sanctum')->user();
+        $token = $conta->currentAccessToken();
+
+        $lote = ConsultaLote::where('id', (int) $protocolo)
+            ->where('user_id', (int) $conta->owner_user_id)
+            ->first();
+
+        if ($lote === null) {
+            // 404 de ROTA (transporte). Protocolo de outra conta responde igual a protocolo
+            // inexistente de propósito: distinguir os dois conta a quem procura que o número
+            // existe em algum lugar.
+            return RespostaApi::erroTransporte(404, 'Protocolo não encontrado.', [
+                "Nenhuma consulta sua com o protocolo `{$protocolo}`.",
+            ], $request);
+        }
+
+        [$slug, $chaveFonte] = $this->fonteDoLote($lote);
+
+        if ($slug === null || $chaveFonte === null) {
+            // Lote de fonte que não é vendida por API (ou lote da tela, com várias fontes). O
+            // resultado dele se lê na tela, não aqui.
+            return RespostaApi::erroTransporte(404, 'Protocolo não encontrado.', [
+                'Este protocolo não é de uma consulta feita por API.',
+            ], $request);
+        }
+
+        if ($token === null || ! $token->can($this->escopos->paraSlug($slug))) {
+            return RespostaApi::erroTransporte(403, 'Escopo insuficiente.', [
+                "Este token não tem o escopo `{$this->escopos->paraSlug($slug)}`, que é o da consulta deste protocolo.",
+            ], $request);
+        }
+
+        $preco = (float) ($lote->creditos_cobrados ?? 0);
+
+        // Ainda rodando: `202` também no acompanhamento. O cliente distingue "espere mais" de
+        // "acabou" pelo status, sem ler o corpo.
+        if (in_array($lote->status, [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO], true)) {
+            return RespostaApi::json(202, RespostaApi::envelope(
+                code: 202,
+                codeMessage: 'Consulta em execução.',
+                data: [[
+                    'protocolo' => (string) $lote->id,
+                    'estado' => 'processando',
+                    'iniciada_em' => $lote->created_at?->toIso8601String(),
+                    'consultar_daqui_s' => 30,
+                ]],
+                // O saldo já caiu na aceitação: declarar `false` aqui e `true` no fim faria o
+                // cliente somar a mesma consulta duas vezes.
+                billable: true,
+                price: $preco,
+                request: $request,
+            ), $request);
+        }
+
+        if ($lote->status === ConsultaLote::STATUS_ERRO) {
+            // O lote morreu antes de rodar e o serviço já estornou — por isso `billable: false`.
+            return RespostaApi::resultado6xx(601, 'A consulta falhou ao iniciar.', [
+                (string) ($lote->error_message ?: 'Falha interna ao iniciar a consulta.'),
+                'O valor foi devolvido ao seu saldo.',
+            ], $request);
+        }
+
+        $resultado = ConsultaResultado::where('consulta_lote_id', $lote->id)->first();
+
+        if ($resultado === null) {
+            return RespostaApi::resultado6xx(601, 'Consulta encerrada sem resultado.', [
+                'O lote fechou sem linha de resultado. Fale com o suporte citando o `request_id`.',
+            ], $request);
+        }
+
+        return $this->responderConcluida($request, $resultado, $chaveFonte, $preco, (string) $lote->id);
+    }
+
+    private function responderConcluida(Request $request, ConsultaResultado $resultado, string $chaveFonte, float $preco, string $protocolo): JsonResponse
+    {
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+        $erro = $dados['_fontes_erro'][$chaveFonte] ?? null;
+
+        // Só as chaves que ESTA fonte declara fornecer: o lote pode ter o cadastro grátis junto, e
+        // devolver o payload inteiro entregaria dado que o cliente não pediu nem pagou.
+        $fonte = $this->registry->get($chaveFonte);
+        $bloco = [];
+        foreach ((array) ($fonte?->fornece() ?? []) as $chave) {
+            if (array_key_exists($chave, $dados)) {
+                $bloco[$chave] = $dados[$chave];
+            }
+        }
+
+        if (is_array($erro)) {
+            $codigo = (int) ($erro['codigo'] ?? 601);
+
+            // 🔴 `billable` sai do que a ORIGEM cobrou, e o estorno de falha estornável já rodou no
+            // fechamento do lote. Códigos que não estornam (`erro_participante`: 608, 619, 620)
+            // seguem faturados — a origem respondeu, recusando.
+            $faturado = in_array($codigo, (array) config('consultas.codigos.erro_participante', [608, 619, 620]), true)
+                || $codigo === 612;
+
+            return RespostaApi::resultado6xx(
+                $codigo,
+                (string) ($erro['mensagem'] ?? $resultado->error_message ?? 'A consulta não pôde ser concluída.'),
+                array_values(array_filter([
+                    (string) ($erro['mensagem'] ?? ''),
+                    isset($erro['origem']) ? 'Origem: '.$erro['origem'].'.' : null,
+                ])),
+                $request,
+                billable: $faturado,
+                price: $faturado ? $preco : 0.0,
+            );
+        }
+
+        if ($bloco === []) {
+            // Sem erro registrado e sem bloco: a fonte não achou nada. `612` é "nada consta", e
+            // ele É faturado — procurar e não achar é trabalho feito.
+            return RespostaApi::resultado6xx(612, 'Nada consta para o alvo consultado.', [
+                'A consulta rodou e a origem não devolveu ocorrência para este documento.',
+            ], $request, billable: true, price: $preco);
+        }
+
+        $payload = $this->payloadDoResultado($bloco, $chaveFonte, $protocolo);
+        $estadoDaFonte = strtoupper(trim((string) ($payload[$chaveFonte]['status_consulta'] ?? $payload['status_consulta'] ?? '')));
+
+        if ($estadoDaFonte === 'EM_EMISSAO') {
+            return $this->responderEmEmissao($request, $payload, $preco, $protocolo);
+        }
+
+        if ($estadoDaFonte === 'INDISPONIVEL') {
+            return $this->responderIndisponivel($request, $payload);
+        }
+
+        return RespostaApi::json(200, RespostaApi::envelope(
+            code: 200,
+            codeMessage: 'OK',
+            data: [$payload],
+            billable: true,
+            price: $preco,
+            siteReceipts: $this->comprovantes($payload),
+            request: $request,
+        ), $request);
+    }
+
+    /**
+     * O documento foi pedido, pago e ainda não chegou — `202`, nunca `200`.
+     *
+     * 🔴 **É o buraco que este método fecha.** A certidão de inteiro teor SEMPRE fecha o lote em
+     * `EM_EMISSAO` (o cartório leva ~4 h ÚTEIS), e a visualização cai aqui em timeout e no pedido
+     * represado. Enquanto o acompanhamento olhava só o status do LOTE, esse estado saía como `200`
+     * de sucesso, com o bloco sem documento nenhum: o cliente que para de fazer polling no primeiro
+     * `200` — que é o que a nossa própria doc manda fazer — nunca receberia a certidão que pagou, e
+     * a certidão é a fonte que NÃO tem rota de reconciliação (`matric/lista` não cobre `certid/*`).
+     *
+     * `billable: true` porque o saldo caiu na aceitação, como no `202` do endpoint que cobra —
+     * declarar `false` aqui e `true` no fim faria o cliente somar a mesma consulta duas vezes.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo): JsonResponse
+    {
+        $previsao = $this->texto($payload, 'previsao_entrega_em');
+
+        return RespostaApi::json(202, RespostaApi::envelope(
+            code: 202,
+            codeMessage: 'Documento em emissão pela origem.',
+            data: [array_filter([
+                'protocolo' => $protocolo,
+                'estado' => 'em_emissao',
+                // O protocolo NA ORIGEM, que é outro número e é o que o cartório pede no balcão.
+                'numero_pedido' => $this->texto($payload, 'identificadores.numero_pedido'),
+                'previsao_entrega_em' => $previsao,
+                'mensagem' => $this->texto($payload, 'mensagem'),
+                'consultar_daqui_s' => $this->esperaAte($previsao),
+            ], fn ($valor) => $valor !== null && $valor !== ''),
+            ],
+            billable: true,
+            price: $preco,
+            request: $request,
+        ), $request);
+    }
+
+    /**
+     * O pedido morreu na origem e o valor já voltou — `615`, e `billable: false`.
+     *
+     * É o terminal de falha que `CertidaoPedidoService::marcarBlocoComoFalho()` escreve quando o
+     * sweep desiste; o estorno roda junto, em `estornar()`. Antes disto o bloco saía como `200` de
+     * sucesso, anunciando um documento que não existe e nunca vai existir.
+     *
+     * `615` ("origem oficial fora do ar") é do catálogo e é da classe `retry`, que estorna — que é
+     * exatamente o que aconteceu. A `mensagem` do bloco já diz em português que o valor voltou.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function responderIndisponivel(Request $request, array $payload): JsonResponse
+    {
+        $mensagem = $this->texto($payload, 'mensagem')
+            ?: 'O pedido não foi concluído pela origem e o valor voltou integralmente para o seu saldo.';
+
+        return RespostaApi::resultado6xx(615, 'A origem não concluiu a emissão.', array_values(array_filter([
+            $mensagem,
+            $this->texto($payload, 'identificadores.numero_pedido') !== null
+                ? 'Protocolo na origem: '.$this->texto($payload, 'identificadores.numero_pedido').'.'
+                : null,
+            'Nada foi cobrado por esta consulta.',
+        ])), $request, billable: false, price: 0.0);
+    }
+
+    /**
+     * O que vai em `data[0]`: os campos da fonte, na RAIZ, com o ponteiro do arquivo trocado pela
+     * URL estável.
+     *
+     * Duas coisas de contrato acontecem aqui.
+     *
+     * **1. O bloco é achatado.** As 16 `EspecificacaoApi` publicam `camposResposta()` na raiz de
+     * `data[0]` (`status_consulta`, `identificadores.numero_pedido`, `imoveis[]`), e o envelope
+     * promete compatibilidade campo a campo com a InfoSimples, que também não aninha. Enquanto a
+     * resposta vinha como `data[0].registradores_matricula.status_consulta`, TODO integrador que
+     * escreveu o cliente pela doc lia `null` em cada campo — e a chave interna da fonte, que não é
+     * contrato de ninguém, vazava como se fosse.
+     *
+     * 🔴 **Não achata quando não dá:** fonte que `fornece()` mais de uma chave, ou cujo bloco tem
+     * chave com nome de envelope, fica aninhada e vai para o log. Envelope corrompido é pior que
+     * campo no lugar errado, e a colisão de `estado` já custou uma release.
+     *
+     * **2. `comprovante_arquivo` sai e `documento_url` entra.** O primeiro é o path do disco
+     * (`comprovantes/{user_id}/…`): não serve ao cliente e revela o id interno do dono. O segundo
+     * aponta para `/v1/consultas/{protocolo}/documento`, que autentica com o mesmo Bearer e lê o
+     * arquivo que arquivamos — a URL do cartório expira em ~7 dias (medido em 2026-08-11) e
+     * continua em `site_receipts[]` para auditoria, mas ela não pode ser a entrega.
+     *
+     * @param  array<string, mixed>  $bloco
+     * @return array<string, mixed>
+     */
+    private function payloadDoResultado(array $bloco, string $chaveFonte, string $protocolo): array
+    {
+        $dados = (array) ($bloco[$chaveFonte] ?? []);
+
+        if ($dados === []) {
+            return $bloco;
+        }
+
+        $temArquivo = ! empty($dados['comprovante_arquivo']) || ! empty($dados['comprovante']);
+        unset($dados['comprovante_arquivo']);
+
+        // Só entra quando há o que baixar: bloco sem comprovante nenhum não ganha um link que
+        // responderia 602, porque link que não abre é pior que campo ausente.
+        if ($temArquivo && empty($dados['comprovante_excluido_em'])) {
+            $dados['documento_url'] = url("/v1/consultas/{$protocolo}/documento");
+        }
+
+        $bloco[$chaveFonte] = $dados;
+
+        $colisoes = array_intersect(array_keys($dados), self::RESERVADOS_ENVELOPE);
+
+        if (count($bloco) > 1 || $colisoes !== []) {
+            Log::warning('API pública · resposta mantida aninhada', [
+                'fonte' => $chaveFonte,
+                'protocolo' => $protocolo,
+                'chaves_da_fonte' => count($bloco),
+                'colisoes' => array_values($colisoes),
+            ]);
+
+            return $bloco;
+        }
+
+        return $dados;
+    }
+
+    /**
+     * Valor de texto do payload, achatado ou não — o achatamento é condicional, e quem lê não
+     * precisa saber em qual dos dois formatos caiu.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function texto(array $payload, string $caminho): ?string
+    {
+        foreach ([$caminho, ...array_map(fn ($chave) => "{$chave}.{$caminho}", array_keys($payload))] as $tentativa) {
+            $valor = data_get($payload, $tentativa);
+
+            if (is_string($valor) && trim($valor) !== '') {
+                return trim($valor);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Quantos segundos até valer a pena perguntar de novo.
+     *
+     * 🔴 O `30` do polling normal não serve aqui: a certidão leva ~4 h ÚTEIS, e mandar o cliente
+     * voltar em meio minuto é pedir 480 chamadas para um documento só. Sai da previsão de entrega
+     * que a fonte já calculou (em horas úteis do cartório), com piso de 5 min — previsão vencida
+     * não vira polling em rajada — e teto de 1 h, para o cliente não sumir depois que ela vence.
+     */
+    private function esperaAte(?string $previsaoIso): int
+    {
+        $piso = 300;
+        $teto = 3600;
+
+        if ($previsaoIso === null) {
+            return $piso;
+        }
+
+        try {
+            $segundos = (int) round(now()->diffInSeconds(\Illuminate\Support\Carbon::parse($previsaoIso), false));
+        } catch (\Throwable) {
+            return $piso;
+        }
+
+        return max($piso, min($teto, $segundos));
+    }
+
+    /**
+     * Slug da API e chave da fonte deste lote. Lote da API tem UMA fonte — a da rota que o criou.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function fonteDoLote(ConsultaLote $lote): array
+    {
+        $fontes = (array) ($lote->fontes_selecionadas ?? []);
+
+        foreach ($this->catalogo->todas() as $slug => $spec) {
+            $chave = $spec->chaveFonte();
+            if ($chave !== null && in_array($chave, $fontes, true)) {
+                return [$slug, $chave];
+            }
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * Comprovante da origem nos DOIS desfechos (achado e nada consta) — é o que sustenta laudo.
+     *
+     * @param  array<string, mixed>  $bloco
+     * @return list<string>
+     */
+    private function comprovantes(array $bloco): array
+    {
+        $urls = [];
+
+        array_walk_recursive($bloco, function ($valor, $chave) use (&$urls) {
+            if (in_array((string) $chave, self::CHAVES_COMPROVANTE, true) && is_string($valor) && $valor !== '') {
+                $urls[] = $valor;
+            }
+        });
+
+        return array_values(array_unique($urls));
+    }
+}

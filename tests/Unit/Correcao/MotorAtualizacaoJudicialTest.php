@@ -1,0 +1,93 @@
+<?php
+
+use App\Services\Correcao\MotorAtualizacaoJudicial;
+use App\Services\Correcao\Regime\RegimeCalculo;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+
+/** Regime determinístico p/ testar a agregação do Motor. */
+function regimeStub(): RegimeCalculo
+{
+    return new class implements RegimeCalculo
+    {
+        public function aplicar(int $v, ?CarbonInterface $de, CarbonInterface $ate, bool $rende, ?CarbonInterface $deJuros = null): array
+        {
+            $corr = (int) round($v * 0.10);
+            $juros = $rende ? (int) round(($v + $corr) * 0.05) : 0;
+
+            return ['correcao_cents' => $corr, 'juros_cents' => $juros, 'indice_label' => 'X',
+                'defasado' => false, 'corrigido_ate' => null, 'erro' => null];
+        }
+
+        public function rotulo(): string
+        {
+            return 'Stub';
+        }
+
+        public function baseLegal(): string
+        {
+            return 'Stub legal';
+        }
+    };
+}
+
+it('agrega débito, crédito e custas; crédito abate, custas só corrigem', function () {
+    $lancamentos = [
+        ['tipo' => 'debito', 'descricao' => 'Principal', 'valor_cents' => 100000, 'data' => '2024-01-01'],
+        ['tipo' => 'credito', 'descricao' => 'Pagamento', 'valor_cents' => 50000, 'data' => '2024-01-01'],
+        ['tipo' => 'custas', 'descricao' => 'Custas', 'valor_cents' => 20000, 'data' => '2024-01-01'],
+    ];
+
+    $m = (new MotorAtualizacaoJudicial)->calcular(regimeStub(), $lancamentos, Carbon::parse('2024-12-01'), [
+        'multa_pct' => 10, 'multa_sobre_juros' => true,
+        'tipo_sucumbenciais' => 'percentual', 'pct_sucumbenciais' => 10,
+        'tipo_contratados' => 'fixo', 'contratados_fixo_cents' => 30000,
+    ]);
+
+    // débito: 100000 + 10% = 110000, juros 5% = 5500 → subtotal 115500.
+    // crédito: 50000 + 10% = 55000, juros 5% = 2750 → subtotal 57750.
+    // custas: 20000 + 10% = 22000, juros 0.
+    expect($m['total_debitos_cents'])->toBe(115500)
+        ->and($m['total_creditos_cents'])->toBe(57750)
+        ->and($m['total_custas_cents'])->toBe(22000)
+        ->and($m['juros_total_cents'])->toBe(2750)            // 5500 − 2750
+        ->and($m['principal_atualizado_cents'])->toBe(57750)  // 115500 − 57750
+        ->and($m['multa_cents'])->toBe(5775)                  // 10% de 57750
+        ->and($m['sucumbenciais_cents'])->toBe(5775)          // 10% de 57750
+        ->and($m['contratados_cents'])->toBe(30000)           // fixo
+        ->and($m['total_geral_cents'])->toBe(85525)           // 57750 + 5775 + 22000
+        ->and($m['linhas'][2]['juros_cents'])->toBe(0);       // custas sem juros
+});
+
+it('multa sem juros e honorários sobre a multa', function () {
+    $lancamentos = [
+        ['tipo' => 'debito', 'descricao' => 'Principal', 'valor_cents' => 100000, 'data' => '2024-01-01'],
+        ['tipo' => 'credito', 'descricao' => 'Pagamento', 'valor_cents' => 50000, 'data' => '2024-01-01'],
+    ];
+
+    $m = (new MotorAtualizacaoJudicial)->calcular(regimeStub(), $lancamentos, Carbon::parse('2024-12-01'), [
+        'multa_pct' => 10, 'multa_sobre_juros' => false, 'honorarios_sobre_multa' => true,
+        'tipo_sucumbenciais' => 'percentual', 'pct_sucumbenciais' => 10,
+    ]);
+
+    // principal s/ juros = (110000 − 55000) = 55000 → multa 10% = 5500.
+    // principal c/ juros = 57750 ; base honorários = 57750 + 5500 = 63250 → suc 10% = 6325.
+    expect($m['multa_cents'])->toBe(5500)
+        ->and($m['principal_atualizado_cents'])->toBe(57750)
+        ->and($m['sucumbenciais_cents'])->toBe(6325);
+});
+
+it('sem data de atualização (ate null) ecoa o nominal e calcula honorários sobre ele', function () {
+    $lancamentos = [
+        ['tipo' => 'debito', 'descricao' => 'Principal', 'valor_cents' => 100000, 'data' => null],
+    ];
+
+    $m = (new MotorAtualizacaoJudicial)->calcular(regimeStub(), $lancamentos, null, [
+        'tipo_sucumbenciais' => 'percentual', 'pct_sucumbenciais' => 10,
+    ]);
+
+    expect($m['principal_atualizado_cents'])->toBe(100000)
+        ->and($m['juros_total_cents'])->toBe(0)
+        ->and($m['sucumbenciais_cents'])->toBe(10000)
+        ->and($m['linhas'][0]['correcao_cents'])->toBe(0);
+});

@@ -1,0 +1,563 @@
+<?php
+
+namespace App\Services\Consultas\Saude;
+
+use App\Models\FonteSaudeEvento;
+use App\Models\IntegracaoStatus;
+use App\Services\Consultas\Dto\RespostaProvider;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Breaker de disponibilidade por FONTE. Spec: docs/plataforma/camada-consultas/saude-fontes.md.
+ *
+ * Observa toda resposta do provedor e decide se a fonte continua à venda. É uma das DUAS
+ * funcionalidades do desenho — a outra (pendura/reteste, escopo de uma consulta) é independente:
+ * uma falha isolada já pendura e retesta com a fonte 100% operacional, sem passar por aqui.
+ *
+ * Regra de ouro: o sinal primário é `header.billable`, não o código. `billable=true` significa que
+ * alguém do outro lado respondeu — a origem está viva e o problema é do dado do alvo, então NÃO
+ * vota. Só vota a falha que o provedor não faturou.
+ *
+ * Estado dos votos vive no cache (driver `database`, compartilhado entre workers); o estado
+ * PUBLICADO vive em `integracao_statuses`, que é a fonte única de status do produto.
+ */
+class FonteSaudeService
+{
+    /**
+     * Mapa chave => ['status','origem'] memoizado NO PROCESSO, por cima do cache de 30 s.
+     *
+     * Estático de propósito: `FonteRegistry::indisponivel()` resolve o serviço com `app()` a cada
+     * pergunta, então um memo de instância nunca seria reusado. Invalidado por `esquecerMemo()`.
+     *
+     * @var array<string, array{status: string, origem: string}>|null
+     */
+    private static ?array $memoEstados = null;
+
+    /** Status de resposta que provam que a origem respondeu (mesmo negando o dado). */
+    private const STATUS_ORIGEM_VIVA = ['sucesso', 'nao_encontrado', 'indeterminado'];
+
+    /**
+     * Registra o desfecho de UMA chamada ao provedor.
+     *
+     * @param  string  $fonte  chave canônica da fonte (ex.: 'cnd_federal')
+     * @param  string  $alvo  documento do alvo (CPF/CNPJ em dígitos) — usado só para deduplicar
+     *                        votos por alvo distinto; é hasheado antes de ir para o cache.
+     */
+    public function registrar(string $fonte, RespostaProvider $resp, string $alvo): void
+    {
+        if (! (bool) config('consultas.saude.ativo', true)) {
+            return;
+        }
+
+        // Guard de teste do provider: nenhuma chamada externa aconteceu, então não há o que julgar.
+        if ($resp->status === 'nao_aplicavel') {
+            return;
+        }
+
+        // BEST-EFFORT, sem exceção para cima. Este método roda DEPOIS da chamada paga ao provedor,
+        // dentro do try do job: uma falha aqui (banco indisponível, lock, constraint) seria
+        // capturada lá como erro 'interno', o resultado viraria null e `ehFalhaEstornavel()` nunca
+        // rodaria — o cliente pagaria a consulta, não receberia o dado E não seria estornado.
+        // Telemetria nunca pode custar dinheiro ao cliente.
+        try {
+            if ($this->origemRespondeu($resp)) {
+                $this->registrarSucesso($fonte);
+
+                return;
+            }
+
+            $this->registrarFalha($fonte, $alvo, $resp->httpCode, $resp->billable);
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao registrar saúde da fonte (ignorada)', [
+                'fonte' => $fonte,
+                'codigo' => $resp->httpCode,
+                'erro' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * A origem respondeu? Sucesso, "nada consta" (612) e "indeterminado" (611) são RESPOSTAS —
+     * a origem está de pé. Falha faturada também prova que alguém respondeu (o provedor só fatura
+     * o que entregou), e nesse caso o que não bate é o dado do alvo, não a disponibilidade.
+     */
+    private function origemRespondeu(RespostaProvider $resp): bool
+    {
+        return in_array($resp->status, self::STATUS_ORIGEM_VIVA, true) || $resp->foiFaturada();
+    }
+
+    /** Sucesso zera votos e reabre a fonte (se quem a fechou foi o breaker). */
+    private function registrarSucesso(string $fonte): void
+    {
+        $this->zerarVotos($fonte);
+        $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, null);
+    }
+
+    /**
+     * Descarta os votos acumulados. Chamado no sucesso e quando o admin devolve a fonte ao controle
+     * automático — sem zerar, a fonte reabriria e o breaker a fecharia de novo no tick seguinte com
+     * evidência velha.
+     */
+    public function zerarVotos(string $fonte): void
+    {
+        Cache::forget($this->chaveVotos($fonte));
+    }
+
+    private function registrarFalha(string $fonte, string $alvo, int $codigo, ?bool $billable): void
+    {
+        $votos = $this->votarComLock($fonte, $alvo, $codigo);
+
+        $this->marcarCooldown($fonte, $alvo);
+
+        FonteSaudeEvento::create([
+            'chave' => $fonte,
+            'tipo' => FonteSaudeEvento::TIPO_FALHA,
+            'codigo' => $codigo,
+            'billable' => $billable,
+            'alvo_hash' => $this->hashAlvo($alvo),
+            'alvo_mascarado' => $this->mascarar($alvo),
+        ]);
+
+        [$estado, $motivo] = $this->avaliar($fonte, $votos, $codigo);
+
+        if ($estado !== null) {
+            $this->publicar($fonte, $estado, $motivo);
+        }
+    }
+
+    /**
+     * Máscara do documento para a trilha do admin: 3 primeiros + 2 últimos dígitos.
+     *
+     * O operador precisa responder "é sempre o mesmo alvo ou são alvos diferentes?" — é essa a
+     * distinção que abre o breaker. Mascarar só o final NÃO serve: em CNPJ o sufixo é quase sempre
+     * `0001` + DV, então três empresas distintas apareciam como `•••0191` idênticos e a trilha
+     * dizia o oposto da verdade. O início (raiz) é o que distingue, e 5 dígitos de 14 não
+     * identificam ninguém.
+     */
+    private function mascarar(string $alvo): string
+    {
+        $digitos = preg_replace('/[^0-9]/', '', $alvo) ?: '';
+
+        if ($digitos === '') {
+            return '—';
+        }
+
+        if (strlen($digitos) <= 5) {
+            return str_repeat('•', strlen($digitos));
+        }
+
+        return substr($digitos, 0, 3).'•••'.substr($digitos, -2);
+    }
+
+    /**
+     * Limiar EFETIVO da fonte: override do admin (jsonb `limiares`) sobre o global do config.
+     * Nenhum limiar é constante de código — regra dura da spec.
+     */
+    private function limiar(string $fonte, string $chave, int $padrao): int
+    {
+        $global = (int) config("consultas.saude.{$chave}", $padrao);
+        $override = $this->limiaresPorFonte()[$fonte][$chave] ?? null;
+
+        return $override === null ? $global : (int) $override;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function limiaresPorFonte(): array
+    {
+        return Cache::remember(
+            IntegracaoStatus::CACHE_KEY_LIMIARES,
+            30,
+            fn () => IntegracaoStatus::query()
+                ->whereNotNull('limiares')
+                ->pluck('limiares', 'chave')
+                ->map(fn ($v) => (array) $v)
+                ->all(),
+        );
+    }
+
+    /**
+     * Grava o voto sob lock: dois workers falhando na mesma fonte ao mesmo tempo fariam
+     * read-modify-write concorrente e um dos votos sumiria — justamente o voto que faltava
+     * para abrir o breaker.
+     *
+     * @return array<string, array{em: int, codigo: int}>
+     */
+    private function votarComLock(string $fonte, string $alvo, int $codigo): array
+    {
+        $chave = $this->chaveVotos($fonte);
+        $lock = Cache::lock("fonte_saude:lock:{$fonte}", 5);
+
+        try {
+            $lock->block(3);
+        } catch (\Throwable) {
+            // Não conseguir o lock não pode derrubar a consulta do cliente: perde-se um voto,
+            // não a resposta. O próximo alvo que falhar refaz a conta.
+            return [];
+        }
+
+        try {
+            $votos = (array) Cache::get($chave, []);
+            $agora = time();
+
+            // O voto é por ALVO: a 20ª tentativa do mesmo CNPJ sobrescreve a 1ª em vez de somar.
+            // É isto que impede spam (ou um único alvo problemático) de derrubar a fonte.
+            $votos[$this->hashAlvo($alvo)] = ['em' => $agora, 'codigo' => $codigo];
+
+            $votos = $this->podar($votos, $agora);
+
+            // Contador de falhas CONSECUTIVAS: sobrevive ao dedup por alvo, porque é ele que
+            // cobre a fonte de baixo tráfego (mesmo alvo falhando 3x seguidas ainda é sinal).
+            $consecutivas = (int) ($votos['_consecutivas']['n'] ?? 0);
+            $votos['_consecutivas'] = ['n' => $consecutivas + 1, 'em' => $agora];
+
+            Cache::put($chave, $votos, $this->janelaMaxima() + 60);
+
+            return $votos;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Descarta votos fora da janela máxima. Sem poda o cache viraria histórico e a contagem de
+     * "alvos distintos em 10 min" incluiria falha de ontem.
+     *
+     * @param  array<string, mixed>  $votos
+     * @return array<string, mixed>
+     */
+    private function podar(array $votos, int $agora): array
+    {
+        $limite = $agora - $this->janelaMaxima();
+
+        foreach ($votos as $chave => $voto) {
+            if ((int) ($voto['em'] ?? 0) < $limite) {
+                unset($votos[$chave]);
+            }
+        }
+
+        return $votos;
+    }
+
+    /**
+     * Decide o estado a partir dos votos. Retorna `[null, null]` quando não há evidência suficiente
+     * para mexer no status (o caso comum: falha isolada numa fonte saudável).
+     *
+     * @param  array<string, mixed>  $votos
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function avaliar(string $fonte, array $votos, int $codigoAtual): array
+    {
+        $agora = time();
+
+        // Permanente (602/603): slug removido do catálogo ou serviço não habilitado na conta. Não
+        // se cura por sonda, então nem espera juntar alvos — abre na primeira ocorrência.
+        if (in_array($codigoAtual, (array) config('consultas.saude.codigos_permanentes', []), true)) {
+            return [
+                IntegracaoStatus::STATUS_FORA,
+                "Código {$codigoAtual} (permanente): endpoint indisponível na conta do provedor. Não se recupera sozinho — exige ação do admin.",
+            ];
+        }
+
+        $janelaFora = $this->limiar($fonte, 'janela_fora_segundos', 600);
+        $recentes = $this->votosDeAlvo($votos, $agora - $janelaFora);
+
+        $codigosOrigemFora = (array) config('consultas.saude.codigos_origem_fora', [615]);
+        $doOrigemFora = array_filter($recentes, fn ($v) => in_array((int) $v['codigo'], $codigosOrigemFora, true));
+
+        $minutos = (int) round($janelaFora / 60);
+
+        // O provedor dizendo "origem oficial fora do ar" (615) não precisa do 3º alvo para provar.
+        $limiteOrigemFora = (int) config('consultas.saude.alvos_para_fora_origem_fora', 2);
+        if (count($doOrigemFora) >= $limiteOrigemFora) {
+            return [
+                IntegracaoStatus::STATUS_FORA,
+                count($doOrigemFora)." alvos distintos com código de origem fora do ar em {$minutos} min.",
+            ];
+        }
+
+        $limiteFora = $this->limiar($fonte, 'alvos_para_fora', 3);
+        if (count($recentes) >= $limiteFora) {
+            return [
+                IntegracaoStatus::STATUS_FORA,
+                count($recentes)." alvos distintos falharam em {$minutos} min (códigos ".$this->resumoCodigos($recentes).').',
+            ];
+        }
+
+        // Baixo tráfego: nenhum sucesso e N falhas seguidas na janela longa. Aqui o mesmo alvo
+        // conta — é o único jeito de a fonte pouco consultada não ficar vendendo morta.
+        $janelaDegradado = $this->limiar($fonte, 'janela_degradado_segundos', 3600);
+        $consecutivas = (int) ($votos['_consecutivas']['n'] ?? 0);
+        $desde = (int) ($votos['_consecutivas']['em'] ?? 0);
+        $limiteDegradado = $this->limiar($fonte, 'falhas_para_degradado', 3);
+
+        if ($consecutivas >= $limiteDegradado && $desde >= $agora - $janelaDegradado) {
+            return [
+                IntegracaoStatus::STATUS_DEGRADADO,
+                "{$consecutivas} falhas consecutivas sem nenhum sucesso em ".(int) round($janelaDegradado / 60).' min.',
+            ];
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * Votos de ALVO (descarta as chaves de controle, ex. `_consecutivas`) dentro da janela.
+     *
+     * @param  array<string, mixed>  $votos
+     * @return array<string, array{em: int, codigo: int}>
+     */
+    private function votosDeAlvo(array $votos, int $desde): array
+    {
+        return array_filter(
+            $votos,
+            fn ($voto, $chave) => ! str_starts_with((string) $chave, '_') && (int) ($voto['em'] ?? 0) >= $desde,
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    /** @param array<string, array{em: int, codigo: int}> $votos */
+    private function resumoCodigos(array $votos): string
+    {
+        return implode('/', array_map(fn ($v) => (string) $v['codigo'], array_values($votos)));
+    }
+
+    /**
+     * Publica o estado em `integracao_statuses` — a fonte única de status do produto.
+     *
+     * Respeita a precedência: linha FIXADA pelo admin (`fixado_ate` no futuro) ou escrita à mão
+     * (`origem = 'manual'`) não é tocada pelo breaker. Sem isso a máquina reverteria a decisão do
+     * operador no tick seguinte, e o admin passaria o dia brigando com ela.
+     *
+     * Fonte sem linha em `integracao_statuses` é ignorada em silêncio: o catálogo é do seeder, e
+     * criar linha aqui inventaria integração que ninguém cadastrou.
+     */
+    private function publicar(string $fonte, string $estado, ?string $motivo): void
+    {
+        // Curto-circuito no CAMINHO QUENTE: `registrar()` roda a cada fonte consultada e o desfecho
+        // dominante é sucesso numa fonte que já está operacional — sem isto, um lote de 10 fontes
+        // × N alvos faria 10N SELECTs só para concluir que nada mudou. O mapa é memoizado e
+        // invalidado em `IntegracaoStatus::saved`, então não fica obsoleto.
+        $atual = $this->linhasMemo()[$fonte] ?? null;
+        if ($atual !== null
+            && $atual['status'] === $estado
+            && $atual['origem'] === IntegracaoStatus::ORIGEM_AUTO) {
+            return;
+        }
+
+        $linha = IntegracaoStatus::where('chave', $fonte)->first();
+
+        if ($linha === null || ! $linha->aceitaEscritaAutomatica($estado)) {
+            return;
+        }
+
+        if ($linha->status === $estado && $linha->origem === IntegracaoStatus::ORIGEM_AUTO) {
+            return; // Nada mudou — não sujar `updated_at` nem o log a cada falha.
+        }
+
+        $anterior = $linha->status;
+
+        $linha->forceFill([
+            'status' => $estado,
+            'origem' => IntegracaoStatus::ORIGEM_AUTO,
+            'motivo_auto' => $motivo,
+            'detectado_em' => now(),
+            'atualizado_por' => null,
+        ])->save();
+
+        // Só registra na trilha quando o STATUS mudou de fato. Uma linha `manual` que segue
+        // operacional é devolvida ao controle automático sem mudar de estado (visto no smoke real
+        // de 2026-08-05, em `cnd_federal`): gravar "operacional->operacional" polui a trilha que o
+        // operador lê para entender o que derrubou a fonte.
+        if ($anterior !== $estado) {
+            FonteSaudeEvento::create([
+                'chave' => $fonte,
+                'tipo' => FonteSaudeEvento::TIPO_TRANSICAO,
+                'status_de' => $anterior,
+                'status_para' => $estado,
+                'motivo' => $motivo,
+            ]);
+        }
+
+        Log::info('Saúde da fonte alterada', [
+            'fonte' => $fonte,
+            'de' => $anterior,
+            'para' => $estado,
+            'origem' => IntegracaoStatus::ORIGEM_AUTO,
+            'motivo' => $motivo,
+        ]);
+
+        // Só a saída de VENDA avisa o operador. `degradado` continua vendendo — mandar e-mail de
+        // instabilidade transitória treinaria o operador a ignorar o canal, e aí o aviso que
+        // importa passa batido junto.
+        if ($estado === IntegracaoStatus::STATUS_FORA && $anterior !== IntegracaoStatus::STATUS_FORA) {
+            $this->avisarAdmin($linha, (string) $motivo);
+        }
+    }
+
+    /**
+     * Avisa o operador que a fonte saiu da venda. Best-effort e com THROTTLE por fonte: uma origem
+     * que oscila (cai, volta, cai) mandaria um e-mail a cada ciclo e o canal viraria ruído.
+     */
+    private function avisarAdmin(IntegracaoStatus $linha, string $motivo): void
+    {
+        $janela = (int) config('consultas.saude.aviso_admin_janela_minutos', 360);
+        $chaveThrottle = "fonte_saude:aviso:{$linha->chave}";
+
+        if ($janela > 0 && Cache::has($chaveThrottle)) {
+            return;
+        }
+
+        try {
+            $admins = \App\Models\User::where('is_admin', true)->get();
+            if ($admins->isEmpty()) {
+                return;
+            }
+
+            $permanente = str_contains($motivo, 'permanente');
+            $pendencias = \App\Models\ConsultaPendencia::aguardando()->where('fonte', $linha->chave);
+
+            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\FonteIndisponivelAdmin(
+                chave: $linha->chave,
+                nome: $linha->nome,
+                motivo: $motivo,
+                permanente: $permanente,
+                pendenciasAfetadas: (clone $pendencias)->count(),
+                valorRetido: (float) (clone $pendencias)->sum('valor_retido'),
+            ));
+
+            if ($janela > 0) {
+                Cache::put($chaveThrottle, true, $janela * 60);
+            }
+        } catch (\Throwable $e) {
+            // Mesmo motivo do try/catch de `registrar()`: isto roda depois de uma chamada paga.
+            Log::warning('Falha ao avisar admin sobre fonte indisponível', [
+                'fonte' => $linha->chave,
+                'erro' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * A fonte está disponível para VENDER/consultar agora? Lida pelo gate de seleção e pelo job.
+     * `degradado` continua vendendo (com aviso) — só `fora`/`manutencao` bloqueiam.
+     */
+    public function disponivel(string $fonte): bool
+    {
+        if (! (bool) config('consultas.saude.ativo', true)) {
+            return true;
+        }
+
+        $status = $this->estado($fonte);
+
+        return ! in_array($status, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true);
+    }
+
+    /** Estado publicado da fonte (default `operacional` quando não há linha cadastrada). */
+    public function estado(string $fonte): string
+    {
+        return $this->estados()[$fonte] ?? IntegracaoStatus::STATUS_OPERACIONAL;
+    }
+
+    /**
+     * Mapa chave => status de TODAS as integrações, memoizado por request. O gate de seleção
+     * consulta dezenas de fontes ao montar a vitrine; uma query por fonte seria N+1 na tela mais
+     * pesada do produto.
+     *
+     * @return array<string, string>
+     */
+    public function estados(): array
+    {
+        return array_map(fn ($l) => $l['status'], $this->linhasMemo());
+    }
+
+    /**
+     * Mapa chave => ['status','origem'], memoizado. Guarda a ORIGEM junto porque o curto-circuito
+     * de `publicar()` precisa saber se a linha já está sob controle automático.
+     *
+     * @return array<string, array{status: string, origem: string}>
+     */
+    private function linhasMemo(): array
+    {
+        // 🔴 O memo de PROCESSO existe porque o cache é `database`: `Cache::remember` continua sendo
+        // uma linha LIDA por chamada, e `estado()` é perguntado uma vez por fonte em toda vitrine.
+        // Montar o canvas de uma investigação grande fazia 105 dessas leituras — sozinhas, um terço
+        // das queries da tela (medido em 2026-08-29, investigação 20).
+        //
+        // Não fica obsoleto porque quem invalida o cache invalida este junto: `IntegracaoStatus`
+        // chama `esquecerMemo()` no mesmo `saved`/`deleted` que faz o `Cache::forget`, e `publicar()`
+        // escreve por esse mesmo model. A janela é a de sempre — 30 s de cache entre processos.
+        if (self::$memoEstados !== null) {
+            return self::$memoEstados;
+        }
+
+        return self::$memoEstados = Cache::remember(
+            IntegracaoStatus::CACHE_KEY_ESTADOS,
+            30,
+            fn () => IntegracaoStatus::query()
+                ->get(['chave', 'status', 'origem'])
+                ->mapWithKeys(fn ($l) => [$l->chave => [
+                    'status' => (string) $l->status,
+                    'origem' => (string) $l->origem,
+                ]])
+                ->all(),
+        );
+    }
+
+    /**
+     * Larga o memo de processo. Chamado pelo `IntegracaoStatus` a cada escrita — sem isto, um
+     * worker (que vive horas) congelaria o estado das fontes no que ele era ao subir, e o breaker
+     * pararia de valer justamente onde as consultas rodam.
+     */
+    public static function esquecerMemo(): void
+    {
+        self::$memoEstados = null;
+    }
+
+    /**
+     * O par (fonte, alvo) está em cooldown? Evita que o mesmo alvo re-chame o provedor logo após
+     * falhar — a nova tentativa não traria resultado diferente e queimaria worker (e, em fonte
+     * faturada, dinheiro).
+     */
+    public function emCooldown(string $fonte, string $alvo): bool
+    {
+        if (! (bool) config('consultas.saude.ativo', true)) {
+            return false;
+        }
+
+        return Cache::has($this->chaveCooldown($fonte, $alvo));
+    }
+
+    private function marcarCooldown(string $fonte, string $alvo): void
+    {
+        $segundos = $this->limiar($fonte, 'cooldown_alvo_segundos', 300);
+        if ($segundos > 0) {
+            Cache::put($this->chaveCooldown($fonte, $alvo), true, $segundos);
+        }
+    }
+
+    /** Maior das janelas — define até quando um voto ainda é relevante. */
+    private function janelaMaxima(): int
+    {
+        return max(
+            (int) config('consultas.saude.janela_fora_segundos', 600),
+            (int) config('consultas.saude.janela_degradado_segundos', 3600),
+        );
+    }
+
+    private function chaveVotos(string $fonte): string
+    {
+        return "fonte_saude:votos:{$fonte}";
+    }
+
+    private function chaveCooldown(string $fonte, string $alvo): string
+    {
+        return "fonte_saude:cooldown:{$fonte}:".$this->hashAlvo($alvo);
+    }
+
+    /** O alvo é dado pessoal e só serve para deduplicar — o cache guarda o hash, não o documento. */
+    private function hashAlvo(string $alvo): string
+    {
+        return substr(sha1(preg_replace('/[^0-9]/', '', $alvo) ?: $alvo), 0, 16);
+    }
+}

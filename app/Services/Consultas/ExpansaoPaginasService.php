@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Services\Consultas;
+
+use App\Jobs\ExpandirPaginasJob;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\User;
+use App\Services\Consultas\Contracts\FontePaginada;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Expansão de páginas sob demanda: busca as páginas 2..N de uma fonte paginada DEPOIS que o
+ * usuário viu o preço exato e aceitou. Respeita também o teto próprio declarado pela origem.
+ *
+ * A ordem é imposta pela origem, não por escolha de produto: `total_paginas` só existe depois da
+ * primeira chamada, então nem o formulário de consulta nem um "trazer tudo" automático conseguem
+ * precificar honestamente. Spec: docs/plataforma/camada-consultas/paginacao-sob-demanda.md.
+ */
+class ExpansaoPaginasService
+{
+    public function __construct(
+        private FonteRegistry $registry,
+        private SaldoService $saldo,
+    ) {}
+
+    /**
+     * Quanto custaria buscar mais páginas deste resultado/fonte, e quais páginas seriam buscadas.
+     * Devolve null quando não há o que expandir (fonte não pagina, relação completa, sem dado).
+     *
+     * `$quantidade` é a escolha do usuário (null = tudo o que couber no teto). O valor é sempre
+     * reduzido ao que existe e ao teto por execução — o preço final é decidido AQUI, no servidor;
+     * o número que veio da tela é pedido, não autoridade.
+     *
+     * @return array{paginas: list<int>, paginas_restantes: int, paginas_disponiveis: int, max_por_vez: int, total_paginas: int, preco: float, preco_pagina: float, limitado: bool}|null
+     */
+    public function orcamento(ConsultaResultado $resultado, string $chaveFonte, ?int $quantidade = null): ?array
+    {
+        $fonte = $this->registry->get($chaveFonte);
+        if (! $fonte instanceof FontePaginada) {
+            return null;
+        }
+
+        $bloco = (array) (((array) $resultado->resultado_dados)[$chaveFonte] ?? []);
+        $totalPaginas = (int) ($bloco['total_paginas'] ?? 0);
+        if ($totalPaginas < 2) {
+            return null;
+        }
+
+        // Páginas já em mãos: a 1 sempre veio na consulta, mais o que expansões anteriores
+        // trouxeram. É isto que torna a operação idempotente e impede recobrar o que já foi pago.
+        $coletadas = array_values(array_unique(array_map(
+            'intval',
+            array_merge([(int) ($bloco['pagina_atual'] ?? 1)], (array) ($bloco['paginas_coletadas'] ?? [])),
+        )));
+
+        $paginaMaxima = min($totalPaginas, $fonte->paginaMaximaConsultavel() ?? $totalPaginas);
+        $faltantes = array_values(array_diff(range(1, $paginaMaxima), $coletadas));
+        if ($faltantes === []) {
+            return null;
+        }
+
+        $max = max(1, (int) config('advocacia.paginacao.max_paginas', 20));
+        $disponiveis = count($faltantes);
+        // Teto por execução: protege contra o clique que custa caro por engano, e mantém a
+        // cadeia de jobs curta. Quem quer mais repete a ação sabendo o preço.
+        $limite = min($disponiveis, $max);
+        $quantidade = $quantidade === null ? $limite : max(1, min($quantidade, $limite));
+
+        $paginas = array_slice($faltantes, 0, $quantidade);
+        $precoPagina = (float) config('advocacia.paginacao.preco_pagina_adicional', 1.00);
+
+        return [
+            'paginas' => $paginas,
+            'paginas_restantes' => count($paginas),
+            // Quanto AINDA falta no total (independente do teto e da escolha) — é o que a tela
+            // usa para dizer "faltam 34" enquanto o usuário pede 5.
+            'paginas_disponiveis' => $disponiveis,
+            'max_por_vez' => $limite,
+            'total_paginas' => $totalPaginas,
+            'total_paginas_consultaveis' => $paginaMaxima,
+            'paginas_fora_limite' => max(0, $totalPaginas - $paginaMaxima),
+            'preco_pagina' => $precoPagina,
+            'preco' => round(count($paginas) * $precoPagina, 2),
+            // true = sobra página além do que esta execução vai buscar.
+            'limitado' => count($paginas) < $disponiveis,
+        ];
+    }
+
+    /**
+     * Debita o valor exato e enfileira a busca. Devolve o lote de expansão criado.
+     *
+     * @throws \RuntimeException quando não há o que expandir, já existe expansão em curso, ou o
+     *                           saldo é insuficiente — nenhuma chamada externa acontece nesses casos.
+     */
+    public function iniciar(User $user, ConsultaResultado $resultado, string $chaveFonte, ?int $quantidade = null): ConsultaLote
+    {
+        $orcamento = $this->orcamento($resultado, $chaveFonte, $quantidade);
+        if ($orcamento === null) {
+            throw new \RuntimeException('Não há páginas adicionais para buscar nesta consulta.');
+        }
+
+        if ($this->emAndamento($resultado, $chaveFonte)) {
+            throw new \RuntimeException('Já existe uma busca de páginas em andamento para esta consulta.');
+        }
+
+        if (! $this->saldo->hasEnough($user, $orcamento['preco'])) {
+            throw new \RuntimeException('Saldo insuficiente para buscar as páginas restantes.');
+        }
+
+        return DB::transaction(function () use ($user, $resultado, $chaveFonte, $orcamento) {
+            $quantidade = $orcamento['paginas_restantes'];
+            $descricao = "Páginas adicionais — {$this->nomeFonte($chaveFonte)} ({$quantidade} "
+                .($quantidade === 1 ? 'página' : 'páginas').')';
+
+            if (! $this->saldo->deduct($user, $orcamento['preco'], 'consulta_lote', $descricao)) {
+                throw new \RuntimeException('Falha ao debitar o saldo. Tente novamente.');
+            }
+
+            $lote = ConsultaLote::create([
+                'user_id' => $user->id,
+                'plano_id' => null,
+                'status' => 'processando',
+                'total_participantes' => 1,
+                'creditos_cobrados' => $orcamento['preco'],
+                'fontes_selecionadas' => [$chaveFonte],
+                'resultado_resumo' => [
+                    'modo' => 'expansao_paginas',
+                    'engine' => 'laravel',
+                    'resultado_origem_id' => $resultado->getKey(),
+                    'fonte' => $chaveFonte,
+                    'paginas' => $orcamento['paginas'],
+                    'paginas_concluidas' => 0,
+                    'preco_pagina' => $orcamento['preco_pagina'],
+                ],
+            ]);
+
+            ExpandirPaginasJob::dispatch(
+                loteId: (int) $lote->getKey(),
+                resultadoId: (int) $resultado->getKey(),
+                chaveFonte: $chaveFonte,
+                paginas: $orcamento['paginas'],
+                userId: (int) $user->id,
+                precoPagina: $orcamento['preco_pagina'],
+            );
+
+            return $lote;
+        });
+    }
+
+    /** Expansão viva para o mesmo resultado/fonte — trava o clique duplo e o débito duplo. */
+    public function emAndamento(ConsultaResultado $resultado, string $chaveFonte): bool
+    {
+        return ConsultaLote::query()
+            ->where('status', 'processando')
+            ->whereJsonContains('resultado_resumo->modo', 'expansao_paginas')
+            ->whereJsonContains('resultado_resumo->resultado_origem_id', $resultado->getKey())
+            ->whereJsonContains('resultado_resumo->fonte', $chaveFonte)
+            ->exists();
+    }
+
+    private function nomeFonte(string $chave): string
+    {
+        return \App\Support\NomeFonte::de($chave);
+    }
+}

@@ -1,0 +1,1473 @@
+@php
+    /**
+     * Investigações salvas + a porta para abrir uma nova.
+     *
+     * ⚠️ Abrir uma investigação NÃO consulta e NÃO cobra: o canvas desenha o que já foi consultado.
+     * Ampliar a rede é clique dentro dele, com preço à vista. A prévia desta tela obedece à mesma
+     * regra — `GrafoService::derivarLocal()` não gasta nem chamada gratuita nova.
+     *
+     * ⚠️ Todo CSS específico desta tela mora no <style> ao final, com prefixo `invl-`, pelo mesmo
+     * motivo do canvas: classe Tailwind INÉDITA numa blade não sai no CSS servido sem
+     * `npm run build`, e `public/build/` não está no git. O que já existe no bundle continua sendo
+     * usado à vontade.
+     *
+     * Spec: docs/produtos/investigacao/README.md
+     */
+    $investigacoes = $investigacoes ?? [];
+    $sugestoes = $sugestoes ?? [];
+    // Mesmo contrato visual do catálogo: tabela riscada + preço efetivo; zero é sempre "Incluso".
+    $precoPlanoLabel = function (array $dados): string {
+        $preco = (float) ($dados['preco'] ?? 0);
+        $cheio = (float) ($dados['preco_cheio'] ?? $preco);
+        $original = $cheio > $preco
+            ? '<span class="text-[10px] text-gray-400 line-through">'.\App\Support\Dinheiro::brl($cheio).'</span> '
+            : '';
+        $efetivo = $preco <= 0
+            ? '<strong style="color: var(--ui-tint-green-text)">Incluso</strong>'
+            : '<strong>'.\App\Support\Dinheiro::brl($preco).'</strong>';
+
+        return $original.$efetivo;
+    };
+@endphp
+
+<div class="min-h-screen bg-gray-100">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div>
+            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Investigação</h1>
+            <p class="text-xs text-gray-500 max-w-2xl">
+                A rede de um CPF ou CNPJ desenhada: <strong>sócios, empresas e bens localizados</strong>,
+                ligados uns aos outros. Abrir não consulta nada — o quadro mostra o que você já
+                consultou, e cada passo novo tem o preço na tela antes do clique.
+            </p>
+        </div>
+        @if(count($investigacoes) > 0)
+            {{-- `id` para o JS reescrever a contagem quando uma investigação é excluída sem F5. --}}
+            <span id="inv-total" class="text-[11px] text-gray-500">{{ count($investigacoes) }} {{ count($investigacoes) === 1 ? 'investigação salva' : 'investigações salvas' }}</span>
+        @endif
+    </div>
+
+    {{-- ═══ Abrir ═══
+         O campo aceita NOME, não só documento. A caixa surda anterior exigia saber o CPF de cor:
+         quem tem 40 clientes saía da tela para copiar o número em `/app/clientes` — ou desistia. --}}
+    <div class="invl-abrir">
+        <div class="invl-abrir-topo">
+            <label for="inv-documento" class="invl-kicker">Abrir a rede de uma pessoa ou empresa</label>
+            <span class="invl-abrir-dica">Nada é consultado nem cobrado ao abrir</span>
+        </div>
+
+        <div class="invl-busca-linha">
+            <div class="invl-combo" id="inv-combo">
+                <svg class="invl-combo-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <input id="inv-documento" type="text" inputmode="text" autocomplete="off"
+                       role="combobox" aria-expanded="false" aria-autocomplete="list"
+                       aria-controls="inv-sugestoes" aria-describedby="inv-combo-ajuda"
+                       placeholder="Nome, CPF, CNPJ ou ***123456**"
+                       class="invl-combo-campo">
+                <button type="button" id="inv-limpar" class="invl-combo-limpar" aria-label="Limpar busca" hidden>&times;</button>
+                {{-- Folhear a carteira sem digitar. Quem não lembra o nome do cliente também não
+                     consegue digitá-lo: sem esta porta, a caixa obrigava a sair da tela para
+                     descobrir o que existe. --}}
+                <button type="button" id="inv-todos" class="invl-combo-todos"
+                        aria-label="Ver todos os seus clientes e investigados">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+
+                <div id="inv-sugestoes" class="invl-sugestoes" role="listbox" aria-label="Alvos encontrados na sua conta" hidden></div>
+            </div>
+
+            <div id="inv-nome-mascarado-wrap" class="invl-nome-mascarado" hidden>
+                <label for="inv-nome-mascarado" class="sr-only">Nome civil completo</label>
+                <input id="inv-nome-mascarado" type="text" autocomplete="off" maxlength="200"
+                       placeholder="Nome civil completo como na Receita"
+                       class="invl-combo-campo invl-combo-campo-solto">
+            </div>
+
+            <button id="inv-abrir" type="button" class="invl-botao-primario">Abrir canvas</button>
+        </div>
+
+        {{-- A frase antiga terminava em "ou cole um documento novo" e listava a regra da máscara
+             inteira — três linhas de exceção acima da porta principal. Hoje há um terceiro caminho
+             (abrir só com o nome), e a regra da máscara só interessa a quem digitou uma. --}}
+        <p id="inv-combo-ajuda" class="invl-ajuda">
+            Digite o <strong>nome</strong> de quem você já tem na conta, cole um <strong>CPF ou
+            CNPJ</strong>, ou informe só o nome de alguém novo — o documento é descoberto depois.
+        </p>
+        {{-- Só aparece quando o campo tem uma máscara: é exceção, não instrução de partida. --}}
+        <p id="inv-ajuda-mascara" class="invl-ajuda" hidden>
+            Com CPF mascarado (<span class="invl-mono">***123456**</span>) o nome civil é
+            obrigatório e os vínculos aparecem como <strong>indício</strong> — a máscara nunca é
+            salva como participante.
+        </p>
+
+        <p id="inv-erro" class="invl-erro invl-erro-abertura" role="alert" aria-live="assertive" hidden></p>
+
+        {{-- ═══ Começar só pelo nome ═══
+             UMA linha, e ela não cresce.
+             🔴 A versão anterior era um bloco de ~150 px que aparecia e sumia a cada tecla que
+             cruzava o limiar de duas palavras, e crescia de novo ao escolher "pessoa" (abre a
+             finalidade) — empurrando prévia e lista para baixo no meio da digitação. É o mesmo
+             defeito que já obrigou o esqueleto da prévia a nascer com 140 ms de atraso e o menu
+             do usuário a virar popover. A escolha mudou-se para o modal; aqui fica só o convite,
+             de altura fixa. --}}
+        <div id="inv-por-nome" class="invl-por-nome" hidden>
+            <span class="invl-por-nome-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                    <path d="m20 20-3.5-3.5" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <span class="invl-por-nome-texto">
+                Nada na sua conta casa com <strong data-por-nome-eco></strong>.
+            </span>
+            {{-- Contorno, não cor cheia: a ação principal da faixa é "Abrir canvas", e dois botões
+                 preenchidos lado a lado disputariam o olho. O preenchimento vem no hover. --}}
+            <button type="button" class="invl-por-nome-botao" data-por-nome-abrir-modal>
+                <span data-por-nome-acao>Abrir diligência só com o nome</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M5 12h14m-6-6 6 6-6 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </div>
+
+        {{-- ═══ Identificação do alvo ═══
+             O alvo passou a virar Cliente na abertura (docs §8.1), e cadastro precisa de nome.
+             O bloco só aparece quando o documento está fechado E ninguém na conta sabe de quem
+             ele é: alvo já cadastrado traz o nome do acervo, e CNPJ tem a razão social publicada
+             de graça pela RFB — perguntar o que já se sabe é atrito puro. --}}
+        <div id="inv-identificacao" class="invl-identificacao" hidden>
+            <div class="invl-identificacao-topo">
+                <span class="invl-kicker" data-ident-titulo>Quem é este alvo</span>
+                <span class="invl-identificacao-dica" data-ident-dica></span>
+            </div>
+
+            <div class="invl-identificacao-campos">
+                <div class="invl-campo-bloco invl-campo-bloco--largo">
+                    <label class="invl-rotulo" for="inv-ident-nome">
+                        <span data-ident-nome-rotulo>Nome completo</span>
+                        <span class="invl-opcional">opcional</span>
+                    </label>
+                    <input id="inv-ident-nome" type="text" autocomplete="off" maxlength="200"
+                           class="invl-combo-campo invl-combo-campo-solto">
+
+                    {{-- Não sabe o nome? A descoberta parte do próprio CPF. É paga porque a origem é
+                         paga, e exige finalidade porque busca dado de gente a partir de dado de gente.
+                         Mora COLADA no campo que ela preenche: numa faixa própria embaixo dos dois
+                         campos, com a moldura cheia de um botão, ela pesava igual à ação principal do
+                         bloco e roubava o olho de quem só ia digitar o nome. --}}
+                    <div class="invl-descoberta" data-ident-so-pf hidden>
+                        <button type="button" id="inv-descobrir" class="invl-botao-secundario"
+                                @if(! ($descobertaCpf['disponivel'] ?? false)) disabled @endif>
+                            Não sei o nome — descobrir pelo CPF
+                            <span class="invl-preco-selo">{!! $precoPlanoLabel($descobertaCpf ?? []) !!}</span>
+                        </button>
+                        <span class="invl-descoberta-nota">
+                            @if($descobertaCpf['disponivel'] ?? false)
+                                Consulta uma vez. Traz nome, nascimento e filiação — e preenche os campos.
+                            @else
+                                Descoberta temporariamente indisponível.
+                            @endif
+                        </span>
+                    </div>
+                </div>
+
+                {{-- Só PF. Opcional, mas é o campo que `cadastro_pf` e a CND Federal exigem
+                     depois: informado aqui, o usuário não topa com "informe a data de nascimento"
+                     na primeira fonte que tentar comprar. --}}
+                <div class="invl-campo-bloco" data-ident-so-pf hidden>
+                    <label class="invl-rotulo" for="inv-ident-nascimento">
+                        Data de nascimento <span class="invl-opcional">recomendado</span>
+                    </label>
+                    {{-- `is-vazio` é aceso pelo JS: sem ele o `dd/mm/aaaa` que o browser desenha sai
+                         na cor do texto digitado, e o campo vazio parecia preenchido ao lado de um
+                         campo de nome que estava, esse sim, vazio. --}}
+                    <input id="inv-ident-nascimento" type="date"
+                           class="invl-combo-campo invl-combo-campo-solto invl-campo-data is-vazio">
+                </div>
+            </div>
+
+            {{-- Só PF, e só quando há nome digitado: a finalidade guarda o CADASTRO, e sem nome
+                 nenhum cadastro acontece na abertura. Por isso ela tem gate PRÓPRIO e não entra no
+                 laço de `data-ident-so-pf` — perguntar base legal a quem só vai abrir o quadro é
+                 cobrar declaração por uma operação que não trata dado pessoal nenhum.
+
+                 Declarada uma vez aqui, é herdada por cada pessoa guardada a partir do quadro
+                 (`origem_ref.lgpd`), e não é pedida de novo nó a nó. --}}
+            <div class="invl-campo-bloco" data-ident-finalidade-bloco hidden>
+                <label class="invl-rotulo" for="inv-ident-finalidade">Finalidade desta investigação</label>
+                <textarea id="inv-ident-finalidade" class="invl-combo-campo invl-combo-campo-solto"
+                          rows="2" maxlength="2000"
+                          placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
+                <p class="invl-dica">
+                    Com o nome preenchido, o alvo entra em <strong>Clientes</strong> ao abrir — e a lei
+                    exige finalidade declarada para tratar dado pessoal (LGPD art. 11), com pelo menos
+                    {{ $finalidadeMin ?? 10 }} caracteres. Vale para a investigação inteira, só é pedida
+                    uma vez.
+                </p>
+            </div>
+        </div>
+
+        @if(count($sugestoes) > 0)
+            {{-- Atalhos do acervo mais gordo que ainda não virou quadro. Critério: quadro só vale
+                 onde já existe matéria-prima desenhável. --}}
+            <div class="invl-atalhos">
+                <span class="invl-atalhos-rotulo">Prontos para abrir</span>
+                {{-- A lista tem embrulho próprio para virar FAIXA ROLÁVEL no celular: empilhados,
+                     seis atalhos comiam 283px — uma tela inteira antes da lista salva. --}}
+                <div class="invl-atalhos-lista">
+                    @foreach($sugestoes as $s)
+                        <button type="button" class="invl-atalho"
+                                data-inv-atalho="{{ $s['documento_digitos'] }}"
+                                data-inv-atalho-nome="{{ $s['nome'] }}">
+                            <span class="invl-atalho-nome">{{ $s['nome'] ?: $s['documento_formatado'] }}</span>
+                            <span class="invl-atalho-conta">
+                                @if($s['bens'] > 0){{ $s['bens'] }} {{ $s['bens'] === 1 ? 'bem' : 'bens' }}@endif
+                                @if($s['bens'] > 0 && $s['empresas'] > 0) · @endif
+                                @if($s['empresas'] > 0){{ $s['empresas'] }} {{ $s['empresas'] === 1 ? 'empresa' : 'empresas' }}@endif
+                                @if($s['bens'] === 0 && $s['empresas'] === 0){{ $s['consultas'] }} {{ $s['consultas'] === 1 ? 'consulta' : 'consultas' }}@endif
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    </div>
+
+    {{-- ═══ Prévia ═══
+         A rede ANTES de trocar de tela. Sem ela, "Abrir canvas" era um salto no escuro: o usuário
+         descobria o quadro vazio depois de navegar, e a lista não ajudava a escolher entre dois
+         alvos. O painel é preenchido por `/app/investigacao/previa`, que não gasta rede nova. --}}
+    <section id="inv-previa" class="invl-previa" hidden aria-live="polite">
+        <div class="invl-previa-cabecalho">
+            <div class="invl-previa-identidade">
+                <span class="invl-previa-badge" data-previa-tipo>PJ</span>
+                <div class="invl-previa-titulo">
+                    <p data-previa-nome class="invl-previa-nome">—</p>
+                    <p class="invl-previa-sub">
+                        <span class="invl-mono" data-previa-documento></span>
+                        <span data-previa-extra></span>
+                    </p>
+                </div>
+            </div>
+            <div class="invl-previa-acoes">
+                <span class="invl-previa-estado" data-previa-estado hidden></span>
+                <button type="button" class="invl-botao-primario" data-previa-abrir>Abrir canvas</button>
+            </div>
+        </div>
+
+        <div class="invl-previa-corpo">
+            <div class="invl-previa-numeros" data-previa-numeros></div>
+            <figure class="invl-mini" data-previa-mini>
+                <figcaption class="invl-mini-legenda">Miniatura da rede — o quadro real é arrastável</figcaption>
+            </figure>
+        </div>
+
+        <div class="invl-previa-passos" data-previa-passos hidden>
+            <span class="invl-kicker">Ampliar esta rede custa</span>
+            <div class="invl-passos-lista" data-previa-passos-lista></div>
+        </div>
+
+        <p class="invl-previa-rodape" data-previa-rodape hidden></p>
+    </section>
+
+    {{-- ═══ Esqueleto ═══
+         A tarja de uma linha que existia aqui era menor que o painel que vinha depois: a lista de
+         investigações saltava para baixo no momento da troca, e em conta gorda a espera dava tempo
+         de o olho perder o lugar. O fantasma tem a MESMA silhueta do painel — cabeçalho, coluna de
+         números, figura — então a troca é uma revelação, não um empurrão.
+
+         ⚠️ Ele só aparece depois de 140 ms (`mostrarEsqueleto()` no JS): a prévia lê o banco local
+         e volta em dezenas de milissegundos quando a ficha está cacheada. --}}
+    <div id="inv-previa-carregando" class="invl-esqueleto" hidden>
+        <span class="sr-only" role="status">Lendo o que a conta já sabe deste documento…</span>
+
+        <div class="invl-esq-cabecalho" aria-hidden="true">
+            <span class="invl-esq-bloco invl-esq-badge"></span>
+            <div class="invl-esq-titulo">
+                <span class="invl-esq-bloco invl-esq-linha" style="width: 42%"></span>
+                <span class="invl-esq-bloco invl-esq-linha invl-esq-fina" style="width: 24%"></span>
+            </div>
+            <span class="invl-esq-bloco invl-esq-botao"></span>
+        </div>
+
+        <div class="invl-esq-corpo" aria-hidden="true">
+            <div class="invl-esq-numeros">
+                <span class="invl-esq-bloco invl-esq-linha" style="width: 72%"></span>
+                <span class="invl-esq-bloco invl-esq-linha" style="width: 58%"></span>
+                <span class="invl-esq-bloco invl-esq-linha" style="width: 66%"></span>
+                <span class="invl-esq-bloco invl-esq-linha" style="width: 48%"></span>
+            </div>
+            {{-- Larguras em %, não em px: em px os seis cards cabem numa linha só no painel largo
+                 e o fantasma vira uma régua, nada parecido com a rede que vem depois. --}}
+            <div class="invl-esq-mini">
+                <span class="invl-esq-bloco invl-esq-card" style="width: 26%"></span>
+                <span class="invl-esq-bloco invl-esq-card" style="width: 31%"></span>
+                <span class="invl-esq-bloco invl-esq-card" style="width: 22%"></span>
+                <span class="invl-esq-bloco invl-esq-card invl-esq-raiz" style="width: 36%"></span>
+                <span class="invl-esq-bloco invl-esq-card" style="width: 28%"></span>
+                <span class="invl-esq-bloco invl-esq-card" style="width: 24%"></span>
+                <span class="invl-esq-bloco invl-esq-card" style="width: 30%"></span>
+            </div>
+        </div>
+
+        {{-- A faixa de preços é a última linha do painel real; sem ela o fantasma termina 40 px
+             mais cedo e a troca ainda dava um empurrãozinho. --}}
+        <div class="invl-esq-passos" aria-hidden="true">
+            <span class="invl-esq-bloco invl-esq-pilula" style="width: 132px"></span>
+            <span class="invl-esq-bloco invl-esq-pilula" style="width: 108px"></span>
+            <span class="invl-esq-bloco invl-esq-pilula" style="width: 96px"></span>
+        </div>
+    </div>
+
+    {{-- ═══ Salvas ═══ --}}
+    @if(count($investigacoes) === 0)
+        <div class="bg-white rounded border border-gray-300 px-4 py-8 text-center">
+            <p class="text-sm text-gray-700 font-semibold">Nenhuma investigação salva ainda.</p>
+            <p class="mt-1 text-xs text-gray-500 max-w-lg mx-auto">
+                Comece por um CPF ou CNPJ que você já consultou: o quadro nasce com as empresas, os
+                sócios e os bens que aquelas consultas trouxeram.
+            </p>
+        </div>
+    @else
+        <div class="invl-lista">
+            <div class="invl-lista-barra">
+                <div class="invl-filtro-campo">
+                    <svg class="invl-combo-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <label for="inv-filtro" class="sr-only">Filtrar investigações salvas</label>
+                    <input id="inv-filtro" type="text" autocomplete="off"
+                           placeholder="Filtrar por nome ou documento"
+                           class="invl-combo-campo">
+                </div>
+
+                {{-- O filtro por tipo é a pergunta que a lista responde pior sozinha: quadro de PF
+                     e quadro de PJ se parecem na tabela e se comportam diferente no canvas. --}}
+                <div class="invl-chips" role="group" aria-label="Filtrar por tipo de alvo">
+                    <button type="button" class="invl-chip is-ativo" data-inv-tipo="todos">Todos</button>
+                    <button type="button" class="invl-chip" data-inv-tipo="PJ">Empresas</button>
+                    <button type="button" class="invl-chip" data-inv-tipo="PF">Pessoas</button>
+                    <button type="button" class="invl-chip" data-inv-tipo="mascarado">Hipóteses</button>
+                </div>
+
+                <div class="invl-ordenar">
+                    <label for="inv-ordem" class="sr-only">Ordenar investigações</label>
+                    {{-- `py-1.5 text-xs` são o OPT-OUT declarado pelo contrato do `<select>` solto
+                         em `resources/css/app.css` ("quem declarou, manda"): sem elas, `.auth-ui
+                         select` força 40px/14px/500 e este campo saía 9px mais alto que os chips
+                         e 4px mais alto que o filtro ao lado. Os valores reais ficam no
+                         `.invl-select` abaixo, que é regra fora de @layer e vence a utilitária. --}}
+                    <select id="inv-ordem" class="invl-select py-1.5 text-xs">
+                        <option value="recentes">Mexidas há menos tempo</option>
+                        <option value="antigas">Paradas há mais tempo</option>
+                        <option value="nome">Nome (A–Z)</option>
+                        <option value="rede">Maior acervo</option>
+                    </select>
+                </div>
+            </div>
+
+            <p class="invl-lista-contagem" id="inv-contagem" hidden></p>
+
+            <div class="invl-linhas" id="inv-linhas">
+                <div class="invl-cabecalho" aria-hidden="true">
+                    <span>Investigação</span>
+                    <span>Documento</span>
+                    <span>O que já tem</span>
+                    <span>Seu trabalho</span>
+                    <span>Última mexida</span>
+                    <span></span>
+                </div>
+
+                @foreach($investigacoes as $inv)
+                    @php
+                        $acervoTotal = $inv['empresas'] + $inv['bens'];
+                        $trabalho = $inv['notas'] + $inv['manuais'] + $inv['identidades'];
+                    @endphp
+                    <div class="invl-linha"
+                         data-inv-linha
+                         data-nome="{{ mb_strtolower($inv['nome']) }}"
+                         data-documento="{{ $inv['documento_digitos'] }}"
+                         data-tipo="{{ $inv['mascarado'] ? 'mascarado' : $inv['tipo_pessoa'] }}"
+                         data-atualizada="{{ $inv['atualizada_em']?->getTimestamp() ?? 0 }}"
+                         data-acervo="{{ $acervoTotal }}">
+
+                        <div class="invl-celula invl-celula-nome">
+                            <a href="/app/investigacao/{{ $inv['id'] }}" data-link class="invl-linha-nome" title="{{ $inv['nome'] }}">{{ $inv['nome'] }}</a>
+                            <span class="invl-tipo invl-tipo-{{ $inv['mascarado'] ? 'hipotese' : strtolower($inv['tipo_pessoa']) }}">
+                                {{ $inv['mascarado'] ? 'Hipótese' : ($inv['tipo_pessoa'] === 'PF' ? 'Pessoa' : 'Empresa') }}
+                            </span>
+                        </div>
+
+                        <div class="invl-celula invl-celula-doc">
+                            <span class="invl-rotulo-movel">Documento</span>
+                            {{-- Quadro aberto só pelo nome ainda não tem documento. --}}
+                            <span class="invl-mono">{{ $inv['documento'] ?: '—' }}</span>
+                        </div>
+
+                        {{-- Acervo é FATO rederivado do banco, não o `nos` do jsonb: o jsonb guarda
+                             layout, e um quadro nunca arrastado mostrava "0 nós" mesmo com 18
+                             imóveis por trás. --}}
+                        <div class="invl-celula invl-celula-acervo">
+                            <span class="invl-rotulo-movel">O que já tem</span>
+                            <span class="invl-pilulas">
+                                @if($inv['empresas'] > 0)
+                                    <span class="invl-pilula invl-pilula-empresa">{{ $inv['empresas'] }} {{ $inv['empresas'] === 1 ? 'empresa' : 'empresas' }}</span>
+                                @endif
+                                @if($inv['bens'] > 0)
+                                    <span class="invl-pilula invl-pilula-bem">{{ $inv['bens'] }} {{ $inv['bens'] === 1 ? 'bem' : 'bens' }}</span>
+                                @endif
+                                @if($inv['consultas'] > 0)
+                                    <span class="invl-pilula invl-pilula-consulta">{{ $inv['consultas'] }} {{ $inv['consultas'] === 1 ? 'consulta' : 'consultas' }}</span>
+                                @endif
+                                @if($acervoTotal === 0 && $inv['consultas'] === 0)
+                                    <span class="invl-pilula invl-pilula-vazio">nada consultado ainda</span>
+                                @endif
+                            </span>
+                        </div>
+
+                        <div class="invl-celula invl-celula-trabalho">
+                            <span class="invl-rotulo-movel">Seu trabalho</span>
+                            @if($trabalho > 0 || $inv['nos'] > 0)
+                                <span class="invl-pilulas">
+                                    @if($inv['nos'] > 0)
+                                        <span class="invl-pilula">{{ $inv['nos'] }} {{ $inv['nos'] === 1 ? 'nó arranjado' : 'nós arranjados' }}</span>
+                                    @endif
+                                    @if($inv['notas'] > 0)
+                                        <span class="invl-pilula invl-pilula-nota">{{ $inv['notas'] }} {{ $inv['notas'] === 1 ? 'anotação' : 'anotações' }}</span>
+                                    @endif
+                                    @if($inv['identidades'] > 0)
+                                        <span class="invl-pilula invl-pilula-nota">{{ $inv['identidades'] }} {{ $inv['identidades'] === 1 ? 'identidade' : 'identidades' }}</span>
+                                    @endif
+                                </span>
+                            @else
+                                <span class="invl-vazio">—</span>
+                            @endif
+                        </div>
+
+                        <div class="invl-celula invl-celula-data">
+                            <span class="invl-rotulo-movel">Última mexida</span>
+                            <span data-inv-quando="{{ $inv['atualizada_em']?->getTimestamp() ?? 0 }}"
+                                  title="{{ $inv['atualizada_em']?->format('d/m/Y H:i') ?? '—' }}">
+                                {{ $inv['atualizada_em']?->format('d/m/Y H:i') ?? '—' }}
+                            </span>
+                        </div>
+
+                        <div class="invl-celula invl-celula-acoes">
+                            <a href="/app/investigacao/{{ $inv['id'] }}" data-link class="invl-abrir-linha">Abrir</a>
+                            <button type="button" data-inv-excluir="{{ $inv['id'] }}"
+                                    data-inv-nome="{{ $inv['nome'] }}"
+                                    data-inv-documento="{{ $inv['documento'] }}"
+                                    data-inv-nos="{{ $inv['nos'] }}"
+                                    data-inv-notas="{{ $inv['notas'] }}"
+                                    data-inv-manuais="{{ $inv['manuais'] }}"
+                                    data-inv-identidades="{{ $inv['identidades'] }}"
+                                    class="invl-excluir-linha">Excluir</button>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <p class="invl-sem-resultado" id="inv-sem-resultado" hidden>
+                Nenhuma investigação salva casa com esse filtro.
+                <button type="button" id="inv-limpar-filtro" class="invl-link">Limpar filtro</button>
+            </p>
+        </div>
+    @endif
+
+</div>
+</div>
+
+{{-- Modal: abrir a diligência sem documento.
+
+     Gatilho é CLIQUE, nunca automático: modal que abre sozinho enquanto a pessoa digita
+     interrompe alguém que ainda não pediu nada.
+
+     Markup próprio (e não o componente do design system) porque os handlers são ligados pelo
+     `investigacao.js`, como no resto desta tela. Tokens visuais são os mesmos. --}}
+{{-- O preço e o gate viajam no DATASET: o JS precisa dos dois para escrever o rótulo do botão
+     ("Abrir e buscar CPF · R$ 1,00") e para saber se deve sequer tentar a busca. Sem o gate, o
+     clique gastaria uma ida à rede para receber o 503 que a tela já podia prever. --}}
+{{-- 🔴 As três SEMENTES viajam no mesmo dataset, e cada uma leva o SEU gate e o SEU preço: eles
+     não são dedutíveis um do outro, e o preço vem do catálogo já com a escada do plano do
+     comprador aplicada. Pode ser `0` — fonte inclusa no plano é R$ 0,00, não erro de cotação, e o
+     botão precisa escrever "Incluso" em vez de um número que não vai sair do saldo. --}}
+<div id="modal-alvo-por-nome" class="fixed inset-0 z-50 hidden items-center justify-center px-4"
+     data-alvo-nome-busca-preco="{{ number_format($buscaCpfPorNome['preco'] ?? 1.0, 2, '.', '') }}"
+     data-alvo-nome-busca-preco-cheio="{{ number_format($buscaCpfPorNome['preco_cheio'] ?? $buscaCpfPorNome['preco'] ?? 1.0, 2, '.', '') }}"
+     data-alvo-nome-busca-incluso="{{ ($buscaCpfPorNome['incluso_no_plano'] ?? false) ? '1' : '' }}"
+     data-alvo-nome-busca-ativa="{{ ($buscaCpfPorNome['disponivel'] ?? false) ? '1' : '' }}"
+     data-alvo-sementes="{{ json_encode($sementes ?? [], JSON_UNESCAPED_UNICODE) }}"
+     style="background-color: rgba(0,0,0,0.5)">
+    <div class="invl-modal-nome-cartao"
+         role="dialog" aria-modal="true" aria-labelledby="modal-alvo-por-nome-titulo"
+         aria-describedby="modal-alvo-por-nome-subtitulo">
+
+        <div class="invl-modal-nome-topo">
+            <span class="invl-modal-nome-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <circle cx="10.5" cy="10.5" r="6.5" stroke-width="1.8"/>
+                    <path d="m15.5 15.5 4 4M8 10.5h5M10.5 8v5" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div class="invl-modal-nome-topo-texto">
+                <h3 id="modal-alvo-por-nome-titulo" class="invl-modal-nome-titulo">Abrir sem documento</h3>
+                <p id="modal-alvo-por-nome-subtitulo" class="invl-modal-nome-subtitulo">
+                    Confirme o tipo do alvo antes de procurar o documento.
+                </p>
+            </div>
+            <button type="button" data-alvo-nome-fechar aria-label="Fechar"
+                    class="invl-modal-nome-x">&times;</button>
+        </div>
+
+        <div class="invl-modal-nome-corpo">
+            {{-- Identidade primeiro: é o que o usuário confere antes de decidir. --}}
+            <div class="invl-modal-nome-alvo">
+                <span class="invl-modal-nome-alvo-rotulo">Dado informado</span>
+                <p class="invl-modal-nome-alvo-valor" data-alvo-nome-eco>…</p>
+                <p class="invl-modal-nome-alvo-explica" data-alvo-nome-explica>
+                    O documento é procurado aqui mesmo, na confirmação. Achando um só, o quadro já
+                    abre com ele; havendo homônimos, você escolhe antes de entrar.
+                </p>
+            </div>
+
+            {{-- ═══ Semente: e-mail, telefone ou placa ═══
+
+                 Só um botão, e ele já vem escolhido: o formato do que foi digitado DIZ qual é a
+                 semente — `@` é e-mail, sete caracteres no padrão do Denatran são placa. Não há
+                 pergunta a fazer, e oferecer as três escolhas seria pedir ao usuário que repita o
+                 que a tela acabou de ler.
+
+                 🔴 O tipo continua sendo DECLARADO pela tela (é ele que vai no `alvo_tipo`), e é
+                 por isso que o card diz em letras o que ele entendeu antes de qualquer cobrança —
+                 quem digitou outra coisa vê o engano aqui, e não depois da consulta paga. --}}
+            <div data-alvo-semente-bloco hidden>
+                <button type="button" data-alvo-semente-botao
+                        class="invl-escolha-tipo is-escolhido text-left rounded px-3 py-2.5 border border-gray-300 bg-white w-full">
+                    <span class="block text-sm font-semibold text-gray-900" data-alvo-semente-titulo></span>
+                    <span class="block text-[11px] text-gray-600 mt-0.5" data-alvo-semente-explica></span>
+                </button>
+                <p class="text-[11px] text-gray-500 leading-relaxed mt-1.5" data-alvo-semente-ressalva></p>
+            </div>
+
+            {{-- Pessoa e empresa não compartilham o caminho de resolução: uma se resolve no bot
+                 (pago) e a outra na base local da Receita (grátis). O preço fica no botão porque é
+                 ele que muda a decisão. --}}
+            <div data-alvo-nome-grade class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" data-alvo-nome-tipo="nome"
+                        class="invl-escolha-tipo invl-modal-nome-opcao">
+                    <span class="invl-modal-nome-opcao-icone" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="3.2" stroke-width="1.8"/><path d="M5.5 20c.4-4 2.6-6 6.5-6s6.1 2 6.5 6" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    </span>
+                    <span class="invl-modal-nome-opcao-texto">
+                        <span class="invl-modal-nome-opcao-titulo">É uma pessoa</span>
+                        <span class="invl-modal-nome-opcao-explica">
+                            {!! $precoPlanoLabel($buscaCpfPorNome ?? []) !!} para achar o CPF
+                        </span>
+                    </span>
+                    <span class="invl-modal-nome-opcao-check" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" data-alvo-nome-tipo="razao_social"
+                        class="invl-escolha-tipo invl-modal-nome-opcao">
+                    <span class="invl-modal-nome-opcao-icone is-empresa" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 21V7l7-4v18M12 9h7v12M3 21h18M8 9h1m-1 4h1m-1 4h1m7-4h1m-1 4h1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span class="invl-modal-nome-opcao-texto">
+                        <span class="invl-modal-nome-opcao-titulo">É uma empresa</span>
+                        <span class="invl-modal-nome-opcao-explica"><strong style="color:var(--ui-tint-green-text)">Incluso</strong> · busca do CNPJ na base da Receita</span>
+                    </span>
+                    <span class="invl-modal-nome-opcao-check" aria-hidden="true">✓</span>
+                </button>
+            </div>
+
+            {{-- Pessoa e sementes. Aqui a finalidade guarda a BUSCA, não o cadastro: o único passo
+                 seguinte é pesquisar dado pessoal a partir de dado pessoal — e isso vale igual
+                 para a placa, cujo retorno é o CPF e o nome de quem é dono do carro. --}}
+            <div data-alvo-nome-finalidade hidden>
+                <label class="invl-rotulo" for="inv-alvo-nome-finalidade">Finalidade desta investigação</label>
+                <textarea id="inv-alvo-nome-finalidade" rows="3" maxlength="2000"
+                          class="invl-combo-campo invl-combo-campo-solto mt-1"
+                          placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
+                <p class="text-[11px] text-gray-500 leading-relaxed mt-1">
+                    Pesquisar uma pessoa pelo nome é tratar dado pessoal: a lei exige finalidade
+                    declarada (LGPD art. 11), com pelo menos {{ $finalidadeMin ?? 10 }} caracteres.
+                    Vale para a investigação inteira &mdash; só é pedida uma vez.
+                </p>
+            </div>
+
+            {{-- ⚠️ Só empresa. Calar isso faria "nada consta" ser lido como "não existe". --}}
+            <div data-alvo-nome-aviso-pj hidden
+                 class="rounded px-3 py-2 text-[11px] leading-relaxed"
+                 style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+                A base usada aqui lista apenas empresas que <strong>participam do quadro societário
+                de outras</strong>. Empresa que não é sócia de ninguém não aparece &mdash; e isso não
+                quer dizer que ela não exista. Nesse caso, informe o CNPJ direto no campo de busca.
+            </div>
+
+            {{-- Homônimos: a escolha acontece AQUI, sem entrar no quadro. A busca já foi paga e o
+                 resultado vive 10 minutos no cache do servidor sob a mesma chave de idempotência —
+                 mandar o usuário decidir lá dentro só adicionaria uma tela entre ele e a resposta
+                 que ele acabou de comprar. --}}
+            <div data-alvo-nome-candidatos hidden></div>
+
+            <div class="invl-modal-nome-erro" role="alert" aria-live="assertive"
+                 data-alvo-nome-erro hidden>
+                <span class="invl-modal-nome-erro-icone" aria-hidden="true">!</span>
+                <span>
+                    <strong>Revise os dados para continuar</strong>
+                    <span data-alvo-nome-erro-texto></span>
+                </span>
+            </div>
+        </div>
+
+        <div class="invl-modal-nome-acoes">
+            <button type="button" data-alvo-nome-fechar
+                    class="invl-modal-nome-btn invl-modal-nome-btn-cancelar">
+                Cancelar
+            </button>
+            {{-- Nasce desabilitado: sem escolher pessoa ou empresa não há o que abrir. --}}
+            <button type="button" data-alvo-nome-confirmar disabled
+                    class="invl-modal-nome-btn invl-modal-nome-btn-confirmar">
+                Abrir quadro
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- Modal: excluir uma investigação.
+
+     Substitui o `confirm()` nativo, que tinha os mesmos três defeitos do modal de parar
+     monitoramento:
+
+     1. não dizia QUAL investigação — a lista é de linhas parecidas, e "esta investigação" é
+        indistinguível entre a linha certa e a de cima;
+     2. não dizia o TAMANHO do que se perde — anotação, nó desenhado à mão e identidade de sócio
+        mascarado confirmada são trabalho manual que não volta por derivação nenhuma;
+     3. assustava com o que NÃO está em risco — consulta paga, bem localizado e participante
+        guardado continuam na conta; quem exclui costuma temer justamente isso.
+
+     Markup próprio (e não o componente do design system) porque os handlers são ligados pelo
+     `investigacao.js`, como no resto desta tela. Tokens visuais são os mesmos. --}}
+<div id="modal-excluir-investigacao" class="invl-modal fixed inset-0 z-50 hidden items-center justify-center px-4"
+     style="background-color: rgba(15,23,42,0.55)">
+    <div class="invl-modal-cartao" role="dialog" aria-modal="true"
+         aria-labelledby="modal-excluir-investigacao-titulo"
+         aria-describedby="modal-excluir-investigacao-perde">
+
+        {{-- Cabeçalho destrutivo: o ícone e o vermelho dizem em 200ms o que o título uppercase
+             cinza de 11px levava uma leitura inteira para dizer. --}}
+        <div class="invl-modal-topo">
+            <span class="invl-modal-icone" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/><path d="M10 11v5M14 11v5"/>
+                </svg>
+            </span>
+            <div class="invl-modal-topo-texto">
+                <h3 id="modal-excluir-investigacao-titulo" class="invl-modal-titulo">Excluir investigação</h3>
+                <p class="invl-modal-subtitulo">Esta ação não pode ser desfeita</p>
+            </div>
+            <button type="button" data-inv-excluir-x aria-label="Fechar" class="invl-modal-x">&times;</button>
+        </div>
+
+        <div class="invl-modal-corpo">
+            {{-- Identidade primeiro: é a única coisa que o usuário confere antes de apagar. --}}
+            <div class="invl-modal-alvo">
+                <span class="invl-modal-alvo-rotulo">Investigação</span>
+                <p class="invl-modal-alvo-nome" data-inv-excluir-nome>…</p>
+                <p class="invl-modal-alvo-doc invl-mono" data-inv-excluir-documento></p>
+            </div>
+
+            {{-- Perde × fica LADO A LADO: o par é uma comparação, e empilhado em três blocos de
+                 texto corrido ele obrigava a rolar o modal em tela baixa para chegar ao botão.
+                 Cor sempre em hex explícito (Tailwind v4 compila oklch()). --}}
+            <div class="invl-modal-balanco">
+                <div class="invl-modal-perde">
+                    <p class="invl-modal-bloco-rotulo">Some para sempre</p>
+                    <p id="modal-excluir-investigacao-perde" data-inv-excluir-perde></p>
+                </div>
+                <div class="invl-modal-fica">
+                    <p class="invl-modal-bloco-rotulo">Continua na sua conta</p>
+                    <p>
+                        <strong>Consultas já pagas</strong> com os comprovantes, bens localizados,
+                        certidões e as pessoas guardadas como <strong>investigadas</strong>.
+                        Excluir não estorna nem cobra nada.
+                    </p>
+                </div>
+            </div>
+
+            <p class="invl-modal-rodape-nota">
+                Reabrir o mesmo documento monta a rede de novo, do zero: sócios, empresas e bens são
+                re-derivados das consultas. O que não volta é o trabalho manual acima.
+            </p>
+
+            <p class="invl-modal-erro hidden" role="alert" data-inv-excluir-erro></p>
+        </div>
+
+        {{-- O botão seguro é o SÓLIDO: o clique que preserva o trabalho recebe o peso visual, e é
+             ele que nasce com o foco. Excluir sai em contorno vermelho (token destrutivo do design
+             system) e só se preenche no hover — a cor cheia é a confirmação, não o convite.
+             No celular os dois viram blocos de largura inteira, com o seguro EM CIMA: no rodapé
+             lado a lado eles mediam 12px de folga entre alvos de dedo. --}}
+        <div class="invl-modal-acoes">
+            <button type="button" data-inv-excluir-confirmar class="invl-modal-btn invl-modal-btn-excluir">
+                <span data-inv-excluir-confirmar-rotulo>Excluir investigação</span>
+            </button>
+            <button type="button" data-inv-excluir-manter class="invl-modal-btn invl-modal-btn-manter">
+                Manter
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Lista de investigações — CSS nativo da view, prefixo `invl-`.
+   Cor SEMPRE em hex explícito: Tailwind v4 compila cor para `oklch()` e nem todo browser
+   renderiza (regra dura do design system). */
+
+.invl-kicker {
+    display: block; color: var(--ui-text-muted); font-size: 10px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+}
+.invl-mono { font-variant-numeric: tabular-nums; }
+.invl-link {
+    color: var(--ui-action); font-weight: 600; text-decoration: underline; background: none;
+    border: 0; padding: 0; cursor: pointer; font-size: inherit;
+}
+
+/* ── Abrir ────────────────────────────────────────────────────────────── */
+.invl-abrir {
+    margin-bottom: 14px; padding: 14px 16px 12px;
+    background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px;
+}
+.invl-abrir-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.invl-abrir-dica { color: var(--ui-tint-green-text); font-size: 10px; font-weight: 650; }
+.invl-busca-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+
+.invl-combo { position: relative; flex: 1 1 300px; min-width: 240px; }
+.invl-combo-lupa {
+    position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+    color: var(--ui-text-faint); pointer-events: none;
+}
+.invl-combo-campo {
+    width: 100%; min-height: 42px; padding: 9px 66px 9px 34px;
+    color: var(--ui-text); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 7px;
+    font-size: 14px; line-height: 1.35;
+}
+.invl-combo-campo::placeholder { color: var(--ui-text-faint); }
+.invl-combo-campo:focus { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 3px rgba(30,70,121,.14); }
+.invl-combo-campo-solto { padding-left: 12px; padding-right: 12px; }
+.invl-nome-mascarado .invl-combo-todos, .invl-nome-mascarado .invl-combo-limpar { display: none; }
+.invl-combo-limpar {
+    position: absolute; right: 36px; top: 50%; display: grid; place-items: center;
+    width: 22px; height: 22px; margin-top: -11px; color: var(--ui-text-faint);
+    background: var(--ui-surface-strong); border: 0; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1;
+}
+.invl-combo-limpar:hover { color: var(--ui-text); background: var(--ui-surface-strong); }
+.invl-combo-limpar:not([hidden]) ~ .invl-combo-todos { border-left: 1px solid var(--ui-border-soft); }
+.invl-combo-todos {
+    position: absolute; right: 6px; top: 50%; display: grid; place-items: center;
+    width: 26px; height: 26px; margin-top: -13px; padding: 0 0 0 2px; color: var(--ui-text-muted);
+    background: none; border: 0; border-radius: 5px; cursor: pointer;
+}
+.invl-combo-todos svg { width: 16px; height: 16px; }
+.invl-combo-todos:hover { color: var(--ui-action); background: var(--ui-surface-muted); }
+.invl-combo-todos.is-aberto { color: var(--ui-action); }
+.invl-combo-todos.is-aberto svg { transform: rotate(180deg); }
+.invl-nome-mascarado { flex: 1 1 260px; min-width: 240px; }
+
+/* ═══ Começar só pelo nome ═══
+   Linha de altura fixa: o bloco antigo crescia no fluxo e empurrava a tela durante a digitação. */
+.invl-por-nome {
+    display: flex; align-items: center; gap: 10px; min-height: 44px;
+    margin-top: 10px; padding: 6px 8px 6px 10px;
+    color: var(--ui-text-muted); font-size: 12.5px; line-height: 1.4;
+    background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); border-radius: 8px;
+}
+/* 🔴 `display:flex` vence o atributo `hidden`. Sem esta linha o convite deixa de sumir e passa a
+   dizer "nada casa com" com o campo vazio, acima da lista que acabou de achar o cliente. */
+.invl-por-nome[hidden] { display: none; }
+.invl-por-nome-icone {
+    display: grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px;
+    color: var(--ui-action); background: var(--ui-tint-action-bg); border-radius: 7px;
+}
+.invl-por-nome-icone svg { width: 15px; height: 15px; }
+.invl-por-nome-texto { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.invl-por-nome strong { color: var(--ui-text); font-weight: 700; }
+.invl-por-nome-botao {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    min-height: 30px; padding: 5px 11px; white-space: nowrap; cursor: pointer;
+    color: var(--ui-action); background: var(--ui-surface);
+    border: 1px solid var(--ui-action); border-radius: 6px;
+    font-size: 12px; font-weight: 650; line-height: 1.3;
+}
+.invl-por-nome-botao:hover { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action-solido); }
+.invl-por-nome-botao:focus-visible { outline: 3px solid rgba(30,70,121,.28); outline-offset: 2px; }
+.invl-por-nome-botao svg { width: 13px; height: 13px; flex: 0 0 auto; }
+/* No celular o rótulo pode ter 34 caracteres ("Descobrir de quem é este telefone") e não cabe ao
+   lado do texto: o botão desce inteiro em vez de espremer a frase em duas colunas de 90px. */
+@media (max-width: 560px) {
+    .invl-por-nome { flex-wrap: wrap; }
+    .invl-por-nome-botao { width: 100%; justify-content: center; min-height: 38px; }
+}
+.invl-escolha-tipo { cursor: pointer; }
+.invl-escolha-tipo:hover { border-color: var(--ui-border-strong); background: var(--ui-surface-muted); }
+.invl-escolha-tipo.is-escolhido { border-color: var(--ui-action); background: var(--ui-surface-muted); }
+
+/* ═══ Modal: abrir sem documento ═══
+   A decisão pessoa × empresa e qualquer recusa precisam ser legíveis antes de uma busca que pode
+   ser paga. Por isso o modal tem hierarquia própria, seleção inequívoca e alerta em bloco. */
+.invl-modal-nome-cartao {
+    width: 100%; max-width: 34rem; background: var(--ui-surface); overflow: hidden;
+    border: 1px solid var(--ui-border); border-radius: 12px;
+    box-shadow: 0 20px 46px rgba(15,23,42,.24);
+    animation: invl-modal-entra .14s ease-out;
+}
+.invl-modal-nome-topo {
+    display: flex; align-items: flex-start; gap: 11px; padding: 15px 16px;
+    border-bottom: 1px solid var(--ui-border-soft); background: var(--ui-surface-muted);
+}
+.invl-modal-nome-icone {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 36px; height: 36px; color: var(--ui-action); background: var(--ui-tint-action-bg); border-radius: 9px;
+}
+.invl-modal-nome-icone svg { width: 20px; height: 20px; }
+.invl-modal-nome-topo-texto { flex: 1 1 auto; min-width: 0; }
+.invl-modal-nome-titulo { margin: 1px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 750; line-height: 1.25; }
+.invl-modal-nome-subtitulo { margin: 3px 0 0; color: var(--ui-text-muted); font-size: 12px; line-height: 1.4; }
+.invl-modal-nome-x { flex: 0 0 auto; }
+.invl-modal-nome-corpo { padding: 16px; display: flex; flex-direction: column; gap: 13px; }
+.invl-modal-nome-alvo { padding: 11px 12px; background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); border-radius: 9px; }
+.invl-modal-nome-alvo-rotulo {
+    display: block; color: var(--ui-text-muted); font-size: 9.5px; font-weight: 750;
+    letter-spacing: .09em; text-transform: uppercase;
+}
+.invl-modal-nome-alvo-valor {
+    margin: 3px 0 0; color: var(--ui-text); font-size: 14px; font-weight: 750;
+    line-height: 1.35; overflow-wrap: anywhere;
+}
+.invl-modal-nome-alvo-explica { margin: 4px 0 0; color: var(--ui-text-soft); font-size: 12px; line-height: 1.5; }
+.invl-modal-nome-opcao {
+    position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 76px;
+    padding: 11px 35px 11px 11px; text-align: left; background: var(--ui-surface);
+    border: 1px solid var(--ui-border); border-radius: 9px;
+}
+.invl-modal-nome-opcao-icone {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 34px; height: 34px; color: var(--ui-action); background: var(--ui-surface-muted); border-radius: 8px;
+}
+.invl-modal-nome-opcao-icone.is-empresa { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
+.invl-modal-nome-opcao-icone svg { width: 19px; height: 19px; }
+.invl-modal-nome-opcao-texto { min-width: 0; }
+.invl-modal-nome-opcao-titulo { display: block; color: var(--ui-text); font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+.invl-modal-nome-opcao-explica { display: block; margin-top: 3px; color: var(--ui-text-muted); font-size: 11.5px; line-height: 1.4; }
+.invl-modal-nome-opcao-check {
+    display: none; position: absolute; top: 10px; right: 10px; width: 19px; height: 19px;
+    align-items: center; justify-content: center; color: #fff; background: var(--ui-action);
+    border-radius: 999px; font-size: 12px; font-weight: 800;
+}
+.invl-modal-nome-opcao.is-escolhido { border-width: 2px; padding: 10px 34px 10px 10px; box-shadow: 0 0 0 3px rgba(30,70,121,.09); }
+.invl-modal-nome-opcao.is-escolhido .invl-modal-nome-opcao-check { display: inline-flex; }
+.invl-modal-nome-erro {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
+    color: var(--ui-tint-red-text); background: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); border-radius: 9px;
+    font-size: 13px; line-height: 1.45;
+}
+.invl-modal-nome-erro[hidden] { display: none; }
+.invl-modal-nome-erro strong { display: block; color: var(--ui-tint-red-text); font-size: 13px; }
+.invl-modal-nome-erro [data-alvo-nome-erro-texto] { display: block; margin-top: 2px; }
+.invl-modal-nome-erro-icone {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 22px; height: 22px; color: #fff; background: var(--ui-surface-strong); border-radius: 999px;
+    font-size: 13px; font-weight: 800;
+}
+.invl-modal-nome-acoes {
+    display: flex; justify-content: flex-end; gap: 9px; padding: 13px 16px;
+    border-top: 1px solid var(--ui-border-soft); background: var(--ui-surface-muted);
+}
+.invl-modal-nome-btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
+    padding: 9px 17px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.invl-modal-nome-btn:focus-visible { outline: 3px solid rgba(30,70,121,.22); outline-offset: 2px; }
+.invl-modal-nome-btn:disabled { opacity: .45; cursor: not-allowed; }
+.invl-modal-nome-btn-cancelar { color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border); }
+.invl-modal-nome-btn-cancelar:hover { color: var(--ui-text); background: var(--ui-surface-strong); border-color: var(--ui-border-strong); }
+.invl-modal-nome-btn-confirmar { min-width: 185px; color: #fff; background: var(--ui-action); border: 1px solid var(--ui-action); }
+.invl-modal-nome-btn-confirmar:hover:not(:disabled) { background: var(--ui-action); }
+@media (max-width: 560px) {
+    .invl-modal-nome-acoes { flex-direction: column-reverse; }
+    .invl-modal-nome-btn { width: 100%; min-height: 46px; }
+}
+
+/* ═══ Identificação do alvo ═══
+   Nasce fechado e só abre quando o documento está fechado e o nome é desconhecido. O fundo
+   levemente destacado separa "o que estou abrindo" de "quem é" sem virar um segundo formulário. */
+.invl-identificacao {
+    margin-top: 14px; padding: 14px; border: 1px solid var(--ui-border-soft); border-radius: 10px;
+    background: var(--ui-surface-muted); display: flex; flex-direction: column; gap: 12px;
+}
+.invl-identificacao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.invl-identificacao-dica { color: var(--ui-text-muted); font-size: 11px; }
+.invl-identificacao-campos { display: flex; flex-wrap: wrap; gap: 12px; }
+.invl-campo-bloco { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 180px; }
+.invl-campo-bloco--largo { flex: 2 1 320px; }
+.invl-rotulo { color: var(--ui-text-soft); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.invl-opcional {
+    color: var(--ui-text-faint); font-size: 9.5px; font-weight: 700; letter-spacing: .07em;
+    text-transform: uppercase; margin-left: 4px;
+}
+.invl-dica { color: var(--ui-text-muted); font-size: 11px; line-height: 1.45; margin: 2px 0 0; }
+/* Data de nascimento: `input[type=date]` chega com desenho NATIVO e, com a mesma classe do campo
+   de nome ao lado, saía diferente — texto do formato em cor de texto digitado (campo vazio com
+   cara de preenchido), ícone de calendário preto e um spinner que ninguém pediu. */
+/* Sem `appearance: none`: no iOS ele desmonta o desenho do campo de data e o texto sobe para o
+   canto. O que precisava sumir some abaixo, peça por peça. */
+.invl-campo-data.is-vazio { color: var(--ui-text-faint); }
+.invl-campo-data::-webkit-datetime-edit { padding: 0; }
+.invl-campo-data::-webkit-inner-spin-button { display: none; }
+.invl-campo-data::-webkit-calendar-picker-indicator {
+    margin-left: 6px; padding: 2px; opacity: .45; cursor: pointer;
+}
+.invl-campo-data::-webkit-calendar-picker-indicator:hover { opacity: .85; }
+
+/* Descoberta paga: mora sob o campo de nome, em duas linhas (ação, depois a explicação). Botão
+   discreto — moldura clara e altura menor que a dos campos — porque a ação principal do bloco é
+   digitar o nome; esta é a saída de quem não sabe. */
+.invl-descoberta { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 6px; }
+.invl-descoberta-nota { color: var(--ui-text-muted); font-size: 11px; line-height: 1.45; }
+.invl-botao-secundario {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px 5px 10px;
+    border: 1px solid var(--ui-border-soft); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text-soft);
+    font-size: 12px; font-weight: 600; line-height: 1.35; cursor: pointer;
+}
+.invl-botao-secundario:hover:not(:disabled) { border-color: var(--ui-border-soft); background: var(--ui-surface-muted); color: var(--ui-text); }
+.invl-botao-secundario:disabled { opacity: .5; cursor: not-allowed; }
+/* Preço À VISTA, sempre: a ação cobra no clique, sem confirmação depois. */
+.invl-preco-selo {
+    padding: 1px 7px; border-radius: 999px; background: var(--ui-surface-muted); color: var(--ui-action);
+    font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+/* Campo que o servidor recusou: a mensagem já aparece em `#inv-erro`, e a borda diz ONDE. */
+.invl-campo-erro { border-color: var(--ui-border-strong) !important; }
+.invl-nome-mascarado .invl-combo-lupa { display: none; }
+
+.invl-botao-primario {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 42px; padding: 9px 18px; color: #fff; background: var(--ui-action-solido);
+    border: 1px solid var(--ui-action-solido); border-radius: 7px; cursor: pointer;
+    font-size: 13px; font-weight: 650; white-space: nowrap;
+}
+.invl-botao-primario:hover { background: var(--ui-action-solido); }
+.invl-botao-primario:disabled { opacity: .55; cursor: not-allowed; }
+.invl-botao-primario:focus-visible { outline: 3px solid rgba(30,70,121,.28); outline-offset: 2px; }
+
+.invl-ajuda { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 11px; line-height: 1.55; max-width: 78ch; }
+.invl-erro { margin: 8px 0 0; color: var(--ui-tint-red-text); font-size: 12px; font-weight: 600; }
+.invl-erro[hidden] { display: none; }
+.invl-erro-abertura {
+    max-width: 78ch; padding: 10px 12px; color: var(--ui-tint-red-text); background: var(--ui-tint-red-bg);
+    border: 1px solid var(--ui-tint-red-border); border-left: 4px solid var(--ui-tint-red-border); border-radius: 8px;
+    font-size: 13px; font-weight: 650; line-height: 1.45;
+}
+
+/* ── Sugestões (combobox) ─────────────────────────────────────────────── */
+.invl-sugestoes {
+    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 5px);
+    max-height: 340px; overflow-y: auto; padding: 4px;
+    background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15,23,42,.14);
+}
+.invl-sugestoes[hidden] { display: none; }
+.invl-sugestao {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 9px;
+    background: none; border: 0; border-radius: 6px; cursor: pointer; text-align: left;
+}
+.invl-sugestao:hover, .invl-sugestao.is-ativa { background: var(--ui-surface-muted); }
+.invl-sugestao-icone {
+    display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto;
+    color: var(--ui-text-soft); background: var(--ui-surface-strong); border-radius: 7px; font-size: 10px; font-weight: 750;
+}
+.invl-sugestao-icone.is-pf { color: var(--ui-action); background: var(--ui-tint-action-bg); }
+.invl-sugestao-icone.is-pj { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
+.invl-sugestao-texto { min-width: 0; flex: 1 1 auto; }
+/* `display: block` explícito: são `<span>` (o pai é um `<button>`, que não pode conter `<p>`), e
+   sem isso nome e documento saíam colados na MESMA linha. */
+.invl-sugestao-nome {
+    display: block; margin: 0; color: var(--ui-text); font-size: 13px; font-weight: 650; line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.invl-sugestao-sub {
+    display: block; margin: 1px 0 0; color: var(--ui-text-muted); font-size: 11px; line-height: 1.35;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.invl-sugestao-marca {
+    flex: 0 0 auto; padding: 3px 7px; border-radius: 999px;
+    font-size: 9px; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+}
+.invl-sugestao-marca.is-quadro { color: var(--ui-action); background: var(--ui-tint-action-bg); }
+.invl-sugestao-marca.is-novo { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); }
+.invl-sugestao-marca.is-cadastro { color: var(--ui-text-soft); background: var(--ui-surface-strong); }
+.invl-sugestoes-vazio { padding: 12px 10px; color: var(--ui-text-muted); font-size: 12px; }
+/* Fica colado no topo enquanto a lista rola: com 60 linhas, um cabeçalho que sobe leva embora a
+   única pista de que a lista está truncada. */
+.invl-sugestoes-topo {
+    display: block; position: sticky; top: -4px; z-index: 1; margin: -4px -4px 2px; padding: 8px 10px 7px;
+    color: var(--ui-text-muted); background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border-soft);
+    font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+}
+.invl-sugestoes-rodape {
+    margin: 3px -4px -4px; padding: 8px 10px; color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg);
+    border-top: 1px solid var(--ui-tint-amber-border); font-size: 11px; line-height: 1.45;
+}
+
+/* ── Atalhos ──────────────────────────────────────────────────────────── */
+.invl-atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; padding-top: 11px; border-top: 1px dashed var(--ui-border-soft); }
+.invl-atalhos-rotulo { color: var(--ui-text-faint); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-right: 2px; }
+.invl-atalhos-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.invl-atalho {
+    display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    max-width: 240px; padding: 5px 10px; background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft);
+    border-radius: 999px; cursor: pointer; text-align: left;
+}
+.invl-atalho:hover { background: var(--ui-surface-muted); border-color: var(--ui-border-soft); }
+.invl-atalho-nome { color: var(--ui-text); font-size: 12px; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invl-atalho-conta { color: var(--ui-text-muted); font-size: 9.5px; }
+
+/* ── Prévia ───────────────────────────────────────────────────────────── */
+.invl-previa {
+    margin-bottom: 14px; background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(30,70,121,.07); overflow: hidden;
+}
+.invl-previa[hidden] { display: none; }
+.invl-previa-cabecalho {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px;
+    padding: 9px 14px; background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border-soft);
+}
+.invl-previa-identidade { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.invl-previa-badge {
+    display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto;
+    color: var(--ui-action); background: var(--ui-tint-action-bg); border-radius: 9px; font-size: 11px; font-weight: 750;
+}
+.invl-previa-titulo { min-width: 0; }
+.invl-previa-nome { margin: 0; color: var(--ui-text); font-size: 14px; font-weight: 700; line-height: 1.25; }
+.invl-previa-sub { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; gap: 6px; }
+.invl-previa-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.invl-previa-estado { color: var(--ui-action); font-size: 11px; font-weight: 600; }
+.invl-previa-estado[hidden] { display: none; }
+
+.invl-previa-corpo { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 0; }
+.invl-previa-numeros { display: flex; flex-direction: column; gap: 1px; padding: 9px 14px; background: var(--ui-surface); }
+.invl-numero { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--ui-border-soft); }
+.invl-numero:last-child { border-bottom: 0; }
+.invl-numero-valor { color: var(--ui-text); font-size: 15px; font-weight: 750; line-height: 1; min-width: 30px; font-variant-numeric: tabular-nums; }
+.invl-numero-rotulo { color: var(--ui-text-soft); font-size: 11.5px; line-height: 1.3; }
+.invl-numero-detalhe { color: var(--ui-text-faint); font-size: 10px; }
+.invl-numero.is-zero .invl-numero-valor { color: var(--ui-text-faint); }
+.invl-numero.is-zero .invl-numero-rotulo { color: var(--ui-text-faint); }
+
+.invl-mini {
+    margin: 0; padding: 8px 10px 6px; background: var(--ui-surface-muted); border-left: 1px solid var(--ui-border-soft);
+    background-image: radial-gradient(circle, #dfe6ee 1px, transparent 1px); background-size: 20px 20px;
+    display: flex; flex-direction: column; justify-content: center; min-width: 0;
+}
+/* A altura sai da proporção do viewBox, que o próprio JS escolhe por largura — mas com teto.
+   Sem o teto, `width:100%` num painel de 1150 px estica o viewBox de 680 e a figura sai em
+   escala 1,7×: cards de 60 px de altura, uma miniatura que empurra os passos e o botão para
+   fora da primeira dobra. Com o teto ela para de crescer e sobra fundo pontilhado nas laterais,
+   que é o mesmo fundo da moldura. O teto NÃO vale no estreito: lá o viewBox tem a largura do
+   painel, a escala já é ~1 e cortar a altura devolveria a caixa-letra que tornou a figura
+   ilegível no celular. */
+.invl-mini svg { display: block; width: 100%; height: auto; max-height: 248px; }
+@media (max-width: 1100px) { .invl-mini svg { max-height: none; } }
+.invl-mini-legenda { order: 2; margin-top: 4px; color: var(--ui-text-faint); font-size: 9.5px; text-align: right; }
+/* Verbete das cores. Sem ele, cinco tons de card e nada na tela dizendo qual é bem e qual é
+   hipótese — o desenho pedia uma chave que só existia na cabeça de quem escreveu o canvas. */
+.invl-mini-classes { order: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; padding: 0; list-style: none; }
+.invl-mini-classes li { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-text-muted); font-size: 9.5px; font-weight: 600; }
+.invl-mini-ponto { width: 9px; height: 9px; border: 1px solid; border-radius: 3px; }
+.invl-mini-vazio { padding: 26px 12px; color: var(--ui-text-muted); font-size: 12px; text-align: center; line-height: 1.6; }
+
+.invl-previa-passos { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 8px 14px; border-top: 1px solid var(--ui-border-soft); background: var(--ui-surface-muted); }
+.invl-previa-passos[hidden] { display: none; }
+.invl-passos-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.invl-passo {
+    display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 9px;
+    background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 999px;
+    color: var(--ui-text-soft); font-size: 11px;
+}
+.invl-passo strong { color: var(--ui-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.invl-passo.is-gratis strong { color: var(--ui-tint-green-text); }
+.inv-preco-plano { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.inv-preco-original { color: var(--ui-text-faint); font-size: .82em; font-weight: 600; text-decoration: line-through; }
+.inv-preco-efetivo { color: inherit; font-weight: 800; }
+.inv-preco-efetivo.is-incluso { color: var(--ui-tint-green-text); }
+.invl-botao-secundario .inv-preco-original { color: var(--ui-text-faint); }
+.invl-passo.is-indisponivel { opacity: .5; }
+.invl-previa-rodape { margin: 0; padding: 9px 16px; border-top: 1px solid var(--ui-border-soft); color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); font-size: 11px; line-height: 1.5; }
+.invl-previa-rodape[hidden] { display: none; }
+
+/* Fantasma da prévia. Mesma moldura, mesmas colunas e quase a mesma altura do painel real —
+   é o que faz a troca não empurrar a lista de investigações para baixo. O brilho é o único
+   sinal de vida; `prefers-reduced-motion` já mata toda animação da tela lá em cima. */
+.invl-esqueleto {
+    margin-bottom: 14px; background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px; overflow: hidden;
+}
+.invl-esqueleto[hidden] { display: none; }
+.invl-esq-cabecalho {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px; background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border-soft);
+}
+.invl-esq-titulo { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
+.invl-esq-corpo { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; }
+.invl-esq-numeros { display: flex; flex-direction: column; gap: 14px; padding: 12px 14px; }
+/* `min-height` casada com o teto do SVG real (248 px): é o que faz a troca do fantasma pelo
+   painel não empurrar a lista de investigações para baixo. */
+.invl-esq-mini {
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px;
+    min-height: 248px; padding: 14px 12px; background: var(--ui-surface-muted); border-left: 1px solid var(--ui-border-soft);
+    background-image: radial-gradient(circle, #e6ecf3 1px, transparent 1px); background-size: 20px 20px;
+}
+@media (max-width: 1100px) {
+    .invl-esq-corpo { grid-template-columns: 1fr; }
+    .invl-esq-mini { border-left: 0; border-top: 1px solid var(--ui-border-soft); min-height: 360px; }
+}
+.invl-esq-bloco {
+    display: block; border-radius: 5px; background: var(--ui-tint-action-bg);
+    background-image: linear-gradient(90deg, #eef2f7 0%, #f8fbfe 50%, #eef2f7 100%);
+    background-size: 200% 100%; animation: invl-brilho 1.15s linear infinite;
+}
+.invl-esq-badge { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px; }
+.invl-esq-linha { height: 11px; }
+.invl-esq-fina { height: 8px; }
+.invl-esq-botao { flex: 0 0 auto; width: 104px; height: 30px; border-radius: 7px; }
+.invl-esq-card { height: 30px; border-radius: 7px; }
+.invl-esq-passos { display: flex; flex-wrap: wrap; gap: 7px; padding: 9px 14px; border-top: 1px solid var(--ui-border-soft); }
+.invl-esq-pilula { height: 22px; border-radius: 999px; }
+.invl-esq-raiz { height: 34px; background: var(--ui-tint-action-bg); background-image: linear-gradient(90deg, #e2e9f4 0%, #f1f5fb 50%, #e2e9f4 100%); }
+@keyframes invl-brilho { to { background-position: -200% 0; } }
+
+/* ── Lista ────────────────────────────────────────────────────────────── */
+.invl-lista { background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px; overflow: hidden; }
+.invl-lista-barra {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 12px; background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border-soft);
+}
+.invl-filtro-campo { position: relative; flex: 1 1 220px; min-width: 190px; }
+.invl-filtro-campo .invl-combo-campo { min-height: 36px; padding: 7px 12px 7px 32px; font-size: 13px; }
+.invl-filtro-campo .invl-combo-lupa { width: 15px; height: 15px; margin-top: -7px; }
+
+.invl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+/* Os três controles da barra têm de medir o MESMO. O `<select>` sai de 40px pelo contrato do
+   design system (ver o opt-out na markup) e o chip não tinha altura própria: a linha vinha com
+   31px / 36px / 40px, e o select ficava visivelmente fora do prumo. 36px para todos. */
+.invl-chip {
+    display: inline-flex; align-items: center; min-height: 36px;
+    padding: 0 13px; color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border-soft);
+    border-radius: 999px; cursor: pointer; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.invl-chip:hover { border-color: var(--ui-border-soft); background: var(--ui-surface-muted); }
+.invl-chip.is-ativo { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action-solido); }
+.invl-chip[hidden] { display: none; }
+
+.invl-select {
+    min-height: 36px; height: 36px; padding: 0 30px 0 10px; color: var(--ui-text-soft); background: var(--ui-surface);
+    border: 1px solid var(--ui-border); border-radius: 7px; font-size: 12px; font-weight: 500;
+    line-height: 34px; cursor: pointer;
+}
+.invl-select:focus { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 3px rgba(30,70,121,.14); }
+
+.invl-lista-contagem { margin: 0; padding: 7px 14px 0; color: var(--ui-text-faint); font-size: 10.5px; }
+.invl-lista-contagem[hidden] { display: none; }
+
+.invl-cabecalho, .invl-linha {
+    display: grid; align-items: center;
+    grid-template-columns: minmax(180px, 2.2fr) 150px minmax(150px, 1.5fr) minmax(130px, 1.2fr) 122px 108px;
+    gap: 10px; padding: 9px 14px;
+}
+.invl-cabecalho {
+    color: var(--ui-text-faint); font-size: 9.5px; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; border-bottom: 1px solid var(--ui-border-soft); background: var(--ui-surface);
+}
+.invl-linha { border-bottom: 1px solid var(--ui-border-soft); }
+.invl-linha:last-child { border-bottom: 0; }
+.invl-linha:hover { background: var(--ui-surface-muted); }
+.invl-linha[hidden] { display: none; }
+.invl-celula { min-width: 0; }
+/* Uma linha só: nome longo corta em reticências e o selo de Pessoa/Empresa fica ao lado,
+   nunca embaixo. Sem `nowrap` o selo caía para a 2ª linha e cada card ficava de altura
+   diferente, que era o que quebrava o alinhamento da lista. */
+.invl-celula-nome { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
+.invl-linha-nome {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--ui-text); font-size: 13.5px; font-weight: 650; line-height: 1.3;
+}
+.invl-celula-nome .invl-tipo { flex: 0 0 auto; }
+.invl-linha-nome:hover { color: var(--ui-action); text-decoration: underline; }
+.invl-celula-doc { color: var(--ui-text-soft); font-size: 12px; }
+.invl-celula-data { color: var(--ui-text-muted); font-size: 11px; text-align: right; }
+.invl-celula-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.invl-abrir-linha { color: var(--ui-action); font-size: 11.5px; font-weight: 650; }
+.invl-abrir-linha:hover { text-decoration: underline; }
+.invl-excluir-linha { color: var(--ui-text-faint); background: none; border: 0; cursor: pointer; font-size: 11.5px; font-weight: 600; }
+.invl-excluir-linha:hover { color: var(--ui-tint-red-text); }
+.invl-vazio { color: var(--ui-text-faint); font-size: 12px; }
+.invl-rotulo-movel { display: none; }
+
+.invl-tipo { padding: 2px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+.invl-tipo-pj { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
+.invl-tipo-pf { color: var(--ui-action); background: var(--ui-tint-action-bg); }
+.invl-tipo-hipotese { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); }
+
+.invl-pilulas { display: flex; flex-wrap: wrap; gap: 4px; }
+.invl-pilula {
+    padding: 2px 7px; color: var(--ui-text-soft); background: var(--ui-surface-strong); border-radius: 4px;
+    font-size: 10.5px; font-weight: 600; white-space: nowrap;
+}
+.invl-pilula-empresa { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
+.invl-pilula-bem { color: var(--ui-action); background: var(--ui-tint-action-bg); }
+.invl-pilula-consulta { color: var(--ui-text-soft); background: var(--ui-surface-strong); }
+.invl-pilula-nota { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); }
+.invl-pilula-vazio { color: var(--ui-text-faint); background: transparent; font-weight: 500; padding-left: 0; }
+
+.invl-sem-resultado { margin: 0; padding: 26px 14px; color: var(--ui-text-muted); font-size: 12.5px; text-align: center; }
+.invl-sem-resultado[hidden] { display: none; }
+
+/* ── Estreito ─────────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+    .invl-previa-corpo { grid-template-columns: 1fr; }
+    .invl-mini { border-left: 0; border-top: 1px solid var(--ui-border-soft); }
+}
+@media (max-width: 900px) {
+    .invl-cabecalho { display: none; }
+    .invl-linha {
+        grid-template-columns: 1fr; gap: 7px; padding: 12px 14px;
+        border-bottom: 1px solid var(--ui-border-soft);
+    }
+    .invl-celula-doc, .invl-celula-acervo, .invl-celula-trabalho, .invl-celula-data {
+        display: flex; align-items: baseline; gap: 8px; text-align: left;
+    }
+    .invl-rotulo-movel {
+        display: block; flex: 0 0 96px; color: var(--ui-text-faint); font-size: 9px; font-weight: 700;
+        letter-spacing: .08em; text-transform: uppercase;
+    }
+    .invl-celula-acoes { justify-content: flex-start; padding-top: 3px; }
+    .invl-lista-barra { gap: 7px; }
+    .invl-filtro-campo { flex: 1 1 100%; }
+}
+@media (max-width: 620px) {
+    .invl-abrir { padding: 12px 12px 11px; }
+    .invl-busca-linha { gap: 7px; }
+    .invl-combo, .invl-nome-mascarado { flex: 1 1 100%; min-width: 0; }
+    .invl-botao-primario { flex: 1 1 100%; min-height: 46px; }
+    .invl-previa-cabecalho { align-items: flex-start; }
+    .invl-previa-acoes { width: 100%; }
+    .invl-previa-acoes .invl-botao-primario { flex: 1 1 100%; }
+
+    /* 🔴 Campo com fonte < 16px faz o iOS DAR ZOOM ao focar, e o zoom não volta sozinho: a
+       pessoa digita o nome do alvo e a tela fica presa ampliada, com a lista fora do quadro.
+       16px no campo é o preço de não perder o enquadramento. Vale para busca, filtro e select. */
+    .invl-combo-campo { font-size: 16px; }
+    .invl-filtro-campo .invl-combo-campo { min-height: 44px; font-size: 16px; }
+    .invl-select { font-size: 16px; }
+
+    /* ── Atalhos: faixa que rola de lado ──
+       Empilhados, seis atalhos mediam 283px — uma tela de celular inteira ANTES da lista salva,
+       que é o que a pessoa veio ver. Em faixa o bloco inteiro mede 81px, e o corte do segundo
+       atalho à direita é o próprio convite para arrastar. */
+    .invl-atalhos-rotulo { flex: 1 1 100%; margin-bottom: 1px; }
+    .invl-atalhos-lista {
+        flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity; scrollbar-width: none;
+        /* Sem sangria de margem negativa: ela deixava o PAI com 12px roláveis de lado — um
+           arrasto lateral fantasma na tela inteira, para ganhar 12px de estética. */
+        padding-bottom: 3px;
+    }
+    .invl-atalhos-lista::-webkit-scrollbar { display: none; }
+    .invl-atalho { flex: 0 0 auto; max-width: 74vw; scroll-snap-align: start; }
+
+    /* ── Barra da lista: dedo, não ponteiro ── */
+    .invl-chips { width: 100%; }
+    .invl-chip { flex: 1 1 auto; justify-content: center; min-height: 40px; }
+    .invl-ordenar, .invl-select { width: 100%; min-height: 44px; height: 44px; line-height: 42px; }
+
+    /* ═══ A linha vira cartão ═══
+       O layout de ≤900px repete quatro rótulos (DOCUMENTO / O QUE JÁ TEM / SEU TRABALHO / ÚLTIMA
+       MEXIDA) em CADA linha: com 13 investigações são 52 rótulos e 172px por linha — 2.230px de
+       rolagem para ler 13 nomes. As pílulas já dizem o que são ("5 empresas", "20 bens",
+       "135 nós arranjados"), então no celular o rótulo é redundância paga em polegada. Sem
+       rótulo, o conteúdo flui numa faixa só e a linha medida caiu de 172px para 148px (a tela
+       inteira, de 3.136px para 2.633px em 390px).
+       Grid vira FLEX aqui de propósito: com grid cada célula ocupa uma faixa inteira, e o que
+       aperta o cartão é justamente as pílulas de acervo e de trabalho dividirem a mesma linha
+       quando cabem. */
+    .invl-linha {
+        display: flex; flex-wrap: wrap; align-items: center;
+        gap: 5px 8px; padding: 11px 12px;
+    }
+    .invl-rotulo-movel { display: none; }
+    .invl-celula-nome { flex: 1 1 100%; }
+    /* Nome longo QUEBRA em vez de virar reticências: no celular sobra altura e falta largura, e
+       "MARIA APARECIDA DOS S…" não distingue duas irmãs na mesma lista. Duas linhas de teto para
+       o cartão não virar parágrafo. */
+    .invl-linha-nome {
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        white-space: normal; overflow: hidden; overflow-wrap: anywhere;
+        font-size: 14.5px; line-height: 1.28;
+    }
+    .invl-celula-doc { flex: 0 1 auto; }
+    /* A data fecha a última linha de pílulas, encostada à direita. Tentar prendê-la ao documento
+       (com `order`) foi pior: sobrando espaço, a primeira pílula subia junto e a data ficava no
+       MEIO da linha, entre o CPF e o acervo. */
+    .invl-celula-data { flex: 1 1 auto; justify-content: flex-end; text-align: right; }
+    .invl-celula-acervo, .invl-celula-trabalho { flex: 0 1 auto; }
+    /* Ações em barra própria: `Abrir` e `Excluir` mediam ~20px de altura, metade do alvo de
+       toque, e ficavam a 8px um do outro — errar o dedo aqui abre o modal de EXCLUIR. */
+    .invl-celula-acoes {
+        flex: 1 1 100%; gap: 8px; justify-content: stretch;
+        margin-top: 3px; padding-top: 8px; border-top: 1px dashed var(--ui-border-soft);
+    }
+    .invl-abrir-linha {
+        flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center;
+        min-height: 40px; padding: 0 14px; border: 1px solid var(--ui-border); border-radius: 8px;
+        background: var(--ui-surface); font-size: 13px;
+    }
+    .invl-excluir-linha {
+        flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+        min-height: 40px; padding: 0 12px; font-size: 12.5px;
+    }
+}
+
+/* Modal em tela baixa: sem teto de altura o corpo cresce além da janela e o botão de confirmar
+   fica FORA do alcance — o overlay não rola, só o documento atrás dele. */
+#modal-alvo-por-nome > div, #modal-excluir-investigacao > .invl-modal-cartao {
+    max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
+}
+/* O "×" media 10,6 × 20px — alvo de ponteiro, não de dedo, e é a única saída do modal no
+   celular (não há Esc no teclado virtual). As margens negativas devolvem o espaço tomado, para
+   o cabeçalho do modal continuar com a mesma altura.
+
+   🔴 O seletor aqui é o do "×" e SÓ dele. Enquanto ele era `[data-inv-excluir-fechar]`, pegava
+   também o botão "Manter" do rodapé (que carregava o mesmo atributo): o botão herdava
+   `margin: -9px -12px -9px 0`, subia 9px e vazava 12px para fora do cartão, saindo cortado pela
+   borda direita do modal. Por isso o "×" tem atributo próprio (`data-inv-excluir-x`) e o botão
+   seguro tem o dele (`data-inv-excluir-manter`). */
+#modal-alvo-por-nome .invl-modal-nome-x,
+#modal-excluir-investigacao .invl-modal-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 40px; min-height: 40px; margin: -9px -12px -9px 0;
+    color: var(--ui-text-faint); font-size: 22px; line-height: 1; border-radius: 6px;
+    background: none; border: 0; cursor: pointer;
+}
+#modal-alvo-por-nome .invl-modal-nome-x:hover { color: var(--ui-text); background: var(--ui-surface-strong); }
+#modal-alvo-por-nome .invl-modal-nome-x:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 1px; }
+#modal-excluir-investigacao .invl-modal-x:hover { color: var(--ui-text); background: var(--ui-surface-strong); }
+#modal-excluir-investigacao .invl-modal-x:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 1px; }
+
+/* ── Modal de exclusão ────────────────────────────────────────────────────
+   Peça própria (o design system não tem modal destrutivo) com os tokens dele:
+   #b91c1c destrutivo, #b45309/#fffbeb âmbar de atenção, cor SEMPRE em hex. */
+.invl-modal-cartao {
+    width: 100%; max-width: 34rem; background: var(--ui-surface);
+    border: 1px solid var(--ui-border); border-radius: 10px;
+    box-shadow: 0 18px 40px rgba(15,23,42,.22);
+    animation: invl-modal-entra .14s ease-out;
+}
+@keyframes invl-modal-entra {
+    from { opacity: 0; transform: translateY(6px) scale(.985); }
+    to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .invl-modal-cartao { animation: none; } }
+
+.invl-modal-topo {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--ui-border-soft);
+    background: var(--ui-tint-red-bg); border-radius: 10px 10px 0 0;
+}
+.invl-modal-icone {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--ui-tint-red-bg); color: var(--ui-tint-red-text);
+}
+.invl-modal-icone svg { width: 17px; height: 17px; }
+.invl-modal-topo-texto { flex: 1 1 auto; min-width: 0; }
+.invl-modal-titulo {
+    color: var(--ui-tint-red-text); font-size: 14px; font-weight: 700; line-height: 1.2;
+}
+.invl-modal-subtitulo { color: var(--ui-tint-red-text); font-size: 11px; margin-top: 1px; }
+
+.invl-modal-corpo { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+.invl-modal-alvo {
+    padding: 9px 12px; background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); border-radius: 8px;
+}
+.invl-modal-alvo-rotulo {
+    display: block; color: var(--ui-text-faint); font-size: 9.5px; font-weight: 700;
+    letter-spacing: .09em; text-transform: uppercase;
+}
+.invl-modal-alvo-nome {
+    color: var(--ui-text); font-size: 14px; font-weight: 700; line-height: 1.3;
+    margin-top: 2px; overflow-wrap: anywhere;
+}
+.invl-modal-alvo-doc { color: var(--ui-text-muted); font-size: 11.5px; margin-top: 1px; }
+
+/* Perde × fica: comparação, então lado a lado. Empilha só quando a coluna fica estreita demais
+   para as duas frases (~150px cada). */
+.invl-modal-balanco { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .invl-modal-balanco { grid-template-columns: 1fr; } }
+.invl-modal-perde, .invl-modal-fica {
+    padding: 9px 11px; border-radius: 8px; font-size: 11.5px; line-height: 1.5;
+}
+.invl-modal-perde { background: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text); }
+.invl-modal-fica { background: var(--ui-surface); border: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); }
+.invl-modal-bloco-rotulo {
+    font-size: 9.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    margin-bottom: 3px;
+}
+.invl-modal-perde .invl-modal-bloco-rotulo { color: var(--ui-tint-amber-text); }
+.invl-modal-fica .invl-modal-bloco-rotulo { color: var(--ui-text-faint); }
+
+.invl-modal-rodape-nota { color: var(--ui-text-faint); font-size: 11px; line-height: 1.5; }
+.invl-modal-erro { color: var(--ui-tint-red-text); font-size: 11.5px; }
+
+.invl-modal-acoes {
+    display: flex; justify-content: flex-end; gap: 8px;
+    padding: 12px 16px; border-top: 1px solid var(--ui-border-soft); background: var(--ui-surface-muted);
+    border-radius: 0 0 10px 10px;
+}
+.invl-modal-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 40px; padding: 0 16px; border-radius: 8px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
+    transition: background-color .12s, color .12s, border-color .12s;
+}
+.invl-modal-btn:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+.invl-modal-btn:disabled { opacity: .5; cursor: not-allowed; }
+.invl-modal-btn-excluir { background: var(--ui-surface); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text); }
+.invl-modal-btn-excluir:hover:not(:disabled) { background: var(--ui-surface-strong); color: #fff; }
+.invl-modal-btn-manter { background: var(--ui-action); border: 1px solid var(--ui-action); color: #fff; }
+.invl-modal-btn-manter:hover { background: var(--ui-action); }
+/* Giro do estado "Excluindo…": a exclusão passa por uma ida ao servidor, e sem sinal de
+   movimento o segundo clique parece a única saída. */
+.invl-modal-giro {
+    width: 13px; height: 13px; border: 2px solid currentColor; border-top-color: transparent;
+    border-radius: 50%; animation: invl-modal-gira .6s linear infinite;
+}
+@keyframes invl-modal-gira { to { transform: rotate(360deg); } }
+
+/* No toque os dois botões viram blocos de largura inteira, e o SEGURO fica em cima: lado a lado
+   eles ficavam a 8px um do outro, e errar o dedo aqui apaga trabalho manual. */
+@media (max-width: 560px) {
+    .invl-modal-acoes { flex-direction: column-reverse; }
+    .invl-modal-btn { width: 100%; min-height: 44px; }
+}
+</style>
+
+@php $investigacaoIndexJsVersion = @filemtime(public_path('js/investigacao.js')) ?: time(); @endphp
+{{-- O arquivo se auto-inicializa e expõe `window.initInvestigacao`, que é o nome que o SPA deriva
+     do slug `/app/investigacao` — é o que religa a tela na 2ª visita sem tocar em `spa.js`. --}}
+<script src="/js/investigacao.js?v={{ $investigacaoIndexJsVersion }}"></script>

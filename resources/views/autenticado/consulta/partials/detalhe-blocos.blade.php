@@ -1,0 +1,799 @@
+{{-- Detalhe expansível por CNPJ — layout "DANFE profissional".
+     Estrutura:
+       1. Parecer da análise (faixa com acento slate)
+       2. Bloco identidade (Dados cadastrais) — largura total, como a caixa do emitente
+       3. Fontes/certidões — mosaico em colunas independentes: expandir um cartão move só
+          os cartões abaixo dele na mesma coluna, sem esticar o vizinho lateral.
+          Cada cartão leva o acento da cor do status na borda esquerda (sinal fiscal de carimbo).
+     Espera: $blocos (ResultadoDetalhePresenter::blocos), $resumo (texto). --}}
+@php
+    $blocos = $blocos ?? [];
+    $resumo = $resumo ?? null;
+    $certidoes = $certidoes ?? [];
+    $cabecalho = $cabecalho ?? [];
+    $monoLabels = ['Certidão nº', 'Emissão', 'Validade', 'Início de atividade', 'Capital social', 'UF', 'Telefone'];
+    $cadastro = collect($blocos)->firstWhere('chave', 'cadastro');
+    $fontes = collect($blocos)->reject(fn ($b) => ($b['chave'] ?? null) === 'cadastro')->values();
+
+    // Estados por extenso: este cabeçalho precisa ser compreendido sem decorar siglas.
+    $badgeCurto = function (?string $label): string {
+        $label = trim((string) $label);
+        $normalizado = mb_strtolower($label);
+
+        return match (true) {
+            $label === '' => '—',
+            $normalizado === 'regular' => 'Regular',
+            str_contains($normalizado, 'positiva com efeitos') => 'Pendência',
+            str_contains($normalizado, 'positiva') || str_contains($normalizado, 'irregular') => 'Irregular',
+            str_contains($normalizado, 'indetermin') => 'Indeterminado',
+            str_contains($normalizado, 'falha') || str_contains($normalizado, 'erro') => 'Não concluída',
+            str_contains($normalizado, 'indispon') => 'Indisponível',
+            str_contains($normalizado, 'não consultada') || str_contains($normalizado, 'nao consultada') => 'Não consultada',
+            str_contains($normalizado, 'não encontrado') || str_contains($normalizado, 'nao encontrado') => 'Nenhum resultado',
+            mb_strlen($label) > 20 => \Illuminate\Support\Str::limit($label, 20),
+            default => $label,
+        };
+    };
+
+    // O acento do card responde "a fonte entregou?", não "o alvo está regular?". Fontes de dado
+    // não recebem badge jurídico e várias integrações legadas tampouco trazem status_consulta;
+    // nesses casos, itens/listas preenchidos são a confirmação objetiva da entrega.
+    $blocoTemConteudo = function (array $bloco): bool {
+        foreach ((array) ($bloco['itens'] ?? []) as $item) {
+            if (($item['valor'] ?? null) !== null && $item['valor'] !== '') {
+                return true;
+            }
+        }
+
+        foreach ((array) ($bloco['listas'] ?? []) as $lista) {
+            if ((array) ($lista['linhas'] ?? []) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    $acentoFonte = function (array $bloco) use ($blocoTemConteudo): string {
+        if (!empty($bloco['badge']['hex'])) {
+            return $bloco['badge']['hex'];
+        }
+
+        $statusConsulta = strtoupper(trim((string) ($bloco['status_consulta'] ?? '')));
+        $statusFonte = strtoupper(trim((string) ($bloco['status_fonte'] ?? '')));
+        $naoConcluida = !empty($bloco['falha_destacada'])
+            || in_array($statusConsulta, ['INDISPONIVEL', 'NAO_CONSULTADA', 'ERRO', 'FALHA', 'FATAL'], true)
+            || in_array($statusFonte, ['INDISPONIVEL', 'NAO_CONSULTADA', 'ERRO', 'FALHA', 'FATAL'], true);
+
+        if ($statusConsulta === 'EM_EMISSAO') {
+            return '#d97706';
+        }
+
+        $entregue = !$naoConcluida && (
+            in_array($statusConsulta, ['SUCESSO', 'NAO_ENCONTRADO', 'NAO_ENCONTRADA'], true)
+            || in_array($statusFonte, ['POSITIVA', 'NEGATIVA', 'SUCESSO'], true)
+            || $blocoTemConteudo($bloco)
+        );
+
+        return $entregue ? '#0f766e' : '#9ca3af';
+    };
+@endphp
+
+{{-- Motor da compra de páginas adicionais (funções globais + modal de confirmação). Mora fora
+     deste arquivo porque a MESMA oferta aparece no grupo por cliente de /app/processos, e duas
+     cópias divergiriam justamente na conta que o usuário confere antes de aceitar o débito. --}}
+@include('autenticado.consulta.partials._expansao-paginas')
+
+{{-- Funções próprias do detalhe. Sem listener em document — só globais chamadas pelo onclick. --}}
+<script>
+{{-- Abre/fecha o resto de uma lista longa dentro do card. Sem isto, uma relação de 140 processos
+     empurra a compra de páginas e o comprovante para muito abaixo da dobra. --}}
+window.alternarListaConsulta = window.alternarListaConsulta || function (botao) {
+    var lista = document.getElementById(botao.dataset.listaAlvo);
+    if (!lista) { return; }
+
+    var total = parseInt(botao.dataset.listaTotal, 10) || 0;
+    var visiveis = parseInt(botao.dataset.listaVisiveis, 10) || 0;
+    var abrindo = lista.classList.contains('hidden');
+
+    lista.classList.toggle('hidden', !abrindo);
+    var restantes = total - visiveis;
+    botao.textContent = abrindo
+        ? 'Mostrar menos'
+        : 'Mostrar mais ' + restantes + (restantes === 1 ? ' registro' : ' registros');
+};
+
+{{-- JUCESP: emissão da ficha por NIRE. A consulta por CNPJ devolve os NIREs encontrados, não a
+     ficha — emitir é 2ª chamada paga, e quem escolhe o registro é o usuário (um CNPJ pode ter dois
+     NIREs na Junta). Confirma antes de debitar, como a compra de páginas. --}}
+window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
+    var seletor = botao.dataset.fichaSeletor ? document.getElementById(botao.dataset.fichaSeletor) : null;
+    var nire = seletor ? seletor.value : botao.dataset.fichaNire;
+    if (!nire) { alert('Escolha a empresa cuja ficha deve ser emitida.'); return; }
+
+    var preco = parseFloat(botao.dataset.fichaPreco || '0');
+    var brl = function (v) { return 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+    var rotulo = seletor && seletor.selectedOptions.length
+        ? seletor.selectedOptions[0].textContent.trim()
+        : ('NIRE ' + nire);
+
+    if (!window.confirm('Emitir a ficha cadastral de ' + rotulo + ' por ' + brl(preco) + '?\n\n'
+        + 'A JUCESP cobra por emissão. Se ela não devolver a ficha, o valor é estornado.')) { return; }
+
+    var token = document.querySelector('meta[name="csrf-token"]');
+    botao.disabled = true;
+    botao.textContent = 'Emitindo a ficha…';
+
+    fetch(botao.dataset.fichaUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': token ? token.getAttribute('content') : '',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ nire: nire }),
+    }).then(function (r) { return r.json(); }).then(function (json) {
+        if (!json.success) {
+            botao.disabled = false;
+            botao.textContent = 'Tentar novamente';
+            alert(json.error || 'Não foi possível emitir a ficha.');
+            return;
+        }
+
+        botao.textContent = 'Emitindo… aguarde';
+        setTimeout(function () { window.location.reload(); }, 12000);
+    }).catch(function () {
+        botao.disabled = false;
+        botao.textContent = 'Tentar novamente';
+        alert('Falha de rede ao emitir a ficha.');
+    });
+};
+</script>
+
+@if(!empty($resumo))
+    <div class="mb-3 rounded border border-gray-200 bg-white px-3 py-2.5" style="border-left: 3px solid #1f2937">
+        <p class="text-xs font-semibold text-gray-500">Leitura rápida</p>
+        <p class="text-sm text-gray-700 leading-relaxed mt-1">{{ $resumo }}</p>
+    </div>
+@endif
+
+@if(!empty($certidoes))
+    <div class="mb-3 flex flex-wrap gap-1.5">
+        @foreach($certidoes as $cert)
+            {{-- Tooltip vem PRONTO do presenter: as duas telas que mostram este chip montavam o
+                 próprio e divergiam (a do lote sem descrição e sem `aria-label`). --}}
+            {{-- Forma em BLOCO, não a variante inline entre parênteses: o parser do Blade corta
+                 essa variante no primeiro parêntese que fecha, e a expressão abaixo tem
+                 parênteses aninhados — viraria PHP quebrado só no arquivo compilado.
+                 NUNCA citar diretiva literal (com arroba) dentro de comentário Blade: o
+                 compilador processa diretivas ANTES de descartar comentários, então a citação
+                 abre um bloco PHP que o fim do bloco abaixo fecha, e todo o HTML entre os dois
+                 vira código e some da página. Foi o que apagou o chip cert-chip de todas as
+                 telas que incluem este parcial. --}}
+            @php
+                $certTooltip = $cert['tooltip'] ?? trim(($cert['titulo'] ?? '').' · '.($cert['label'] ?? ''));
+            @endphp
+            <span class="cert-chip inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold text-white cursor-default"
+                  style="background-color: {{ $cert['hex'] }}"
+                  title="{{ $certTooltip }}"
+                  aria-label="{{ $certTooltip }}">
+                {{-- Sem glifo: estado sai pela cor + tooltip (`title` aqui, balão flutuante na tela do lote). --}}
+                {{ $cert['sigla'] }}
+                <span class="cert-tip hidden">
+                    <strong>{{ $cert['titulo'] }} · {{ $cert['label'] }}</strong>
+                    @if(!empty($cert['descricao'])){{ $cert['descricao'] }}@endif
+                </span>
+            </span>
+        @endforeach
+    </div>
+@endif
+
+@if(empty($blocos))
+    <p class="text-sm text-gray-500">Sem detalhes adicionais para esta consulta.</p>
+@else
+    {{-- ── Identidade (cadastro): largura total, retrátil ───────────────────── --}}
+    @if($cadastro)
+        @php
+            $cadId = 'cad-'.bin2hex(random_bytes(6));
+            $cadastroItens = collect($cadastro['itens'] ?? []);
+            $previewItens = $cadastroItens->whereIn('label', ['Porte', 'Natureza jurídica', 'Início de atividade'])->values();
+            $situacaoCadastro = trim((string) ($cabecalho['situacao'] ?? ''));
+            $situacaoUpper = mb_strtoupper($situacaoCadastro);
+            $situacaoHex = match ($situacaoUpper) {
+                'ATIVA', '02' => '#047857',
+                'SUSPENSA' => '#ea580c',
+                'INAPTA', 'BAIXADA', 'NULA' => '#b91c1c',
+                default => '#6b7280',
+            };
+            $regimeItem = $cadastroItens->firstWhere('label', 'Regime tributário');
+            $regimeValor = trim((string) ($regimeItem['valor'] ?? ''));
+            $regimeConsultado = $regimeItem !== null && $regimeValor !== '' && $regimeValor !== '—';
+            $regimeLabel = $regimeConsultado ? $regimeValor : 'Não consultado';
+            $regimeHex = \App\Support\Reports\ReportTheme::regimeHex($regimeLabel);
+            $regimeTooltip = $regimeConsultado
+                ? trim('Regime tributário: '.$regimeLabel.(!empty($regimeItem['tooltip']) ? "\n".$regimeItem['tooltip'] : ''))
+                : 'Regime tributário não consultado neste plano ou ausente no resultado.';
+        @endphp
+        {{-- Componente DS do card retrátil (toggle onclick inline, cache-robusto): o parcial
+             roda em páginas sem o handler delegado do lote (participante, clearance). --}}
+        {{-- 🔴 Usa o ACENTO do DS (borda esquerda = carimbo de status), como todo cartão de fonte.
+             Antes tinha só um `border-top` de 2px: era o único card sem o carimbo, e num lote com
+             quatro fontes coloridas ele lia como cabeçalho, não como cartão — "passava batido".
+             O acento é a cor da SITUAÇÃO CADASTRAL, então a borda carrega informação, não enfeite. --}}
+        <x-card-retratil :titulo="$cadastro['titulo']" :id="$cadId" class="mb-3" :acento="$situacaoHex ?: '#1e4679'">
+            <x-slot:subheader>
+                {{-- Regime tributário sempre presente (cai em "Não consultado") — wrapper incondicional. --}}
+                <span class="flex min-w-0 flex-col items-start gap-2 mt-1 sm:flex-row sm:flex-nowrap sm:items-center">
+                        @if($situacaoCadastro !== '')
+                            <span class="inline-flex min-h-7 flex-none items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none text-white"
+                                  style="background-color: {{ $situacaoHex }}"
+                                  title="Situação cadastral: {{ $situacaoCadastro }}">
+                                Situação cadastral: {{ $situacaoCadastro }}
+                            </span>
+                        @endif
+                        <span class="inline-flex min-h-7 flex-none items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none text-white"
+                              style="background-color: {{ $regimeHex }}"
+                              title="{{ $regimeTooltip }}">
+                            Regime tributário: {{ $regimeLabel }}
+                        </span>
+                    </span>
+                @if(!empty($cabecalho['razao']) || !empty($cabecalho['documento']))
+                    <span class="block text-sm text-gray-800 font-medium truncate mt-1">
+                        @if(!empty($cabecalho['razao'])){{ $cabecalho['razao'] }}@endif
+                        @if(!empty($cabecalho['documento'])) <span class="text-gray-300 font-normal">·</span> <span class="font-mono text-xs text-gray-500">{{ $cabecalho['documento'] }}</span>@endif
+                    </span>
+                @endif
+                @if($previewItens->isNotEmpty())
+                    <span class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
+                        @foreach($previewItens as $p)
+                            {{-- Contraste subido (500/400 → 700/500): esta linha resume o alvo e vinha
+                                 no cinza mais fraco da tela, abaixo do mínimo confortável de leitura. --}}
+                            <span class="text-xs text-gray-700"><span class="text-gray-500">{{ $p['label'] }}:</span> {{ $p['valor'] }}</span>
+                        @endforeach
+                    </span>
+                @endif
+            </x-slot:subheader>
+
+            <div class="space-y-3">
+                @if(!empty($cadastro['itens']))
+                    <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3">
+                        @foreach($cadastro['itens'] as $item)
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-medium text-gray-500">{{ $item['label'] }}</dt>
+                                <dd @class(['text-sm text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>
+                                    @if(!empty($item['tooltip']))
+                                        <span class="underline decoration-dotted cursor-default" title="{{ $item['tooltip'] }}">{{ $item['valor'] }}</span>
+                                    @else
+                                        {{ $item['valor'] }}
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                @endif
+
+                @foreach(($cadastro['listas'] ?? []) as $lista)
+                    <div class="rounded border border-gray-100 bg-gray-50 px-3 py-2.5">
+                        <p class="text-[11px] font-medium text-gray-500 mb-1.5">{{ $lista['titulo'] }}</p>
+                        <ul class="space-y-1">
+                            @foreach($lista['linhas'] as $linha)
+                                @include('autenticado.consulta.partials._registro-estruturado', ['linha' => $linha])
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </div>
+        </x-card-retratil>
+    @endif
+
+    {{-- ── Fontes / certidões: mosaico com colunas independentes ───────────── --}}
+    @if($fontes->isNotEmpty())
+        @once
+            <style>
+                .consulta-fontes-mosaic {
+                    display: flex;
+                    flex-direction: column;
+                    gap: .75rem;
+                }
+                .consulta-fontes-mosaic-column {
+                    display: contents;
+                }
+                .consulta-fontes-mosaic-card {
+                    min-width: 0;
+                    order: var(--consulta-mosaic-order, 0);
+                }
+                @media (min-width: 1024px) {
+                    .consulta-fontes-mosaic {
+                        display: grid;
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        align-items: start;
+                        gap: .75rem;
+                    }
+                    .consulta-fontes-mosaic-column {
+                        display: flex;
+                        min-width: 0;
+                        flex-direction: column;
+                        gap: .75rem;
+                    }
+                    .consulta-fontes-mosaic-card {
+                        order: 0;
+                    }
+                    /* Um card só não divide nada: com duas trilhas ele ficava espremido em
+                       metade da largura e a outra metade sobrava vazia. */
+                    .consulta-fontes-mosaic--unico {
+                        grid-template-columns: minmax(0, 1fr);
+                    }
+                }
+            </style>
+        @endonce
+        @php
+            // Chave da 1ª fonte na ordem do presenter — é ela que nasce expandida.
+            $primeiraFonteChave = $fontes->first()['chave'] ?? null;
+            // Colunas vazias viram item de grid fantasma quando há poucas fontes — filtra.
+            $fontesColunas = array_values(array_filter([
+                $fontes->filter(fn ($_, $index) => $index % 2 === 0),
+                $fontes->filter(fn ($_, $index) => $index % 2 === 1),
+            ], fn ($coluna) => $coluna->isNotEmpty()));
+        @endphp
+        <div @class(['consulta-fontes-mosaic', 'consulta-fontes-mosaic--unico' => count($fontesColunas) < 2])>
+            @foreach($fontesColunas as $coluna)
+                <div class="consulta-fontes-mosaic-column">
+                    @foreach($coluna as $ordem => $bloco)
+                        @php
+                            // Teal comunica "fonte entregue" sem prometer regularidade jurídica.
+                            // Verde/vermelho de certidão continua vindo exclusivamente do badge.
+                            $acento = $acentoFonte($bloco);
+                        @endphp
+                        {{-- `data-fonte-chave` (e não `id`) porque a partial se repete uma vez por alvo do
+                             lote: id duplicado quebraria o âncora. O JS rola até a PRIMEIRA ocorrência. --}}
+                        <div class="consulta-fontes-mosaic-card" data-fonte-chave="{{ $bloco['chave'] ?? '' }}" style="--consulta-mosaic-order: {{ $ordem }}">
+                            {{-- Card retrátil (componente DS): o badge no header preserva o status à vista; o
+                                 corpo (mensagem oficial longa, itens, comprovante) só abre sob demanda.
+                                 O PRIMEIRO nasce aberto: quem acabou de pagar pela consulta não deveria
+                                 precisar de um clique para ver o que comprou. --}}
+                            <x-card-retratil :titulo="$bloco['titulo']" :acento="$acento" :truncar-titulo="true"
+                                             :aberto="($bloco['chave'] ?? null) === $primeiraFonteChave || ($bloco['chave'] ?? null) === ($fonteDestaque ?? null)">
+                                <x-slot:badges>
+                                    @if(!empty($bloco['badge']))
+                                        @php
+                                            $badgeTooltip = trim(($bloco['titulo'] ?? '').' · '.($bloco['badge']['label'] ?? '').(!empty($bloco['mensagem']) ? "\n".$bloco['mensagem'] : ''));
+                                        @endphp
+                                        <span class="whitespace-nowrap px-2 py-1 rounded text-[11px] font-semibold text-white shrink-0 cursor-default"
+                                              style="background-color: {{ $bloco['badge']['hex'] }}"
+                                              title="{{ $badgeTooltip }}"
+                                              aria-label="{{ $badgeTooltip }}">
+                                            {{ $badgeCurto($bloco['badge']['label'] ?? '') }}
+                                        </span>
+                                    @endif
+                                </x-slot:badges>
+                                    {{-- Documento pago e ainda em fila: a linha do tempo vem ANTES dos
+                                         campos. É a única pergunta que o cliente tem neste estado. --}}
+                                    @if(!empty($bloco['acompanhamento']))
+                                        @include('autenticado.consulta.partials._acompanhamento-pedido', ['a' => $bloco['acompanhamento']])
+                                    @endif
+
+                                    {{-- AVISO DE INTERPRETAÇÃO — antes de qualquer número do card.
+                                         A leitura errada acontece na primeira olhada ("18 matrículas"
+                                         vira "18 imóveis"), então o aviso não pode morar no rodapé,
+                                         onde ficava a nota azul. Fechado ele custa três linhas; o
+                                         detalhe inteiro — os papéis possíveis, a base legal, a
+                                         ausência de data e a saída — abre em um clique.
+                                         Fonte única: ResultadoDetalhePresenter::ALERTA_INTERPRETACAO. --}}
+                                    @if(!empty($bloco['alerta_interpretacao']))
+                                        @php $al = $bloco['alerta_interpretacao']; @endphp
+                                        {{-- Duas superfícies, dois trabalhos diferentes.
+                                             FAIXA (sempre à vista): trabalho dela é PARAR o olho, então
+                                             pode ser chamativa — fundo âmbar, barra e ícone. O texto
+                                             dela é cinza escuro, não marrom: âmbar sobre âmbar foi o
+                                             que deixou a primeira versão ilegível.
+                                             MIOLO (só ao expandir): trabalho dele é ser LIDO, então é
+                                             branco, sem cor nenhuma, um ponto maior e com a medida
+                                             travada em 68ch — a 1440px o card tem ~1330px de largura,
+                                             o que dava ~180 caracteres por linha, o dobro do que se lê
+                                             sem perder a linha de volta.
+                                             Hex inline, não `border-amber-*`/`bg-amber-*`: cor do
+                                             Tailwind v4 compila oklch e não pinta em todo browser. --}}
+                                        <div data-alerta class="rounded overflow-hidden border border-gray-200">
+                                            <div class="px-2.5 py-2" style="background-color:var(--ui-tint-amber-bg);border-left:3px solid var(--ui-tint-amber-border)">
+                                                <div class="flex items-start gap-2">
+                                                    <svg class="h-4 w-4 mt-[1px] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 17h.01"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+                                                    </svg>
+                                                    <div class="min-w-0 flex-1">
+                                                        <p class="text-sm font-bold leading-snug text-gray-900">{{ $al['titulo'] }}</p>
+                                                        <p class="text-sm leading-relaxed mt-1 text-gray-700" style="max-width:42rem">{{ $al['resumo'] }}</p>
+
+                                                        {{-- `closest('[data-alerta]')` em vez de id: o partial repete
+                                                             por participante e por fonte, e id colidindo abriria o
+                                                             detalhe do card errado. --}}
+                                                        <button type="button"
+                                                                aria-expanded="false"
+                                                                class="mt-2 text-xs font-semibold text-gray-700 hover:text-gray-900 underline decoration-dotted underline-offset-2"
+                                                                onclick="var d=this.closest('[data-alerta]').querySelector('[data-alerta-detalhe]');var fechado=d.classList.toggle('hidden');this.setAttribute('aria-expanded',fechado?'false':'true');this.textContent=fechado?'Entender por que isso acontece':'Ocultar explicação';">
+                                                            Entender por que isso acontece
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div data-alerta-detalhe class="hidden bg-white border-t border-gray-200 px-3 py-3">
+                                                <div class="space-y-3" style="max-width:42rem">
+                                                    @if(!empty($al['papeis']))
+                                                        <div>
+                                                            <p class="text-[11px] font-medium text-gray-500">{{ $al['papeis_titulo'] }}</p>
+                                                            <div class="mt-1 flex flex-wrap gap-1">
+                                                                @foreach($al['papeis'] as $papel)
+                                                                    <span class="rounded px-2 py-1 text-xs text-gray-700" style="background-color:var(--ui-canvas)">{{ $papel }}</span>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
+                                                    @endif
+
+                                                    @foreach(($al['detalhes'] ?? []) as $det)
+                                                        <div>
+                                                            <p class="text-sm font-semibold leading-snug text-gray-900">{{ $det['titulo'] }}</p>
+                                                            <p class="text-sm leading-relaxed mt-1 text-gray-700">{{ $det['texto'] }}</p>
+                                                        </div>
+                                                    @endforeach
+
+                                                    @if(!empty($al['saida']))
+                                                        <div class="border-t border-gray-200 pt-2.5">
+                                                            <p class="text-[11px] font-medium text-gray-500">{{ $al['saida_titulo'] }}</p>
+                                                            <ul class="mt-1.5 space-y-1.5">
+                                                                @foreach($al['saida'] as $caminho)
+                                                                    <li class="text-sm leading-relaxed flex gap-2 text-gray-700">
+                                                                        <span class="select-none text-gray-400 flex-shrink-0">&rarr;</span>
+                                                                        <span>{{ $caminho }}</span>
+                                                                    </li>
+                                                                @endforeach
+                                                            </ul>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @if(!empty($bloco['itens']))
+                                        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                                            @foreach($bloco['itens'] as $item)
+                                                <div class="min-w-0">
+                                                    <dt class="text-[11px] font-medium text-gray-500">{{ $item['label'] }}</dt>
+                                                    <dd @class(['text-sm text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>
+                                                        @if(!empty($item['tooltip']))
+                                                            <span class="underline decoration-dotted cursor-default" title="{{ $item['tooltip'] }}">{{ $item['valor'] }}</span>
+                                                        @else
+                                                            {{ $item['valor'] }}
+                                                        @endif
+                                                    </dd>
+                                                </div>
+                                            @endforeach
+                                        </dl>
+                                    @endif
+
+                                    {{-- O QUE FOI PEDIDO. Fica junto do resultado porque as três perguntas
+                                         que ele responde só existem aqui: "saiu com o dado certo?",
+                                         "de qual imóvel/pessoa é esta falha?" e "o que redigito para
+                                         pedir de novo?". Antes só o banco respondia.
+                                         🔴 Vem de `advocacia.requisitos_alvo/_pf` + `_alvo_contexto`,
+                                         NUNCA de `params()` — aquele array leva credencial do portal
+                                         (ONR, GOV.BR) e este card também vira export e PDF. --}}
+                                    @if(!empty($bloco['parametros']))
+                                        <div>
+                                            <p class="text-[11px] font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
+                                            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                                                @foreach($bloco['parametros'] as $par)
+                                                    <div class="min-w-0">
+                                                        <dt class="text-[11px] font-medium text-gray-500">{{ $par['label'] }}</dt>
+                                                        <dd class="text-sm text-gray-700 font-medium break-words mt-0.5 font-mono tabular-nums">{{ $par['valor'] }}</dd>
+                                                    </div>
+                                                @endforeach
+                                            </dl>
+                                        </div>
+                                    @elseif(!empty($bloco['parametros_ausentes']))
+                                        {{-- Ausência EXPLICADA. Sem esta linha o bloco simplesmente some e
+                                             quem olha não distingue "a tela quebrou" de "o dado não existe"
+                                             — dúvida que vai direto para o suporte. --}}
+                                        <div>
+                                            <p class="text-[11px] font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
+                                            <p class="text-sm text-gray-500 italic leading-relaxed">{{ $bloco['parametros_ausentes'] }}</p>
+                                        </div>
+                                    @endif
+
+                                    @foreach(($bloco['listas'] ?? []) as $lista)
+                                        {{-- Lista longa (relação processual passa de 100 linhas) empurra tudo o que
+                                             vem depois — inclusive a compra de páginas — para fora da tela. Acima do
+                                             limite ela nasce cortada, com contador e toggle; aberta, rola dentro de
+                                             si mesma em vez de esticar o card. --}}
+                                        @php
+                                            $linhas = $lista['linhas'] ?? [];
+                                            $totalLinhas = count($linhas);
+                                            $limiteLinhas = 5;
+                                            $longa = $totalLinhas > $limiteLinhas;
+                                            $listaId = 'lista-'.$bloco['chave'].'-'.$loop->index;
+                                        @endphp
+                                        {{-- Mesma superfície cinza das relações em Dados cadastrais (CNAEs/QSA):
+                                             dá profundidade ao conjunto sem transformar cada registro em card. --}}
+                                        <div class="rounded border border-gray-100 bg-gray-50 px-3 py-2.5"
+                                             data-registros-encontrados>
+                                            <div class="mb-1.5 flex items-baseline justify-between gap-3">
+                                                <p class="text-[11px] font-medium text-gray-500">
+                                                    {{ $lista['titulo'] }}
+                                                </p>
+                                                <span class="flex-none text-[11px] text-gray-500"
+                                                      aria-label="{{ $totalLinhas }} {{ $totalLinhas === 1 ? 'registro' : 'registros' }}">
+                                                    {{ $totalLinhas }} {{ $totalLinhas === 1 ? 'registro' : 'registros' }}
+                                                </span>
+                                            </div>
+                                            <ul class="divide-y divide-gray-200">
+                                                @foreach(($longa ? array_slice($linhas, 0, $limiteLinhas) : $linhas) as $linha)
+                                                    @include('autenticado.consulta.partials._registro-estruturado', [
+                                                        'linha' => $linha,
+                                                        'varianteRegistro' => 'resultado',
+                                                    ])
+                                                @endforeach
+                                            </ul>
+                                            @if($longa)
+                                                <ul id="{{ $listaId }}" class="hidden divide-y divide-gray-200 overflow-y-auto border-t border-gray-200" style="max-height: 30rem">
+                                                    @foreach(array_slice($linhas, $limiteLinhas) as $linha)
+                                                        @include('autenticado.consulta.partials._registro-estruturado', [
+                                                            'linha' => $linha,
+                                                            'varianteRegistro' => 'resultado',
+                                                        ])
+                                                    @endforeach
+                                                </ul>
+                                                <button type="button"
+                                                        data-lista-alvo="{{ $listaId }}"
+                                                        data-lista-total="{{ $totalLinhas }}"
+                                                        data-lista-visiveis="{{ $limiteLinhas }}"
+                                                        class="inline-flex min-h-11 items-center text-sm font-semibold hover:underline"
+                                                        style="color:var(--ui-action)"
+                                                        onclick="window.alternarListaConsulta && window.alternarListaConsulta(this)">
+                                                    @php $registrosRestantes = $totalLinhas - $limiteLinhas; @endphp
+                                                    Mostrar mais {{ $registrosRestantes }} {{ $registrosRestantes === 1 ? 'registro' : 'registros' }}
+                                                </button>
+                                            @endif
+                                        </div>
+                                    @endforeach
+
+                                    @php
+                                        $emAndamento = ($bloco['badge']['label'] ?? '') === \App\Support\CertidaoBadge::STATUS_EM_ANDAMENTO;
+                                        // "Em emissão" é o documento PAGO esperando o cartório — inclusive o pedido
+                                        // represado por falta de crédito nosso no portal. Sem isto, esse estado caía no
+                                        // ramo da mensagem cinza-itálico: nenhum aviso, nenhum motivo, nenhuma saída.
+                                        // 🔴 Pelo `status_consulta`, não pelo badge: as fontes de DADO (matrícula,
+                                        // certidão de inteiro teor) não recebem badge nenhum — `badge` vem null. Foi
+                                        // por isso que o pedido represado do lote 305 apareceu sem aviso, sem motivo e
+                                        // sem saída, com a mensagem em cinza-itálico.
+                                        $emAndamento = $emAndamento || ($bloco['status_consulta'] ?? '') === 'EM_EMISSAO';
+                                    @endphp
+                                    @if($emAndamento)
+                                        {{-- Estado ASSÍNCRONO (certidão de 2 etapas / entrega por e-mail): a consulta virou
+                                             um pedido em processamento. Deixa EXPLÍCITO que não é veredito final — a emissão
+                                             chega depois e o usuário é avisado. Não deixar como italic discreto. --}}
+                                        <div class="rounded border px-2.5 py-2 flex items-start gap-2" style="background-color:var(--ui-tint-amber-bg); border-color:var(--ui-tint-amber-border);">
+                                            <svg class="h-3.5 w-3.5 mt-[1px] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">Pedido em andamento — aguardando emissão</p>
+                                                @if(!empty($bloco['mensagem']))
+                                                    <p class="text-sm leading-relaxed mt-1" style="color:var(--ui-tint-amber-text); overflow-wrap: anywhere">{{ $bloco['mensagem'] }}</p>
+                                                @endif
+                                                {{-- A garantia aparece durante a ESPERA, não só quando dá errado: é aqui
+                                                     que a ansiedade existe. Sem ela o usuário leigo passa dias sem saber
+                                                     se perdeu o dinheiro — e, se falhar, vê um crédito sem explicação no
+                                                     extrato. Verdadeiro por construção: `CertidaoPedidoService::falhar()`
+                                                     estorna em todo caminho de morte do pedido. --}}
+                                                {{-- 🔴 Só quando NÃO há painel de acompanhamento no card. Onde ele
+                                                     existe, a mesma promessa aparece com DATA na trilha ("Prazo do
+                                                     IEF-MG — se não chegar até lá, o valor volta ao seu saldo"), e a
+                                                     versão sem data aqui embaixo apenas repetia, mais fraca, o que já
+                                                     estava dito melhor dois blocos acima. --}}
+                                                @if(empty($bloco['acompanhamento']))
+                                                    <p class="text-sm leading-relaxed mt-1 font-medium" style="color:var(--ui-tint-amber-text)">
+                                                        {{-- "o documento", não "o tribunal": esta caixa serve as certidões
+                                                             judiciais E as de cartório. Quem emite a certidão de inteiro
+                                                             teor é o REGISTRO DE IMÓVEIS — chamar de tribunal na tela de um
+                                                             documento de fé pública é o mesmo erro que o e-mail já teve
+                                                             (corrigido em 2cd446fc), e aqui aparece bem embaixo do valor
+                                                             pago, onde o cliente está mais atento. --}}
+                                                        Você não perde o valor: se o documento não for emitido, devolvemos ao seu saldo automaticamente.
+                                                    </p>
+                                                @endif
+
+                                                @include('autenticado.consulta.partials._contato-espera', [
+                                                    'assunto' => $bloco['titulo'] ?? 'documento',
+                                                ])
+                                            </div>
+                                        </div>
+                                    @elseif(!empty($bloco['falha_destacada']))
+                                        {{-- 🔴 Falha de fonte que COBROU e ESTORNOU (cartório). Mesma razão da caixa
+                                             de "Em emissão" acima: em cinza-itálico o texto que explica o que houve
+                                             com o dinheiro ficava com a tipografia mais apagada do card, e a tela
+                                             inteira não tinha uma saída — o cliente lia "não repetimos sozinho" e
+                                             parava ali. A ação some quando não há como refazer daqui. --}}
+                                        <div class="rounded border px-2.5 py-2 flex items-start gap-2" style="background-color:var(--ui-tint-amber-bg); border-color:var(--ui-tint-amber-border);">
+                                            <svg class="h-3.5 w-3.5 mt-[1px] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v5"/><path stroke-linecap="round" d="M12 16h.01"/></svg>
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">{{ $bloco['falha_destacada']['titulo'] }}</p>
+                                                @if(!empty($bloco['mensagem']))
+                                                    <p class="text-sm leading-relaxed mt-1" style="color:var(--ui-tint-amber-text); overflow-wrap: anywhere">{{ $bloco['mensagem'] }}</p>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @elseif(!empty($bloco['mensagem']))
+                                        {{-- overflow-wrap:anywhere — mensagens oficiais trazem URLs longas sem espaço,
+                                             que sem quebra alargam a coluna do grid e cortam o card à direita. --}}
+                                        <p class="text-sm text-gray-600 italic leading-relaxed border-l-2 border-gray-200 pl-3" style="overflow-wrap: anywhere">{{ $bloco['mensagem'] }}</p>
+                                    @endif
+
+                                    {{-- A nota azul some quando o alerta âmbar já cobriu o assunto no topo:
+                                         dizer a mesma coisa duas vezes no mesmo card treina o olho a
+                                         pular as duas. Ela continua no PDF do lote e na API, onde não
+                                         existe "abrir". --}}
+                                    @if(!empty($bloco['nota']) && empty($bloco['alerta_interpretacao']))
+                                        {{-- Nota didática (presenter): traduz a mensagem oficial — o que significa,
+                                             onde o contribuinte verifica e o que a recusa NÃO prova. --}}
+                                        <div class="rounded border border-blue-100 px-2.5 py-2" style="background-color: var(--ui-tint-action-bg)">
+                                            <p class="text-sm leading-relaxed" style="color: var(--ui-tint-action-text); overflow-wrap: anywhere">{{ $bloco['nota'] }}</p>
+                                        </div>
+                                    @endif
+
+                                    @if(!empty($bloco['expansao_paginas']))
+                                        @if(!empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false))
+                                            @include('autenticado.consulta.partials._comprovante-acoes', [
+                                                'comprovantes' => [[
+                                                    'comprovante_url' => $bloco['comprovante_url'],
+                                                    'titulo' => $bloco['titulo'],
+                                                ]],
+                                                'posicao' => 'expansao',
+                                            ])
+                                        @endif
+                                        @include('autenticado.consulta.partials._expansao-paginas-oferta', [
+                                            'exp' => $bloco['expansao_paginas'],
+                                            'expId' => 'exp-'.$bloco['chave'].'-'.substr(md5($bloco['expansao_paginas']['url']), 0, 6),
+                                            'expFonte' => $bloco['titulo'],
+                                            'expIntro' => null,
+                                        ])
+                                    @endif
+
+                                    @if(!empty($bloco['emissao_ficha']))
+                                        {{-- JUCESP: por CNPJ a origem só BUSCA e devolve os NIREs; a ficha
+                                             (capital, objeto social, quadro societário) sai apenas quando a
+                                             consulta é endereçada por NIRE — e isso é uma 2ª chamada paga.
+                                             Quem escolhe o registro é o usuário: um CNPJ pode ter dois NIREs
+                                             na Junta, e emitir o errado é pior que pedir um clique. --}}
+                                        @php
+                                            $fic = $bloco['emissao_ficha'];
+                                            $ficId = 'ficha-'.$bloco['chave'].'-'.substr(md5($fic['url']), 0, 6);
+                                        @endphp
+                                        <div class="rounded border px-2.5 py-2" style="border-color:var(--ui-tint-amber-border);background-color:var(--ui-tint-amber-bg)">
+                                            <p class="text-sm leading-relaxed" style="color:var(--ui-tint-amber-text)">
+                                                @php $totalNires = count($fic['nires']); @endphp
+                                                A JUCESP devolveu {{ $totalNires }} {{ $totalNires === 1 ? 'registro' : 'registros' }} para este CNPJ,
+                                                mas a <strong>ficha cadastral</strong> (capital, objeto social e quadro
+                                                societário) só é emitida por NIRE.
+                                            </p>
+                                            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                @if(count($fic['nires']) > 1)
+                                                    <label for="{{ $ficId }}" class="text-xs font-medium" style="color:var(--ui-tint-amber-text)">Empresa</label>
+                                                    <select id="{{ $ficId }}"
+                                                            class="max-w-full rounded border px-2.5 py-2 text-sm"
+                                                            style="border-color:var(--ui-tint-red-border)">
+                                                        @foreach($fic['nires'] as $opcao)
+                                                            <option value="{{ $opcao['nire'] }}">
+                                                                {{ $opcao['nire'] }}@if(!empty($opcao['nome'])) — {{ $opcao['nome'] }}@endif
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                @endif
+                                                <button type="button" id="{{ $ficId }}-btn"
+                                                        data-ficha-url="{{ $fic['url'] }}"
+                                                        data-ficha-preco="{{ $fic['preco'] }}"
+                                                        data-ficha-nire="{{ $fic['nires'][0]['nire'] }}"
+                                                        @if(count($fic['nires']) > 1) data-ficha-seletor="{{ $ficId }}" @endif
+                                                        class="inline-flex min-h-10 items-center gap-1 rounded px-3 py-2 text-sm font-semibold text-white"
+                                                        style="background-color:#b45309"
+                                                        onclick="window.emitirFichaJucesp && window.emitirFichaJucesp(this)">
+                                                    Ver a ficha desta empresa — {{ $fic['preco_label'] }}
+                                                </button>
+                                            </div>
+                                            <p class="mt-1.5 text-xs leading-relaxed" style="color:var(--ui-tint-amber-text)">
+                                                Se a JUCESP não devolver a ficha, o valor é estornado.
+                                            </p>
+                                        </div>
+                                    @endif
+
+                                    @if(empty($bloco['expansao_paginas']) && !empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false))
+                                        @include('autenticado.consulta.partials._comprovante-acoes', [
+                                            'comprovantes' => [[
+                                                'comprovante_url' => $bloco['comprovante_url'],
+                                                'titulo' => $bloco['titulo'],
+                                            ]],
+                                            'posicao' => 'resultado-final',
+                                        ])
+                                    @endif
+
+                                    @if(!empty($bloco['comprovante_excluido']))
+                                        {{-- Lápide: o arquivo foi apagado na central de arquivos.
+                                             Fica no lugar do botão porque a pergunta que ele
+                                             responde é "cadê o documento que estava aqui?" — e numa
+                                             conta com equipe quem não apagou também pergunta. --}}
+                                        <p class="inline-flex items-center gap-1.5 text-xs text-gray-500">
+                                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0l1 12h6l1-12m-6 0V4h4v3"/>
+                                            </svg>
+                                            {{ $bloco['comprovante_excluido'] }}
+                                        </p>
+                                    @elseif(!empty($bloco['comprovante_url']) && !($ocultarComprovantes ?? false))
+                                        {{-- Comprovante arquivado localmente (rota app.consulta.comprovante):
+                                             `<a>` para a visualização, e a peça `x-preview-arquivo`
+                                             decide a superfície — modal no desktop, aba nativa no
+                                             celular (nenhum navegador de celular pinta PDF em
+                                             iframe). URL externa do órgão não é embutível: segue
+                                             direto em nova aba. Sem `data-link` nos dois casos: o
+                                             SPA não pode injetar arquivo dentro do `#app`. --}}
+                                        @php
+                                            $comprovantePath = parse_url($bloco['comprovante_url'], PHP_URL_PATH) ?: '';
+                                            $comprovanteLocal = str_starts_with($comprovantePath, '/app/consulta/resultado/');
+                                        @endphp
+                                        @if($comprovanteLocal)
+                                            {{-- Documento que o cliente COMPROU mostra os dois caminhos
+                                                 lado a lado; comprovante comum fica só com o "ver".
+                                                 O motivo é o celular: o "ver" abre o PDF na aba nativa,
+                                                 e de lá salvar exige achar o menu do visualizador —
+                                                 caro demais para o arquivo que motivou o pedido. --}}
+                                            <span class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                                                <a href="{{ $bloco['comprovante_url'] }}?preview=1" target="_blank" rel="noopener"
+                                                   data-preview-url="{{ $bloco['comprovante_url'] }}?preview=1"
+                                                   data-download-url="{{ $bloco['comprovante_url'] }}"
+                                                   data-preview-nome="{{ $bloco['titulo'] }}"
+                                                   onclick="return window.abrirPreviewArquivo ? window.abrirPreviewArquivo(event, this) : true"
+                                                   class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
+                                                   style="background-color:var(--ui-action)">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                                    </svg>
+                                                    {{ $bloco['comprovante_rotulo'] ?? 'Ver comprovante oficial' }}
+                                                </a>
+                                                @if(!empty($bloco['comprovante_entrega']))
+                                                    {{-- Sem `data-link`: o SPA não pode injetar um PDF
+                                                         dentro do `#app`. A rota sem `?preview=1` já
+                                                         responde com `Content-Disposition: attachment`. --}}
+                                                    <a href="{{ $bloco['comprovante_url'] }}"
+                                                       class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:w-auto">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14"/>
+                                                        </svg>
+                                                        Baixar
+                                                    </a>
+                                                @endif
+                                            </span>
+                                        @else
+                                            <a href="{{ $bloco['comprovante_url'] }}" target="_blank" rel="noopener noreferrer"
+                                               class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"
+                                               style="background-color:var(--ui-action)">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                {{ $bloco['comprovante_rotulo'] ?? 'Ver comprovante oficial' }}
+                                            </a>
+                                        @endif
+                                    @endif
+                            </x-card-retratil>
+                        </div>
+                    @endforeach
+                </div>
+            @endforeach
+        </div>
+    @endif
+@endif
+
+
+{{-- Visualizador do comprovante — peça única, compartilhada com /app/arquivos.
+     No desktop abre em modal; no celular o próprio `<a target="_blank"` do gatilho leva
+     ao visualizador nativo (iframe de PDF não pinta em navegador de celular). --}}
+<x-preview-arquivo />

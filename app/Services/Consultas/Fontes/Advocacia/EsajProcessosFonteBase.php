@@ -1,0 +1,465 @@
+<?php
+
+namespace App\Services\Consultas\Fontes\Advocacia;
+
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteAutoDescrita;
+use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
+use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
+use App\Support\DataBr;
+use App\Support\Documento;
+
+/**
+ * Base das consultas PROCESSUAIS sobre o e-SAJ, lidas por HTTP DIRETO do portal público.
+ *
+ * ## Por que ela existe, e por que substitui uma fonte paga
+ *
+ * O monitoramento processual pagava R$ 0,20 por varredura à InfoSimples e vendia DOIS tribunais.
+ * Medição de 2026-09-01, mesmo processo (`0041913-62.2006.8.26.0224`) nas duas origens, contra a
+ * fixture paga `tests/Fixtures/Consultas/tjsp_primeiro_grau_por_processo.json`:
+ *
+ * | | InfoSimples (R$ 0,20) | esta fonte (R$ 0,00) |
+ * |---|---|---|
+ * | classe · assunto · foro · vara · juiz · valor · distribuição · partes | ✅ | ✅ idêntico |
+ * | movimentações | **5** | **105** |
+ * | teor do ato | ✅ 1 ato (o que cabe na janela) | ✅ 8 atos |
+ *
+ * ⚠️ A linha do teor já esteve marcada ❌ para a InfoSimples, e era erro: o provedor embute
+ * `"Teor do ato: …"` no próprio `movimento`, igual ao portal. A diferença é quantos atos entram.
+ *
+ * Não é troca de fonte boa por fonte barata: a gratuita entrega ESTRITAMENTE MAIS. O teto de 5 é
+ * do endpoint do provedor, não do portal — é a limitação que o README do monitoramento chama de
+ * "não amplia a janela de 5", e a razão de `possivel_lacuna` existir.
+ *
+ * ## O contrato é o MESMO da fonte paga, de propósito
+ *
+ * `EsajProvider` monta o `raw` no shape `data[0].processos[]` da InfoSimples, então
+ * `ProcessosDeRelacaoSimples`, `PersistenciaProcessos` e o `TribunalRouter` funcionam sem uma
+ * linha de mudança. Isso é o que torna a troca REVERSÍVEL: se o portal fechar, volta-se ao
+ * provedor pago trocando o registro no `AppServiceProvider`, e nada acima percebe.
+ *
+ * ⚠️ **`pronta()` é por TRIBUNAL, não pela família.** Cada host de e-SAJ precisa do próprio smoke:
+ * na medição de 2026-09-01, `esaj.tjba.jus.br` e `esaj.tjsc.jus.br` recusaram conexão e
+ * `esaj.tjrn.jus.br` devolveu `403`. Uma fonte só fica pronta quando o portal dela está em
+ * `consultas.providers.esaj.portais` E o tribunal está na lista de liberados. Sem isso, o
+ * `TribunalRouter` venderia monitoramento de tribunal que nunca responde.
+ *
+ * ⚠️ **Convivência com a fonte paga do mesmo tribunal.** As duas declaram `8.26`. Quem desempata é
+ * o `TribunalRouter`, que prefere fonte `pronta()` — e a ordem de registro no `AppServiceProvider`
+ * decide entre duas prontas. Registrar esta ANTES da paga é o que faz a varredura sair de graça;
+ * deixar a paga registrada atrás é a rede de segurança.
+ */
+abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteProcessual, FonteSemComprovanteDaOrigem
+{
+    use ProcessosDeRelacaoSimples {
+        dadosProcessoDe as private dadosProcessoDeRelacaoSimples;
+        chavesExtras as private chavesExtrasDeRelacaoSimples;
+    }
+
+    /** Chave do tribunal em `consultas.providers.esaj.portais` (ex.: `tjsp`). */
+    abstract protected function tribunal(): string;
+
+    /**
+     * Estado por extenso COM a preposição, ex.: `de São Paulo`, `do Ceará`.
+     *
+     * A preposição entra aqui e não é montada porque ela muda com o estado (`de` Alagoas, `do`
+     * Acre) e não há regra que a derive do nome — tentar derivar produziria "de Acre".
+     */
+    abstract protected function estadoPorExtenso(): string;
+
+    /** `primeiro-grau` ou `segundo-grau` — decide `cpopg`/`cposg` no provider. */
+    abstract protected function caderno(): string;
+
+    /**
+     * Toda esta família é PESQUISA processual — relação de processos por parte, sem número, sem
+     * validade e sem fé pública. É o grupo que carrega o chip "Não é certidão".
+     *
+     * 🔴 Antes de 2026-09-02 nenhuma fonte e-SAJ estava em `consultas.fonte_etapa` e as três caíam
+     * no default `'cadastrais'` — grupo errado, sem o chip, na vitrine e no Clearance.
+     */
+    public function grupoDaVitrine(): string
+    {
+        return 'processual';
+    }
+
+    /** `TJCE-1` / `TJSP-2`. Deriva do par que a fonte já declara — não há lista a manter. */
+    public function siglaCurta(): string
+    {
+        return strtoupper($this->tribunal()).'-'.($this->caderno() === 'segundo-grau' ? '2' : '1');
+    }
+
+    public function origemPorExtenso(): string
+    {
+        return 'O Tribunal de Justiça '.$this->estadoPorExtenso().' ('.strtoupper($this->tribunal()).')';
+    }
+
+    public function provider(): string
+    {
+        return 'esaj';
+    }
+
+    public function slug(): string
+    {
+        return sprintf('esaj/%s/%s', $this->tribunal(), $this->caderno());
+    }
+
+    public function slugPara(array $alvo): string
+    {
+        return $this->slug();
+    }
+
+    public function fornece(): array
+    {
+        return [$this->chave()];
+    }
+
+    /**
+     * Os dois endereçamentos do portal, na ordem em que o motor os oferece.
+     *
+     * `processo` vence quando presente: endereçar UM processo é exato e não pagina, enquanto a
+     * busca por documento traz a relação inteira da parte. `codigo`/`foro` são o par opaco do
+     * e-SAJ — quando já os temos de uma varredura anterior, a ficha sai em UMA requisição em vez
+     * de duas.
+     */
+    public function params(array $alvo): array
+    {
+        return array_filter([
+            'processo' => preg_replace('/\D/', '', (string) ($alvo['processo'] ?? '')),
+            'codigo' => (string) ($alvo['codigo'] ?? ''),
+            'foro' => (string) ($alvo['foro'] ?? ''),
+            'documento' => Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? '')),
+            'pagina' => (int) ($alvo['pagina'] ?? 1),
+            // Chave de acesso do eproc, quando o cliente forneceu. Ver `EsajProvider::porChaveNoEproc`.
+            'eproc_chave' => (string) ($alvo['eproc_chave'] ?? ''),
+        ], fn ($v) => $v !== '' && $v !== null && $v !== 0);
+    }
+
+    public function aceitaPessoa(): array
+    {
+        return ['PF', 'PJ'];
+    }
+
+    /** Origem pública e gratuita: não há fatura do outro lado. */
+    public function custoCreditos(): float
+    {
+        return 0.0;
+    }
+
+    /**
+     * Pronta apenas quando o portal DESTE tribunal está configurado e o tribunal foi liberado.
+     *
+     * Duas travas e não uma: a configuração diz que sabemos o endereço, a liberação diz que
+     * alguém mediu que ele responde. Host configurado sem smoke é exatamente como se vende
+     * cobertura falsa.
+     */
+    public function pronta(): bool
+    {
+        $portal = config('consultas.providers.esaj.portais.'.$this->tribunal());
+
+        // A config aceita as duas formas: string curta (tribunal que responde direto) e array
+        // completo com `via_proxy` (tribunal que exige saída BR). Ler só a string faria toda fonte
+        // que precisa de proxy nascer `pronta() === false` em silêncio — some do roteador sem
+        // nenhum erro, que é o pior jeito de uma cobertura não existir.
+        $url = is_array($portal) ? (string) ($portal['url'] ?? '') : (string) $portal;
+
+        return $url !== ''
+            && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas', []), true);
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        $params = $this->params($alvo);
+
+        return ($params['processo'] ?? '') !== '' || ($params['documento'] ?? '') !== '';
+    }
+
+    public function motivoIndisponivel(array $alvo): string
+    {
+        return 'A consulta processual precisa do número do processo ou do CPF/CNPJ da parte.';
+    }
+
+    /** O e-SAJ endereça UM processo pelo número — medido em 2026-09-01, sem documento da parte. */
+    public function aceitaNumeroProcesso(): bool
+    {
+        return true;
+    }
+
+    /**
+     * E indexa por documento da parte: é o que torna a varredura por parte barata.
+     *
+     * Medido em 2026-09-01 no `cpopg`, com CPF e com CNPJ: o campo é o mesmo `DOCPARTE`, e o
+     * portal declara no próprio tooltip que aceita "o número completo de algum documento de
+     * qualquer parte do processo, por exemplo 012345678 (RG), 12345678901 (CPF)". CNPJ de parte
+     * grande devolveu 1.000 processos, paginados de 25 em 25.
+     *
+     * ⚠️ **Só o 2º grau do TJSP sobrescreve para `false`**, e é medição: ver
+     * `TjspEsajSegundoGrauFonte`. Não generalize — medido em 2026-09-02, os portais SAJ6 indexam
+     * o 2º grau por documento (TJAM 1.857 · TJMS 783 · TJAL 456 · TJCE 431 · TJAC 10 num só CNPJ).
+     * O TJSP é a exceção da família, não a regra dela.
+     */
+    public function aceitaBuscaPorDocumento(): bool
+    {
+        return true;
+    }
+
+    public function chaveParamProcesso(): string
+    {
+        return 'processo';
+    }
+
+    public function chaveNumeroNoRegistro(): string
+    {
+        return 'processo';
+    }
+
+    /** Onde o `EsajProvider` põe a relação dentro do `data[0]`. */
+    protected function chavesLista(): array
+    {
+        return ['processos'];
+    }
+
+    /**
+     * As coleções do caso comum mais as três que só o portal entrega.
+     *
+     * `situacao` ("Extinto", "Cancelado", "Tramitação prioritária") e `tipo_incidente` ("Execução
+     * de Sentença") vêm do cabeçalho e não têm campo próprio no acervo. `processo_principal` é o
+     * feito de onde o incidente saiu — ⚠️ **não é apenso**: mapeá-lo para `apensado` faria
+     * `VinculosProcesso` criar um vínculo `apensado_a` e a linha do tempo afirmar "Este processo
+     * foi apensado a outro" sobre um cumprimento de sentença, que é falso.
+     */
+    protected function chavesExtras(): array
+    {
+        return array_merge($this->chavesExtrasDeRelacaoSimples(), [
+            'situacao',
+            'tipo_incidente',
+            'processo_principal',
+            // 🔴 A DECLARAÇÃO DE JANELA da origem, e o motivo de ela ser persistida.
+            //
+            // O `cpopg` devolve o processo inteiro; a porta do eproc devolve os **10 últimos
+            // eventos públicos** e o link "listar todos" leva à tela de LOGIN. Sem guardar o
+            // sinal, as duas capturas ficam indistinguíveis no banco: uma trilha completa e uma
+            // trilha decepada têm exatamente o mesmo formato, e a tela mostra as duas como se
+            // fossem a história do processo.
+            //
+            // Medido no `4001147-48.2025.8.26.0347`: distribuído em 23/10/2025, evento mais antigo
+            // visível em 02/07/2026 — **oito meses invisíveis**, e o próprio texto dos eventos cita
+            // "Refer. ao Evento: 58" e "Complementar ao evento nº 65", ou seja, há pelo menos 68
+            // eventos e enxergamos 10. Quem lê a tela sem esta declaração conclui "nada aconteceu".
+            'janela_movimentacoes',
+            // Os números do eproc: `maior` é o total de eventos do processo, `visiveis` o que a
+            // porta pública mostrou. É o que troca "não sei o que falta" por "10 de 71".
+            'eventos_janela',
+        ]);
+    }
+
+    /**
+     * Igual ao caso comum, MENOS os polos: aqui quem diz o que é parte é o parser.
+     *
+     * 🔴 `ProcessosDeRelacaoSimples::chavesPolo()` é uma lista FIXA de 14 rótulos, e o e-SAJ nomeia
+     * o polo pela classe processual — universo aberto. Censo de 43 fichas reais do TJSP em
+     * 2026-09-01: 12 rótulos distintos, e **8 deles fora da lista** (`reqda`, `exectda`, `perito`,
+     * `interesdo`, `terintcer`, `gestor`, `conftefato`, `conjuge`). O caso concreto que revelou
+     * isto: no `1001136-51.2024.8.26.0009` a ré é `Telefonica Brasil S.A.` sob o rótulo `reqda` —
+     * o parser lia, a fonte descartava, e o processo ficava gravado **sem polo passivo**. Defeito
+     * silencioso: a tela mostra o processo, só que sem a outra parte.
+     *
+     * Por isso o registro carrega `partes_rotulos`, montado por quem leu a tabela de partes. Um
+     * rótulo novo do tribunal passa a valer sozinho, sem edição em outro arquivo.
+     *
+     * @param  array<string, mixed>  $registro
+     * @return array<string, mixed>
+     */
+    public function dadosProcessoDe(array $registro): array
+    {
+        $dados = $this->dadosProcessoDeRelacaoSimples($registro);
+
+        $rotulos = array_filter(
+            (array) ($registro['partes_rotulos'] ?? []),
+            fn ($r) => is_string($r) && $r !== '',
+        );
+
+        if ($rotulos === []) {
+            return $dados;
+        }
+
+        $polos = array_filter(
+            array_intersect_key($registro, array_flip($rotulos)),
+            fn ($v) => $v !== null && $v !== '' && $v !== [],
+        );
+
+        // `+` e não `array_merge`: o que a lista fixa já reconheceu permanece, e os rótulos que só
+        // o parser conhece entram por cima do que faltava.
+        $juntos = ($dados['polos'] ?? []) + $polos;
+
+        return $juntos === [] ? $dados : ['polos' => $juntos] + $dados;
+    }
+
+    /**
+     * Movimentações do registro, da mais nova para a mais antiga.
+     *
+     * Mesmo shape da fonte paga (`[{data: "dd/mm/aaaa", movimento: "texto"}]`) — o parser emite
+     * assim justamente para esta conversão continuar valendo. A diferença é o VOLUME: aqui vem o
+     * histórico inteiro, não uma janela de 5.
+     *
+     * `DataBr::parse` e não `Carbon::parse`: a origem manda `dd/mm/aaaa` e o Carbon lê
+     * `03/08/2026` como 8 de março — data errada vira movimentação "nova" no diff, e alerta falso
+     * num produto de prazo.
+     *
+     * @return list<array{data: string, texto: string}>
+     */
+    public function movimentacoesDe(array $registro): array
+    {
+        $movimentacoes = $registro['ultimas_movimentacoes'] ?? [];
+
+        if (! is_array($movimentacoes)) {
+            return [];
+        }
+
+        $saida = [];
+        foreach ($movimentacoes as $movimentacao) {
+            if (! is_array($movimentacao)) {
+                continue;
+            }
+
+            $texto = trim((string) ($movimentacao['movimento'] ?? ''));
+            $bruta = $movimentacao['data'] ?? null;
+            $data = is_string($bruta) ? DataBr::parse($bruta) : null;
+
+            if ($texto === '' || $data === null) {
+                continue;
+            }
+
+            // `teor` e `evento` viajam ao lado do texto, NUNCA dentro dele: o hash de
+            // deduplicação é `data|texto`, e concatenar o teor faria o mesmo ato nascer com
+            // identidade diferente conforme a busca do documento tivesse dado certo.
+            $saida[] = array_filter([
+                'data' => $data->toDateString(),
+                'texto' => $texto,
+                'teor' => trim((string) ($movimentacao['teor'] ?? '')) ?: null,
+                'evento' => $movimentacao['evento'] ?? null,
+            ], fn ($v) => $v !== null);
+        }
+
+        return $saida;
+    }
+
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        if ($status === 'nao_encontrado') {
+            return $this->bloco([
+                'status' => 'Negativa',
+                'nada_consta' => true,
+                'total_registros' => 0,
+                'registros' => [],
+                // Descritivo de propósito: não constar NESTE tribunal não afirma ausência de
+                // processo no país. A cobertura é de um tribunal por fonte.
+                'mensagem' => 'Nenhum processo localizado neste tribunal para o que foi consultado.',
+            ]);
+        }
+
+        if ($status === 'nao_aplicavel') {
+            return $this->bloco([
+                'status' => 'INDISPONIVEL',
+                'mensagem' => $raw['_motivo'] ?? $this->motivoIndisponivel([]),
+            ]);
+        }
+
+        if ($status !== 'sucesso') {
+            // retry/fatal/erro_participante ficam na trilha `_fontes_erro` do job.
+            return [];
+        }
+
+        $data = $raw['data'][0] ?? [];
+        $registros = $this->registrosDe($raw);
+        $total = (int) ($data['total_encontrado'] ?? count($registros));
+        $truncadas = (int) ($data['fichas_truncadas'] ?? 0);
+
+        return $this->bloco([
+            'status' => $registros === [] ? 'Negativa' : 'Positiva',
+            'nada_consta' => $registros === [],
+            // ⚠️ `total_registros` é o que a ORIGEM declara, não o que coube nesta página. Contar
+            // a página subdeclararia acervo grande (medido: 1.000 processos numa parte).
+            'total_registros' => $total,
+            'registros' => array_map(fn (array $r) => $this->linha($r), $registros),
+            'tem_mais_paginas' => (int) ($data['paginas'] ?? 1) > (int) ($data['pagina_atual'] ?? 1),
+            'fichas_truncadas' => $truncadas,
+            'mensagem' => $this->mensagem($total, count($registros), $truncadas),
+            'consultado_em' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Uma linha por processo, plana — o card lê `registros[]` sem aninhamento.
+     *
+     * ⚠️ Coluna nova aqui exige rótulo em `colunasComprovante()`: chave sem rótulo é descartada
+     * em silêncio pelo presenter.
+     *
+     * @param  array<string, mixed>  $registro
+     * @return array<string, string>
+     */
+    private function linha(array $registro): array
+    {
+        $movimentacoes = $this->movimentacoesDe($registro);
+        $ultima = $movimentacoes[0] ?? null;
+
+        return array_filter([
+            'processo' => (string) ($registro['processo'] ?? ''),
+            'classe' => (string) ($registro['classe'] ?? ''),
+            'assunto' => (string) ($registro['assunto'] ?? ''),
+            'foro' => (string) ($registro['foro'] ?? ''),
+            'vara' => (string) ($registro['vara'] ?? ''),
+            'valor_acao' => (string) ($registro['valor_acao'] ?? ''),
+            'distribuicao' => (string) ($registro['distribuicao'] ?? ''),
+            'ultima_movimentacao' => $ultima === null
+                ? ''
+                : $ultima['data'].' — '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
+            'total_movimentacoes' => (string) count($movimentacoes),
+        ], fn (string $v) => $v !== '');
+    }
+
+    /** Frase que NÃO afirma um total que não temos, quando houve truncamento ou paginação. */
+    private function mensagem(int $total, int $nesta, int $truncadas): string
+    {
+        if ($total === 0) {
+            return 'Nenhum processo localizado neste tribunal.';
+        }
+
+        $frase = $total === $nesta
+            ? sprintf('%d processo(s) localizado(s).', $total)
+            : sprintf('%d processo(s) localizado(s) na origem; %d detalhado(s) nesta consulta.', $total, $nesta);
+
+        return $truncadas > 0
+            ? $frase.sprintf(' %d ficha(s) não foram abertas nesta passagem.', $truncadas)
+            : $frase;
+    }
+
+    /**
+     * O e-SAJ não emite documento — responde uma tela. O comprovante é nosso, com estas colunas.
+     *
+     * @return array<string, string>
+     */
+    public function colunasComprovante(): array
+    {
+        return [
+            'processo' => 'Processo',
+            'classe' => 'Classe',
+            'assunto' => 'Assunto',
+            'foro' => 'Foro',
+            'vara' => 'Vara',
+            'valor_acao' => 'Valor da ação',
+            'distribuicao' => 'Distribuição',
+            'ultima_movimentacao' => 'Última movimentação',
+            'total_movimentacoes' => 'Movimentações',
+        ];
+    }
+
+    /** @param array<string, mixed> $dados */
+    protected function bloco(array $dados): array
+    {
+        return [
+            $this->chave() => $dados,
+            'consultas_realizadas' => [$this->chave()],
+        ];
+    }
+}

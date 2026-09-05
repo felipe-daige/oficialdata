@@ -1,0 +1,138 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "api_version": "v2",
+        "api_version_full": "2.2.38-20260731202155",
+        "product": "Consultas",
+        "service": "tribunal/tjrj/processo-eproc",
+        "parameters": {
+            "numero_processo": "30294723620248190038"
+        },
+        "client_name": "F. D. D. Servicos Ltda",
+        "token_name": "F. Devecchi Daige E Cia Ltda",
+        "billable": true,
+        "price": "0.24",
+        "requested_at": "2026-08-01T22:30:06.000-03:00",
+        "elapsed_time_in_milliseconds": 27998,
+        "remote_ip": "178.104.14.138",
+        "signature": "4Ve6Sje/foCkHhDHBfzJVcH+pIT471o+scIQBXIRKsQDMRS2ptH6pcMpNH4Y3/Q51dtuejKGlEMLCxmaVMdW6stAqak6u+gz8puong=="
+    },
+    "data_count": 1,
+    "data": [
+        {
+            "lista_partes": [],
+            "lista_processos": [],
+            "processo": {
+                "numero_processo": "3029472-36.2024.8.19.0038",
+                "data_autuacao": "28/12/2024 08:30:19",
+                "situacao": "MOVIMENTO",
+                "orgao_julgador": {
+                    "nome": "Juízo da Central de Dívida Ativa da Comarca de Nova Iguaçu",
+                    "email": "nigdivativ@tjrj.jus.br",
+                    "telefone": "21 27655123"
+                },
+                "juiz": "ADRIANA COSTA DOS SANTOS",
+                "classe_acao": "Execução Fiscal",
+                "processos_relacionados": null,
+                "assuntos": [
+                    {
+                        "codigo": "030211",
+                        "descricao": "IPTU/ Imposto Predial e Territorial Urbano, Impostos, DIREITO TRIBUTÁRIO",
+                        "principal": "Sim"
+                    }
+                ],
+                "partes_representantes": {
+                    "exequente": [
+                        [
+                            "- MUNICIPIO DE NOVA IGUACU   (29.1**************)",
+                            "JOAO BOSCO WON HELD GONCALVES DE FREITAS FILHO   JBFPROC"
+                        ]
+                    ],
+                    "executado": [
+                        [
+                            "- LIGHT SERVICOS DE ELETRICIDADE S A   (60.4**************)"
+                        ]
+                    ],
+                    "outros": []
+                },
+                "informacoes_adicionais": [],
+                "eventos": [
+                    {
+                        "evento": "9",
+                        "data_hora": "28/07/2026 19:41:07",
+                        "descricao": "PETIÇÃO",
+                        "usuario": "RJ121095",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "8",
+                        "data_hora": "06/04/2026 17:24:52",
+                        "descricao": "Ato ordinatório praticado",
+                        "usuario": "LUISFELIPE",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "7",
+                        "data_hora": "22/07/2025 14:35:14",
+                        "descricao": "Expedição de Carta pelo Correio - citaçãoRefer. ao Evento 3(EXECUTADO - LIGHT SERVICOS DE ELETRICIDADE S A) Prazo: 15 dias Status:AGUARD. ABERTURA",
+                        "usuario": "IMENDES",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "6",
+                        "data_hora": "11/02/2025 01:02:18",
+                        "descricao": "Decorrido prazo - Refer. ao Evento: 4",
+                        "usuario": "SECFP",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "5",
+                        "data_hora": "01/02/2025 23:59:59",
+                        "descricao": "Confirmada a citação eletrônica - Refer. ao Evento: 4",
+                        "usuario": "SECJE",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "4",
+                        "data_hora": "22/01/2025 15:26:21",
+                        "descricao": "Expedida/certificada a citação eletrônicaRefer. ao Evento 3(EXECUTADO - LIGHT SERVICOS DE ELETRICIDADE S A) Prazo: 5 dias Status:FECHADO Data inicial da contagem do prazo: 04/02/2025 00:00:00 Data final: 10/02/2025 23:59:59",
+                        "usuario": "secautoloc",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "3",
+                        "data_hora": "22/01/2025 15:26:20",
+                        "descricao": "Determinada a citação",
+                        "usuario": "adrianacsantos",
+                        "documentos": [
+                            {
+                                "nome": "DESPADEC1",
+                                "url": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/RNTSJ-J41lMuJL4MoyXUpqrob3Yf5VSqi54bLvT038Q=/1786238996/xAyrfo/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvMjAyNjA4MDEyMjI5NTYvMGFKVnhHMXRZSWlJTTVCMzVHR2pYUzM4UUNYZEpLVHAvYjI4MGIyOWFkN2MyMjUxN2I5ODQ5MzIyMGMwM2NkYzQ=.html"
+                            }
+                        ]
+                    },
+                    {
+                        "evento": "2",
+                        "data_hora": "07/01/2025 15:17:58",
+                        "descricao": "Conclusos para decisão/despacho",
+                        "usuario": "secautoloc",
+                        "documentos": []
+                    },
+                    {
+                        "evento": "1",
+                        "data_hora": "28/12/2024 08:30:19",
+                        "descricao": "Distribuído por sorteio (NIGDIVATIV1J)",
+                        "usuario": "PGM607305774",
+                        "documentos": []
+                    }
+                ]
+            },
+            "site_receipt": "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/pFHTlwevn1KxBqCarrRBYChUOq7IB2xPBKylEkFz6ws=/1786239006/jO2N5d/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3RqcmovcHJvY2Vzc28tZXByb2MvMjAyNjA4MDEyMjMwMDYvUmsyY2hlTlZqN2g1TzM1cmVzSFRBeDZRVjZPUG5tdXMvMDFmMjEwN2Q1MzEyMjQyODZmMmY2OWVkYzhhZjk2ZDhfMF96Vlk=.html"
+        }
+    ],
+    "site_receipts": [
+        "https://us-central1-infosimples-data.cloudfunctions.net/infosimples-storage/pFHTlwevn1KxBqCarrRBYChUOq7IB2xPBKylEkFz6ws=/1786239006/jO2N5d/aHR0cHM6Ly9zdG9yYWdlLmdvb2dsZWFwaXMuY29tL2luZm9zaW1wbGVzLWFwaS10bXAvYXBpL3RyaWJ1bmFsL3RqcmovcHJvY2Vzc28tZXByb2MvMjAyNjA4MDEyMjMwMDYvUmsyY2hlTlZqN2g1TzM1cmVzSFRBeDZRVjZPUG5tdXMvMDFmMjEwN2Q1MzEyMjQyODZmMmY2OWVkYzhhZjk2ZDhfMF96Vlk=.html"
+    ]
+}

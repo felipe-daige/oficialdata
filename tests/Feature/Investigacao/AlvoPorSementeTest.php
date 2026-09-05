@@ -1,0 +1,455 @@
+<?php
+
+use App\Models\Cliente;
+use App\Models\Investigacao;
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Telegram\SkynetService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Mockery\MockInterface;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Cache::flush();
+    config()->set('telegram.ponte.ativa', true);
+    config()->set('telegram.skynet.comandos.email', true);
+    config()->set('telegram.skynet.comandos.telefone', true);
+    config()->set('telegram.skynet.comandos.placa', true);
+});
+
+const FINALIDADE_SEMENTE = 'Localização patrimonial para cumprimento de sentença';
+
+function usuarioSemente(float $saldo = 10.00): User
+{
+    return User::factory()->create(['is_admin' => true, 'credits' => $saldo]);
+}
+
+function fixtureSkynet(string $arquivo): string
+{
+    return file_get_contents(base_path('tests/Fixtures/Skynet/'.$arquivo));
+}
+
+function fakeSkynet(string $fixture, int $vezes = 1): void
+{
+    $texto = fixtureSkynet($fixture);
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) use ($texto, $vezes) {
+        $mock->shouldReceive('consultar')->times($vezes)->andReturn([
+            'comando' => 'x', 'argumento' => 'x', 'respondeu' => true, 'texto' => $texto, 'respostas' => [],
+        ]);
+    }));
+}
+
+function abrirPorSemente(User $user, string $tipo, string $semente): Investigacao
+{
+    $resposta = test()->actingAs($user)->postJson('/app/investigacao', [
+        'alvo_tipo' => $tipo,
+        'semente' => $semente,
+        'finalidade' => FINALIDADE_SEMENTE,
+    ])->assertOk();
+
+    return Investigacao::findOrFail($resposta->json('id'));
+}
+
+// ── Abertura ────────────────────────────────────────────────────────────────
+
+/**
+ * 🔴 CPF colado na porta NÃO abre diligência de linha telefônica.
+ *
+ * `669.996.722-08` tem os mesmos 11 dígitos de `(66) 99967-2208`. A tela lia a pontuação do CPF
+ * como separador de telefone, oferecia "descobrir de quem é este telefone" logo abaixo do erro
+ * que recusava o CPF, e o servidor abria mesmo — `/telefone` só contava dígitos. A guarda é a
+ * pontuação: ponto e barra são de documento, e nenhum telefone se escreve com eles.
+ */
+it('recusa documento pontuado na porta do telefone', function () {
+    $user = usuarioSemente();
+
+    test()->actingAs($user)->postJson('/app/investigacao', [
+        'alvo_tipo' => Investigacao::ALVO_TELEFONE,
+        'semente' => '669.996.722-08',
+        'finalidade' => FINALIDADE_SEMENTE,
+    ])->assertStatus(422)->assertJsonPath('campo', 'semente');
+
+    expect(Investigacao::doUsuario($user->id)->count())->toBe(0);
+});
+
+it('abre diligência por e-mail, telefone e placa sem documento, consulta ou cadastro', function (string $tipo, string $entrada, string $guardado) {
+    $user = usuarioSemente();
+
+    $investigacao = abrirPorSemente($user, $tipo, $entrada);
+
+    expect($investigacao->alvo_documento)->toBeNull()
+        ->and($investigacao->alvo_tipo)->toBe($tipo)
+        ->and($investigacao->alvoEhSemente())->toBeTrue()
+        ->and($investigacao->alvoTemDocumento())->toBeFalse()
+        // 🔴 Guardada NORMALIZADA: é o que impede `ABC-1234` e `abc1234` de abrirem dois quadros
+        // do mesmo carro, e o que garante que o argumento saia no formato que o bot aceita.
+        ->and($investigacao->sementeDoAlvo())->toBe($guardado)
+        ->and($investigacao->finalidadeDeclarada())->toBe(FINALIDADE_SEMENTE)
+        ->and(Cliente::count())->toBe(0);
+})->with([
+    'e-mail' => [Investigacao::ALVO_EMAIL, ' Felipe@Exemplo.COM ', 'felipe@exemplo.com'],
+    'telefone' => [Investigacao::ALVO_TELEFONE, '+55 (67) 99999-9999', '67999999999'],
+    'placa' => [Investigacao::ALVO_PLACA, 'oou-3291', 'OOU3291'],
+]);
+
+it('recusa semente malformada antes de gastar consulta do plano', function () {
+    $user = usuarioSemente();
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao', [
+            'alvo_tipo' => Investigacao::ALVO_PLACA,
+            'semente' => 'CARRO DO JOAO',
+            'finalidade' => FINALIDADE_SEMENTE,
+        ])
+        ->assertStatus(422)
+        ->assertJsonPath('campo', 'semente');
+
+    expect(Investigacao::count())->toBe(0);
+});
+
+/**
+ * 🔴 Vale para as TRÊS, inclusive a placa: o que ela devolve é o CPF e o nome de quem é dono do
+ * carro — dado pessoal por qualquer leitura.
+ */
+it('exige finalidade na abertura de qualquer semente', function (string $tipo, string $entrada) {
+    $user = usuarioSemente();
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao', ['alvo_tipo' => $tipo, 'semente' => $entrada, 'finalidade' => 'curta'])
+        ->assertStatus(422)
+        ->assertJsonPath('campo', 'finalidade');
+
+    expect(Investigacao::count())->toBe(0);
+})->with([
+    'e-mail' => [Investigacao::ALVO_EMAIL, 'felipe@exemplo.com'],
+    'telefone' => [Investigacao::ALVO_TELEFONE, '67999999999'],
+    'placa' => [Investigacao::ALVO_PLACA, 'OOU3291'],
+]);
+
+it('reabre o mesmo quadro para a mesma semente, em qualquer grafia', function () {
+    $user = usuarioSemente();
+
+    $primeira = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    $segunda = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'oou-3291');
+
+    expect($segunda->id)->toBe($primeira->id)
+        ->and(Investigacao::count())->toBe(1);
+});
+
+// ── Resolução ───────────────────────────────────────────────────────────────
+
+/**
+ * A placa nomeia UM proprietário no registro do Detran: candidato único é conclusão, não palpite.
+ * O fixture traz proprietário e possuidor com o MESMO documento — um candidato, dois papéis.
+ */
+it('placa promove o proprietário único e vira diligência com documento', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    fakeSkynet('placa.txt');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('a', 20)])
+        ->assertOk()
+        ->assertJsonCount(1, 'candidatos')
+        ->assertJsonPath('candidatos.0.documento', '08502818813')
+        ->assertJsonPath('candidatos.0.papel', 'Proprietário e possuidor')
+        ->assertJsonPath('definido.documento', '08502818813')
+        // O que veio junto e não é candidato: é com isto que o usuário reconhece o carro do caso.
+        ->assertJsonPath('contexto.marca_modelo', 'I/M.BENZ C180')
+        ->assertJsonPath('contexto.emissao_ultimo_crv', '21/02/2024');
+
+    $investigacao->refresh();
+
+    expect($investigacao->alvo_tipo)->toBe(Investigacao::ALVO_DOCUMENTO)
+        ->and($investigacao->alvo_documento)->toBe('08502818813')
+        // 🔴 A semente SOBREVIVE à promoção: ela é a proveniência do caso, não a chave dele.
+        ->and($investigacao->sementeDoAlvo())->toBe('OOU3291')
+        // O título passa a ser a pessoa; `Placa OOU-3291` deixaria a lista falando de carro.
+        ->and($investigacao->nome)->toBe('HELENA MIEKO UKA RENNO FERREIRA');
+});
+
+it('telefone promove o titular único e devolve o endereço da linha no contexto', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_TELEFONE, '67999999999');
+    fakeSkynet('telefone.txt');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('b', 20)])
+        ->assertOk()
+        ->assertJsonPath('candidatos.0.documento', '11144477735')
+        ->assertJsonPath('definido.documento', '11144477735')
+        ->assertJsonPath('contexto.municipio', 'CAMPO GRANDE')
+        ->assertJsonPath('contexto.cep', '79000000');
+
+    expect($investigacao->refresh()->alvo_documento)->toBe('11144477735');
+});
+
+/**
+ * 🔴 **O e-mail NUNCA promove, nem com um candidato só.** Não é cautela de praxe: no smoke de
+ * 2026-08-27 um endereço pessoal conhecido devolveu uma pessoa que não é a titular dele. A origem
+ * devolve ASSOCIAÇÃO, não titularidade — promover faria a máquina apontar um CPF que ninguém
+ * apontou, e o quadro inteiro passaria a ser montado em cima dele.
+ */
+it('e-mail devolve lista e não promove ninguém sozinho', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_EMAIL, 'felipe@exemplo.com');
+    fakeSkynet('email.txt');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('c', 20)])
+        ->assertOk()
+        ->assertJsonCount(2, 'candidatos')
+        ->assertJsonPath('definido', null)
+        // A ressalva viaja no PAYLOAD, junto do dado — nunca só na tela.
+        ->assertJsonPath('aviso', fn ($aviso) => str_contains((string) $aviso, 'não declara COMO'));
+
+    $investigacao->refresh();
+
+    expect($investigacao->alvo_tipo)->toBe(Investigacao::ALVO_EMAIL)
+        ->and($investigacao->alvo_documento)->toBeNull();
+});
+
+it('e-mail com um só candidato continua sem promover', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_EMAIL, 'felipe@exemplo.com');
+
+    $texto = "🔍 CONSULTA DE E-MAIL 🔍\n\n• RESULTADO: 1\n\n• NOME: PESSOA TESTE UM\n"
+        ."• CPF/CNPJ: 22255588846\n• SEXO: MASCULINO\n• NASCIMENTO: 05/09/1951\n";
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) use ($texto) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'email', 'argumento' => 'felipe@exemplo.com', 'respondeu' => true,
+            'texto' => $texto, 'respostas' => [],
+        ]);
+    }));
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('d', 20)])
+        ->assertOk()
+        ->assertJsonCount(1, 'candidatos')
+        ->assertJsonPath('definido', null);
+
+    expect($investigacao->refresh()->alvo_documento)->toBeNull();
+});
+
+/**
+ * ⚠️ Leasing, alienação fiduciária e consórcio põem o banco como proprietário e quem dirige como
+ * possuidor. Escolher um dos dois pela máquina apontaria o alvo errado — e o errado é justamente
+ * quem o investigador procura.
+ */
+it('placa com proprietário diferente do possuidor devolve dois candidatos e não promove', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    $texto = str_replace(
+        "• POSSUIDOR\n\n• CPF/CNPJ: 08502818813\n• NOME: HELENA MIEKO UKA RENNO FERREIRA",
+        "• POSSUIDOR\n\n• CPF/CNPJ: 11144477735\n• NOME: PESSOA TESTE TELEFONE",
+        fixtureSkynet('placa.txt'),
+    );
+
+    expect($texto)->toContain('11144477735');
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) use ($texto) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'placa', 'argumento' => 'OOU3291', 'respondeu' => true,
+            'texto' => $texto, 'respostas' => [],
+        ]);
+    }));
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('e', 20)])
+        ->assertOk()
+        ->assertJsonCount(2, 'candidatos')
+        ->assertJsonPath('candidatos.0.papel', 'Proprietário')
+        ->assertJsonPath('candidatos.1.papel', 'Possuidor')
+        ->assertJsonPath('definido', null);
+
+    expect($investigacao->refresh()->alvo_documento)->toBeNull();
+});
+
+/**
+ * 🔴 `DOC. FATURADO` é o CNPJ da concessionária que emitiu a nota — no fixture, uma revenda de
+ * Dourados. Oferecê-lo como alvo abriria diligência contra a loja que vendeu o carro.
+ */
+it('não oferece o documento faturado como candidato', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    fakeSkynet('placa.txt');
+
+    $resposta = $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('f', 20)])
+        ->assertOk();
+
+    expect(collect($resposta->json('candidatos'))->pluck('documento'))->not->toContain('09039547000175');
+});
+
+// ── Dinheiro ────────────────────────────────────────────────────────────────
+
+it('cobra o preço do catálogo e devolve o número que saiu do saldo', function () {
+    $user = usuarioSemente(10.00);
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    fakeSkynet('placa.txt');
+
+    $preco = app(CatalogoFontesAvulsas::class)->precoDe('confirmacao_veicular', [], $user->id);
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('g', 20)])
+        ->assertOk()
+        // JSON não distingue `1` de `1.0`: a comparação é numérica, não de tipo.
+        ->assertJsonPath('preco', fn ($valor) => (float) $valor === round($preco, 2));
+
+    expect(round($user->refresh()->credits, 2))->toBe(round(10.00 - $preco, 2));
+});
+
+/**
+ * 🔴 **Fonte grátis não pode virar "saldo insuficiente".** O preço destas buscas é do catálogo, e o
+ * catálogo já devolve R$ 0,00 para fonte inclusa no plano — a intenção declarada é que elas possam
+ * ficar de graça. Quem lesse a tabela do bot continuaria cobrando depois de o produto decidir não
+ * cobrar mais; quem debitasse sem olhar o zero barraria a busca de quem tem saldo zerado.
+ */
+it('resolve de graça, sem débito, quando o catálogo devolve zero', function () {
+    $user = usuarioSemente(0.00);
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+    fakeSkynet('placa.txt');
+
+    app()->instance(CatalogoFontesAvulsas::class, Mockery::mock(CatalogoFontesAvulsas::class, function (MockInterface $mock) {
+        $mock->shouldReceive('precoDe')->andReturn(0.0);
+    })->makePartial());
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('h', 20)])
+        ->assertOk()
+        ->assertJsonPath('preco', 0)
+        ->assertJsonPath('definido.documento', '08502818813');
+
+    expect(round($user->refresh()->credits, 2))->toBe(0.00);
+});
+
+/**
+ * A ponte é at-most-once: silêncio pode ter consumido a consulta do outro lado. O cliente não
+ * assume esse risco — o valor volta e refazer é clique humano, nunca retry automático.
+ */
+it('estorna quando o bot não responde', function () {
+    $user = usuarioSemente(10.00);
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'placa', 'argumento' => 'OOU3291', 'respondeu' => false, 'texto' => '', 'respostas' => [],
+        ]);
+    }));
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('i', 20)])
+        ->assertStatus(503);
+
+    expect(round($user->refresh()->credits, 2))->toBe(10.00);
+});
+
+/**
+ * "Respondeu" não é "respondeu a busca": aviso de limite de plano e formato mudado voltam como
+ * texto qualquer. Sem o portão, o usuário pagava para ver "nada encontrado" — resposta que a
+ * origem nunca deu.
+ */
+it('estorna quando a origem responde fora do formato conhecido', function () {
+    $user = usuarioSemente(10.00);
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    app()->instance(SkynetService::class, Mockery::mock(SkynetService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('consultar')->once()->andReturn([
+            'comando' => 'placa', 'argumento' => 'OOU3291', 'respondeu' => true,
+            'texto' => 'Seu plano atingiu o limite diário de consultas.', 'respostas' => [],
+        ]);
+    }));
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('j', 20)])
+        ->assertStatus(503);
+
+    expect(round($user->refresh()->credits, 2))->toBe(10.00);
+});
+
+/** Mesma chave de idempotência não cobra duas vezes pela pergunta já respondida. */
+it('não cobra de novo na repetição do mesmo pedido', function () {
+    $user = usuarioSemente(10.00);
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_EMAIL, 'felipe@exemplo.com');
+    fakeSkynet('email.txt', 1);
+
+    $chave = str_repeat('k', 20);
+
+    $primeira = $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => $chave])
+        ->assertOk();
+
+    $saldoApos = round($user->refresh()->credits, 2);
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => $chave])
+        ->assertOk()
+        ->assertJsonPath('candidatos', $primeira->json('candidatos'));
+
+    expect(round($user->refresh()->credits, 2))->toBe($saldoApos);
+});
+
+// ── Escolha manual ──────────────────────────────────────────────────────────
+
+/**
+ * 🔴 A semente não tem tipo de pessoa a casar, e é aí que ela difere do alvo só-nome: e-mail,
+ * telefone e placa pertencem a empresa com a mesma naturalidade que a pessoa. Exigir CPF recusaria
+ * o caminhão no nome da transportadora, que é metade da busca patrimonial.
+ */
+it('aceita CNPJ na escolha manual de uma semente', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_EMAIL, 'contato@exemplo.com');
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/definir', [
+            'documento' => '09039547000175',
+            'nome' => 'REVENDA EXEMPLO LTDA',
+        ])
+        ->assertOk()
+        ->assertJsonPath('documento', '09039547000175');
+
+    expect($investigacao->refresh()->alvo_tipo)->toBe(Investigacao::ALVO_DOCUMENTO)
+        ->and($investigacao->alvo_documento)->toBe('09039547000175');
+});
+
+it('recusa resolver quadro que já tem documento', function () {
+    $user = usuarioSemente();
+    $investigacao = Investigacao::create([
+        'user_id' => $user->id, 'nome' => 'Alvo', 'alvo_tipo' => Investigacao::ALVO_DOCUMENTO,
+        'alvo_documento' => '52998224725', 'finalidade_lgpd' => FINALIDADE_SEMENTE,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/resolver', ['idempotency_key' => str_repeat('l', 20)])
+        ->assertStatus(422);
+});
+
+// ── Quadro ──────────────────────────────────────────────────────────────────
+
+/**
+ * A raiz não é uma PESSOA: existe um identificador e ninguém. Desenhar nó de gente rotulado com a
+ * placa faria o quadro afirmar que o carro é gente.
+ */
+it('desenha uma raiz provisória de semente, sem consultar nem cobrar', function () {
+    $user = usuarioSemente();
+    $investigacao = abrirPorSemente($user, Investigacao::ALVO_PLACA, 'OOU3291');
+
+    $this->actingAs($user)
+        ->getJson('/app/investigacao/'.$investigacao->id.'/grafo')
+        ->assertOk()
+        ->assertJsonCount(1, 'nos')
+        ->assertJsonPath('nos.0.rotulo', 'OOU3291')
+        ->assertJsonPath('nos.0.raiz_provisoria', true)
+        ->assertJsonPath('nos.0.semente.tipo', 'placa')
+        ->assertJsonPath('nos.0.documento', null)
+        ->assertJsonPath('arestas', [])
+        ->assertJsonPath('semente.tipo', 'placa')
+        ->assertJsonPath('semente.promove_sozinha', true);
+
+    expect(round($user->refresh()->credits, 2))->toBe(10.00);
+});

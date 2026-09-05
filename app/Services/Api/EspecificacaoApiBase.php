@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Services\Api;
+
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Support\EscopoConsulta;
+
+/**
+ * Base das especificações de API — só o que é IGUAL em todas.
+ *
+ * Existe porque a `EspecificacaoPesquisaPreviaBens` foi escrita sozinha e repetiu, à mão, seis
+ * métodos que não têm decisão nenhuma dentro (`versao`, `metodo`, `caminho`, `orgao`, `precos`,
+ * `limites`). Com treze specs no catálogo, essa repetição vira treze lugares para o preço divergir
+ * da fatura. Aqui a spec concreta declara só o que é DELA: o texto do contrato e a jurisdição.
+ *
+ * 🔴 **`integravel()` é `false` por padrão, e é assim de propósito.** Card publicado ≠ endpoint no
+ * ar: as rotas são genéricas (`/v1/consultas/{slug}`), então o catálogo É o roteador — registrar
+ * uma spec, antes desta classe existir, ligava a cobrança junto. Quem tem endpoint sobrescreve.
+ *
+ * 🔴 **`limites()` devolve tudo `null` por padrão.** Null é "NÃO MEDIDO", e a página escreve isso.
+ * Latência estimada é SLA que ninguém verificou — herdar zero seria pior que herdar null.
+ */
+abstract class EspecificacaoApiBase implements EspecificacaoApi
+{
+    public function __construct(protected readonly CatalogoFontesAvulsas $fontes) {}
+
+    /**
+     * UFs em que esta consulta é vendável — as chaves do mapa de `precos()`.
+     *
+     * `['BR']` para fonte sem recorte territorial. Não é enfeite: a vitrine e o card leem daqui
+     * para dizer "onde atende", e uma lista chutada é a Fase 7 do playbook de novo (3.567 cartórios
+     * anunciados, 212 impesquisáveis).
+     *
+     * @return list<string>
+     */
+    abstract protected function jurisdicao(): array;
+
+    public function versao(): string
+    {
+        return 'v1';
+    }
+
+    public function estado(): string
+    {
+        return self::EM_CONSTRUCAO;
+    }
+
+    public function integravel(): bool
+    {
+        return false;
+    }
+
+    public function metodo(): string
+    {
+        return 'POST';
+    }
+
+    public function caminho(): string
+    {
+        return '/v1/consultas/'.$this->slug();
+    }
+
+    /**
+     * Marca do órgão pelo mapa que as outras três telas já usam (`orgaos.por_fonte`).
+     *
+     * Fonte sem marca mapeada cai no par declarado pela spec — nunca num monograma inventado aqui.
+     *
+     * @return array{nome: string, site: string|null, logo: string|null}
+     */
+    public function orgao(): array
+    {
+        $chave = (string) $this->chaveFonte();
+        $marcaChave = config('orgaos.por_fonte.'.$chave);
+        $marca = is_string($marcaChave) ? (array) config('orgaos.marcas.'.$marcaChave, []) : [];
+
+        return [
+            'nome' => is_string($marca['nome'] ?? null) ? $marca['nome'] : $this->nomeOrgao(),
+            'site' => is_string($marca['site'] ?? null) ? $marca['site'] : $this->siteOrgao(),
+            'logo' => is_string($marca['logo'] ?? null) ? $marca['logo'] : null,
+        ];
+    }
+
+    /**
+     * Preço por jurisdição, pelo MESMO caminho que a venda usa.
+     *
+     * 🔴 `$contexto['user_id']` precisa chegar até aqui: o preço da avulsa desce com o tier do
+     * assinante (R$ 1,00 → R$ 0,40) e o repasse do ONR tem margem por tier. Sem `user_id` a página
+     * publicaria o valor do tier mais caro para quem paga menos — a doc contradizendo a fatura.
+     *
+     * @param  array<string, mixed>  $contexto
+     * @return array<string, float|null>
+     */
+    public function precos(array $contexto = []): array
+    {
+        $chave = (string) $this->chaveFonte();
+        $userId = (int) ($contexto['user_id'] ?? 0);
+
+        $out = [];
+        foreach ($this->jurisdicao() as $uf) {
+            $alvo = $uf === 'BR' ? [] : [EscopoConsulta::CAMPO_UF => $uf];
+
+            // 🔴 O CANAL entra aqui (2026-09-02). Esta página vende a API, e desde o preço único
+            // de canal (`api.preco_consulta`) o valor da tela e o da API deixaram de ser o mesmo
+            // número: sem esta chave a doc publicaria o preço de quem clica — inclusive R$ 0,00
+            // para as fontes que o Corporativo tem inclusas — e a fatura viria diferente.
+            $alvo['canal'] = \App\Support\Consultas\MargemOnrResolver::CANAL_API;
+
+            $preco = $this->fontes->precificar([$chave], $userId, $alvo);
+            $out[$uf] = isset($preco['total']) ? (float) $preco['total'] : null;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Limites da API. **Medidos, nunca estimados** — a invariante 7.
+     *
+     * A latência sai do que as consultas por API desta fonte realmente levaram, do `POST` aceito ao
+     * lote fechar ({@see LatenciaFonteService}). Abaixo de 20 amostras em 30 dias volta `null`, e a
+     * página escreve "não medido": um p95 tirado de três execuções é SLA inventado com cara de
+     * medição, que é pior do que admitir que ainda não se mediu.
+     *
+     * A spec concreta sobrescreve `timeout_maximo_s` (que é decisão nossa, não observação) e pode
+     * sobrescrever tudo quando tiver número melhor de outro lugar.
+     *
+     * @return array{latencia_p50_s: int|null, latencia_p95_s: int|null, teto_hora: int|null, timeout_maximo_s: int|null}
+     */
+    public function limites(): array
+    {
+        $medido = app(LatenciaFonteService::class)->medir((string) $this->chaveFonte());
+
+        return [
+            'latencia_p50_s' => $medido['latencia_p50_s'],
+            'latencia_p95_s' => $medido['latencia_p95_s'],
+            'teto_hora' => null,
+            'timeout_maximo_s' => null,
+        ];
+    }
+
+    /** Nome do órgão quando `orgaos.por_fonte` não mapeia a fonte. */
+    protected function nomeOrgao(): string
+    {
+        return 'OficialData';
+    }
+
+    /** Site oficial quando a marca não traz um. */
+    protected function siteOrgao(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Nota padrão das fontes sensíveis (LGPD art. 11).
+     *
+     * 🔴 Não é decoração: desde 2026-08-28 o escopo de fonte sensível É emissível, e o controle
+     * migrou para dentro do contrato — `finalidade` obrigatória a cada chamada, guardada por
+     * `ExecutarConsultaController`. Quem integra precisa saber disso ANTES de escrever o cliente.
+     *
+     * @return array{titulo: string, nivel: string, paragrafos: list<string>}
+     */
+    protected function notaSensivel(): array
+    {
+        return [
+            'titulo' => 'Fonte sensível: `finalidade` é obrigatória em toda chamada',
+            'nivel' => 'critico',
+            'paragrafos' => [
+                'Esta consulta devolve dado pessoal de terceiro (LGPD art. 11). Diferente das demais, '
+                    .'`finalidade` não é opcional aqui e não vale só no primeiro pedido: ela é exigida a '
+                    .'CADA chamada, com no mínimo 10 caracteres, e vai para a trilha de auditoria junto '
+                    .'com o token que pediu.',
+                'Um cabeçalho `Authorization: Bearer` não declara finalidade nenhuma — é por isso que o '
+                    .'campo existe. Chamada sem ele morre em `422`, antes de qualquer efeito e sem '
+                    .'cobrança.',
+                'A finalidade é SUA e você responde por ela. Escreva o motivo real da diligência, não '
+                    .'um texto fixo de dez caracteres: a trilha é o que sustenta a consulta se alguém '
+                    .'perguntar.',
+            ],
+        ];
+    }
+}

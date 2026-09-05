@@ -1,0 +1,843 @@
+---
+status: concluido
+atualizado: 2026-08-31
+owner: Felipe / Claude
+tags: [plataforma, sidebar]
+---
+
+# Sidebar — refatoração por frequência de uso
+
+> **Status:** concluído (2026-08-04)
+> **Owner:** Felipe / Claude
+> **Backlog:** entrada em `docs/backlog.md`
+
+## Rodapé: 1 destino por assunto (2026-08-17)
+
+### O que mudou
+
+O `<details>` do rodapé abria **13 linhas** — 2 headings (`Conta`, `Financeiro`), 8 destinos,
+um heading de Admin, um divisor e o item de admin — para escolher entre telas que são o mesmo
+assunto. As 8 viraram **abas** de duas telas:
+
+| Família | Endereço | Abas |
+|---|---|---|
+| Minha conta | `/app/perfil` | Perfil · Equipe e acessos · Privacidade · Notificações |
+| Assinatura e saldo | `/app/saldo` | Saldo e recarga · Consumo e faixa · Planos |
+
+O rodapé ficou com **Minha conta · Assinatura e saldo · Suporte · Admin** (os dois últimos
+gateados) + `Sair`.
+
+### Financeiro: saiu em 2026-08-17, voltou em 2026-08-18
+
+Na primeira versão o menu tinha só `Minha conta`, com o argumento de que a porta do financeiro
+era o **chip de saldo da topbar** (`[💳 Saldo R$ … + Recarregar]` → `/app/saldo`). O chip continua
+lá e continua sendo o caminho rápido, mas ele anuncia **saldo e recarga**: quem procura
+assinatura, extrato ou consumo procura junto de "Minha conta", e o rodapé é onde o assunto conta
+mora. Um segundo caminho não é um segundo controle — o chip não guarda estado próprio, os dois
+levam à MESMA rota (`/app/saldo`) e ao mesmo `AbasConta`. Foi por isso que a troca de visão
+(2026-08-08) e o sino (topbar) não podiam ficar em dois lugares: ali havia estado duplicado.
+
+O item é gateado por `$__ehDono` — cobrança é do dono
+(`EnforceAccountAccess::isBillingRoute`), e item visível que devolve 403 é pior que item ausente
+(mesma regra do resto do menu e do `PaletteRegistry`). O colaborador continua vendo o saldo no
+chip da topbar: leitura não é cobrança.
+
+⚠️ A família financeira mora em **três raízes** (`/app/saldo`, `/app/faixa-comercial`,
+`/app/planos` — as abas do `AbasConta`), então o item leva
+`data-active-paths="/app/faixa-comercial,/app/planos"`: casar só o prefixo do `href` acenderia o
+menu numa aba de três. Para isso o `layout.js` passou a medir o link do rodapé com o mesmo
+`sidebarMatchLength` dos itens do nav, em vez do `matchesSidebarPath` cru.
+
+### Invariantes
+
+- **Aba nova entra em `App\Support\AbasConta`, não no blade.** Ele é a fonte única dos rótulos,
+  dos endereços e dos gates (equipe só para quem tem `canManageTeam()`); o `PaletteRegistry`
+  lê os mesmos endereços, e o breadcrumb da topbar lê o `PaletteRegistry`. Três tabelas de
+  "caminho → nome" seria garantir divergência.
+- **Cada aba é rota de verdade, renderizada no servidor** (`<a data-link>`, não toggle de
+  `display`): deep link, botão voltar e trilha continuam valendo, e a aba não carrega quatro
+  controllers de uma vez.
+- **`x-abas-pagina` põe `data-no-active` em toda aba.** O `setActiveLink` do `layout.js` carimba
+  `text-gray-600` em qualquer `[data-link]` genérico — a aba ativa nasceria cinza. Mesmo motivo
+  dos links da topbar.
+- **O `<h1>` é a FAMÍLIA ("Minha conta"), não a tela.** Quem nomeia a tela é a aba ativa; sem
+  isso o usuário lia "Perfil" numa página cujo menu diz "Minha conta".
+- **A casca da tela é de largura total nas 4 abas de conta.** `/app/perfil/configuracoes` tinha
+  `max-w-3xl mx-auto` no wrapper de fora e a faixa de abas nascia centrada — ela pulava na
+  horizontal ao sair de Perfil. Quem é estreito é o formulário, num wrapper interno.
+- **`ResolveAccountContext` decide "rota pessoal" por URI e `app/perfil*` está na lista.** Sem
+  isso o colaborador seria trocado pelo DONO ao abrir `/app/perfil` — e editaria o perfil de
+  outra pessoa. Foi o achado que precedeu a mudança.
+- **URI antiga responde `301` só no GET** (`Route::get(... fn () => redirect(..., 301))`, nunca
+  `Route::redirect`, que registra **ANY** e engoliria o `PATCH /app/perfil` de salvar o perfil).
+  Os verbos de escrita **não se mudaram**: continuam em `/app/perfil`, `/app/equipe/*`,
+  `/app/privacidade/*`, `/app/configuracoes/notificacoes`. Endereço de ação não é endereço de
+  tela.
+- **`/app/planos` e `/app/faixa-comercial` mantiveram a URI.** `/app/planos` é `back_url` de
+  preapproval no Mercado Pago (`CriarAssinaturaMercadoPago`, `SincronizarPreapprovalPlans`) e
+  destino da landing: mudar o endereço quebraria o retorno de assinaturas **já criadas**. A
+  unificação ali é de navegação, não de rota.
+- **`border-bottom-width` da aba é inline.** `border-b-0` nunca tinha sido usada no projeto e não
+  existe no CSS compilado — a aba nasceria com a borda de baixo cortando a faixa até alguém
+  rodar `npm run build`.
+
+### Acabamento das duas telas (2026-08-17)
+
+- **`/app/perfil/privacidade`**: o cartão "Situação" era estreito, colado à direita, dividindo a
+  linha com uma frase solta — meia tela vazia. Virou faixa de largura total em 3 colunas, e cada
+  estado ganhou a frase que diz o que ele significa: "Sem registro" sozinho não informa nada a uma
+  base leiga. O bloco **"Dados desta conta"** (clientes, participantes, importações, consultas)
+  **saiu**: é volume ADMINISTRADO, não dado pessoal do titular, e ocupava a dobra inteira antes das
+  ações que a tela existe para oferecer. Os números seguem no export — `titularidade()` continua
+  alimentando o PDF da trilha, então **não remover do controller**.
+- **`/app/perfil` (Perfil)**: o hero era um cartão só para avatar + nome + e-mail, e a coluna da
+  direita repetia `Membro desde` numa `<dl>` que ainda trazia `Marketing` — consentimento que mora
+  na aba Privacidade e aqui era texto morto ("Não") sem ação. Hoje o hero é uma faixa com a
+  identidade à esquerda e **3 fatos** à direita (Membro desde · ID do usuário · Acesso
+  verificado/pendente), e o corpo é grid de 12: Dados pessoais + E-mail na principal, Segurança +
+  Conta na lateral. Senha empilhada na coluna estreita — em 8/12 lado a lado, "Confirmar nova
+  senha" cabia em 200px e o rótulo quebrava. O painel financeiro de 3xl com dois botões virou
+  **uma linha** de saldo: quem gerencia dinheiro tem a aba "Assinatura e saldo" e o chip da topbar.
+  Campos e botões passaram a usar `.auth-control` (altura canônica) e a cor de ação virou
+  **`#1e4679`** — o `#1f2937` que estava ali deixou de ser sinal de ação em 2026-08-16.
+- **`/app/perfil/configuracoes`**: era uma coluna de 768px presa à esquerda. Virou grid de 12 com as
+  DECISÕES na principal (alertas + resumo) e, na lateral, "por onde chega" (canal, com ponteiro
+  para trocar o e-mail no Perfil), "onde os alertas ficam" (a central — sem esse ponteiro, desligar
+  um alerta parece apagá-lo) e "sempre enviados". O rodapé centrado sobre avisos não-desligáveis
+  virou card: ele responde a uma pergunta real ("por que ainda recebo e-mail com tudo desligado?").
+
+### Onde mexer
+
+| Quero… | Arquivo |
+|---|---|
+| Rótulo, ordem ou gate de aba | `app/Support/AbasConta.php` |
+| Forma da faixa (cor, densidade) | `resources/views/components/abas-pagina.blade.php` |
+| Linha do rodapé | `resources/views/autenticado/partials/sidebar.blade.php` |
+| Endereço no Ctrl+K e na trilha | `app/Support/PaletteRegistry.php` |
+
+## Paleta navy (2026-08-17)
+
+### Por que
+
+A sidebar era branca ao lado de um conteúdo branco: a única fronteira entre menu e tela era uma
+borda de 1px, que some em monitor claro. O navy resolve o contraste com a cor que a marca já usa
+(`#14294a`, o bloco do lockup) — não é uma cor nova no produto, é a que estava na logo.
+
+### Tokens
+
+Todos em `.sidebar` (`resources/css/app.css`), consumidos por todo o bloco. Trocar o tom é editar
+essas linhas, não caçar `bg-gray-50` espalhado.
+
+| Token | Valor | Onde |
+|---|---|---|
+| `--sb-cor-superficie` | `#13294c` | painel |
+| `--sb-cor-superficie-2` | `#0e2140` | faixa da marca, faixa de visão, rodapé |
+| `--sb-cor-superficie-3` | `#1b3a68` | cartão da seção fechada (DIREITO/FISCAL) |
+| `--sb-cor-borda` / `-forte` | `rgba(148,178,220,.18)` / `.34` | divisórias e bordas de item |
+| `--sb-cor-texto` / `-2` / `-3` | `#f6f9ff` / `#e3ecfa` / `#b6c7de` | título · rótulo de item · ícone e rótulo de seção |
+| `--sb-cor-ativo` | `#3a63c8` | **preenchimento** do item ativo |
+| `--sb-cor-acento` | `#7fb0ff` | barra de identidade da seção, barra do trial |
+| `--sb-cor-hover` | `rgba(255,255,255,.07)` | hover de qualquer linha |
+
+⚠️ **`--sb-cor-*` (cor) não é `--sb-texto` (opacidade do rótulo no rail).** Os dois convivem no
+mesmo bloco; o prefixo existe para não colidirem.
+
+### Invariantes
+
+- **Item ativo é PREENCHIDO, não tingido.** A faixa `inset 3px` foi removida: sobre fundo escuro
+  um fundo translúcido a 16% não se distingue do hover, e a barra dentro de uma pílula cheia é um
+  segundo sinal para o mesmo estado. Ícone e rótulo do ativo viram brancos.
+- **O chip de visão ativo INVERTE** (placa branca, texto navy). O antigo `#1e4679` era mais escuro
+  que a faixa e lia como botão desabilitado.
+- **O bloco do lockup vira realce translúcido** (`rgba(255,255,255,.10)`): navy sobre navy sumia e
+  sobrava a silhueta branca do símbolo solta.
+- **Cores do widget de trial moram no CSS** (`.sidebar__trial*`), não no partial. Escritas no
+  blade, ficaram de fora quando o painel mudou de fundo — a barra de progresso (cinza escuro sobre
+  cinza claro) virou um traço invisível.
+- **O cartão do trial leva `data-no-active`.** Ele não é `[data-sidebar-link]`, então o
+  `setActiveLink` do `layout.js` pintava o cartão inteiro de `text-gray-600`.
+- Hex explícito em tudo (nunca `bg-*` do Tailwind v4, que compila `oklch()`) — regra do design
+  system.
+
+Topbar, drawer mobile e conteúdo seguem claros: o contraste é o produto da mudança.
+
+## Retrátil: rail de 64px + expansão por hover (2026-08-15)
+
+### Objetivo
+
+256px permanentes de menu são 19% de um notebook de 1366px gastos num controle que se lê de
+relance. O rail devolve **192px ao conteúdo** e mantém o menu a um movimento de mouse: passou o
+ponteiro na faixa, ela expande **por cima** da tela; saiu, ela retrai.
+
+### Forma
+
+```text
+<aside class="sidebar">            ← PEGADA no fluxo: 64px fixos
+  <div class="sidebar__panel">     ← quem cresce: absolute, 64px → 256px, com sombra
+```
+
+Estado no `<html>`: `sidebar-rail`, escrito por um script inline no `<head>` do layout **antes da
+primeira pintura** (sem ele a página nasce com 256px e encolhe). Desde 2026-08-16 é
+incondicional: o botão de fixar saiu e o rail virou o ÚNICO modo do desktop. A leitura de
+`localStorage['fiscaldock.sidebar.modo']` saiu junto — sem interruptor a preferência não teria
+como ser desfeita, e quem tivesse `'fixa'` gravado ficaria preso na sidebar fixa para sempre. A
+chave sobrevive órfã no navegador de quem já a tinha, sem efeito nenhum.
+
+### Três invariantes (nessa ordem)
+
+1. **Expandir não reflui a página.** A `<aside>` nunca muda de largura; o painel cresce em
+   `position: absolute` sobre o conteúdo. Animar a largura no fluxo relayoutaria a tela a cada
+   passada de mouse — foi o primeiro defeito medido nesta implementação, achado no print.
+2. **A altura é idêntica nos dois estados.** Rótulo some por `opacity`, nunca `display`. Medido
+   com chromium: 40 elementos do menu, `deltaMax = 0px` entre retraída e expandida. Antes do
+   `white-space: nowrap` o desvio era **340px** — invisível não impede o texto de ser
+   diagramado, e em 64px cada rótulo quebrava em 2-3 linhas.
+3. **Teclado expande igual ao mouse** — `.sidebar--teclado` acompanha `:hover`. Sem isso o Tab
+   navegaria por um menu invisível.
+   ⚠️ **`:focus-within` não serve** e foi o que travava o rail aberto (relato do Felipe: *"ao
+   afastar o mouse para fora da sidebar ele deve colapsar"*): clicar num item deixa o foco nele,
+   e o foco não se perde quando o mouse vai embora — depois do PRIMEIRO clique no menu, a
+   sidebar só retraía se o usuário clicasse em outro lugar da página. O critério certo é
+   `:focus-visible` (foco vindo do teclado), mas `:focus-visible-within` não existe;
+   `:has(:focus-visible)` na mesma regra do `:hover` faria o navegador sem suporte descartar a
+   regra inteira — e aí nem o mouse abriria o menu. Então quem põe e tira a classe é o
+   `layout.js` (`focusin`/`focusout`, com `relatedTarget` para o Tab que só anda de item).
+   Sem JS sobra o `:hover`, que é o caminho principal.
+
+### Detalhes que não são acidente
+
+- **Gate `@media (hover: hover)`**: em tela de toque não existe "passar o mouse". Lá a sidebar
+  segue drawer (mobile) ou fixa (tablet grande). Chromium headless também reporta `hover: none` —
+  para screenshotar é preciso reinjetar o bloco sem a feature e provocar `:focus-within`.
+- **Atraso assimétrico**: 80ms para abrir (não abre em travessia acidental), 120ms para fechar
+  (tolerância para o mouse que sai e volta).
+- **Texto e largura se sobrepõem ~40%** (retiming de 2026-08-15 — ver "Passe de fluidez" abaixo).
+  Abrindo: a largura roda 80→250ms e o texto entra em 145→295ms, quando o painel já passou de
+  180px. Fechando: o texto sai em 120→210ms e a largura encolhe em 170→330ms.
+  Timing em três variáveis no `<aside>` (`--sb-trans`, `--sb-atraso-forma`, `--sb-desloc`), um
+  valor por estado: quem lê é cada elemento, ninguém repete número.
+- **O que troca de forma (posição do sino, chips da visão, seta da seção) é
+  agendado com `0s` de duração e `transition-behavior: allow-discrete`** — o instante muda, não
+  o valor. Assim nada além da largura se mexe durante a expansão. Onde não houver suporte, a
+  troca volta a ser imediata, sem quebra.
+- ⚠️ **Chromium headless não serve de oráculo para `:hover`/`:focus-within` ao longo do tempo**
+  (reporta `hover: none` e, sob `--virtual-time-budget`, não reverte o estado). Serve para medir
+  a ABERTURA (foi assim que o atraso do texto foi conferido: opacidade 0 até a largura chegar em
+  255px) e para provar estabilidade vertical. O fechamento é contrato de CSS declarado, não
+  observável ali.
+- **O que carrega ESTADO continua visível no rail**: a contagem do item fica no canto do ícone.
+  Um número que só existe no hover é um número que ninguém lê.
+  ⚠️ **A contagem do item é a MESMA PEÇA do contador da topbar** (2026-08-16): pílula de 16px,
+  9px bold, `#b45309`, ancorada 5px para fora do ícone em cima e à direita — idêntica nos dois
+  estados, sem transição nenhuma. Ver "O badge que não parava de viajar" abaixo.
+  🔴 **O sino de alertas NÃO mora mais aqui** (2026-08-17): virou ação da topbar, ao lado do
+  atalho do perfil, e com ele saíram as regras de rail que o encolhiam para o canto da logo.
+  Dois sinos para o mesmo contador é a armadilha da troca de visão. [`topbar.md`](topbar.md)
+- **Seção no rail NÃO é representada.** Houve sigla de 3 letras (`PNL/CNS/DIR/FIS/CAD`, prop
+  `short`) e depois ícone sólido de 15px; as duas saíram em 2026-08-16. Ambas precisavam entrar e
+  sair de cena durante a mudança de largura, e isso lia como um segundo movimento disputando
+  atenção com o painel. Quem orienta no rail é a coluna de ícones dos ITENS; título de seção é
+  orientação, não destino. **Aberta, o chevron some** — sem rótulo ao lado, chevron sozinho é
+  glifo perdido. Fechada ele fica, como única promessa de que há conteúdo atrás.
+- **O cartão da seção fechada não existe no rail** (2026-08-16): fundo branco, borda, sombra e
+  barra de 3px prometem conteúdo escondido, e a promessa precisa de um TÍTULO ao lado para dizer
+  conteúdo de quê. Sem título e sem sigla sobrava uma caixa vazia de 40px com um chevron dentro,
+  que lê como campo desabilitado.
+- **Faixa de visão**: os 3 chips não cabem em 40px úteis, então fica só o ativo, trazido para a
+  frente por `order` e mostrando o **ícone** da visão — calculadora (contador), balança
+  (advogado), prédio (imobiliária). A primeira versão estampava a inicial (C/A/I) e foi
+  rejeitada: letra solta não diz nada a quem abriu o produto hoje. Mapa `slug → path` no
+  `x-visao-chips`, com fallback — visão nova aparece sem ícone em vez de quebrar — e o
+  `title`/`aria-label` seguem nomeando a visão por extenso. Esconder a faixa inteira mudaria a
+  altura e violaria o invariante 2.
+  ⚠️ **O piso de 42px é da FAIXA, não do chip.** Com `items-stretch`, a altura do botão vira
+  `42 − 16 = 26px` independente do conteúdo; o chip do rail ainda precisa de `padding-block: 0`,
+  senão o ícone de 14px soma 28px contra os 26px do texto e o menu sobe 3px a cada expansão
+  (medido).
+- **Ícone centralizado sem regra nova**: `nav.px-3` + `item.px-3` colocam o ícone em 24–40px,
+  exatamente o centro de 64px. O rail foi dimensionado a partir disso.
+
+### Passe de fluidez (2026-08-15, segunda rodada)
+
+Relato do Felipe: *"essa animação da sidebar expandindo e colapsando não está fluida e polida"* e
+*"aquele wrapper expansível não está bonito quando ela está retraída"*. O que foi achado ao medir
+(chromium headless, com `--blink-settings=primaryHoverType=2,availableHoverTypes=2` para forjar
+`hover: hover`, e `:focus-within` no lugar do `:hover`):
+
+| Sintoma | Causa | Correção |
+|---|---|---|
+| Parecia lenta e em dois tempos | 400ms nos dois sentidos, com texto e largura em janelas disjuntas | 295ms abrindo / 330ms fechando, com ~40% de sobreposição; `cubic-bezier(0.2,0,0,1)` na abertura e `(0.4,0,1,1)` no fechamento, no lugar de `ease` nos dois |
+| Rótulo "piscava" no lugar de entrar | fade puro, sem deslocamento | `--sb-desloc` (4px) em `transform` — só nos textos, não nos acessórios da borda direita |
+| Seta da seção pulava **duas vezes** por expansão | `.sidebar__section-toggle-copy { width: 0 }` sem transição nenhuma: saltava no instante 0, ainda com o título opaco, e o `justify-content` virava 250ms depois | largura da cópia agendada com o resto da forma (`0s var(--sb-atraso-forma)`) |
+| Botão de fixar, rótulo do "Sair" e ícone da visão **pipocavam** no começo da animação | `display` agendado **não é simétrico**: indo para `none` o atraso vale, vindo de `none` a troca é no instante 0 | quem existe em um estado só usa `width: 0` + `overflow: hidden` + opacidade: some em 80ms (antes de a largura se mexer), volta em `--sb-atraso-forma` |
+| Chip de visão mostrava ícone **e** rótulo por 210ms ao fechar | mesmo defeito do `display` | idem |
+| Seção aberta virava um chevron solto no rail | nada substituía o título invisível | chevron escondido quando a seção está aberta (a sigla que entrou junto foi removida em 2026-08-16) |
+| **Não retraía ao afastar o mouse** | `:focus-within`: o clique no item deixa foco na sidebar, e foco não vai embora com o mouse | classe `.sidebar--teclado` posta pelo `layout.js` só em `:focus-visible` (invariante 3) |
+
+Dois esmagamentos de flex vieram de brinde com o `overflow: hidden` (que zera o tamanho mínimo
+automático do item flex) e **só apareceram na medição**, não no print:
+
+- `.sidebar__logout-btn` com `px-4` + `gap-2` não cabe em 40px: o ícone do "Sair" foi medido com
+  **largura 0** — o rodapé do rail ficava sem glifo nenhum. Sem padding e sem gap no rail.
+- a sigla dentro do `<summary>` (`px-2` + dois gaps) foi medida com **3px** ("DIR" virou um
+  risco). Padding zerado no rail + `flex-shrink: 0` na sigla e no ícone do sair. (A sigla saiu em
+  2026-08-16; o padding zerado e o `flex-shrink` do ícone do sair continuam valendo.)
+
+E uma regressão de invariante achada pela régua, invisível no print: dar `display: block`
+permanente ao `.sidebar__visao-icone` fez o ícone de 14px somar altura no estado **expandido** —
+a faixa de visão foi de 42px para 56px e, como ela fica acima do nav, **o menu inteiro descia
+14px a cada expansão**. Correção: a altura vai a zero junto com a largura. Reconferido depois:
+os 12 `.sidebar__item` medem `142|176|210|293|327|361|469|503|537|725|759|793` nos **dois**
+estados — `deltaMax = 0px`, invariante 2 de pé.
+
+`prefers-reduced-motion` passou a zerar também `--sb-trans`/`--sb-atraso-forma`/`--sb-desloc`:
+antes só o painel parava, e o resto continuava animando (agora deslizando) sobre uma largura que
+trocava de imediato — pior que o movimento inteiro.
+
+### O badge que não parava de viajar (2026-08-16)
+
+Relato do Felipe: *"o ícone laranja deveria sumir ao começar a colapsar e reaparecer no lugar
+certo, não ser transportado durante a animação"*. Três tentativas erraram o alvo antes de a
+quarta acertar, e a diferença entre elas vale mais que a correção:
+
+1. animar a geometria da pílula até virar dot;
+2. trocar a geometria de uma vez, agendada em `--sb-atraso-forma`;
+3. dois elementos irmãos (pílula + `.sidebar__item-badge-dot`) com opacidades opostas e uma
+   variável própria (`--sb-atraso-badge`) para o instante da volta.
+
+As três mexiam em **quando** o badge muda. O defeito era ele **mudar**: preso na ponta direita da
+linha, que viaja 192px, qualquer agenda deixa alguma coisa em cena durante o percurso.
+
+A resposta veio de outro relato — *"deve ser idêntico ao de alertas ao lado da logo, exatamente
+idênticos no efeito e na morfologia"* — e do fato de que **o contador de alertas nunca teve esse
+problema porque nunca se transformou**: é a mesma pílula de 16px no canto do próprio botão nos
+dois estados, sem transição nenhuma. O do item passou a ser a mesma peça, ancorada no **ícone**,
+que é a única parte da linha que não se mexe quando o painel muda de largura (mora a 12px da
+borda esquerda nos dois estados, por `nav.px-3` + `item.px-3`).
+
+`left` e não `right`: `right` seria medido a partir da borda que se move. O preço é a pílula
+crescer para a direita com 2+ dígitos, enquanto a de alertas cresce para a esquerda — em cima de
+um ícone de 16px é o lado certo para sobrar.
+
+`.sidebar__item` ganhou `position: relative` nos **dois** estados. Âncora que aparece e some troca
+o referencial do filho no instante 0 — foi exatamente assim que o badge voou pela tela da primeira
+vez, e o mesmo defeito já tinha mordido o sino de alertas (regra escrita como `:not(:hover)`, que
+volta ao valor herdado sem respeitar atraso nenhum).
+
+**Regra que sobrou:** no rail, elemento que muda de LUGAR não se conserta com agendamento. Ou ele
+está preso a algo que não se move, ou ele não existe durante o movimento.
+
+### A marca cortada (2026-08-16)
+
+*"está escrito OficialDat, não OficialData"*. Não era truncagem de string nem `.env`: medido, o
+nome pede **96,14px** e a faixa oferecia **87** — o `overflow: hidden` comia o último caractere.
+Quem devolveu o espaço foi a saída do botão de fixar (36px + gap), não um aperto de tipografia.
+Hoje o nome ocupa 60→156 com o vizinho começando em 207.
+
+⚠️ O `pl-4` da faixa é **intocável**: 16 de padding + 32 de logo em 64px é o que centra a marca no
+rail. O `pr-3` pode encolher, porque no rail os botões saem do fluxo e a borda direita não centra
+nada.
+
+### Marca no header mobile (2026-08-16)
+
+O lockup compartilhado usa um PNG de origem 512×512. No header autenticado mobile, depender apenas
+do bundle para reduzi-lo permitia uma pintura transitória gigante quando o CSS ainda não estava
+disponível. `x-brand-lockup size="xs"` agora emite `width="26" height="26"` no próprio `<img>` e
+recebe `mobile-auth-topbar__brand-logo`, cuja caixa possui limite explícito de 2rem.
+
+O nome **OficialData** em todos os lockups usa `var(--font-mono)`, a mesma família aplicada por
+`font-mono` aos preços dos kits em `/app/consultas`; símbolo, nome e preço passam a falar a mesma
+linguagem tipográfica sem alterar títulos ou corpo da aplicação.
+
+### Por que a tentativa anterior foi removida e esta não é a mesma
+
+`b6c2c157` (2026-07-22) removeu um recolhimento por clique: ele encolhia a própria `<aside>`
+(`--sidebar-w`), refluindo a página, e escondia rótulos com `display: none`, mudando a altura de
+cada linha. Sem hover, o rail era um estado em que o usuário **ficava preso** até clicar de novo.
+Aqui o rail é transitório por construção e o layout é estável nos dois estados. A peça
+reaproveitada na época foi o badge virando dot — que acabou removida em 2026-08-16, quando ficou
+claro que a transformação ERA o defeito.
+
+### Testes
+
+`tests/Feature/SidebarTest.php` — 38 testes verdes (2026-08-16). Cravam, entre outros:
+`<aside>` renderiza `.sidebar__panel` como filho único; `#sidebar-pin-btn` **não** existe e o
+script de pré-pintura **não** lê `fiscaldock.sidebar.modo`; nenhum resquício de
+`sidebar-collapsed`; nenhuma `sidebar__section-sigla` nem `sidebar__item-badge-dot`; a marca traz
+`Marca::nome()` sem subtítulo; e a faixa da sidebar traz 3 `sidebar__visao-icone` — nenhum no
+seletor do header, que é o mesmo componente.
+
+## Refatoração 2026-08-04 — navegação transversal + Fiscal/Direito
+
+### Objetivo
+
+A seção `CONSULTAS` voltou a crescer por mistura de domínios: consulta avulsa, monitoramento
+cadastral, Score Fiscal, um wrapper `Processos` com cinco destinos e cálculos jurídicos conviviam
+no mesmo nível. Isso tornava “Monitoramento” ambíguo — podia significar consulta recorrente de
+CNPJ ou acompanhamento de movimentações processuais — e fazia a sidebar parecer desenhada só
+para um perfil por vez.
+
+### Arquitetura decidida
+
+```text
+PAINEL       Dashboard · Meus Arquivos · Status
+CONSULTAS    Consulta avulsa · Monitoramento de CNPJ
+DIREITO      Monitoramento processual · Vigilância de partes · Acervo · Prazos · Cálculos judiciais
+FISCAL       Notas · Importação · Clearance · Inteligência Fiscal
+CADASTROS    Empresa · Clientes · Participantes
+API          APIs (última seção, sozinha)
+```
+
+- `CONSULTAS` é transversal às três visões. A consulta avulsa já aceita CPF/PJ conforme a fonte.
+- **`Monitoramento` aponta para `/app/monitoramento`, que desde a F1 (2026-08-17) é o PAINEL.** O
+  endereço no menu não muda desde a virada da manhã; quem mudou foi o dono dele. A vitrine de
+  contratação que ocupou o endereço por algumas horas desceu para `/contratar` e **saiu do menu e do
+  Ctrl+K**: contratar recorrência vira um toggle na etapa 3 de `/app/consultas` (F2), e anunciar uma
+  porta que está sendo fechada é dívida de navegação. O item segue acendendo em `/historico` e
+  `/contratar` — `setActiveLink` casa por prefixo e o mais longo vence. O `PaletteRegistry` voltou a
+  ter **uma** entrada, com as keywords das duas (monitorar, assinar, pausar, cancelar, freio).
+- O monitoramento recorrente continua rotulado **“de CNPJ”**. O backend possui peças genéricas,
+  mas a experiência executável ainda formata, limita, precifica e comunica CNPJ; PF não deve ser
+  prometida pela navegação antes de essa vertical ficar completa.
+- `DIREITO` é seção irmã de `FISCAL`. O wrapper genérico `Processos` deixa de existir. Monitoramento,
+  acervo e prazos ficam diretos; Vigilância, Cálculos e Tribunais dividem o grupo compacto
+  `Ferramentas jurídicas`, reduzindo a seção aberta de seis para quatro linhas visíveis.
+- **`Vigilância de partes` saiu de `Ferramentas jurídicas` e virou item de 1º nível (2026-09-01),
+  logo abaixo de `Monitoramento processual`.** Pedido do usuário. Era o único item do menu que
+  **vende assinatura mensal** e estava atrás de dois cliques, dentro de um `<details>` fechado por
+  padrão, sob um rótulo que a chama de "ferramenta". Fica colada ao monitoramento porque os dois só
+  se entendem em par: um acompanha processo que o usuário já conhece, o outro descobre o que ele
+  não conhece — que é, por definição, o que o monitoramento não vê. DIREITO passou de 3 para 4
+  itens rasos.
+- **`Ferramentas jurídicas` deixou de existir (2026-09-01).** `Cálculos judiciais` subiu para o 1º
+  nível e `Tribunais atendidos` deixou de ser tela: virou modal em `/app/processos` (via
+  `_modais.blade.php`, que o painel e o acervo já incluem) e em `/app/vigilancia`. Com um item só,
+  o `<details>` seria um clique cobrado para nada. **DIREITO tem 5 itens rasos e nenhum submenu.**
+  ⚠️ Os dois modais usam o MESMO componente (`<x-modal-cobertura>`) e listas DIFERENTES:
+  `coberturaDetalhada()` no monitoramento (onde o endereço é o número do processo, então entra
+  tribunal que não aceita busca por documento — a unificada da JT) e `coberturaPorDocumento()` na
+  vigilância. Trocar as duas venderia assinatura mensal para um acervo onde a varredura nunca
+  encontraria nada. Por isso o componente **não tem default para `tribunais`**.
+  ⚠️ A rota saiu do `:open` do grupo junto com o item: mantida ali, `Ferramentas jurídicas` abriria
+  sozinho numa tela que não mora mais dentro dele. Travado em `SidebarTest`
+  (`DIREITO elimina o wrapper Processos…`), que conta os `data-sidebar-link` da seção.
+- `Score Fiscal` sai de `CONSULTAS` e entra em `Inteligência Fiscal`.
+- A visão é subtrativa nas duas direções: `DIREITO` e `FISCAL` são sempre `<details>`; advogado
+  nasce com `DIREITO` aberto, contador com `FISCAL`, imobiliária com os dois recolhidos.
+  Rota interna autoabre sua seção, sem esconder ou bloquear nenhum destino.
+- **A troca de visão é uma faixa segmentada fixa entre a logo e o nav** (`x-sidebar.visao`),
+  não um item do menu do usuário. Ver "Seletor de visão" abaixo.
+- O subtítulo da marca deixa de ser `Painel Fiscal` e vira `Gestão integrada`, porque a moldura da
+  aplicação atende mais de uma vertical.
+
+### Progresso
+
+- [x] Mapear destinos, rotas e limitações atuais do monitoramento recorrente.
+- [x] Definir a taxonomia transversal + Fiscal/Direito.
+- [x] Implementar seções, rótulos, ordem e estados por visão/rota.
+- [x] Atualizar testes estruturais da sidebar (28 testes / 230 assertions).
+- [x] Validar render, scroll e drawer nas três visões em 1440×800 e 390×844.
+
+## Refatoração de 2026-07-28 (histórico)
+
+> O conteúdo abaixo registra a arquitetura anterior e as medições que motivaram a primeira
+> redução da sidebar. Para a estrutura vigente, prevalece a decisão de 2026-08-04 acima.
+
+### Contexto
+
+A sidebar cresceu por acreção (cada produto novo virou uma seção) e passou a não caber na
+tela. Medição em chromium headless, viewport 1440×800, usuário real na visão advogado:
+
+```
+nav scrollHeight = 1037px   clientHeight = 533px   → 504px escondido (49%)
+SEC PAINEL        top=73
+SEC DOCUMENTOS    top=227
+SEC INTELIGÊNCIA  top=406
+SEC CONTENCIOSO   top=657   ← corte visível em ~606
+SEC CONSULTAS     top=790
+SEC CADASTROS     top=923
+```
+
+Brand + rodapé consomem **267px fixos**, então `clientHeight = viewport − 267`. Num 1366×768
+real (com barra do browser, ~650 úteis) sobram 383px = **8 linhas**. Na visão contador a conta
+é quase igual (~942px de nav, CONSULTAS em ~657): **as duas visões escondiam CONSULTAS**, que é
+o produto do pivô (à la carte, 62 fontes, PF+PJ).
+
+Três causas:
+
+1. **Ordem por domínio, não por frequência.** CONSULTAS em 4º de 5; Importação EFD (fluxo
+   mensal) no topo; BI/Cruzamentos/Catálogo (exploratórios) gastando 5 linhas de área nobre.
+2. **Cabeçalho + gap de seção custavam 248px (24% do menu)** — 5 seções × (24px de título +
+   32px de `mt-4 pt-4`).
+3. **CONTENCIOSO × CONSULTAS era duplicação de rótulo, não de destino.** Os dois itens
+   "Consulta" apontavam pro MESMO `/app/consultas` (com ícones diferentes), tanto que a
+   blade tinha `@if(! veContencioso())` só pra não duplicar. O painel serve os dois verticais na
+   mesma tela — `config('advocacia.grupos')` tem `fiscal` (10 fontes) ao lado de
+   `judicial`/`processual`/`passivo`.
+
+## Decisão: a visão vira SUBTRATIVA
+
+O toggle contador/advogado (`User::visaoNavegacao()`, `POST /app/visao`) era **aditivo** — o
+próprio comentário admitia "advogado é SUPERCONJUNTO do contador, não esconde nada". Custo:
+método no model + rota + form no rodapé + branch na blade. Benefício: 1 linha de menu.
+
+Invertido: **advogado não usa 8 das 18 linhas** (EFD, XML, Histórico de importação, Clearance
+×3, BI, Catálogo de Itens, Resumo Fiscal) e contador não usa Cálculo Judicial. O valor está em
+subtrair.
+
+Forma escolhida — **a seção FISCAL inteira vira `<details>` fechado na visão advogado**, em vez
+de existirem duas árvores de markup:
+
+- O blade lista os itens **uma vez só**. A visão controla apenas `collapsible` + `open` da
+  seção. Zero duplicação, zero divergência entre as visões ao adicionar item novo.
+- Nada some: um clique no título da seção abre; o Ctrl+K (`PaletteRegistry`) é agnóstico de
+  visão; as rotas nunca foram gate de compra e continuam acessíveis por URL.
+- Se o usuário navega pra uma rota fiscal (palette, link externo, deep link), a seção
+  **auto-abre** — ver "Auto-open/auto-close" abaixo.
+
+## Estrutura entregue em 2026-07-28 (substituída em 2026-08-04)
+
+```
+┌ FISCALDOCK · Painel Fiscal                       [🔔 27]   ← ação fixa do topo
+├ PAINEL      Dashboard · Meus Arquivos · Status dos serviços          3
+├ CONSULTAS   Consulta · Monitoramento · Score Fiscal · Cálculo Jud.   4
+├ FISCAL ▾    Notas Fiscais ▸ · Importação ▸ · Clearance NF-e ▸ ·
+│             BI Fiscal ▸                                             4   (colapsada no advogado)
+└ CADASTROS   Empresa · Clientes · Participantes                       3
+```
+
+- `DOCUMENTOS` + `INTELIGÊNCIA` fundem em **FISCAL** (−1 título −1 gap = −56px).
+- `BI Fiscal`, `Catálogo de Itens`, `Cruzamentos` e `Resumo Fiscal` viram um grupo
+  `BI Fiscal ▸` (4 linhas → 1).
+- `CONTENCIOSO` deixa de existir; `Cálculo Judicial` entra em CONSULTAS.
+- CONSULTAS sobe pro 2º lugar — primeira tela em qualquer viewport.
+- **Alertas sai da lista e vira ação fixa ao lado da logo** (`x-sidebar.layout`). É a única
+  entrada do menu que carrega estado (o contador de ativos vindo do `SidebarComposer`), então
+  sumir com o scroll do nav era o pior lugar possível pra ela. Devolve 1 linha ao nav.
+- `Meus Arquivos` sobe pro PAINEL, acima de `Status dos serviços`.
+
+### Descoberta da seção colapsada (usuário leigo)
+
+Título de seção é 10px, cinza, maiúsculo — tem cara de rótulo morto, e ninguém adivinha que
+clica. **Fechada**, a seção FISCAL vira uma linha com a mesma cara clicável dos grupos que o
+usuário já usa (fundo `gray-50`, borda, hover, chevron de 16px) e mostra um `hint` com o que
+tem atrás: `Notas · EFD/XML · Clearance · BI`. **Aberta**, o hint some e ela volta a ser só um
+cabeçalho — não custa altura no estado expandido. Prop `hint` do `x-sidebar.section`.
+
+### Densidade
+
+`resources/css/app.css`: linha `py-2` → `py-1.5` (38px → 34px), gap de seção `mt-4 pt-4` →
+`mt-3 pt-3` (32px → 24px) e padding do nav `py-4` → `py-3`. Alvo de toque de 34px segue acima
+do mínimo de 24px do WCAG 2.2 AA. Exige `npm run build`.
+
+### Resultado medido (chromium headless, 1440×800)
+
+| | antes | depois |
+|---|---|---|
+| nav advogado | 1037px (504 escondidos) | **560px** (27 de padding; menu inteiro visível) |
+| nav contador | ~942px | **687px** (só Clientes/Participantes pedem scroll) |
+| topo de CONSULTAS | y=790 (fora da tela) | **y=211** |
+
+## Bugs de navegação corrigidos junto
+
+Todos pioram com mais grupos, por isso entraram no mesmo passo:
+
+1. **Grupo auto-aberto nunca fechava** (`layout.js` `setActiveLink`): só abria o grupo do item
+   ativo, nunca fechava os outros — os grupos acumulavam abertos durante a sessão e o menu
+   voltava a crescer. Correção: quem abre por rota carrega `data-auto-open` (o blade marca no
+   load, o JS marca na navegação SPA) e é fechado quando deixa de conter o item ativo. Clicar
+   no `<summary>` remove o atributo — a partir daí o grupo é do usuário e o JS não mexe.
+2. **Sem `scrollIntoView` do item ativo.** Chegando por Ctrl+K num destino da metade de baixo,
+   o destaque ficava fora da área visível. Correção: `garantirItemVisivel()` ajusta
+   `scrollTop` do `.sidebar__nav` diretamente (não usa `Element.scrollIntoView`, que rolaria
+   também os ancestrais/página).
+3. **`PaletteRegistry` desatualizado** — faltavam Cálculo Judicial, Histórico de consultas,
+   Equipe e acessos e os admin novos (planos, kits, preços por fonte, quarentena de certidões).
+   O palette é a saída de emergência do menu curto; tem que ser completo.
+
+### Auto-open/auto-close
+
+`setActiveLink` abre **todos** os `<details>` ancestrais do item ativo (seção + grupo, em
+qualquer profundidade) via `abrirAncestrais()`. Isso é o que mantém a seção FISCAL utilizável
+na visão advogado.
+
+## Seletor de visão (2026-08-08)
+
+O seletor morava dentro do `<details>` do menu do usuário, no rodapé: trocar de visão custava
+**lembrar que existia + expandir + clicar**, para a preferência que reorganiza o menu inteiro.
+Mesma lógica que tirou Alertas da lista — o que carrega **estado** fica à vista e fora do scroll
+do nav.
+
+Forma: **faixa segmentada fixa entre o brand e o `.sidebar__nav-wrap`**, 3 chips de largura igual
+(`x-sidebar.visao`, renderizado por `x-sidebar.layout` via prop `visao`).
+
+- **Não é uma cópia do sino.** Alertas é 1 destino; visão são 3 estados exclusivos. Ícone com
+  popover devolveria o clique de expandir que era justamente o problema — os 3 valores ficam
+  visíveis de uma vez e a troca é 1 clique.
+- **Custo:** ~40px fixos de altura. Aceito: o controle é de identidade do produto e a alternativa
+  era mantê-lo invisível.
+- **Rótulo curto** (`User::VISOES_LABEL_CURTA`, hoje só `imobiliaria → Imóvel`): 256px ÷ 3 dá
+  ~64px de texto por chip e "Imobiliária" estoura. O blade lê
+  `VISOES_LABEL_CURTA[$v] ?? VISOES_LABEL[$v]`, então visão nova aparece sem tocar no mapa.
+- **`FISCAL` passou a ser `<details>` nas três visões.** Antes virava `<div>` fixo na visão
+  contador, o que obrigaria o JS a trocar o **tipo** do elemento a cada clique. Agora a visão
+  mexe só no `open` — que é o que ela sempre significou. Efeito colateral bem-vindo: o contador
+  também pode recolher FISCAL.
+- **Troca sem reload.** O `<form>` é real (sem JS ele posta e recarrega, comportamento antigo);
+  `layout.js` intercepta o submit, posta via `fetch` e chama `aplicarVisao()`. Preferência de
+  empacotamento não pode custar a tela aberta (filtros, scroll, resultado de consulta).
+- **`secoes` vem do servidor.** Fonte única: `User::secoesAbertasPara($visao)` →
+  `{fiscal: bool, direito: bool}` = quais seções ficam abertas. É o único lugar que nega
+  `VISOES_SEM_FISCAL`/`VISOES_SEM_DIREITO`; consumido pelos `*Colapsado()`, pela resposta de
+  `DashboardController::salvarVisao` e pelo `data-secoes` dos chips. O JS não guarda cópia da
+  regra — cópia divergiria na primeira visão acrescentada.
+- **A troca pinta no CLIQUE, não na resposta (2026-08-11).** Antes o chip ativo e as seções só
+  mudavam quando o `fetch` voltava: cada clique custava boot do Laravel + `$user->save()` + rede,
+  e a faixa parecia travada ("demora pra carregar, não tá fluido", reportado em prod). Agora
+  `aplicarVisao()` roda otimista lendo `data-secoes` do próprio chip (estampado pelo blade a
+  partir de `secoesAbertasPara`), e a resposta só **reconcilia** se discordar do que já foi
+  pintado — ou se o chip vier de um blade antigo sem o atributo. Reaplicar sempre fecharia uma
+  seção que o usuário abriu à mão durante o voo.
+- **O submitter tem 3 fontes** (`e.submitter` → `button:focus` → último clique registrado).
+  Safari não foca `<button>` no clique e `submitter` só existe a partir do 15.4; sem o registro
+  de clique o handler desistia e caía no POST nativo — a troca virava reload de página inteira,
+  exatamente o que a interceptação existe pra evitar.
+- **A visão pedida é aplicada LITERALMENTE — inclusive na seção onde o usuário está.**
+  Até 2026-08-11 valia o contrário ("a rota vence a visão": a seção com o item ativo não fechava,
+  ganhava `data-auto-open` e sumia ao sair dali). A intenção era não esconder de onde a pessoa veio;
+  o efeito foi o oposto, porque **quem troca de visão está quase sempre NA tela do produto que está
+  deixando**: trocar para Imobiliária estando em `/app/processos` não fechava DIREITO, e a troca
+  parecia não funcionar (reportado em prod). Ação explícita sobre o menu ganha de heurística — o
+  cabeçalho da página já diz onde o usuário está, a seção fechada mostra o `hint` do que tem dentro,
+  e um clique reabre. A proteção continua viva onde nasceu: `fecharDetailsAutoAbertos()`, no
+  fechamento **automático** por navegação SPA.
+- **Falha de rede/419/sessão expirada** cai no `form.submit()` nativo (reload). Falhar em silêncio
+  deixaria o chip mentindo sobre o estado salvo.
+- **Um controle só.** O bloco "Visão" do menu do usuário foi removido; dois controles pro mesmo
+  estado voltam a divergir.
+- Bônus achado no render: o `hint` da seção aparecia **também com a seção aberta** (o CSS nunca
+  implementou o que o componente documentava). Agora `details[open]` esconde o hint.
+
+## Testes
+
+`tests/Feature/SidebarTest.php` — 32 verdes / 281 assertions. Casos novos:
+- Faixa de visão fica entre o brand e o nav, com as 3 opções fora de qualquer `<details>`, 1 só
+  `aria-pressed="true"`, rótulo curto `Imóvel` e `<form method="POST">` com `_token` (fallback
+  sem JS).
+- O bloco "Visão" **não existe mais** no menu do usuário.
+- `POST /app/visao` por AJAX devolve `secoes` coerente com a visão nas 3 opções.
+- Cada chip carrega `data-secoes` igual ao `User::secoesAbertasPara` da sua visão, e o POST
+  confirma o mesmo valor — se o atributo cair do blade, a troca volta a esperar o roundtrip em
+  silêncio, e se os dois divergirem a seção errada pisca antes de corrigir.
+- CONTENCIOSO não existe mais e `/app/consultas` aparece uma única vez no `<aside>`.
+- `Cálculo Judicial` vive em CONSULTAS nas duas visões.
+- Ordem PAINEL → CONSULTAS → FISCAL → CADASTROS; `DOCUMENTOS`/`INTELIGÊNCIA` sumiram.
+- Visão advogado renderiza FISCAL como `<details>` sem `open`; contador renderiza com `open` e
+  sem `data-auto-open` (quem abriu foi a visão, não a rota).
+- FISCAL fechada traz `sidebar__section-hint` + `title="Abrir FISCAL"`.
+- FISCAL abre sozinha (com `data-auto-open`) quando o advogado está em rota fiscal.
+- Alertas vive no brand e NÃO no nav; contador só aparece com alerta ativo.
+- `Meus Arquivos` entre PAINEL e `Status dos serviços`.
+- `BI Fiscal` como grupo com os 4 destinos como `data-sidebar-group-item`.
+- `group-item` com `lock` mostra cadeado e engole o pill.
+
+Os helpers `sidebarHtml()`/`sidebarDe()` recortam só o `<aside>`: o HTML da página repete os
+mesmos destinos nos atalhos do dashboard e no JSON do command palette, então contar ocorrência
+no documento inteiro não prova nada sobre o menu.
+
+Validação manual: chromium headless mede `nav.scrollHeight` nas duas visões (números na tabela
+acima).
+
+## Decisões já tomadas
+
+- **2026-07-28 — visão subtrativa, não aditiva.** Ver acima.
+- **2026-07-28 — sem `localStorage` pro estado da seção.** O padrão `sidebar:collapsed` foi
+  removido antes (há teste cravando a ausência); a preferência durável já é o `visao` em
+  `dashboard_prefs`. Abrir FISCAL na visão advogado é por sessão/navegação, não persistente.
+  **Continua valendo para SEÇÃO.** O `localStorage['fiscaldock.sidebar.modo']` de 2026-08-15 era
+  outro eixo (rail × fixa como preferência de **viewport**), mas **morreu em 2026-08-16** junto
+  com o botão de fixar: não existe mais escolha a persistir.
+- **2026-07-28 — nada de gate duro.** Colapsar ≠ esconder: rota, palette e URL seguem abertos.
+
+## Decisões em aberto
+
+- ~~O sino de Alertas vive no brand, que no mobile fica DENTRO do drawer~~ ✅ **RESOLVIDO em
+  2026-08-17**: o sino saiu da sidebar e virou ação da topbar, que no mobile é exatamente a
+  `mobile-auth-topbar` que esta entrada pedia. [`topbar.md`](topbar.md)
+- Contador ainda rola ~154px (Clientes + Participantes). Colapsar CADASTROS zeraria, mas
+  `Clientes` é alta frequência — não vale.
+
+## Log de progresso
+
+- 2026-08-31 — **Advogado passou a vir antes de Contador no seletor de visão.** A ordem canônica
+  de `User::VISOES`/`VISOES_LABEL` agora é Advogado · Contador · Imóvel. O cadastro acompanha a
+  mesma prioridade; escolher uma profissão já grava `dashboard_prefs.visao` com a visão
+  correspondente, portanto a primeira entrada continua abrindo DIREITO para advogado e FISCAL
+  para contador. A mudança é de sequência e empacotamento, não de permissão.
+
+- 2026-08-25 — **`APIs` saiu de CONSULTAS e virou a ÚLTIMA seção da sidebar, sozinha.** O item era o
+  5º de CONSULTAS, entre produtos de uso diário (consulta avulsa, monitoramento, investigação,
+  patrimônio) — e é a única entrada que não serve para navegar: quem integra por token não abre a
+  tela, e quem abre a tela não integra. Agora é `<x-sidebar.section title="API">` depois de
+  CADASTROS, com o gate inalterado (`consultas`, porque o escopo emissível DERIVA do catálogo de
+  fontes — `App\Support\Api\EscoposApi`). A divisória é a regra que já existia,
+  `.sidebar__section + .sidebar__section` (borda + `mt-3 pt-3`): seção nova = separador próprio, sem
+  CSS novo e sem `npm run build`. O selo `Breve` continua, pelo mesmo motivo do Patrimônio — não há
+  endpoint de consulta publicado, e a sidebar anuncia o estado do PRODUTO, não o privilégio de quem
+  olha. Ordem renderizada conferida em `/app/dashboard`: PAINEL · CONSULTAS · DIREITO · FISCAL ·
+  CADASTROS · API.
+
+- 2026-08-18 — **o menu do usuário virou popover: abrir o perfil não mexe mais no menu de
+  navegação.** O `<details>` do rodapé era fluxo: cada abertura crescia o `.sidebar__user`
+  (`flex-shrink-0`) e roubava a altura do `.sidebar__nav-wrap` (`flex-1`), então a lista INTEIRA de
+  telas subia junto com o menu — e voltava ao fechar. Agora `.sidebar__user-menu` é `absolute`
+  ancorado no `.sidebar__user-panel` (`relative`), `bottom: calc(100% - 0.5rem)`, `z-30` (as faixas
+  de esmaecimento do nav são `z-10`), fundo `--sb-cor-superficie-2` opaco + borda + sombra. Medido
+  com o menu aberto: altura do `.sidebar__nav` **674,7px antes e depois**. Junto saiu o
+  auto-abrir do `layout.js` (dois pontos: `setActiveLink` e o marcador de rota do menu do
+  usuário) — como popover, abrir por causa da rota deixaria o cartão cobrindo o rodapé do nav em
+  toda tela de conta. Quem sinaliza "você está aqui" é o `sidebar__user-trigger--active`.
+
+- 2026-08-18 — **Busca de bens ganhou selo `BREVE` na sidebar de todo mundo, admin incluído.** O item CONTINUA no
+  menu (esconder um produto que existe e vai abrir é mentir por omissão) e o selo anuncia o estado
+  do PRODUTO, não o privilégio de quem olha — some quando a tela abrir para a base, não quando um
+  admin passa por ela. Quem entra é que muda: admin vê o dossiê real, o resto recebe a vitrine
+  `autenticado.bens.em-breve`. Gate único em `App\Support\BuscaBens::liberada()`
+  (`config('busca_bens.publica')` ou `is_admin`), lido pelo controller e pela sidebar — e lendo o
+  **ator**, não `auth()->user()`, que em rota de conta é o DONO (`Auth::setUser($owner)` do
+  `ResolveAccountContext`). O selo é
+  `pill-tom="breve"` (cinza) no `x-sidebar.item`, e a palavra é `Breve`, não `Em breve`: nos 256px
+  do painel a frase inteira quebrava `Busca de bens` em duas linhas — mesma razão do selo da
+  topbar.
+
+- 2026-08-18 — **`Assinatura e saldo` entra no menu do usuário e o avatar sai do rail.** O rodapé
+  volta a ter o assunto financeiro (gateado por `isOwner()`, com `data-active-paths` para as três
+  abas do `AbasConta`); o chip da topbar segue como caminho rápido, e nenhum dos dois guarda
+  estado — por isso não repete o erro da troca de visão. No rail fechado o avatar do rodapé passa a
+  ter **largura 0** (padrão "quem existe em um estado só não usa `display`"): ele era o único
+  conteúdo visível do `<summary>` de 64px e repetia, a meio palmo, o avatar que a topbar já mostra.
+  A ALTURA do trigger fica de pé (`.sidebar__user` é `flex-shrink-0` e o nav é `flex-1`: rodapé
+  mais baixo devolveria altura ao nav e a lista inteira desceria ao retrair) e o `<summary>` ganha
+  `pointer-events: none` enquanto fechado, senão sobra um retângulo de hover vazio acima do `Sair`.
+  Medido no headless com o bloco do rail desembrulhado da media query: painel `64 → 256`, avatar
+  `0 → 24px`, `triggerH` e topo do rodapé **idênticos** nos dois estados.
+
+- 2026-08-18 — **a faixa da página ativa corre de BORDA A BORDA do painel**, no rail e expandida,
+  e o **avatar do rodapé virou as iniciais do ator**. A pílula selecionada parava 12px antes de
+  cada borda (o `px-3` do `.sidebar__nav`) e o respiro virava canaleta navy dos dois lados dela —
+  lia como cartão solto, não como "esta é a página aberta"; no rail de 64px os 12px da esquerda
+  eram 30% dos 40px úteis e a faixa nascia torta. Agora o item ativo come as duas margens
+  (`--sb-nav-px`, devolvidas como padding, então ícone e rótulo não andam) e perde o arredondamento;
+  o item de dentro de grupo come também o recuo do `.sidebar__group-menu` (`--sb-item-recuo` =
+  `ml-5 + 1px de borda + pl-4`), passando por cima da guia vertical — vale para o item raso, o
+  `<summary>` do grupo e o item de grupo, não para o rodapé (ali a pílula é botão).
+  ⚠️ **Duas armadilhas medidas no headless**, as duas fazendo a regra pintar menos do que dizia:
+  (1) sem `width: auto` a caixa fica sobre-restrita (`w-full` na base) e o navegador **descarta a
+  margem da direita** — a versão só-da-direita, escrita no mesmo dia, nunca chegou a encostar na
+  borda (medido: faixa 0→230 num painel de 255); (2) o seletor precisa ser qualificado por
+  `.sidebar__nav`, porque `.sidebar__group-menu-item` é declarado mais abaixo no `app.css` e, com a
+  mesma especificidade, reaplicava `w-full` só no item de dentro do grupo.
+  O boneco de linha cinza do usuário deu lugar a `x-avatar-usuario`
+  (`App\Support\AvatarUsuario`), a MESMA peça do hero de `/app/perfil` e do avatar da topbar —
+  iniciais do ATOR, nunca do dono da conta.
+
+- 2026-08-18 — **`/app/conta` virou `/app/perfil`** (as 4 abas junto: `/app/perfil/equipe`,
+  `/app/perfil/privacidade`, `/app/perfil/configuracoes`). A tela é do PERFIL do ator, não da
+  conta/tenant, e a família de escrita (senha, troca de e-mail) já vivia em `/app/perfil/*` — eram
+  dois prefixos para o mesmo assunto. `GET /app/conta*` responde 301 para a aba nova, e as
+  pré-abas (`/app/equipe`, `/app/privacidade`, `/app/configuracoes`) passaram a apontar direto ao
+  destino final, sem 301 encadeado. `ResolveAccountContext` já listava `app/perfil*` como rota
+  pessoal — `app/conta*` fica na lista enquanto o 301 existir. Endereços atualizados em
+  `AbasConta`, `PaletteRegistry` (Ctrl+K e, por tabela, a trilha da topbar), `spa.js`, rodapé do
+  e-mail transacional e nos redirects de pós-ação (perfil salvo, senha alterada, verificação de
+  e-mail).
+
+- 2026-08-18 — **a barra de rolagem do menu sumiu, em qualquer largura**. O `.sidebar__nav`
+  continua rolável (`overflow-y: auto`), só não desenha barra: `scrollbar-width: none` +
+  `::-webkit-scrollbar { width: 0; display: none }`. A barra fina de 6px aparecia/sumia conforme a
+  viewport e conforme a seção `<details>` abria, e no rail de 64px comia 6px dos ~40px úteis,
+  deslocando a coluna de ícones a cada passada de mouse. Quem sinaliza "tem mais conteúdo" são as
+  faixas de esmaecimento `.sidebar__nav-fade--top/--bottom`, já ligadas pelo scroll no
+  `layout.js` — não é regressão de affordance. Não reintroduzir barra "só no desktop": era esse o
+  caso que voltava em proporção intermediária.
+
+- 2026-08-17 (noite) — **a sidebar deixa de ser branca**: paleta navy por tokens `--sb-cor-*`
+  (seção acima), item ativo preenchido em `#3a63c8` no lugar da faixa `inset 3px`, chip de visão
+  ativo invertido, cores do widget de trial migradas do partial para `.sidebar__trial*`. Rótulos e
+  ícones calibrados para o claro pedido pelo Felipe (referência: menu escuro do direct.data).
+  Conferido em headless (dashboard, `/app/notas/dashboard` e probe isolado dos estados ativo /
+  hover / seção fechada).
+- 2026-08-17 (noite) — **o sino de alertas saiu da sidebar** e virou ação da topbar nova
+  ([`topbar.md`](topbar.md)), junto com o contador (`TopbarComposer`) e as regras de rail que o
+  encolhiam para o canto da logo. `x-sidebar.layout` perde a prop `alertas`; `SidebarTest`
+  atualizado; a pendência do sino no mobile fecha por consequência.
+- 2026-08-17 (tarde) — F1 do monitoramento: `/app/monitoramento` passa a ser o PAINEL, a vitrine
+  desce para `/contratar` e sai do menu e do Ctrl+K. O href da sidebar não muda; o
+  `PaletteRegistry` volta a **uma** entrada, com as keywords das duas. `SidebarTest` atualizado.
+- 2026-08-17 (manhã) — `Monitoramento` passa a linkar `/app/monitoramento` (catálogo) no lugar de
+  `/painel`; `PaletteRegistry` ganha a entrada separada do painel. `SidebarTest` atualizado.
+- 2026-08-16 — Header autenticado mobile limita o símbolo por classe e dimensões intrínsecas
+  26×26, eliminando a pintura gigante do PNG; o wordmark OficialData passa a usar a mesma família
+  monoespaçada dos preços dos kits de consultas. Cobertura adicionada em `SidebarTest`.
+- 2026-08-16 — três relatos de tela do Felipe, e o saldo do dia é **negativo em CSS**. A contagem
+  do item vira a mesma peça do contador de alertas (some `.sidebar__item-badge-dot`,
+  `--sb-atraso-badge` e o bloco de rail inteiro do badge); a marca de seção no rail é removida de
+  vez (sigla → ícone → nada) junto com o cartão da seção fechada; o botão de fixar sai e leva a
+  leitura do `localStorage` junto, tornando o rail o único modo do desktop; "OficialData" para de
+  ser cortado porque a saída do botão devolveu os 9px que faltavam. O rótulo "Monitoramento de
+  CNPJ" encurta para "Monitoramento". Conferido em headless nos dois estados; 37 testes verdes.
+- 2026-08-15 — passe de fluidez: 400ms em dois tempos viram 295/330ms com sobreposição e curvas
+  assimétricas; `display` agendado (que pipoca na volta) sai de cena para largura+opacidade; a
+  seção no rail ganha sigla (`PNL/CNS/DIR/FIS/CAD`) e perde o chevron solto quando está aberta.
+  E o defeito que mais incomodava: **`:focus-within` prendia a sidebar aberta depois do primeiro
+  clique no menu** — trocado por `.sidebar--teclado` (layout.js, só em `:focus-visible`).
+  Achados só pela régua: ícone do "Sair" com largura 0, sigla esmagada a 3px e a faixa de visão
+  engordando 14px na expandida (menu inteiro descia). `deltaMax = 0px` reconferido.
+- 2026-08-17 — Perfil redesenhado: hero vira faixa de identidade + 3 fatos, grid de 12 com
+  Segurança e Conta na lateral, `Marketing` e a `<dl>` duplicada saem, e os controles adotam
+  `.auth-control` com ação em `#1e4679`.
+- 2026-08-17 — acabamento das abas: Situação da privacidade vira faixa larga de 3 colunas com
+  frase de apoio por estado, "Dados desta conta" sai da tela (segue no export), e Notificações
+  passa a usar a largura toda em 2 colunas (decisões × canal/central/sempre enviados).
+- 2026-08-17 — rodapé de 13 linhas vira 3 destinos: as 8 telas de Conta e Financeiro passam a
+  ser abas de `/app/perfil` e `/app/saldo` (`AbasConta` + `x-abas-pagina`), Financeiro sai do menu
+  (a porta é o chip da topbar) e as URIs antigas respondem 301 no GET. Dois achados antes da
+  entrega: `Route::redirect` registra ANY e engoliria o `PATCH /app/perfil`, e o
+  `ResolveAccountContext` decide "rota pessoal" por URI — sem `app/perfil*` o colaborador editaria
+  o perfil do dono.
+- 2026-08-15 — acabamento do rail: texto passa a esperar a largura terminar (nada de letra
+  nascendo recortada durante a expansão) e a inicial C/A/I do chip de visão vira ícone
+  (calculadora/balança/prédio). O ícone reabriu o desvio de 3px até o `padding-block: 0`.
+- 2026-08-15 — sidebar retrátil: rail de 64px que expande no hover por cima do conteúdo, com
+  botão de fixar (`localStorage`) e estado escrito antes da pintura. Dois defeitos achados no
+  render antes da entrega: a `<aside>` lia a variável de largura do painel (a página inteira
+  refluía ao expandir) e os rótulos invisíveis quebravam linha em 64px (340px de desvio
+  vertical). Depois do fix, `deltaMax = 0px` em 40 elementos.
+- 2026-08-08 — seletor de visão sai do `<details>` do rodapé e vira faixa segmentada fixa abaixo
+  da logo, com troca sem reload (`secoes` vindo do servidor). FISCAL passa a ser `<details>` nas
+  três visões; `hint` deixa de aparecer com a seção aberta. Teste stale de
+  `ConsultaAvulsaFontesTest` (afirmava ausência de `sidebar__section--collapsible` na visão
+  contador — falso desde 2026-07-28) reescrito pra checar o `open` da seção FISCAL.
+- 2026-07-28 — medição inicial (1037px de nav, 504px escondidos) e decisão da visão subtrativa.
+- 2026-07-28 — entrega: reordenação + fusão FISCAL + BI como grupo + densidade + Alertas no
+  topo + `Meus Arquivos` no PAINEL + hint da seção colapsada. Nav 1037→560 (advogado) e
+  →687 (contador). 3 bugs de navegação corrigidos (auto-close de `<details>`, scroll do item
+  ativo, `PaletteRegistry`). `updateActiveLink()` era uma cópia divergente de `setActiveLink()`
+  (sem `aria-current`, sem expansão de grupo) — virou delegação, −140 linhas.
+
+## Decisões visuais consolidadas
+
+> Vieram de 4 `.md` satélites em `design-system/` que ninguém indexava. Cada um tinha ~35 linhas,
+> das quais só a decisão sobrevivia — o resto era log de tarefa e contagem de teste. **Os 4 foram
+> conferidos contra o código em 2026-08-15 e continuam valendo**, apesar de anteriores à
+> refatoração de 2026-07-28.
+
+| Decisão | Onde vive | Conferido |
+|---|---|---|
+| ~~**Wordmark em navy `#1e4679`**~~ — **superada em 2026-08-17**: com o painel navy o wordmark é branco (`.sidebar .brand-lockup__name`). O `#1e4679` segue valendo fora da sidebar (`tone="brand"` do lockup) | `resources/css/app.css` | ✅ |
+| **Rodapé do usuário mostra `Plano · Saldo`** — plano de `EntitlementService::planFor()`; trial exibe o rótulo `Trial`; `.sidebar__user-role` trunca para não estourar a largura | `sidebar.blade.php` | linha ~345 ✅ |
+| **O bloco Admin da sidebar tem só um item, `Admin`.** Os atalhos `Usuários`, `Comercial` e `Planos` foram removidos de propósito, para cortar ruído da navegação global — as rotas e a navegação interna do console seguem intactas. O heading `Admin` virou um divisor em 2026-08-17: com 3 linhas no rodapé, um título para uma linha só era cerimônia | `sidebar.blade.php` | ✅ |
+| ~~**Sidebar sempre expandida no desktop**~~ — **superada em 2026-08-15** pelo rail retrátil (seção no topo deste doc): o desktop nasce em 64px e expande no hover, com o estado escrito no `<html>` antes da pintura. O drawer mobile continua preservado | `sidebar.blade.php` · `public/js/layout.js` | ✅ |
+
+⚠️ **Não confundir com o `<details>` por seção.** `DIREITO` e `FISCAL` recolhem individualmente
+(feature da refatoração de 2026-07-28); o que foi removido é o recolhimento da **sidebar inteira**.

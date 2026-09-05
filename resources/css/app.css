@@ -1,0 +1,2695 @@
+@import 'tailwindcss';
+@import './public-site.css';
+@import './motion.css';
+@import './dark-theme.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../public/js/**/*.js';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-primary-50: #eaf1fb;
+    --color-primary-100: #d6e1f6;
+    --color-primary-200: #b3c7ec;
+    --color-primary-300: #8ca9e0;
+    --color-primary-400: #5f84c9;
+    --color-primary-500: #1e4fa0;
+    --color-primary-600: #133a73;
+    --color-primary-700: #0b1f3a;
+    --color-primary-800: #08162a;
+    --color-primary-900: #050f1f;
+
+    --color-accent: #facc15;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f8fbff;
+    --color-surface-alt: #f9fafb;
+    --color-border: #e5e7eb;
+    --color-text: #111827;
+    --color-text-muted: #374151;
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    /* 🔴 `height: auto` + `min-height`, NUNCA `height: 100%`. Com a altura travada em 100% a
+       caixa do `<html>`/`<body>` mede UMA tela enquanto o conteúdo mede a página inteira, e o
+       Safari do iPhone para de honrar `position: sticky` depois da primeira dobra — a
+       `#etapas-barra` da consulta descolava do rodapé e subia junto com a rolagem. O
+       `height: 100%` valia só abaixo de 768px (o desktop já tinha este mesmo override), e era
+       exatamente por isso que o bug só aparecia no vidro. Nada depende da altura travada: a
+       sidebar do celular é `fixed` com `height: 100vh` próprio, e a trava de rolagem do menu é
+       `overflow-hidden` no body, que funciona igual com altura automática. */
+    html,
+    body {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    body {
+        @apply bg-surface text-slate-900 font-sans antialiased;
+    }
+}
+
+@layer components {
+    /* Lockup canônico da OficialData. O símbolo nunca aparece como a imagem quadrada bruta:
+       ele vive recortado dentro do bloco navy e o nome tipográfico completa a assinatura. */
+    .brand-lockup {
+        display: inline-flex;
+        min-width: 0;
+        align-items: center;
+        gap: 0.75rem;
+        color: inherit;
+        line-height: 1;
+        text-decoration: none;
+    }
+    .brand-lockup__mark {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 0.65rem;
+        background-color: #14294a;
+        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18);
+    }
+    .brand-lockup__mark img {
+        display: block;
+        object-fit: contain;
+    }
+    .brand-lockup__copy {
+        display: block;
+        min-width: 0;
+    }
+    .brand-lockup__name {
+        display: block;
+        min-width: 0;
+        color: #0b1728;
+        /* Mesma família de `font-mono`, usada nos preços dos kits em /app/consultas. */
+        font-family: var(--font-mono, ui-monospace, 'SFMono-Regular', Consolas, monospace);
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+    .brand-lockup__tagline {
+        display: block;
+        margin-top: 0.22rem;
+        color: #526175;
+        font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+        font-size: 0.6rem;
+        font-weight: 650;
+        letter-spacing: 0.13em;
+        line-height: 1.2;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .brand-lockup--inverse .brand-lockup__name { color: #ffffff; }
+    .brand-lockup--inverse .brand-lockup__tagline { color: rgba(253, 230, 138, 0.85); }
+    .brand-lockup--brand .brand-lockup__name { color: #1e4679; }
+    .brand-lockup--xs .brand-lockup__mark { width: 2rem; height: 2rem; border-radius: 0.5rem; }
+    .brand-lockup--xs .brand-lockup__mark img { width: 1.65rem; height: 1.65rem; }
+    .brand-lockup--xs .brand-lockup__name { font-size: 0.875rem; }
+    .brand-lockup--sm .brand-lockup__mark { width: 2.25rem; height: 2.25rem; border-radius: 0.55rem; }
+    .brand-lockup--sm .brand-lockup__mark img { width: 1.9rem; height: 1.9rem; }
+    .brand-lockup--sm .brand-lockup__name { font-size: 0.9rem; }
+    .brand-lockup--md .brand-lockup__mark { width: 2.65rem; height: 2.65rem; }
+    .brand-lockup--md .brand-lockup__mark img { width: 2.25rem; height: 2.25rem; }
+    .brand-lockup--md .brand-lockup__name { font-size: 1.22rem; }
+    .brand-lockup--lg .brand-lockup__mark { width: 3rem; height: 3rem; border-radius: 0.7rem; }
+    .brand-lockup--lg .brand-lockup__mark img { width: 2.5rem; height: 2.5rem; }
+    .brand-lockup--lg .brand-lockup__name { font-size: 1.25rem; }
+
+    .btn-cta {
+        /* Fonte da verdade do CTA (funciona bem mesmo sem utilities) */
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 8px;
+        padding: 0.875rem 1.5rem; /* py-3.5 px-6 (hero-friendly) */
+        min-height: 48px;
+        font-size: 1rem;
+        border: 2px solid var(--color-accent, #facc15);
+        background-color: var(--color-accent, #facc15);
+        color: var(--color-primary-700, #0b1f3a);
+        font-weight: 700;
+        letter-spacing: normal;
+        line-height: 1.1;
+        text-decoration: none;
+        transform: translateY(0);
+        box-shadow: 0 20px 50px -20px rgba(250, 204, 21, 0.55);
+        transition:
+            transform 160ms ease,
+            box-shadow 160ms ease,
+            background-color 160ms ease,
+            border-color 160ms ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-cta:hover {
+        background-color: #eab308;
+        border-color: #eab308;
+        transform: translateY(-1px);
+        box-shadow: 0 26px 60px -22px rgba(250, 204, 21, 0.65);
+    }
+
+    .btn-cta:active {
+        background-color: #ca8a04;
+        border-color: #ca8a04;
+        transform: translateY(0);
+        box-shadow: 0 14px 35px -22px rgba(250, 204, 21, 0.55);
+    }
+
+    .btn-cta:focus-visible {
+        outline: none;
+        box-shadow:
+            0 0 0 4px rgba(250, 204, 21, 0.35),
+            0 20px 50px -20px rgba(250, 204, 21, 0.55);
+    }
+
+    .btn-cta strong,
+    .btn-cta b {
+        font-weight: inherit;
+    }
+
+    /* Variante estável para o header */
+    .btn-cta--nav {
+        border-radius: 6px;
+        min-height: 40px;
+        padding: 0.625rem 1.2rem;
+        font-size: 0.875rem;
+        line-height: 1.2;
+        font-weight: 700;
+    }
+
+    /* CTA em largura total (ex.: menu mobile) */
+    .btn-cta--block {
+        width: 100%;
+        justify-content: center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .btn-cta {
+            transition: none;
+        }
+    }
+
+    .btn-primary-solid {
+        @apply inline-flex items-center justify-center rounded-lg bg-primary-500 text-white transition hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:bg-primary-700;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 active:bg-gray-100;
+    }
+
+    .text-brand {
+        /*
+         * Wordmark / texto com gradiente da marca.
+         * Mantém consistência mesmo quando alguma utility de gradiente não é gerada,
+         * e também evita o texto “herdar” cor do link (ex.: text-gray-600 / text-blue-500).
+         */
+        display: inline-block;
+        /* Tons extraídos da logo (aprox.): p10=#1a3b62, p50=#1e4577, p90=#26487b */
+        background-image: linear-gradient(90deg, #1a3b62 0%, #1e4577 45%, #26487b 100%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent; /* Safari/Chromium: garante texto transparente para o gradiente */
+    }
+
+    .text-brand-static {
+        background: linear-gradient(90deg, #0b1f3a, #1e4fa0, #2563eb, #1e4fa0);
+        color: transparent;
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
+
+
+    /* Utilitários de UI (cards / formulários / alerts) */
+    .card {
+        @apply bg-white rounded-xl border border-gray-200 shadow-sm;
+    }
+
+    .card-body {
+        @apply p-6;
+    }
+
+    .card-title {
+        @apply text-lg font-semibold text-gray-900;
+    }
+
+    .form-label {
+        @apply block text-sm font-semibold text-gray-800;
+    }
+
+    .form-hint {
+        @apply text-xs text-gray-500;
+    }
+
+    .form-control {
+        @apply w-full rounded-lg border border-gray-300 bg-white text-gray-800 shadow-sm transition
+            focus:border-primary-500 focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 focus:ring-offset-gray-50
+            disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed;
+    }
+
+    .dropzone {
+        @apply w-full rounded-xl border-2 border-dashed border-gray-300 bg-white px-4 py-6 text-center transition
+            hover:border-primary-400 hover:bg-primary-50/30
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2;
+    }
+
+    .dropzone--disabled {
+        @apply pointer-events-none cursor-not-allowed opacity-60 bg-gray-100 border-gray-300;
+    }
+
+    .dropzone--dragover {
+        @apply border-primary-500 bg-primary-50/50;
+    }
+
+    .alert {
+        @apply rounded-xl border px-4 py-3 text-sm;
+    }
+
+    .alert--info {
+        @apply border-gray-200 bg-white text-gray-700;
+    }
+
+    .alert--success {
+        @apply border-green-200 bg-green-50 text-green-800;
+    }
+
+    .alert--error {
+        @apply border-red-200 bg-red-50 text-red-800;
+    }
+
+    /* Dropdown de Soluções (desktop) */
+    .nav-dropdown-buffer {
+        /* padding-bottom removido para manter altura consistente */
+        display: flex;
+        align-items: center;
+        height: 40px;
+    }
+
+    /* Garantir alinhamento consistente dos links do menu */
+    nav ul li {
+        display: flex;
+        align-items: center;
+        height: 40px;
+    }
+
+    nav ul li > a {
+        line-height: 1.2;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .nav-dropdown-panel {
+        transition-delay: 90ms;
+    }
+
+    /* ═══════════════════════════════════════════
+       SIDEBAR — DANFE modernizado
+       ═══════════════════════════════════════════ */
+
+    /* PALETA NAVY (2026-08-17) — a sidebar deixou de ser branca. Um menu branco ao lado de um
+       conteúdo branco não tem fronteira: a única separação era a borda de 1px, e em tela clara
+       ela some. O navy é o mesmo da marca (#14294a do lockup), então o contraste vem da
+       identidade e não de uma cor nova.
+       Tokens escritos aqui e consumidos por todo o bloco: trocar o tom é editar seis linhas, e
+       não caçar `bg-gray-50` espalhado. Hex explícito (nunca `bg-*` do Tailwind v4, que compila
+       `oklch()` — regra dura do design system).
+       ⚠️ NÃO confundir com `--sb-texto`, que é a OPACIDADE do rótulo no rail. As cores usam o
+       prefixo `--sb-cor-*` de propósito. */
+    .sidebar {
+        --sb-cor-superficie: #13294c;
+        --sb-cor-superficie-2: #0e2140;   /* faixa da marca, faixa de visão, rodapé */
+        --sb-cor-superficie-3: #1b3a68;   /* cartão da seção fechada */
+        --sb-cor-borda: rgba(148, 178, 220, 0.18);
+        --sb-cor-borda-forte: rgba(148, 178, 220, 0.34);
+        --sb-cor-texto: #f6f9ff;
+        --sb-cor-texto-2: #e3ecfa;        /* rótulo de item: quase branco, é o que se lê */
+        --sb-cor-texto-3: #b6c7de;        /* ícones e rótulos de seção */
+        --sb-cor-acento: #7fb0ff;         /* barra da seção, sinal de acento */
+        /* Item ativo é PREENCHIDO, não tingido: sobre navy um fundo translúcido a 16% não se
+           distingue do hover, e o menu ficava sem "você está aqui". */
+        --sb-cor-ativo: #3a63c8;
+        --sb-cor-acento-bg: rgba(127, 176, 255, 0.16);
+        --sb-cor-hover: rgba(255, 255, 255, 0.07);
+        /* Os fades do nav precisam da superfície em rgba: gradiente não aceita var de cor
+           sólida com alfa por cima. Mantidos em sincronia com `--sb-cor-superficie`. */
+        --sb-cor-superficie-r0: rgba(19, 41, 76, 0);
+        --sb-cor-superficie-r1: rgba(19, 41, 76, 0.95);
+        @apply fixed inset-y-0 left-0 z-50 flex flex-col;
+        width: 256px;
+        max-height: 100vh;
+        height: 100vh;
+        transition: transform 0.25s ease;
+        transform: translateX(-100%);
+    }
+    /* O painel é quem tem fundo/borda porque no rail ele deixa de coincidir com a `<aside>`:
+       a aside vira a pegada de 64px no fluxo e o painel expande por cima do conteúdo. */
+    .sidebar__panel {
+        @apply flex flex-col w-full h-full min-h-0;
+        background-color: var(--sb-cor-superficie);
+        border-right: 1px solid var(--sb-cor-borda);
+    }
+
+    @media (min-width: 768px) {
+        .sidebar {
+            @apply sticky top-0 z-auto;
+            transform: none;
+            flex-shrink: 0;
+            align-self: flex-start;
+        }
+    }
+
+    .sidebar__overlay {
+        @apply fixed inset-0 z-40 bg-gray-900/30 hidden;
+    }
+    .sidebar__overlay--visible {
+        @apply block;
+    }
+
+    .sidebar--open {
+        transform: translateX(0);
+    }
+
+    /* Orçamento da faixa, medido em 2026-08-16 com "OficialData" (14px, bold, `tracking-wide`):
+       o nome pede 96,14px e sobrava 87 — o `overflow: hidden` comia o último caractere, e era
+       isso o "OficialDat" na tela. Quem devolveu o espaço foi a saída do botão de fixar (36px +
+       gap); os vãos e a tipografia ficaram como estavam. Hoje o nome ocupa 60→156 e o próximo
+       elemento começa em 207: 51px de folga para um nome maior.
+       `pl-4` é INTOCÁVEL: 16 de padding + 32 de logo em 64px é o que centra a marca no rail. O
+       `pr-3` pode, porque no rail os botões saem do fluxo (`position: absolute`) e a borda direita
+       da faixa não centra nada — de quebra passa a alinhar com o `px-3` do `.sidebar__nav`. */
+    .sidebar__brand {
+        @apply relative flex-shrink-0 flex items-center justify-between gap-3 pl-4 pr-3 py-3;
+        background-color: var(--sb-cor-superficie-2);
+        border-bottom: 1px solid var(--sb-cor-borda);
+        /* Piso acima dos dois estados: quem mede a faixa aberta são os botões de 36px + padding,
+           e no rail eles saem do fluxo. Sem o piso, o menu inteiro subia a cada expansão. */
+        min-height: 64px;
+    }
+    .sidebar__brand-link {
+        @apply flex items-center gap-3 min-w-0;
+    }
+    /* O bloco do lockup é navy (#14294a) — dentro de uma faixa navy ele sumia e sobrava a
+       silhueta branca do símbolo solta no ar. Aqui ele vira um realce translúcido: continua
+       sendo uma placa atrás do símbolo, agora legível sobre o fundo escuro. */
+    .sidebar__brand-logo {
+        @apply inline-flex h-9 w-9 items-center justify-center shrink-0 rounded-lg;
+        background-color: rgba(255, 255, 255, 0.10);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+    }
+    .sidebar__brand-logo img {
+        width: 1.9rem;
+        height: 1.9rem;
+        object-fit: contain;
+    }
+    .sidebar__brand-copy {
+        @apply min-w-0;
+    }
+    .sidebar__brand-text {
+        @apply block text-sm font-bold uppercase tracking-wide leading-none;
+        color: var(--sb-cor-texto);
+    }
+    /* Quem desenha o nome é o `x-brand-lockup` (`tone="brand"` = #1e4679, navy sobre navy).
+       Duas classes de especificidade para vencer `.brand-lockup--brand .brand-lockup__name`. */
+    .sidebar .brand-lockup__name {
+        color: #ffffff;
+    }
+    .sidebar__close-btn {
+        @apply inline-flex md:hidden items-center justify-center w-9 h-9 rounded border transition-colors;
+        border-color: var(--sb-cor-borda);
+        color: var(--sb-cor-texto-2);
+    }
+    .sidebar__close-btn:hover {
+        background-color: var(--sb-cor-hover);
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__brand-actions {
+        @apply flex items-center gap-2 shrink-0;
+    }
+    .sidebar__theme-toggle {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-color: var(--sb-cor-borda-forte);
+        background-color: rgba(255, 255, 255, 0.07);
+        color: var(--sb-cor-texto-2);
+    }
+    .sidebar__theme-toggle:hover {
+        border-color: rgba(186, 208, 240, 0.55);
+        background-color: var(--sb-cor-hover);
+        color: var(--sb-cor-texto);
+    }
+    @media (min-width: 768px) {
+        html.sidebar-rail .sidebar__brand-actions {
+            position: absolute;
+            right: 0.75rem;
+        }
+        html.sidebar-rail .sidebar__theme-toggle {
+            width: 0;
+            border-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
+            transition: opacity 80ms ease, width 0s 80ms, border-width 0s 80ms;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__theme-toggle,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__theme-toggle {
+            width: 2.25rem;
+            border-width: 1px;
+            opacity: 1;
+            pointer-events: auto;
+            transition: opacity 120ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms),
+                        border-width 0s var(--sb-atraso-forma, 0ms);
+        }
+    }
+    /* Seletor de visão: faixa fixa entre o brand e o nav. Fora do scroll de propósito — some
+       junto com o nav era exatamente o que empurrava esse controle pro fundo do menu do usuário.
+       Três colunas iguais dentro de 256px; o rótulo curto (User::VISOES_LABEL_CURTA) é quem
+       garante que "Imobiliária" não estoure a coluna. */
+    .sidebar__visao {
+        @apply flex-shrink-0 flex items-stretch gap-1 px-3 py-2;
+        background-color: var(--sb-cor-superficie-2);
+        border-bottom: 1px solid var(--sb-cor-borda);
+        /* Piso na faixa, não no chip. Com `items-stretch`, a altura do botão passa a ser
+           `42 − py-2×2 = 26px` INDEPENDENTE do conteúdo — é o que deixa o chip do rail (ícone
+           de 14px) e o expandido (texto de 11px) medirem igual sem ajuste manual de padding.
+           Sem isto, trocar a letra pelo ícone empurrava o menu inteiro 3px a cada hover. */
+        min-height: 42px;
+    }
+    /* Só a faixa da sidebar tem ícone, e só quando retraída (regra no bloco do rail). No estado
+       expandido o chip é texto — o ícone existiria como redundância dentro de 64px de coluna. */
+    .sidebar__visao-icone {
+        display: none;
+        width: 14px;
+        height: 14px;
+    }
+    /* Tailwind v4 não dá cursor:pointer a <button> — precisa ser explícito. */
+    .sidebar__visao-btn {
+        @apply flex-1 min-w-0 truncate rounded border px-1 py-1.5
+               text-[11px] font-semibold leading-none text-center cursor-pointer transition-colors;
+        border-color: var(--sb-cor-borda);
+        background-color: transparent;
+        color: var(--sb-cor-texto-2);
+    }
+    .sidebar__visao-btn:hover {
+        background-color: var(--sb-cor-hover);
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__visao-btn:focus-visible {
+        @apply outline-none ring-2 ring-gray-400 ring-offset-1;
+    }
+    /* Hex inline por regra do design system: cor de fundo via classe Tailwind compila oklch() e
+       não renderiza em todo browser. */
+    /* Sobre o painel navy o antigo #1e4679 lia como "botão apagado": era mais escuro que o
+       fundo da faixa. O chip ativo agora INVERTE — placa clara com texto navy, a mesma lógica
+       do item ativo, e a única coisa branca da sidebar (por isso não compete com nada). */
+    .sidebar__visao-btn--ativa,
+    .sidebar__visao-btn--ativa:hover {
+        color: #13294c;
+        background-color: #ffffff;
+        border-color: #ffffff;
+    }
+    /* Mesma faixa segmentada no header do dashboard (x-visao-chips variante="header"). Não é a
+       versão da sidebar com outra largura: aqui não há 256px de coluna apertando, então o rótulo
+       vai por extenso ("Imobiliária", não "Imóvel") e o chip ativo é um segmento preenchido dentro
+       de um trilho, e não três botões soltos.
+
+       O trilho é GRID de colunas iguais, não flex: com `flex` os três chips ficavam do tamanho da
+       própria palavra ("Contador" 62px, "Imobiliária" 78px), o segmento ativo mudava de largura a
+       cada troca e no celular sobrava uma faixa branca à direita — o controle parecia um resto de
+       layout, não uma escolha de três. */
+    .visao-trilho {
+        @apply grid gap-1 p-1 border rounded-lg;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        /* Trilho AFUNDADO (cinza) para o chip poder ser claro e ter relevo. Enquanto o trilho era
+           branco, o chip inativo tinha de ser transparente e sem borda para não virar caixa dentro
+           de caixa — e sem caixa ele lia como RÓTULO: "Contador · Advogado · Imobiliária" parecia
+           legenda do painel, não três botões. Cor em hex (Tailwind v4 compila `oklch()`). */
+        background-color: #eef2f7;
+        border-color: #d5dee8;
+    }
+    /* Chip inativo é um botão de verdade: fundo claro, borda, relevo de 1px e afundamento no
+       clique. É o que diz "isto se aperta" antes de qualquer hover — no toque não existe hover, e
+       era lá que o controle parecia decorativo. */
+    .visao-chip {
+        @apply flex items-center justify-center gap-1.5 min-w-0 rounded px-2.5 text-[11px]
+               font-semibold leading-none text-center cursor-pointer transition-all;
+        min-height: 30px;
+        color: #334155;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 1px 1px rgba(15, 23, 42, .05);
+    }
+    .visao-chip:hover {
+        color: #13294c;
+        border-color: #93a7c4;
+        box-shadow: 0 2px 4px rgba(15, 23, 42, .1);
+    }
+    .visao-chip:active { transform: translateY(1px); box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) {
+        .visao-chip { transition: none; }
+        .visao-chip:active { transform: none; }
+    }
+    /* O rótulo trunca, o ícone não: `truncate` no botão inteiro cortaria o SVG antes do texto. */
+    .visao-chip__rotulo { @apply min-w-0 truncate; }
+    .visao-chip__icone { @apply shrink-0; width: 13px; height: 13px; opacity: .75; }
+    .visao-chip--ativa .visao-chip__icone { opacity: 1; }
+    /* Fora do desktop o trilho ocupa a largura toda (não há coluna ao lado disputando espaço) e o
+       chip vira alvo de DEDO: 30px de altura é alvo de ponteiro, e este controle remonta o painel
+       inteiro — errar aqui é trocar de produto sem querer. */
+    @media (max-width: 1023px) {
+        .visao-trilho { width: 100%; }
+        .visao-chip { min-height: 40px; font-size: 12px; }
+    }
+    @media (pointer: coarse) {
+        .visao-chip { min-height: 44px; }
+    }
+    /* Abaixo de 360px o ícone sai: com ele, "Imobiliária" perdia letras para o `truncate` — e um
+       rótulo cortado ensina menos que um ícone a menos. */
+    @media (max-width: 359px) {
+        .visao-chip__icone { display: none; }
+    }
+    .visao-chip:focus-visible {
+        @apply outline-none ring-2 ring-gray-400 ring-offset-1;
+    }
+    /* Hex inline pelo mesmo motivo do chip da sidebar: classe Tailwind de bg compila oklch().
+       O segmento ativo é o único preenchido, e ganha relevo maior que os vizinhos — a diferença
+       entre "escolhido" e "clicável" tem de ser de PROFUNDIDADE, não só de cor: quem enxerga mal
+       cor lê a sombra e a borda. */
+    .visao-chip--ativa,
+    .visao-chip--ativa:hover {
+        color: #ffffff;
+        background-color: #1e4679;
+        border-color: #1e4679;
+        box-shadow: 0 1px 3px rgba(30, 70, 121, .35);
+    }
+    .sidebar__nav-wrap {
+        @apply relative flex-1 min-h-0 flex flex-col;
+    }
+    .sidebar__nav-fade {
+        @apply absolute left-0 right-0 h-6 pointer-events-none opacity-0 z-10;
+        transition: opacity 0.15s ease;
+    }
+    .sidebar__nav-fade--top {
+        top: 0;
+        background: linear-gradient(to bottom, var(--sb-cor-superficie-r1), var(--sb-cor-superficie-r0));
+    }
+    .sidebar__nav-fade--bottom {
+        bottom: 0;
+        background: linear-gradient(to top, var(--sb-cor-superficie-r1), var(--sb-cor-superficie-r0));
+    }
+    .sidebar__nav-wrap--up .sidebar__nav-fade--top { opacity: 1; }
+    .sidebar__nav-wrap--down .sidebar__nav-fade--bottom { opacity: 1; }
+
+    /* A barra de rolagem do menu NÃO é desenhada em NENHUMA largura (2026-08-17). O menu continua
+       rolável — quem avisa que há mais conteúdo são as duas faixas de esmaecimento
+       (`.sidebar__nav-fade--top/--bottom`, ligadas pelo `layout.js` no scroll). Motivo: a barra
+       aparecia e sumia conforme a viewport e conforme a seção `<details>` abria, e no rail de 64px
+       ela comia 6px dos ~40px úteis, deslocando a coluna de ícones a cada passada de mouse.
+       `scrollbar-width: none` cobre Firefox e Chromium novo; o `::-webkit-scrollbar` cobre
+       Safari/WebKit. Não reintroduzir barra fina "só no desktop": era exatamente esse o caso que
+       reaparecia em proporção intermediária. */
+    .sidebar__nav {
+        /* Respiro lateral do menu, em variável porque a faixa do item ATIVO precisa devolvê-lo
+           para encostar na borda direita do painel. */
+        --sb-nav-px: 0.75rem;
+        @apply flex-1 min-h-0 py-3 overflow-y-auto overflow-x-hidden;
+        padding-left: var(--sb-nav-px);
+        padding-right: var(--sb-nav-px);
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    .sidebar__nav::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+        display: none;
+    }
+
+    /* Densidade (2026-07-28): gap de seção 32px → 24px e linha 38px → 34px. O menu inteiro
+       não cabia em viewport de laptop — cabeçalho + gap sozinhos custavam 24% da altura.
+       docs/plataforma/sidebar.md */
+    .sidebar__section + .sidebar__section {
+        @apply mt-3 pt-3;
+        border-top: 1px solid var(--sb-cor-borda);
+    }
+    .sidebar__section-title {
+        @apply px-2 pb-2 text-[10px] font-semibold uppercase tracking-widest leading-4;
+        color: var(--sb-cor-texto-3);
+    }
+    /* Cabeçalho da seção NÃO colapsável. Existe só para a sigla poder ficar FORA do título (que
+       some por opacidade no rail): elemento invisível não pode carregar o texto que substitui o
+       invisível. Sem o rail, é um wrapper neutro — o título continua desenhando a linha. */
+    .sidebar__section-head {
+        @apply flex items-center;
+    }
+    /* NÃO existe marca de seção no rail. Houve sigla de três letras (PNL/CNS/DIR/FIS/CAD) e depois
+       ícone sólido de 15px; as duas saíram em 2026-08-16. Ver `section.blade.php` para o porquê —
+       em resumo, era uma segunda coisa entrando e saindo de cena durante a mudança de largura, e o
+       rail já tem a coluna de ícones dos ITENS para orientar. O vão de 24px que elas preenchiam
+       continua ali, vazio, porque é ele que preserva a altura da linha (invariante 2). */
+    /* Seção colapsável: o título vira o próprio toggle (não gasta linha extra). Usada pela
+       visão que não consome o bloco — ver User::VISOES.
+       FECHADA ela ganha a MESMA cara de linha clicável dos grupos (borda, hover, cursor) e
+       mostra o `hint` com o que tem atrás: título de seção sozinho parece rótulo morto e
+       usuário leigo não descobre que expande. Aberta, volta a ser só um cabeçalho. */
+    .sidebar__section-toggle {
+        @apply relative flex items-center justify-between gap-2 px-2 py-1.5 cursor-pointer rounded-md
+               border border-transparent;
+        transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    /* Barra de identidade das seções especializadas (DIREITO/FISCAL). Mesma linguagem dos 3px do
+       item ativo: é o que diz "isto é um BLOCO", e não mais um rótulo na lista.
+       `absolute` de propósito — no rail o summary vira uma linha de 40px úteis com
+       `justify-content: center`, e qualquer elemento a mais no flex esmagaria o ícone da seção
+       (foi o que já aconteceu com a sigla e com o ícone do Sair). Fora do fluxo, custa zero. */
+    .sidebar__section-toggle::before {
+        content: '';
+        position: absolute;
+        left: 1px;
+        top: 50%;
+        width: 3px;
+        height: 58%;
+        border-radius: 9999px;
+        background-color: var(--sb-cor-acento);
+        transform: translateY(-50%);
+        /* Aberta a barra é só uma marca d'água: a seção já está escancarada pelos itens abaixo. */
+        opacity: 0.22;
+        transition: opacity 160ms ease, height 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .sidebar__section-toggle .sidebar__section-title {
+        @apply px-0 pb-0;
+        transition: color 140ms ease, font-size 140ms ease, letter-spacing 140ms ease;
+    }
+    .sidebar__section-toggle-copy {
+        @apply min-w-0 flex flex-col gap-0.5;
+    }
+    .sidebar__section-hint {
+        @apply block truncate text-[11px] font-medium normal-case tracking-normal;
+        color: var(--sb-cor-texto-3);
+    }
+    /* Aberta, o hint vira redundância: ele existe para dizer o que está ESCONDIDO atrás da
+       seção. Ficou visível o tempo todo até 2026-08-08 (o CSS nunca implementou o que o
+       componente já documentava) e a faixa de visão do topo escancarou isso na visão contador,
+       onde FISCAL nasce aberta. */
+    details[open] > .sidebar__section-toggle .sidebar__section-hint {
+        @apply hidden;
+    }
+    /* FECHADA: cartão de verdade — fundo branco, borda, sombra rasa e o título promovido a
+       CABEÇALHO (11px, gray-800, tracking curto). Em 10px/`tracking-widest`/gray-500 ele era
+       tipograficamente idêntico ao rótulo morto das seções que NÃO abrem, e é isso que fazia a
+       linha não se oferecer para clique. Hex explícito: `bg-*` do Tailwind v4 compila `oklch()`.
+       Aberta ela volta ao rótulo discreto — aí quem fala é o conteúdo. */
+    details:not([open]) > .sidebar__section-toggle {
+        background-color: var(--sb-cor-superficie-3);
+        border-color: var(--sb-cor-borda-forte);
+        box-shadow: 0 1px 2px rgba(3, 10, 22, 0.35);
+    }
+    details:not([open]) > .sidebar__section-toggle::before {
+        opacity: 1;
+        height: 72%;
+    }
+    details:not([open]) > .sidebar__section-toggle:hover {
+        border-color: rgba(186, 208, 240, 0.55);
+        box-shadow: 0 4px 10px -4px rgba(3, 10, 22, 0.55);
+    }
+    details:not([open]) > .sidebar__section-toggle .sidebar__section-title {
+        @apply text-[11px] tracking-wide;
+        color: var(--sb-cor-texto);
+    }
+    details:not([open]) > .sidebar__section-toggle .sidebar__section-arrow {
+        color: var(--sb-cor-texto-2);
+    }
+    /* ABERTA continua sendo cabeçalho, mas com affordance: sem fundo nenhum no repouso, fundo
+       tênue no hover. Era o único estado em que a linha não reagia ao mouse — e uma seção aberta
+       também precisa dizer que fecha. */
+    details[open] > .sidebar__section-toggle:hover {
+        background-color: var(--sb-cor-hover);
+    }
+    details[open] > .sidebar__section-toggle:hover::before {
+        opacity: 0.55;
+    }
+    .sidebar__section-toggle:hover .sidebar__section-title {
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__section-toggle:hover .sidebar__section-arrow {
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__section-toggle:focus-visible {
+        @apply outline-none ring-2 ring-gray-400 ring-offset-1;
+    }
+    /* Curva do chevron igual à do painel (`cubic-bezier(0.2, 0, 0, 1)`): arranca e assenta. Com
+       `ease` linear-ish de antes, 180° em 200ms lia como catraca. */
+    .sidebar__section-arrow {
+        @apply w-4 h-4 shrink-0;
+        color: var(--sb-cor-texto-3);
+        transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), color 140ms ease;
+    }
+    details[open] > .sidebar__section-toggle .sidebar__section-arrow {
+        transform: rotate(180deg);
+    }
+    details[open] > .sidebar__section-body {
+        animation: sidebar-group-open 0.18s ease;
+    }
+
+    /* `relative` nos dois estados (era só no rail): é a âncora do contador, e âncora que aparece
+       e some conforme o hover faz o badge trocar de referencial no instante 0 — foi exatamente
+       assim que ele já voou pela tela uma vez. */
+    .sidebar__item,
+    .sidebar__group-trigger,
+    .sidebar__user-trigger {
+        @apply relative flex items-center gap-3 w-full px-3 py-1.5 text-sm rounded border border-transparent transition-colors;
+        color: var(--sb-cor-texto-2);
+    }
+    .sidebar__item:hover,
+    .sidebar__group-trigger:hover,
+    .sidebar__user-trigger:hover {
+        background-color: var(--sb-cor-hover);
+        border-color: var(--sb-cor-borda);
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__item--active,
+    .sidebar__group-trigger--active,
+    .sidebar__group-menu-item--active,
+    .sidebar__user-trigger--active,
+    .sidebar__user-menu-item--active {
+        background-color: var(--sb-cor-ativo);
+        border-color: var(--sb-cor-ativo);
+        color: #ffffff;
+    }
+    /* A faixa da página ATIVA corre de BORDA A BORDA do painel (direita em 2026-08-18, esquerda em
+       2026-08-18 também), em vez de parar 12px antes de cada uma. O respiro do `.sidebar__nav`
+       (`px-3`) é o que emoldura os itens em repouso; no item selecionado ele virava uma canaleta
+       de fundo navy dos dois lados da pílula, e a faixa lia como cartão solto em vez de "esta é a
+       página aberta" — no rail de 64px, onde sobram 40px úteis, os 12px da esquerda eram 30% da
+       largura visível e a faixa nascia torta (encostada à direita, solta à esquerda).
+       Come-se a margem lateral (`--sb-nav-px`, mais o recuo do item quando ele mora dentro de um
+       grupo) devolvendo-a como padding — o ícone e o rótulo NÃO andam — e os cantos ficam retos,
+       porque canto arredondado encostado na borda parece corte, não curva.
+       Vale para o item raso, para o `<summary>` do grupo e para o item de dentro do grupo; o
+       rodapé (usuário) fica fora, ali a pílula é botão, não trilha de navegação. */
+    /* Qualificado pelo `.sidebar__nav` de propósito: `.sidebar__group-menu-item` é declarado mais
+       ABAIXO neste arquivo e leva `w-full` — com a mesma especificidade, quem vem depois vence, e
+       o `width: auto` daqui era descartado justamente no item de dentro do grupo. */
+    .sidebar__nav .sidebar__item--active,
+    .sidebar__nav .sidebar__group-trigger--active,
+    .sidebar__nav .sidebar__group-menu-item--active {
+        /* ⚠️ `width: auto` é o que faz a margem negativa VALER. A base do item é `w-full`
+           (`width: 100%`), e caixa de bloco com largura explícita + margens negativas fica
+           sobre-restrita: o CSS descarta a margem da DIREITA e a faixa continuava parando 12px
+           antes da borda — a regra da direita, escrita em 2026-08-18, nunca chegou a pintar o
+           que dizia (medido no headless: 0→230 num painel de 255). Com largura automática a
+           caixa cresce pelos dois lados. */
+        width: auto;
+        margin-left: calc((var(--sb-nav-px) + var(--sb-item-recuo, 0px)) * -1);
+        padding-left: calc(var(--sb-nav-px) + var(--sb-item-recuo, 0px) + 0.75rem);
+        margin-right: calc(var(--sb-nav-px) * -1);
+        padding-right: calc(var(--sb-nav-px) + 0.75rem);
+        border-radius: 0;
+    }
+    /* Item de dentro de um grupo nasce 37px à direita do conteúdo do nav (ml-5 + 1px de borda +
+       pl-4 do `.sidebar__group-menu`). Sem devolver esse recuo, a faixa dele pararia na guia
+       vertical do grupo em vez de encostar na borda — e dois itens ativos irmãos (raso e de
+       grupo) teriam começos diferentes. A faixa passa POR CIMA da guia de propósito: quem está
+       aberto não precisa da guia para se localizar. */
+    .sidebar__group-menu {
+        --sb-item-recuo: calc(1.25rem + 1px + 1rem);
+    }
+    /* Faixa da página ATIVA no navy da marca (#1e4679, o mesmo do wordmark) — era o slate
+       #1f2937, que lido ao lado da logo parecia preto sujo em vez de cor. Hex explícito porque
+       `border-*`/`bg-*` do Tailwind v4 compilam `oklch()`. Cor de AÇÃO da plataforma: ver
+       docs/plataforma/design-system/README.md. */
+    /* A faixa de 3px existia para marcar o ativo sobre fundo claro. Dentro de uma pílula
+       preenchida ela vira um segundo sinal para o mesmo estado — e em navy sobre azul não se
+       lê. O preenchimento é o sinal. */
+    .sidebar__item--disabled {
+        @apply opacity-60 cursor-default;
+    }
+    .sidebar__item:focus-visible,
+    .sidebar__group-trigger:focus-visible,
+    .sidebar__group-menu-item:focus-visible,
+    .sidebar__user-menu-item:focus-visible,
+    .sidebar__user-trigger:focus-visible {
+        @apply outline-none ring-2 ring-gray-400 ring-offset-1;
+    }
+    .sidebar__item-icon {
+        @apply w-4 h-4 shrink-0;
+        color: var(--sb-cor-texto-3);
+    }
+    /* Avatar do usuário — MESMA peça no perfil, no rodapé da sidebar e na topbar. Antes eram três
+       desenhos para a mesma pessoa (iniciais em quadrado navy, boneco de linha cinza, boneco
+       branco em círculo azul) e só um deles dizia quem era. Iniciais e cor vêm de
+       `App\Support\AvatarUsuario`; aqui mora só a forma. */
+    .avatar-usuario {
+        @apply inline-flex items-center justify-center rounded-full shrink-0 font-bold text-white
+               leading-none select-none uppercase tracking-tight;
+    }
+    .avatar-usuario--sm {
+        @apply w-6 h-6 text-[10px];
+    }
+    .avatar-usuario--md {
+        @apply w-9 h-9 text-[13px];
+    }
+    .avatar-usuario--lg {
+        @apply w-14 h-14 text-lg;
+    }
+    /* O avatar do rodapé é `.avatar-usuario--sm` (24px). Aqui sobra só o que é do CONTEXTO da
+       sidebar — no rail de 64px ele é o único conteúdo do trigger, e conteúdo mínimo em item flex
+       com `overflow: hidden` precisa de `flex-shrink: 0` para não ser esmagado. */
+    .sidebar__user-avatar {
+        @apply shrink-0;
+    }
+    /* Ícone do item ativo acompanha a faixa: com o rail navy e o ícone cinza, a linha selecionada
+       ficava com duas linguagens de cor. O RÓTULO continua gray-900 — é texto de leitura, não
+       sinal de estado, e navy em 13px sobre gray-100 perde contraste. */
+    .sidebar__item--active .sidebar__item-icon,
+    .sidebar__group-trigger--active .sidebar__item-icon {
+        color: #ffffff;
+    }
+    .sidebar__item-label,
+    .sidebar__group-menu-item-label {
+        @apply min-w-0 flex-1 font-medium;
+    }
+    .sidebar__item-badge {
+        @apply ml-auto w-1.5 h-1.5 rounded-full shrink-0;
+        background-color: #b45309;
+    }
+    /* Contagem do item (Status dos serviços) — MESMA PEÇA do contador da topbar
+       (`.topbar__badge`), de propósito: mesma medida, mesma tipografia, mesma cor, mesmo canto.
+       Os dois são "quantos problemas existem atrás deste ícone", e antes eram desenhados
+       diferente só porque um nasceu na faixa e o outro na lista.
+
+       Ancorada no ÍCONE e não na LINHA, e é isso que resolve o transporte durante a animação: o
+       ícone é a única coisa do item que não se mexe quando o painel muda de largura (mora a 12px
+       da borda esquerda nos dois estados), enquanto a ponta direita da linha viaja 192px. Com o
+       badge preso ali, não há o que animar — ele simplesmente está sempre no lugar certo, igual
+       ao de alertas, que nunca precisou de transição nenhuma.
+       Por isso `left` e não `right`: `right` seria medido a partir da borda que se move. O preço
+       é que a pílula cresce para a DIREITA com 2+ dígitos, enquanto a de alertas cresce para a
+       esquerda; em cima de um ícone de 16px é o lado certo para sobrar.
+       As duas coordenadas replicam o `top: -5px; right: -5px` do alertas em relação ao ícone
+       (medido: ícone 25→41, badge 30→46, 5px para fora em cima e à direita). */
+    .sidebar__item-badge-count {
+        @apply absolute inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white leading-none;
+        top: 3px;
+        left: 17px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 3px;
+        /* Hex explícito: `bg-amber-700` do Tailwind v4 compila `oklch()`. */
+        background-color: #b45309;
+    }
+    .sidebar__group-menu-item-pill {
+        @apply ml-auto inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide shrink-0;
+    }
+
+    .sidebar__group {
+        @apply space-y-1;
+    }
+    .sidebar__group-arrow {
+        @apply w-4 h-4 shrink-0;
+        color: var(--sb-cor-texto-3);
+    }
+    .sidebar__group-menu {
+        @apply mt-1 ml-5 pl-4 border-l space-y-1;
+        border-left-color: var(--sb-cor-borda);
+    }
+    @keyframes sidebar-group-open {
+        from { opacity: 0; transform: translateY(-4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    details[open] > .sidebar__group-menu {
+        animation: sidebar-group-open 0.18s ease;
+    }
+    .sidebar__group-menu-item,
+    .sidebar__user-menu-item {
+        @apply flex items-center gap-3 w-full px-3 py-1.5 text-sm rounded border border-transparent transition-colors;
+        color: var(--sb-cor-texto-2);
+    }
+    .sidebar__group-menu-item:hover,
+    .sidebar__user-menu-item:hover {
+        background-color: var(--sb-cor-hover);
+        border-color: var(--sb-cor-borda);
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__group-menu-item--active,
+    .sidebar__user-menu-item--active {
+        color: #ffffff;
+    }
+    .sidebar__group-menu-item {
+        position: relative;
+    }
+    .sidebar__group-menu-item-suffix {
+        @apply shrink-0 inline-flex items-center;
+        color: #fbbf24;
+    }
+    .sidebar__group-menu-item-suffix-icon {
+        @apply w-3.5 h-3.5;
+    }
+    .sidebar__group-menu-item-tooltip {
+        @apply absolute left-full top-1/2 ml-2 px-2 py-1 rounded text-[10px] font-semibold text-white whitespace-nowrap opacity-0 invisible;
+        background-color: #0b1728;
+        transform: translateY(-50%);
+        transition: opacity 0s linear, visibility 0s linear;
+        pointer-events: none;
+        z-index: 20;
+    }
+    .sidebar__group-menu-item:hover .sidebar__group-menu-item-tooltip,
+    .sidebar__group-menu-item:focus-visible .sidebar__group-menu-item-tooltip,
+    .sidebar__group-menu-item:focus-within .sidebar__group-menu-item-tooltip {
+        @apply opacity-100 visible;
+    }
+
+    .sidebar__user {
+        @apply flex-shrink-0;
+        border-top: 1px solid var(--sb-cor-borda);
+        background-color: var(--sb-cor-superficie-2);
+    }
+    .sidebar__user-panel {
+        @apply relative p-3;
+    }
+    .sidebar__user-name {
+        @apply font-medium text-sm truncate flex-1;
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__user-role {
+        @apply block truncate text-[10px] font-semibold uppercase tracking-widest;
+        color: var(--sb-cor-texto-3);
+    }
+    /* O menu do usuario abre POR CIMA do nav (popover), nunca dentro do fluxo do rodape.
+       Enquanto ele era fluxo, cada abertura crescia o `.sidebar__user` (flex-shrink-0) e roubava
+       altura do `.sidebar__nav-wrap` (flex-1): a lista INTEIRA de telas subia junto com o menu, e
+       quem clicou no perfil via a navegacao se mexer sozinha. Ancorado no `.sidebar__user-panel`
+       (relative), a altura do rodape passa a ser constante, aberto ou fechado.
+       `z-30` porque as faixas de esmaecimento do nav sao `z-10`. */
+    .sidebar__user-menu {
+        @apply absolute z-30 space-y-1 p-1.5 rounded-lg border shadow-xl;
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: calc(100% - 0.5rem);
+        background-color: var(--sb-cor-superficie-2);
+        border-color: var(--sb-cor-borda);
+    }
+    .sidebar__user-menu-heading {
+        @apply px-3 pt-2 pb-1 text-[9px] font-semibold uppercase tracking-widest;
+        color: var(--sb-cor-texto-3);
+    }
+    .sidebar__user-menu-divider {
+        @apply my-1 border-t;
+        border-top-color: var(--sb-cor-borda);
+    }
+    .sidebar__user-menu-item-icon {
+        @apply w-4 h-4 shrink-0;
+        color: var(--sb-cor-texto-3);
+    }
+
+    .sidebar__logout {
+        @apply px-3 pb-3;
+    }
+
+    /* Widget de trial do rodapé. Era uma pilha de `border-gray-200 / text-gray-500 / #1f2937`
+       escrita no partial — sobre o navy o cartão sumia e a barra de progresso (cinza escuro
+       sobre cinza claro) virava um traço invisível. Cores aqui, markup lá. */
+    .sidebar__trial {
+        @apply block mb-3 px-3 py-2.5 rounded border transition-colors;
+        border-color: var(--sb-cor-borda);
+    }
+    .sidebar__trial:hover {
+        background-color: var(--sb-cor-hover);
+        border-color: var(--sb-cor-borda-forte);
+    }
+    .sidebar__trial-rotulo {
+        @apply text-[10px] font-semibold uppercase tracking-widest;
+        color: var(--sb-cor-texto-3);
+    }
+    .sidebar__trial-valor {
+        @apply text-[11px] font-semibold;
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__trial-barra {
+        @apply mt-2 rounded-full overflow-hidden;
+        height: 3px;
+        background-color: rgba(255, 255, 255, 0.14);
+    }
+    .sidebar__trial-barra-preenchida {
+        height: 100%;
+        background-color: var(--sb-cor-acento);
+    }
+    .sidebar__trial-dias {
+        color: var(--sb-cor-texto-3);
+    }
+    .sidebar__trial-cta {
+        @apply font-medium;
+        color: var(--sb-cor-texto-2);
+    }
+    /* Saldo no gatilho do menu do usuário: o verde #047857 sobre navy some. */
+    .sidebar__user-saldo {
+        color: #34d399;
+    }
+    .sidebar__logout-btn {
+        @apply w-full flex items-center justify-center gap-2 px-4 py-2 text-[10px] font-semibold
+               border rounded uppercase tracking-wide transition-colors;
+        background-color: transparent;
+        border-color: var(--sb-cor-borda);
+        color: var(--sb-cor-texto-2);
+    }
+    .sidebar__logout-btn:hover {
+        background-color: var(--sb-cor-hover);
+        color: var(--sb-cor-texto);
+    }
+    .sidebar__logout-label {
+        @apply text-[10px] font-semibold uppercase tracking-wide;
+    }
+
+    /* ═══════════════════════════════════════════
+       SIDEBAR RETRÁTIL — rail de 64px + expansão por hover (2026-08-15)
+       ═══════════════════════════════════════════
+
+       Motivação: 256px permanentes de menu num notebook de 1366px são 19% da tela gastos num
+       controle que o usuário lê de relance. O rail devolve 192px ao conteúdo e mantém o menu
+       a um movimento de mouse.
+
+       Três invariantes, nessa ordem de importância:
+
+       1. EXPANDIR NÃO REFLUI A PÁGINA. A `<aside>` mantém 64px de pegada no fluxo e o
+          `.sidebar__panel` cresce em `position: absolute` POR CIMA do conteúdo. Animar a
+          largura no fluxo relayoutaria a tela inteira a cada passada de mouse.
+       2. A ALTURA É IDÊNTICA NOS DOIS ESTADOS. Rótulo escondido é `opacity`, nunca `display`
+          (que muda a altura da linha), e a faixa da logo/visão tem piso próprio. Se as linhas
+          se movessem ao expandir, o usuário erraria o clique enquanto o mouse chega no item.
+       3. TECLADO EXPANDE IGUAL AO MOUSE — `.sidebar--teclado` acompanha `:hover`. Sem isso o
+          Tab navegaria por um menu invisível.
+          ⚠️ `:focus-within` (a primeira versão) TRAVAVA a sidebar aberta: clicar num item deixa
+          o foco nele, e foco NÃO se perde quando o mouse vai embora — depois do primeiro clique
+          no menu, o rail só retraía se o usuário clicasse em outro lugar da página. Quem tem de
+          expandir é o foco vindo do TECLADO (`:focus-visible`), e `:focus-visible-within` não
+          existe. A classe é posta pelo `layout.js` (focusin/focusout) em vez de
+          `:has(:focus-visible)` porque `:has` na MESMA regra do `:hover` faz o navegador que
+          não o suporta descartar a regra inteira — e aí o menu não expandiria nem no mouse.
+          Sem JS, sobra o hover, que é o caminho principal.
+
+       Só vale em tela com ponteiro (`hover: hover`): em toque não existe "passar o mouse", e
+       lá a sidebar segue drawer/fixa. `html.sidebar-rail` é escrito antes da pintura pelo
+       script inline do layout (evita piscar) e nunca mais sai: o botão que alternava para a
+       sidebar fixa saiu em 2026-08-16 e o rail virou o único modo do desktop. */
+    @media (min-width: 768px) and (hover: hover) {
+        html.sidebar-rail .sidebar {
+            --sb-largura: 64px;
+            --sb-texto: 0;
+            /* O rótulo sai deslizando 4px para a esquerda em vez de só apagar: fade puro num
+               texto que não se move lê como "piscou", não como "recolheu". */
+            --sb-desloc: -4px;
+            /* Estado FECHANDO (total 330ms, era 400). 120ms de tolerância para o mouse que
+               atravessa a sidebar a caminho do conteúdo; o texto sai em 120→210 e a largura só
+               começa em 170, quando ele já está em 33% de opacidade — some por opacidade, nunca
+               recortado pela borda do rail. */
+            --sb-trans: 90ms ease 120ms;
+            --sb-atraso-forma: 210ms;
+            /* PEGADA fixa: quem cresce é o painel. Ler `--sb-largura` aqui foi o primeiro erro
+               desta implementação — a página inteira reflowava a cada hover. */
+            width: 64px;
+            /* Acima do conteúdo, abaixo de toast/modal (z-50). */
+            z-index: 40;
+        }
+        html.sidebar-rail .sidebar:hover,
+        html.sidebar-rail .sidebar.sidebar--teclado {
+            --sb-largura: 256px;
+            --sb-texto: 1;
+            --sb-desloc: 0px;
+            /* Estado ABRINDO (total 295ms, era 400). A largura roda 80→250ms; o texto entra em
+               145→295, ou seja, quando o painel já passou de 180px — sobreposição de ~40%, que é
+               o que faz os dois lerem como UM movimento em vez de dois tempos.
+               O que a versão anterior evitava (letra nascendo no meio da expansão, a sidebar
+               "digitando" o menu) não era a sobreposição: era o rótulo REDIAGRAMANDO a cada
+               largura intermediária. Isso morreu com o `white-space: nowrap` incondicional lá
+               embaixo — sem requebra, entrar durante a expansão é só um fade que desliza. */
+            --sb-trans: 150ms cubic-bezier(0.2, 0, 0, 1) 145ms;
+            --sb-atraso-forma: 250ms;
+        }
+        html.sidebar-rail .sidebar__panel {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: var(--sb-largura);
+            overflow: hidden;
+            /* FECHANDO: acelera (`ease-in`) — o painel sai de cena, não chega. */
+            transition: width 160ms cubic-bezier(0.4, 0, 1, 1) 170ms,
+                        box-shadow 160ms ease 170ms;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__panel,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__panel {
+            /* ABRINDO: 80ms de intenção (o mouse de passagem não abre o menu) + 170ms com
+               desaceleração forte — arranca rápido e assenta devagar, que é o que dá a
+               impressão de peso leve. `ease` puro, o de antes, entra devagar e sai devagar:
+               em 192px isso lê como arrasto. */
+            transition: width 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
+                        box-shadow 170ms ease 80ms;
+            box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.35);
+        }
+
+        /* Texto: some por opacidade para preservar a altura da linha (invariante 2). O painel
+           tem overflow hidden, então o que sobra fica recortado no limite do rail. */
+        html.sidebar-rail .sidebar__item-label,
+        html.sidebar-rail .sidebar__group-menu-item-label,
+        html.sidebar-rail .sidebar__group-arrow,
+        html.sidebar-rail .sidebar__group-menu-item-pill,
+        html.sidebar-rail .sidebar__user-name,
+        html.sidebar-rail .sidebar__user-role,
+        html.sidebar-rail .sidebar__user-menu-heading,
+        html.sidebar-rail [data-lock-pill] {
+            opacity: var(--sb-texto, 1);
+            transition: opacity var(--sb-trans, 120ms ease);
+        }
+
+        /* O que é TEXTO também desliza 4px. `transform` não relayouta nada (invariante 1 e 2
+           intactos) e é o que transforma "apareceu" em "entrou". Fica fora daqui o que é
+           acessório alinhado à direita (seta de grupo, pílula, cadeado): deslizar da esquerda
+           um elemento que mora na borda direita lê como desalinhamento. */
+        html.sidebar-rail .sidebar__item-label,
+        html.sidebar-rail .sidebar__group-menu-item-label,
+        html.sidebar-rail .sidebar__user-name,
+        html.sidebar-rail .sidebar__user-role,
+        html.sidebar-rail .sidebar__user-menu-heading {
+            transform: translateX(var(--sb-desloc, 0px));
+            transition: opacity var(--sb-trans, 120ms ease), transform var(--sb-trans, 120ms ease);
+        }
+
+        /* MARCA — no rail fica SÓ a logo; expandida, o nome ao lado dela.
+           O nome não entra junto com o resto do texto (por isso saiu das duas listas acima): o
+           bloco da marca é o único cujo conteúdo é MAIOR que os 64px do rail, então fade puro
+           deixava as letras nascendo uma a uma conforme o painel crescia e passava por baixo
+           delas — recorte do `overflow: hidden` do painel, não animação. Aqui o bloco tem
+           largura ZERO enquanto fechado (nada a recortar) e a largura volta de uma vez, com o
+           painel já inteiro. `nowrap` garante que a medida nunca dependa da largura disponível
+           num instante intermediário. Mesmo padrão do rótulo do Sair. */
+        html.sidebar-rail .sidebar__brand-copy {
+            width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 80ms ease,
+                        width 0s var(--sb-atraso-forma, 0ms);
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__brand-copy,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__brand-copy {
+            width: auto;
+            opacity: 1;
+            transition: opacity 120ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms);
+        }
+        /* O vão do link acompanha: 12px ao lado de um bloco de largura zero tirariam a logo do
+           centro do rail. Troca agendada no mesmo instante da largura — senão a logo desliza
+           sozinha antes do nome chegar. */
+        html.sidebar-rail .sidebar__brand-link {
+            gap: 0;
+            transition: gap 0s var(--sb-atraso-forma, 0ms);
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__brand-link,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__brand-link {
+            gap: 0.75rem;
+        }
+
+        /* ── Quem existe em UM estado só não pode usar `display` ──────────────────────────
+           `display` agendado NÃO é simétrico: indo para `none` o navegador respeita o atraso,
+           mas VINDO de `none` a troca vale no instante 0, atraso nenhum. Era isso que fazia o
+           botão de fixar, o rótulo do sair e o ícone da visão PIPOCAREM no começo da expansão —
+           dentro de um painel ainda de 64px, portanto recortados ou por cima da logo — enquanto
+           o comentário acima prometia "tudo entra de uma vez, com o painel já inteiro".
+           Padrão a partir daqui, com as duas pontas explícitas:
+             · SUMIR  = opacidade, ANTES de a largura se mexer (80ms, dentro da janela de
+                        intenção do hover) — o palco fica limpo antes do movimento começar;
+             · SURGIR = largura de volta em `--sb-atraso-forma` + fade curto, com o painel já
+                        no tamanho final.
+           `width: 0` + `overflow: hidden` faz o papel do `display: none` sem tirar a linha do
+           fluxo (a invariante 2 continua valendo) e é transicionável nos dois sentidos. */
+        html.sidebar-rail .sidebar__logout-label {
+            width: 0;
+            padding-left: 0;
+            padding-right: 0;
+            border-left-width: 0;
+            border-right-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 80ms ease, width 0s 80ms, padding 0s 80ms, border-width 0s 80ms;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__logout-label,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__logout-label {
+            width: auto;
+            opacity: 1;
+            transition: opacity 110ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms);
+        }
+        /* AVATAR DO RODAPÉ — não existe no rail fechado (2026-08-18). No rail ele era o único
+           conteúdo visível do `<summary>`: um círculo azul de iniciais logo acima do ícone do
+           Sair, repetindo o avatar que a topbar já mostra na mesma altura da tela. Some pelo
+           padrão desta seção (largura, não `display`), e a ALTURA fica de pé — o `.sidebar__user`
+           é `flex-shrink-0` e o `.sidebar__nav-wrap` é `flex-1`: rodapé mais baixo devolveria
+           altura ao nav e a lista inteira de telas desceria a cada retração.
+           `margin-right: -0.75rem` cancela o `gap-3` do trigger, senão sobra o vão de uma caixa
+           que não existe mais. */
+        html.sidebar-rail .sidebar__user-avatar {
+            width: 0;
+            min-width: 0;
+            margin-right: -0.75rem;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 80ms ease, width 0s 80ms, margin 0s 80ms;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__user-avatar,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-avatar {
+            width: 1.5rem;
+            margin-right: 0;
+            opacity: 1;
+            transition: opacity 110ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms),
+                        margin 0s var(--sb-atraso-forma, 0ms);
+        }
+        /* Sem avatar, o `<summary>` fica sem nada visível — e um retângulo de hover vazio acima do
+           Sair lê como bug. Ele volta a receber ponteiro assim que o painel expande (o seletor
+           deixa de casar), então o menu do usuário continua a um clique de distância; o foco por
+           teclado também expande (`.sidebar--teclado`) antes de chegar aqui. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__user-trigger {
+            pointer-events: none;
+        }
+        html.sidebar-rail .sidebar__visao-btn {
+            transition: opacity var(--sb-trans, 120ms ease), width var(--sb-trans, 120ms ease),
+                        flex-basis var(--sb-trans, 120ms ease), padding var(--sb-trans, 120ms ease),
+                        border-width var(--sb-trans, 120ms ease), font-size 0s var(--sb-atraso-forma, 0ms),
+                        order 0s var(--sb-atraso-forma, 0ms), display 0s var(--sb-atraso-forma, 0ms);
+            transition-behavior: allow-discrete;
+        }
+        /* Ícone e texto do chip de visão trocam no MESMO instante: sem isto o chip fica vazio
+           (ou com os dois) durante a animação. Mesmo padrão de largura/opacidade do bloco acima
+           — com `display` o ícone reaparecia no instante 0 do fechamento, ao lado do rótulo
+           ainda visível: por 210ms o chip mostrava "🔧 Contador". */
+        html.sidebar-rail .sidebar__visao-icone {
+            display: block;
+            width: 14px;
+            height: 14px;
+            opacity: 1;
+            overflow: hidden;
+            transition: opacity 110ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms),
+                        height 0s var(--sb-atraso-forma, 0ms);
+        }
+        /* A ALTURA tem de ir a zero junto com a largura: `display: block` permanente com
+           altura 14px empurrava a faixa de visão de 42px para 56px no estado expandido — e a
+           faixa fica ACIMA do nav, então o menu inteiro descia 14px a cada expansão (medido). */
+        html.sidebar-rail .sidebar:hover .sidebar__visao-icone,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-icone {
+            width: 0;
+            height: 0;
+            opacity: 0;
+            transition: opacity 80ms ease, width 0s 80ms, height 0s 80ms;
+        }
+        /* A seta da seção fica centralizada até o fim da expansão e só então volta pra borda
+           direita, junto com o título aparecendo. */
+        html.sidebar-rail .sidebar__section-toggle {
+            transition: justify-content 0s var(--sb-atraso-forma, 0ms);
+            transition-behavior: allow-discrete;
+        }
+
+        /* Invisível NÃO basta: dentro de 64px o rótulo continua sendo diagramado e quebra em 2-3
+           linhas, engordando a linha do menu. Medido em 2026-08-15: sem isto o item mais baixo da
+           sidebar descia 340px ao retrair, e o mouse a caminho de um destino chegava em outro.
+           Vale nos DOIS estados (era só no fechado): é o que permite o texto entrar durante a
+           expansão sem rediagramar a cada largura intermediária — a "sidebar digitando o menu".
+           Requebra passa a ser impossível em qualquer largura; o que não couber ganha reticência
+           em vez de segunda linha, o que também blinda a invariante 2 contra rótulo novo. */
+        html.sidebar-rail .sidebar__item-label,
+        html.sidebar-rail .sidebar__group-menu-item-label,
+        html.sidebar-rail .sidebar__section-title,
+        html.sidebar-rail .sidebar__user-menu-heading {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Daqui para baixo: o que muda de FORMA (e não só de opacidade) no rail fechado. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-toggle-copy {
+            width: 0;
+        }
+        /* TÍTULO DE SEÇÃO — não acompanha o texto dos itens, e é por isso que ele estava feio.
+           Rótulo de ITEM tem largura nos dois estados: pode entrar durante a expansão, porque é
+           só um fade que desliza sobre uma caixa que já existe. Título de seção tem `width: 0` no
+           rail, e a largura só volta no instante da forma — então a opacidade subia de 145 a
+           295ms sobre uma caixa de largura ZERO e o texto simplesmente APARECIA inteiro aos 250,
+           já a 70% de opacidade, no meio da subida. Isso é um pop, não uma entrada.
+           Agora largura e opacidade andam juntas, e a entrada é o padrão do resto do menu:
+             · SUMIR  = 80ms de opacidade, antes de a largura do painel se mexer;
+             · SURGIR = largura e fade no MESMO instante (`--sb-atraso-forma`), painel parado. */
+        html.sidebar-rail .sidebar__section-toggle-copy,
+        html.sidebar-rail .sidebar__section-title {
+            opacity: 0;
+            transition: opacity 80ms ease, width 0s 80ms, padding 0s 80ms;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__section-toggle-copy,
+        html.sidebar-rail .sidebar:hover .sidebar__section-title,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__section-toggle-copy,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__section-title {
+            opacity: 1;
+            transition: opacity 130ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms),
+                        padding 0s var(--sb-atraso-forma, 0ms);
+        }
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-toggle {
+            justify-content: center;
+            /* A cópia de largura zero fica ENTRE o chevron e a borda e cobra os dois gaps; com
+               `gap-2` sobraria 16px de buraco no meio. E o `px-2` sobra: 40px úteis menos 16 de
+               padding deixam 24 para o conteúdo, e o flex esmaga o que estiver ali. */
+            gap: 3px;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        html.sidebar-rail .sidebar__section-toggle {
+            transition: justify-content 0s var(--sb-atraso-forma, 0ms),
+                        gap 0s var(--sb-atraso-forma, 0ms),
+                        padding 0s var(--sb-atraso-forma, 0ms);
+            transition-behavior: allow-discrete;
+        }
+        /* CARTÃO DA SEÇÃO FECHADA — não existe no rail. Fundo branco, borda, sombra e barra de
+           3px são a promessa de que ali tem conteúdo escondido, e essa promessa precisa de um
+           TÍTULO ao lado para dizer conteúdo de quê. Sem o título (que sai no rail) e sem a sigla
+           (removida em 2026-08-16) sobrava uma caixa vazia de 40px com um chevron dentro — e uma
+           caixa vazia lê como campo desabilitado, não como seção. No rail fica só o chevron.
+           Escrito com as duas pontas explícitas para o agendamento valer nas duas direções, e
+           agendado como forma (troca de uma vez, painel parado) e não como cor: fundo e sombra
+           crescendo junto com a largura são a mesma "caixa se formando durante o movimento" que
+           os commits anteriores passaram removendo. */
+        html.sidebar-rail details:not([open]) > .sidebar__section-toggle {
+            background-color: transparent;
+            border-color: transparent;
+            box-shadow: none;
+            transition: background-color 0s 80ms, border-color 0s 80ms, box-shadow 0s 80ms;
+        }
+        html.sidebar-rail .sidebar:hover details:not([open]) > .sidebar__section-toggle,
+        html.sidebar-rail .sidebar.sidebar--teclado details:not([open]) > .sidebar__section-toggle {
+            background-color: var(--sb-cor-superficie-3);
+            border-color: var(--sb-cor-borda-forte);
+            box-shadow: 0 1px 2px rgba(3, 10, 22, 0.35);
+            transition: background-color 0s var(--sb-atraso-forma, 0ms),
+                        border-color 0s var(--sb-atraso-forma, 0ms),
+                        box-shadow 0s var(--sb-atraso-forma, 0ms);
+        }
+        /* O realce de hover da PRÓPRIA seção precisa ser reescrito aqui: as regras acima têm
+           especificidade maior que a do bloco base (`.sidebar:hover` soma duas classes), então
+           sem isto passar o mouse sobre DIREITO/FISCAL fechada deixaria de reagir com a sidebar
+           já aberta — o menu ficaria com uma linha clicável que não responde ao mouse. */
+        html.sidebar-rail .sidebar:hover details:not([open]) > .sidebar__section-toggle:hover,
+        html.sidebar-rail .sidebar.sidebar--teclado details:not([open]) > .sidebar__section-toggle:hover {
+            border-color: rgba(186, 208, 240, 0.55);
+            box-shadow: 0 4px 10px -4px rgba(3, 10, 22, 0.55);
+        }
+        /* A barra de identidade é o mesmo caso: sem título ao lado ela vira um traço solto na
+           borda do rail. Some por opacidade ANTES do movimento, volta com o painel parado. */
+        html.sidebar-rail .sidebar__section-toggle::before {
+            opacity: 0;
+            transition: opacity 80ms ease;
+        }
+        html.sidebar-rail .sidebar:hover details:not([open]) > .sidebar__section-toggle::before,
+        html.sidebar-rail .sidebar.sidebar--teclado details:not([open]) > .sidebar__section-toggle::before {
+            opacity: 1;
+            transition: opacity 130ms ease var(--sb-atraso-forma, 0ms);
+        }
+        html.sidebar-rail .sidebar:hover details[open] > .sidebar__section-toggle::before,
+        html.sidebar-rail .sidebar.sidebar--teclado details[open] > .sidebar__section-toggle::before {
+            opacity: 0.22;
+            transition: opacity 130ms ease var(--sb-atraso-forma, 0ms);
+        }
+        /* Ícone do sair é conteúdo mínimo: `overflow: hidden` (que ele precisa para o truque de
+           largura zero) zera o tamanho mínimo automático do item flex, então sem isto ele volta a
+           ser o primeiro a apanhar quando a linha aperta. */
+        html.sidebar-rail .sidebar__logout-btn svg {
+            flex-shrink: 0;
+        }
+        /* Mesmo esmagamento no botão de sair: `px-4` + `gap-2` não cabem em 40px e o ícone
+           ficava com largura ZERO — o rail perdia o único glifo do rodapé (medido em
+           2026-08-15: `sair-svg` 0×16). Sem padding e sem gap, o ícone fica inteiro e
+           centralizado. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__logout-btn {
+            padding-left: 0;
+            padding-right: 0;
+            gap: 0;
+        }
+        html.sidebar-rail .sidebar__logout-btn {
+            transition: padding 0s var(--sb-atraso-forma, 0ms), gap 0s var(--sb-atraso-forma, 0ms);
+            transition-behavior: allow-discrete;
+        }
+
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-head {
+            justify-content: center;
+        }
+        /* Título da seção não colapsável: mesma técnica da cópia do summary — largura zero (com
+           nowrap, a ALTURA da linha continua sendo a dele, que é a invariante 2). Escrito como
+           base do rail + override no hover, e não como `:not(:hover)`, para o agendamento valer
+           nas duas direções — a lição que o badge do Status cobrou caro. O `transition` dos dois
+           estados está lá em cima, junto com a cópia do summary. */
+        html.sidebar-rail .sidebar__section-title {
+            width: 0;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__section-title,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__section-title {
+            width: auto;
+        }
+        html.sidebar-rail .sidebar__section-head {
+            transition: justify-content 0s var(--sb-atraso-forma, 0ms);
+            transition-behavior: allow-discrete;
+        }
+
+        /* Seção ABERTA no rail não mostra seta: sem rótulo ao lado, um chevron sozinho no meio
+           da faixa não é affordance de nada — é um glifo perdido. Fechada ela fica (junto da
+           sigla e da caixa cinza), porque aí existe conteúdo escondido para prometer.
+           `transform` continua na transição para a seta não perder o giro de abrir/fechar. */
+        /* 40px úteis (64 menos o px-3 do nav) não comportam sigla + seta de 16px: `DIR ⌄` sai
+           1px do arredondado da caixa. A seta encolhe para 12px só no rail fechado. */
+        html.sidebar-rail .sidebar__section-arrow {
+            transition: transform 200ms ease, width 0s var(--sb-atraso-forma, 0ms),
+                        height 0s var(--sb-atraso-forma, 0ms);
+        }
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__section-arrow {
+            width: 12px;
+            height: 12px;
+        }
+        /* Seção ABERTA no rail some a seta: sem rótulo ao lado, um chevron sozinho no meio da
+           faixa não promete nada — é um glifo perdido (era o que a seção FISCAL virava). Some
+           por largura/opacidade, não por `display`, senão reaparece no instante 0 da expansão,
+           centralizado, e desliza para a direita junto com o painel. */
+        html.sidebar-rail .sidebar details[open] > .sidebar__section-toggle .sidebar__section-arrow {
+            width: 0;
+            opacity: 0;
+            transition: opacity 80ms ease, width 0s 80ms;
+        }
+        html.sidebar-rail .sidebar:hover details[open] > .sidebar__section-toggle .sidebar__section-arrow,
+        html.sidebar-rail .sidebar.sidebar--teclado details[open] > .sidebar__section-toggle .sidebar__section-arrow {
+            width: 1rem;
+            opacity: 1;
+            transition: transform 200ms ease,
+                        opacity 110ms ease var(--sb-atraso-forma, 0ms),
+                        width 0s var(--sb-atraso-forma, 0ms);
+        }
+
+        /* A contagem do item NÃO tem bloco de rail. Ela é a mesma pílula nos dois estados, presa ao
+           ícone — ver `.sidebar__item-badge-count` lá em cima. Aqui houve, em ordem: morfagem de
+           pílula para dot animando a geometria; depois a mesma morfagem com a geometria trocando
+           de uma vez; depois dois elementos irmãos com opacidades opostas. As três tentavam
+           orquestrar QUANDO o badge muda, e o defeito era ele MUDAR — preso na ponta direita da
+           linha, que viaja 192px, qualquer agenda deixa alguma coisa em cena durante o percurso.
+           O contador da topbar nunca teve esse problema porque nunca se transformou. */
+
+        /* A faixa da marca não tem mais bloco de rail: desde que o sino foi para a topbar
+           (2026-08-17) sobrou ali só o botão de fechar do drawer mobile, que o desktop nem
+           renderiza. As regras que puxavam o sino para o canto da logo saíram com ele. */
+        /* Faixa de visão: os três chips não cabem em 40px úteis. Fica só o ativo (movido para
+           a frente pela `order`, já que ele pode ser o 2º ou o 3º), com a mesma altura de linha
+           da faixa expandida. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao {
+            gap: 0;
+        }
+        /* O rótulo curto ("Advogado") vira "Adv…" em 40px, e a inicial sozinha (C/A/I) não diz
+           nada a quem abriu o produto hoje. No rail o chip ativo mostra o ÍCONE da visão;
+           `title`/`aria-label` continuam nomeando-a por extenso. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn--ativa {
+            order: -1;
+            font-size: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Sem zerar o padding vertical, o ícone de 14px somava 28px contra os 26px do texto
+               e a faixa engordava 2px no rail — medido, o menu subia 3px a cada expansão. Com
+               `padding-block: 0` quem manda na altura é o `items-stretch` da faixa, que já está
+               presa em 42px. */
+            padding-block: 0;
+        }
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn:not(.sidebar__visao-btn--ativa) {
+            flex: 0 0 0;
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            border-width: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+
+        /* O rótulo do sair encolhe para largura zero (regra do bloco "quem existe em um estado
+           só", acima) em vez de sair do fluxo: o ícone centraliza igual e o botão não muda de
+           altura em nenhum momento da animação. */
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sidebar__panel,
+        html.sidebar-rail .sidebar__panel {
+            transition: none;
+        }
+        /* Zerar só o painel deixava rótulo, sigla e chips ainda animando (e agora deslizando)
+           sobre uma largura que troca de imediato — pior que o movimento inteiro. Os dois vãos
+           que orquestram tudo viram 0: troca instantânea, estado final idêntico. */
+        html.sidebar-rail .sidebar,
+        html.sidebar-rail .sidebar:hover,
+        html.sidebar-rail .sidebar.sidebar--teclado {
+            --sb-trans: 0s linear 0s;
+            --sb-atraso-forma: 0ms;
+            --sb-desloc: 0px;
+        }
+    }
+
+    .mobile-auth-topbar {
+        @apply md:hidden sticky top-0 z-30 bg-white border-b border-gray-300;
+    }
+    .mobile-auth-topbar__inner {
+        @apply flex items-center gap-3 px-4 py-3 bg-gray-50;
+    }
+    .mobile-auth-topbar__button {
+        @apply inline-flex items-center justify-center w-9 h-9 rounded border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-white transition-colors;
+    }
+    .mobile-auth-topbar__brand {
+        /* `flex-1` para a marca ser QUEM CEDE espaço quando a faixa aperta — as ações à direita
+           têm largura fixa (ícones de 32px) e não encolhem. Sem isso a caixa da marca encolhia
+           por acidente, não por regra, e o texto dentro dela vazava. */
+        @apply flex items-center gap-2 min-w-0 flex-1;
+    }
+    .mobile-auth-topbar__brand-logo {
+        @apply inline-flex h-8 w-8 items-center justify-center shrink-0 rounded-md;
+        max-width: 2rem;
+        max-height: 2rem;
+        background-color: #14294a;
+        box-shadow: 0 0 0 1px rgba(30, 70, 121, 0.18);
+        overflow: hidden;
+    }
+    .mobile-auth-topbar__brand-logo img {
+        width: 1.65rem;
+        height: 1.65rem;
+        object-fit: contain;
+    }
+    /* O nome da marca na faixa mobile CORTA quando não cabe.
+       🔴 A caixa dele encolhe junto com a tela, mas o texto é `white-space: nowrap` e
+       `overflow: visible` no lockup: medido no headless em 2026-09-04, a caixa media 50px em
+       360px e 10px em 320px, e as letras seguiam desenhando POR CIMA do botão do tour. Esta
+       classe existia para isso e nunca chegou ao markup — agora vai por `name-class`.
+       Só o corte: fonte, peso e cor continuam sendo os do lockup, senão a marca muda de cara
+       só na faixa mobile. */
+    .mobile-auth-topbar__brand-text {
+        @apply truncate;
+    }
+    /* Abaixo de 420px o nome NÃO cabe e some por inteiro — o símbolo fica, e ele sozinho já
+       identifica o produto e continua sendo o link para a tela inicial.
+       Medido em 2026-09-04: "OficialData" precisa de 87px e a faixa oferecia 71px em 390px. As
+       duas saídas para espremê-lo eram piores que escondê-lo — cortar entrega "Oficial…", que não
+       é marca, e encolher a fonte muda a cara do produto só no celular. A partir de 430px (Pro
+       Max) sobra espaço e o nome volta inteiro, sem corte. */
+    @media (max-width: 419px) {
+        .mobile-auth-topbar__brand-text {
+            display: none;
+        }
+    }
+
+    /* ═══ Topbar autenticada (2026-08-17) ═══
+       Faixa fixa acima do conteúdo: trilha à esquerda, estado global à direita.
+       Só no desktop — no celular as MESMAS ações entram na `.mobile-auth-topbar`, que já existe
+       e já carrega o hambúrguer; duas faixas empilhadas comeriam a dobra de uma tela de 640px.
+       docs/plataforma/topbar.md */
+    .topbar {
+        @apply hidden md:flex items-center gap-4 sticky top-0 z-30 bg-white border-b border-gray-300 px-4 lg:px-6;
+        min-height: 56px;
+    }
+    .topbar__trilha {
+        @apply flex items-center gap-1.5 min-w-0 flex-1 text-[13px] text-gray-500 overflow-hidden whitespace-nowrap;
+    }
+    .topbar__trilha-link {
+        @apply text-gray-500 hover:text-gray-900 transition-colors;
+    }
+    .topbar__trilha-sep {
+        @apply text-gray-300 select-none;
+    }
+    /* A tela atual é o único crumb sem link, e o peso dela só precisa vencer o caminho de volta
+       (gray-500 normal) — não a página inteira. `font-bold` + `text-gray-900` gritava mais que o
+       H1 logo abaixo; semibold em gray-700 marca "você está aqui" sem virar título. */
+    .topbar__trilha-atual {
+        @apply font-semibold text-gray-700 truncate;
+    }
+    /* Crumb do meio que não virou link (caminho sem rota registrada): mesmo tom dos links, sem
+       o hover, porque não há para onde ir. */
+    .topbar__trilha-texto {
+        @apply text-gray-500 truncate;
+    }
+    /* Entre 768px e 1024px a faixa inteira não cabe, e deixar os crumbs disputarem largura
+       truncava TODOS ("Home › Cad… › Cli…", medido no headless): três reticências não dizem onde
+       a pessoa está. Abaixo do `lg` sobra só a tela atual, que é a única informação nova — o
+       caminho de volta continua na sidebar. */
+    @media (max-width: 1023px) {
+        .topbar__trilha > *:not(:last-child) {
+            display: none;
+        }
+    }
+    .topbar__acoes {
+        @apply flex items-center gap-2 shrink-0;
+    }
+    /* Pílula do saldo: leitura + recarga na mesma peça, porque a pergunta ("tenho saldo?") e a
+       ação ("põe mais") são o mesmo momento. */
+    .topbar__saldo {
+        @apply inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white pl-3 pr-1 py-1 text-[13px] text-gray-500;
+    }
+    .topbar__saldo-icone {
+        @apply w-4 h-4 text-gray-400 shrink-0;
+    }
+    .topbar__saldo-rotulo {
+        @apply hidden lg:inline;
+    }
+    .topbar__saldo-valor {
+        @apply font-bold text-gray-900 whitespace-nowrap;
+    }
+    .topbar__recarregar {
+        @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold text-white transition-opacity hover:opacity-90;
+        background-color: #1e4fa0;
+    }
+    .topbar__recarregar-icone {
+        @apply w-3.5 h-3.5 shrink-0;
+    }
+    .topbar__recarregar-rotulo {
+        @apply hidden lg:inline whitespace-nowrap;
+    }
+    /* Botão de ícone (tour, novidades, alertas). Tailwind v4 não dá `cursor: pointer` a
+       `<button>` — daí o cursor explícito. */
+    .topbar__icone {
+        @apply relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-gray-200
+               bg-white text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer;
+    }
+    .topbar__icone svg {
+        @apply w-[18px] h-[18px];
+    }
+    .topbar__icone:focus-visible {
+        @apply outline-none ring-2 ring-gray-400 ring-offset-1;
+    }
+    /* Ação que ainda não existe: fica apagada e carrega o selo "em breve" no canto. Sinal
+       PERMANENTE, não só o toast do clique — botão com a mesma cara dos vizinhos promete uma
+       ação pronta, e quem descobre a verdade só depois de clicar aprende a desconfiar da barra
+       inteira. Segue clicável: o toast explica e oferece o Ctrl+K no lugar. */
+    .topbar__icone--em-breve {
+        @apply text-gray-400 border-dashed;
+    }
+    .topbar__icone--em-breve:hover {
+        @apply text-gray-500 bg-gray-50;
+    }
+    /* "breve", não "em breve": o selo mora dentro dos 36px do botão — texto mais largo que o
+       disco encosta nos vizinhos da barra. A frase inteira está no `title`/`aria-label`. */
+    .topbar__selo-em-breve {
+        @apply absolute left-1/2 -translate-x-1/2 px-1 rounded-full text-[8px] font-bold
+               uppercase tracking-wide leading-[12px] whitespace-nowrap border border-gray-200;
+        bottom: -5px;
+        background-color: #f3f4f6;
+        color: #6b7280;
+    }
+
+    .topbar__icone[aria-expanded="true"] {
+        @apply bg-gray-100 text-gray-900 border-gray-300;
+    }
+    /* Mesma pílula do contador de item da sidebar: mesma medida, mesma tipografia, mesmo canto.
+       A COR vem inline no blade (regra dura do design system: fundo de badge nunca sai de classe
+       Tailwind, que compila para `oklch()` e não pinta em todo browser). */
+    .topbar__badge {
+        @apply absolute inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white leading-none;
+        top: -3px;
+        right: -3px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 3px;
+    }
+    /* `[hidden]` perde para `display: inline-flex` do @apply — por isso o override explícito.
+       Sem ele, o badge zerado do foguete continuava na tela depois de marcar tudo como lido. */
+    .topbar__badge[hidden] {
+        display: none;
+    }
+    /* O <a> é só o alvo de clique/foco: quem pinta o círculo azul é `.avatar-usuario`, a mesma
+       peça do perfil e da sidebar. Sem `background-color` aqui, ou seriam duas fontes de cor
+       para o mesmo disco. */
+    .topbar__perfil {
+        @apply inline-flex items-center justify-center rounded-full transition-opacity hover:opacity-90 shrink-0;
+    }
+    .topbar__perfil:focus-visible {
+        @apply outline-none ring-2 ring-gray-400 ring-offset-1;
+    }
+    /* Painel do foguete */
+    .topbar__pop {
+        @apply relative;
+    }
+    .topbar__painel {
+        @apply absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white border border-gray-300 rounded shadow-xl overflow-hidden;
+        top: 100%;
+        z-index: 60;
+    }
+    .topbar__painel[hidden] {
+        display: none;
+    }
+    .topbar__painel-topo {
+        @apply flex items-baseline justify-between gap-2 px-4 py-3 border-b border-gray-200 bg-gray-50;
+    }
+    .topbar__painel-titulo {
+        @apply text-[11px] font-bold text-gray-900 uppercase tracking-widest;
+    }
+    .topbar__painel-hint {
+        @apply text-[11px] text-gray-500;
+    }
+    .topbar__painel-corpo {
+        @apply max-h-96 overflow-y-auto divide-y divide-gray-100;
+    }
+    .topbar__painel-vazio {
+        @apply px-4 py-8 text-center text-[13px] text-gray-500;
+    }
+    .topbar__novidade {
+        @apply block px-4 py-3;
+    }
+    .topbar__novidade--nova {
+        @apply bg-blue-50/60;
+    }
+    .topbar__novidade-topo {
+        @apply flex items-center gap-2 flex-wrap;
+    }
+    .topbar__novidade-tipo {
+        @apply inline-flex px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white;
+    }
+    .topbar__novidade-data {
+        @apply text-[11px] text-gray-400;
+    }
+    .topbar__novidade-titulo {
+        @apply block text-[13px] font-bold text-gray-900 mt-1.5;
+    }
+    .topbar__novidade-resumo {
+        @apply block text-[12px] text-gray-600 mt-0.5;
+    }
+    .topbar__novidade-conteudo {
+        @apply block text-[12px] text-gray-600 mt-1.5 whitespace-pre-line;
+    }
+    .topbar__novidade-link {
+        @apply inline-block text-[12px] font-bold mt-1.5;
+        color: #1e4fa0;
+    }
+    /* Na faixa mobile a barra some com o texto (não com o botão): quem só usa celular não pode
+       perder o sino. O saldo vira só o número; "Recarregar" fica no ícone de mais. */
+    .topbar__acoes--compacto {
+        @apply gap-1.5 ml-auto;
+    }
+    /* No celular estreito o saldo sai: ele já aparece no rodapé da sidebar (plano · saldo) e
+       aqui custava o nome da marca. Do `sm` para cima ele volta, junto com o botão de recarga. */
+    .topbar__acoes--compacto .topbar__saldo {
+        @apply hidden sm:inline-flex pl-2 gap-1 text-[12px];
+    }
+    .topbar__acoes--compacto .topbar__saldo-rotulo,
+    .topbar__acoes--compacto .topbar__saldo-icone,
+    .topbar__acoes--compacto .topbar__recarregar-rotulo {
+        display: none;
+    }
+    .topbar__acoes--compacto .topbar__recarregar {
+        @apply px-2;
+    }
+    .topbar__acoes--compacto .topbar__icone,
+    .topbar__acoes--compacto .topbar__perfil .avatar-usuario {
+        @apply w-8 h-8 text-[12px];
+    }
+
+    /* ═══ Command palette (Ctrl+K) ═══ */
+    .palette__overlay {
+        @apply fixed inset-0 bg-gray-900/40 hidden items-start justify-center px-4;
+        z-index: 70;
+        padding-top: 15vh;
+    }
+    .palette__overlay--open {
+        @apply flex;
+    }
+    .palette__panel {
+        @apply w-full max-w-lg bg-white rounded-lg border border-gray-300 shadow-xl overflow-hidden;
+    }
+    .palette__input {
+        @apply w-full px-4 py-3 text-sm text-gray-900 border-b border-gray-200 outline-none placeholder-gray-400;
+    }
+    .palette__list {
+        @apply max-h-80 overflow-y-auto py-1;
+    }
+    .palette__item {
+        @apply flex items-center gap-3 px-4 py-2 text-sm text-gray-700 cursor-pointer;
+    }
+    .palette__item--sel {
+        @apply bg-gray-100 text-gray-900;
+    }
+    .palette__grupo {
+        @apply ml-auto text-[10px] font-semibold text-gray-400 uppercase tracking-widest;
+    }
+    .palette__vazio {
+        @apply px-4 py-6 text-sm text-gray-500 text-center;
+    }
+
+    @media (min-width: 768px) {
+        .layout-with-sidebar {
+            padding-left: 256px;
+        }
+        .layout-sidebar-expanded {
+            padding-left: 256px;
+        }
+    }
+}
+
+/* ===========================================================================
+   Admin responsivo — comportamento compartilhado por /app/admin/*.
+   =========================================================================== */
+.admin-page {
+    /* break-word (não anywhere): quebra token comprido (e-mail, hash) só quando não
+       couber, mas respeita NBSP — "R$ 931,00" nunca parte no meio. */
+    overflow-wrap: break-word;
+}
+
+.admin-subnav {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-subnav::-webkit-scrollbar {
+    height: 3px;
+}
+
+.admin-subnav::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+}
+
+.admin-fixed-actions {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (max-width: 767px) {
+    .admin-page input:not([type="checkbox"]):not([type="radio"]),
+    .admin-page select,
+    .admin-page textarea {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .admin-page button,
+    .admin-page a.admin-action {
+        min-height: 44px;
+    }
+
+    .admin-dialog {
+        width: calc(100vw - 1rem) !important;
+        max-width: calc(100vw - 1rem) !important;
+        height: calc(100dvh - 1rem) !important;
+        max-height: calc(100dvh - 1rem) !important;
+        margin: auto;
+    }
+
+    .admin-users-table tbody {
+        padding: 0.5rem;
+    }
+
+    .admin-users-table .admin-user-card-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 0 0 0.75rem;
+        overflow: hidden;
+        border-color: #dbe2ea;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .admin-users-table .admin-user-card-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .admin-users-table .admin-user-card-row td[data-label] {
+        display: block;
+        padding: 0.625rem 0.75rem;
+        text-align: left;
+    }
+
+    .admin-users-table .admin-user-card-row td[data-label]::before {
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+
+    .admin-users-table .admin-user-card-row td[data-label] > * {
+        text-align: left;
+    }
+
+    .admin-users-table .admin-user-card__identity {
+        grid-column: 1 / -1;
+        padding: 0.75rem !important;
+        background-color: #f8fafc;
+        border-bottom: 1px solid #e5e7eb !important;
+    }
+
+    .admin-users-table .admin-user-card__identity::before {
+        display: none !important;
+    }
+
+    .admin-users-table .admin-user-card__identity > div {
+        width: 100%;
+        text-align: left !important;
+    }
+
+    .admin-users-table .admin-user-card__name {
+        min-height: 0;
+        line-height: 1.25rem;
+    }
+
+    .admin-users-table .admin-user-card__company {
+        grid-column: 1 / -1;
+        border-bottom: 1px solid #eef2f7 !important;
+    }
+
+    .admin-users-table .admin-user-card__plan,
+    .admin-users-table .admin-user-card__activity {
+        border-right: 1px solid #eef2f7 !important;
+    }
+
+    .admin-users-table .admin-user-card__plan,
+    .admin-users-table .admin-user-card__balance {
+        border-bottom: 1px solid #eef2f7 !important;
+    }
+
+    .admin-users-table .admin-user-card__actions {
+        grid-column: 1 / -1;
+        border-top: 1px solid #eef2f7 !important;
+        background-color: #f8fafc;
+    }
+
+    .admin-users-table .admin-user-card__actions > div {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .admin-users-table .admin-user-card-empty {
+        display: block;
+        margin: 0;
+    }
+}
+
+/* ===========================================================================
+   Filtros responsivos — contrato compartilhado das telas autenticadas.
+
+   `data-mobile-filters` mantém controles confortáveis para toque e evita o
+   zoom automático do iOS. As classes auxiliares cuidam de pares de ações e
+   seletores segmentados sem alterar o comportamento funcional dos filtros.
+   =========================================================================== */
+.mobile-filter-toggle {
+    display: none;
+}
+
+.mobile-filter-panel {
+    display: contents;
+}
+
+@media (max-width: 767px) {
+    .mobile-filters-enhanced {
+        display: block !important;
+    }
+
+    .mobile-filters-enhanced > .mobile-filter-toggle {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border: 0;
+        border-bottom: 1px solid #e5e7eb;
+        border-radius: 0.375rem 0.375rem 0 0;
+        background: #f9fafb;
+        color: #374151;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .mobile-filter-toggle__label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .mobile-filter-toggle__count {
+        display: inline-flex;
+        min-width: 1.25rem;
+        height: 1.25rem;
+        align-items: center;
+        justify-content: center;
+        padding: 0 0.375rem;
+        border-radius: 9999px;
+        background: #374151;
+        color: #fff;
+        font-size: 0.625rem;
+        line-height: 1;
+    }
+
+    .mobile-filter-toggle__chevron {
+        width: 1rem;
+        height: 1rem;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+        transition: transform 150ms ease;
+    }
+
+    .mobile-filters-enhanced > .mobile-filter-panel {
+        display: none;
+    }
+
+    .mobile-filters-enhanced.mobile-filters-open > .mobile-filter-panel {
+        display: contents;
+    }
+
+    .mobile-filters-open > .mobile-filter-toggle .mobile-filter-toggle__chevron {
+        transform: rotate(180deg);
+    }
+
+    .mobile-filter-panel > .mobile-filter-original-header {
+        display: none;
+    }
+
+    [data-mobile-filters] input:not([type="checkbox"]):not([type="radio"]),
+    [data-mobile-filters] select,
+    [data-mobile-filters] textarea,
+    [data-mobile-filters] [data-pop-toggle] {
+        min-width: 0;
+        max-width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    [data-mobile-filters] .mobile-filter-actions {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    [data-mobile-filters] .mobile-filter-actions > * {
+        display: inline-flex;
+        min-width: 0;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .mobile-filter-scroll {
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mobile-filter-scroll > * {
+        flex: 0 0 auto;
+        min-height: 40px;
+    }
+
+    .filtro-acao {
+        min-height: 44px;
+    }
+}
+
+
+/* ===========================================================================
+   Tabela responsiva (mobile) — colapsa as linhas em "cards" abaixo de 768px.
+
+   Uso:
+     1. adicionar a classe `tabela-cards` na <table>;
+     2. em cada <td> que deva exibir um rótulo no card, colocar
+        `data-label="Nome da coluna"`.
+   Células sem `data-label` (checkbox, ações, colspan de estado vazio /
+   linha expandida) permanecem empilhadas sem rótulo.
+
+   Mantém o MESMO DOM da tabela desktop — nenhuma marcação duplicada — então
+   o JS (seleção, ordenação, expandir) e os testes continuam intactos. No
+   desktop (>=768px) a media query não se aplica e a tabela renderiza normal.
+   =========================================================================== */
+@media (max-width: 767px) {
+    .tabela-cards thead {
+        display: none;
+    }
+    .tabela-cards,
+    .tabela-cards tbody {
+        display: block;
+        width: 100%;
+    }
+    .tabela-cards tr {
+        display: block;
+        margin: 0.5rem;
+        background: #fff;
+        border: 1px solid #e5e7eb;      /* gray-200 */
+        border-radius: 0.375rem;
+    }
+    .tabela-cards td {
+        display: block;
+        width: auto !important;         /* neutraliza larguras fixas de coluna (w-40, w-32…) */
+        max-width: none !important;
+        padding: 0.375rem 0.75rem;
+        border: 0 !important;           /* neutraliza divide-y entre linhas */
+    }
+    .tabela-cards td[data-label] {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    .tabela-cards td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #9ca3af;                 /* gray-400 */
+    }
+    .tabela-cards td[data-label] > * {
+        min-width: 0;
+        text-align: right;
+    }
+    .tabela-cards td[data-label] .text-left {
+        text-align: left;
+    }
+}
+
+/* Históricos: nunca dependem de scroll horizontal para leitura da lista.
+   Em tablets, o formato de card entra antes das demais tabelas do sistema. */
+.historico-tabela {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.historico-tabela td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.historico-tabela td > * {
+    max-width: 100%;
+}
+
+@media (max-width: 1023px) {
+    .historico-tabela thead {
+        display: none;
+    }
+
+    .historico-tabela,
+    .historico-tabela tbody {
+        display: block;
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .historico-tabela tr {
+        display: block;
+        margin: 0.5rem;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.375rem;
+    }
+
+    .historico-tabela td {
+        display: block;
+        width: auto !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        padding: 0.375rem 0.75rem;
+        border: 0 !important;
+    }
+
+    .historico-tabela td > * {
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .historico-tabela td[data-label] {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .historico-tabela td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #9ca3af;
+    }
+
+    .historico-tabela td[data-label] > * {
+        text-align: right;
+    }
+
+    .historico-tabela td[data-label] .text-left {
+        text-align: left;
+    }
+}
+
+/* Loading localizado de paginação de lista (mecanismo navegarLista do spa.js) */
+[data-spa-list] {
+    position: relative;
+}
+
+[data-spa-list][data-spa-loading] {
+    opacity: .5;
+    pointer-events: none;
+    filter: blur(1px);
+    transition: opacity .12s ease;
+}
+
+/* Spinner sobreposto — position:absolute NÃO altera a altura do container,
+   então a tela não desloca. */
+[data-spa-list][data-spa-loading]::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border: 3px solid #d1d5db;       /* gray-300 */
+    border-top-color: #133a73;        /* primary-600 */
+    border-radius: 9999px;
+    animation: spa-list-spin .6s linear infinite;
+    /* contrabalança o blur do pai pra o spinner ficar nítido */
+    filter: blur(0);
+}
+
+@keyframes spa-list-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ===========================================================================
+   Controles autenticados — tamanho canônico entre views.
+
+   O bloco fica fora de @layer para prevalecer sobre combinações antigas de
+   utilities (py-1, py-2, py-2.5) sem exigir uma reescrita frágil de cada view.
+   `auth-control` cobre ações regulares; selects simples herdam o contrato pelo
+   escopo `.auth-ui`. Controles densos de tabela/paginação continuam explícitos.
+
+   O MESMO tamanho vale para os filtros de todas as telas (`data-mobile-filters`):
+   campo (input/select/pop-toggle) e botão de ação (`.filtro-acao`) ficam com a
+   altura idêntica — 2.5rem no desktop, 2.75rem no toque. Sem isso cada view
+   caía num tamanho diferente (py-1.5/py-2/py-2.5 davam 36px, 38px e 42px) e o
+   campo de busca não batia com o botão ao lado.
+
+   `.filtro-acao` é explícito de propósito: no CSS não dá pra distinguir um botão
+   de ação de um toggle textual ("Limpar tudo", "Filtros avançados"), que deve
+   continuar sem caixa.
+   =========================================================================== */
+/* QUEM DECLAROU, MANDA — o contrato do `<select>` solto (2026-08-20).
+
+   Este bloco nasceu para dar UM tamanho ao select em toda tela, e por isso pega
+   `.auth-ui select` inteiro, fora de @layer. O efeito colateral: ele vencia
+   também o select que divide linha com `<input>` COMPACTO dentro de um
+   formulário — o card do alvo em /app/consultas media 40px/14px/500 no select
+   contra 32px/12px/400 nos inputs ao lado, e a "UF da consulta" da Pesquisa
+   Prévia (única fonte de escopo marcada) ficava sozinha e torta na linha.
+
+   Agora o critério é o que o AUTOR do campo declarou, propriedade a propriedade:
+
+   - **altura/padding** ficam canônicos enquanto o select não declarar `py-*`;
+   - **tipografia** fica canônica enquanto ele não declarar tamanho de fonte
+     (`text-xs|sm|base|lg` ou `text-[12px]`).
+
+   Sem a segunda condição um select que só declara `py-1.5` cairia para os 16px
+   do `<body>` — pior do que o desvio que este bloco conserta.
+
+   🔴 A BARRA DE FILTROS (`[data-mobile-filters]`) fica FORA da regra de "quem
+   declarou": lá o input também é forçado a 2.5rem, então soltar só o select
+   criaria o desvio inverso (42px contra 40px) em toda tela com filtro. Ela é
+   nomeada explicitamente nos dois blocos abaixo.
+
+   Campo novo não precisa fazer nada: declarou `py-*` + tamanho de fonte junto
+   com os inputs vizinhos, nasce do tamanho deles; não declarou, herda o canônico. */
+
+/* Campos: altura (o select solto sai da regra quando declara o próprio `py-*`). */
+.auth-ui .auth-control,
+.auth-ui [data-mobile-filters] select:not([multiple]):not([size]),
+.auth-ui select:not([multiple]):not([size]):not([class*="py-"]),
+.auth-ui [data-mobile-filters] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+.auth-ui [data-mobile-filters] [data-pop-toggle] {
+    box-sizing: border-box;
+    min-height: 2.5rem;
+    height: 2.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+/* Campos: tipografia (idem, para o select que declara o próprio tamanho de fonte). */
+.auth-ui .auth-control,
+.auth-ui [data-mobile-filters] select:not([multiple]):not([size]),
+.auth-ui select:not([multiple]):not([size]):not([class~="text-xs"]):not([class~="text-sm"]):not([class~="text-base"]):not([class~="text-lg"]):not([class*="text-["]),
+.auth-ui [data-mobile-filters] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+.auth-ui [data-mobile-filters] [data-pop-toggle] {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+}
+
+.auth-ui .auth-control,
+.auth-ui [data-mobile-filters] select:not([multiple]):not([size]),
+.auth-ui select:not([multiple]):not([size]):not([class~="text-xs"]):not([class~="text-sm"]):not([class~="text-base"]):not([class~="text-lg"]):not([class*="text-["]) {
+    font-weight: 500;
+}
+
+.auth-ui .auth-control {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+/* SETA DESENHADA + `appearance: none` em TODO `<select>` da área autenticada.
+
+   Medido em 2026-08-20: com a aparência NATIVA o Chrome ignora `line-height` no
+   select (computa `normal` mesmo quando a regra manda outro valor), e o campo
+   fica 1–2px mais baixo que o `<input>` de classes IDÊNTICAS — 31 contra 32 no
+   card compacto de /app/consultas, 40 contra 42 no filtro de `text-[13px]`.
+   Não existe jeito de igualar as duas caixas sem sair da aparência nativa: com
+   `appearance: none` o mesmo par mede 42 e 42.
+
+   A seta vem junto porque `appearance: none` apaga o indicador do sistema — e
+   sem indicador o select vira uma caixa de texto que não aceita digitação. O
+   SVG inline é o mesmo desenho que o JS da tela de consultas aplicava à mão
+   antes desta regra existir (`alinharSelectComInputs`, removido).
+
+   `padding-right` é da regra, não do autor: reserva o espaço da seta. O resto do
+   padding continua sendo das utilities de quem escreveu o campo.
+   --------------------------------------------------------------------------- */
+.auth-ui select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 10px 6px;
+    padding-right: 1.75rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Raio canônico dos controles autenticados — 8px (0.5rem).
+
+   Origem: os cards "Histórico" e "Saldo" do header de /app/consultas nasceram
+   com `rounded-lg` enquanto o resto do app usava `rounded` (4px). O raio maior
+   virou o padrão para AÇÕES e CAMPOS; blocos, badges, células e paginação
+   continuam em 4px (o DANFE é documento, não app de cartõezinhos).
+
+   A regra é escrita como seletor em vez de reescrever `rounded` → `rounded-lg`
+   em ~500 pontos de 173 views (parte deles em strings de JS, fora do alcance de
+   um replace em Blade). O casamento é preciso:
+
+   - `[class~="rounded"]` exige o token EXATO — quem já escolheu `rounded-full`,
+     `rounded-xl` ou nada fica intacto;
+   - `:not([class*="rounded-"])` protege combinações do tipo `rounded rounded-t-none`;
+   - `text-[10px]` e `py-0.5` marcam os controles DENSOS (paginação, microações de
+     tabela, chips), que ficam em 4px conforme o contrato do `.auth-control`.
+
+   A densidade se mede por `text-[10px]`/`py-0.5`, NÃO por `text-[11px]` nem por
+   `py-1.5`: neste design system 11px uppercase é tipografia de botão regular
+   (ver o bloco de tamanho acima — "o DANFE tem botão uppercase de 11px e botão
+   de 14px, os dois valem"). Excluir 11px deixava os CTAs dos cards de
+   /app/planos ("Fazer downgrade", "Plano atual") e os botões de modal de
+   /app/consultas em 4px enquanto todo botão vizinho ia a 8px — o oposto do
+   objetivo. A paginação continua protegida porque combina as duas coisas:
+   `px-3 py-1.5 text-[10px]`.
+
+   CHECKBOX E RADIO FICAM DE FORA. São caixas de 14–16px e 8px de raio as
+   transforma em círculo — um checkbox redondo é lido como radio button, ou seja,
+   promete escolha única onde a seleção é múltipla. 17 checkboxes da área
+   autenticada (`cliente-checkbox`, `cnpj-novo-check`, seleção de grade) carregam
+   o token `rounded` e regrediriam sem esta exclusão.
+
+   LINK QUE É CARD TAMBÉM FICA DE FORA (`:not(:has(...))`). Uma `<a>` não diz por
+   si se é botão ou cartão clicável — o CONTEÚDO diz: botão embrulha inline
+   (texto, `<span>`, `<svg>`), card embrulha bloco (`<div>`, `<p>`, `<dl>`,
+   título). Sem isso, o widget de trial da sidebar, as ofertas de /app/planos e os
+   avisos de /app/clearance/alertas — este último com a própria classe de bloco do
+   design system, `bg-white rounded border border-gray-300`, dentro de um link —
+   viravam cartões de 8px no meio do corpo documental.
+
+   O `:has()` mora AQUI DENTRO, e não numa regra separada de "correção": como
+   regra própria ela teria especificidade (0,2,2) contra os (0,10,1) desta, e
+   perderia sempre — foi exatamente o que aconteceu na primeira versão. Um
+   seletor inválido derruba a regra inteira, mas o piso já está garantido: o
+   Tailwind v4 exige Safari 16.4+/Chrome 111+/Firefox 128+, todos posteriores ao
+   `:has()` (Chrome 105, Safari 15.4, Firefox 121). Browser sem `:has()` não
+   renderiza a paleta `oklch` deste arquivo, então não há caso real a proteger.
+
+   Fora de @layer, pela mesma razão do bloco de tamanho acima: precisa vencer as
+   utilities do Tailwind sem depender de especificidade.
+   --------------------------------------------------------------------------- */
+.auth-ui :is(button, a, select, textarea, input:not([type="checkbox"]):not([type="radio"]))[class~="rounded"]:not([class*="rounded-"]):not([class~="py-0.5"]):not([class~="text-[10px]"]):not(:has(> :is(div, p, dl, table, ul, ol, h1, h2, h3, h4))) {
+    border-radius: 0.5rem;
+}
+
+/* Botões de ação do filtro: SÓ a altura. Tipografia é do botão (o DANFE tem
+   botão uppercase de 11px e botão de 14px — os dois valem, desde que a caixa
+   tenha a mesma altura do campo ao lado). O padding vertical das utilities fica,
+   e o inline-flex centraliza o rótulo dentro da caixa. */
+.auth-ui .filtro-acao,
+.auth-ui [data-mobile-filters] .mobile-filter-actions > * {
+    box-sizing: border-box;
+    display: inline-flex;
+    min-height: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+@media (max-width: 767px) {
+    /* Mesmo recorte do desktop: o select que declarou o próprio tamanho continua
+       do tamanho dos campos ao lado — crescer só ele no celular reabriria o
+       desvio dentro do formulário, que no toque é ainda mais visível. */
+    .auth-ui .auth-control,
+    .auth-ui [data-mobile-filters] select:not([multiple]):not([size]),
+    .auth-ui select:not([multiple]):not([size]):not([class*="py-"]),
+    .auth-ui [data-mobile-filters] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+    .auth-ui [data-mobile-filters] [data-pop-toggle] {
+        min-height: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .auth-ui .auth-control,
+    .auth-ui [data-mobile-filters] select:not([multiple]):not([size]),
+    .auth-ui select:not([multiple]):not([size]):not([class~="text-xs"]):not([class~="text-sm"]):not([class~="text-base"]):not([class~="text-lg"]):not([class*="text-["]),
+    .auth-ui [data-mobile-filters] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+    .auth-ui [data-mobile-filters] [data-pop-toggle] {
+        font-size: 1rem;
+    }
+
+    /* Botão sobe pra 44px (toque) sem mexer no tamanho da fonte — 16px só importa
+       em campo focável, que é o que dispara o zoom do iOS. */
+    .auth-ui .filtro-acao,
+    .auth-ui [data-mobile-filters] .mobile-filter-actions > * {
+        min-height: 2.75rem;
+        height: 2.75rem;
+    }
+}
+
+/* ─── Esqueleto de navegação do SPA ───────────────────────────────────────────
+   Ocupa o lugar do `#app` enquanto a próxima tela está em trânsito. A forma é
+   escolhida em `resources/js/spa.js` (`_formaDoEsqueleto`) — lista, detalhe ou
+   painel — e o markup é montado lá; aqui é só a pintura.
+
+   Cinza de superfície, nunca da marca: o esqueleto é ausência de conteúdo, e
+   pintá-lo de navy o faria competir com o que vai nascer no lugar. */
+.spa-skel {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    /* Some junto com o `#app` que reaparece embaixo, nos ~300ms de piso. */
+    transition: opacity 180ms ease-out;
+}
+
+.spa-skel--saindo {
+    opacity: 0;
+}
+
+.spa-skel__barra,
+.spa-skel__bolha,
+.spa-skel__selo,
+.spa-skel__pilula,
+.spa-skel__tile,
+.spa-skel__bloco {
+    background: var(--color-surface-alt);
+    border-radius: 0.375rem;
+}
+
+/* O brilho corre sobre um gradiente do próprio cinza — sem branco puro, que num
+   fundo branco vira um buraco em vez de um reflexo. */
+.spa-skel__barra,
+.spa-skel__bolha,
+.spa-skel__selo,
+.spa-skel__pilula,
+.spa-skel__tile {
+    background-image: linear-gradient(
+        90deg,
+        var(--color-surface-alt) 0%,
+        #eef2f7 50%,
+        var(--color-surface-alt) 100%
+    );
+    background-size: 300% 100%;
+    animation: spa-skel-brilho 1.4s ease-in-out infinite;
+}
+
+@keyframes spa-skel-brilho {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+/* Movimento infinito é gatilho vestibular, e o esqueleto aparece a cada
+   navegação — a informação ("está carregando") sobrevive sem a animação. */
+@media (prefers-reduced-motion: reduce) {
+    .spa-skel__barra,
+    .spa-skel__bolha,
+    .spa-skel__selo,
+    .spa-skel__pilula,
+    .spa-skel__tile {
+        animation: none;
+    }
+
+    .spa-skel {
+        transition: none;
+    }
+}
+
+.spa-skel__cabecalho {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+}
+
+.spa-skel__barra {
+    display: block;
+    height: 0.75rem;
+    max-width: 100%;
+}
+
+.spa-skel__cabecalho .spa-skel__barra:first-child {
+    height: 1.5rem;
+}
+
+.spa-skel__filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.spa-skel__pilula {
+    width: 7rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+}
+
+.spa-skel__tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.spa-skel__tile {
+    height: 6.5rem;
+    border-radius: 0.5rem;
+}
+
+.spa-skel__colunas {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.spa-skel__lateral {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* O bloco é a moldura da lista: fundo neutro e borda, sem brilho — quem pulsa
+   são as peças dentro dele. */
+.spa-skel__bloco {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.spa-skel__linha {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.spa-skel__linha:last-child {
+    border-bottom: 0;
+}
+
+.spa-skel__bolha {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+}
+
+.spa-skel__linha-texto {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.spa-skel__selo {
+    flex: none;
+    width: 4.5rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+}
+
+@media (max-width: 767px) {
+    .spa-skel {
+        padding: 1rem;
+        gap: 1rem;
+    }
+
+    /* Quatro tiles lado a lado no celular viram quatro tiras ilegíveis; a coluna
+       lateral do detalhe desce, igual ao que as telas reais fazem. */
+    .spa-skel__tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .spa-skel__colunas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* O selo da direita é a coluna que as listas reais cortam primeiro. */
+    .spa-skel__selo {
+        display: none;
+    }
+}

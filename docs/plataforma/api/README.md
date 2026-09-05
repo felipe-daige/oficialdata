@@ -1,0 +1,219 @@
+---
+status: em-andamento
+atualizado: 2026-09-01
+owner: OficialData
+tags: [api, integracao, catalogo, produto, indice]
+---
+
+# API pública — vender as consultas por integração
+
+> **Estado em 2026-09-01: a API VENDE.** No código: Fase 1 (Bearer com escopo por fonte,
+> `tokenable` = `Account`, `GET /v1/token`, tela `/app/apis/tokens`), **`POST /v1/orcamento/{slug}`**
+> (preço e disponibilidade do alvo real, sem executar e sem cobrar), **`POST /v1/consultas/{slug}`**
+> (o endpoint que cobra: `202` com protocolo, `Idempotency-Key` obrigatória, débito pelo MESMO
+> serviço que a tela usa) e **`GET /v1/consultas/{protocolo}`** (acompanhamento, que não cobra e não
+> chama origem), com suíte dedicada em `tests/Feature/Api/`.
+>
+> 🔒 **Tokens exigem assinatura ativa Essencial ou superior.** Gratuito e trial não emitem nem
+> gerenciam credenciais/webhook; tokens existentes ficam dormentes após cancelamento ou downgrade
+> e toda chamada `/v1/*` responde `403` sem cobrar. Regularizar a assinatura reativa a credencial —
+> o sistema não apaga segredo do cliente por mudança de plano.
+>
+> 🚦 **E o plano NÃO basta: desde 2026-09-01 a porta abre por LIBERAÇÃO MANUAL, conta a conta.**
+> `accounts.api_liberada_em` nasce `NULL` em todas as 14 contas de produção; sem ela, tela de
+> tokens, emissão e `/v1/*` respondem `403` **sem cobrar**. Quem libera é operador em
+> `/app/admin/usuarios/{id}` → *Acesso à API*, com motivo obrigatório na trilha administrativa.
+> Retirar o acesso **não apaga token**: a credencial fica dormente e volta a valer na religação.
+> Gate único em [`App\Support\AcessoApi`](../../../app/Support/AcessoApi.php); o dia da abertura
+> geral é `API_LIBERACAO_MANUAL=false`, sem migration e sem tocar em conta nenhuma.
+>
+> **O motivo é medido, não cautela:** 3 das 16 specs têm endpoint (as outras 13 são card), o RPA
+> serializa por conta (`WithoutOverlapping("rpa:conta:{id}")`, ~72 s/pedido ⇒ ≈50 pedidos/hora por
+> origem), `consulta_lotes` com `origem = 'api'` está em **zero** — nenhuma chamada paga atravessou
+> o caminho inteiro em produção ainda — e `latencia_p95_s` continua publicado como *não medido*.
+> Vender autoatendimento nessas condições é prometer vazão e prazo que ninguém verificou.
+>
+> 💰 **Preço: o mesmo da tela.** R$ 1,00 por consulta, descendo com o tier do assinante até R$ 0,40
+> (Corporativo) — `PrecoAvulsaInfosimplesResolver`, dentro do `precificar()` que debita. Fonte de
+> repasse (ONR) fica fora dessa escada: lá é emolumento do cartório + margem do tier.
+>
+> ✅ **2026-08-29: 13 fontes de tabela publicadas.** O catálogo saiu de uma spec para **quatorze** —
+> as duas certidões do TJMG, as duas CNDs diretas (SEFAZ-MG por mTLS e prefeitura por WebCidadão), as
+> três ambientais (CETESB licenciamento, áreas contaminadas e SIAM-MG), a participação societária do
+> dump da RFB e as cinco investigativas da ponte de Telegram. A escada de R$ 1,00 agora tem fonte
+> publicada para exercê-la.
+>
+> 🔴 **Treze são CARD, não endpoint.** As rotas nascem uma por slug a partir do catálogo, então o
+> catálogo é o roteador — e registrar uma spec ligava `POST /v1/consultas/{slug}`, que cobra, junto
+> com o card. A separação é `EspecificacaoApi::integravel()` (`false` por padrão): sem ela, publicar
+> um card abria uma porta de dinheiro por efeito colateral. `estado()` continua sendo outro eixo — o
+> que o card promete ao comprador.
+>
+> 🔴 **Fonte sensível passou a ser vendável por API** (decisão de produto de 2026-08-29). Até então
+> `EscoposApi::emissiveis()` omitia essas fontes, e a ausência ERA o gate de LGPD art. 11. O controle
+> não sumiu: mudou para dentro do contrato — `finalidade` é parâmetro obrigatório (≥10 caracteres)
+> em toda chamada às seis fontes sensíveis, verificada no `ExecutarConsultaController` antes de
+> qualquer efeito e gravada na trilha com o token que pediu.
+>
+> ✅ **Em produção `/v1/*` responde** desde 2026-08-31, quando `bootstrap/app.php` virou bind-mount
+> de ARQUIVO em app/worker/scheduler (antes o alias de middleware novo não existia no container e
+> **toda** rota `/v1/*` dava `500`, com o `route:list` mostrando as rotas normalmente). Conferido
+> por `curl` esperando `401` — smoke de deploy da API nunca é `route:list`. Rota nova continua
+> exigindo `php artisan route:cache`.
+>
+> ✅ **2026-08-31 · o contrato publicado passou a ser o contrato entregue.** Seis divergências
+> entre a doc e o endpoint foram fechadas: `data[0]` **achatado** (as 16 specs publicam os campos
+> na raiz, e a resposta os aninhava sob a chave interna da fonte), `EM_EMISSAO` respondendo `202`
+> em vez de `200` (a certidão de inteiro teor fecha o lote antes de o cartório entregar — quem
+> parava de fazer polling no primeiro `200` nunca recebia o documento pago), bloco terminal
+> `INDISPONIVEL` virando `615` sem cobrança, `Idempotency-Key` documentada como cabeçalho também na
+> Pesquisa Prévia (a spec pedia um campo de corpo que o middleware nunca leu), o `timeout` fantasma
+> fora da doc e o orçamento montando o alvo pelos MESMOS campos que a execução
+> (`App\Support\Api\CamposDeAlvo`). 123 testes.
+>
+> O catálogo continua **apresentado** como contrato: público em `/apis`, com documentação de
+> integração na área logada em `/app/apis`.
+
+## Documentos neste diretório
+
+| Status | Doc | Assunto |
+|---|---|---|
+| `em-andamento` | [`catalogo-publico.md`](catalogo-publico.md) | A tela `/apis` que está no ar: como deriva do gate de venda, o que publica e o que ainda não consegue publicar |
+| `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
+| `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
+
+**Fora deste diretório, e obrigatório:**
+[`../rpa/contrato-fonte-comercial.md`](../rpa/contrato-fonte-comercial.md) — o que uma fonte precisa
+declarar para ser vendável por API. É lá que está o bloqueio nº 1.
+
+## Decidido, e não se rediscute
+
+| Decisão | O que ficou |
+|---|---|
+| Autenticação | `Authorization: Bearer` + escopo por fonte (Sanctum implementa) |
+| Formato | Um endpoint por fonte: `POST /v1/consultas/{slug}` |
+| Tempo | Síncrona com `timeout` do cliente; `202` + protocolo por marcador da fonte |
+| Idempotência | `Idempotency-Key` do cliente, janela de 24 h em config |
+| Envelope | Compatível InfoSimples, campo a campo |
+
+Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementacao.md).
+
+## As três coisas que decidem esta frente
+
+1. 🔴 **`Fonte::normalizar()` devolve `array` cru.** Sem DTO tipado não há schema, e sem schema
+   nenhuma ferramenta gera doc de resposta. É o que impede a página da fonte de publicar os campos
+   de retorno hoje.
+2. 🔴 **83 das 93 fontes são InfoSimples revendida.** O motor já implementa o catálogo de códigos
+   6xx e o envelope deles — "qualidade InfoSimples" é publicar o que já roda, não obra nova. Mas
+   revender no contrato deles compete com eles e perde: o defensável são as 16 fontes próprias
+   (medido em 2026-08-29 pelo `provider()` de cada `Fonte`), das quais 14 estão publicadas como spec.
+   As 2 de fora são `cadastro` (MinhaReceita — base pública de terceiro, sem margem nossa) e
+   `analise_fiscal` (derivada, não é origem).
+3. 🔴 **Mutex por conta serializa as corridas.** A ~72 s por pedido, o teto é ≈50 pedidos/hora por
+   origem. Dez clientes de API chamando junto entram numa fila só, e descobrir isso com cliente
+   pagando é o pior momento.
+
+## Log
+
+- **2026-09-01** — **A porta passou a abrir uma conta por vez.** Plano pago virou condição
+  necessária e não suficiente: `accounts.api_liberada_em` (+ `api_liberada_por`) nasce `NULL`, e o
+  gate de maturidade `App\Support\AcessoApi` compõe os dois motivos com mensagens DIFERENTES —
+  quem não assinou é mandado para `/app/planos`, quem assinou e espera liberação é mandado para o
+  suporte (mandar o cliente do Corporativo "assinar de novo" seria o pior beco possível). O gate
+  cobre a porta `/v1/*` (403 antes de qualquer efeito: não chama origem, não debita, não
+  protocola), a emissão no `TokenApiService`, a tela `/app/apis/tokens`, a aba de conta, o Ctrl+K e
+  a chamada para a ação no marketplace. Operador libera em `/app/admin/usuarios/{id}` com motivo
+  (`liberar_api` / `revogar_acesso_api` na trilha administrativa). Interruptor da abertura geral:
+  `API_LIBERACAO_MANUAL=false`. 7 testes novos em `tests/Feature/Api/AcessoManualApiTest.php`
+  (147 na suíte), e o teste de onboarding do parceiro passou a exigir os DOIS passos.
+
+- **2026-09-01** — **Tokens e gestão da API passaram a exigir assinatura ativa Essencial ou
+  superior.** Capability `api_tokens` fica desligada no Gratuito e ligada nos cinco tiers pagos;
+  trial não a sobrepõe. O gate cobre emissão no serviço, tela/webhook/revogação no controller,
+  atalhos de navegação e autenticação de toda rota `/v1/*`. Token de conta que cancela ou faz
+  downgrade não é apagado: fica dormente e recebe `403` sem cobrança até a assinatura voltar.
+  Testes cobrem Gratuito com trial, Essencial, cancelamento e token pré-existente.
+
+- **2026-09-01** — **A coluna de leitura tinha 486px, e o nível da nota gritava seis vezes.** Dois
+  acabamentos na página de fonte, depois do tema escuro: (1) a casca inteira passou a ler
+  `--doc-largura` e subiu de 1180 para **1320px** — a mesma linha carrega índice (190) + prosa +
+  painel de código (~360), e a 1180 sobravam **486px medidos** para o texto, espremido entre duas
+  colunas de serviço; agora são **626px**, com cabeçalho, faixa de aviso, rodapé e guia lendo a
+  mesma medida. (2) O nível de cada nota deixou de ser crachá preenchido em cada cartão e virou
+  **título de grupo**, com o rótulo dizendo a consequência (`Custa dinheiro se você ignorar`,
+  `Vale saber antes de integrar`, `Contexto`) em vez do jargão de severidade. O placar do cabeçalho
+  saiu junto: a contagem agora está no título do grupo, que é onde ela é usada.
+  ⚠️ **Duas armadilhas atropeladas no caminho, ambas em produção:** o `xl:grid-cols-[…380px]`
+  trocado por um valor arbitrário NOVO não existe no CSS servido (`public/build/` é buildado, não
+  gerado em runtime) — a grade caiu para uma coluna e o painel de código desceu para o fim da
+  página, **sem erro nenhum**; e `[$faixa, $rotuloGrupo] = …` sobrescreveu o closure `$rotuloGrupo`
+  que já rotulava bloco de campo 200 linhas abaixo, derrubando `/docs/{slug}` em 500 por ~2 min.
+  Nome de variável em view longa se confere antes, não depois.
+
+- **2026-09-01** — **O tema escuro da doc pública tinha meia paleta.** `api.oficialdata.com.br`
+  ganhou tema claro/escuro, mas a página de cada fonte (`autenticado/apis/doc.blade.php`) é a MESMA
+  view da área logada e carregava dezenas de cores fixas do DANFE — chip creme `#fffbeb`, faixa
+  `#f8fafc`, azul de ação `#1e4679`. Repintadas só as classes NEUTRAS do Tailwind, o resultado no
+  escuro era texto cinza-claro sobre caixa creme: ilegível de verdade nas linhas de alerta e no
+  cabeçalho de cada bloco de campos.
+  **A regra agora:** cor de significado sai da view como `var(--api-*, #hex-do-DANFE)` — a área
+  logada não declara token nenhum e continua idêntica; o host da doc declara os `--api-*` em
+  `api_docs/partials/estilo.blade.php` e a mesma peça sai na paleta do documento, clara ou escura.
+  Cor NOVA na view compartilhada nasce por esse par, nunca por hex solto.
+  Junto vieram quatro defeitos que só apareciam olhando a página renderizada: (1) a regra de
+  largura mirava `main > .w-full`, que a página de fonte não tem (ela embrulha tudo num
+  `min-h-screen`) — o conteúdo corria até a borda da tela enquanto a faixa de aviso ficava em
+  1180px, e as goteiras não batiam; (2) `divide-*` e `ring-*` não são pintados por `border-color`
+  e ficaram fora da repintura, riscando o escuro com o cinza do Tailwind; (3) `.docs-repaint
+  .bg-white` (0,2,0) vencia o `lg:bg-transparent` (0,1,0) do índice lateral — media query não soma
+  especificidade — e no desktop ele reaparecia como um cartão vazio; (4) o ladrilho da marca do
+  órgão ficava escuro sob um brasão de tinta escura. Também saíram os `**negrito**` que vazavam
+  literais em `/docs/certidao-inteiro-teor` e `/docs/visualizacao-matricula`: o dialeto das specs
+  tem crase e 🔴, não markdown.
+
+- **2026-08-31** — **A doc publicava um contrato que o endpoint não entregava.** `data[0]` achatado
+  (as specs publicam na raiz), `EM_EMISSAO` respondendo `202` em vez de `200` — a certidão de
+  inteiro teor fecha o lote horas antes de o cartório entregar —, `INDISPONIVEL` virando `615` sem
+  cobrança, `Idempotency-Key` como cabeçalho na Pesquisa Prévia, `timeout` fantasma removido e o
+  orçamento montando o alvo pelo mesmo `CamposDeAlvo` da execução. 6 testes novos (123).
+  Detalhe em [`padrao-de-implementacao.md`](padrao-de-implementacao.md).
+
+- **2026-08-31** — **O token perdeu o `{id}|` e o card virou campo de senha.** A credencial saía como
+  `5|od_tMGsn…`: o id da linha em texto claro na frente, o `|` obrigando aspas em shell e YAML, e o
+  prefixo de scanner de segredo enterrado no meio da string em vez de ancorado no começo.
+  `TokenApiService` passa a entregar só o corpo — `findToken()` do Sanctum aceita as duas formas, e
+  **token antigo continua autenticando**, com teste que prova os dois ramos. Na tela, o segredo nasce
+  mascarado com botão de revelar (`x-segredo-revelavel`, usado também pelo segredo do webhook) porque
+  esta página é aberta em compartilhamento de tela; copiar lê o atributo e não obriga a revelar.
+  ⛔ **Guardar o texto em claro cifrado, para revelar depois, foi levantado e RECUSADO**: dump do
+  banco + `APP_KEY` viraria um cofre de credenciais vivas de todos os clientes, e é a mesma razão
+  pela qual GitHub, Stripe e AWS mostram o segredo uma vez só. O banco segue com o SHA-256. 111 testes na suíte de API.
+- **2026-08-31** — **A tela de tokens deixou de ser um formulário cru.** Quatro defeitos, não só
+  estética: (1) o `<input type="date">` da validade pedia **`mm/dd/yyyy`** — o Chrome monta o
+  formato pela língua do NAVEGADOR e ignora o `lang="pt-BR"`, medido no `<html>` e no próprio input
+  —, então virou texto mascarado `DD/MM/AAAA` lido por `DataBr::parse` (ISO segue aceito); (2) o
+  `curl` da tela de documentação apontava para `https://api.oficialdata.com.br`, que resolve mas
+  **não tem certificado válido** — o integrador morria no handshake antes do `401`; agora sai de
+  `config('app.url')`, e `https://oficialdata.com.br/v1/token` devolve `401` como manda o smoke;
+  (3) `last_used_at` era impresso com `format()` cru, ou seja em **UTC** — passou por `HoraBr`;
+  (4) 16 checkboxes na mesma grade, 13 deles desabilitados, afogavam as 3 APIs que dá para marcar —
+  as em construção viraram lista recolhida com link para a doc, e as disponíveis viraram card
+  selecionável (borda navy + selo, checkbox em `visually-hidden` com fallback `@supports`).
+  Também: `Nunca`/`Sem prazo`/`Expirado`/`Últimos 30 dias` capitalizados, atalhos de validade
+  (30/90/365/sem prazo) com eco em dias, chips de escopo com nome de gente em vez do slug cru,
+  card "Testar o token" com o `GET /v1/token` pronto para colar, e o consumo — que era um card
+  vazio no topo para quem acabou de chegar — desceu para o fim. 117 testes.
+
+- **2026-08-29** — **Catálogo de 1 para 14 specs.** 13 cards publicados em `/app/apis` (TJMG cível e
+  criminal, CND estadual MG, CND municipal direta, CETESB licenciamento, áreas contaminadas, SIAM-MG,
+  participação societária e as 5 investigativas), todos `em-construcao` e **nenhum com endpoint**.
+  Três mudanças estruturais no caminho: `EspecificacaoApiBase` (os seis métodos sem decisão dentro,
+  que a primeira spec repetia à mão), `integravel()` separando card de rota nos dois controllers e na
+  geração de rotas, e `EscoposApi` passando a emitir escopo de fonte sensível — marcado como tal —
+  com `finalidade` obrigatória cobrada no endpoint. 7 testes novos, 69 na suíte de API.
+- **2026-08-21 (Fase 1)** — Autenticação implementada: token da CONTA com escopo por fonte, emissão
+  e revogação em `/app/apis/tokens`, introspecção em `GET /v1/token`, 26 testes. Detalhe e as duas
+  armadilhas do dia (`sanctum.guard` default e vendor-na-imagem × código-em-bind-mount) em
+  [`padrao-de-implementacao.md`](padrao-de-implementacao.md).
+- **2026-08-21** — Diretório indexado. `/apis` no ar; spec do contrato comercial e Fase 9 do
+  playbook escritas. Nenhuma rota de API de consulta criada.

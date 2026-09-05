@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Services\Consultas;
+
+use App\Services\Consultas\Contracts\Fonte;
+
+class FonteRegistry
+{
+    /** @var array<string, Fonte> chave da fonte => Fonte */
+    private array $fontes = [];
+
+    /** @var array<string, Fonte> sub-atributo de consultas_incluidas => Fonte que o fornece */
+    private array $porAtributo = [];
+
+    /** @param Fonte[] $fontes */
+    public function __construct(array $fontes = [])
+    {
+        foreach ($fontes as $f) {
+            $this->fontes[$f->chave()] = $f;
+            foreach ($f->fornece() as $atributo) {
+                $this->porAtributo[$atributo] = $f;
+            }
+        }
+    }
+
+    public function get(string $chave): ?Fonte
+    {
+        return $this->fontes[$chave] ?? null;
+    }
+
+    /**
+     * Todas as fontes registradas, chave => Fonte. Existe para o teste-guarda varrer o catálogo
+     * inteiro (ex.: shape do `FonteComDiagnostico`) — a alternativa era duplicar a lista do
+     * AppServiceProvider num teste, que envelhece calada a cada fonte nova.
+     *
+     * @return array<string, Fonte>
+     */
+    public function todas(): array
+    {
+        return $this->fontes;
+    }
+
+    /**
+     * Chave da fonte a partir do SLUG efetivamente enviado ao provedor.
+     *
+     * Existe para a observação de saúde convergir no `ProviderResolver`: lá só se conhece o slug,
+     * e sem esta tradução apenas a Consulta CNPJ (que sabe a fonte) teria detecção — as outras 11
+     * entradas do provedor (monitoramento, vigilância, clearance, certidões de 2 etapas, expansão
+     * de páginas, JUCESP, smokes) ficariam cegas.
+     *
+     * 3 fontes não têm slug fixo: `cadastro` (minhareceita monta a URL pelo CNPJ), `analise_fiscal`
+     * (derivada, nunca chama provedor) e `cnd_municipal` (slug por UF+cidade).
+     */
+    public function chavePorSlug(string $slug, ?string $provider = null): ?string
+    {
+        // minhareceita só serve o cadastro — o slug chega vazio.
+        if ($provider === 'minhareceita') {
+            return 'cadastro';
+        }
+
+        $mapa = $this->mapaSlug ??= $this->montarMapaSlug();
+
+        if (isset($mapa[$slug])) {
+            return $mapa[$slug];
+        }
+
+        // CND Municipal: `pref/{uf}/{cidade}/cnd` — a cobertura é por município, mas a SAÚDE é da
+        // fonte (uma prefeitura fora do ar não é um endpoint novo por cidade).
+        if (str_starts_with($slug, 'pref/') && str_ends_with($slug, '/cnd')) {
+            return 'cnd_municipal';
+        }
+
+        return null;
+    }
+
+    /** @var array<string, string>|null slug fixo => chave da fonte */
+    private ?array $mapaSlug = null;
+
+    /** @return array<string, string> */
+    private function montarMapaSlug(): array
+    {
+        $mapa = [];
+        foreach ($this->fontes as $chave => $fonte) {
+            $slug = $fonte->slug();
+            // Primeiro a registrar vence. Há 1 colisão real (`tcu/cni` serve `tcu_cni_inidoneo` e
+            // `tcu_cni_inabilitado`): é a MESMA origem, então a saúde de qualquer uma das duas
+            // descreve corretamente o TCU estar no ar ou não.
+            if ($slug !== '' && ! isset($mapa[$slug])) {
+                $mapa[$slug] = $chave;
+            }
+        }
+
+        return $mapa;
+    }
+
+    public function aceitaTipo(string $chave, string $tipoPessoa): bool
+    {
+        $fonte = $this->get($chave);
+
+        return $fonte !== null
+            && in_array(strtoupper($tipoPessoa), array_map('strtoupper', $fonte->aceitaPessoa()), true);
+    }
+
+    /**
+     * Fonte PAUSADA na origem (`consultas.fontes_pausadas`, env CONSULTAS_FONTES_PAUSADAS): a
+     * InfoSimples despausa/pausa endpoints globalmente quando o site oficial está instável.
+     *
+     * O gate vive AQUI, no registry, e não numa classe base de provedor: pausa é decisão
+     * OPERACIONAL sobre a chave da fonte, não característica do provedor. Enquanto morou em
+     * `FonteInfoSimplesBase::pronta()`, toda fonte fora daquela hierarquia (ex.: AnaliseFiscalFonte,
+     * derivada) ignorava o kill-switch em silêncio — o operador achava que tinha desligado a fonte
+     * e ela seguia sendo vendida e executada.
+     */
+    public function pausada(string $chave): bool
+    {
+        return in_array($chave, (array) config('consultas.fontes_pausadas', []), true);
+    }
+
+    /**
+     * Fonte fora de operação AGORA: pausada por env OU derrubada pelo breaker automático
+     * (docs/plataforma/camada-consultas/saude-fontes.md). Mesmo efeito nos dois casos — não entra no plano, não roda,
+     * não cobra; o alvo recebe INDISPONÍVEL.
+     *
+     * Mora aqui pelo mesmo motivo que `pausada()`: indisponibilidade é decisão OPERACIONAL sobre a
+     * chave da fonte, não característica do provedor. Deixar o gate numa classe base faria toda
+     * fonte fora daquela hierarquia (ex.: `AnaliseFiscalFonte`) escapar do kill-switch em silêncio.
+     *
+     * `degradado` (instável) NÃO bloqueia: a fonte continua vendendo, só com aviso.
+     */
+    public function indisponivel(string $chave): bool
+    {
+        return $this->pausada($chave) || ! app(Saude\FonteSaudeService::class)->disponivel($chave);
+    }
+
+    /**
+     * True se TODOS os sub-atributos do plano (consultas_incluidas) são fornecidos
+     * por uma fonte registrada E PRONTA (gate de liga/desliga do provider).
+     */
+    public function cobre(array $atributos): bool
+    {
+        if (empty($atributos)) {
+            return false;
+        }
+
+        $inline = (array) config('consultas.atributos_inline', []);
+
+        foreach ($atributos as $atributo) {
+            // Atributos inline (ex: parecer_fiscal) são renderizados dos dados — não exigem fonte.
+            if (in_array($atributo, $inline, true)) {
+                continue;
+            }
+            $fonte = $this->porAtributo[$atributo] ?? null;
+            if (! $fonte || ! $fonte->pronta() || $this->indisponivel($fonte->chave())) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Fontes (deduplicadas) necessárias para atender os sub-atributos do plano.
+     *
+     * @return Fonte[]
+     */
+    public function fontesDe(array $atributos, ?string $tipoPessoa = null): array
+    {
+        $out = [];
+        foreach ($atributos as $atributo) {
+            $fonte = $this->porAtributo[$atributo] ?? null;
+            // Pausada na origem ou derrubada pelo breaker não roda nem cobra, mesmo que o atributo
+            // venha de um lote/plano criado antes da pausa (`get()` segue devolvendo a fonte: o
+            // follow-up de 2 etapas precisa resolver pedidos já pagos e em voo).
+            if ($fonte
+                && ! $this->indisponivel($fonte->chave())
+                && ($tipoPessoa === null || $this->aceitaTipo($fonte->chave(), $tipoPessoa))) {
+                $out[$fonte->chave()] = $fonte;
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /**
+     * O COMPLEMENTO de `fontesDe()`: as fontes que serviriam a estes atributos e ficaram de fora
+     * **só** por indisponibilidade (pausa por env ou breaker aberto).
+     *
+     * 🔴 Existe porque `fontesDe()` filtra em SILÊNCIO, e quem chama recebe uma lista já sem elas —
+     * sem saber que faltou alguma. No lote 516 (2026-09-02) o breaker do `cnd_federal` abriu
+     * 11 min DEPOIS da compra: os alvos processados a seguir não receberam bloco, nem
+     * `_fontes_erro`, nem `_fontes_meta`, nem pendência. A fonte foi cobrada adiantado e sumiu do
+     * resultado sem deixar rastro — indistinguível de "nunca foi pedida". Aconteceu com dois
+     * clientes no mesmo dia.
+     *
+     * A exclusão por COBERTURA/tipo de pessoa não entra aqui de propósito: aquela é decisão da
+     * compra e já é gravada por `ExecutarLoteAvulsoService` em `_fontes_excluidas`. Esta é decisão
+     * da EXECUÇÃO — só dá para saber na hora de rodar — e por isso precisa de trilha própria.
+     *
+     * @return Fonte[]
+     */
+    public function fontesForaDoArDe(array $atributos, ?string $tipoPessoa = null): array
+    {
+        $out = [];
+        foreach ($atributos as $atributo) {
+            $fonte = $this->porAtributo[$atributo] ?? null;
+            if ($fonte
+                && $this->indisponivel($fonte->chave())
+                && ($tipoPessoa === null || $this->aceitaTipo($fonte->chave(), $tipoPessoa))) {
+                $out[$fonte->chave()] = $fonte;
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /**
+     * O OUTRO complemento de `fontesDe()`: os atributos que este registro NÃO SABE RESOLVER.
+     *
+     * 🔴 `fontesDe()` e `fontesForaDoArDe()` abrem as duas com `if ($fonte && …)`. Atributo que não
+     * está em `porAtributo` cai fora das DUAS em silêncio: o loop do job nunca vê a chave, o alvo
+     * sai sem bloco, sem `_fontes_erro`, sem `_fontes_meta` e sem estorno — indistinguível de nunca
+     * ter sido pedido. O `fontesForaDoArDe()` fechou o buraco de "conheço mas está fora do ar" e
+     * deixou este aberto.
+     *
+     * Não é hipótese. No lote 518 (2026-09-03 01:09 UTC) a Victoria comprou
+     * `tjal_esaj_primeiro_grau` + `tjal_esaj_segundo_grau` por R$ 2,00 e recebeu uma. O worker
+     * roda com `opcache.validate_timestamps => Off` e estava de pé desde 2026-09-01: o
+     * `AppServiceProvider` congelado nele registrava o 1º grau (adicionado 09-02 06:33 UTC) e não
+     * o 2º (adicionado 09-02 23:09 UTC). O container web valida timestamps, então a VITRINE
+     * conhecia a fonte, vendeu e cobrou — e o worker pulou sem uma linha de log.
+     *
+     * Ou seja: a causa raiz é de DEPLOY (ver `queue:restart` em docs/plataforma/camada-consultas),
+     * e por isso o job trata este caso com `Log::error` e não com o `warning` da fonte fora do ar.
+     * Fonte fora do ar é fato da origem; chave vendida que o worker não resolve é defeito nosso.
+     *
+     * Atributo INLINE (`consultas.atributos_inline`, ex.: `parecer_fiscal`) não entra: ele é
+     * renderizado do dado e nunca teve fonte — é a mesma dispensa que `cobre()` já faz.
+     *
+     * @return list<string> os atributos pedidos, na ordem em que vieram, sem fonte que os forneça
+     */
+    public function atributosSemFonteDe(array $atributos): array
+    {
+        $inline = (array) config('consultas.atributos_inline', []);
+
+        $out = [];
+        foreach ($atributos as $atributo) {
+            $atributo = (string) $atributo;
+
+            if (in_array($atributo, $inline, true) || isset($this->porAtributo[$atributo])) {
+                continue;
+            }
+
+            $out[$atributo] = true;
+        }
+
+        return array_keys($out);
+    }
+}

@@ -1,0 +1,254 @@
+<?php
+
+namespace App\Services\Monitoramento;
+
+use App\Models\Processo;
+use App\Models\User;
+use App\Models\VigilanciaParte;
+use App\Services\SaldoService;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Cobra antes de liberar uma varredura paga.
+ *
+ * **Duas unidades diferentes convivem aqui, de propósito:**
+ *  - `cobrarProcesso` cobra **por varredura** (R$ 0,60, desde 2026-08-18): a unidade vendida é a
+ *    leitura de um processo conhecido, e é assim que o mercado precifica.
+ *  - `cobrarVigilancia` continua **mensal**, com o valor escolhido pela CADÊNCIA (R$ 7 diário,
+ *    R$ 3 a cada 3 dias, R$ 2 semanal, R$ 1 mensal — reprecificado em 2026-08-18): ali o cliente
+ *    compra a promessa de varrer o universo atrás de processo que ainda não existe, então a
+ *    unidade cobrada é o mês, mas o ritmo que ele escolheu é o que define o preço.
+ *
+ * 🔴 **A vigilância NÃO leva desconto de plano.** A margem é de ~R$ 1,00/mês por assinatura e os
+ * 25% do tier de topo a tornariam negativa (R$ 5,25 contra custo de R$ 6,00). Mesma exceção da
+ * fonte de repasse — ver `EntitlementService::descontoPercentual` e o cabeçalho de
+ * `config/monitoramento_processos.php`. O monitoramento de PROCESSO (desde 2026-08-22) NÃO
+ * desconta mais — migrou para preço FIXO por plano (`EntitlementService::precoVarreduraProcesso`).
+ *
+ * Por isso `cobrado_ate` só governa a vigilância. No processo, quem reserva é
+ * `proxima_varredura_em`: gravá-la no futuro ANTES de debitar é o que mantém job × scheduler
+ * idempotentes — o concorrente encontra a reserva e devolve `AGENDADA` em vez de cobrar de novo.
+ * A coluna `cobrado_ate` do `processos` ficou sem uso e não é mais lida nem escrita.
+ *
+ * Cobertura é conferida sem chamada externa, pelo gate da fonte. Enquanto o tribunal estiver fora
+ * do ar nada é cobrado — a tentativa que não consulta não gera débito, o que substitui a devolução
+ * de dias que o modelo mensal precisava fazer à mão.
+ *
+ * ⚠️ **O `deduct()` roda FORA da transação, depois da reserva.** `SaldoService::deduct` dispara
+ * efeitos que assumem estar depois do commit — dispatch do auto top-up, alerta na Central e o
+ * marcador de cache `saldo_baixo:{user}:{degrau}` (7 dias). Cache não faz rollback: com o débito
+ * dentro de uma transação externa, um erro posterior desfazia o débito e o alerta, mas o marcador
+ * ficava — e o usuário perdia o aviso de saldo baixo por uma semana. Todo o resto do produto
+ * (clearance, expansão de páginas, retry) também chama `deduct` fora de transação.
+ *
+ * A idempotência não depende do débito estar sob lock: quem reserva grava a data no futuro antes
+ * de debitar, então o concorrente vê a reserva e vai embora. Se o débito falhar, a reserva é
+ * desfeita. O único desfecho de uma queda entre reserva e débito é uma varredura de graça — a
+ * favor do cliente, e preferível a cobrar duas vezes.
+ */
+class CobrancaMonitoramento
+{
+    public const COBRADO = 'cobrado';
+
+    /** Ciclo mensal ainda vigente — só a vigilância de parte devolve isto. */
+    public const VIGENTE = 'vigente';
+
+    /**
+     * A varredura deste processo já está reservada por outro executor (ou ainda não venceu).
+     *
+     * Diferente de `VIGENTE`: ali havia um mês pago e consultar de novo era grátis, então o
+     * chamador seguia em frente. Aqui NINGUÉM deve consultar — quem detém a reserva é quem pagou,
+     * e é ele que vai chamar o tribunal.
+     */
+    public const AGENDADA = 'agendada';
+
+    public const SEM_SALDO = 'sem_saldo';
+
+    public const SEM_COBERTURA = 'sem_cobertura';
+
+    public const INATIVO = 'inativo';
+
+    public function __construct(
+        private SaldoService $saldo,
+        private PrecoMonitoramento $precos,
+        private TribunalRouter $router,
+    ) {}
+
+    /**
+     * Cobra UMA varredura deste processo e a reserva para quem chamou.
+     *
+     * Devolve `COBRADO` (pode consultar), ou um dos motivos para não consultar: `AGENDADA`,
+     * `SEM_SALDO`, `SEM_COBERTURA`, `INATIVO`. **Só `COBRADO` autoriza chamar o tribunal** — no
+     * modelo mensal `VIGENTE` também autorizava, porque a consulta já estava paga; aqui não existe
+     * consulta paga adiantada.
+     */
+    public function cobrarProcesso(Processo $processo): string
+    {
+        // Fase 1 — decidir e RESERVAR a varredura sob lock.
+        $decisao = DB::transaction(function () use ($processo): array {
+            $atual = Processo::query()
+                ->with('user')
+                ->lockForUpdate()
+                ->find($processo->id);
+
+            if (! $atual instanceof Processo || ! $atual->monitorado) {
+                return ['estado' => self::INATIVO];
+            }
+
+            if (! $this->router->cobre($atual->numero_cnj, $atual->grau)) {
+                $atual->update([
+                    'monitoramento_pausado_motivo' => 'cobertura',
+                    'proxima_varredura_em' => now()->addDay(),
+                ]);
+
+                return ['estado' => self::SEM_COBERTURA];
+            }
+
+            // Data no futuro = ou a varredura ainda não venceu, ou outro executor acabou de
+            // reservá-la. Nos dois casos este chamador não paga e não consulta.
+            if ($atual->proxima_varredura_em?->isFuture()) {
+                return ['estado' => self::AGENDADA];
+            }
+
+            $user = $atual->user;
+
+            if (! $user instanceof User) {
+                return ['estado' => self::INATIVO];
+            }
+
+            // Reserva ANTES do débito: é ela que mantém job × scheduler idempotentes, e é o que
+            // permite o `deduct()` acontecer fora desta transação (ver docblock da classe).
+            //
+            // 15 minutos é o teto de quanto uma varredura demora entre a cobrança e o
+            // `agendarProxima`, que sobrescreve isto com a frequência real. Prazo curto demais
+            // devolveria o processo ao scheduler no meio da consulta — e aí sim seriam duas
+            // chamadas pagas pelo mesmo dado.
+            $atual->monitoramento_pausado_motivo = null;
+            $atual->proxima_varredura_em = now()->addMinutes(15);
+            $atual->save();
+
+            return ['estado' => 'reservado', 'processo' => $atual, 'user' => $user];
+        });
+
+        if ($decisao['estado'] !== 'reservado') {
+            return $decisao['estado'];
+        }
+
+        /** @var Processo $atual */
+        $atual = $decisao['processo'];
+        /** @var User $user */
+        $user = $decisao['user'];
+
+        // Preço por plano E POR FONTE (2026-09-02). O `router` já resolveu a cobertura acima, então
+        // a fonte que será consultada é conhecida aqui — e ela decide o preço: tribunal que lemos
+        // com robô próprio custa R$ 0,00 do nosso caixa e tem escada própria (grátis no Corporativo);
+        // tribunal via InfoSimples custa R$ 0,20 por chamada e segue no preço fixo do plano.
+        // Cobrar o mesmo pelos dois é cobrar do cliente um custo que não existe.
+        $valor = $this->precos->porVarreduraDe(
+            $user,
+            $this->precos->chaveFonteDe($atual->numero_cnj, $atual->grau),
+        );
+
+        if (! $this->saldo->deduct(
+            $user,
+            $valor,
+            'monitoramento_processo',
+            "Verificação do processo {$atual->numero_formatado}",
+            $atual,
+        )) {
+            // Desfaz a reserva: varredura que ninguém pagou não pode seguir liberada. Volta em um
+            // dia, quando o saldo pode ter sido recarregado — é o mesmo intervalo da pausa por
+            // saldo do resto do produto.
+            $atual->update([
+                'monitoramento_pausado_motivo' => 'saldo',
+                'proxima_varredura_em' => now()->addDay(),
+            ]);
+
+            return self::SEM_SALDO;
+        }
+
+        return self::COBRADO;
+    }
+
+    /**
+     * @param  bool  $reservarVarredura  afasta o scheduler enquanto o job imediato consulta
+     */
+    public function cobrarVigilancia(VigilanciaParte $vigilancia, bool $reservarVarredura = false): string
+    {
+        $decisao = DB::transaction(function () use ($vigilancia, $reservarVarredura): array {
+            $atual = VigilanciaParte::query()
+                ->with(['user', 'participante', 'cliente'])
+                ->lockForUpdate()
+                ->find($vigilancia->id);
+
+            if (! $atual instanceof VigilanciaParte || $atual->status !== VigilanciaParte::STATUS_ATIVA) {
+                return ['estado' => self::INATIVO];
+            }
+
+            if (! $this->router->cobreDestinoPorDocumento($atual->tribunal, $atual->grau)) {
+                $atual->update([
+                    'pausada_motivo' => 'cobertura',
+                    'proxima_varredura_em' => now()->addDay(),
+                ]);
+
+                return ['estado' => self::SEM_COBERTURA];
+            }
+
+            if ($atual->cobrado_ate?->isFuture()) {
+                $this->liberarVigilancia($atual, $reservarVarredura);
+
+                return ['estado' => self::VIGENTE];
+            }
+
+            $user = $atual->user;
+
+            if (! $user instanceof User) {
+                return ['estado' => self::INATIVO];
+            }
+
+            $anterior = $atual->cobrado_ate;
+            $atual->cobrado_ate = now()->addMonth();
+            $this->liberarVigilancia($atual, $reservarVarredura);
+
+            return ['estado' => 'reservado', 'vigilancia' => $atual, 'user' => $user, 'anterior' => $anterior];
+        });
+
+        if ($decisao['estado'] !== 'reservado') {
+            return $decisao['estado'];
+        }
+
+        /** @var VigilanciaParte $atual */
+        $atual = $decisao['vigilancia'];
+
+        // `preco_mensal` é cravado na compra (`VigilanciaPartes::assinarUma`) e debitado LIMPO:
+        // sem desconto de plano, porque a margem aqui é de ~R$ 1,00 e o desconto do tier de topo a
+        // viraria prejuízo. Trocar de cadência (`alterarCadencia`) reescreve o valor da linha; o
+        // ciclo já pago não é refeito.
+        if (! $this->saldo->deduct(
+            $decisao['user'],
+            (float) $atual->preco_mensal,
+            'vigilancia_parte',
+            'Vigilância de '.$atual->nomeDaParte(),
+            $atual,
+        )) {
+            $atual->update([
+                'cobrado_ate' => $decisao['anterior'],
+                'pausada_motivo' => 'saldo',
+                'proxima_varredura_em' => null,
+            ]);
+
+            return self::SEM_SALDO;
+        }
+
+        return self::COBRADO;
+    }
+
+    private function liberarVigilancia(VigilanciaParte $vigilancia, bool $reservarVarredura): void
+    {
+        $vigilancia->pausada_motivo = null;
+        $vigilancia->proxima_varredura_em = $reservarVarredura
+            ? now()->addMinutes(15)
+            : ($vigilancia->proxima_varredura_em ?? now());
+        $vigilancia->save();
+    }
+}
