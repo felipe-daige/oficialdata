@@ -3,9 +3,11 @@
 namespace App\Services\Consultas\Cndt;
 
 use App\Services\Rpa\EstadoLeitura;
+use App\Support\ProxyResidencial;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * A origem da CNDT: `cndt-certidao.tst.jus.br`, falada por HTTP direto.
@@ -45,19 +47,46 @@ class CndtOrigem
     private const BASE = 'https://cndt-certidao.tst.jus.br';
 
     /**
+     * Sessão pegajosa da saída residencial: nasce uma vez por instância, para o desafio e a emissão
+     * saírem pelo MESMO nó. Token pego num IP e gasto em outro é recusa da origem que pareceria
+     * OCR errado.
+     */
+    private readonly string $sessao;
+
+    public function __construct()
+    {
+        $this->sessao = Str::random(12);
+    }
+
+    /**
      * A origem é um portal público de tribunal e responde a `curl` sem exigir nada — mas serve o
      * `Referer`/`User-Agent` de um navegador porque é o que o fluxo real manda, e portal de tribunal
      * costuma ganhar filtro de borda sem aviso. Custa nada e evita um bloqueio silencioso.
+     *
+     * 🔴 **A saída pode ter de ser residencial, e isto NÃO é zelo — é a fonte de pé ou no chão.**
+     * Medido no corte da VPS em 2026-09-06: do datacenter novo (São Paulo) o host dá 5/5 timeouts e
+     * os demais endereços do TST devolvem `403`; do IP antigo respondia `200`. Pelo proxy
+     * residencial, `200` em 2,3 s. Como o bloqueio é do IP de saída e pode mudar sem aviso nos dois
+     * sentidos, o caminho é decidido por `RPA_CNDT_VIA_PROXY_RESIDENCIAL` — liga e desliga sem
+     * deploy. Desligado, fala direto e não gasta banda paga.
      */
     private function http(int $timeout): PendingRequest
     {
-        return Http::baseUrl(self::BASE)
+        $http = Http::baseUrl(self::BASE)
             ->timeout($timeout)
             ->withHeaders([
                 'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36',
                 'Referer' => self::BASE.'/gerarCertidao',
                 'Accept' => 'application/json, application/pdf, */*',
             ]);
+
+        if (! config('rpa.cndt.via_proxy_residencial')) {
+            return $http;
+        }
+
+        $proxy = ProxyResidencial::url($this->sessao);
+
+        return $proxy !== null ? $http->withOptions(['proxy' => $proxy]) : $http;
     }
 
     /**

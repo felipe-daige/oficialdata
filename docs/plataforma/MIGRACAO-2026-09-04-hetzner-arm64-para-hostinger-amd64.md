@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-09-06
 owner: OficialData
 tags: [operacao, migracao, docker, deploy]
@@ -313,10 +313,75 @@ tráfego de cliente: sessões de agente escrevem no banco de produção ao conse
 - [x] Consolidar a árvore da origem: `19c6615e`; validação registrada abaixo.
 - [x] Release isolada em `assets-privados/releases/20260906-19c6615`, baseada em `8306119` de `oficialdata/main`.
 - [x] Construir e validar imagens amd64; tags publicadas no Docker Hub privado e digests conferidos.
-- [ ] Usuário publica o commit no GitHub como root.
-- [ ] Corrigir a credencial da Evolution no destino e comparar configurações sem expor segredos.
-- [ ] Janela final: suspender escritas HTTP, workers, scheduler, integrações e agentes; backup,
-  dump e delta do storage; validar antes de alterar DNS e ativar o destino.
+- [x] Usuário publica o commit no GitHub: `79f6e56d` em `felipe-daige/oficialdata`, `main`.
+- [x] Corrigir a credencial da Evolution no destino — era a senha do role `postgres`, não a URI.
+- [x] Janela final executada em 2026-09-06: manutenção, dump, delta, restauração, DNS e ativação.
+
+## 12. O corte, executado em 2026-09-06
+
+**Produção roda em São Paulo desde 2026-09-06 ~10:05 UTC.** Indisponibilidade real: ~35 min entre
+`artisan down` e o DNS propagado, com o banco fora do ar por menos de 2 min.
+
+### Ordem do que foi feito
+
+1. Delta de código para o destino: 463 arquivos alterados, 17 novos, 6 removidos (assets Vite
+   velhos, `.agents/` e um `.env.bak` com segredo que sobrava no destino).
+2. Senha do role `postgres` do destino alinhada à de produção — **era esta a causa do `P1000` da
+   Evolution**, não a URI dela. Com as duas pontas iguais, `.env` do app e URI da Evolution
+   atravessam sem edição. O `.env` foi reescrito truncando no lugar: **inode preservado**, como o
+   bind-mount de arquivo exige.
+3. Compose do destino trocado pelo da release (digests fixos das 3 imagens amd64).
+4. Telegram do destino PARADO antes de tudo: estava ativo nos dois lados havia 28 h, e dois bots na
+   mesma conta disputam a fila de updates.
+5. Congelamento: `artisan down`, `stop` de scheduler/workers/rpa/telegram/evolution, timers de
+   telemetria parados, `rpa-cnd-tunel` desabilitado (morre com a migração, §6).
+6. Dump com a fila comprovadamente vazia (`jobs=0`, `failed_jobs=0`, `job_batches` abertos = 0,
+   lotes em processamento = 0). `oficialdata` 5,5 MB comprimidos, **1 s**.
+7. Delta final: **0 arquivos de código**, 3 de storage. O `rfb` de 9,7 GB não entrou na janela.
+8. Restauração, `config:cache` em TODOS os containers (é por container — `bootstrap/cache` não é
+   bind-mount), `route:cache`, `queue:restart`, `artisan up`, workers escalados para 3.
+9. DNS no Cloudflare: 5 registros A para `179.199.144.223`.
+
+### Conferência depois do corte
+
+| prova | resultado |
+|---|---|
+| 8 métricas do banco (origem × destino) | **idênticas**: `ct=283`, `cr=251`, `updated_at 08:31:22`, 98 tabelas, 31 users, 221 lotes, R$ 1.534,32 |
+| comprovantes referenciados pelo banco | **449 caminhos distintos, zero ausentes** |
+| home pública, byte a byte | **236.071 bytes nos dois lados** |
+| HTTPS por nome real | raiz `200`, `www` `301`, `/v1/token` sem auth `401` |
+| certificados | `acme.json` já estava no destino, os mesmos 11 domínios — **sem reemissão** |
+| migrations pendentes | nenhuma |
+| Chrome do RPA | 152.0.7977.82, amd64, nativo |
+
+### 🔴 O que o corte QUEBROU, e não estava previsto: a CNDT
+
+O roteiro previa que o IP brasileiro **dispensaria** o proxy residencial (§4.1). Numa fonte deu o
+contrário: o TST **bloqueia o IP do datacenter novo** — 5/5 timeouts em
+`cndt-certidao.tst.jus.br` e `403` nos outros hosts do TST, contra `200` do IP alemão. Pelo proxy
+residencial, `200` em 2,3 s. O disjuntor abriu sozinho e tirou a fonte do catálogo, que é o
+comportamento correto — mas a fonte estava no chão.
+
+Corrigido no mesmo dia: `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true` e a montagem do proxy extraída para
+`App\Support\ProxyResidencial`. Detalhe e medição em [`rpa/cndt-tst.md`](rpa/cndt-tst.md).
+
+**A lição, que vale para as próximas fontes:** alcance é do par **origem × IP de saída**, nunca da
+fonte sozinha. "Funciona sem proxy" é uma afirmação datada e amarrada ao endereço em que foi
+medida — trocar de servidor invalida a medição inteira, nos dois sentidos.
+
+### Pendências abertas depois do corte
+
+- `rpa:sessao-manter` falha (`TIMEOUT`) e pede `rpa:sessao-importar` — **já falhava na origem** em
+  2026-09-05, 6 vezes; não é regressão da migração, mas continua de pé.
+- `TRUSTED_HOSTS` segue com o nome morto (`fiscaldock.com.br`), sem `oficialdata.com.br` (§4.1).
+- Proxy residencial: remedir fonte a fonte com o IP novo — a economia esperada não se confirmou na
+  CNDT e pode não se confirmar em outras.
+- CND Federal: a sonda de cota tem de ser reinstalada no IP definitivo antes de qualquer conclusão.
+- Origem fica **de pé e parada** por alguns dias, como plano de volta (§5.8). Bancos de teste
+  (`oficialdata_test_*`, 7, ~130 MB) não migraram, por decisão.
+- Senha de root da Hostinger circulou em texto claro na preparação — trocar no painel (§2).
+
+## 11. Log de progresso
 
 **Históricos distintos:** origem com `origin=felipe-daige/fiscaldock`, branch
 `revisao/cobertura-vitrine`; destino com `felipe-daige/oficialdata`, `main`, inicial `8306119`.
@@ -352,3 +417,5 @@ respeita `DB_DATABASE`, permitindo validação em base exclusiva.
 Compose da release fixa os digests. App validado em container sem rede/volumes: views Blade compiladas, 559 rotas, arquitetura x86_64 e ausência de `.env`, `.git`, testes, `.codex` e arquivos privados. RPA: 50/50 testes; Telegram: 6/6. Pint dos quatro testes ajustados: aprovado. O banco temporário de testes foi removido.
 
 **Push do Git (root na VPS nova):** `git -C /var/www/html/assets-privados/releases/20260906-19c6615 push origin main`. A pasta viva `/var/www/html` ainda não foi substituída por esta release; DNS, banco e serviços de produção não foram alterados nesta etapa.
+
+- Commit da release pronto para o push: `79f6e56d9a6b2be7f8f63cd0cc6ffecba2904a48`, filho direto de `8306119`; árvore da release limpa. Snapshot de código da origem: `19c6615e`.

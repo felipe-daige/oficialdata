@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-05
+atualizado: 2026-09-06
 owner: OficialData
 tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 ---
@@ -22,6 +22,16 @@ tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 > por canário e smoke real; F3 é o flip staged; F4 deu à fonte o contrato tipado e o manifesto
 > comercial; F5 implementou `FonteCodigoNoPdf` (número da certidão + endereço de conferência do
 > TST). O contrato medido da origem continua na §4.
+>
+> 🔴 **2026-09-06 — A SAÍDA PASSOU A SER PELO PROXY BR, e isto inverte o que a §11 dizia.** No
+> corte da VPS (Alemanha → São Paulo) a origem parou de responder: **5/5 timeouts** para
+> `cndt-certidao.tst.jus.br` a partir do datacenter novo, e `403` nos demais hosts do TST — do IP
+> alemão o mesmo `curl` dava `200`. Pelo proxy residencial, `200` em 2,3 s. O bloqueio é do IP/ASN
+> de saída, não do país nem da rota (o `ping` já falhava dos dois lados; o TST bloqueia ICMP).
+> Ligado por `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true`; a montagem da URL virou peça única em
+> `App\Support\ProxyResidencial`, compartilhada com o PJe. O registro de 2026-09-01 abaixo
+> ("egress direto, proxy BR não é necessário") valia para o IP antigo e **não vale mais** — a
+> medição é do par origem×IP, nunca da fonte sozinha.
 >
 > **Consome:** [`README.md`](README.md) (fundação, invariantes) · [`playbook-rpa-novo.md`](playbook-rpa-novo.md)
 > (método) · [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md) (Fase 9).
@@ -522,6 +532,15 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
    (amostra 1) → `RPA_CNDT_OCR_PROVIDER=2captcha`. Áudio (WAV) fica de contingência, não entra agora.
 
 ## 11. Log de progresso
+
+- **2026-09-06 (migração da VPS)** — A fonte caiu no corte e voltou no mesmo dia: o TST bloqueia o
+  IP do datacenter novo. Saída passou ao proxy residencial por env (`RPA_CNDT_VIA_PROXY_RESIDENCIAL`),
+  com sessão pegajosa para o desafio e a emissão saírem pelo MESMO nó — token pego num IP e gasto em
+  outro seria recusa que pareceria OCR errado. A montagem do proxy saiu de dentro do
+  `PjeConsultaApiProvider` para `App\Support\ProxyResidencial` (eram duas cópias de uma regra que
+  erra em silêncio: sufixo mandado como querystring não dá erro, dá saída em outro país). Canário
+  verde depois da troca, disjuntor fechado, `pronta()` de volta. Pest: 7 novos + 53 da CNDT + 20 do
+  PJe, todos verdes.
 
 - **2026-09-03 (otimização de processamento + preparação para venda por API — §12)** — três frentes,
   nenhuma liga o endpoint, nenhuma toca git.

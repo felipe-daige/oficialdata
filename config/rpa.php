@@ -500,6 +500,13 @@ return [
     'cndt' => [
         'ativo' => (bool) env('RPA_CNDT_ATIVO', false),
 
+        // 🔴 Saída residencial para falar com o TST. Medido no corte da VPS (2026-09-06): do
+        // datacenter de São Paulo a origem dá 5/5 timeouts e os outros hosts do TST devolvem `403`;
+        // do IP alemão respondia `200`; pelo proxy, `200` em 2,3 s. O bloqueio é do IP de saída e
+        // pode mudar nos dois sentidos sem aviso — por isso é env, e não código: religar a fonte
+        // (ou parar de pagar banda quando o bloqueio cair) não exige deploy.
+        'via_proxy_residencial' => (bool) env('RPA_CNDT_VIA_PROXY_RESIDENCIAL', false),
+
         // 🔴🔴 TRAVA DE ATO. Espelhada no container (`RPA_CNDT_PERMITIR_EMISSAO`). Enquanto `false`,
         // nenhum caminho emite — `abrirDesafio` monta a tela e o parser se desenvolve sem emitir.
         // Ligar é decisão do Felipe, uma vez por vez.
