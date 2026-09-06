@@ -481,28 +481,49 @@ return [
             // para outro processo (medido: reusar devolve `200` com desafio novo no corpo).
             'custo_captcha' => (float) env('PJE_CONSULTA_API_CUSTO_CAPTCHA', 0.015),
             'portais' => [
+                /*
+                 * 🔴 `via_proxy_residencial` é MEDIDO, e a medida é do par TRIBUNAL × IP DE SAÍDA —
+                 * não do tribunal sozinho. Quem não declara nada usa o proxy (o default é `true`),
+                 * que é o lado seguro: pagar banda é caro, `403` numa consulta paga é pior.
+                 *
+                 * Medido em 2026-09-06, do IP do datacenter em São Paulo (Hostinger), no endpoint
+                 * REAL `pje-consulta-api/api/processos/dadosbasicos` com número inexistente — a
+                 * origem devolve `400`/`204` e nada é cobrado:
+                 *
+                 * | direto (proxy dispensado) | 6, 8, 9, 10, 11, 15, 16, 18, 20, 23, 24 |
+                 * | 403 direto, 200 pelo proxy | 2, 4, 5, 7, 13, 14, 17, 21, 22          |
+                 * | ambíguo, mantidos no proxy | 1 (`202`), 19 (`405`)                   |
+                 *
+                 * ⚠️ Sondar a PÁGINA engana: o TRT5 responde `200` em `/consultaprocessual/` e
+                 * `403` na API. Só a rota que o provider usa vale como prova.
+                 *
+                 * Direto também é mais RÁPIDO: 0,03–0,2 s contra 1,8–7,5 s pelo proxy.
+                 *
+                 * 🔴 TROCOU DE SERVIDOR? Esta tabela morre junto. Refazer a medição antes de
+                 * confiar nela — o método está em `docs/plataforma/egresso-e-proxies.md`.
+                 */
                 'trt1' => ['url' => env('PJE_CONSULTA_API_TRT1_URL', 'https://pje.trt1.jus.br')],  // Rio de Janeiro
                 'trt2' => ['url' => env('PJE_CONSULTA_API_TRT2_URL', 'https://pje.trt2.jus.br')],  // São Paulo — capital e Grande SP
                 'trt4' => ['url' => env('PJE_CONSULTA_API_TRT4_URL', 'https://pje.trt4.jus.br')],  // Rio Grande do Sul
                 'trt5' => ['url' => env('PJE_CONSULTA_API_TRT5_URL', 'https://pje.trt5.jus.br')],  // Bahia
-                'trt6' => ['url' => env('PJE_CONSULTA_API_TRT6_URL', 'https://pje.trt6.jus.br')],  // Pernambuco
+                'trt6' => ['url' => env('PJE_CONSULTA_API_TRT6_URL', 'https://pje.trt6.jus.br'), 'via_proxy_residencial' => false],  // Pernambuco
                 'trt7' => ['url' => env('PJE_CONSULTA_API_TRT7_URL', 'https://pje.trt7.jus.br')],  // Ceará
-                'trt8' => ['url' => env('PJE_CONSULTA_API_TRT8_URL', 'https://pje.trt8.jus.br')],  // Pará e Amapá
-                'trt9' => ['url' => env('PJE_CONSULTA_API_TRT9_URL', 'https://pje.trt9.jus.br')],  // Paraná
-                'trt10' => ['url' => env('PJE_CONSULTA_API_TRT10_URL', 'https://pje.trt10.jus.br')],  // Distrito Federal e Tocantins
-                'trt11' => ['url' => env('PJE_CONSULTA_API_TRT11_URL', 'https://pje.trt11.jus.br')],  // Amazonas e Roraima
+                'trt8' => ['url' => env('PJE_CONSULTA_API_TRT8_URL', 'https://pje.trt8.jus.br'), 'via_proxy_residencial' => false],  // Pará e Amapá
+                'trt9' => ['url' => env('PJE_CONSULTA_API_TRT9_URL', 'https://pje.trt9.jus.br'), 'via_proxy_residencial' => false],  // Paraná
+                'trt10' => ['url' => env('PJE_CONSULTA_API_TRT10_URL', 'https://pje.trt10.jus.br'), 'via_proxy_residencial' => false],  // Distrito Federal e Tocantins
+                'trt11' => ['url' => env('PJE_CONSULTA_API_TRT11_URL', 'https://pje.trt11.jus.br'), 'via_proxy_residencial' => false],  // Amazonas e Roraima
                 'trt13' => ['url' => env('PJE_CONSULTA_API_TRT13_URL', 'https://pje.trt13.jus.br')],  // Paraíba
                 'trt14' => ['url' => env('PJE_CONSULTA_API_TRT14_URL', 'https://pje.trt14.jus.br')],  // Rondônia e Acre
-                'trt15' => ['url' => env('PJE_CONSULTA_API_TRT15_URL', 'https://pje.trt15.jus.br')],  // São Paulo — Campinas e interior
-                'trt16' => ['url' => env('PJE_CONSULTA_API_TRT16_URL', 'https://pje.trt16.jus.br')],  // Maranhão
+                'trt15' => ['url' => env('PJE_CONSULTA_API_TRT15_URL', 'https://pje.trt15.jus.br'), 'via_proxy_residencial' => false],  // São Paulo — Campinas e interior
+                'trt16' => ['url' => env('PJE_CONSULTA_API_TRT16_URL', 'https://pje.trt16.jus.br'), 'via_proxy_residencial' => false],  // Maranhão
                 'trt17' => ['url' => env('PJE_CONSULTA_API_TRT17_URL', 'https://pje.trt17.jus.br')],  // Espírito Santo
-                'trt18' => ['url' => env('PJE_CONSULTA_API_TRT18_URL', 'https://pje.trt18.jus.br')],  // Goiás
+                'trt18' => ['url' => env('PJE_CONSULTA_API_TRT18_URL', 'https://pje.trt18.jus.br'), 'via_proxy_residencial' => false],  // Goiás
                 'trt19' => ['url' => env('PJE_CONSULTA_API_TRT19_URL', 'https://pje.trt19.jus.br')],  // Alagoas
-                'trt20' => ['url' => env('PJE_CONSULTA_API_TRT20_URL', 'https://pje.trt20.jus.br')],  // Sergipe
+                'trt20' => ['url' => env('PJE_CONSULTA_API_TRT20_URL', 'https://pje.trt20.jus.br'), 'via_proxy_residencial' => false],  // Sergipe
                 'trt21' => ['url' => env('PJE_CONSULTA_API_TRT21_URL', 'https://pje.trt21.jus.br')],  // Rio Grande do Norte
                 'trt22' => ['url' => env('PJE_CONSULTA_API_TRT22_URL', 'https://pje.trt22.jus.br')],  // Piauí
-                'trt23' => ['url' => env('PJE_CONSULTA_API_TRT23_URL', 'https://pje.trt23.jus.br')],  // Mato Grosso
-                'trt24' => ['url' => env('PJE_CONSULTA_API_TRT24_URL', 'https://pje.trt24.jus.br')],  // Mato Grosso do Sul
+                'trt23' => ['url' => env('PJE_CONSULTA_API_TRT23_URL', 'https://pje.trt23.jus.br'), 'via_proxy_residencial' => false],  // Mato Grosso
+                'trt24' => ['url' => env('PJE_CONSULTA_API_TRT24_URL', 'https://pje.trt24.jus.br'), 'via_proxy_residencial' => false],  // Mato Grosso do Sul
             ],
         ],
 

@@ -393,8 +393,11 @@ Migrado também o que morreria com a máquina velha: **145 memórias** do root, 
 - `rpa:sessao-manter` falha (`TIMEOUT`) e pede `rpa:sessao-importar` — **já falhava na origem** em
   2026-09-05, 6 vezes; não é regressão da migração, mas continua de pé.
 - `TRUSTED_HOSTS` segue com o nome morto (`fiscaldock.com.br`), sem `oficialdata.com.br` (§4.1).
-- Proxy residencial: remedir fonte a fonte com o IP novo — a economia esperada não se confirmou na
-  CNDT e pode não se confirmar em outras.
+- ~~Proxy residencial: remedir fonte a fonte~~ ✅ **feito em 2026-09-06.** O proxy do NAVEGADOR
+  (nó Oracle) foi desligado — função extinta e estava quebrando o ONR desde 05/09. O residencial
+  ficou: nove TRTs e a CNDT recusam o IP do datacenter novo, onze TRTs foram liberados. Tabela,
+  medições e **o método para refazer tudo na próxima troca de servidor**:
+  [`egresso-e-proxies.md`](egresso-e-proxies.md).
 - CND Federal: a sonda de cota tem de ser reinstalada no IP definitivo antes de qualquer conclusão.
 - Origem fica **de pé e parada** por alguns dias, como plano de volta (§5.8). Bancos de teste
   (`oficialdata_test_*`, 7, ~130 MB) não migraram, por decisão.

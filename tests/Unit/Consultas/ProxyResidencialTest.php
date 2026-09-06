@@ -160,3 +160,24 @@ it('desiste com ORIGEM_INALCANCAVEL depois de esgotar as voltas', function () {
     expect($resultado['estado'])->not->toBe(EstadoLeitura::SUCESSO->value);
     expect($resultado['codigo'])->toBe('ORIGEM_INALCANCAVEL');
 });
+
+/**
+ * A tabela de quem vai direto e quem vai pelo proxy é MEDIDA (2026-09-06, do IP de São Paulo).
+ * Este teste não prova a medição — prova que ninguém a alterou sem querer. Trocar de servidor
+ * invalida a medida inteira: refazer, e só então mexer aqui.
+ */
+it('o gate de proxy do PJe reflete a medicao por tribunal', function () {
+    $portais = config('consultas.providers.pje_consulta_api.portais');
+
+    foreach ([6, 8, 9, 10, 11, 15, 16, 18, 20, 23, 24] as $t) {
+        expect($portais["trt{$t}"]['via_proxy_residencial'] ?? true)
+            ->toBeFalse("TRT{$t} foi medido acessível DIRETO — não deveria pagar proxy");
+    }
+
+    // 403 direto na API (2,4,5,7,13,14,17,21,22) + ambíguos (1 = 202, 19 = 405).
+    // Ausência da chave é o default `true`, que é o lado seguro.
+    foreach ([1, 2, 4, 5, 7, 13, 14, 17, 19, 21, 22] as $t) {
+        expect($portais["trt{$t}"]['via_proxy_residencial'] ?? true)
+            ->toBeTrue("TRT{$t} não foi provado direto — tem de continuar no proxy");
+    }
+});
