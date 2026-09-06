@@ -402,9 +402,13 @@ Migrado também o que morreria com a máquina velha: **145 memórias** do root, 
 - **`santiago` ainda não entra no servidor novo.** Na origem ele usa SENHA, e aqui o sshd é
   só-por-chave. Decidido em 2026-09-06 manter só-por-chave: ele envia a pública e ela entra no
   `authorized_keys` dele. O `claude` já entra — a chave dele veio junto.
-- **Privilégios do `claude` pendentes de aplicação manual:** `usermod -aG sudo,users,docker claude`
-  e os dois arquivos de `sudoers.d` (`claude`, `santiago-docker`), que estão validados com
-  `visudo -c` em `/root/backup-migracao-20260906/` do servidor novo.
+- ~~Privilégios do `claude`~~ ✅ aplicados em 2026-09-06 e **provados**: `claude` tem `sudo -n` sem
+  senha e fala com o Docker pelo grupo; `santiago` roda `docker ps` por sudo, leva recusa em
+  `docker volume ls` (a regra `SANT_DOCKER_NO` funciona) e não tem root de sistema.
+  ⚠️ Do Windows do Felipe a chave só alcança o servidor novo como usuário `claude` — o root de lá
+  aceita apenas a `oficialdata-br-kvm4`, que mora na máquina VELHA, e a chave gerenciada da
+  Hostinger. Quando a velha for desligada, o caminho de root passa a ser `ssh claude@…` + `sudo -i`,
+  ou o console do painel.
 
 ## 11. Log de progresso
 
