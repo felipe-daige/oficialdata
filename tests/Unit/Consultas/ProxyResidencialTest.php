@@ -1,7 +1,10 @@
 <?php
 
 use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Services\Rpa\EstadoLeitura;
 use App\Support\ProxyResidencial;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 
 /**
  * A montagem da saída residencial é frágil de um jeito silencioso: sufixo mandado errado não dá
@@ -88,4 +91,72 @@ it('a CNDT usa o MESMO no no desafio e na emissao', function () {
     expect($proxyDe())->not->toBe(
         (fn () => $this->options)->call($metodo->invoke(new CndtOrigem, 30))['proxy']
     );
+});
+
+/**
+ * Nó residencial ruim não pode virar veredito sobre a origem: era isso que abria o disjuntor e
+ * tirava a CNDT do catálogo por 10 min enquanto a origem respondia normalmente.
+ */
+it('repete o desafio trocando de no quando o transporte falha', function () {
+    configurarProxy();
+    config(['rpa.cndt.via_proxy_residencial' => true, 'rpa.cndt.tentativas_transporte' => 3]);
+
+    $voltas = 0;
+    Http::fake(function () use (&$voltas) {
+        $voltas++;
+        if ($voltas < 3) {
+            throw new ConnectionException('504 do proxy');
+        }
+
+        return Http::response(['token' => 'tok', 'imagem' => 'jpeg'], 200);
+    });
+
+    $origem = new CndtOrigem;
+    $resultado = $origem->desafio();
+
+    expect($voltas)->toBe(3);
+    expect($resultado['estado'])->toBe(EstadoLeitura::SUCESSO->value);
+    expect($resultado['token'])->toBe('tok');
+});
+
+it('a emissao sai pelo no que SERVIU o desafio, nao pelo primeiro tentado', function () {
+    configurarProxy();
+    config(['rpa.cndt.via_proxy_residencial' => true, 'rpa.cndt.tentativas_transporte' => 3]);
+
+    $voltas = 0;
+    Http::fake(function () use (&$voltas) {
+        $voltas++;
+        if ($voltas === 1) {
+            throw new ConnectionException('504 do proxy');
+        }
+
+        return Http::response(['token' => 'tok', 'imagem' => 'jpeg'], 200);
+    });
+
+    $origem = new CndtOrigem;
+    $origem->desafio();
+
+    $no = (new ReflectionProperty(CndtOrigem::class, 'no'))->getValue($origem);
+    expect($no)->toBe(1);
+
+    $metodo = new ReflectionMethod(CndtOrigem::class, 'http');
+    $proxy = (fn () => $this->options)->call($metodo->invoke($origem, 30))['proxy'];
+    expect($proxy)->toContain('_session-');
+});
+
+it('desiste com ORIGEM_INALCANCAVEL depois de esgotar as voltas', function () {
+    configurarProxy();
+    config(['rpa.cndt.via_proxy_residencial' => true, 'rpa.cndt.tentativas_transporte' => 2]);
+
+    $voltas = 0;
+    Http::fake(function () use (&$voltas) {
+        $voltas++;
+        throw new ConnectionException('504 do proxy');
+    });
+
+    $resultado = (new CndtOrigem)->desafio();
+
+    expect($voltas)->toBe(2);
+    expect($resultado['estado'])->not->toBe(EstadoLeitura::SUCESSO->value);
+    expect($resultado['codigo'])->toBe('ORIGEM_INALCANCAVEL');
 });

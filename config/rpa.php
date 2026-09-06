@@ -507,6 +507,13 @@ return [
         // (ou parar de pagar banda quando o bloqueio cair) não exige deploy.
         'via_proxy_residencial' => (bool) env('RPA_CNDT_VIA_PROXY_RESIDENCIAL', false),
 
+        // Voltas do TRANSPORTE no passo do desafio, trocando de nó residencial a cada uma. Não
+        // confundir com `tentativas_captcha`, que é de OCR. Nó ruim existe (o PJe mediu ~1 em 3
+        // devolvendo `504` do próprio proxy) e sem esta volta ele virava `ORIGEM_INALCANCAVEL`,
+        // abrindo o disjuntor e tirando a fonte do catálogo por 10 min. Grátis: o desafio é `GET`
+        // idempotente. A EMISSÃO não repete — POST que pode ter emitido não se repete às cegas.
+        'tentativas_transporte' => (int) env('RPA_CNDT_TENTATIVAS_TRANSPORTE', 3),
+
         // 🔴🔴 TRAVA DE ATO. Espelhada no container (`RPA_CNDT_PERMITIR_EMISSAO`). Enquanto `false`,
         // nenhum caminho emite — `abrirDesafio` monta a tela e o parser se desenvolve sem emitir.
         // Ligar é decisão do Felipe, uma vez por vez.

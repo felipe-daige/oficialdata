@@ -53,6 +53,12 @@ class CndtOrigem
      */
     private readonly string $sessao;
 
+    /**
+     * Qual nó da sessão pegajosa está em uso. Avança quando o transporte falha, e é o que faz a
+     * emissão sair pelo MESMO nó que serviu o desafio — não pelo primeiro que foi tentado.
+     */
+    private int $no = 0;
+
     public function __construct()
     {
         $this->sessao = Str::random(12);
@@ -84,7 +90,7 @@ class CndtOrigem
             return $http;
         }
 
-        $proxy = ProxyResidencial::url($this->sessao);
+        $proxy = ProxyResidencial::url($this->sessao.$this->no);
 
         return $proxy !== null ? $http->withOptions(['proxy' => $proxy]) : $http;
     }
@@ -92,14 +98,37 @@ class CndtOrigem
     /**
      * Passo 1: pega um desafio novo.
      *
+     * 🔴 **Repete trocando de nó, e só aqui.** Saída residencial tem nó ruim: o próprio contrato do
+     * PJe registra ~1 em 3 devolvendo `504` do proxy. Sem repetir, um nó ruim virava
+     * `ORIGEM_INALCANCAVEL` — que o `CndtDisponibilidade` trata como quebra, abre o disjuntor e tira
+     * a fonte do catálogo. Foi o que aconteceu no dia da migração: o canário acusou quebra três
+     * vezes enquanto 12 de 12 chamadas de shell passavam.
+     *
+     * Repetir aqui é seguro e grátis: `GET /api/captcha` é idempotente e a origem não cobra. A
+     * EMISSÃO não ganha isto de propósito — repetir um POST que pode ter emitido é gastar OCR e,
+     * pior, arriscar certidão duplicada.
+     *
      * @return array{estado:string, codigo?:string, mensagem?:string, token?:string, imagemBase64?:string}
      */
     public function desafio(): array
     {
-        try {
-            $resposta = $this->http((int) config('rpa.cndt.timeout_desafio', 30))->get('/api/captcha');
-        } catch (\Throwable $e) {
-            return $this->falha('ORIGEM_INALCANCAVEL', $e->getMessage());
+        $tentativas = max(1, (int) config('rpa.cndt.tentativas_transporte', 3));
+        $ultimoErro = 'sem detalhe';
+
+        for ($i = 0; $i < $tentativas; $i++) {
+            // O nó fica: se esta volta der certo, a emissão sai por ele.
+            $this->no = $i;
+
+            try {
+                $resposta = $this->http((int) config('rpa.cndt.timeout_desafio', 30))->get('/api/captcha');
+                break;
+            } catch (\Throwable $e) {
+                $ultimoErro = $e->getMessage();
+            }
+        }
+
+        if (! isset($resposta)) {
+            return $this->falha('ORIGEM_INALCANCAVEL', $ultimoErro);
         }
 
         if (! $resposta->successful()) {
