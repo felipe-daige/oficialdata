@@ -402,9 +402,16 @@ Migrado também o que morreria com a máquina velha: **145 memórias** do root, 
 - Origem fica **de pé e parada** por alguns dias, como plano de volta (§5.8). Bancos de teste
   (`oficialdata_test_*`, 7, ~130 MB) não migraram, por decisão.
 - Senha de root da Hostinger circulou em texto claro na preparação — trocar no painel (§2).
-- **`santiago` ainda não entra no servidor novo.** Na origem ele usa SENHA, e aqui o sshd é
-  só-por-chave. Decidido em 2026-09-06 manter só-por-chave: ele envia a pública e ela entra no
-  `authorized_keys` dele. O `claude` já entra — a chave dele veio junto.
+- ~~`santiago` não entra no servidor novo~~ ✅ resolvido em 2026-09-06 **por senha, decisão do
+  Felipe** (a proposta era chave; ele preferiu manter o que já usava). Feito da forma mais estreita:
+  o global segue `PasswordAuthentication no` e a exceção é um `Match User santiago` no **fim do
+  `/etc/ssh/sshd_config`**.
+  🔴 **O bloco Match NÃO pode ir em `sshd_config.d/`**: o `Include` fica no TOPO do arquivo
+  principal, e como `Match` não se fecha, ele engoliria todas as diretivas globais seguintes —
+  `PermitRootLogin` inclusive. Conferido depois de aplicar: `sshd -T -C user=santiago` dá
+  `passwordauthentication yes`; `-C user=root` continua `no`. Login testado de verdade.
+  ⚠️ A senha dele circulou em texto claro numa sessão de agente — vale trocar. E, com senha
+  habilitada, a porta aceita força bruta: considerar `fail2ban` se isso incomodar.
 - ~~Privilégios do `claude`~~ ✅ aplicados em 2026-09-06 e **provados**: `claude` tem `sudo -n` sem
   senha e fala com o Docker pelo grupo; `santiago` roda `docker ps` por sudo, leva recusa em
   `docker volume ls` (a regra `SANT_DOCKER_NO` funciona) e não tem root de sistema.
