@@ -388,6 +388,43 @@ Migrado também o que morreria com a máquina velha: **145 memórias** do root, 
 `santiago`, mais `settings.json` e plugins dos três. **Não** foram copiados `.credentials.json`,
 `.claude.json`, sessões, histórico nem cache — cada um autentica de novo no servidor novo.
 
+### 🔴 Duas coisas que o rsync do projeto NÃO pega — e quase foram entregues faltando
+
+Achadas na auditoria de 2026-09-06, antes de desligar a máquina velha. As duas só apareceriam com
+cliente na linha.
+
+**1. `/var/www/segredos/ri-digital-ecnpj.pfx` — o certificado A1.** Mora **fora** de
+`/var/www/html`, então nenhum rsync do projeto o carrega; o diretório existia no destino e estava
+**vazio**. É o certificado que autentica no RI Digital — sem ele as três APIs de registro de
+imóveis (as que vendem) param. Copiado com as permissões exatas: diretório `drwx--x--- root:www-data`,
+arquivo `-r-------- www-data:www-data`.
+⚠️ São **dois** certificados, em lugares diferentes: este, montado por bind em app/worker/scheduler,
+e o do RPA (`/dados/app/private/certificados/sistema/*.pfx`), que viaja dentro do volume
+`app_storage`. Conferir os dois — achar um não prova o outro.
+
+**2. O backup diário do banco não existia no destino.** `/etc/cron.d/oficialdata-backup` +
+`/usr/local/bin/oficialdata-backup.sh` são de HOST, não do projeto. A produção rodou algumas horas
+**sem backup automático**.
+🔴 E não bastava copiar: **o Debian 13 não traz o `cron` instalado**. O arquivo em `/etc/cron.d/`
+existiria sem nada para lê-lo — falha silenciosa, do pior tipo, porque só se descobre quando o
+backup é necessário. Instalado o pacote, `systemctl enable --now cron`, e o script rodado à mão para
+provar (dump de 5,3 MB gerado). Os 16 dumps históricos também atravessaram.
+
+**A regra que fica:** antes de desligar a máquina de origem, listar os bind-mounts de TODOS os
+contêineres e conferir se a origem de cada um existe no destino — é o que revelou o
+`/var/www/segredos`:
+
+```bash
+for c in $(docker ps --format '{{.Names}}'); do
+  docker inspect "$c" --format '{{range .Mounts}}{{if eq .Type "bind"}}{{println .Source}}{{end}}{{end}}'
+done | sed '/^$/d' | sort -u | while read -r p; do
+  [ -e "$p" ] && echo "  ok      $p" || echo "  AUSENTE $p"
+done
+```
+
+E procurar o que é de HOST e não de projeto: `crontab -l`, `/etc/cron.d/`, `/usr/local/bin/`,
+units de systemd.
+
 ### Pendências abertas depois do corte
 
 - `rpa:sessao-manter` falha (`TIMEOUT`) e pede `rpa:sessao-importar` — **já falhava na origem** em
