@@ -12,6 +12,28 @@
 CLAUDE.md
 GEMINI.md
 docs/
+.codex/
+.agents/
+.superpowers/
+AGENTS.md
+assets-privados/
+auth.json
+tests/
+scripts/
+Sr Watson Prints/
+*.pfx
+*.p12
+*.pem
+*.key
+*.bak
+*.dump
+*.sql
+*.sqlite*
+
+# Dados e caches do host nunca entram nas camadas publicadas.
+storage/**
+!storage/**/.gitignore
+bootstrap/cache/*.php
 
 # IDEs
 .fleet

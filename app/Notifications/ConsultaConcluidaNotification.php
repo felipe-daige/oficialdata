@@ -3,15 +3,14 @@
 namespace App\Notifications;
 
 use App\Support\CertidaoBadge;
-use App\Support\FonteSemVeredito;
 use App\Support\Mail\Blocos;
+use App\Support\Mail\KitDocumentos;
+use App\Support\Mail\VereditoFonte;
 use App\Support\NomeFonte;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -38,12 +37,6 @@ use Illuminate\Support\HtmlString;
 class ConsultaConcluidaNotification extends Notification implements ShouldQueue
 {
     use Queueable;
-
-    /** Teto do ZIP. Acima disso o e-mail sai só com o link (SMTP recusa/atrasa anexo grande). */
-    private const ANEXO_MAX_BYTES = 15 * 1024 * 1024;
-
-    /** Teto de documentos no kit. Lote de varredura em massa não vira anexo de 300 arquivos. */
-    private const MAX_DOCUMENTOS = 40;
 
     /**
      * Teto de fichas no corpo.
@@ -104,7 +97,13 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         } else {
             $mail->line(Blocos::hero(
                 $limpo ? 'Nada consta' : (string) $irregulares,
-                $limpo ? 'Resultado da consulta' : ($irregulares === 1 ? 'Fonte com apontamento' : 'Fontes com apontamento'),
+                // 🔴 De QUEM, dentro da peça que dá o veredito. Com o nome só no cabeçalho cinza
+                // da tabela (10px, caixa alta, cor de legenda), o leitor via "Nada consta" sem
+                // saber sobre quem — e um veredito sem dono é a informação que mais dá margem a
+                // erro num e-mail que o advogado arquiva e reabre meses depois.
+                $this->rotuloDoHero($limpo
+                    ? 'Resultado da consulta'
+                    : ($irregulares === 1 ? 'Fonte com apontamento' : 'Fontes com apontamento')),
                 $limpo
                     ? ($comVeredito === 1
                         ? 'A fonte consultada não apontou irregularidade.'
@@ -155,26 +154,63 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         return $mail;
     }
 
+    /**
+     * O assunto abre pelo ALVO.
+     *
+     * 🔴 O nome vinha no fim — `Consulta concluída · nada consta · HIDRATOP COMERCIO DE...` — e a
+     * caixa de entrada corta a linha antes de chegar nele, ainda mais no celular. Quem recebe
+     * vários avisos via uma pilha de "Consulta concluída" idênticos e tinha de abrir um a um para
+     * saber de quem era. O que distingue um e-mail do outro é o alvo; o veredito vem logo depois,
+     * e de novo no cartão grande do corpo.
+     */
+    /**
+     * O rótulo do cartão: o NOME do alvo quando o lote tem um só, senão a legenda genérica.
+     *
+     * Com vários alvos, nomear um faria o veredito do cartão parecer ser só dele — e o cartão
+     * resume o LOTE inteiro.
+     */
+    private function rotuloDoHero(string $padrao): string
+    {
+        if (count($this->alvos) !== 1) {
+            return $padrao;
+        }
+
+        $nome = trim((string) ($this->alvos[0]['nome'] ?? ''));
+
+        if ($nome === '') {
+            return $padrao;
+        }
+
+        // O CNPJ vem junto: é o que desempata homônimo e é o que o advogado copia para a petição.
+        // Com ele aqui, a IDENTIDADE inteira mora na peça que dá o veredito.
+        $documento = trim((string) ($this->alvos[0]['documento'] ?? ''));
+
+        return $documento !== '' ? $nome.' · '.$documento : $nome;
+    }
+
     private function assunto(int $irregulares, bool $semVeredito): string
     {
-        $alvo = count($this->alvos) === 1 ? ($this->alvos[0]['nome'] ?? null) : null;
-        $sufixo = $alvo !== null && trim((string) $alvo) !== ''
-            ? ' · '.$alvo
-            : ' · '.count($this->alvos).' alvos';
+        $alvo = count($this->alvos) === 1 ? trim((string) ($this->alvos[0]['nome'] ?? '')) : '';
+
+        // Com vários alvos, escolher um faria o e-mail parecer ser só dele.
+        $quem = $alvo !== '' ? $alvo : count($this->alvos).' alvos consultados';
 
         if ($semVeredito) {
             // "nada consta" no ASSUNTO é a afirmação mais lida do e-mail — e a que menos se pode
             // fazer sobre um lote onde nenhuma fonte certifica regularidade.
-            return 'Consulta concluída'.$sufixo;
+            return $quem.' · consulta concluída';
         }
 
-        return ($irregulares > 0
-            ? 'Consulta concluída · '.$irregulares.' '.($irregulares === 1 ? 'apontamento' : 'apontamentos')
-            : 'Consulta concluída · nada consta').$sufixo;
+        return $quem.' · '.($irregulares > 0
+            ? $irregulares.' '.($irregulares === 1 ? 'apontamento' : 'apontamentos')
+            : 'nada consta');
     }
 
     private function aberturaTexto(int $total, bool $anexou, int $documentos): string
     {
+        // ⚠️ SEM o nome do alvo aqui de propósito. Ele já abre o assunto e encabeça o cartão de
+        // resultado; repetido numa terceira linha antes do cartão, empurra a frase para duas
+        // linhas e a razão social longa vira ruído em vez de identidade.
         $base = 'Consultamos '.$total.' '.($total === 1 ? 'fonte oficial' : 'fontes oficiais').'. ';
 
         if (! $anexou) {
@@ -183,15 +219,18 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
 
         // 🔴 Kit truncado precisa DIZER que é parcial. Um ZIP com 40 de 162 documentos, anunciado
         // como "os documentos", faz o cliente arquivar o anexo e acreditar que tem tudo.
-        $parcial = $documentos >= self::MAX_DOCUMENTOS;
+        $parcial = $documentos >= KitDocumentos::MAX_DOCUMENTOS;
 
         if ($parcial) {
             return $base.'Os **'.$documentos.' primeiros documentos** vão anexos a este e-mail, num '
                 .'único arquivo ZIP; os demais estão no Meus Arquivos.';
         }
 
+        // 🔴 A frase tem de casar com o que foi anexado de verdade. Documento único vai SOLTO
+        // (ver `KitDocumentos::anexar()`), e prometer ZIP faria o cliente procurar um arquivo que
+        // não está lá — ou pior, achar que o anexo veio corrompido.
         return $base.($documentos === 1
-            ? 'O **documento** vai anexo a este e-mail, num arquivo ZIP.'
+            ? 'O **documento** vai anexo a este e-mail.'
             : 'Os **'.$documentos.' documentos** vão anexos a este e-mail, num único arquivo ZIP.');
     }
 
@@ -227,36 +266,16 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         return [$total, $irregulares, $pendentes, $comVeredito];
     }
 
-    /** "INDETERMINADO" e "Indeterminada" são a mesma palavra — repetir uma da outra não informa. */
-    private function mesmaPalavra(string $a, string $b): bool
-    {
-        $normalizar = static fn (string $t) => mb_substr(
-            preg_replace('/[^a-z]/', '', mb_strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $t) ?: $t)) ?? '',
-            0, 8,
-        );
-
-        return $normalizar($a) !== '' && $normalizar($a) === $normalizar($b);
-    }
-
     /**
-     * O veredito da fonte — ou `null` quando ela não emite veredito nenhum.
-     *
-     * 🔴 `FonteSemVeredito` é a MESMA lista que a tela usa, e ela existe porque o `CertidaoBadge`
-     * inverte o sinal nessas fontes: `status: "Positiva"` ali significa "encontrei", não "há
-     * dívida". Sem esta guarda o e-mail anunciava **"Apontamentos encontrados"** e carimbava
-     * *"Positiva (Irregular)"* sobre a ficha de contatos de um CPF — o achado que o cliente pagou
-     * para receber, entregue como se fosse um problema dele.
+     * O veredito da fonte — ou `null` quando ela não emite veredito nenhum. A regra mora em
+     * {@see VereditoFonte}, compartilhada com a entrega diferida.
      *
      * @param  array{chave?: string, status?: ?string}  $fonte
      * @return array{label: string, hex: string}|null
      */
     private function badge(array $fonte): ?array
     {
-        if (FonteSemVeredito::inclui(trim((string) ($fonte['chave'] ?? '')))) {
-            return null;
-        }
-
-        return CertidaoBadge::classificar($fonte['status'] ?? null);
+        return VereditoFonte::badge((string) ($fonte['chave'] ?? ''), $fonte['status'] ?? null);
     }
 
     /** Uma ficha por alvo: cada fonte com o desfecho que ela devolveu. */
@@ -270,32 +289,16 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         $linhas = [];
         foreach ($fontes as $fonte) {
             $fonte = (array) $fonte;
-            $label = NomeFonte::de((string) ($fonte['chave'] ?? ''));
-            $status = trim((string) ($fonte['status'] ?? ''));
+            $chave = (string) ($fonte['chave'] ?? '');
+            $linhas[NomeFonte::de($chave)] = VereditoFonte::linha($chave, $fonte['status'] ?? null);
+        }
 
-            // O status cru é o que o órgão respondeu ("Negativa"); a leitura do badge é o que ele
-            // SIGNIFICA ("Regular"). A leitura só entra quando ACRESCENTA: "Positiva (Irregular)"
-            // desfaz a armadilha da palavra — certidão positiva é a RUIM, e quem lê rápido lê
-            // "positiva" como boa notícia. "Negativa (Regular)" em 162 linhas é só ruído, e ruído
-            // em toda linha faz o olho pular justamente a que importa.
-            // Fonte sem veredito mostra o que a origem respondeu e nada mais: a leitura do badge
-            // ali é a inversão que este e-mail já cometeu uma vez.
-            $leitura = $this->badge($fonte)['label'] ?? null;
-
-            if ($leitura === null) {
-                $valor = FonteSemVeredito::leitura($status) ?? ($status !== '' ? $status : 'Consultada');
-                $linhas[$label] = $valor;
-
-                continue;
-            }
-
-            $valor = $status !== '' ? $status : $leitura;
-
-            if ($leitura === 'Irregular' && ! $this->mesmaPalavra($valor, $leitura)) {
-                $valor .= ' ('.$leitura.')';
-            }
-
-            $linhas[$label] = $valor;
+        // Com UM alvo, o cartão logo acima já traz nome e CNPJ: repeti-los aqui faz o leitor ler
+        // a mesma identidade duas vezes em três centímetros e procurar a diferença entre elas.
+        // A tabela então diz o que ela é — a relação de fontes. Com vários alvos o cabeçalho volta
+        // a ser essencial: é ele que separa a tabela de um da tabela do outro.
+        if (count($this->alvos) === 1) {
+            return Blocos::ficha($linhas, count($linhas) === 1 ? 'Fonte consultada' : 'Fontes consultadas');
         }
 
         $titulo = trim((string) ($alvo['nome'] ?? '')) ?: 'Alvo consultado';
@@ -305,100 +308,22 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
     }
 
     /**
-     * Empacota os comprovantes num ZIP e anexa. Best-effort em cada etapa: documento sumido é
-     * pulado, ZIP acima do teto é descartado e o e-mail sai só com o link.
+     * Empacota os comprovantes num ZIP e anexa. A mecânica (tetos, dedup de nome, best-effort)
+     * mora no {@see KitDocumentos}, que a entrega DIFERIDA usa igual — o cliente que espera o
+     * órgão voltar recebe o mesmo pacote de quem foi atendido na hora.
      *
      * @return array{0:bool,1:int} [anexou, quantos documentos]
      */
     private function anexarKit(MailMessage $mail): array
     {
-        try {
-            $disk = Storage::disk('local');
-            $arquivos = [];
+        $paths = [];
 
-            foreach ($this->alvos as $alvo) {
-                foreach ((array) ($alvo['fontes'] ?? []) as $fonte) {
-                    $path = trim((string) (((array) $fonte)['arquivo'] ?? ''));
-                    if ($path === '' || isset($arquivos[$path]) || ! $disk->exists($path)) {
-                        continue;
-                    }
-
-                    $arquivos[$path] = basename($path);
-
-                    if (count($arquivos) >= self::MAX_DOCUMENTOS) {
-                        break 2;
-                    }
-                }
+        foreach ($this->alvos as $alvo) {
+            foreach ((array) ($alvo['fontes'] ?? []) as $fonte) {
+                $paths[] = trim((string) (((array) $fonte)['arquivo'] ?? ''));
             }
-
-            if ($arquivos === []) {
-                return [false, 0];
-            }
-
-            $zip = $this->montarZip($arquivos, $disk);
-            if ($zip === null) {
-                return [false, 0];
-            }
-
-            if (strlen($zip) > self::ANEXO_MAX_BYTES) {
-                Log::info('Consulta concluída: kit fora do teto de anexo', [
-                    'lote' => $this->loteId, 'bytes' => strlen($zip), 'teto' => self::ANEXO_MAX_BYTES,
-                ]);
-
-                return [false, 0];
-            }
-
-            $mail->attachData($zip, 'Consulta OficialData - lote '.$this->loteId.'.zip', [
-                'mime' => 'application/zip',
-            ]);
-
-            return [true, count($arquivos)];
-        } catch (\Throwable $e) {
-            Log::warning('Falha ao montar o kit da consulta concluída', [
-                'lote' => $this->loteId, 'erro' => $e->getMessage(),
-            ]);
-
-            return [false, 0];
         }
-    }
 
-    /**
-     * O ZIP em bytes. `ZipArchive` só trabalha em arquivo de verdade, então o pacote se monta num
-     * temporário e é lido de volta — o disco local pode ser remoto, e `getRealPath()` nem sempre
-     * existe.
-     *
-     * @param  array<string,string>  $arquivos  path no disco → nome dentro do ZIP
-     */
-    private function montarZip(array $arquivos, \Illuminate\Contracts\Filesystem\Filesystem $disk): ?string
-    {
-        $temporario = tempnam(sys_get_temp_dir(), 'kit_').'.zip';
-
-        try {
-            $zip = new \ZipArchive;
-            if ($zip->open($temporario, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-                return null;
-            }
-
-            $usados = [];
-            foreach ($arquivos as $path => $nome) {
-                // Dois alvos com a mesma fonte geram nomes iguais dentro do ZIP, e o segundo
-                // sobrescreveria o primeiro em silêncio.
-                $nomeFinal = $nome;
-                for ($i = 2; isset($usados[$nomeFinal]); $i++) {
-                    $nomeFinal = pathinfo($nome, PATHINFO_FILENAME).' ('.$i.').'.pathinfo($nome, PATHINFO_EXTENSION);
-                }
-                $usados[$nomeFinal] = true;
-
-                $zip->addFromString($nomeFinal, (string) $disk->get($path));
-            }
-
-            $zip->close();
-
-            $bytes = @file_get_contents($temporario);
-
-            return $bytes === false ? null : $bytes;
-        } finally {
-            @unlink($temporario);
-        }
+        return KitDocumentos::anexar($mail, $paths, KitDocumentos::nomeDoZip($this->loteId), $this->loteId);
     }
 }

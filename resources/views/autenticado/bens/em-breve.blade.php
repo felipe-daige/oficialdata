@@ -15,8 +15,8 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
     <div class="flex flex-wrap items-center gap-3 mb-4">
-        <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Busca de bens</h1>
-        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #6b7280">Em breve</span>
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Busca de bens</h1>
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #6b7280">Em breve</span>
     </div>
 
     <div class="bg-white border border-gray-200 rounded shadow-sm">
@@ -31,7 +31,7 @@
 
         <div class="px-4 sm:px-6 py-5 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-                <h2 class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-3">O que vai rastrear</h2>
+                <h2 class="text-sm font-bold text-gray-500 mb-3">O que vai rastrear</h2>
                 <ul class="space-y-2 text-sm text-gray-700">
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis urbanos — pesquisa por CPF/CNPJ no ONR, com prova pela matrícula ou certidão de inteiro teor</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-green-text)">•</span> Imóveis da União — terreno de marinha, aforamento e ocupação (SPU)</li>
@@ -44,7 +44,7 @@
                 {{-- A coluna do que NÃO cobre não é rodapé defensivo: veículo e conta bancária são
                      exatamente o que o mercado assume que um levantamento de bens traz. Dizer isso
                      antes evita a leitura errada que, num processo de execução, vira decisão errada. --}}
-                <h2 class="text-xs font-bold uppercase tracking-wide text-gray-500 mb-3">O que fica fora</h2>
+                <h2 class="text-sm font-bold text-gray-500 mb-3">O que fica fora</h2>
                 <ul class="space-y-2 text-sm text-gray-700">
                     <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Veículos — não há base pública consultável por CPF/CNPJ</li>
                     <li class="flex gap-2"><span style="color:var(--ui-tint-amber-text)">•</span> Contas e aplicações bancárias — sigilo, só por ordem judicial</li>
@@ -54,11 +54,11 @@
         </div>
 
         <div class="px-4 sm:px-6 py-4 border-t border-gray-200 bg-gray-50 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-xs text-gray-500">
+            <p class="text-sm text-gray-500">
                 Enquanto isso, as consultas de certidões e situação cadastral seguem disponíveis no painel.
             </p>
             <a href="/app/consultas" data-link
-               class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded text-xs font-semibold text-white"
+               class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-sm font-semibold text-white"
                style="background-color: var(--ui-action)">Ir para consultas</a>
         </div>
     </div>

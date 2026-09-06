@@ -1,0 +1,253 @@
+<?php
+
+namespace App\Services\Consultas\Cndt;
+
+use App\Services\Rpa\EstadoLeitura;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * A origem da CNDT: `cndt-certidao.tst.jus.br`, falada por HTTP direto.
+ *
+ * 🔴 **Não há navegador aqui, e isso é o desenho — não um atalho.** Até 2026-09-04 a CNDT saía pelo
+ * contêiner de RPA porque a origem era JSF 1.2 + RichFaces, com `ViewState` opaco no servidor e
+ * afinidade de balanceador por `JSESSIONID`+`INSTANCIA`: só um navegador fechava aquele fluxo. Em
+ * 2026-09-05 o TST publicou a versão STATELESS (o `app.js` deles abre dizendo que substitui "os
+ * postbacks Ajax4jsf + HttpSession do legado por fetch + blob puro"), e o portal virou duas
+ * chamadas JSON. Dirigir um Chromium para disparar dois `fetch` seria peso morto: lane de
+ * concorrência, RSS e rebuild de imagem para nada. Medido a R$ 0 da própria VPS, sem proxy.
+ *
+ * Contrato, medido em 2026-09-05:
+ *
+ * | Passo | Requisição | Resposta |
+ * |---|---|---|
+ * | 1 | `GET /api/captcha` | `200` `{token, imagem: <JPEG base64>, audio: <WAV base64\|null>}` |
+ * | 2 | `POST /api/certidao` `{cpfCnpj, tokenDesafio, resposta, email}` | `200 application/pdf` (a certidão) |
+ *
+ * Erros do passo 2, com a grafia exata da origem:
+ *
+ * | HTTP | `erro` | Significado |
+ * |---|---|---|
+ * | `400` | `A resposta informada é incorreta` | OCR errou — desafio novo resolve |
+ * | `400` | `Token com formato inválido` | token corrompido/expirado — desafio novo resolve |
+ * | `422` | `O CNPJ / CPF informado é inválido.` | documento recusado, **validado ANTES do captcha** |
+ *
+ * ⚠️ O `422` sair antes do captcha é o que permite não queimar OCR com alvo ruim: a origem cobra a
+ * validação do documento primeiro. Não inverter a ordem das checagens aqui achando que economiza.
+ *
+ * O contrato de saída imita o do contêiner (`{estado, codigo, mensagem, …}`) de propósito: o
+ * `RpaCndtProvider` já sabia lê-lo, e trocar o transporte não podia obrigar a reescrever a
+ * classificação de falha que já estava provada.
+ */
+class CndtOrigem
+{
+    private const BASE = 'https://cndt-certidao.tst.jus.br';
+
+    /**
+     * A origem é um portal público de tribunal e responde a `curl` sem exigir nada — mas serve o
+     * `Referer`/`User-Agent` de um navegador porque é o que o fluxo real manda, e portal de tribunal
+     * costuma ganhar filtro de borda sem aviso. Custa nada e evita um bloqueio silencioso.
+     */
+    private function http(int $timeout): PendingRequest
+    {
+        return Http::baseUrl(self::BASE)
+            ->timeout($timeout)
+            ->withHeaders([
+                'User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36',
+                'Referer' => self::BASE.'/gerarCertidao',
+                'Accept' => 'application/json, application/pdf, */*',
+            ]);
+    }
+
+    /**
+     * Passo 1: pega um desafio novo.
+     *
+     * @return array{estado:string, codigo?:string, mensagem?:string, token?:string, imagemBase64?:string}
+     */
+    public function desafio(): array
+    {
+        try {
+            $resposta = $this->http((int) config('rpa.cndt.timeout_desafio', 30))->get('/api/captcha');
+        } catch (\Throwable $e) {
+            return $this->falha('ORIGEM_INALCANCAVEL', $e->getMessage());
+        }
+
+        if (! $resposta->successful()) {
+            return $this->falha('FONTE_EM_MANUTENCAO', "GET /api/captcha devolveu HTTP {$resposta->status()}");
+        }
+
+        $json = $resposta->json();
+        $token = is_array($json) ? (string) ($json['token'] ?? '') : '';
+        $imagem = is_array($json) ? (string) ($json['imagem'] ?? '') : '';
+
+        // 🔴 Forma inesperada é conserto de mão humana, não espera: a origem mudou o contrato de
+        // novo. Devolver `FORMA_INESPERADA` faz o provider degradar a fonte na primeira, em vez de
+        // queimar as N tentativas de OCR contra um endpoint que não serve mais captcha.
+        if ($token === '' || $imagem === '') {
+            return $this->falha('FORMA_INESPERADA', 'GET /api/captcha não devolveu {token, imagem}');
+        }
+
+        return ['estado' => EstadoLeitura::SUCESSO->value, 'token' => $token, 'imagemBase64' => $imagem];
+    }
+
+    /**
+     * Passo 2: emite a certidão. Devolve os BYTES do PDF — quem arquiva é o provider, que é o
+     * único ponto do fluxo que conhece o dono do arquivo.
+     *
+     * @return array{estado:string, codigo?:string, mensagem?:string, pdf?:string}
+     */
+    public function emitir(string $documento, string $token, string $resposta): array
+    {
+        try {
+            $http = $this->http((int) config('rpa.cndt.timeout_emissao', 60))->post('/api/certidao', [
+                'cpfCnpj' => $this->mascarar($documento),
+                'tokenDesafio' => $token,
+                // O campo da origem tem `text-transform: lowercase`: a tela nunca envia maiúscula,
+                // e o OCR roda sem distinção de caixa.
+                'resposta' => mb_strtolower($resposta),
+                // A origem aceita `email` para ENVIAR a certidão em vez de devolvê-la. Sempre nulo:
+                // quem entrega ao cliente somos nós, com o PDF arquivado na conta dele.
+                'email' => null,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->falha('ORIGEM_INALCANCAVEL', $e->getMessage());
+        }
+
+        $corpo = $http->body();
+
+        if ($http->successful() && str_starts_with($corpo, '%PDF')) {
+            return ['estado' => EstadoLeitura::SUCESSO->value, 'pdf' => $corpo];
+        }
+
+        return $this->daRecusa($http->status(), $corpo);
+    }
+
+    /**
+     * Recusa da origem → código nosso.
+     *
+     * 🔴 `CAPTCHA_RECUSADO` é o caminho NORMAL, não uma anomalia: o OCR erra, e o provider pega um
+     * desafio novo. Só o que não se resolve com outra volta vira código terminal.
+     *
+     * @return array{estado:string, codigo:string, mensagem:string}
+     */
+    private function daRecusa(int $status, string $corpo): array
+    {
+        $json = json_decode($corpo, true);
+        $erro = is_array($json) ? trim((string) ($json['erro'] ?? '')) : '';
+
+        // `200` que não é PDF: a origem respondeu OK e mandou outra coisa (JSON de envio por
+        // e-mail, HTML de manutenção). Não sabemos ler — e não se inventa certidão.
+        if ($status >= 200 && $status < 300) {
+            return $this->falha('FORMA_INESPERADA', 'a origem respondeu '.$status.' sem PDF'.($erro !== '' ? ": {$erro}" : ''));
+        }
+
+        if ($status === 422) {
+            return $this->falha('DOCUMENTO_RECUSADO', $erro !== '' ? $erro : 'a origem recusou o CPF/CNPJ informado');
+        }
+
+        if ($status === 400) {
+            return $this->falha('CAPTCHA_RECUSADO', $erro !== '' ? $erro : 'a origem recusou a resposta do captcha');
+        }
+
+        // 429/5xx: a origem está de pé mas não atende agora. Transitório — o provider re-tenta.
+        return $this->falha('ORIGEM_INDISPONIVEL', $erro !== '' ? $erro : "a origem devolveu HTTP {$status}", $status);
+    }
+
+    /**
+     * Canário: valida a FORMA da origem, nunca o valor. R$ 0 por corrida — não emite, não gasta
+     * OCR, não protocola nada.
+     *
+     * 🔴 **Esta é a peça que faltou.** Em 2026-09-04 o TST publicou a modernização do portal e a
+     * CNDT parou de emitir; quem descobriu foi o lote #568 de um cliente, pagando. As checagens
+     * abaixo são exatamente as que teriam acusado a troca no ciclo seguinte, de graça: se a landing
+     * deixar de apontar para `/gerarCertidao`, se o formulário perder um campo, ou se `/api/captcha`
+     * parar de servir `{token, imagem}`, o canário reprova e o disjuntor tira a fonte da venda
+     * antes do cliente.
+     *
+     * @return array<string, mixed> no formato que o `rpa:canario` já sabe imprimir
+     */
+    public function canario(): array
+    {
+        $checagens = [];
+        $quebradas = [];
+
+        $reg = function (string $nome, bool $ok, string $esperado, string $obtido) use (&$checagens, &$quebradas) {
+            $checagens[] = ['nome' => $nome, 'ok' => $ok, 'esperado' => $esperado, 'obtido' => $obtido];
+
+            if (! $ok) {
+                $quebradas[] = $nome;
+            }
+        };
+
+        try {
+            $landing = $this->http(20)->get('/');
+            $html = $landing->body();
+
+            $reg('http.landing', $landing->status() === 200, '200', (string) $landing->status());
+            $reg('landing.emitir', str_contains($html, 'href="/gerarCertidao"'), 'href="/gerarCertidao"',
+                str_contains($html, 'href="/gerarCertidao"') ? 'presente' : 'AUSENTE');
+
+            $form = $this->http(20)->get('/gerarCertidao');
+            $formHtml = $form->body();
+
+            $reg('http.gerarCertidao', $form->status() === 200, '200', (string) $form->status());
+
+            foreach (['id="cpfCnpj"', 'id="captcha-resposta"', 'id="captcha-token"', 'id="botao-emitir"'] as $campo) {
+                $reg('form.'.$campo, str_contains($formHtml, $campo), $campo,
+                    str_contains($formHtml, $campo) ? 'presente' : 'AUSENTE');
+            }
+
+            $desafio = $this->desafio();
+            $ok = ($desafio['estado'] ?? '') === EstadoLeitura::SUCESSO->value;
+
+            $reg('api.captcha', $ok, '{token, imagem}', $ok ? 'presente' : (string) ($desafio['codigo'] ?? 'FALHOU'));
+
+            if ($ok) {
+                // O JS da origem monta `data:image/jpeg;base64,…`; o header JPEG confirma que a
+                // imagem é imagem, e não uma página de erro embrulhada em base64.
+                $bytes = base64_decode((string) $desafio['imagemBase64'], true) ?: '';
+                $jpeg = str_starts_with($bytes, "\xFF\xD8\xFF");
+
+                $reg('captcha.jpeg', $jpeg, 'JPEG (FFD8FF)', $jpeg ? 'JPEG '.strlen($bytes).'B' : 'NÃO é JPEG');
+            }
+        } catch (\Throwable $e) {
+            return [
+                'estado' => EstadoLeitura::FALHA->value,
+                'codigo' => 'ORIGEM_INALCANCAVEL',
+                'mensagem' => $e->getMessage(),
+                'checagens' => $checagens,
+                'quebradas' => $quebradas,
+            ];
+        }
+
+        return [
+            'estado' => $quebradas === [] ? EstadoLeitura::SUCESSO->value : EstadoLeitura::FALHA->value,
+            'codigo' => $quebradas === [] ? null : 'FORMA_INESPERADA',
+            'mensagem' => $quebradas === [] ? 'forma da origem confere' : 'a origem mudou: '.implode(', ', $quebradas),
+            'checagens' => $checagens,
+            'quebradas' => $quebradas,
+            'versaoSeletores' => 'http/2026-09-05',
+        ];
+    }
+
+    /** CPF/CNPJ como a origem espera (o `formataCnpjCpf` do portal manda mascarado). */
+    private function mascarar(string $bruto): string
+    {
+        $d = preg_replace('/\D/', '', $bruto);
+
+        if (strlen($d) === 11) {
+            return preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', $d);
+        }
+
+        return preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $d);
+    }
+
+    /** @return array{estado:string, codigo:string, mensagem:string, http:int} */
+    private function falha(string $codigo, string $mensagem, int $http = 0): array
+    {
+        Log::warning('cndt: origem não entregou', ['codigo' => $codigo, 'mensagem' => $mensagem]);
+
+        return ['estado' => EstadoLeitura::FALHA->value, 'codigo' => $codigo, 'mensagem' => $mensagem, 'http' => $http];
+    }
+}

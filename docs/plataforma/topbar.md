@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-18
+atualizado: 2026-09-06
 owner: Felipe / Claude
 tags: [plataforma, topbar, navegacao, novidades]
 ---
@@ -141,6 +141,8 @@ por assunto".
   `.topbar__icone--em-breve`, o lugar na barra não muda.
 
 ## Log
+
+- [x] **2026-09-06** — Mobile: ações e menu com área de toque de 44 px, espaçamento de 8 px, tour em breve oculto e marca só com símbolo abaixo de 480 px para acomodar o botão de tema.
 
 - **2026-08-18** — a trilha vira caminho de volta: **todo crumb anterior ao último é clicável**
   (Home, grupo e tela) e o **destaque ficou só na tela atual**, em `font-semibold` + `gray-700` no

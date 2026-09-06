@@ -57,13 +57,13 @@
 @endphp
 
 @if($itens !== [])
-    <div class="mt-2">
+    <div class="mt-4 space-y-5">
         @if($selos !== [])
             <div class="flex flex-wrap items-center gap-1.5">
                 @foreach($selos as $item)
                     {{-- Hex inline: classe Tailwind de cor em background de badge não renderiza em
                          todo browser (v4 compila `oklch()`) — regra dura do design system. --}}
-                    <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                    <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                           style="background-color: {{ $item['hex'] }}"
                           title="{{ $item['label'] }}: {{ $item['valor'] }}">
                         {{ $item['label'] }}: {{ $item['valor'] }}
@@ -73,23 +73,23 @@
         @endif
 
         @if($destaques !== [])
-            <div class="flex flex-wrap gap-x-8 gap-y-2 mt-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 @foreach($destaques as $item)
-                    <div class="min-w-0">
-                        <p class="text-[9px] text-gray-400 uppercase tracking-wider">{{ $item['label'] }}</p>
-                        <p class="text-[14px] font-semibold text-gray-900 font-mono tabular-nums leading-tight mt-0.5">{{ $item['valor'] }}</p>
+                    <div class="min-w-0 rounded border border-gray-200 bg-gray-50 p-4">
+                        <p class="text-sm text-gray-600 font-medium">{{ $item['label'] }}</p>
+                        <p class="text-xl font-semibold text-gray-900 tabular-nums break-words leading-normal mt-1">{{ $item['valor'] }}</p>
                     </div>
                 @endforeach
             </div>
         @endif
 
         @if($grade !== [])
-            <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 mt-2">
+            <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4">
                 @foreach($grade as $item)
                     <div class="min-w-0">
-                        <dt class="text-[9px] text-gray-400 uppercase tracking-wider">{{ $item['label'] }}</dt>
+                        <dt class="text-sm text-gray-600 font-medium">{{ $item['label'] }}</dt>
                         <dd @class([
-                            'text-[11px] text-gray-700 break-words leading-snug mt-0.5',
+                            'text-base text-gray-900 break-words leading-relaxed mt-1',
                             'font-mono tabular-nums' => $mono($item),
                         ])>{{ $item['valor'] }}</dd>
                     </div>
@@ -98,32 +98,32 @@
         @endif
 
         @if($largos !== [])
-            <dl class="mt-2 space-y-1.5">
+            <dl class="space-y-4 border-t border-gray-200 pt-4">
                 @foreach($largos as $item)
                     <div class="min-w-0">
-                        <dt class="text-[9px] text-gray-400 uppercase tracking-wider">{{ $item['label'] }}</dt>
+                        <dt class="text-sm text-gray-600 font-medium">{{ $item['label'] }}</dt>
                         @if($item['tipo'] === 'lista' && $item['itens'] !== [])
                             {{-- Chip por item: o quadro societário é uma LISTA DE PESSOAS (sócio
                                  oculto, cônjuge, laranja repetido entre empresas do mesmo alvo).
                                  Numa string separada por " · " os nomes se leem como um parágrafo
                                  e ninguém acha o que procura. --}}
-                            <dd class="flex flex-wrap gap-1 mt-1">
+                            <dd class="grid grid-cols-1 lg:grid-cols-2 gap-2 mt-2">
                                 @foreach($item['itens'] as $parte)
                                     @php $alvo = $ehAlvo($parte); @endphp
-                                    <span class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]"
+                                    <span class="flex flex-wrap items-center gap-2 rounded px-3 py-2 text-sm break-words"
                                           style="background-color: {{ $alvo ? 'var(--ui-tint-action-bg)' : 'var(--ui-surface-muted)' }};
                                                  border: 1px solid {{ $alvo ? 'var(--ui-tint-action-border)' : 'var(--ui-border-soft)' }};
                                                  color: {{ $alvo ? 'var(--ui-tint-action-text)' : 'var(--ui-text-soft)' }}">
                                         {{ $parte }}
                                         @if($alvo)
-                                            <span class="text-[9px] font-bold uppercase tracking-wide">alvo</span>
+                                            <span class="text-sm font-bold">alvo</span>
                                         @endif
                                     </span>
                                 @endforeach
                             </dd>
                         @else
                             <dd @class([
-                                'text-[11px] text-gray-700 break-words leading-snug mt-0.5',
+                                'text-base text-gray-900 break-words leading-relaxed mt-1',
                                 'font-mono tabular-nums' => $mono($item),
                             ])>{{ $item['valor'] }}</dd>
                         @endif

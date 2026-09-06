@@ -53,7 +53,7 @@ function initLogin() {
                     link.target = '_blank';
                     link.rel = 'noopener';
                     link.textContent = cfg.label;
-                    link.className = 'mt-3 inline-flex items-center justify-center rounded text-white text-[12px] font-semibold px-3 py-2 hover:opacity-90';
+                    link.className = 'mt-3 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-3 py-2 hover:opacity-90';
                     link.style.backgroundColor = '#047857';
                     alertBox.appendChild(link);
                 }

@@ -382,9 +382,22 @@ class CatalogoFontesAvulsas
                     $precoAnunciado = $precoCheio;
                 }
                 $temDescontoPlano = ! ($fonte instanceof FontePrecoDinamico) && $precoAnunciado < $precoCheio;
+                // 🔴 R$ 0 por PREÇO AO CUSTO conta como incluso no plano (2026-09-06). O ramo
+                // `planos_ao_custo` zera a fonte cujo provedor de hoje não cobra (robô próprio,
+                // Portal da Transparência/CGU, e-SAJ de 2º grau), mas `inclusaNoPlano()` só olha
+                // `fontes_inclusas` — então o card caía no ramo "preço zero" do `$precoLabel` e
+                // exibia "Incluso" NU, sem o preço de tabela riscado nem o tooltip. O argumento do
+                // tier sumia justamente onde o desconto é de 100%, e irmãs da mesma família
+                // divergiam na tela: `ceaf` (na capability) riscava R$ 1,00, e `ceis`/`cnep`/
+                // `cepim`/`leniencia` (zeradas pelo custo) não riscavam nada.
+                //
+                // ⚠️ `$precoCheio > 0` é o que separa das duas coisas: fonte de tabela ZERO é
+                // grátis para TODO MUNDO (`cadastro`, minhareceita.org) e continua com o "Incluso"
+                // nu — ela não é benefício de plano nenhum, e riscar R$ 0,00 seria mentira.
+                $inclusoNoCard = $inclusaNoPlano || ($precoAnunciado <= 0.0 && $precoCheio > 0.0);
                 $fontes[] = [
                     'chave' => $chave,
-                    'incluso_no_plano' => $inclusaNoPlano,
+                    'incluso_no_plano' => $inclusoNoCard,
                     'nome' => \App\Support\NomeFonte::de($chave),
                     // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
                     // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine

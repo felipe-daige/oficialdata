@@ -341,7 +341,7 @@ class ExecutarLoteAvulsoService
     }
 
     /**
-     * @param list<array<string, mixed>> $alvos
+     * @param  list<array<string, mixed>>  $alvos
      * @return array<string, string> token por `tipo:id`
      */
     private function preconsultasValidas(User $user, Matriz $matriz, array $alvos, string $tabId): array

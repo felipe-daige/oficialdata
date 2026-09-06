@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-09-05
 owner: Claude
 tags: [infosimples, provedor, smoke, pago, ledger]
 ---
@@ -13,7 +13,7 @@ tags: [infosimples, provedor, smoke, pago, ledger]
 > **Antes de rodar um smoke:** salve a saída em arquivo (`comando > smoke.txt 2>&1`). Reler é
 > grátis; repetir cobra outra chamada.
 >
-> **Total declarado até 2026-08-30: R$ 13,16** em 13 rodadas com custo registrado (soma da coluna
+> **Total declarado até 2026-09-05: R$ 13,76** em 13 rodadas com custo registrado (soma da coluna
 > Gasto). Não é o extrato — rodadas com `—` e chamadas não billable não entram.
 
 
@@ -131,6 +131,36 @@ Custou **R$ 0,60** (2 chamadas) e derrubou quatro suposições. Preço real medi
 Confirmou também as 3 correções do mesmo dia em `SigefParcelasFonte`: `total_registros` = **94**
 (antes reportaria 10, o tamanho do corte), `tem_mais_paginas: true` com `total_paginas: 10`, e
 `nome` preenchendo a descrição (`"Fazenda Rio Corrente - GLEBA A"`).
+
+## 2026-09-05 — CND Federal: o que a revenda entrega quando o robô não entrega
+
+**Motivo:** os lotes #568/#569 (2026-09-04) tiveram a `cnd_federal` em `retry` — o nó de RPA amd64
+ficou inalcançável. Pergunta do Felipe: *"consulta na InfoSimples, vê se sai algo"* — ou seja, o
+robô falhou por acaso, ou aqueles alvos não têm certidão emitível?
+
+**Instrumento:** `consulta:smoke-fonte cnd_federal --cpf=… --birthdate=… --force --dump=…`
+(`FonteRegistry` direto, sem passar pelo `CaminhoDiretoResolver` — vai à revenda de propósito).
+
+| Alvo | CPF | code | Desfecho | Gasto |
+|---|---|---|---|---|
+| Alison Woiand (lote #568) | `086.744.419-39` | `611` | INDETERMINADO — "informações insuficientes para emitir pela Internet" | R$ 0,30 |
+| Leandro Mussi (lote #569) | `158.206.068-17` | `200` | **Positiva com efeitos de negativa** (REGULAR), certidão `8237.580D.3235.3E80`, validade 20/02/2027 | R$ 0,30 |
+
+**Total: R$ 0,60.** Nada cobrado do cliente, nada persistido.
+
+### Achados
+
+- 🔴 **A revenda NÃO é um caminho melhor — é o mesmo caminho.** No alvo do #568 ela devolve o
+  mesmo `611` que o robô traduz como `SemDireitoCertidao`: a Receita não emite pela internet para
+  aquele CPF, por caminho nenhum. O `INDETERMINADO` que o cliente viu na tela estava CERTO, e o
+  estorno também.
+- ⚠️ **Mas no #569 sairia certidão.** Ali o robô falhou por infraestrutura (nó amd64 mudo), não por
+  recusa da origem — e, **sem fallback** (decisão de 2026-09-04), o cliente ficou sem um documento
+  que existe e é obtível por R$ 0,30. É o preço concreto da independência do provedor: **1 em 2**
+  nesta amostra. Amostra pequena; serve para dimensionar, não para reverter a decisão.
+- ⚠️ **PF exige `birthdate`** — sem ele a fonte nem sai (`aplicavelPara` barra antes, sem cobrar).
+  A data mora no `_alvo_contexto` do resultado persistido.
+- ⚠️ `611` é **billable**: a origem cobra para dizer que não consegue emitir.
 
 ## 2026-08-31 (3ª rodada) — CAR provado, ONR mapa quebrado na origem, e o CAR veio do MapBiomas
 

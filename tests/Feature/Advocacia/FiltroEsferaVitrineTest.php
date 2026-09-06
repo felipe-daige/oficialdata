@@ -74,9 +74,12 @@ it('mostra a contagem de fontes em cada botão de esfera', function () {
 it('usa o estado ativo pastel do design system nos dois eixos', function () {
     $js = jsCatalogoFontes();
 
-    expect($js)->toContain("var COR_CHIP_ATIVO_FUNDO = '#dbeafe';")
-        ->and($js)->toContain("var COR_CHIP_ATIVO_TEXTO = '#1d4ed8';")
-        ->and($js)->toContain("var COR_CHIP_ATIVO_BORDA = '#93c5fd';")
+    // Os três pastéis viraram tokens `--ui-tint-action-*` (no claro são exatamente #dbeafe /
+    // #1d4ed8 / #93c5fd; no escuro o pastel claro sumia no fundo). Continua cor por `style`
+    // inline, que é a regra — o que mudou é a fonte do valor, não o contrato.
+    expect($js)->toContain("var COR_CHIP_ATIVO_FUNDO = 'var(--ui-tint-action-bg)';")
+        ->and($js)->toContain("var COR_CHIP_ATIVO_TEXTO = 'var(--ui-tint-action-text)';")
+        ->and($js)->toContain("var COR_CHIP_ATIVO_BORDA = 'var(--ui-tint-action-border)';")
         ->and(substr_count($js, 'COR_CHIP_ATIVO_FUNDO'))
         ->toBeGreaterThanOrEqual(3);
 });
@@ -101,7 +104,8 @@ it('faz as categorias ocuparem o espaço restante ao lado do rótulo', function 
     expect($html)->toContain('id="catalogo-categorias" class="catalogo-chip-scroll -mx-2.5 flex min-w-0 flex-1 flex-nowrap')
         ->and($html)->toContain('sm:flex-wrap sm:overflow-visible')
         ->and($html)->not->toContain('sm:grid sm:grid-cols-2')
-        ->and($html)->toContain('.catalogo-chip { min-height: 44px; font-size: 13px; }')
+        // 14px é o piso de legibilidade do design system; 44px continua sendo o alvo de toque.
+        ->and($html)->toContain('.catalogo-chip { min-height: 44px; font-size: 14px; }')
         // `grow` fecha a linha cheia (o buraco no fim da fileira era grande demais para ler como
         // margem e pequeno demais para o próximo chip); o espaçador final come a sobra da ÚLTIMA
         // linha, senão os três chips que sobram lá inflam para o dobro do tamanho. Os dois andam

@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\AdminPendencia;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Console admin — pendências/notas operacionais do operador OficialData.
@@ -28,7 +29,7 @@ class AdminPendenciaController extends Controller
                 ->orderByDesc('created_at')
                 ->get(),
             'resolvidas' => AdminPendencia::resolvidas()->with(['criadoPor', 'resolvidoPor'])
-                ->orderByDesc('resolvido_em')->limit(20)->get(),
+                ->orderByDesc('resolvido_em')->get(),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -50,6 +51,30 @@ class AdminPendenciaController extends Controller
         AdminPendencia::create($data);
 
         return redirect()->route('app.admin.pendencias.index')->with('ok', 'Pendência criada.');
+    }
+
+    public function update(AdminPendencia $pendencia, Request $request)
+    {
+        $data = $request->validate([
+            'titulo' => 'sometimes|required|string|max:255',
+            'nota' => 'sometimes|nullable|string|max:20000',
+            'lembrar_em' => 'sometimes|nullable|date',
+            'status' => ['sometimes', 'required', Rule::in(array_keys(AdminPendencia::ETAPAS))],
+        ]);
+
+        if (isset($data['status']) && $data['status'] !== $pendencia->status) {
+            $concluida = $data['status'] === AdminPendencia::STATUS_RESOLVIDA;
+            $data['resolvido_por'] = $concluida ? $request->user()->id : null;
+            $data['resolvido_em'] = $concluida ? now() : null;
+        }
+
+        $pendencia->update($data);
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Tarefa atualizada.']);
+        }
+
+        return redirect()->route('app.admin.pendencias.index')->with('ok', 'Tarefa atualizada.');
     }
 
     public function resolver(AdminPendencia $pendencia, Request $request)

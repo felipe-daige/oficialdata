@@ -53,7 +53,7 @@
                 {{ $texto }}
             </p>
 
-            <div class="mt-8 inline-flex items-center gap-2 rounded-full border border-[#0b1f3a]/15 bg-white/70 px-4 py-2 text-[13px] font-medium text-slate-700">
+            <div class="mt-8 inline-flex items-center gap-2 rounded-full border border-[#0b1f3a]/15 bg-white/70 px-4 py-2 text-sm font-medium text-slate-700">
                 <span class="h-1.5 w-1.5 rounded-full" style="background-color: #047857"></span>
                 {{ $selo }}
             </div>

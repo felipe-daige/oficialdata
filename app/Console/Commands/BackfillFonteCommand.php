@@ -42,7 +42,7 @@ class BackfillFonteCommand extends Command
 {
     protected $signature = 'consultas:backfill-fonte
                             {chave : chave da fonte (ex.: improbidade)}
-                            {--status=INDETERMINADO : status do bloco que qualifica a linha; AUSENTE = linhas sem bloco nenhum}
+                            {--status=INDETERMINADO : status do bloco que qualifica a linha; AUSENTE = linhas sem bloco nenhum; SEM_PROCEDENCIA = bloco entregue sem prova de origem}
                             {--lote=* : restringe a estes lotes (default: todos)}
                             {--limite=200 : teto de linhas nesta passagem}
                             {--dry-run : lista o que seria re-executado, sem chamar a origem}
@@ -52,6 +52,21 @@ class BackfillFonteCommand extends Command
 
     /** Sentinela de `--status`: linhas em que a fonte vendida não deixou bloco nenhum. */
     private const SEM_BLOCO = 'AUSENTE';
+
+    /**
+     * Sentinela de `--status`: o bloco está lá, com veredito e tudo, e SEM prova de origem
+     * (`origem_paginas`). É o terceiro estrago da mesma família — não é a leitura nem a escrita do
+     * DADO, é o COMPROVANTE. Sem procedência o código de conferência regride para identificadores
+     * fixos (usuário, fonte, documento) e sai IGUAL em duas consultas do mesmo alvo no mesmo dia:
+     * o papel passa a provar "isto saiu da OficialData" em vez de "este comprovante é aquela
+     * consulta". Medido em 2026-09-04 nos lotes 556 e 565, nas 4 fontes de sanção da CGU, entre a
+     * migração para a API oficial e o fix `a9afcfeb`.
+     *
+     * 🔴 Só qualifica quem PODE ter procedência: fonte que emite documento da própria origem
+     * (certidão em PDF) nunca teve `origem_paginas` e não está quebrada — varrer por ausência
+     * pegaria a base inteira e re-executaria consulta paga para trocar papel que está certo.
+     */
+    private const SEM_PROCEDENCIA = 'SEM_PROCEDENCIA';
 
     public function handle(
         FonteRegistry $registry,
@@ -65,6 +80,17 @@ class BackfillFonteCommand extends Command
         $fonte = $registry->get($chave);
         if ($fonte === null) {
             $this->error("Fonte desconhecida: {$chave}");
+
+            return self::FAILURE;
+        }
+
+        if ($statusAlvo === self::SEM_PROCEDENCIA
+            && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem) {
+            $this->error(
+                "A fonte {$chave} emite o documento da PRÓPRIA origem — o comprovante é dela, não nosso, "
+                .'e nunca teve `origem_paginas`. `--status=SEM_PROCEDENCIA` só vale para fonte cujo '
+                .'comprovante é sintético.'
+            );
 
             return self::FAILURE;
         }
@@ -133,7 +159,12 @@ class BackfillFonteCommand extends Command
             // Com `AUSENTE` qualquer bloco seria "melhor que nada" — menos um SEM VEREDITO, que
             // reintroduziria na linha exatamente o furo que o backfill existe para tapar.
             $vazio = $statusAlvo === self::SEM_BLOCO && ($blocoNovo['status'] ?? null) === null;
-            if (! is_array($blocoNovo) || $vazio || ($blocoNovo['status'] ?? null) === $statusAlvo) {
+            // 🔴 No ramo da procedência o critério NÃO é o status — ele já estava bom. O que
+            // qualifica a troca é a origem ter devolvido página; sem isso trocaríamos um bloco
+            // entregue por outro com o mesmo defeito, só que com data nova.
+            $semProva = $statusAlvo === self::SEM_PROCEDENCIA && $resposta->paginas === [];
+            if (! is_array($blocoNovo) || $vazio || $semProva
+                || ($statusAlvo !== self::SEM_PROCEDENCIA && ($blocoNovo['status'] ?? null) === $statusAlvo)) {
                 $this->warn(sprintf(
                     '  res#%s · origem voltou %s (code %s) — bloco ANTIGO preservado.',
                     $item['id'], $blocoNovo['status'] ?? 'sem bloco', $resposta->httpCode,
@@ -323,7 +354,32 @@ class BackfillFonteCommand extends Command
             $dados = (array) $resultado->resultado_dados;
             $contextoBruto = (array) ($dados['_alvo_contexto'] ?? []);
 
-            if ($statusAlvo === self::SEM_BLOCO) {
+            if ($statusAlvo === self::SEM_PROCEDENCIA) {
+                // O bloco pode ter sido gravado sob a chave do caminho direto, como no ramo
+                // AUSENTE — procurar só a chave vendida deixaria a linha de fora.
+                $direta = $caminhoDireto->efetiva($fonte, $contextoBruto)->chave();
+                $bloco = $dados[$chave] ?? $dados[$direta] ?? null;
+
+                if (! is_array($bloco)) {
+                    continue;
+                }
+
+                // Já tem prova de origem: nada a consertar.
+                if (($bloco['origem_paginas'] ?? []) !== []) {
+                    continue;
+                }
+
+                // 🔴 Só o comprovante SINTÉTICO — o que NÓS emitimos, e cujo código de
+                // conferência deriva do SHA-256 da origem. Quando a fonte roda pela revenda, o
+                // comprovante é o `site_receipt` do provedor: nunca teve `origem_paginas`, não está
+                // quebrado, e re-executar ali seria uma chamada PAGA para trocar papel que está
+                // certo. Medido em 2026-09-04: das 42 linhas das 4 fontes da CGU sem procedência,
+                // 37 são da revenda (lotes 511/516/517/547-550) e 5 são do caminho nativo.
+                if (($bloco['comprovante_sintetico'] ?? false) !== true
+                    || empty($bloco['comprovante_arquivo'])) {
+                    continue;
+                }
+            } elseif ($statusAlvo === self::SEM_BLOCO) {
                 // Só linhas em que a fonte foi REALMENTE vendida: sem este recorte toda consulta
                 // casaria com toda fonte que ela não pediu, e o backfill sairia comprando dado que
                 // ninguém encomendou.
@@ -432,6 +488,13 @@ class BackfillFonteCommand extends Command
         }
 
         $dados = (array) $resultado->resultado_dados;
+
+        // 🔴 O backfill re-arquiva o comprovante e trocava o ponteiro sem guardar o anterior: o
+        // arquivo velho ficava no disco SEM dono — pesando na cota do cliente, visível na central
+        // sem dizer de onde veio e sem caminho de volta para a consulta. Mesmo defeito de
+        // [[project-comprovante-substituido-vira-orfao]], que os outros fluxos de troca já tratam.
+        $bloco = ComprovanteArquivador::preservarComprovanteAnterior((array) ($dados[$chave] ?? []), $bloco);
+
         $dados[$chave] = $bloco;
 
         // A fonte ENTREGOU agora: deixar a entrada de erro faria a linha seguir contando como falha

@@ -321,6 +321,13 @@ class GrafoService
     /** O quadro sendo desenhado agora, quando há um. Ver `derivarInvestigacao()`. */
     private ?int $investigacaoAtual = null;
 
+    /**
+     * Memo de `resultadosPorDocumento()`, por (conta + documentos do nível).
+     *
+     * @var array<string, array<string, list<array<string,mixed>>>>
+     */
+    private array $memoResultados = [];
+
     public function __construct(
         private AlvosDoCadastro $alvosDoCadastro,
         private DonosDeVeiculo $donosDeVeiculo,
@@ -2561,6 +2568,16 @@ class GrafoService
             return [];
         }
 
+        // ⚠️ Memo por (conta + documentos do nível). Dois leitores pedem a MESMA varredura no mesmo
+        // nível da caminhada — a ficha investigativa e as buscas reversas —, e sem isto o canvas
+        // pagava a consulta duas vezes para responder a mesma pergunta. Vive na instância, que o
+        // container resolve por request: não há risco de servir o nível de outra derivação.
+        $memo = $userId.'|'.implode(',', $docs);
+
+        if (isset($this->memoResultados[$memo])) {
+            return $this->memoResultados[$memo];
+        }
+
         $placeholders = implode(',', array_fill(0, count($docs), '?'));
         $linhas = DB::table('consulta_resultados as cr')
             ->leftJoin('participantes as p', 'p.id', '=', 'cr.participante_id')
@@ -2576,7 +2593,7 @@ class GrafoService
             ->get();
 
         if ($linhas->isEmpty()) {
-            return [];
+            return $this->memoResultados[$memo] = [];
         }
 
         $resultados = ConsultaResultado::whereIn('id', $linhas->pluck('id')->all())->get()->keyBy('id');
@@ -2590,7 +2607,7 @@ class GrafoService
             }
         }
 
-        return $mapa;
+        return $this->memoResultados[$memo] = $mapa;
     }
 
     /**

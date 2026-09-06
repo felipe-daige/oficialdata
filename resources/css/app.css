@@ -9,6 +9,45 @@
 @source '../**/*.js';
 @source '../../public/js/**/*.js';
 
+/* Dossiê patrimonial: a ficha compartilhada mantém a escala de leitura dos cards. */
+.bens-dossie summary:focus-visible,
+.bens-dossie a:focus-visible,
+.bens-dossie button:focus-visible {
+    outline: 2px solid var(--ui-action);
+    outline-offset: 3px;
+}
+
+.bens-dossie .bens-ficha :is(p, span, dt, a) {
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.bens-dossie .bens-ficha dt {
+    color: var(--ui-text-soft);
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.bens-dossie .bens-ficha dd {
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.bens-dossie .bens-ficha dl {
+    gap: 1rem 1.5rem;
+}
+
+.bens-dossie .bens-ficha .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+    .bens-dossie .bens-ficha dl {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -118,7 +157,7 @@
     .brand-lockup--xs .brand-lockup__name { font-size: 0.875rem; }
     .brand-lockup--sm .brand-lockup__mark { width: 2.25rem; height: 2.25rem; border-radius: 0.55rem; }
     .brand-lockup--sm .brand-lockup__mark img { width: 1.9rem; height: 1.9rem; }
-    .brand-lockup--sm .brand-lockup__name { font-size: 0.9rem; }
+    .brand-lockup--sm .brand-lockup__name { font-size: 1rem; }
     .brand-lockup--md .brand-lockup__mark { width: 2.65rem; height: 2.65rem; }
     .brand-lockup--md .brand-lockup__mark img { width: 2.25rem; height: 2.25rem; }
     .brand-lockup--md .brand-lockup__name { font-size: 1.22rem; }
@@ -250,7 +289,7 @@
     }
 
     .form-hint {
-        @apply text-xs text-gray-500;
+        @apply text-sm text-gray-500;
     }
 
     .form-control {
@@ -347,7 +386,10 @@
         --sb-cor-superficie-r0: rgba(19, 41, 76, 0);
         --sb-cor-superficie-r1: rgba(19, 41, 76, 0.95);
         @apply fixed inset-y-0 left-0 z-50 flex flex-col;
-        width: 256px;
+        /* 320px: é a largura em que os três chips de visão cabem lado a lado sem cortar
+           ("Advogado" pede 80px de texto; em 320 cada chip fica com 96). O `min()` protege o
+           drawer em telas estreitas — em 320px de viewport ele para em 281px. */
+        width: min(320px, 88vw);
         max-height: 100vh;
         height: 100vh;
         transition: transform 0.25s ease;
@@ -478,30 +520,52 @@
        junto com o nav era exatamente o que empurrava esse controle pro fundo do menu do usuário.
        Três colunas iguais dentro de 256px; o rótulo curto (User::VISOES_LABEL_CURTA) é quem
        garante que "Imobiliária" não estoure a coluna. */
+    /* Três colunas iguais em UMA linha. Isso só é honesto porque a faixa passou a ter 320px:
+       "Advogado" pede 80px de texto e cada chip fica com 96. Em 256px isto truncava — se a
+       largura da sidebar voltar a encolher, medir de novo antes de manter `nowrap`. */
     .sidebar__visao {
-        @apply flex-shrink-0 flex items-stretch gap-1 px-3 py-2;
+        @apply flex-shrink-0 flex flex-nowrap items-stretch gap-1 px-3 py-2;
         background-color: var(--sb-cor-superficie-2);
         border-bottom: 1px solid var(--sb-cor-borda);
-        /* Piso na faixa, não no chip. Com `items-stretch`, a altura do botão passa a ser
-           `42 − py-2×2 = 26px` INDEPENDENTE do conteúdo — é o que deixa o chip do rail (ícone
-           de 14px) e o expandido (texto de 11px) medirem igual sem ajuste manual de padding.
-           Sem isto, trocar a letra pelo ícone empurrava o menu inteiro 3px a cada hover. */
+        /* Piso na faixa, não no chip. Com `items-stretch` a altura do botão é a da linha,
+           INDEPENDENTE do conteúdo — é o que deixa o chip do rail (ícone) e o expandido (texto)
+           medirem igual sem ajuste manual de padding. */
         min-height: 42px;
     }
     /* Só a faixa da sidebar tem ícone, e só quando retraída (regra no bloco do rail). No estado
        expandido o chip é texto — o ícone existiria como redundância dentro de 64px de coluna. */
     .sidebar__visao-icone {
         display: none;
-        width: 14px;
-        height: 14px;
+        width: 18px;
+        height: 18px;
     }
     /* Tailwind v4 não dá cursor:pointer a <button> — precisa ser explícito. */
     .sidebar__visao-btn {
-        @apply flex-1 min-w-0 truncate rounded border px-1 py-1.5
-               text-[11px] font-semibold leading-none text-center cursor-pointer transition-colors;
+        @apply flex-1 min-w-0 truncate rounded border px-2
+               text-sm font-semibold leading-tight text-center cursor-pointer transition-colors;
+        /* ALTURA FIXA, não herdada do conteúdo. É o que faz o chip ter a MESMA caixa no rail
+           (ícone de 14px) e expandido (texto de 14px): com altura automática, trocar ícone por
+           texto mudava 32→36px, a faixa ia 49→53 e o menu inteiro descia 4px a cada passada de
+           mouse. Com `height` explícito o `items-stretch` da faixa não se aplica (só estica item
+           de cross-size automático), então padding e conteúdo deixam de mexer no layout. */
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         border-color: var(--sb-cor-borda);
         background-color: transparent;
         color: var(--sb-cor-texto-2);
+    }
+    /* Tela estreita: a sidebar para em 88vw e o chip cai para 83px — "Advogado" (80px de texto
+       + padding) volta a cortar. Medido em viewport de 320px. Abaixo de 360px a faixa quebra em
+       duas linhas em vez de comer a palavra. */
+    @media (max-width: 359px) {
+        .sidebar__visao {
+            @apply flex-wrap;
+        }
+        .sidebar__visao-btn {
+            @apply grow shrink-0 basis-[45%];
+        }
     }
     .sidebar__visao-btn:hover {
         background-color: var(--sb-cor-hover);
@@ -545,8 +609,8 @@
        clique. É o que diz "isto se aperta" antes de qualquer hover — no toque não existe hover, e
        era lá que o controle parecia decorativo. */
     .visao-chip {
-        @apply flex items-center justify-center gap-1.5 min-w-0 rounded px-2.5 text-[11px]
-               font-semibold leading-none text-center cursor-pointer transition-all;
+        @apply flex items-center justify-center gap-1.5 min-w-0 rounded px-2.5 text-sm
+               font-semibold leading-tight text-center cursor-pointer transition-all;
         min-height: 30px;
         color: #334155;
         background-color: #ffffff;
@@ -572,7 +636,7 @@
        inteiro — errar aqui é trocar de produto sem querer. */
     @media (max-width: 1023px) {
         .visao-trilho { width: 100%; }
-        .visao-chip { min-height: 40px; font-size: 12px; }
+        .visao-chip { min-height: 40px; font-size: 14px; }
     }
     @media (pointer: coarse) {
         .visao-chip { min-height: 44px; }
@@ -648,7 +712,7 @@
         border-top: 1px solid var(--sb-cor-borda);
     }
     .sidebar__section-title {
-        @apply px-2 pb-2 text-[10px] font-semibold uppercase tracking-widest leading-4;
+        @apply px-2 pb-2 text-base font-semibold tracking-normal leading-6;
         color: var(--sb-cor-texto-3);
     }
     /* Cabeçalho da seção NÃO colapsável. Existe só para a sigla poder ficar FORA do título (que
@@ -699,7 +763,7 @@
         @apply min-w-0 flex flex-col gap-0.5;
     }
     .sidebar__section-hint {
-        @apply block truncate text-[11px] font-medium normal-case tracking-normal;
+        @apply block truncate text-sm font-medium normal-case tracking-normal;
         color: var(--sb-cor-texto-3);
     }
     /* Aberta, o hint vira redundância: ele existe para dizer o que está ESCONDIDO atrás da
@@ -728,7 +792,7 @@
         box-shadow: 0 4px 10px -4px rgba(3, 10, 22, 0.55);
     }
     details:not([open]) > .sidebar__section-toggle .sidebar__section-title {
-        @apply text-[11px] tracking-wide;
+        @apply text-base tracking-normal;
         color: var(--sb-cor-texto);
     }
     details:not([open]) > .sidebar__section-toggle .sidebar__section-arrow {
@@ -755,7 +819,7 @@
     /* Curva do chevron igual à do painel (`cubic-bezier(0.2, 0, 0, 1)`): arranca e assenta. Com
        `ease` linear-ish de antes, 180° em 200ms lia como catraca. */
     .sidebar__section-arrow {
-        @apply w-4 h-4 shrink-0;
+        @apply w-5 h-5 shrink-0;
         color: var(--sb-cor-texto-3);
         transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), color 140ms ease;
     }
@@ -772,7 +836,12 @@
     .sidebar__item,
     .sidebar__group-trigger,
     .sidebar__user-trigger {
-        @apply relative flex items-center gap-3 w-full px-3 py-1.5 text-sm rounded border border-transparent transition-colors;
+        @apply relative flex items-center gap-3 w-full px-3 text-base rounded border border-transparent transition-colors;
+        /* 5px de padding em vez de 8: com 34 itens de menu, cada 6px de item vira ~200px de
+           rolagem. A LETRA não encolhe (16px) — quem cede é o respiro vertical. Em toque o
+           alvo volta a 44px na regra `(pointer: coarse)` abaixo. */
+        padding-top: 5px;
+        padding-bottom: 5px;
         color: var(--sb-cor-texto-2);
     }
     .sidebar__item:hover,
@@ -846,8 +915,18 @@
     .sidebar__user-trigger:focus-visible {
         @apply outline-none ring-2 ring-gray-400 ring-offset-1;
     }
+    /* Em toque o item volta a ser ALVO DE DEDO: 5px de padding é densidade de ponteiro fino.
+       A regra vem depois do bloco compacto de propósito. */
+    @media (pointer: coarse) {
+        .sidebar__item,
+        .sidebar__group-trigger,
+        .sidebar__user-trigger,
+        .sidebar__user-menu-item {
+            min-height: 44px;
+        }
+    }
     .sidebar__item-icon {
-        @apply w-4 h-4 shrink-0;
+        @apply w-5 h-5 shrink-0;
         color: var(--sb-cor-texto-3);
     }
     /* Avatar do usuário — MESMA peça no perfil, no rodapé da sidebar e na topbar. Antes eram três
@@ -859,15 +938,15 @@
                leading-none select-none uppercase tracking-tight;
     }
     .avatar-usuario--sm {
-        @apply w-6 h-6 text-[10px];
+        @apply w-7 h-7 text-sm;
     }
     .avatar-usuario--md {
-        @apply w-9 h-9 text-[13px];
+        @apply w-9 h-9 text-sm;
     }
     .avatar-usuario--lg {
         @apply w-14 h-14 text-lg;
     }
-    /* O avatar do rodapé é `.avatar-usuario--sm` (24px). Aqui sobra só o que é do CONTEXTO da
+    /* O avatar do rodapé é `.avatar-usuario--sm` (28px). Aqui sobra só o que é do CONTEXTO da
        sidebar — no rail de 64px ele é o único conteúdo do trigger, e conteúdo mínimo em item flex
        com `overflow: hidden` precisa de `flex-shrink: 0` para não ser esmagado. */
     .sidebar__user-avatar {
@@ -904,24 +983,24 @@
        As duas coordenadas replicam o `top: -5px; right: -5px` do alertas em relação ao ícone
        (medido: ícone 25→41, badge 30→46, 5px para fora em cima e à direita). */
     .sidebar__item-badge-count {
-        @apply absolute inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white leading-none;
-        top: 3px;
-        left: 17px;
-        min-width: 16px;
-        height: 16px;
-        padding: 0 3px;
+        @apply absolute inline-flex items-center justify-center rounded-full text-sm font-bold text-white leading-none tabular-nums;
+        top: 4px;
+        left: 22px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
         /* Hex explícito: `bg-amber-700` do Tailwind v4 compila `oklch()`. */
         background-color: #b45309;
     }
     .sidebar__group-menu-item-pill {
-        @apply ml-auto inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide shrink-0;
+        @apply ml-auto inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold shrink-0;
     }
 
     .sidebar__group {
         @apply space-y-1;
     }
     .sidebar__group-arrow {
-        @apply w-4 h-4 shrink-0;
+        @apply w-5 h-5 shrink-0;
         color: var(--sb-cor-texto-3);
     }
     .sidebar__group-menu {
@@ -937,7 +1016,9 @@
     }
     .sidebar__group-menu-item,
     .sidebar__user-menu-item {
-        @apply flex items-center gap-3 w-full px-3 py-1.5 text-sm rounded border border-transparent transition-colors;
+        @apply flex items-center gap-3 w-full px-3 text-base rounded border border-transparent transition-colors;
+        padding-top: 5px;
+        padding-bottom: 5px;
         color: var(--sb-cor-texto-2);
     }
     .sidebar__group-menu-item:hover,
@@ -961,7 +1042,7 @@
         @apply w-3.5 h-3.5;
     }
     .sidebar__group-menu-item-tooltip {
-        @apply absolute left-full top-1/2 ml-2 px-2 py-1 rounded text-[10px] font-semibold text-white whitespace-nowrap opacity-0 invisible;
+        @apply absolute left-full top-1/2 ml-2 px-2.5 py-1.5 rounded text-sm font-semibold text-white whitespace-nowrap opacity-0 invisible;
         background-color: #0b1728;
         transform: translateY(-50%);
         transition: opacity 0s linear, visibility 0s linear;
@@ -983,11 +1064,11 @@
         @apply relative p-3;
     }
     .sidebar__user-name {
-        @apply font-medium text-sm truncate flex-1;
+        @apply font-medium text-base truncate flex-1;
         color: var(--sb-cor-texto);
     }
     .sidebar__user-role {
-        @apply block truncate text-[10px] font-semibold uppercase tracking-widest;
+        @apply block truncate text-base font-semibold tracking-normal;
         color: var(--sb-cor-texto-3);
     }
     /* O menu do usuario abre POR CIMA do nav (popover), nunca dentro do fluxo do rodape.
@@ -1005,7 +1086,7 @@
         border-color: var(--sb-cor-borda);
     }
     .sidebar__user-menu-heading {
-        @apply px-3 pt-2 pb-1 text-[9px] font-semibold uppercase tracking-widest;
+        @apply px-3 pt-2 pb-1 text-sm font-semibold tracking-normal;
         color: var(--sb-cor-texto-3);
     }
     .sidebar__user-menu-divider {
@@ -1013,7 +1094,7 @@
         border-top-color: var(--sb-cor-borda);
     }
     .sidebar__user-menu-item-icon {
-        @apply w-4 h-4 shrink-0;
+        @apply w-5 h-5 shrink-0;
         color: var(--sb-cor-texto-3);
     }
 
@@ -1033,11 +1114,11 @@
         border-color: var(--sb-cor-borda-forte);
     }
     .sidebar__trial-rotulo {
-        @apply text-[10px] font-semibold uppercase tracking-widest;
+        @apply text-sm font-semibold tracking-normal;
         color: var(--sb-cor-texto-3);
     }
     .sidebar__trial-valor {
-        @apply text-[11px] font-semibold;
+        @apply text-base font-semibold;
         color: var(--sb-cor-texto);
     }
     .sidebar__trial-barra {
@@ -1061,8 +1142,8 @@
         color: #34d399;
     }
     .sidebar__logout-btn {
-        @apply w-full flex items-center justify-center gap-2 px-4 py-2 text-[10px] font-semibold
-               border rounded uppercase tracking-wide transition-colors;
+        @apply w-full flex items-center justify-center gap-2 px-4 py-2.5 text-base font-semibold
+               border rounded tracking-normal transition-colors;
         background-color: transparent;
         border-color: var(--sb-cor-borda);
         color: var(--sb-cor-texto-2);
@@ -1072,7 +1153,7 @@
         color: var(--sb-cor-texto);
     }
     .sidebar__logout-label {
-        @apply text-[10px] font-semibold uppercase tracking-wide;
+        @apply text-base font-semibold tracking-normal;
     }
 
     /* ═══════════════════════════════════════════
@@ -1119,6 +1200,16 @@
                recortado pela borda do rail. */
             --sb-trans: 90ms ease 120ms;
             --sb-atraso-forma: 210ms;
+            /* Relógio do RÓTULO do chip de visão. Fechando ele acompanha `--sb-atraso-forma`:
+               o texto sai em 210ms, antes de a largura começar a encolher (170→330ms). Abrindo
+               ele NÃO acompanha — ver o bloco do estado aberto. */
+            --sb-atraso-conteudo: 210ms;
+            /* Relógio do ÍCONE do chip, que é o inverso do rótulo: ele existe no rail e some no
+               painel aberto. Fechando, volta só com o painel PARADO (330ms + folga) — voltar
+               antes punha os três ícones em cena no meio do colapso, e os dos chips inativos
+               ainda seriam esmagados pelo flex logo em seguida: conteúdo que nasce durante o
+               movimento para morrer no fim dele. */
+            --sb-atraso-icone: 340ms;
             /* PEGADA fixa: quem cresce é o painel. Ler `--sb-largura` aqui foi o primeiro erro
                desta implementação — a página inteira reflowava a cada hover. */
             width: 64px;
@@ -1127,7 +1218,7 @@
         }
         html.sidebar-rail .sidebar:hover,
         html.sidebar-rail .sidebar.sidebar--teclado {
-            --sb-largura: 256px;
+            --sb-largura: 320px;
             --sb-texto: 1;
             --sb-desloc: 0px;
             /* Estado ABRINDO (total 295ms, era 400). A largura roda 80→250ms; o texto entra em
@@ -1139,6 +1230,17 @@
                embaixo — sem requebra, entrar durante a expansão é só um fade que desliza. */
             --sb-trans: 150ms cubic-bezier(0.2, 0, 0, 1) 145ms;
             --sb-atraso-forma: 250ms;
+            /* 250ms é o fim EXATO da largura do painel (80 + 170) — e empatar com ele é o que
+               fazia o rótulo do chip ("Contador", "Advogado", "Imóvel") aparecer com o painel
+               ainda em movimento: a largura anda no compositor e perde quadros em tela cheia,
+               enquanto o relógio do texto é cronômetro e chega na hora. 60ms de folga põem o
+               texto DEPOIS da expansão terminada, em qualquer carga de página. Vale só para o
+               chip: o rótulo do menu entra durante a expansão de propósito (fade que desliza),
+               o chip TROCA de conteúdo (ícone → texto) e troca no meio lê como falha. */
+            --sb-atraso-conteudo: 310ms;
+            /* Abrindo, o ícone sai ANTES de a largura se mexer (ela começa em 80ms): some com o
+               painel parado, o chip atravessa a expansão vazio e recebe o rótulo no fim. */
+            --sb-atraso-icone: 60ms;
         }
         html.sidebar-rail .sidebar__panel {
             position: absolute;
@@ -1168,8 +1270,6 @@
         html.sidebar-rail .sidebar__group-menu-item-label,
         html.sidebar-rail .sidebar__group-arrow,
         html.sidebar-rail .sidebar__group-menu-item-pill,
-        html.sidebar-rail .sidebar__user-name,
-        html.sidebar-rail .sidebar__user-role,
         html.sidebar-rail .sidebar__user-menu-heading,
         html.sidebar-rail [data-lock-pill] {
             opacity: var(--sb-texto, 1);
@@ -1182,8 +1282,6 @@
            um elemento que mora na borda direita lê como desalinhamento. */
         html.sidebar-rail .sidebar__item-label,
         html.sidebar-rail .sidebar__group-menu-item-label,
-        html.sidebar-rail .sidebar__user-name,
-        html.sidebar-rail .sidebar__user-role,
         html.sidebar-rail .sidebar__user-menu-heading {
             transform: translateX(var(--sb-desloc, 0px));
             transition: opacity var(--sb-trans, 120ms ease), transform var(--sb-trans, 120ms ease);
@@ -1275,9 +1373,45 @@
             width: 1.5rem;
             margin-right: 0;
             opacity: 1;
-            transition: opacity 110ms ease var(--sb-atraso-forma, 0ms),
-                        width 0s var(--sb-atraso-forma, 0ms),
-                        margin 0s var(--sb-atraso-forma, 0ms);
+            transition: opacity 110ms ease var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
+                        width 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
+                        margin 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms));
+        }
+        /* CARD DO USUÁRIO (nome + plano · saldo + chevron) — mesmo tratamento do chip de visão,
+           pelo mesmo motivo: é conteúdo que NÃO cabe nos 64px do rail, então entrar durante a
+           expansão significa entrar recortado pelo `overflow: hidden` do painel — o nome nascendo
+           letra a letra atrás da borda. Enquanto ele lia opacidade em `--sb-trans` (145→295ms),
+           era exatamente isso que acontecia.
+           Técnica igual à da marca: largura ZERO enquanto fechado (nada a recortar) e `nowrap`
+           para a altura nunca depender da largura disponível — sem ele, largura 0 quebraria o
+           nome em uma linha por letra e o rodapé (que é `flex-shrink-0`) roubaria altura do nav,
+           descendo a lista inteira. Volta de uma vez em `--sb-atraso-conteudo`, com o painel já
+           parado; sai em 80ms, antes de a largura se mexer. O chevron acompanha: sozinho na
+           borda direita de um trigger sem nome, ele lê como controle órfão. */
+        html.sidebar-rail .sidebar__user-name,
+        html.sidebar-rail .sidebar__user-role,
+        html.sidebar-rail .sidebar__user-trigger .sidebar__group-arrow {
+            width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            opacity: 0;
+            /* `transform` entra na lista porque o giro do chevron saiu do markup: a utility
+               `transition-transform` apagava tudo isto (utilities > components). */
+            transition: opacity 80ms ease,
+                        width 0s 80ms,
+                        transform 200ms ease;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__user-name,
+        html.sidebar-rail .sidebar:hover .sidebar__user-role,
+        html.sidebar-rail .sidebar:hover .sidebar__user-trigger .sidebar__group-arrow,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-name,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-role,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-trigger .sidebar__group-arrow {
+            width: auto;
+            opacity: 1;
+            transition: opacity 120ms ease var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
+                        width 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
+                        transform 200ms ease;
         }
         /* Sem avatar, o `<summary>` fica sem nada visível — e um retângulo de hover vazio acima do
            Sair lê como bug. Ele volta a receber ponteiro assim que o painel expande (o seletor
@@ -1286,12 +1420,40 @@
         html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__user-trigger {
             pointer-events: none;
         }
+        /* `flex-wrap` é do painel expandido (rótulo de 14px que não pode ser cortado). No rail
+           de 64px o chip é só ícone e a faixa continua em UMA linha: sem isto os três chips
+           empilhavam e a faixa triplicava de altura na coluna recolhida. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao {
+            flex-wrap: nowrap;
+        }
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn {
+            flex: 1 1 0;
+            padding-left: 0;
+            padding-right: 0;
+        }
+        /* A caixa do chip anda na MESMA curva e no MESMO relógio da largura do painel (não em
+           `--sb-trans`, que é o relógio do TEXTO e corre antes). Com relógios diferentes, os
+           chips inativos recuperavam padding e borda — 18px de caixa mínima cada — enquanto o
+           painel ainda tinha 64px, e o chip ativo despencava de 31px para 18px antes de crescer:
+           um mergulho de dois quadros, que é o que se via como "morfologia suja". FECHANDO. */
         html.sidebar-rail .sidebar__visao-btn {
-            transition: opacity var(--sb-trans, 120ms ease), width var(--sb-trans, 120ms ease),
-                        flex-basis var(--sb-trans, 120ms ease), padding var(--sb-trans, 120ms ease),
-                        border-width var(--sb-trans, 120ms ease), font-size 0s var(--sb-atraso-forma, 0ms),
-                        order 0s var(--sb-atraso-forma, 0ms), display 0s var(--sb-atraso-forma, 0ms);
+            transition: flex-grow 160ms cubic-bezier(0.4, 0, 1, 1) 170ms,
+                        padding 160ms cubic-bezier(0.4, 0, 1, 1) 170ms,
+                        border-color 160ms cubic-bezier(0.4, 0, 1, 1) 170ms,
+                        opacity var(--sb-trans, 120ms ease),
+                        font-size 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
+                        order 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms));
             transition-behavior: allow-discrete;
+        }
+        /* ABRINDO — idêntico ao `width` do painel: 80ms de intenção + 170ms desacelerando. */
+        html.sidebar-rail .sidebar:hover .sidebar__visao-btn,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-btn {
+            transition: flex-grow 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
+                        padding 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
+                        border-color 170ms cubic-bezier(0.2, 0, 0, 1) 80ms,
+                        opacity var(--sb-trans, 120ms ease),
+                        font-size 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms)),
+                        order 0s var(--sb-atraso-conteudo, var(--sb-atraso-forma, 0ms));
         }
         /* Ícone e texto do chip de visão trocam no MESMO instante: sem isto o chip fica vazio
            (ou com os dois) durante a animação. Mesmo padrão de largura/opacidade do bloco acima
@@ -1303,9 +1465,9 @@
             height: 14px;
             opacity: 1;
             overflow: hidden;
-            transition: opacity 110ms ease var(--sb-atraso-forma, 0ms),
-                        width 0s var(--sb-atraso-forma, 0ms),
-                        height 0s var(--sb-atraso-forma, 0ms);
+            transition: opacity 110ms ease var(--sb-atraso-icone, var(--sb-atraso-forma, 0ms)),
+                        width 0s var(--sb-atraso-icone, var(--sb-atraso-forma, 0ms)),
+                        height 0s var(--sb-atraso-icone, var(--sb-atraso-forma, 0ms));
         }
         /* A ALTURA tem de ir a zero junto com a largura: `display: block` permanente com
            altura 14px empurrava a faixa de visão de 42px para 56px no estado expandido — e a
@@ -1315,7 +1477,15 @@
             width: 0;
             height: 0;
             opacity: 0;
-            transition: opacity 80ms ease, width 0s 80ms, height 0s 80ms;
+            /* O ícone sai ANTES de a largura se mexer (a do painel começa em 80ms), não junto
+               com a entrada do rótulo. Segurá-lo até o fim, como se tentou primeiro, punha os
+               TRÊS ícones em cena no meio da expansão: os dos chips inativos estão esmagados a
+               0px pelo flex no rail e vão aparecendo conforme o chip ganha largura — ícone que
+               nasce no meio do movimento só para sumir 200ms depois. Sai em 60ms, com o painel
+               ainda parado; o chip fica vazio durante a expansão e recebe o rótulo no fim. */
+            transition: opacity 60ms ease,
+                        width 0s var(--sb-atraso-icone, 60ms),
+                        height 0s var(--sb-atraso-icone, 60ms);
         }
         /* A seta da seção fica centralizada até o fim da expansão e só então volta pra borda
            direita, junto com o título aparecendo. */
@@ -1519,32 +1689,65 @@
         /* Faixa de visão: os três chips não cabem em 40px úteis. Fica só o ativo (movido para
            a frente pela `order`, já que ele pode ser o 2º ou o 3º), com a mesma altura de linha
            da faixa expandida. */
+        /* `gap` zerado no rail devolve ao chip ativo os 8px que os dois vizinhos ocupariam —
+           é o que deixa o ícone de 14px caber nos 40px úteis da coluna. Ele é ANIMADO na mesma
+           curva do painel: gap que aparece de uma vez encolhia o chip ativo antes de ele
+           crescer. FECHANDO / ABRINDO seguem o `width` do painel. */
+        html.sidebar-rail .sidebar__visao {
+            transition: gap 160ms cubic-bezier(0.4, 0, 1, 1) 170ms;
+        }
+        html.sidebar-rail .sidebar:hover .sidebar__visao,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao {
+            transition: gap 170ms cubic-bezier(0.2, 0, 0, 1) 80ms;
+        }
         html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao {
             gap: 0;
         }
         /* O rótulo curto ("Advogado") vira "Adv…" em 40px, e a inicial sozinha (C/A/I) não diz
            nada a quem abriu o produto hoje. No rail o chip ativo mostra o ÍCONE da visão;
            `title`/`aria-label` continuam nomeando-a por extenso. */
+        /* `font-size: 0` vale para os TRÊS chips, não só o ativo. O rótulo dos inativos não
+           some por `opacity` a tempo: a opacidade deles corre em `--sb-trans` (145→295ms) e o
+           texto já está em 14px dentro de uma caixa que ainda mede poucos pixels — durante a
+           expansão aparecia "Contad", "Imó" recortado pelo `overflow: hidden`, meia palavra
+           entrando antes de haver largura para a palavra inteira. Com font-size zerado nos três,
+           o texto volta de uma vez em `--sb-atraso-forma` (250ms = fim exato da largura do
+           painel): nenhum rótulo é diagramado enquanto a sidebar cresce. A transição
+           `font-size 0s var(--sb-atraso-forma)` já está declarada na base do chip. */
+        html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn {
+            font-size: 0;
+        }
         html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn--ativa {
             order: -1;
-            font-size: 0;
             display: flex;
             align-items: center;
             justify-content: center;
-            /* Sem zerar o padding vertical, o ícone de 14px somava 28px contra os 26px do texto
-               e a faixa engordava 2px no rail — medido, o menu subia 3px a cada expansão. Com
-               `padding-block: 0` quem manda na altura é o `items-stretch` da faixa, que já está
-               presa em 42px. */
-            padding-block: 0;
+            /* NADA de mexer em padding/borda/altura aqui: a caixa do chip é a mesma nos dois
+               estados (`height: 36px` na regra base). Zerar o padding no rail — como fazia a
+               versão anterior — era exatamente o que engordava o chip 4px ao expandir e descia
+               o menu inteiro junto. Aqui muda só o CONTEÚDO: ícone no lugar do texto. */
+        }
+        /* Os chips inativos voltam pela DISTRIBUIÇÃO, não por um `display`/`width` que troca de
+           uma vez. `flex-grow` é um <number> e interpola: enquanto ele sai de 0, o chip ativo
+           cede espaço aos poucos em vez de despencar de 39px para 18px no primeiro quadro.
+           Medido antes: o ativo encolhia e só então os três cresciam — dois movimentos onde o
+           usuário devia ver um. Padding e borda acompanham a mesma curva para a caixa nunca
+           saltar; `min-width: 0` deixa o chip chegar a zero de verdade. */
+        html.sidebar-rail .sidebar__visao-btn:not(.sidebar__visao-btn--ativa) {
+            min-width: 0;
+            overflow: hidden;
         }
         html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado) .sidebar__visao-btn:not(.sidebar__visao-btn--ativa) {
-            flex: 0 0 0;
-            width: 0;
-            min-width: 0;
-            padding: 0;
-            border-width: 0;
+            flex-grow: 0;
+            flex-basis: 0;
+            padding-left: 0;
+            padding-right: 0;
+            /* A LARGURA da borda fica de pé; some a COR. `border-width` não interpola em
+               hairline — medido: 0 → 1px de uma vez no primeiro quadro depois do atraso, os dois
+               chips inativos engordavam 4px juntos e o ativo caía 31→28px. Com a borda constante
+               a caixa deles nunca salta; custa 2px por chip, que o `gap: 0` do rail devolve. */
+            border-color: transparent;
             opacity: 0;
-            overflow: hidden;
         }
 
         /* O rótulo do sair encolhe para largura zero (regra do bloco "quem existe em um estado
@@ -1565,7 +1768,32 @@
         html.sidebar-rail .sidebar.sidebar--teclado {
             --sb-trans: 0s linear 0s;
             --sb-atraso-forma: 0ms;
+            --sb-atraso-conteudo: 0ms;
+            --sb-atraso-icone: 0ms;
             --sb-desloc: 0px;
+        }
+        /* A faixa de visão e os chips andam na curva do PAINEL (tempos escritos à mão, para
+           ficarem em lockstep com a largura) — não leem `--sb-trans`, então precisam ser
+           desligados aqui explicitamente. Sem isto continuariam animando sozinhos. */
+        html.sidebar-rail .sidebar__visao,
+        html.sidebar-rail .sidebar:hover .sidebar__visao,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao,
+        html.sidebar-rail .sidebar__visao-btn,
+        html.sidebar-rail .sidebar:hover .sidebar__visao-btn,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-btn,
+        html.sidebar-rail .sidebar__visao-icone,
+        html.sidebar-rail .sidebar:hover .sidebar__visao-icone,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__visao-icone,
+        html.sidebar-rail .sidebar__user-name,
+        html.sidebar-rail .sidebar__user-role,
+        html.sidebar-rail .sidebar__user-trigger .sidebar__group-arrow,
+        html.sidebar-rail .sidebar:hover .sidebar__user-name,
+        html.sidebar-rail .sidebar:hover .sidebar__user-role,
+        html.sidebar-rail .sidebar:hover .sidebar__user-trigger .sidebar__group-arrow,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-name,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-role,
+        html.sidebar-rail .sidebar.sidebar--teclado .sidebar__user-trigger .sidebar__group-arrow {
+            transition: none;
         }
     }
 
@@ -1573,15 +1801,13 @@
         @apply md:hidden sticky top-0 z-30 bg-white border-b border-gray-300;
     }
     .mobile-auth-topbar__inner {
-        @apply flex items-center gap-3 px-4 py-3 bg-gray-50;
+        @apply flex items-center gap-2 px-3 py-3 bg-gray-50;
     }
     .mobile-auth-topbar__button {
-        @apply inline-flex items-center justify-center w-9 h-9 rounded border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-white transition-colors;
+        @apply inline-flex items-center justify-center w-11 h-11 shrink-0 rounded border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-white transition-colors;
     }
     .mobile-auth-topbar__brand {
-        /* `flex-1` para a marca ser QUEM CEDE espaço quando a faixa aperta — as ações à direita
-           têm largura fixa (ícones de 32px) e não encolhem. Sem isso a caixa da marca encolhia
-           por acidente, não por regra, e o texto dentro dela vazava. */
+        /* A marca cede espaço; os controles mantêm suas áreas de toque. */
         @apply flex items-center gap-2 min-w-0 flex-1;
     }
     .mobile-auth-topbar__brand-logo {
@@ -1607,13 +1833,8 @@
     .mobile-auth-topbar__brand-text {
         @apply truncate;
     }
-    /* Abaixo de 420px o nome NÃO cabe e some por inteiro — o símbolo fica, e ele sozinho já
-       identifica o produto e continua sendo o link para a tela inicial.
-       Medido em 2026-09-04: "OficialData" precisa de 87px e a faixa oferecia 71px em 390px. As
-       duas saídas para espremê-lo eram piores que escondê-lo — cortar entrega "Oficial…", que não
-       é marca, e encolher a fonte muda a cara do produto só no celular. A partir de 430px (Pro
-       Max) sobra espaço e o nome volta inteiro, sem corte. */
-    @media (max-width: 419px) {
+    /* Em celulares estreitos fica só o símbolo para preservar espaço entre as ações. */
+    @media (max-width: 479px) {
         .mobile-auth-topbar__brand-text {
             display: none;
         }
@@ -1629,7 +1850,7 @@
         min-height: 56px;
     }
     .topbar__trilha {
-        @apply flex items-center gap-1.5 min-w-0 flex-1 text-[13px] text-gray-500 overflow-hidden whitespace-nowrap;
+        @apply flex items-center gap-1.5 min-w-0 flex-1 text-sm text-gray-500 overflow-hidden whitespace-nowrap;
     }
     .topbar__trilha-link {
         @apply text-gray-500 hover:text-gray-900 transition-colors;
@@ -1663,7 +1884,7 @@
     /* Pílula do saldo: leitura + recarga na mesma peça, porque a pergunta ("tenho saldo?") e a
        ação ("põe mais") são o mesmo momento. */
     .topbar__saldo {
-        @apply inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white pl-3 pr-1 py-1 text-[13px] text-gray-500;
+        @apply inline-flex items-center gap-2 rounded-full border border-gray-300 bg-white pl-3 pr-1 py-1 text-sm text-gray-500;
     }
     .topbar__saldo-icone {
         @apply w-4 h-4 text-gray-400 shrink-0;
@@ -1675,7 +1896,7 @@
         @apply font-bold text-gray-900 whitespace-nowrap;
     }
     .topbar__recarregar {
-        @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold text-white transition-opacity hover:opacity-90;
+        @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-white transition-opacity hover:opacity-90;
         background-color: #1e4fa0;
     }
     .topbar__recarregar-icone {
@@ -1706,11 +1927,12 @@
     .topbar__icone--em-breve:hover {
         @apply text-gray-500 bg-gray-50;
     }
-    /* "breve", não "em breve": o selo mora dentro dos 36px do botão — texto mais largo que o
-       disco encosta nos vizinhos da barra. A frase inteira está no `title`/`aria-label`. */
+    /* "breve", não "em breve": o selo mora sob os 36px do botão. Em 14px (piso de legibilidade)
+       a pílula fica ~40px e avança 2px de cada lado — cabe no `gap-2` (8px) da barra sem encostar
+       no vizinho. A frase inteira continua no `title`/`aria-label`. */
     .topbar__selo-em-breve {
-        @apply absolute left-1/2 -translate-x-1/2 px-1 rounded-full text-[8px] font-bold
-               uppercase tracking-wide leading-[12px] whitespace-nowrap border border-gray-200;
+        @apply absolute left-1/2 -translate-x-1/2 px-1.5 rounded-full text-sm font-semibold
+               leading-[16px] whitespace-nowrap border border-gray-200;
         bottom: -5px;
         background-color: #f3f4f6;
         color: #6b7280;
@@ -1723,12 +1945,12 @@
        A COR vem inline no blade (regra dura do design system: fundo de badge nunca sai de classe
        Tailwind, que compila para `oklch()` e não pinta em todo browser). */
     .topbar__badge {
-        @apply absolute inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white leading-none;
-        top: -3px;
-        right: -3px;
-        min-width: 16px;
-        height: 16px;
-        padding: 0 3px;
+        @apply absolute inline-flex items-center justify-center rounded-full text-sm font-bold text-white leading-none tabular-nums;
+        top: -5px;
+        right: -5px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
     }
     /* `[hidden]` perde para `display: inline-flex` do @apply — por isso o override explícito.
        Sem ele, o badge zerado do foguete continuava na tela depois de marcar tudo como lido. */
@@ -1760,16 +1982,16 @@
         @apply flex items-baseline justify-between gap-2 px-4 py-3 border-b border-gray-200 bg-gray-50;
     }
     .topbar__painel-titulo {
-        @apply text-[11px] font-bold text-gray-900 uppercase tracking-widest;
+        @apply text-base font-bold text-gray-900 tracking-normal;
     }
     .topbar__painel-hint {
-        @apply text-[11px] text-gray-500;
+        @apply text-sm text-gray-500;
     }
     .topbar__painel-corpo {
         @apply max-h-96 overflow-y-auto divide-y divide-gray-100;
     }
     .topbar__painel-vazio {
-        @apply px-4 py-8 text-center text-[13px] text-gray-500;
+        @apply px-4 py-8 text-center text-sm text-gray-500;
     }
     .topbar__novidade {
         @apply block px-4 py-3;
@@ -1781,33 +2003,33 @@
         @apply flex items-center gap-2 flex-wrap;
     }
     .topbar__novidade-tipo {
-        @apply inline-flex px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white;
+        @apply inline-flex px-2 py-0.5 rounded text-sm font-semibold text-white;
     }
     .topbar__novidade-data {
-        @apply text-[11px] text-gray-400;
+        @apply text-sm text-gray-500;
     }
     .topbar__novidade-titulo {
-        @apply block text-[13px] font-bold text-gray-900 mt-1.5;
+        @apply block text-base font-bold text-gray-900 mt-1.5;
     }
     .topbar__novidade-resumo {
-        @apply block text-[12px] text-gray-600 mt-0.5;
+        @apply block text-sm leading-relaxed text-gray-600 mt-1;
     }
     .topbar__novidade-conteudo {
-        @apply block text-[12px] text-gray-600 mt-1.5 whitespace-pre-line;
+        @apply block text-sm leading-relaxed text-gray-600 mt-1.5 whitespace-pre-line;
     }
     .topbar__novidade-link {
-        @apply inline-block text-[12px] font-bold mt-1.5;
+        @apply inline-block text-sm font-bold mt-1.5;
         color: #1e4fa0;
     }
     /* Na faixa mobile a barra some com o texto (não com o botão): quem só usa celular não pode
        perder o sino. O saldo vira só o número; "Recarregar" fica no ícone de mais. */
     .topbar__acoes--compacto {
-        @apply gap-1.5 ml-auto;
+        @apply gap-2 ml-auto;
     }
     /* No celular estreito o saldo sai: ele já aparece no rodapé da sidebar (plano · saldo) e
        aqui custava o nome da marca. Do `sm` para cima ele volta, junto com o botão de recarga. */
     .topbar__acoes--compacto .topbar__saldo {
-        @apply hidden sm:inline-flex pl-2 gap-1 text-[12px];
+        @apply hidden sm:inline-flex pl-2 gap-1 text-sm;
     }
     .topbar__acoes--compacto .topbar__saldo-rotulo,
     .topbar__acoes--compacto .topbar__saldo-icone,
@@ -1818,8 +2040,15 @@
         @apply px-2;
     }
     .topbar__acoes--compacto .topbar__icone,
-    .topbar__acoes--compacto .topbar__perfil .avatar-usuario {
-        @apply w-8 h-8 text-[12px];
+    .topbar__acoes--compacto .topbar__perfil {
+        @apply w-11 h-11 shrink-0;
+    }
+    .topbar__acoes--compacto .theme-toggle {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+    }
+    .topbar__acoes--compacto .topbar__icone--em-breve {
+        display: none;
     }
 
     /* ═══ Command palette (Ctrl+K) ═══ */
@@ -1847,7 +2076,7 @@
         @apply bg-gray-100 text-gray-900;
     }
     .palette__grupo {
-        @apply ml-auto text-[10px] font-semibold text-gray-400 uppercase tracking-widest;
+        @apply ml-auto text-sm font-semibold text-gray-500 tracking-normal;
     }
     .palette__vazio {
         @apply px-4 py-6 text-sm text-gray-500 text-center;
@@ -1998,6 +2227,131 @@
         display: block;
         margin: 0;
     }
+
+    /* Trilha de consultas do admin (`.trilha-lotes`): o card do PEDIDO e, dentro dele, o card
+       de cada FONTE. Mesma família do `.admin-users-table` — o DOM segue sendo a tabela do
+       desktop, só o arranjo muda.
+
+       O `tabela-cards` genérico rotula célula a célula, e aqui isso saía caro: medido no 390px,
+       o cabeçalho fechado dava 284px (25 lotes = 8 telas de rolagem) e cada fonte virava um card
+       de 219px — um lote de 17 fontes ocupava 4,9 telas só para si. O grid abaixo empilha o que
+       é leitura ("#583 · concluído · 04:01") e reserva linha inteira só ao que precisa dela. */
+    .trilha-lotes .trilha-lote-cab {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "pedido   data"
+            "usuario  usuario"
+            "alvo     alvo"
+            "fontes   dinheiro";
+        align-items: start;
+        gap: 0 0.5rem;
+        padding: 0.25rem 0;
+    }
+
+    .trilha-lotes .trilha-lote-cab > td {
+        padding: 0.25rem 0.75rem !important;
+    }
+
+    .trilha-lotes .trilha-cel--pedido {
+        grid-area: pedido;
+        display: flex !important;
+        align-items: baseline;
+        gap: 0.5rem;
+    }
+    .trilha-lotes .trilha-cel--data { grid-area: data; text-align: right; }
+    .trilha-lotes .trilha-cel--usuario { grid-area: usuario; }
+    .trilha-lotes .trilha-cel--alvo { grid-area: alvo; }
+    .trilha-lotes .trilha-cel--fontes { grid-area: fontes; }
+    .trilha-lotes .trilha-cel--dinheiro { grid-area: dinheiro; }
+
+    /* Os rótulos de coluna viram ruído aqui: "#583", um e-mail e um CNPJ se explicam sozinhos, e
+       cada `::before` custava uma linha inteira do card. */
+    .trilha-lotes .trilha-lote-cab > td::before {
+        display: none !important;
+    }
+
+    .trilha-lotes .trilha-lote-cab > td[data-label] {
+        display: block;
+    }
+
+    .trilha-lotes .trilha-lote-cab > td[data-label] > * {
+        text-align: left;
+    }
+
+    .trilha-lotes .trilha-cel--data,
+    .trilha-lotes .trilha-cel--dinheiro,
+    .trilha-lotes .trilha-cel--dinheiro > * {
+        text-align: right;
+    }
+
+    /* A célula do miolo carrega a subtabela: sem isto ela herda o `display: block` com o padding
+       do card e a expansão nasce deslocada dentro do pedido. */
+    .trilha-lotes .trilha-fontes,
+    .trilha-lotes .trilha-fontes > td {
+        display: block;
+        padding: 0 0.5rem 0.5rem !important;
+        margin: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+
+    /* Qualificado pelo ancestral de propósito: `.tabela-cards tr { display: block }` mora mais
+       abaixo neste arquivo e empata em especificidade (0,1,1) com `.trilha-fontes-tabela tr` —
+       no empate ganha quem vem depois, e o grid do card de fonte nunca chegava a aplicar. */
+    .trilha-lotes .trilha-fontes-tabela tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        /* Fonte e resultado ocupam a linha inteira: o desfecho carrega a MENSAGEM de erro
+           (140 caracteres), e numa coluna de 171px ela quebrava em dezenas de linhas — o card
+           de uma fonte do TRF1 media 1.247px de altura, quatro vezes o lote inteiro. */
+        grid-template-areas:
+            "alvo       alvo"
+            "fonte      fonte"
+            "resultado  resultado"
+            "data       custo"
+            "codigo     codigo";
+        margin: 0 0 0.5rem !important;
+        padding: 0.25rem 0;
+    }
+
+    .trilha-lotes .trilha-fontes-tabela tr > td {
+        padding: 0.125rem 0.625rem !important;
+    }
+
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--alvo { grid-area: alvo; }
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--fonte { grid-area: fonte; }
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado { grid-area: resultado; }
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--data { grid-area: data; }
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo { grid-area: custo; }
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo { grid-area: codigo; }
+
+    .trilha-lotes .trilha-fontes-tabela td[data-label] {
+        display: block;
+    }
+
+    .trilha-lotes .trilha-fontes-tabela td[data-label] > * {
+        text-align: left;
+    }
+
+    /* Rótulo curto e INLINE só onde o número é ambíguo sozinho: "R$ 0,40" e "620" precisam dizer
+       o que são; o nome da fonte e o selo de resultado, não. */
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--fonte::before,
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado::before,
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--alvo::before {
+        display: none !important;
+    }
+
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--data::before,
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo::before,
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo::before {
+        margin-right: 0.375rem;
+    }
+
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo,
+    .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo > * {
+        text-align: right;
+    }
 }
 
 /* ===========================================================================
@@ -2046,15 +2400,15 @@
 
     .mobile-filter-toggle__count {
         display: inline-flex;
-        min-width: 1.25rem;
-        height: 1.25rem;
+        min-width: 1.5rem;
+        height: 1.5rem;
         align-items: center;
         justify-content: center;
         padding: 0 0.375rem;
         border-radius: 9999px;
         background: #374151;
         color: #fff;
-        font-size: 0.625rem;
+        font-size: 0.875rem;
         line-height: 1;
     }
 
@@ -2177,7 +2531,7 @@
     .tabela-cards td[data-label]::before {
         content: attr(data-label);
         flex-shrink: 0;
-        font-size: 10px;
+        font-size: 14px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -2253,7 +2607,7 @@
     .historico-tabela td[data-label]::before {
         content: attr(data-label);
         flex-shrink: 0;
-        font-size: 10px;
+        font-size: 14px;
         font-weight: 600;
         text-transform: uppercase;
         letter-spacing: 0.05em;

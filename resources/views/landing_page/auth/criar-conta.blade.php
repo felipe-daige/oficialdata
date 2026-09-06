@@ -67,7 +67,7 @@
                 <div class="h-1 grow rounded-full bg-gray-200 overflow-hidden">
                     <div id="wizard-barra" class="h-full rounded-full transition-all duration-300" style="width: 20%; background-color: #0b1f3a"></div>
                 </div>
-                <span class="shrink-0 text-[13px] text-gray-500 tabular-nums">
+                <span class="shrink-0 text-sm text-gray-500 tabular-nums">
                     Etapa <span data-fase-atual>1</span> de {{ $totalEtapas }}
                 </span>
             </div>
@@ -171,7 +171,7 @@
                             <label for="senha" class="rotulo">Senha de acesso</label>
                             <div class="relative">
                                 <input type="password" id="senha" name="senha" autocomplete="new-password" aria-required="true" class="campo" style="padding-right: 3rem" placeholder="Senha segura">
-                                <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-gray-600" data-target="senha" aria-label="Mostrar senha" tabindex="-1">
+                                <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-600" data-target="senha" aria-label="Mostrar senha" tabindex="-1">
                                     <svg class="icon-eye w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                     <svg class="icon-eye-off w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.22A10.5 10.5 0 002.25 12s3.75 7.5 9.75 7.5c1.6 0 3.06-.38 4.35-1.01M9.88 5.09A10.6 10.6 0 0112 4.5c6 0 9.75 7.5 9.75 7.5a17 17 0 01-2.83 3.74M9.9 9.9a3 3 0 104.2 4.2M3 3l18 18"/></svg>
                                 </button>
@@ -182,7 +182,7 @@
                                 <div class="h-1 grow rounded-full bg-gray-200 overflow-hidden">
                                     <div id="senha-forca-barra" class="h-full w-0 rounded-full transition-all duration-200" style="background-color: #94a3b8"></div>
                                 </div>
-                                <span id="senha-forca-texto" class="w-14 text-right text-[12px] text-gray-500"></span>
+                                <span id="senha-forca-texto" class="w-16 text-right text-sm text-gray-500"></span>
                             </div>
                             <p class="field-error empty:hidden erro" data-error="senha">@error('senha'){{ $message }}@enderror</p>
                         </div>
@@ -190,7 +190,7 @@
                             <label for="senha_confirmation" class="rotulo">Confirmar senha</label>
                             <div class="relative">
                                 <input type="password" id="senha_confirmation" name="senha_confirmation" autocomplete="new-password" aria-required="true" class="campo" style="padding-right: 3rem" placeholder="Repita a senha">
-                                <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-gray-600" data-target="senha_confirmation" aria-label="Mostrar senha" tabindex="-1">
+                                <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-600" data-target="senha_confirmation" aria-label="Mostrar senha" tabindex="-1">
                                     <svg class="icon-eye w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                     <svg class="icon-eye-off w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.22A10.5 10.5 0 002.25 12s3.75 7.5 9.75 7.5c1.6 0 3.06-.38 4.35-1.01M9.88 5.09A10.6 10.6 0 0112 4.5c6 0 9.75 7.5 9.75 7.5a17 17 0 01-2.83 3.74M9.9 9.9a3 3 0 104.2 4.2M3 3l18 18"/></svg>
                                 </button>
@@ -233,7 +233,7 @@
                             <p class="field-error empty:hidden erro" data-error="cpf">@error('cpf'){{ $message }}@enderror</p>
                         </div>
                         <div>
-                            <label for="cargo" class="rotulo">Cargo <span class="font-normal text-gray-400">(opcional)</span></label>
+                            <label for="cargo" class="rotulo">Cargo <span class="font-normal text-gray-500">(opcional)</span></label>
                             <input type="text" id="cargo" name="cargo" value="{{ old('cargo') }}" class="campo" placeholder="Ex.: Contador, Financeiro, Sócio">
                             <p class="field-error empty:hidden erro" data-error="cargo">@error('cargo'){{ $message }}@enderror</p>
                         </div>
@@ -293,7 +293,7 @@
                          rolar até o fim) libera. É esta a prova de que o texto foi apresentado —
                          antes ela era colhida depois da conta criada, no modal de boas-vindas. --}}
                     <div class="mt-6 rounded-lg border border-gray-200 p-4 space-y-3">
-                        <p class="text-[13px] font-semibold text-slate-900">Documentos legais</p>
+                        <p class="text-sm font-semibold text-slate-900">Documentos legais</p>
                         <div class="space-y-2">
                             @foreach([\App\Support\DocumentoLegal::TERMOS, \App\Support\DocumentoLegal::PRIVACIDADE] as $doc_slug)
                                 <button type="button"
@@ -305,23 +305,23 @@
                                         <span id="signup-doc-{{ $doc_slug }}-ok" class="hidden text-[14px] font-bold" style="color: #047857">&check;</span>
                                         <span class="min-w-0">
                                             <span class="block text-[14px] font-medium text-slate-900 leading-tight">{{ \App\Support\DocumentoLegal::titulo($doc_slug) }}</span>
-                                            <span class="block text-[12px] text-gray-500">Versão {{ \App\Support\DocumentoLegal::versao($doc_slug) }}</span>
+                                            <span class="block text-sm text-gray-500">Versão {{ \App\Support\DocumentoLegal::versao($doc_slug) }}</span>
                                         </span>
                                     </span>
-                                    <span class="shrink-0 rounded-md px-3 py-1.5 text-[12px] font-semibold text-white" style="background-color: #0b1f3a">Ler</span>
+                                    <span class="shrink-0 rounded-md px-3 py-1.5 text-sm font-semibold text-white" style="background-color: #0b1f3a">Ler</span>
                                 </button>
                                 <input type="checkbox" id="signup-doc-{{ $doc_slug }}" class="hidden" data-signup-doc>
                             @endforeach
                         </div>
 
-                        <label for="terms_aceitos" class="flex items-start gap-2.5 text-[13px] text-gray-600">
+                        <label for="terms_aceitos" class="flex items-start gap-2.5 text-sm text-gray-600">
                             <input type="checkbox" id="terms_aceitos" name="terms_aceitos" value="1" disabled @checked(old('terms_aceitos')) class="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0b1f3a] disabled:opacity-40">
                             <span>Li e concordo com os Termos de Uso e a Política de Privacidade nas versões acima. Registramos o aceite com versão, data, IP e navegador.</span>
                         </label>
                         <p class="field-error empty:hidden erro" data-error="terms_aceitos">@error('terms_aceitos'){{ $message }}@enderror</p>
                     </div>
 
-                    <label for="marketing_opt_in" class="mt-4 flex items-start gap-2.5 text-[13px] text-gray-600">
+                    <label for="marketing_opt_in" class="mt-4 flex items-start gap-2.5 text-sm text-gray-600">
                         <input type="checkbox" id="marketing_opt_in" name="marketing_opt_in" value="1" @checked(old('marketing_opt_in')) class="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0b1f3a]">
                         <span>Quero receber novidades e conteúdos sobre {{ $marca }} por e-mail.</span>
                     </label>

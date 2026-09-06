@@ -149,11 +149,79 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
         alert('Falha de rede ao emitir a ficha.');
     });
 };
+
+{{-- Guarda no cadastro um documento que a consulta DESCOBRIU. Não consulta e não cobra: o texto
+     da confirmação diz isso com todas as letras, porque todo outro botão deste card gasta dinheiro
+     e o usuário aprendeu a esperar débito.
+     🔴 A confirmação repete o CPF e o nome. Homônimo é o caso normal da busca por nome, e a
+     lista pode ter onze linhas parecidas — confirmar "guardar?" sem dizer QUEM é como se guarda
+     a pessoa errada. --}}
+window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (botao) {
+    var seletor = document.getElementById(botao.dataset.guardarSeletor);
+    var associacao = seletor ? seletor.value : 'novo_cliente';
+    var nome = botao.dataset.guardarNome || '';
+    var rotulo = botao.dataset.guardarRotulo || botao.dataset.guardarDocumento;
+    var destino = seletor && seletor.selectedOptions.length
+        ? seletor.selectedOptions[0].textContent.trim()
+        : '';
+
+    if (!nome) { alert('Este candidato veio sem nome da origem; cadastre-o pela tela de cadastro.'); return; }
+
+    var detalhe = botao.dataset.guardarDetalhe || '';
+
+    if (!window.confirm('Guardar ' + nome + ' (CPF ' + rotulo + ') no seu cadastro?\n\n'
+        + (detalhe ? detalhe + '\n' : '')
+        + (destino ? destino + '\n\n' : '\n')
+        + 'Guardar cria a ficha e nada mais: não executa consulta, não cobra e não afirma que '
+        + 'esta é a pessoa que você procura.')) { return; }
+
+    var corpo = { documento: botao.dataset.guardarDocumento, nome: nome, associacao: associacao };
+    if (associacao === 'cliente') { corpo.cliente_id = parseInt(botao.dataset.guardarCliente, 10) || null; }
+
+    var token = document.querySelector('meta[name="csrf-token"]');
+    botao.disabled = true;
+    botao.textContent = 'Guardando…';
+
+    fetch(botao.dataset.guardarUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': token ? token.getAttribute('content') : '',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify(corpo),
+    }).then(function (r) { return r.json(); }).then(function (json) {
+        if (!json.success) {
+            botao.disabled = false;
+            botao.textContent = 'Tentar novamente';
+            alert(json.error || 'Não foi possível guardar este documento.');
+            return;
+        }
+
+        {{-- A linha some e vira a confirmação do que aconteceu. Recarregar a página inteira
+             perderia o card aberto e a rolagem — e o usuário costuma guardar mais de um. --}}
+        var linha = document.getElementById(botao.dataset.guardarLinha);
+        if (!linha) { return; }
+
+        var papel = json.tipo === 'cliente' ? 'Cliente' : 'Participante';
+        var verbo = json.status === 'existente' ? 'já estava no seu cadastro como' : 'guardado como';
+        linha.innerHTML = '';
+        var aviso = document.createElement('p');
+        aviso.className = 'py-2.5 text-sm text-gray-700';
+        aviso.textContent = (json.nome || rotulo) + ' — ' + verbo + ' ' + papel + '.';
+        linha.appendChild(aviso);
+    }).catch(function () {
+        botao.disabled = false;
+        botao.textContent = 'Tentar novamente';
+        alert('Falha de rede ao guardar este documento.');
+    });
+};
 </script>
 
 @if(!empty($resumo))
     <div class="mb-3 rounded border border-gray-200 bg-white px-3 py-2.5" style="border-left: 3px solid #1f2937">
-        <p class="text-xs font-semibold text-gray-500">Leitura rápida</p>
+        <p class="text-sm font-semibold text-gray-500">Leitura rápida</p>
         <p class="text-sm text-gray-700 leading-relaxed mt-1">{{ $resumo }}</p>
     </div>
 @endif
@@ -174,7 +242,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
             @php
                 $certTooltip = $cert['tooltip'] ?? trim(($cert['titulo'] ?? '').' · '.($cert['label'] ?? ''));
             @endphp
-            <span class="cert-chip inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold text-white cursor-default"
+            <span class="cert-chip inline-flex items-center gap-1 px-2 py-1 rounded text-sm font-semibold text-white cursor-default"
                   style="background-color: {{ $cert['hex'] }}"
                   title="{{ $certTooltip }}"
                   aria-label="{{ $certTooltip }}">
@@ -226,13 +294,13 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                 {{-- Regime tributário sempre presente (cai em "Não consultado") — wrapper incondicional. --}}
                 <span class="flex min-w-0 flex-col items-start gap-2 mt-1 sm:flex-row sm:flex-nowrap sm:items-center">
                         @if($situacaoCadastro !== '')
-                            <span class="inline-flex min-h-7 flex-none items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none text-white"
+                            <span class="inline-flex min-h-7 flex-none items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm font-semibold leading-none text-white"
                                   style="background-color: {{ $situacaoHex }}"
                                   title="Situação cadastral: {{ $situacaoCadastro }}">
                                 Situação cadastral: {{ $situacaoCadastro }}
                             </span>
                         @endif
-                        <span class="inline-flex min-h-7 flex-none items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-[11px] font-semibold leading-none text-white"
+                        <span class="inline-flex min-h-7 flex-none items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm font-semibold leading-none text-white"
                               style="background-color: {{ $regimeHex }}"
                               title="{{ $regimeTooltip }}">
                             Regime tributário: {{ $regimeLabel }}
@@ -241,7 +309,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                 @if(!empty($cabecalho['razao']) || !empty($cabecalho['documento']))
                     <span class="block text-sm text-gray-800 font-medium truncate mt-1">
                         @if(!empty($cabecalho['razao'])){{ $cabecalho['razao'] }}@endif
-                        @if(!empty($cabecalho['documento'])) <span class="text-gray-300 font-normal">·</span> <span class="font-mono text-xs text-gray-500">{{ $cabecalho['documento'] }}</span>@endif
+                        @if(!empty($cabecalho['documento'])) <span class="text-gray-300 font-normal">·</span> <span class="font-mono text-sm text-gray-500">{{ $cabecalho['documento'] }}</span>@endif
                     </span>
                 @endif
                 @if($previewItens->isNotEmpty())
@@ -249,7 +317,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                         @foreach($previewItens as $p)
                             {{-- Contraste subido (500/400 → 700/500): esta linha resume o alvo e vinha
                                  no cinza mais fraco da tela, abaixo do mínimo confortável de leitura. --}}
-                            <span class="text-xs text-gray-700"><span class="text-gray-500">{{ $p['label'] }}:</span> {{ $p['valor'] }}</span>
+                            <span class="text-sm text-gray-700"><span class="text-gray-500">{{ $p['label'] }}:</span> {{ $p['valor'] }}</span>
                         @endforeach
                     </span>
                 @endif
@@ -260,7 +328,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                     <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-3">
                         @foreach($cadastro['itens'] as $item)
                             <div class="min-w-0">
-                                <dt class="text-[11px] font-medium text-gray-500">{{ $item['label'] }}</dt>
+                                <dt class="text-sm font-medium text-gray-500">{{ $item['label'] }}</dt>
                                 <dd @class(['text-sm text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>
                                     @if(!empty($item['tooltip']))
                                         <span class="underline decoration-dotted cursor-default" title="{{ $item['tooltip'] }}">{{ $item['valor'] }}</span>
@@ -275,7 +343,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
 
                 @foreach(($cadastro['listas'] ?? []) as $lista)
                     <div class="rounded border border-gray-100 bg-gray-50 px-3 py-2.5">
-                        <p class="text-[11px] font-medium text-gray-500 mb-1.5">{{ $lista['titulo'] }}</p>
+                        <p class="text-sm font-medium text-gray-500 mb-1.5">{{ $lista['titulo'] }}</p>
                         <ul class="space-y-1">
                             @foreach($lista['linhas'] as $linha)
                                 @include('autenticado.consulta.partials._registro-estruturado', ['linha' => $linha])
@@ -359,7 +427,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                         @php
                                             $badgeTooltip = trim(($bloco['titulo'] ?? '').' · '.($bloco['badge']['label'] ?? '').(!empty($bloco['mensagem']) ? "\n".$bloco['mensagem'] : ''));
                                         @endphp
-                                        <span class="whitespace-nowrap px-2 py-1 rounded text-[11px] font-semibold text-white shrink-0 cursor-default"
+                                        <span class="whitespace-nowrap px-2 py-1 rounded text-sm font-semibold text-white shrink-0 cursor-default"
                                               style="background-color: {{ $bloco['badge']['hex'] }}"
                                               title="{{ $badgeTooltip }}"
                                               aria-label="{{ $badgeTooltip }}">
@@ -411,7 +479,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                                              detalhe do card errado. --}}
                                                         <button type="button"
                                                                 aria-expanded="false"
-                                                                class="mt-2 text-xs font-semibold text-gray-700 hover:text-gray-900 underline decoration-dotted underline-offset-2"
+                                                                class="mt-2 text-sm font-semibold text-gray-700 hover:text-gray-900 underline decoration-dotted underline-offset-2"
                                                                 onclick="var d=this.closest('[data-alerta]').querySelector('[data-alerta-detalhe]');var fechado=d.classList.toggle('hidden');this.setAttribute('aria-expanded',fechado?'false':'true');this.textContent=fechado?'Entender por que isso acontece':'Ocultar explicação';">
                                                             Entender por que isso acontece
                                                         </button>
@@ -423,10 +491,10 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                                 <div class="space-y-3" style="max-width:42rem">
                                                     @if(!empty($al['papeis']))
                                                         <div>
-                                                            <p class="text-[11px] font-medium text-gray-500">{{ $al['papeis_titulo'] }}</p>
+                                                            <p class="text-sm font-medium text-gray-500">{{ $al['papeis_titulo'] }}</p>
                                                             <div class="mt-1 flex flex-wrap gap-1">
                                                                 @foreach($al['papeis'] as $papel)
-                                                                    <span class="rounded px-2 py-1 text-xs text-gray-700" style="background-color:var(--ui-canvas)">{{ $papel }}</span>
+                                                                    <span class="rounded px-2 py-1 text-sm text-gray-700" style="background-color:var(--ui-canvas)">{{ $papel }}</span>
                                                                 @endforeach
                                                             </div>
                                                         </div>
@@ -441,11 +509,11 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
 
                                                     @if(!empty($al['saida']))
                                                         <div class="border-t border-gray-200 pt-2.5">
-                                                            <p class="text-[11px] font-medium text-gray-500">{{ $al['saida_titulo'] }}</p>
+                                                            <p class="text-sm font-medium text-gray-500">{{ $al['saida_titulo'] }}</p>
                                                             <ul class="mt-1.5 space-y-1.5">
                                                                 @foreach($al['saida'] as $caminho)
                                                                     <li class="text-sm leading-relaxed flex gap-2 text-gray-700">
-                                                                        <span class="select-none text-gray-400 flex-shrink-0">&rarr;</span>
+                                                                        <span class="select-none text-gray-500 flex-shrink-0">&rarr;</span>
                                                                         <span>{{ $caminho }}</span>
                                                                     </li>
                                                                 @endforeach
@@ -461,7 +529,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                                             @foreach($bloco['itens'] as $item)
                                                 <div class="min-w-0">
-                                                    <dt class="text-[11px] font-medium text-gray-500">{{ $item['label'] }}</dt>
+                                                    <dt class="text-sm font-medium text-gray-500">{{ $item['label'] }}</dt>
                                                     <dd @class(['text-sm text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>
                                                         @if(!empty($item['tooltip']))
                                                             <span class="underline decoration-dotted cursor-default" title="{{ $item['tooltip'] }}">{{ $item['valor'] }}</span>
@@ -483,11 +551,11 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                          (ONR, GOV.BR) e este card também vira export e PDF. --}}
                                     @if(!empty($bloco['parametros']))
                                         <div>
-                                            <p class="text-[11px] font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
+                                            <p class="text-sm font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
                                             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                                                 @foreach($bloco['parametros'] as $par)
                                                     <div class="min-w-0">
-                                                        <dt class="text-[11px] font-medium text-gray-500">{{ $par['label'] }}</dt>
+                                                        <dt class="text-sm font-medium text-gray-500">{{ $par['label'] }}</dt>
                                                         <dd class="text-sm text-gray-700 font-medium break-words mt-0.5 font-mono tabular-nums">{{ $par['valor'] }}</dd>
                                                     </div>
                                                 @endforeach
@@ -498,7 +566,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                              quem olha não distingue "a tela quebrou" de "o dado não existe"
                                              — dúvida que vai direto para o suporte. --}}
                                         <div>
-                                            <p class="text-[11px] font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
+                                            <p class="text-sm font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
                                             <p class="text-sm text-gray-500 italic leading-relaxed">{{ $bloco['parametros_ausentes'] }}</p>
                                         </div>
                                     @endif
@@ -520,10 +588,10 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                         <div class="rounded border border-gray-100 bg-gray-50 px-3 py-2.5"
                                              data-registros-encontrados>
                                             <div class="mb-1.5 flex items-baseline justify-between gap-3">
-                                                <p class="text-[11px] font-medium text-gray-500">
+                                                <p class="text-sm font-medium text-gray-500">
                                                     {{ $lista['titulo'] }}
                                                 </p>
-                                                <span class="flex-none text-[11px] text-gray-500"
+                                                <span class="flex-none text-sm text-gray-500"
                                                       aria-label="{{ $totalLinhas }} {{ $totalLinhas === 1 ? 'registro' : 'registros' }}">
                                                     {{ $totalLinhas }} {{ $totalLinhas === 1 ? 'registro' : 'registros' }}
                                                 </span>
@@ -558,6 +626,63 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                             @endif
                                         </div>
                                     @endforeach
+
+                                    @if(!empty($bloco['acoes_cadastro']))
+                                        {{-- A SAÍDA do documento descoberto. Sem ela o CPF que a consulta produziu
+                                             morria na tela: o usuário o recadastrava à mão em outra aba, redigitando
+                                             o nome que a origem já tinha devolvido — e CPF digitado à mão é como
+                                             nasce ficha sobre documento errado.
+                                             🔴 Um botão por candidato, nunca "guardar todos": homônimo é o caso
+                                             NORMAL desta fonte, e guardar a lista inteira encheria o cadastro de
+                                             pessoas que não têm relação com o caso. --}}
+                                        @php
+                                            $acoesCad = $bloco['acoes_cadastro'];
+                                            $cadPrefixo = 'guardar-'.$bloco['chave'].'-'.$acoesCad['resultado_id'];
+                                        @endphp
+                                        <div class="rounded border border-gray-200 bg-white px-3 py-2.5">
+                                            <p class="text-sm font-semibold text-gray-700">{{ $acoesCad['titulo'] }}</p>
+                                            <p class="mt-1 text-sm leading-relaxed text-gray-600">{{ $acoesCad['ajuda'] }}</p>
+                                            <ul class="mt-2 divide-y divide-gray-200">
+                                                @foreach($acoesCad['itens'] as $itemCad)
+                                                    @php $cadId = $cadPrefixo.'-'.$loop->index; @endphp
+                                                    {{-- Uma LINHA por candidato, e só nome + CPF: nascimento e sexo já estão na relação
+                                                         logo acima, e repeti-los aqui gastava três linhas por pessoa para dizer o que o
+                                                         olho tinha acabado de ler. Eles seguem no payload e reaparecem na confirmação,
+                                                         que é onde a escolha de fato acontece. --}}
+                                                    <li class="py-2.5 min-w-0" id="{{ $cadId }}">
+                                                        <p class="break-words text-sm leading-snug text-gray-700">
+                                                            <span class="font-semibold text-gray-800">{{ $itemCad['nome'] ?? $itemCad['documento_formatado'] }}</span>
+                                                            <span class="text-gray-600"> · CPF {{ $itemCad['documento_formatado'] }}</span>
+                                                        </p>
+                                                        <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                                            <label for="{{ $cadId }}-sel" class="sr-only">{{ \App\Support\VinculoParticipante::tituloCampo() }}</label>
+                                                            <select id="{{ $cadId }}-sel" class="max-w-full rounded border border-gray-300 px-2.5 py-2 text-sm">
+                                                                @if(!empty($acoesCad['cliente_id']))
+                                                                    <option value="cliente">Parte relacionada a {{ $acoesCad['cliente_rotulo'] }}</option>
+                                                                @endif
+                                                                <option value="propria">Parte relacionada à minha empresa</option>
+                                                                <option value="novo_cliente">Cadastrar como Cliente</option>
+                                                            </select>
+                                                            <button type="button"
+                                                                    class="inline-flex min-h-10 cursor-pointer items-center rounded px-3 py-2 text-sm font-semibold text-white"
+                                                                    style="background-color:var(--ui-action)"
+                                                                    data-guardar-url="{{ route('app.consulta.resultado.guardar-documento', ['resultado' => $acoesCad['resultado_id']]) }}"
+                                                                    data-guardar-documento="{{ $itemCad['documento'] }}"
+                                                                    data-guardar-nome="{{ $itemCad['nome'] }}"
+                                                                    data-guardar-rotulo="{{ $itemCad['documento_formatado'] }}"
+                                                                    data-guardar-detalhe="{{ $itemCad['detalhe'] }}"
+                                                                    data-guardar-seletor="{{ $cadId }}-sel"
+                                                                    data-guardar-linha="{{ $cadId }}"
+                                                                    @if(!empty($acoesCad['cliente_id'])) data-guardar-cliente="{{ $acoesCad['cliente_id'] }}" @endif
+                                                                    onclick="window.guardarDocumentoConsulta && window.guardarDocumentoConsulta(this)">
+                                                                Guardar
+                                                            </button>
+                                                        </div>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    @endif
 
                                     @php
                                         $emAndamento = ($bloco['badge']['label'] ?? '') === \App\Support\CertidaoBadge::STATUS_EM_ANDAMENTO;
@@ -678,7 +803,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                             </p>
                                             <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                                                 @if(count($fic['nires']) > 1)
-                                                    <label for="{{ $ficId }}" class="text-xs font-medium" style="color:var(--ui-tint-amber-text)">Empresa</label>
+                                                    <label for="{{ $ficId }}" class="text-sm font-medium" style="color:var(--ui-tint-amber-text)">Empresa</label>
                                                     <select id="{{ $ficId }}"
                                                             class="max-w-full rounded border px-2.5 py-2 text-sm"
                                                             style="border-color:var(--ui-tint-red-border)">
@@ -700,7 +825,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                                     Ver a ficha desta empresa — {{ $fic['preco_label'] }}
                                                 </button>
                                             </div>
-                                            <p class="mt-1.5 text-xs leading-relaxed" style="color:var(--ui-tint-amber-text)">
+                                            <p class="mt-1.5 text-sm leading-relaxed" style="color:var(--ui-tint-amber-text)">
                                                 Se a JUCESP não devolver a ficha, o valor é estornado.
                                             </p>
                                         </div>
@@ -721,7 +846,7 @@ window.emitirFichaJucesp = window.emitirFichaJucesp || function (botao) {
                                              Fica no lugar do botão porque a pergunta que ele
                                              responde é "cadê o documento que estava aqui?" — e numa
                                              conta com equipe quem não apagou também pergunta. --}}
-                                        <p class="inline-flex items-center gap-1.5 text-xs text-gray-500">
+                                        <p class="inline-flex items-center gap-1.5 text-sm text-gray-500">
                                             <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0l1 12h6l1-12m-6 0V4h4v3"/>
                                             </svg>

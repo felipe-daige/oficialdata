@@ -531,7 +531,7 @@
             const detailsButtonHtml = `
                 <button
                     type="button"
-                    class="hidden md:inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 transition participante-details-toggle"
+                    class="hidden md:inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 transition participante-details-toggle"
                     data-participante-id="${p.id}"
                     data-expanded="${isExpanded ? '1' : '0'}"
                     title="${isExpanded ? 'Ocultar detalhes' : 'Ver detalhes'}"
@@ -557,7 +557,7 @@
                                 <input type="checkbox" class="checkbox-participante w-4 h-4 text-gray-600 rounded border-gray-300 md:hidden flex-shrink-0 disabled:cursor-not-allowed disabled:opacity-50" data-id="${p.id}" ${isSelected && canSelect ? 'checked' : ''} ${canSelect ? '' : 'disabled'}>
                                 <a href="/app/participante/${p.id}" class="block max-w-full truncate text-sm font-semibold text-gray-900 hover:text-gray-600 hover:underline" title="${escNome}" onclick="event.stopPropagation()">${p.razao_social || '-'}</a>
                                 ${alertaIconHtml}
-                                ${canSelect ? '' : '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">CPF</span>'}
+                                ${canSelect ? '' : '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">CPF</span>'}
                             </div>
                         ${getRiscoInlineHtml(p)}
                         ${getRelacaoFiscalHtml(p)}
@@ -973,7 +973,7 @@
         const planoId = planoRadio.value;
         const planoData = window.consultaData?.planos?.[planoId];
         if (!planoData || !planoData.consultas) {
-            container.innerHTML = '<p class="text-xs text-gray-400">Nenhuma consulta disponivel.</p>';
+            container.innerHTML = '<p class="text-sm text-gray-500">Nenhuma consulta disponivel.</p>';
             return;
         }
 
@@ -984,7 +984,7 @@
 
             return `<div class="flex items-center gap-2 py-1">
                 ${checkSvg}
-                <span class="text-xs text-gray-700 flex-1">${nome}</span>
+                <span class="text-sm text-gray-700 flex-1">${nome}</span>
             </div>`;
         }).join('');
     }
@@ -1403,7 +1403,7 @@
         etapas.forEach(function(etapa, idx) {
             if (idx > 0) card.insertAdjacentHTML('beforeend', svgSep);
             const item = document.createElement('div');
-            item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400';
+            item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-500';
             item.dataset.etapa = String(etapa.numero);
             item.innerHTML =
                 '<span class="etapa-icon flex items-center justify-center w-3.5 h-3.5"></span>' +
@@ -1423,7 +1423,7 @@
         const svgX       = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>';
 
         const estados = {
-            pendente:   { pill: 'bg-gray-100 text-gray-400',     icon: svgDash,    style: '' },
+            pendente:   { pill: 'bg-gray-100 text-gray-500',     icon: svgDash,    style: '' },
             processando:{ pill: 'bg-gray-200 text-gray-700',     icon: svgSpinner, style: '' },
             concluido:  { pill: 'text-white',                    icon: svgCheck,   style: 'background-color: #047857' },
             erro:       { pill: 'text-white',                    icon: svgX,       style: 'background-color: #b91c1c' },
@@ -1432,7 +1432,7 @@
         const estado = estados[status] || estados.pendente;
         if (item.dataset.renderedStatus === status) return;
 
-        item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ' + estado.pill;
+        item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium ' + estado.pill;
         item.style.cssText = estado.style;
         const iconEl = item.querySelector('.etapa-icon');
         if (iconEl) iconEl.innerHTML = estado.icon;
@@ -1795,32 +1795,32 @@
     }
 
     function formatRegularidade(dado) {
-        if (dado === null || dado === undefined) return '<span class="text-gray-400">-</span>';
+        if (dado === null || dado === undefined) return '<span class="text-gray-500">-</span>';
         if (typeof dado === 'object' && dado !== null) {
             var situacao = dado.situacao || dado.status || dado.regularidade || '';
             situacao = String(situacao).toLowerCase();
             if (situacao.includes('regular') && !situacao.includes('irregular')) {
-                return '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Regular</span>';
+                return '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium bg-green-100 text-green-800">Regular</span>';
             }
             if (situacao.includes('irregular') || situacao.includes('devedor') || situacao.includes('negativa')) {
-                return '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Irregular</span>';
+                return '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium bg-red-100 text-red-800">Irregular</span>';
             }
-            return '<span class="text-gray-500 text-xs">' + (situacao || '-') + '</span>';
+            return '<span class="text-gray-500 text-sm">' + (situacao || '-') + '</span>';
         }
         var val = String(dado).toLowerCase();
         if (val === 'true' || val === 'sim' || val === 'regular') {
-            return '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Sim</span>';
+            return '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium bg-green-100 text-green-800">Sim</span>';
         }
         if (val === 'false' || val === 'nao' || val === 'não' || val === 'irregular') {
-            return '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Não</span>';
+            return '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium bg-red-100 text-red-800">Não</span>';
         }
-        return '<span class="text-gray-700 text-xs">' + dado + '</span>';
+        return '<span class="text-gray-700 text-sm">' + dado + '</span>';
     }
 
     function formatCndFederal(cnd) {
         if (cnd && typeof cnd === 'object' && cnd.indeterminado) {
             var motivo = cnd.motivo ? escapeHtml(String(cnd.motivo)) : 'Certidão não emitida pela fonte oficial.';
-            return '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium text-white"'
+            return '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium text-white"'
                 + ' style="background-color: #b45309" title="' + motivo + '">Indeterminada</span>';
         }
         return formatRegularidade(cnd);
@@ -1833,31 +1833,31 @@
         var v = (regime == null ? '' : String(regime)).trim();
         var n = (nota == null ? '' : String(nota)).trim();
         if (v === '') {
-            return '<span class="text-gray-400">-</span>';
+            return '<span class="text-gray-500">-</span>';
         }
         if (v.toLowerCase() === 'não informado') {
             var m = n.match(/^foi optante do (.+?) até (.+)$/);
             if (m) {
-                return '<span class="inline-flex flex-col items-center leading-tight text-xs" '
+                return '<span class="inline-flex flex-col items-center leading-tight text-sm" '
                      + 'title="Regime atual não publicado pela Receita — exibindo o último regime conhecido; não requer correção.">'
-                     + '<span class="text-gray-600">' + escapeHtml(m[1].trim()) + ' <span class="text-gray-400">(histórico)</span></span>'
-                     + '<span class="text-[10px] text-gray-400">até ' + escapeHtml(m[2].trim()) + '</span></span>';
+                     + '<span class="text-gray-600">' + escapeHtml(m[1].trim()) + ' <span class="text-gray-500">(histórico)</span></span>'
+                     + '<span class="text-sm text-gray-500">até ' + escapeHtml(m[2].trim()) + '</span></span>';
             }
             if (n !== '') {
-                return '<span class="inline-flex flex-col items-center leading-tight text-xs" '
+                return '<span class="inline-flex flex-col items-center leading-tight text-sm" '
                      + 'title="Regime atual não publicado pela Receita — não requer correção.">'
                      + '<span class="text-gray-500">Não informado</span>'
-                     + '<span class="text-[10px] text-gray-400">' + escapeHtml(n) + '</span></span>';
+                     + '<span class="text-sm text-gray-500">' + escapeHtml(n) + '</span></span>';
             }
-            return '<span class="text-gray-500 text-xs underline decoration-dotted decoration-gray-300" '
+            return '<span class="text-gray-500 text-sm underline decoration-dotted decoration-gray-300" '
                  + 'title="Dado indisponível na fonte — não requer correção.">Não informado pela Receita</span>';
         }
         if (/^estimado/i.test(n)) {
-            return '<span class="inline-flex flex-col items-center leading-tight text-xs" title="' + escapeHtml(n) + '">'
-                 + '<span class="text-gray-700">' + escapeHtml(v) + ' <span class="text-gray-400">(estimado)</span></span>'
-                 + '<span class="text-[10px] text-gray-400">Estimado — RFB não publica</span></span>';
+            return '<span class="inline-flex flex-col items-center leading-tight text-sm" title="' + escapeHtml(n) + '">'
+                 + '<span class="text-gray-700">' + escapeHtml(v) + ' <span class="text-gray-500">(estimado)</span></span>'
+                 + '<span class="text-sm text-gray-500">Estimado — RFB não publica</span></span>';
         }
-        return '<span class="text-gray-700 text-xs whitespace-nowrap">' + escapeHtml(v) + '</span>';
+        return '<span class="text-gray-700 text-sm whitespace-nowrap">' + escapeHtml(v) + '</span>';
     }
 
     function formatCnpj(cnpj) {
@@ -1874,13 +1874,13 @@
      */
     function formatParecer(parecer) {
         if (!Array.isArray(parecer) || parecer.length === 0) {
-            return '<span class="text-gray-400 text-xs">—</span>';
+            return '<span class="text-gray-500 text-sm">—</span>';
         }
         var pills = parecer.map(function(item) {
             var hex = item.hex || '#6b7280';
             var titulo = escapeHtml(item.badge_label || item.titulo || item.chave || '');
             var descricao = escapeHtml(item.tooltip || item.descricao || '');
-            return '<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold text-white"'
+            return '<span class="inline-block px-1.5 py-0.5 rounded text-sm font-semibold text-white"'
                 + ' style="background-color: ' + hex + '"'
                 + ' title="' + descricao + '">'
                 + titulo
@@ -1906,28 +1906,28 @@
 
         var rows = pagResultados.map(function(r) {
             var statusBadge = r.status === 'sucesso'
-                ? '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Sucesso</span>'
-                : '<span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">' + (r.status || 'Erro') + '</span>';
+                ? '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium bg-green-100 text-green-800">Sucesso</span>'
+                : '<span class="inline-block px-2 py-0.5 rounded text-sm font-medium bg-red-100 text-red-800">' + (r.status || 'Erro') + '</span>';
             var mensagemOperacional = r.mensagem_exibivel || r.error_message || '';
             var statusCell = statusBadge;
 
             if (mensagemOperacional) {
-                statusCell += '<p class="text-[11px] text-gray-500 mt-1 whitespace-normal max-w-[14rem] mx-auto">'
+                statusCell += '<p class="text-sm text-gray-500 mt-1 whitespace-normal max-w-[14rem] mx-auto">'
                     + escapeHtml(String(mensagemOperacional))
                     + '</p>';
             }
 
             return '<tr class="border-b border-gray-100 hover:bg-gray-50">'
-                + '<td class="px-3 py-2 text-xs text-gray-700 whitespace-nowrap">' + formatCnpj(r.participante && r.participante.cnpj) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-gray-700">' + (r.participante ? '<a href="/app/participante/' + r.participante.id + '" class="text-blue-700 hover:text-blue-900 hover:underline" title="Ver perfil">' + (r.participante.razao_social || '-') + '</a>' : '-') + '</td>'
-                + '<td class="px-3 py-2 text-xs text-gray-500 text-center">' + ((r.participante && r.participante.uf) || '-') + '</td>'
-                + '<td class="px-3 py-2 text-xs text-center">' + (r.situacao_cadastral ? '<span class="text-xs text-gray-700">' + r.situacao_cadastral + '</span>' : '<span class="text-gray-400">-</span>') + '</td>'
-                + '<td class="px-3 py-2 text-xs text-center">' + formatRegimeTributario(r.regime_tributario, r.regime_tributario_nota, r.is_cpf) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-center">' + formatCndFederal(r.cnd_federal) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-center">' + formatRegularidade(r.crf_fgts) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-center">' + formatRegularidade(r.cndt) + '</td>'
-                + '<td class="px-3 py-2 text-xs">' + formatParecer(r.parecer) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-center">' + statusCell + '</td>'
+                + '<td class="px-3 py-2 text-sm text-gray-700 whitespace-nowrap">' + formatCnpj(r.participante && r.participante.cnpj) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-gray-700">' + (r.participante ? '<a href="/app/participante/' + r.participante.id + '" class="text-blue-700 hover:text-blue-900 hover:underline" title="Ver perfil">' + (r.participante.razao_social || '-') + '</a>' : '-') + '</td>'
+                + '<td class="px-3 py-2 text-sm text-gray-500 text-center">' + ((r.participante && r.participante.uf) || '-') + '</td>'
+                + '<td class="px-3 py-2 text-sm text-center">' + (r.situacao_cadastral ? '<span class="text-sm text-gray-700">' + r.situacao_cadastral + '</span>' : '<span class="text-gray-500">-</span>') + '</td>'
+                + '<td class="px-3 py-2 text-sm text-center">' + formatRegimeTributario(r.regime_tributario, r.regime_tributario_nota, r.is_cpf) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-center">' + formatCndFederal(r.cnd_federal) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-center">' + formatRegularidade(r.crf_fgts) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-center">' + formatRegularidade(r.cndt) + '</td>'
+                + '<td class="px-3 py-2 text-sm">' + formatParecer(r.parecer) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-center">' + statusCell + '</td>'
                 + '</tr>';
         }).join('');
 
@@ -1935,7 +1935,7 @@
         if (total > resultadosPerPage) {
             var anteriorDisabled = pagina <= 1 ? ' disabled' : '';
             var proximoDisabled = pagina >= totalPaginas ? ' disabled' : '';
-            paginacaoHtml = '<div class="flex items-center justify-between px-3 py-2 text-xs text-gray-500 border-t border-gray-100">'
+            paginacaoHtml = '<div class="flex items-center justify-between px-3 py-2 text-sm text-gray-500 border-t border-gray-100">'
                 + '<span>Exibindo ' + (inicio + 1) + '–' + fim + ' de ' + total + '</span>'
                 + '<div class="flex items-center gap-2">'
                 + '<button id="res-pag-anterior" class="px-2 py-1 rounded border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"' + anteriorDisabled + '>← Anterior</button>'
@@ -1947,16 +1947,16 @@
 
         elements.resultadosTableWrapper.innerHTML = '<table class="min-w-full text-left">'
             + '<thead><tr class="border-b border-gray-200 bg-gray-50">'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 whitespace-nowrap">CNPJ</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600">Razão Social</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center">UF</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center">Sit. Cadastral</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center whitespace-nowrap">Regime Tributário</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center">CND Federal</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center">FGTS</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center">CNDT</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600">Parecer Fiscal</th>'
-            + '<th class="px-3 py-2 text-xs font-semibold text-gray-600 text-center">Status</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 whitespace-nowrap">CNPJ</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600">Razão Social</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center">UF</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center">Sit. Cadastral</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center whitespace-nowrap">Regime Tributário</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center">CND Federal</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center">FGTS</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center">CNDT</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600">Parecer Fiscal</th>'
+            + '<th class="px-3 py-2 text-sm font-semibold text-gray-600 text-center">Status</th>'
             + '</tr></thead>'
             + '<tbody>' + rows + '</tbody>'
             + '</table>'
@@ -2127,27 +2127,27 @@
 
     function getOrigemBadge(origemTipo) {
         if (!origemTipo) {
-            return '<span class="text-xs text-gray-400">-</span>';
+            return '<span class="text-sm text-gray-500">-</span>';
         }
 
         const chave = String(origemTipo).toUpperCase();
         const origem = ORIGEM_BADGES[chave];
 
         if (origem) {
-            const detalhe = origem.detail ? '<span class="ml-1 text-[10px] text-gray-500">' + origem.detail + '</span>' : '';
-            return '<span class="inline-flex items-center"><span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + origem.hex + '">' + origem.label + '</span>' + detalhe + '</span>';
+            const detalhe = origem.detail ? '<span class="ml-1 text-sm text-gray-500">' + origem.detail + '</span>' : '';
+            return '<span class="inline-flex items-center"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: ' + origem.hex + '">' + origem.label + '</span>' + detalhe + '</span>';
         }
 
-        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">' + String(origemTipo) + '</span>';
+        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">' + String(origemTipo) + '</span>';
     }
 
     function getSituacaoBadgeHtml(situacao, naoConsultada) {
         if (naoConsultada) {
-            return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">Não consultada</span>';
+            return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">Não consultada</span>';
         }
 
         if (!situacao) {
-            return '<span class="text-xs text-gray-400">-</span>';
+            return '<span class="text-sm text-gray-500">-</span>';
         }
 
         var situacaoUpper = String(situacao).toUpperCase();
@@ -2162,27 +2162,27 @@
             label = situacao;
         }
 
-        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + hex + '">' + escapeHtml(label) + '</span>';
+        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: ' + hex + '">' + escapeHtml(label) + '</span>';
     }
 
     function getCndBadgeHtml(participante) {
         var motivo = participante.cnd_federal_status_label === 'Indeterminada' && participante.cnd_federal_meta
             ? ' title="' + escapeHtml(String(participante.cnd_federal_meta)) + '"'
             : '';
-        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: '
+        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: '
             + (participante.cnd_federal_status_hex || '#9ca3af') + '"' + motivo + '>'
             + escapeHtml(participante.cnd_federal_status_label || 'Não consultada') + '</span>';
     }
 
     function getConsultaStatusBadgeHtml(participante) {
-        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: '
+        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: '
             + (participante.consulta_status_hex || '#9ca3af') + '">'
             + escapeHtml(participante.consulta_status_label || 'Nunca foi consultado') + '</span>';
     }
 
     function getOrigemDetailsHtml(participante) {
         var origemBadge = getOrigemBadge(participante.origem_tipo || participante.origem || participante.origem_label);
-        return origemBadge + '<span class="text-[11px] text-gray-500">Base: ' + escapeHtml(participante.created_at_formatado || '') + '</span>';
+        return origemBadge + '<span class="text-sm text-gray-500">Base: ' + escapeHtml(participante.created_at_formatado || '') + '</span>';
     }
 
     function getAlertaIconHtml(participante, contextKey) {
@@ -2240,13 +2240,13 @@
             var label = escapeHtml(p.alerta_label || 'Risco');
             var motivo = escapeHtml(p.alerta_motivo_curto || '').replace(/"/g, '&quot;');
             return '<div class="mt-1 flex flex-wrap items-center gap-1.5 min-w-0 max-w-full overflow-hidden">'
-                + '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + hex + '">' + label + '</span>'
-                + (motivo ? '<span class="text-[11px] font-medium truncate" style="color: ' + hex + '" title="' + motivo + '">' + motivo + '</span>' : '')
+                + '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: ' + hex + '">' + label + '</span>'
+                + (motivo ? '<span class="text-sm font-medium truncate" style="color: ' + hex + '" title="' + motivo + '">' + motivo + '</span>' : '')
                 + '</div>';
         }
 
         if (nivel === 'inconclusivo') {
-            return '<div class="mt-1 text-[11px] text-gray-500">Score não conclusivo — consulte certidões para um score real</div>';
+            return '<div class="mt-1 text-sm text-gray-500">Score não conclusivo — consulte certidões para um score real</div>';
         }
 
         return '';
@@ -2264,10 +2264,10 @@
         const papel = escapeHtml(fr.papel_label || '').replace(/"/g, '&quot;');
         return `
             <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white"
                       style="background-color: ${hex}" title="${papel} de ${empresa}">${papel}</span>
-                <span class="text-[11px] text-gray-500 truncate max-w-[180px]" title="${empresa}">${empresa}</span>
-                <span class="text-[11px] font-semibold text-gray-700">${fr.total_formatado}</span>
+                <span class="text-sm text-gray-500 truncate max-w-[180px]" title="${empresa}">${empresa}</span>
+                <span class="text-sm font-semibold text-gray-700">${fr.total_formatado}</span>
             </div>
         `;
     }
@@ -2282,7 +2282,7 @@
         var alertaIcon = getAlertaIconHtml(participante, 'detalhes');
         var cliente = participante.cliente && participante.cliente.razao_social ? escapeHtml(participante.cliente.razao_social) : 'Sem vínculo com cliente';
         var assinatura = participante.assinatura_label
-            ? '<div class="mt-2"><span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: '
+            ? '<div class="mt-2"><span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: '
                 + (participante.assinatura_hex || '#6b7280') + '">'
                 + escapeHtml(participante.assinatura_label) + '</span></div>'
             : '';
@@ -2290,12 +2290,12 @@
         var itemClass = 'rounded border border-gray-200 bg-white px-3 py-2.5';
 
         return '<div class="' + wrapperClass + '">'
-            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Risco (Score Fiscal)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(participante.alerta_label || 'Nunca consultado') + (participante.alerta_score_total !== null && participante.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + participante.alerta_score_total + '/100</span>' : '') + '</p><p class="text-[11px] text-gray-500 mt-0.5 leading-tight">' + escapeHtml(participante.alerta_detalhe || 'Participante sem histórico de consulta.') + '</p></div></div></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Documento</p><p class="text-sm font-mono text-gray-700">' + escapeHtml(documentoFormatado) + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">CND</p>' + cndBadge + '<p class="text-[11px] text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.cnd_federal_meta || 'CND: não consultada') + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Situação cadastral</p>' + situacaoBadge + '<p class="text-[11px] text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.ultima_consulta_em ? 'Dados da última consulta' : 'Situação cadastral: não consultada') + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Status de consulta</p>' + consultaBadge + '<p class="text-[11px] text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.consulta_status_meta || 'Nunca foi consultado') + '</p>' + assinatura + '</div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Origem</p><div class="flex flex-wrap items-center gap-1.5">' + origemDetails + '</div><p class="text-[11px] text-gray-500 mt-1 leading-tight">Cliente: ' + cliente + '</p></div>'
+            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-sm font-semibold text-gray-500">Risco (Score Fiscal)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(participante.alerta_label || 'Nunca consultado') + (participante.alerta_score_total !== null && participante.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + participante.alerta_score_total + '/100</span>' : '') + '</p><p class="text-sm text-gray-500 mt-0.5 leading-tight">' + escapeHtml(participante.alerta_detalhe || 'Participante sem histórico de consulta.') + '</p></div></div></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Documento</p><p class="text-sm font-mono text-gray-700">' + escapeHtml(documentoFormatado) + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">CND</p>' + cndBadge + '<p class="text-sm text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.cnd_federal_meta || 'CND: não consultada') + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Situação cadastral</p>' + situacaoBadge + '<p class="text-sm text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.ultima_consulta_em ? 'Dados da última consulta' : 'Situação cadastral: não consultada') + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Status de consulta</p>' + consultaBadge + '<p class="text-sm text-gray-500 mt-1 leading-tight">' + escapeHtml(participante.consulta_status_meta || 'Nunca foi consultado') + '</p>' + assinatura + '</div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Origem</p><div class="flex flex-wrap items-center gap-1.5">' + origemDetails + '</div><p class="text-sm text-gray-500 mt-1 leading-tight">Cliente: ' + cliente + '</p></div>'
             + '</div>';
     }
 
@@ -2311,14 +2311,14 @@
         var itemClass = 'rounded border border-gray-200 bg-white px-3 py-2.5';
 
         return '<div class="grid grid-cols-1 md:grid-cols-2 gap-2">'
-            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Risco (Score Fiscal)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(cliente.alerta_label || 'Nunca consultado') + (cliente.alerta_score_total !== null && cliente.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + cliente.alerta_score_total + '/100</span>' : '') + '</p><p class="text-[11px] text-gray-500 mt-0.5 leading-tight">' + escapeHtml(cliente.alerta_detalhe || 'Cliente sem histórico consultável.') + '</p></div></div></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Documento</p><p class="text-sm font-mono text-gray-700">' + escapeHtml(documentoFormatado) + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Tipo</p><p class="text-sm text-gray-700">' + escapeHtml(tipoPessoa) + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Situação cadastral</p><p class="text-sm text-gray-700">' + escapeHtml(situacao) + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">UF</p><p class="text-sm text-gray-700">' + escapeHtml(uf) + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Participantes vinculados</p><p class="text-sm text-gray-700">' + escapeHtml(totalParticipantes) + '</p></div>'
-            + '<div class="' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Empresa própria</p><p class="text-sm text-gray-700">' + escapeHtml(empresaPropria) + '</p></div>'
-            + '<div class="md:col-span-2 ' + itemClass + '"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Nome complementar</p><p class="text-sm text-gray-700">' + nomeSecundario + '</p></div>'
+            + '<div class="md:col-span-2 rounded border border-gray-200 bg-white px-3 py-2.5"><div class="flex items-start gap-2"><span class="mt-0.5">' + alertaIcon + '</span><div><p class="text-sm font-semibold text-gray-500">Risco (Score Fiscal)</p><p class="text-sm font-semibold text-gray-800">' + escapeHtml(cliente.alerta_label || 'Nunca consultado') + (cliente.alerta_score_total !== null && cliente.alerta_score_total !== undefined ? ' <span class="font-normal text-gray-500">· score ' + cliente.alerta_score_total + '/100</span>' : '') + '</p><p class="text-sm text-gray-500 mt-0.5 leading-tight">' + escapeHtml(cliente.alerta_detalhe || 'Cliente sem histórico consultável.') + '</p></div></div></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Documento</p><p class="text-sm font-mono text-gray-700">' + escapeHtml(documentoFormatado) + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Tipo</p><p class="text-sm text-gray-700">' + escapeHtml(tipoPessoa) + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Situação cadastral</p><p class="text-sm text-gray-700">' + escapeHtml(situacao) + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">UF</p><p class="text-sm text-gray-700">' + escapeHtml(uf) + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Participantes vinculados</p><p class="text-sm text-gray-700">' + escapeHtml(totalParticipantes) + '</p></div>'
+            + '<div class="' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Empresa própria</p><p class="text-sm text-gray-700">' + escapeHtml(empresaPropria) + '</p></div>'
+            + '<div class="md:col-span-2 ' + itemClass + '"><p class="text-sm font-semibold text-gray-500 mb-1">Nome complementar</p><p class="text-sm text-gray-700">' + nomeSecundario + '</p></div>'
             + '</div>';
     }
 
@@ -2536,8 +2536,8 @@
             tooltip.innerHTML = '<div class="flex items-start gap-2">'
                 + '<span class="consulta-alert-tooltip-dot mt-1 h-2 w-2 shrink-0 rounded-full" style="background-color: #ea580c"></span>'
                 + '<div class="min-w-0">'
-                + '<p class="consulta-alert-tooltip-title text-xs font-semibold text-gray-800"></p>'
-                + '<p class="consulta-alert-tooltip-detail mt-0.5 text-[11px] leading-tight text-gray-500"></p>'
+                + '<p class="consulta-alert-tooltip-title text-sm font-semibold text-gray-800"></p>'
+                + '<p class="consulta-alert-tooltip-detail mt-0.5 text-sm leading-tight text-gray-500"></p>'
                 + '</div>'
                 + '</div>';
 
@@ -2731,7 +2731,7 @@
         expansionRow.id = 'cliente-expansion-row';
         expansionRow.innerHTML = '<td colspan="2" class="bg-gray-50 border-y border-gray-200 px-5 py-4">'
             + '<div class="flex items-center justify-center gap-2 py-4 text-sm text-gray-500">'
-            + '<svg class="animate-spin w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>'
+            + '<svg class="animate-spin w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>'
             + 'Carregando participantes...'
             + '</div>'
             + '</td>';
@@ -2855,7 +2855,7 @@
             expansionRow.innerHTML = '<td colspan="2" class="bg-gray-50 border-y border-gray-200 px-5 py-4">'
                 + '<div class="flex items-center justify-between">'
                 + '<span class="text-sm text-gray-500">Nenhum participante vinculado a este cliente.</span>'
-                + '<button type="button" class="expansion-close text-gray-400 hover:text-gray-600 p-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>'
+                + '<button type="button" class="expansion-close text-gray-500 hover:text-gray-600 p-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>'
                 + '</div>'
                 + '</td>';
 
@@ -2873,13 +2873,13 @@
             + '<div class="flex items-center justify-between mb-3">'
             + '<div class="flex items-center gap-3">'
             + '<span class="text-sm font-medium text-gray-700">Participantes de ' + escapeHtml(clienteLabel) + '</span>'
-            + '<span class="text-xs text-gray-400">' + totalCount + ' encontrado' + (totalCount !== 1 ? 's' : '') + '</span>'
+            + '<span class="text-sm text-gray-500">' + totalCount + ' encontrado' + (totalCount !== 1 ? 's' : '') + '</span>'
             + '</div>'
             + '<div class="flex items-center gap-3">'
-            + '<button type="button" class="expansion-select-all text-xs font-medium text-blue-600 hover:text-blue-800 transition">'
+            + '<button type="button" class="expansion-select-all text-sm font-medium text-blue-600 hover:text-blue-800 transition">'
             + (allSelected ? 'Desmarcar todos' : 'Selecionar todos')
             + '</button>'
-            + '<button type="button" class="expansion-close text-gray-400 hover:text-gray-600 p-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>'
+            + '<button type="button" class="expansion-close text-gray-500 hover:text-gray-600 p-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>'
             + '</div>'
             + '</div>'
             // Lista de participantes
@@ -2897,7 +2897,7 @@
                 + '<span class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">'
                 + '<a href="/app/participante/' + p.id + '" class="text-sm text-gray-900 hover:text-gray-600 hover:underline truncate" title="Ver perfil" onclick="event.stopPropagation()">' + escapeHtml(p.razao_social || '-') + '</a>'
                 + alertaIconHtml
-                + (canSelect ? '' : '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">CPF</span>')
+                + (canSelect ? '' : '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">CPF</span>')
                 + '</span>'
                 + '</label>';
         });
@@ -2912,12 +2912,12 @@
         var endItem = totalItems > 0 ? Math.min(currentPage * perPage, totalItems) : 0;
 
         html += '<div class="mt-3 pt-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">'
-            + '<span class="text-[10px] text-gray-500 uppercase tracking-wide">Mostrando ' + startItem + ' a ' + endItem + ' de ' + totalItems + '</span>'
+            + '<span class="text-sm text-gray-500">Mostrando ' + startItem + ' a ' + endItem + ' de ' + totalItems + '</span>'
             + '<div class="flex items-center gap-2">'
-            + '<button type="button" class="expansion-prev px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40"'
+            + '<button type="button" class="expansion-prev px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40"'
             + (currentPage <= 1 ? ' disabled' : '') + '>Anterior</button>'
-            + '<span class="text-[10px] text-gray-500 uppercase tracking-wide">' + currentPage + ' / ' + lastPage + '</span>'
-            + '<button type="button" class="expansion-next px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40"'
+            + '<span class="text-sm text-gray-500">' + currentPage + ' / ' + lastPage + '</span>'
+            + '<button type="button" class="expansion-next px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40"'
             + (currentPage >= lastPage ? ' disabled' : '') + '>Próximo</button>'
             + '</div>'
             + '</div>';
@@ -3018,7 +3018,7 @@
         expansionRow.innerHTML = '<td colspan="2" class="bg-gray-50 border-y border-gray-200 px-5 py-4">'
             + '<div class="flex items-center justify-between">'
             + '<span class="text-sm text-red-500">' + escapeHtml(message) + '</span>'
-            + '<button type="button" class="expansion-close text-gray-400 hover:text-gray-600 p-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>'
+            + '<button type="button" class="expansion-close text-gray-500 hover:text-gray-600 p-1"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>'
             + '</div>'
             + '</td>';
 
@@ -3251,8 +3251,8 @@
             tr.dataset.clienteLabel = (c.razao_social || '').replace(/"/g, '&quot;');
 
             var tipoBadge = c.tipo_pessoa === 'PJ'
-                ? '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">PJ</span>'
-                : '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">PF</span>';
+                ? '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #374151">PJ</span>'
+                : '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">PF</span>';
             var propriaDot = c.is_empresa_propria
                 ? '<span class="shrink-0 w-2 h-2 rounded-full bg-green-500" title="Empresa propria"></span>'
                 : '';
@@ -3260,8 +3260,8 @@
             var totalParticipantesLabel = c.participantes_count + ' participante' + (c.participantes_count !== 1 ? 's' : '');
             var isExpanded = state.expandedClienteId === c.id;
             var isDetailsExpanded = state.expandedClienteDetailsId === c.id;
-            var chevronSvg = '<svg class="chevron-icon w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200' + (isExpanded ? ' rotate-90' : '') + '" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>';
-            var detailsChevronSvg = '<svg class="w-4 h-4 text-gray-400 shrink-0 transition-transform duration-200' + (isDetailsExpanded ? ' rotate-90' : '') + '" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>';
+            var chevronSvg = '<svg class="chevron-icon w-4 h-4 text-gray-500 shrink-0 transition-transform duration-200' + (isExpanded ? ' rotate-90' : '') + '" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>';
+            var detailsChevronSvg = '<svg class="w-4 h-4 text-gray-500 shrink-0 transition-transform duration-200' + (isDetailsExpanded ? ' rotate-90' : '') + '" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>';
 
             tr.innerHTML =
                 '<td class="hidden md:table-cell md:w-10 md:px-4 md:py-3">'
@@ -3277,18 +3277,18 @@
                 + alertaIconHtml
                 + tipoBadge
                 + '</div>'
-                + '<div class="mt-1 flex items-center gap-2 text-xs text-gray-500 min-w-0 overflow-hidden">'
+                + '<div class="mt-1 flex items-center gap-2 text-sm text-gray-500 min-w-0 overflow-hidden">'
                 + '<span class="truncate">' + totalParticipantesLabel + '</span>'
                 + '</div>'
-                + (c.nome ? '<div class="mt-0.5 text-xs text-gray-500 truncate">' + c.nome + '</div>' : '')
+                + (c.nome ? '<div class="mt-0.5 text-sm text-gray-500 truncate">' + c.nome + '</div>' : '')
                 + getRiscoInlineHtml(c)
                 + '</div>'
                 + '<div class="hidden md:flex flex-col items-end gap-1 shrink-0">'
-                + '<button type="button" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 transition cliente-details-toggle" data-cliente-id="' + c.id + '" title="' + (isDetailsExpanded ? 'Ocultar detalhes' : 'Ver detalhes') + '">'
+                + '<button type="button" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 transition cliente-details-toggle" data-cliente-id="' + c.id + '" title="' + (isDetailsExpanded ? 'Ocultar detalhes' : 'Ver detalhes') + '">'
                 + '<span>Detalhes</span>'
                 + detailsChevronSvg
                 + '</button>'
-                + '<button type="button" class="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 transition cliente-expand-toggle" data-cliente-id="' + c.id + '" title="' + (isExpanded ? 'Ocultar participantes' : 'Ver participantes') + '">'
+                + '<button type="button" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 transition cliente-expand-toggle" data-cliente-id="' + c.id + '" title="' + (isExpanded ? 'Ocultar participantes' : 'Ver participantes') + '">'
                 + '<span>Participantes</span>'
                 + chevronSvg
                 + '</button>'
@@ -3435,7 +3435,7 @@
             var clienteId = isCliente ? g.cliente_id : '';
             var isSelected = !isCliente && state.selectedGrupoIds.has(g.id);
             var badge = isCliente
-                ? '<span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide bg-gray-100 px-1.5 py-0.5 rounded flex-shrink-0">auto</span>'
+                ? '<span class="text-sm font-semibold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded flex-shrink-0">auto</span>'
                 : '';
             return '<button type="button" class="w-full px-5 py-3 flex items-center justify-between gap-3 hover:bg-gray-50 transition text-left grupo-item' + (isSelected ? ' bg-gray-50' : '') + '" data-grupo-id="' + g.id + '" data-grupo-tipo="' + (g.tipo || 'manual') + '" data-cliente-id="' + clienteId + '" data-grupo-label="' + (g.nome || '').replace(/"/g, '&quot;') + '">'
                 + '<div class="flex items-center gap-2.5 min-w-0 flex-1">'
@@ -3444,7 +3444,7 @@
                 + '<span class="text-sm font-medium text-gray-900 truncate">' + (g.nome || '-') + '</span>'
                 + badge
                 + '</div>'
-                + '<span class="text-xs text-gray-400 flex-shrink-0 whitespace-nowrap">' + g.participantes_count + ' participante' + (g.participantes_count !== 1 ? 's' : '') + '</span>'
+                + '<span class="text-sm text-gray-500 flex-shrink-0 whitespace-nowrap">' + g.participantes_count + ' participante' + (g.participantes_count !== 1 ? 's' : '') + '</span>'
                 + '</button>';
         }).join('');
 
@@ -3749,9 +3749,9 @@
         var chaves = ['busca','situacao_cadastral','status_consulta','origem_tipo','tipo_documento','uf','cliente_id','grupo_id','relacao','regularidade','monitorado','valor','qtd'];
         var ativos = chaves.filter(function (k) { return state.filters[k] && state.filters[k] !== ''; });
         elements.participantesChips.innerHTML = ativos.map(function (k) {
-            return '<span class="inline-flex items-center gap-1 text-[11px] text-gray-700 rounded px-2 py-0.5" style="background-color:#f3f4f6;">'
+            return '<span class="inline-flex items-center gap-1 text-sm text-gray-700 rounded px-2 py-0.5" style="background-color:#f3f4f6;">'
                 + escapeHtml(labelDoChip(k, state.filters[k]))
-                + '<button type="button" data-chip="' + k + '" class="text-gray-400 hover:text-gray-700">&times;</button></span>';
+                + '<button type="button" data-chip="' + k + '" class="text-gray-500 hover:text-gray-700">&times;</button></span>';
         }).join('');
         elements.participantesChips.querySelectorAll('[data-chip]').forEach(function (btn) {
             btn.addEventListener('click', function () { chipRemove(btn.getAttribute('data-chip')); });

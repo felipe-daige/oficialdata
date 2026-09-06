@@ -75,12 +75,12 @@
             {{-- A pergunta que traz o usuário até aqui é "e o meu município?". A resposta vem ANTES
                  da lista, não em rodapé: a prévia não tem essa dimensão. --}}
             <div class="border-b border-gray-200 px-4 py-2.5">
-                <p class="text-[12px] leading-snug" style="color: var(--ui-tint-amber-text)">
+                <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
                     <strong>A prévia é por estado, não por município.</strong> Você escolhe a UF e ela varre
                     <strong>todos os cartórios integrados</strong> dali — o município do imóvel não entra no pedido,
                     e a origem não publica quais serventias respondem por esse serviço.
                 </p>
-                <p class="mt-1.5 text-[12px] leading-snug text-gray-600">
+                <p class="mt-1.5 text-sm leading-relaxed text-gray-600">
                     Abra um estado para ver os <strong class="text-gray-800">cartórios de registro de imóveis por
                     município</strong>, medidos no portal do ONR — é a lista de quem atende o <strong>documento</strong>
                     (matrícula e inteiro teor) ali, e serve de referência do que existe no estado, não de rol
@@ -100,7 +100,7 @@
                            style="outline:none">
                 </div>
                 @if($ppComPreco->count() > 0)
-                    <p class="mt-2 text-[11px] leading-snug text-gray-500">
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500">
                         Emolumento de {{ \App\Support\Dinheiro::brl($ppComPreco->min('valor')) }} a
                         {{ \App\Support\Dinheiro::brl($ppComPreco->max('valor')) }} por estado pesquisado —
                         <strong class="text-gray-700">cada UF é um pedido e uma cobrança</strong>.
@@ -124,25 +124,25 @@
                                     aria-expanded="false" aria-controls="cobertura-previa-uf-{{ $item['uf'] }}"
                                     onclick="event.stopPropagation();window.alternarCartoriosPrevia&&window.alternarCartoriosPrevia('{{ $item['uf'] }}')">
                                 <span class="flex min-w-0 items-center gap-2">
-                                    <span class="inline-flex h-6 w-8 flex-shrink-0 items-center justify-center rounded text-[11px] font-semibold"
+                                    <span class="inline-flex h-7 w-10 flex-shrink-0 items-center justify-center rounded text-sm font-semibold"
                                           style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)">{{ $item['uf'] }}</span>
                                     <span class="min-w-0">
-                                        <span class="block truncate text-[13px] text-gray-800">{{ $item['nome'] }}</span>
-                                        <span class="block text-[11px] text-gray-500">
+                                        <span class="block break-words text-base font-semibold text-gray-900">{{ $item['nome'] }}</span>
+                                        <span class="block text-sm text-gray-500">
                                             {{ $ppNumero($item['cartorios']) }} cartórios integrados
                                             @if($item['indisponiveis'] > 0)
                                                 · <span style="color: var(--ui-tint-amber-text)">{{ $item['indisponiveis'] }} fora do ar na medição</span>
                                             @endif
                                             @if(isset($ppRol[$item['uf']]))
-                                                · <span class="text-gray-400">{{ $ppNumero($ppRol[$item['uf']]['cartorios']) }} no portal, em {{ $ppNumero($ppRol[$item['uf']]['municipios']) }} municípios</span>
+                                                · <span class="text-gray-500">{{ $ppNumero($ppRol[$item['uf']]['cartorios']) }} no portal, em {{ $ppNumero($ppRol[$item['uf']]['municipios']) }} municípios</span>
                                             @else
-                                                · <span class="text-gray-400">rol ainda não medido</span>
+                                                · <span class="text-gray-500">rol ainda não medido</span>
                                             @endif
                                         </span>
                                     </span>
                                 </span>
                                 <span class="flex flex-shrink-0 items-center gap-1.5">
-                                    <span class="text-[12px] {{ $item['valor'] === null ? 'text-gray-400' : 'font-semibold text-gray-800' }}">
+                                    <span class="text-base tabular-nums {{ $item['valor'] === null ? 'text-gray-500' : 'font-semibold text-gray-800' }}">
                                         {{ $item['valor'] === null ? 'preço a confirmar' : \App\Support\Dinheiro::brl($item['valor']) }}
                                     </span>
                                     <svg class="cobertura-previa-chevron h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,7 +158,7 @@
                         </li>
                     @endforeach
                 </ul>
-                <p id="cobertura-previa-vazio" class="py-6 text-center text-[12px] text-gray-500" style="display:none">
+                <p id="cobertura-previa-vazio" class="py-6 text-center text-sm text-gray-500" style="display:none">
                     Nenhum estado bate com a busca.
                 </p>
             </div>
@@ -167,7 +167,7 @@
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-[11px] leading-snug text-gray-500">
+        <p class="text-sm leading-relaxed text-gray-500">
             {{ $ppRodape }} Medido na origem em {{ $ppMedidoEmFmt }}.
         </p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaPrevia && window.fecharCoberturaPrevia()"
@@ -211,15 +211,15 @@
                 // 🔴 "Não medido" e "não tem cartório" são respostas DIFERENTES. A varredura é por
                 // UF e leva horas; dizer "nenhum cartório" para estado ainda não varrido seria
                 // inventar ausência — o mesmo defeito do falso "nada consta".
-                caixa.innerHTML = '<p class="text-[11px] text-gray-500">Esta UF ainda não foi medida no portal. '
+                caixa.innerHTML = '<p class="text-sm text-gray-500">Esta UF ainda não foi medida no portal. '
                     + 'A busca prévia continua alcançando os cartórios integrados declarados acima.</p>';
                 return;
             }
 
             var linhas = dados.municipios.map(function (m) {
-                return '<div class="flex gap-2 py-0.5">'
-                    + '<span class="w-40 flex-shrink-0 truncate text-[11px] font-medium text-gray-700">' + escapar(m.municipio) + '</span>'
-                    + '<span class="text-[11px] text-gray-500">' + m.cartorios.map(escapar).join(' · ') + '</span>'
+                return '<div class="flex gap-2 py-1">'
+                    + '<span class="w-40 flex-shrink-0 break-words text-sm font-semibold text-gray-700">' + escapar(m.municipio) + '</span>'
+                    + '<span class="text-sm text-gray-500">' + m.cartorios.map(escapar).join(' · ') + '</span>'
                     + '</div>';
             }).join('');
 
@@ -228,13 +228,13 @@
                 : '—';
 
             caixa.innerHTML =
-                '<p class="mb-1 text-[11px]" style="color:var(--ui-tint-amber-text)">'
+                '<p class="mb-1 text-sm leading-relaxed" style="color:var(--ui-tint-amber-text)">'
                 + '<strong>' + dados.total_cartorios + ' cartórios em ' + dados.total_municipios + ' municípios</strong> — '
                 + 'medidos na cascata do ONR (serviço de certidão), que é quem atende o DOCUMENTO no município. '
                 + 'A prévia varre os cartórios integrados ao PNB, e a origem não publica esse rol: os números são '
                 + 'próximos, mas são medições diferentes.</p>'
                 + '<div class="max-h-56 overflow-y-auto rounded border border-gray-200 px-2 py-1">' + linhas + '</div>'
-                + '<p class="mt-1 text-[10px] text-gray-400">Medido no portal em ' + medido + '.</p>';
+                + '<p class="mt-1 text-sm text-gray-500">Medido no portal em ' + medido + '.</p>';
         };
 
         window.alternarCartoriosPrevia = function (uf) {
@@ -257,7 +257,7 @@
 
             if (cartorios[uf]) { pintarCartorios(uf, cartorios[uf]); return; }
 
-            caixa.innerHTML = '<p class="text-[11px] text-gray-400">Carregando cartórios…</p>';
+            caixa.innerHTML = '<p class="text-sm text-gray-500">Carregando cartórios…</p>';
 
             fetch('/app/bens/cartorios/' + encodeURIComponent(uf), {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -270,7 +270,7 @@
                 })
                 .catch(function () {
                     // Falha de rede não pode virar "não tem cartório" — diz o que é.
-                    caixa.innerHTML = '<p class="text-[11px]" style="color:var(--ui-tint-amber-text)">Não consegui carregar a lista agora. Tente de novo.</p>';
+                    caixa.innerHTML = '<p class="text-sm" style="color:var(--ui-tint-amber-text)">Não consegui carregar a lista agora. Tente de novo.</p>';
                 });
         };
 

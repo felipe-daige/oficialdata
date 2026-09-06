@@ -5,6 +5,10 @@
 @endphp
 
 <div class="space-y-4 sm:space-y-6 min-w-0" data-cockpit-profile-flow data-perfil-cnpj-flow>
+    {{-- A resposta primeiro. Ver o comentário do próprio partial para o que ela pode e o que ela
+         nunca pode afirmar. --}}
+    @include('autenticado.perfis._manchete', ['perfilCnpj' => $perfilCnpj])
+
     @include('autenticado.perfis._alertas-operacionais', [
         'alertasPerfil' => $perfilCnpj['alertas'] ?? [],
     ])
@@ -17,10 +21,11 @@
         :titulo="$isCpf ? 'Risco de Crédito' : 'Score de Risco'"
         subtitulo="Composição do risco a partir das fontes efetivamente avaliadas."
         data-perfil-card="score"
+        :retratil="true"
     >
         <x-slot:acao>
             @if(!empty($perfilCnpj['score_atualizado_em']))
-                <span class="text-[11px] text-gray-500">Atualizado em {{ $perfilCnpj['score_atualizado_em']->format('d/m/Y H:i') }}</span>
+                <span class="text-sm text-gray-500">Atualizado em {{ $perfilCnpj['score_atualizado_em']->format('d/m/Y H:i') }}</span>
             @endif
         </x-slot:acao>
         @include('autenticado.partials._score-detalhamento', [

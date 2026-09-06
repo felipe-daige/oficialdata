@@ -56,6 +56,17 @@ class ResultadoDetalhePresenter
     /** Documento do ALVO do resultado — nunca é "cruzamento": o card inteiro já é dele. */
     private ?string $documentoDoAlvo = null;
 
+    /**
+     * Onde um documento DESCOBERTO por este resultado seria arquivado se o usuário o guardasse.
+     *
+     * 🔴 É o cliente do ALVO, não o alvo. A pergunta que a oferta responde é "sob quem isto fica
+     * arquivado?", e participante existe no contexto de um cliente — ver `VinculoParticipante`.
+     * Alvo Cliente é o próprio; alvo Participante empresta o cliente dele.
+     *
+     * @var array{cliente_id: int, rotulo: string}|null
+     */
+    private ?array $arquivoDoAlvo = null;
+
     /** Ordem canônica dos blocos (cadastro sempre primeiro). */
     private const ORDEM = [
         // Antes de tudo, e antes até da ficha investigativa: é a única fonte que PRODUZ o documento
@@ -220,6 +231,53 @@ class ResultadoDetalhePresenter
         'tjpe_pje_processos',
         'trf1_pje_processos',
         'trf6_pje_processos',
+        // As 44 do TRT pelo `pjekz` — 22 regiões × 2 graus. Entram na ORDEM ainda desligadas na
+        // vitrine: fora dela a fonte roda, cobra e o card NÃO aparece, e a família nasceu grande
+        // demais para descobrir isso na primeira venda ([[project-fonte-dado-sem-veredito]]).
+        'trt1_pje_consulta_api_primeiro_grau',
+        'trt1_pje_consulta_api_segundo_grau',
+        'trt2_pje_consulta_api_primeiro_grau',
+        'trt2_pje_consulta_api_segundo_grau',
+        'trt4_pje_consulta_api_primeiro_grau',
+        'trt4_pje_consulta_api_segundo_grau',
+        'trt5_pje_consulta_api_primeiro_grau',
+        'trt5_pje_consulta_api_segundo_grau',
+        'trt6_pje_consulta_api_primeiro_grau',
+        'trt6_pje_consulta_api_segundo_grau',
+        'trt7_pje_consulta_api_primeiro_grau',
+        'trt7_pje_consulta_api_segundo_grau',
+        'trt8_pje_consulta_api_primeiro_grau',
+        'trt8_pje_consulta_api_segundo_grau',
+        'trt9_pje_consulta_api_primeiro_grau',
+        'trt9_pje_consulta_api_segundo_grau',
+        'trt10_pje_consulta_api_primeiro_grau',
+        'trt10_pje_consulta_api_segundo_grau',
+        'trt11_pje_consulta_api_primeiro_grau',
+        'trt11_pje_consulta_api_segundo_grau',
+        'trt13_pje_consulta_api_primeiro_grau',
+        'trt13_pje_consulta_api_segundo_grau',
+        'trt14_pje_consulta_api_primeiro_grau',
+        'trt14_pje_consulta_api_segundo_grau',
+        'trt15_pje_consulta_api_primeiro_grau',
+        'trt15_pje_consulta_api_segundo_grau',
+        'trt16_pje_consulta_api_primeiro_grau',
+        'trt16_pje_consulta_api_segundo_grau',
+        'trt17_pje_consulta_api_primeiro_grau',
+        'trt17_pje_consulta_api_segundo_grau',
+        'trt18_pje_consulta_api_primeiro_grau',
+        'trt18_pje_consulta_api_segundo_grau',
+        'trt19_pje_consulta_api_primeiro_grau',
+        'trt19_pje_consulta_api_segundo_grau',
+        'trt20_pje_consulta_api_primeiro_grau',
+        'trt20_pje_consulta_api_segundo_grau',
+        'trt21_pje_consulta_api_primeiro_grau',
+        'trt21_pje_consulta_api_segundo_grau',
+        'trt22_pje_consulta_api_primeiro_grau',
+        'trt22_pje_consulta_api_segundo_grau',
+        'trt23_pje_consulta_api_primeiro_grau',
+        'trt23_pje_consulta_api_segundo_grau',
+        'trt24_pje_consulta_api_primeiro_grau',
+        'trt24_pje_consulta_api_segundo_grau',
         // TRF6 pelo eproc — acervo DIFERENTE do que a PJe do mesmo tribunal lê, não duplicata.
         'trf6_eproc_processos',
         // Histórico do CNJ: mesmo bloco das processuais — é relação de movimentos de UM processo.
@@ -407,6 +465,51 @@ class ResultadoDetalhePresenter
         'tjpe_pje_processos' => 'TJPE-PJE',
         'trf1_pje_processos' => 'TRF1-PJE',
         'trf6_pje_processos' => 'TRF6-PJE',
+        // TRT pelo `pjekz`: 22 regiões × 2 graus. `TRT<n>-<grau>`, como o eSAJ.
+        'trt1_pje_consulta_api_primeiro_grau' => 'TRT1-1',
+        'trt1_pje_consulta_api_segundo_grau' => 'TRT1-2',
+        'trt2_pje_consulta_api_primeiro_grau' => 'TRT2-1',
+        'trt2_pje_consulta_api_segundo_grau' => 'TRT2-2',
+        'trt4_pje_consulta_api_primeiro_grau' => 'TRT4-1',
+        'trt4_pje_consulta_api_segundo_grau' => 'TRT4-2',
+        'trt5_pje_consulta_api_primeiro_grau' => 'TRT5-1',
+        'trt5_pje_consulta_api_segundo_grau' => 'TRT5-2',
+        'trt6_pje_consulta_api_primeiro_grau' => 'TRT6-1',
+        'trt6_pje_consulta_api_segundo_grau' => 'TRT6-2',
+        'trt7_pje_consulta_api_primeiro_grau' => 'TRT7-1',
+        'trt7_pje_consulta_api_segundo_grau' => 'TRT7-2',
+        'trt8_pje_consulta_api_primeiro_grau' => 'TRT8-1',
+        'trt8_pje_consulta_api_segundo_grau' => 'TRT8-2',
+        'trt9_pje_consulta_api_primeiro_grau' => 'TRT9-1',
+        'trt9_pje_consulta_api_segundo_grau' => 'TRT9-2',
+        'trt10_pje_consulta_api_primeiro_grau' => 'TRT10-1',
+        'trt10_pje_consulta_api_segundo_grau' => 'TRT10-2',
+        'trt11_pje_consulta_api_primeiro_grau' => 'TRT11-1',
+        'trt11_pje_consulta_api_segundo_grau' => 'TRT11-2',
+        'trt13_pje_consulta_api_primeiro_grau' => 'TRT13-1',
+        'trt13_pje_consulta_api_segundo_grau' => 'TRT13-2',
+        'trt14_pje_consulta_api_primeiro_grau' => 'TRT14-1',
+        'trt14_pje_consulta_api_segundo_grau' => 'TRT14-2',
+        'trt15_pje_consulta_api_primeiro_grau' => 'TRT15-1',
+        'trt15_pje_consulta_api_segundo_grau' => 'TRT15-2',
+        'trt16_pje_consulta_api_primeiro_grau' => 'TRT16-1',
+        'trt16_pje_consulta_api_segundo_grau' => 'TRT16-2',
+        'trt17_pje_consulta_api_primeiro_grau' => 'TRT17-1',
+        'trt17_pje_consulta_api_segundo_grau' => 'TRT17-2',
+        'trt18_pje_consulta_api_primeiro_grau' => 'TRT18-1',
+        'trt18_pje_consulta_api_segundo_grau' => 'TRT18-2',
+        'trt19_pje_consulta_api_primeiro_grau' => 'TRT19-1',
+        'trt19_pje_consulta_api_segundo_grau' => 'TRT19-2',
+        'trt20_pje_consulta_api_primeiro_grau' => 'TRT20-1',
+        'trt20_pje_consulta_api_segundo_grau' => 'TRT20-2',
+        'trt21_pje_consulta_api_primeiro_grau' => 'TRT21-1',
+        'trt21_pje_consulta_api_segundo_grau' => 'TRT21-2',
+        'trt22_pje_consulta_api_primeiro_grau' => 'TRT22-1',
+        'trt22_pje_consulta_api_segundo_grau' => 'TRT22-2',
+        'trt23_pje_consulta_api_primeiro_grau' => 'TRT23-1',
+        'trt23_pje_consulta_api_segundo_grau' => 'TRT23-2',
+        'trt24_pje_consulta_api_primeiro_grau' => 'TRT24-1',
+        'trt24_pje_consulta_api_segundo_grau' => 'TRT24-2',
         // O sufixo diz o SISTEMA de propósito: os dois são TRF6 e leem acervos distintos, e a
         // fita precisa mostrar por qual porta a resposta veio.
         'trf6_eproc_processos' => 'TRF6-EPR',
@@ -553,6 +656,51 @@ class ResultadoDetalhePresenter
         // As federais dizem o ALCANCE: "TRF1" não diz a um advogado de Goiás que ele está incluído.
         'trf1_pje_processos' => 'O Tribunal Regional Federal da 1ª Região (13 estados e o DF)',
         'trf6_pje_processos' => 'O Tribunal Regional Federal da 6ª Região (Minas Gerais)',
+        // TRT pelo `pjekz`: a região por extenso já diz o ALCANCE (a sigla sozinha não diz).
+        'trt1_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
+        'trt1_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
+        'trt2_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo — capital e Grande São Paulo)',
+        'trt2_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo — capital e Grande São Paulo)',
+        'trt4_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 4ª Região (Rio Grande do Sul)',
+        'trt4_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 4ª Região (Rio Grande do Sul)',
+        'trt5_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 5ª Região (Bahia)',
+        'trt5_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 5ª Região (Bahia)',
+        'trt6_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 6ª Região (Pernambuco)',
+        'trt6_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 6ª Região (Pernambuco)',
+        'trt7_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 7ª Região (Ceará)',
+        'trt7_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 7ª Região (Ceará)',
+        'trt8_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 8ª Região (Pará e Amapá)',
+        'trt8_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 8ª Região (Pará e Amapá)',
+        'trt9_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 9ª Região (Paraná)',
+        'trt9_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 9ª Região (Paraná)',
+        'trt10_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 10ª Região (Distrito Federal e Tocantins)',
+        'trt10_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 10ª Região (Distrito Federal e Tocantins)',
+        'trt11_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 11ª Região (Amazonas e Roraima)',
+        'trt11_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 11ª Região (Amazonas e Roraima)',
+        'trt13_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
+        'trt13_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
+        'trt14_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
+        'trt14_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
+        'trt15_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo — Campinas e interior)',
+        'trt15_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo — Campinas e interior)',
+        'trt16_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 16ª Região (Maranhão)',
+        'trt16_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 16ª Região (Maranhão)',
+        'trt17_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 17ª Região (Espírito Santo)',
+        'trt17_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 17ª Região (Espírito Santo)',
+        'trt18_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 18ª Região (Goiás)',
+        'trt18_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 18ª Região (Goiás)',
+        'trt19_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 19ª Região (Alagoas)',
+        'trt19_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 19ª Região (Alagoas)',
+        'trt20_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 20ª Região (Sergipe)',
+        'trt20_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 20ª Região (Sergipe)',
+        'trt21_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 21ª Região (Rio Grande do Norte)',
+        'trt21_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 21ª Região (Rio Grande do Norte)',
+        'trt22_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 22ª Região (Piauí)',
+        'trt22_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 22ª Região (Piauí)',
+        'trt23_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 23ª Região (Mato Grosso)',
+        'trt23_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 23ª Região (Mato Grosso)',
+        'trt24_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 24ª Região (Mato Grosso do Sul)',
+        'trt24_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 24ª Região (Mato Grosso do Sul)',
         'datajud_historico' => 'A base processual do Conselho Nacional de Justiça (DataJud)',
         'tjsp_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjrj_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ)',
@@ -1055,6 +1203,29 @@ class ResultadoDetalhePresenter
         return $direta !== null && is_array($dados[$direta] ?? null) && $dados[$direta] !== [];
     }
 
+    /**
+     * O INVERSO: esta chave é a de um caminho DIRETO cujo produto já foi entregue pela chave
+     * VENDIDA? Então o bloco dela não vira card — a certidão está no card da vendida.
+     *
+     * 🔴 Sem isto o lote 573 (2026-09-04) mostrou DOIS cards de CND Federal para o mesmo CNPJ: o
+     * robô tentou primeiro e gravou "Sem emissão online" (INDETERMINADO), a fonte paga entregou
+     * depois a "Positiva com efeitos de negativa", e os dois blocos existiam não-vazios. O cliente
+     * comprou UMA certidão e viu duas respostas contraditórias com o mesmo nome — pior que ver a
+     * errada, porque não há como saber qual vale.
+     *
+     * O bloco da vendida só existe quando ela ROdou de verdade: o `CaminhoDiretoResolver` troca a
+     * instância ANTES da execução, então os dois blocos juntos significam sempre "o robô não
+     * entregou e a paga entrou no lugar". Quem manda é a vendida, que é a que fechou o produto.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function suplantadaPelaVendida(string $chave, array $dados): bool
+    {
+        $vendida = array_search($chave, self::CAMINHOS_DIRETOS, true);
+
+        return $vendida !== false && is_array($dados[$vendida] ?? null) && $dados[$vendida] !== [];
+    }
+
     public function blocos(ConsultaResultado $resultado, array $esperadas = []): array
     {
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
@@ -1076,6 +1247,12 @@ class ResultadoDetalhePresenter
         }
 
         foreach (self::ORDEM as $chave) {
+            // Caminho direto que não fechou o produto: quem responde é a chave vendida, e o card
+            // dela já está (ou estará) nesta mesma lista.
+            if ($this->suplantadaPelaVendida($chave, $dados)) {
+                continue;
+            }
+
             $temDado = array_key_exists($chave, $dados) && is_array($dados[$chave]) && ! empty($dados[$chave]);
 
             if (! $temDado) {
@@ -1235,6 +1412,51 @@ class ResultadoDetalhePresenter
                 'tjpe_pje_processos',
                 'trf1_pje_processos',
                 'trf6_pje_processos',
+                // TRT pelo `pjekz` — mesmo shape de lista de processos das demais PJe.
+                'trt1_pje_consulta_api_primeiro_grau',
+                'trt1_pje_consulta_api_segundo_grau',
+                'trt2_pje_consulta_api_primeiro_grau',
+                'trt2_pje_consulta_api_segundo_grau',
+                'trt4_pje_consulta_api_primeiro_grau',
+                'trt4_pje_consulta_api_segundo_grau',
+                'trt5_pje_consulta_api_primeiro_grau',
+                'trt5_pje_consulta_api_segundo_grau',
+                'trt6_pje_consulta_api_primeiro_grau',
+                'trt6_pje_consulta_api_segundo_grau',
+                'trt7_pje_consulta_api_primeiro_grau',
+                'trt7_pje_consulta_api_segundo_grau',
+                'trt8_pje_consulta_api_primeiro_grau',
+                'trt8_pje_consulta_api_segundo_grau',
+                'trt9_pje_consulta_api_primeiro_grau',
+                'trt9_pje_consulta_api_segundo_grau',
+                'trt10_pje_consulta_api_primeiro_grau',
+                'trt10_pje_consulta_api_segundo_grau',
+                'trt11_pje_consulta_api_primeiro_grau',
+                'trt11_pje_consulta_api_segundo_grau',
+                'trt13_pje_consulta_api_primeiro_grau',
+                'trt13_pje_consulta_api_segundo_grau',
+                'trt14_pje_consulta_api_primeiro_grau',
+                'trt14_pje_consulta_api_segundo_grau',
+                'trt15_pje_consulta_api_primeiro_grau',
+                'trt15_pje_consulta_api_segundo_grau',
+                'trt16_pje_consulta_api_primeiro_grau',
+                'trt16_pje_consulta_api_segundo_grau',
+                'trt17_pje_consulta_api_primeiro_grau',
+                'trt17_pje_consulta_api_segundo_grau',
+                'trt18_pje_consulta_api_primeiro_grau',
+                'trt18_pje_consulta_api_segundo_grau',
+                'trt19_pje_consulta_api_primeiro_grau',
+                'trt19_pje_consulta_api_segundo_grau',
+                'trt20_pje_consulta_api_primeiro_grau',
+                'trt20_pje_consulta_api_segundo_grau',
+                'trt21_pje_consulta_api_primeiro_grau',
+                'trt21_pje_consulta_api_segundo_grau',
+                'trt22_pje_consulta_api_primeiro_grau',
+                'trt22_pje_consulta_api_segundo_grau',
+                'trt23_pje_consulta_api_primeiro_grau',
+                'trt23_pje_consulta_api_segundo_grau',
+                'trt24_pje_consulta_api_primeiro_grau',
+                'trt24_pje_consulta_api_segundo_grau',
                 'datajud_historico',
                 'tjsp_segundo_grau',
                 'tjrj_processos',
@@ -1396,6 +1618,12 @@ class ResultadoDetalhePresenter
         $strip = [];
 
         foreach (self::SIGLAS as $chave => $sigla) {
+            // Mesma regra do laço de cards: um produto, um chip. O da via direta que não fechou
+            // contradiria o da vendida, com o mesmo nome e a mesma sigla.
+            if ($this->suplantadaPelaVendida($chave, $dados)) {
+                continue;
+            }
+
             $temDado = array_key_exists($chave, $dados) && is_array($dados[$chave]) && ! empty($dados[$chave]);
 
             if (! $temDado) {
@@ -2430,6 +2658,7 @@ class ResultadoDetalhePresenter
     {
         $this->cruzamentoCadastro = [];
         $this->documentoDoAlvo = null;
+        $this->arquivoDoAlvo = null;
 
         // 🔴 A conta sai do ALVO, não do resultado: `consulta_resultados` não tem `user_id` — a
         // dona da consulta é a ficha (participante ou cliente), que é de onde
@@ -2444,27 +2673,27 @@ class ResultadoDetalhePresenter
 
         $this->documentoDoAlvo = Documento::normalizar((string) ($alvo->documento ?? '')) ?: null;
 
-        $docs = [];
+        // Alvo Cliente arquiva sob si; alvo Participante arquiva sob o cliente dele. Participante
+        // órfão (sem `cliente_id`) não oferece destino — a tela cai no fluxo de escolha manual em
+        // vez de inventar um arquivamento que o usuário não pediu.
+        $clienteDoAlvo = $alvo instanceof Cliente ? (int) $alvo->id : (int) ($alvo->cliente_id ?? 0);
 
-        foreach ([
-            $dados['titular_telefone']['titular_documento'] ?? null,
-            $dados['busca_cpf_por_nome']['documento'] ?? null,
-        ] as $doc) {
-            $docs[] = $doc;
+        if ($clienteDoAlvo > 0) {
+            $this->arquivoDoAlvo = [
+                'cliente_id' => $clienteDoAlvo,
+                'rotulo' => $alvo instanceof Cliente
+                    ? (trim((string) $alvo->nomeExibicao()) ?: 'este cliente')
+                    : (trim((string) ($alvo->cliente->nomeExibicao() ?? '')) ?: 'o cliente deste alvo'),
+            ];
         }
 
-        foreach ((array) ($dados['titular_email']['candidatos'] ?? []) as $candidato) {
-            $docs[] = $candidato['documento'] ?? null;
-        }
-
-        foreach ((array) ($dados['investigativa_cpf']['parentes'] ?? []) as $parente) {
-            $docs[] = $parente['cpf'] ?? null;
-        }
-
-        $docs = array_values(array_filter(array_map(
-            fn ($d) => Documento::normalizar((string) ($d ?? '')) ?: null,
-            $docs,
-        )));
+        // 🔴 A lista dos documentos nomeados mora em `DocumentosNomeados`, não aqui. O
+        // `resolverAlvoDoResultado` usa a MESMA lista como guard antes de criar cadastro com a
+        // finalidade LGPD do lote — duas cópias fariam a porta aceitar um documento que esta tela
+        // nunca ofereceu. Até 2026-09-06 este trecho lia `busca_cpf_por_nome.documento`, chave que
+        // a fonte nunca gravou (ela devolve `candidatos`): o selo jamais acendia na busca por nome,
+        // que é onde ele mais decide — homônimo é o caso normal dela.
+        $docs = DocumentosNomeados::de($dados);
 
         if ($docs === []) {
             return;
@@ -2670,10 +2899,13 @@ class ResultadoDetalhePresenter
                 'CPF' => $candidato['cpf_formatado'] ?? null,
                 'Nascimento' => $candidato['nascimento'] ?? null,
                 'Sexo' => $candidato['sexo'] ?? null,
+                // O selo é o que desempata o homônimo: entre onze CPFs, o que já é gente do
+                // usuário é o candidato que ele reconhece. Mesma peça das outras buscas inversas.
+                'No seu cadastro' => $this->seloCadastro($candidato['cpf'] ?? null, $candidato['nome'] ?? null),
             ]);
         }, $candidatos))];
 
-        return $this->bloco(
+        $bloco = $this->bloco(
             'busca_cpf_por_nome',
             $this->nomeFonte('busca_cpf_por_nome'),
             null,
@@ -2684,6 +2916,77 @@ class ResultadoDetalhePresenter
             'Busca por nome em base agregada privada, sem fé pública e sem documento anexável. '
                 .'Nome igual não é a mesma pessoa: confirme o CPF por outra fonte antes de usá-lo.',
         );
+
+        $bloco['acoes_cadastro'] = $this->acoesCadastroDeCandidatos($candidatos, $resultadoId);
+
+        return $bloco;
+    }
+
+    /**
+     * A saída do CPF descoberto: guardá-lo no cadastro, um a um e por decisão explícita.
+     *
+     * 🔴 **Existe porque o achado morria na tela.** Quem paga esta fonte paga para descobrir um
+     * CPF, e até 2026-09-06 o único destino dele era o copiar-e-colar: o usuário recadastrava o
+     * documento à mão em outra tela, redigitando o nome que a origem já tinha devolvido — e
+     * digitação à mão de CPF é como nasce cadastro sobre documento errado.
+     *
+     * 🔴 **Nunca automático, e a razão é o próprio produto da fonte.** Homônimo é o caso NORMAL
+     * aqui: promover sozinha o primeiro candidato faria o sistema afirmar uma identidade que ele
+     * não tem como sustentar. Quem escolhe entre os onze é quem responde pela escolha — e é
+     * exatamente essa decisão que o comprovante da fonte registra ({@see
+     * \App\Services\Consultas\Fontes\Investigacao\BuscaCpfPorNomeFonte::fichasComprovante()}).
+     * A regra é a mesma de `BuscarCpfPorNome::promoveSozinha()`, que só grava identidade quando os
+     * seis dígitos publicados pela Receita deixam UM candidato de pé; aqui não há máscara nenhuma
+     * para desempatar, então não há promoção automática.
+     *
+     * ⚠️ **Candidato que já é gente do usuário não vira botão.** Ele já tem ficha, e oferecer
+     * "guardar" ali convidaria à duplicata que a invariante de identidade proíbe — o selo na linha
+     * já diz o que precisa ser dito.
+     *
+     * @param  list<array<string,mixed>>  $candidatos
+     * @return array{titulo: string, ajuda: string, resultado_id: int|string, cliente_id: int|null, cliente_rotulo: string|null, itens: list<array<string,mixed>>}|null
+     */
+    private function acoesCadastroDeCandidatos(array $candidatos, int|string|null $resultadoId): ?array
+    {
+        if ($resultadoId === null || $candidatos === []) {
+            return null;
+        }
+
+        $itens = [];
+
+        foreach ($candidatos as $candidato) {
+            $cpf = Documento::normalizar((string) ($candidato['cpf'] ?? ''));
+
+            if ($cpf === '' || isset($this->cruzamentoCadastro[$cpf]) || $cpf === $this->documentoDoAlvo) {
+                continue;
+            }
+
+            $itens[] = [
+                'documento' => $cpf,
+                'documento_formatado' => $candidato['cpf_formatado'] ?? Cpf::formatar($cpf),
+                'nome' => trim((string) ($candidato['nome'] ?? '')) ?: null,
+                // Os desempatadores viajam junto para a confirmação: a tela pergunta "guardar
+                // ESTE?" e quem confirma precisa reconhecer a pessoa sem voltar à lista.
+                'detalhe' => $this->camposEmLinha([
+                    'Nascimento' => $candidato['nascimento'] ?? null,
+                    'Sexo' => $candidato['sexo'] ?? null,
+                ]) ?: null,
+            ];
+        }
+
+        if ($itens === []) {
+            return null;
+        }
+
+        return [
+            'titulo' => 'Guardar no cadastro',
+            'ajuda' => 'Guardar cria a ficha da pessoa e nada mais — não afirma que ela é a que '
+                .'você procura, e não executa consulta nenhuma.',
+            'resultado_id' => $resultadoId,
+            'cliente_id' => $this->arquivoDoAlvo['cliente_id'] ?? null,
+            'cliente_rotulo' => $this->arquivoDoAlvo['rotulo'] ?? null,
+            'itens' => $itens,
+        ];
     }
 
     /**
@@ -3223,6 +3526,11 @@ class ResultadoDetalhePresenter
             'objeto' => 'Objeto',
             'ementa' => 'Ementa',
             'partes' => 'Partes',
+            // Colunas que TODA a família processual (eSAJ, PJe, PJe-API, DataJud) grava na linha
+            // e o presenter descartava por não ter rótulo: sem elas o card mostrava o processo
+            // sem dizer o que aconteceu nele por último — dado pago sumindo em silêncio.
+            'ultima_movimentacao' => 'Última movimentação',
+            'total_movimentacoes' => 'Movimentações',
             'address' => 'Endereço',
             'program' => 'Programa',
             'list' => 'Lista',

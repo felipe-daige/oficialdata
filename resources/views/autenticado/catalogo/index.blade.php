@@ -31,8 +31,8 @@
     <div class="mb-4 sm:mb-6">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Catálogo de Produtos</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Registro 0200 do SPED &mdash; painel fiscal consolidado</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Catálogo de Produtos</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Registro 0200 do SPED &mdash; painel fiscal consolidado</p>
             </div>
             <div class="flex items-center gap-3">
                 {{-- Exporta o catálogo respeitando os filtros ATUAIS da tela. Como o form de filtros
@@ -58,31 +58,31 @@
     {{-- ═══ BLOCO 1: Resumo Fiscal ═══ --}}
     <div class="border border-gray-300 rounded overflow-hidden mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo Fiscal do Catálogo</span>
+            <span class="text-base font-semibold text-gray-900">Resumo Fiscal do Catálogo</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-gray-200 bg-white">
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">Total Produtos</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Total Produtos</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($kpis['total_produtos'] ?? 0, 0, ',', '.') }}</p>
             </div>
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">Com Movimentação</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Com Movimentação</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($kpis['com_movimentacao'] ?? 0, 0, ',', '.') }}</p>
             </div>
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">Sem Movimentação</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Sem Movimentação</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($kpis['sem_movimentacao'] ?? 0, 0, ',', '.') }}</p>
             </div>
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">Valor Movimentado</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Valor Movimentado</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">R$&nbsp;{{ number_format($kpis['valor_movimentado'] ?? 0, 0, ',', '.') }}</p>
             </div>
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">Alíq. Divergente</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Alíq. Divergente</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($kpis['aliq_divergente'] ?? 0, 0, ',', '.') }}</p>
             </div>
             <div class="p-3 sm:p-4" title="Mercadoria/produto (tipo 00–06) sem NCM no 0200 — gap fiscal real. Itens que não exigem NCM (uso/consumo, ativo, serviços, outras) não entram.">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">NCM faltando</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">NCM faltando</p>
                 <p class="text-lg font-bold mt-0.5" style="color: {{ ($kpis['ncm_faltando'] ?? 0) > 0 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text)' }}">{{ number_format($kpis['ncm_faltando'] ?? 0, 0, ',', '.') }}</p>
             </div>
         </div>
@@ -95,23 +95,23 @@
     @endphp
     <div class="border border-amber-300 rounded overflow-hidden mb-4">
         <div class="bg-amber-50 px-4 py-2 border-b border-amber-200 flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-amber-700 uppercase tracking-widest">Mudanças de Cadastro (drift entre importações)</span>
-            <span class="text-[10px] text-amber-700">{{ $drift['itens_afetados'] }} item(ns) afetado(s)</span>
+            <span class="text-base font-semibold text-amber-700">Mudanças de Cadastro (drift entre importações)</span>
+            <span class="text-sm text-amber-700">{{ $drift['itens_afetados'] }} item(ns) afetado(s)</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 divide-x divide-gray-200 bg-white">
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">Total Mudanças</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">Total Mudanças</p>
                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($drift['total'], 0, ',', '.') }}</p>
             </div>
             @foreach($driftLabels as $campo => [$label, $hex])
             <div class="p-3 sm:p-4">
-                <p class="text-[10px] uppercase text-gray-400 font-semibold tracking-wide">{{ $label }}</p>
+                <p class="text-sm uppercase text-gray-500 font-semibold tracking-wide">{{ $label }}</p>
                 <p class="text-lg font-bold mt-0.5" style="color: {{ ($drift['por_campo'][$campo] ?? 0) > 0 ? $hex : 'var(--ui-text-faint)' }}">{{ number_format($drift['por_campo'][$campo] ?? 0, 0, ',', '.') }}</p>
             </div>
             @endforeach
         </div>
         <div class="bg-gray-50 px-4 py-1.5 border-t border-gray-200">
-            <span class="text-[11px] text-gray-500">Abra um produto (“Ver detalhes”) para a linha do tempo das mudanças. NCM alterado pode indicar reclassificação ou erro de cadastro (risco fiscal).</span>
+            <span class="text-sm text-gray-500">Abra um produto (“Ver detalhes”) para a linha do tempo das mudanças. NCM alterado pode indicar reclassificação ou erro de cadastro (risco fiscal).</span>
         </div>
     </div>
     @endif
@@ -121,11 +121,11 @@
     @if($temCfops || $temCsts)
     <div class="border border-gray-300 rounded overflow-hidden mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Análise Fiscal</span>
+            <span class="text-base font-semibold text-gray-900">Análise Fiscal</span>
         </div>
         <div class="bg-white grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-gray-200">
             <div class="p-4 flex flex-col">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-3">Top 10 CFOPs por Frequência</p>
+                <p class="text-sm font-semibold text-gray-600 mb-3">Top 10 CFOPs por Frequência</p>
                 <div id="chart-cfops"></div>
                 @if($temCfops)
                 @php
@@ -314,7 +314,7 @@
                 @endphp
                 <div class="mt-auto pt-3 border-t border-gray-100 space-y-0.5">
                     @foreach($cfops as $cfop)
-                    <p class="text-[11px] text-gray-500">
+                    <p class="text-sm text-gray-500">
                         <span class="font-semibold text-gray-700">{{ $cfop->cfop }}</span>
                         <span class="mx-0.5">&bull;</span>
                         {{ $cfopDict[$cfop->cfop] ?? 'Código fiscal de operação' }}
@@ -324,7 +324,7 @@
                 @endif
             </div>
             <div class="p-4 flex flex-col">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-3">Distribuição CSTs ICMS</p>
+                <p class="text-sm font-semibold text-gray-600 mb-3">Distribuição CSTs ICMS</p>
                 <div id="chart-csts"></div>
                 @if($temCsts)
                 @php
@@ -353,7 +353,7 @@
                 @endphp
                 <div class="mt-auto pt-3 border-t border-gray-100 space-y-0.5">
                     @foreach($csts_icms as $cst)
-                    <p class="text-[11px] text-gray-500">
+                    <p class="text-sm text-gray-500">
                         <span class="font-semibold text-gray-700">CST {{ $cst->cst_icms }}</span>
                         <span class="mx-0.5">&bull;</span>
                         {{ $cstDict[$cst->cst_icms] ?? 'Código de Situação Tributária' }}
@@ -369,7 +369,7 @@
     {{-- ═══ Filtros ═══ --}}
     <div class="border border-gray-300 rounded mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 rounded-t">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+            <span class="text-base font-semibold text-gray-900">Filtros</span>
         </div>
         <div class="bg-white p-3 sm:p-4">
             @php
@@ -379,8 +379,8 @@
             <form method="GET" action="/app/catalogo" data-mobile-filters>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <div>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Cliente</label>
-                    <select name="cliente_id" class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">Cliente</label>
+                    <select name="cliente_id" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos</option>
                         @foreach($clientes as $c)
                         <option value="{{ $c->id }}" {{ ($filtros['cliente_id'] ?? '') == $c->id ? 'selected' : '' }}>{{ $c->razao_social }}</option>
@@ -388,8 +388,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Importação</label>
-                    <select name="importacao_id" class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">Importação</label>
+                    <select name="importacao_id" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todas</option>
                         @foreach($importacoes as $imp)
                         <option value="{{ $imp->id }}" {{ ($filtros['importacao_id'] ?? '') == $imp->id ? 'selected' : '' }}>{{ $imp->filename }} · {{ $imp->tipo_efd }} · {{ $imp->created_at?->format('d/m/Y') }}</option>
@@ -397,8 +397,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Tipo</label>
-                    <select name="tipo_item" class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">Tipo</label>
+                    <select name="tipo_item" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos</option>
                         @foreach($tipoLabels as $cod => $label)
                         <option value="{{ $cod }}" {{ ($filtros['tipo_item'] ?? '') == $cod ? 'selected' : '' }}>{{ $cod }} - {{ $label }}</option>
@@ -406,46 +406,46 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">NCM</label>
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">NCM</label>
                     <input type="text" name="ncm" value="{{ $filtros['ncm'] ?? '' }}" placeholder="Ex: 39269090"
-                        class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Busca</label>
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">Busca</label>
                     <input type="text" name="busca" value="{{ $filtros['busca'] ?? '' }}" placeholder="Código, descrição..."
-                        class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 </div>
 
                 {{-- CFOP --}}
                 <div class="relative" data-pop>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">CFOP</label>
-                    <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 text-[13px] py-2.5 px-3 border border-gray-300 rounded bg-white hover:border-gray-400">
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">CFOP</label>
+                    <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 text-sm py-2.5 px-3 border border-gray-300 rounded bg-white hover:border-gray-400">
                         <span class="truncate {{ count($cfopsSel) ? 'text-gray-900 font-medium' : 'text-gray-500' }}">{{ count($cfopsSel) ? count($cfopsSel).' selec.' : 'Todos' }}</span>
                         <svg data-pop-chevron class="w-4 h-4 text-gray-400 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </button>
                     <div data-pop-panel class="hidden absolute z-30 left-0 mt-1 w-80 max-w-[calc(100vw-2.5rem)] bg-white border border-gray-300 rounded shadow-lg">
                         <div class="flex items-center gap-2 p-2 border-b border-gray-200 bg-gray-50 rounded-t">
-                            <input type="text" oninput="catFiltro.buscar('cfop', this.value)" placeholder="buscar código ou descrição…" class="flex-1 min-w-0 text-[12px] py-1.5 px-2.5 border border-gray-300 rounded">
-                            <span id="cfopCount" class="text-[11px] font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cfopsSel) ? count($cfopsSel).' sel.' : '' }}</span>
+                            <input type="text" oninput="catFiltro.buscar('cfop', this.value)" placeholder="buscar código ou descrição…" class="flex-1 min-w-0 text-sm py-1.5 px-2.5 border border-gray-300 rounded">
+                            <span id="cfopCount" class="text-sm font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cfopsSel) ? count($cfopsSel).' sel.' : '' }}</span>
                         </div>
                         <div id="cfopBox" class="max-h-[240px] overflow-y-auto divide-y divide-gray-100">
                             @forelse($cfopOpcoes as $cf)
-                                <label data-row data-search="{{ strtolower($cf['codigo'].' '.$cf['descricao']) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                                <label data-row data-search="{{ strtolower($cf['codigo'].' '.$cf['descricao']) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                     <input type="checkbox" name="cfops[]" value="{{ $cf['codigo'] }}" onchange="catFiltro.contar('cfop')" @checked(in_array($cf['codigo'], $cfopsSel, true))>
                                     <span class="font-mono font-semibold text-gray-900">{{ $cf['codigo'] }}</span>
                                     @if($cf['tipo'] !== 'indefinido')
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
+                                        <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
                                     @endif
                                     <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '—' }}</span>
                                 </label>
                             @empty
-                                <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem movimentação no filtro.</span>
+                                <span class="block px-2.5 py-2 text-sm text-gray-500">Sem movimentação no filtro.</span>
                             @endforelse
                         </div>
                         @if(count($cfopOpcoes))
                             <div class="px-2.5 py-1.5 border-t border-gray-200 bg-gray-50 rounded-b flex gap-3">
-                                <button type="button" onclick="catFiltro.marcar('cfop', true)" class="text-[11px] text-blue-600 cursor-pointer">Marcar visíveis</button>
-                                <button type="button" onclick="catFiltro.marcar('cfop', false)" class="text-[11px] text-gray-500 cursor-pointer">Limpar seleção</button>
+                                <button type="button" onclick="catFiltro.marcar('cfop', true)" class="text-sm text-blue-600 cursor-pointer">Marcar visíveis</button>
+                                <button type="button" onclick="catFiltro.marcar('cfop', false)" class="text-sm text-gray-500 cursor-pointer">Limpar seleção</button>
                             </div>
                         @endif
                     </div>
@@ -453,30 +453,30 @@
 
                 {{-- CST --}}
                 <div class="relative" data-pop>
-                    <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">CST</label>
-                    <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 text-[13px] py-2.5 px-3 border border-gray-300 rounded bg-white hover:border-gray-400">
+                    <label class="block text-sm font-semibold text-gray-500 mb-1">CST</label>
+                    <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 text-sm py-2.5 px-3 border border-gray-300 rounded bg-white hover:border-gray-400">
                         <span class="truncate {{ count($cstsSel) ? 'text-gray-900 font-medium' : 'text-gray-500' }}">{{ count($cstsSel) ? count($cstsSel).' selec.' : 'Todos' }}</span>
                         <svg data-pop-chevron class="w-4 h-4 text-gray-400 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </button>
                     <div data-pop-panel class="hidden absolute z-30 right-0 lg:left-0 mt-1 w-52 max-w-[calc(100vw-2.5rem)] bg-white border border-gray-300 rounded shadow-lg">
                         <div class="flex items-center gap-2 p-2 border-b border-gray-200 bg-gray-50 rounded-t">
-                            <input type="text" oninput="catFiltro.buscar('cst', this.value)" placeholder="buscar…" class="flex-1 min-w-0 text-[12px] py-1.5 px-2.5 border border-gray-300 rounded">
-                            <span id="cstCount" class="text-[11px] font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cstsSel) ? count($cstsSel).' sel.' : '' }}</span>
+                            <input type="text" oninput="catFiltro.buscar('cst', this.value)" placeholder="buscar…" class="flex-1 min-w-0 text-sm py-1.5 px-2.5 border border-gray-300 rounded">
+                            <span id="cstCount" class="text-sm font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cstsSel) ? count($cstsSel).' sel.' : '' }}</span>
                         </div>
                         <div id="cstBox" class="max-h-[240px] overflow-y-auto divide-y divide-gray-100">
                             @forelse($facetas['csts'] ?? [] as $ct)
-                                <label data-row data-search="{{ strtolower($ct) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                                <label data-row data-search="{{ strtolower($ct) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                     <input type="checkbox" name="csts[]" value="{{ $ct }}" onchange="catFiltro.contar('cst')" @checked(in_array($ct, $cstsSel, true))>
                                     <span class="font-mono font-semibold text-gray-900">{{ $ct }}</span>
                                 </label>
                             @empty
-                                <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem dados.</span>
+                                <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados.</span>
                             @endforelse
                         </div>
                         @if(count($facetas['csts'] ?? []))
                             <div class="px-2.5 py-1.5 border-t border-gray-200 bg-gray-50 rounded-b flex gap-3">
-                                <button type="button" onclick="catFiltro.marcar('cst', true)" class="text-[11px] text-blue-600 cursor-pointer">Marcar visíveis</button>
-                                <button type="button" onclick="catFiltro.marcar('cst', false)" class="text-[11px] text-gray-500 cursor-pointer">Limpar seleção</button>
+                                <button type="button" onclick="catFiltro.marcar('cst', true)" class="text-sm text-blue-600 cursor-pointer">Marcar visíveis</button>
+                                <button type="button" onclick="catFiltro.marcar('cst', false)" class="text-sm text-gray-500 cursor-pointer">Limpar seleção</button>
                             </div>
                         @endif
                     </div>
@@ -498,7 +498,7 @@
     @if($itens->isEmpty())
     <div class="border border-gray-300 rounded overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Catálogo de Itens &mdash; Registro 0200</span>
+            <span class="text-base font-semibold text-gray-900">Catálogo de Itens &mdash; Registro 0200</span>
         </div>
         <div class="bg-white py-16 text-center">
             <div class="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -507,15 +507,15 @@
                 </svg>
             </div>
             <p class="text-sm font-semibold text-gray-700">Nenhum item encontrado</p>
-            <p class="text-xs text-gray-500 mt-1">Ajuste os filtros ou importe arquivos EFD para popular o catálogo</p>
+            <p class="text-sm text-gray-500 mt-1">Ajuste os filtros ou importe arquivos EFD para popular o catálogo</p>
         </div>
     </div>
     @else
 
     <div class="border border-gray-300 rounded overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Catálogo de Itens &mdash; Registro 0200</span>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $paginacao['total'] }}</span>
+            <span class="text-base font-semibold text-gray-900">Catálogo de Itens &mdash; Registro 0200</span>
+            <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $paginacao['total'] }}</span>
         </div>
 
         {{-- Mobile cards --}}
@@ -530,27 +530,27 @@
             <div class="p-3 {{ $divergente ? 'border-l-2 border-l-amber-400' : '' }}">
                 <div class="flex items-start justify-between mb-2">
                     <div>
-                        <p class="font-mono text-[10px] text-gray-500 uppercase">{{ $item->cod_item }}</p>
+                        <p class="font-mono text-sm text-gray-500 uppercase">{{ $item->cod_item }}</p>
                         <p class="text-sm font-semibold text-gray-800 mt-0.5">{{ Str::limit($item->descr_item, 60) }}</p>
                     </div>
                     @if($divergente)
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">Divergente</span>
+                    <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #b45309">Divergente</span>
                     @elseif($semMov)
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #9ca3af">Sem Mov.</span>
+                    <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">Sem Mov.</span>
                     @else
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #047857">OK</span>
+                    <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #047857">OK</span>
                     @endif
                 </div>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div><span class="text-[10px] text-gray-400 uppercase">NCM:</span> <span class="font-mono text-gray-700">{{ $item->cod_ncm ?: '—' }}</span></div>
-                    <div><span class="text-[10px] text-gray-400 uppercase">Tipo:</span> <span class="text-gray-700">{{ $tipoLabels[$item->tipo_item] ?? ($item->tipo_item ?: '—') }}</span></div>
-                    <div><span class="text-[10px] text-gray-400 uppercase">ICMS Cat.:</span> <span class="text-gray-700">{{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '—' }}</span></div>
-                    <div><span class="text-[10px] text-gray-400 uppercase">ICMS Notas:</span> <span class="{{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">{{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '—' }}</span></div>
-                    <div><span class="text-[10px] text-gray-400 uppercase">Movim.:</span> <span class="text-gray-700">{{ $item->total_movimentacoes ?? 0 }}</span></div>
-                    <div><span class="text-[10px] text-gray-400 uppercase">Valor:</span> <span class="font-mono text-gray-700">{{ !$semMov ? 'R$ ' . number_format((float)($item->valor_movimentado ?? 0), 2, ',', '.') : '—' }}</span></div>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                    <div><span class="text-sm text-gray-500 uppercase">NCM:</span> <span class="font-mono text-gray-700">{{ $item->cod_ncm ?: '—' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">Tipo:</span> <span class="text-gray-700">{{ $tipoLabels[$item->tipo_item] ?? ($item->tipo_item ?: '—') }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">ICMS Cat.:</span> <span class="text-gray-700">{{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '—' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">ICMS Notas:</span> <span class="{{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">{{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '—' }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">Movim.:</span> <span class="text-gray-700">{{ $item->total_movimentacoes ?? 0 }}</span></div>
+                    <div><span class="text-sm text-gray-500 uppercase">Valor:</span> <span class="font-mono text-gray-700">{{ !$semMov ? 'R$ ' . number_format((float)($item->valor_movimentado ?? 0), 2, ',', '.') : '—' }}</span></div>
                 </div>
                 <button onclick="toggleHistorico(this, '{{ $item->cod_item }}', {{ $item->cliente_id }})"
-                    class="mt-2 text-xs text-gray-600 hover:text-gray-900 hover:underline">Ver detalhes</button>
+                    class="mt-2 text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver detalhes</button>
                 <div class="catalogo-historico hidden mt-2 border-t border-gray-100 pt-2 overflow-x-auto"></div>
             </div>
             @endforeach
@@ -561,15 +561,15 @@
             <table class="min-w-full text-sm">
                 <thead>
                     <tr class="border-b border-gray-300">
-                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Código</th>
-                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Descrição</th>
-                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">NCM</th>
-                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
-                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Alíq. Catálogo</th>
-                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Alíq. Notas</th>
-                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Movim.</th>
-                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor Movim.</th>
-                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Status</th>
+                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Código</th>
+                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Descrição</th>
+                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">NCM</th>
+                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Alíq. Catálogo</th>
+                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Alíq. Notas</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Movim.</th>
+                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor Movim.</th>
+                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -582,49 +582,49 @@
                     @endphp
                     <tr class="hover:bg-gray-50/50 cursor-pointer catalogo-row transition-colors"
                         onclick="toggleHistorico(this, '{{ $item->cod_item }}', {{ $item->cliente_id }})">
-                        <td class="px-3 py-2.5 font-mono text-xs text-gray-700">{{ $item->cod_item }}</td>
+                        <td class="px-3 py-2.5 font-mono text-sm text-gray-700">{{ $item->cod_item }}</td>
                         <td class="px-3 py-2.5 text-gray-700 truncate max-w-[250px]" title="{{ $item->descr_item }}">{{ $item->descr_item }}</td>
-                        <td class="px-3 py-2.5 font-mono text-xs">
+                        <td class="px-3 py-2.5 font-mono text-sm">
                             @if($item->cod_ncm)
-                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #4338ca">{{ $item->cod_ncm }}</span>
+                            <span class="px-1.5 py-0.5 rounded text-sm font-bold text-white" style="background-color: #4338ca">{{ $item->cod_ncm }}</span>
                             @else
-                            <span class="text-gray-400">&mdash;</span>
+                            <span class="text-gray-500">&mdash;</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2.5 text-xs">
+                        <td class="px-3 py-2.5 text-sm">
                             @if($item->tipo_item)
-                            <span class="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px]">{{ $tipoLabels[$item->tipo_item] ?? 'Tipo ' . $item->tipo_item }}</span>
+                            <span class="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-sm">{{ $tipoLabels[$item->tipo_item] ?? 'Tipo ' . $item->tipo_item }}</span>
                             @else
-                            <span class="text-gray-400">&mdash;</span>
+                            <span class="text-gray-500">&mdash;</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2.5 text-right text-xs {{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">
+                        <td class="px-3 py-2.5 text-right text-sm {{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">
                             {{ $aliqCat !== null ? number_format($aliqCat, 2, ',', '.') . '%' : '—' }}
                         </td>
-                        <td class="px-3 py-2.5 text-right text-xs {{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">
+                        <td class="px-3 py-2.5 text-right text-sm {{ $divergente ? 'text-amber-600 font-semibold' : 'text-gray-700' }}">
                             {{ $aliqNotas !== null ? number_format($aliqNotas, 2, ',', '.') . '%' : '—' }}
                         </td>
                         <td class="px-3 py-2.5 text-center">
                             @if($semMov)
-                            <span class="text-xs text-gray-400">&mdash;</span>
+                            <span class="text-sm text-gray-500">&mdash;</span>
                             @else
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #374151">{{ $item->total_movimentacoes }}</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #374151">{{ $item->total_movimentacoes }}</span>
                             @endif
                         </td>
-                        <td class="px-3 py-2.5 text-right text-xs font-mono text-gray-700">
+                        <td class="px-3 py-2.5 text-right text-sm font-mono text-gray-700">
                             @if(!$semMov)
                             R$&nbsp;{{ number_format((float)($item->valor_movimentado ?? 0), 2, ',', '.') }}
                             @else
-                            <span class="text-gray-400">&mdash;</span>
+                            <span class="text-gray-500">&mdash;</span>
                             @endif
                         </td>
                         <td class="px-3 py-2.5 text-center">
                             @if($divergente)
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">Divergente</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #b45309">Divergente</span>
                             @elseif($semMov)
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #9ca3af">Sem Mov.</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #9ca3af">Sem Mov.</span>
                             @else
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #047857">OK</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #047857">OK</span>
                             @endif
                         </td>
                     </tr>
@@ -641,29 +641,29 @@
         {{-- Paginação --}}
         @if($paginacao['total_pages'] > 1)
         <div class="px-4 py-3 border-t border-gray-300 bg-white flex items-center justify-between">
-            <span class="text-[10px] text-gray-500 uppercase tracking-wide">Mostrando {{ ($paginacao['page'] - 1) * $paginacao['per_page'] + 1 }}–{{ min($paginacao['page'] * $paginacao['per_page'], $paginacao['total']) }} de {{ $paginacao['total'] }}</span>
+            <span class="text-sm text-gray-500">Mostrando {{ ($paginacao['page'] - 1) * $paginacao['per_page'] + 1 }}–{{ min($paginacao['page'] * $paginacao['per_page'], $paginacao['total']) }} de {{ $paginacao['total'] }}</span>
             <div class="flex gap-1">
                 @if($paginacao['page'] > 1)
                 <a href="/app/catalogo?{{ http_build_query(array_merge($filtros, ['page' => $paginacao['page'] - 1])) }}" data-link
-                    class="px-2 py-1 text-[10px] border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&laquo;</a>
+                    class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&laquo;</a>
                 @endif
                 @for($p = max(1, $paginacao['page'] - 2); $p <= min($paginacao['total_pages'], $paginacao['page'] + 2); $p++)
                 @if($p == $paginacao['page'])
-                <span class="px-2 py-1 text-[10px] font-bold rounded text-white" style="background-color: #1f2937">{{ $p }}</span>
+                <span class="px-2 py-1 text-sm font-bold rounded text-white" style="background-color: #1f2937">{{ $p }}</span>
                 @else
                 <a href="/app/catalogo?{{ http_build_query(array_merge($filtros, ['page' => $p])) }}" data-link
-                    class="px-2 py-1 text-[10px] border border-gray-300 rounded hover:bg-gray-50 text-gray-700">{{ $p }}</a>
+                    class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">{{ $p }}</a>
                 @endif
                 @endfor
                 @if($paginacao['page'] < $paginacao['total_pages'])
                 <a href="/app/catalogo?{{ http_build_query(array_merge($filtros, ['page' => $paginacao['page'] + 1])) }}" data-link
-                    class="px-2 py-1 text-[10px] border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&raquo;</a>
+                    class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&raquo;</a>
                 @endif
             </div>
         </div>
         @else
         <div class="px-4 py-3 border-t border-gray-300 bg-white">
-            <span class="text-[10px] text-gray-500 uppercase tracking-wide">{{ $paginacao['total'] }} item(ns)</span>
+            <span class="text-sm text-gray-500">{{ $paginacao['total'] }} item(ns)</span>
         </div>
         @endif
     </div>
@@ -705,7 +705,7 @@
         // uma linha para o histórico inteiro quando a resposta chega. Fallback para casca sem runtime.
         histDiv.innerHTML = window.Motion
             ? window.Motion.esqueletoHtml('texto', 3)
-            : '<p class="p-4 text-xs text-gray-400">Carregando...</p>';
+            : '<p class="p-4 text-sm text-gray-500">Carregando...</p>';
 
         fetch('/app/catalogo/historico/' + encodeURIComponent(codItem) + '?cliente_id=' + clienteId, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -716,7 +716,7 @@
             histDiv.innerHTML = html;
         })
         .catch(function() {
-            histDiv.innerHTML = '<p class="p-4 text-xs text-red-400">Erro ao carregar</p>';
+            histDiv.innerHTML = '<p class="p-4 text-sm text-red-400">Erro ao carregar</p>';
         });
     };
 

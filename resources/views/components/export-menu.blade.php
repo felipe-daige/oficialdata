@@ -21,7 +21,7 @@
 
 <x-modal :id="$id" :titulo="$titulo">
     @if ($descricao)
-        <p class="text-[13px] text-gray-600 mb-3">{{ $descricao }}</p>
+        <p class="text-sm leading-relaxed text-gray-600 mb-3">{{ $descricao }}</p>
     @endif
     <div class="space-y-2">
         {{ $slot }}

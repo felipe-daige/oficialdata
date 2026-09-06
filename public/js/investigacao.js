@@ -997,7 +997,7 @@
             if (!candidatosNome) { return; }
 
             candidatosNome.hidden = false;
-            candidatosNome.innerHTML = '<p class="text-[11px] text-gray-600 mb-1.5">'
+            candidatosNome.innerHTML = '<p class="text-sm text-gray-600 mb-1.5">'
                 + candidatos.length + ' resultados para este nome. Escolha quem é o alvo:'
                 + (aviso ? ' ' + esc(aviso) : '')
                 + '</p>'
@@ -1013,7 +1013,7 @@
                         + 'data-alvo-nome-nascimento="' + esc(c.nascimento_iso || '') + '">'
                         + '<span class="block text-sm font-semibold text-gray-900">'
                         + esc(c.nome || c.documento_formatado) + '</span>'
-                        + '<span class="block text-[11px] text-gray-600 mt-0.5">'
+                        + '<span class="block text-sm text-gray-600 mt-0.5">'
                         + esc(c.documento_formatado) + (extra ? ' · ' + esc(extra) : '') + '</span>'
                         + '</button>';
                 }).join('');
@@ -3315,6 +3315,18 @@
         }
 
         function grupoDaAresta(aresta) {
+            var vinculoBruto = String(aresta.vinculo || '').toLowerCase();
+
+            // 🔴 A busca reversa é UM subgrafo, e um filtro só tem de governá-lo inteiro: a linha
+            // alvo→número (proveniência, sem badge de confiança) e a linha número→titular. Julgadas
+            // separadamente, "Consultas" apagaria a primeira e deixaria o número pendurado em nada,
+            // com o titular ao lado — um par solto que lê como afirmação sem origem. Vem ANTES do
+            // teste de proveniência justamente por isso.
+            if (['telefone_pesquisado', 'email_pesquisado', 'titular_da_linha',
+                'cadastro_no_email'].indexOf(vinculoBruto) !== -1) {
+                return 'cadastro';
+            }
+
             // Proveniência ("este alvo foi consultado aqui") não é vínculo entre entidades: tem
             // grupo próprio para poder ser desligada inteira sem apagar sociedade nem patrimônio.
             if (aresta.proveniencia) { return 'consultas'; }

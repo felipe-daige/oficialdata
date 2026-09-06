@@ -79,6 +79,35 @@ que É o próprio alvo não vira nó: já está desenhado, e o vínculo da linha
 O cruzamento com o cadastro do usuário sai de `App\Services\Patrimonio\DonosDeVeiculo`, calculado
 uma vez por nível da caminhada (uma query) — ver `docs/produtos/busca-de-bens/estado-atual.md` §14.
 
+## 1.2 As buscas reversas (2026-09-04)
+
+`titular_telefone` e `titular_email` passaram a desenhar. As duas eram lidas só pelo detalhe da
+consulta; no quadro, o dinheiro gasto nelas não aparecia.
+
+🔴 **A pessoa pende do CONTATO, nunca do alvo.** É a armadilha inteira desta fonte: a busca foi
+COBRADA na ficha do alvo, mas ela não afirma que a linha é dele — responde "quem a base diz ser o
+titular DESTE número". A aresta do alvo com o número é de PROVENIÊNCIA ("a consulta partiu daqui");
+quem sai do contato para a pessoa é a afirmação da origem.
+
+🔴 **O e-mail sai TRACEJADO (`hipotese`), o telefone não.** Mesma assimetria que
+`ResolverAlvoPorSemente::promoveSozinha()` já escrevia: o telefone tem registro que nomeia UMA
+pessoa com endereço; o e-mail tem associação sem método declarado, e o smoke de 2026-08-27 devolveu
+para um endereço pessoal conhecido alguém que NÃO é o titular. Linha cheia leria como fato.
+
+Confiança `INDICIO` nos dois — agregador privado, sem fé pública. O nó do contato usa
+`idInformacao()`, então CONVERGE com o mesmo número vindo da ficha da Receita ou da investigativa:
+é aí que o quadro mostra que duas coisas eram a mesma.
+
+⚠️ **Uma entrada por CONSULTA, não por documento.** A pergunta da busca reversa é um contato, e o
+mesmo alvo compra uma por número. `resultadosPorDocumento()` devolve todos os resultados; um leitor
+que ficasse no mais recente (como o da ficha investigativa, que é uma por alvo) desenharia UMA e
+engoliria as outras. Medido em produção 2026-09-04: o cliente 512 tinha três buscas de telefone
+pagas, com três números e três titulares diferentes.
+
+O endereço consultado do e-mail vem de `_alvo_contexto` — o bloco da fonte só guarda a lista de
+candidatos. Sem âncora a fonte não desenha; inventar um endereço para pendurar as pessoas seria
+pior que não desenhar.
+
 ## 2. 🔴 A restrição que define a tela: o CPF do sócio vem mascarado
 
 A Receita publica `***550179**` no lugar do CPF do sócio PF — no QSA da minhareceita e no dump da

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
 use App\Notifications\ConsultaPendenteResolvida;
+use App\Services\Consultas\Saude\EntregaPendencia;
 use App\Services\Consultas\Saude\PendenciaHandlerRegistry;
 use App\Services\Consultas\Saude\PendenciaService;
 use Illuminate\Console\Command;
@@ -118,9 +119,12 @@ class ReprocessarPendenciasCommand extends Command
      * disponível" e encerra a pendência para sempre. No lote 571 (2026-09-04) a `cnd_federal_direta`
      * voltou `retry`, não gravou `_fontes_erro` — o bloco não-vazio de tela enganava a marcação —
      * e o primeiro ciclo declarou entregue uma certidão que a Receita nunca emitiu. O buraco de
-     * escrita foi fechado em `ProcessarConsultaJob`; aqui fica a segunda tranca, lida do
-     * `_fontes_meta` que `gravar()` escreve a CADA tentativa: `retry`/`fatal` é não-entrega, doa a
-     * quem doer o mapa de erros.
+     * escrita foi fechado em `ProcessarConsultaJob`; a segunda tranca lê o `_fontes_meta` que
+     * `gravar()` escreve a CADA tentativa: `retry`/`fatal` é não-entrega, doa a quem doer o mapa
+     * de erros.
+     *
+     * A regra em si mora em {@see EntregaPendencia}, que lê o PAR de caminhos do produto — é onde
+     * ela ganha teste direto, sem passar pelo job inteiro.
      */
     private function entregou(ConsultaPendencia $pendencia): bool
     {
@@ -134,18 +138,7 @@ class ReprocessarPendenciasCommand extends Command
             return false;
         }
 
-        $dados = (array) $resultado->resultado_dados;
-        $erros = (array) ($dados['_fontes_erro'] ?? []);
-
-        if (array_key_exists($pendencia->fonte, $erros)) {
-            return false;
-        }
-
-        // Sem entrada em `_fontes_meta` (linha antiga, ou fonte que o job nem chegou a executar
-        // neste ciclo) não há o que corroborar — cai na leitura do mapa de erros, como antes.
-        $status = ((array) ($dados['_fontes_meta'][$pendencia->fonte] ?? []))['status'] ?? null;
-
-        return ! in_array($status, ['retry', 'fatal'], true);
+        return EntregaPendencia::entregou((array) $resultado->resultado_dados, $pendencia->fonte);
     }
 
     /**

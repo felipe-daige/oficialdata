@@ -19,7 +19,7 @@
         <x-abas-pagina familia="conta" atual="notificacoes"
             descricao="Escolha o que chega por e-mail e com que frequência." />
 
-        <div id="msg-config" class="hidden text-[12px] rounded px-3 py-2"></div>
+        <div id="msg-config" class="hidden text-sm rounded px-3 py-2"></div>
 
         {{-- Duas colunas na largura toda: as decisões (o que chega, quando chega) ficam na
              principal, e a coluna estreita responde "por onde chega" e "o que eu não consigo
@@ -32,8 +32,8 @@
                 {{-- Alertas --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Alertas por e-mail</span>
-                        <span class="text-[10px] text-gray-400">Desligado aqui, o alerta continua na central</span>
+                        <span class="text-base font-semibold text-gray-900">Alertas por e-mail</span>
+                        <span class="text-sm text-gray-500">Desligado aqui, o alerta continua na central</span>
                     </div>
                     <div class="divide-y divide-gray-100">
 
@@ -42,8 +42,8 @@
                              inteiro ficar clicável — um <span> com onclick não dá nada disso. --}}
                         <label class="px-4 py-4 flex items-center justify-between gap-6 cursor-pointer">
                             <span class="min-w-0">
-                                <span class="block text-[13px] text-gray-900 font-medium">Alertas operacionais</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Certidão positiva, fornecedor irregular, gap de importação, divergências.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Alertas operacionais</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Certidão positiva, fornecedor irregular, gap de importação, divergências.</span>
                             </span>
                             <input type="checkbox" class="config-toggle-input sr-only" data-campo="alertas_operacionais" @checked($n['alertas_operacionais'] ?? false)>
                             <span class="config-toggle" aria-hidden="true"></span>
@@ -52,8 +52,8 @@
                         {{-- Toggle: monitoramento --}}
                         <label class="px-4 py-4 flex items-center justify-between gap-6 cursor-pointer">
                             <span class="min-w-0">
-                                <span class="block text-[13px] text-gray-900 font-medium">Alertas de monitoramento</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Mudança de situação cadastral de um CNPJ que você monitora.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Alertas de monitoramento</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Mudança de situação cadastral de um CNPJ que você monitora.</span>
                             </span>
                             <input type="checkbox" class="config-toggle-input sr-only" data-campo="alertas_monitoramento" @checked($n['alertas_monitoramento'] ?? false)>
                             <span class="config-toggle" aria-hidden="true"></span>
@@ -66,8 +66,8 @@
                              que é a única coisa que a tela não dá. --}}
                         <label class="px-4 py-4 flex items-center justify-between gap-6 cursor-pointer">
                             <span class="min-w-0">
-                                <span class="block text-[13px] text-gray-900 font-medium">Kit de documentos por e-mail</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Desligado. Ligue para receber os documentos do lote em anexo (ZIP) quando a consulta termina — útil para arquivar sem voltar ao sistema. O resultado já aparece na tela e no Meus Arquivos.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Kit de documentos por e-mail</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Desligado. Ligue para receber os documentos do lote em anexo (ZIP) quando a consulta termina — útil para arquivar sem voltar ao sistema. O resultado já aparece na tela e no Meus Arquivos.</span>
                             </span>
                             <input type="checkbox" class="config-toggle-input sr-only" data-campo="email_consulta_concluida" @checked($n['email_consulta_concluida'] ?? false)>
                             <span class="config-toggle" aria-hidden="true"></span>
@@ -76,10 +76,10 @@
                         {{-- Select: severidade mínima --}}
                         <div class="px-4 py-4 flex items-center justify-between gap-6 flex-wrap">
                             <span class="min-w-0 flex-1">
-                                <span class="block text-[13px] text-gray-900 font-medium">E-mail imediato a partir de</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Alertas abaixo do nível escolhido só aparecem na central e no resumo.</span>
+                                <span class="block text-sm text-gray-900 font-medium">E-mail imediato a partir de</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Alertas abaixo do nível escolhido só aparecem na central e no resumo.</span>
                             </span>
-                            <select class="config-select text-[13px] py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_severidade_minima">
+                            <select class="config-select text-sm py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_severidade_minima">
                                 <option value="media" @selected($sevMin === 'media')>Severidade média e alta</option>
                                 <option value="alta" @selected($sevMin === 'alta')>Só severidade alta</option>
                             </select>
@@ -90,10 +90,10 @@
                              Ver docs/verticais/advocacia/feats/digest-e-alertas.md (F4). --}}
                         <div class="px-4 py-4 flex items-center justify-between gap-6 flex-wrap">
                             <span class="min-w-0 flex-1">
-                                <span class="block text-[13px] text-gray-900 font-medium">Quando receber as movimentações dos processos</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Aviso de véspera de prazo chega no dia, seja qual for a escolha — a data já está marcada e não volta.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Quando receber as movimentações dos processos</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Aviso de véspera de prazo chega no dia, seja qual for a escolha — a data já está marcada e não volta.</span>
                             </span>
-                            <select class="config-select text-[13px] py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_monitoramento_cadencia">
+                            <select class="config-select text-sm py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_monitoramento_cadencia">
                                 <option value="imediato" @selected($cadencia === 'imediato')>Prazo e decisão na hora, o resto no resumo do dia</option>
                                 <option value="diario" @selected($cadencia === 'diario')>Tudo uma vez por dia, às 18h</option>
                                 <option value="semanal" @selected($cadencia === 'semanal')>Tudo uma vez por semana, na segunda</option>
@@ -107,17 +107,17 @@
                      os dois detectores diários (certidão judicial/imóvel e certidão fiscal). --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Vencimento de certidão</span>
-                        <span class="text-[10px] text-gray-400">Um e-mail por faixa, não por dia</span>
+                        <span class="text-base font-semibold text-gray-900">Vencimento de certidão</span>
+                        <span class="text-sm text-gray-500">Um e-mail por faixa, não por dia</span>
                     </div>
                     <div class="divide-y divide-gray-100">
 
                         <div class="px-4 py-4 flex items-center justify-between gap-6 flex-wrap">
                             <span class="min-w-0 flex-1">
-                                <span class="block text-[13px] text-gray-900 font-medium">Avisar com antecedência de</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Cada faixa gera um aviso, e o anterior se resolve sozinho. Vale para as certidões do seu acervo e para as de regularidade dos CNPJs consultados.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Avisar com antecedência de</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Cada faixa gera um aviso, e o anterior se resolve sozinho. Vale para as certidões do seu acervo e para as de regularidade dos CNPJs consultados.</span>
                             </span>
-                            <select class="config-select text-[13px] py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_certidao_antecedencia">
+                            <select class="config-select text-sm py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_certidao_antecedencia">
                                 @foreach($escadas['antes'] as $__valor => $__rotulo)
                                     <option value="{{ $__valor }}" @selected($certAntes === (string) $__valor)>{{ $__rotulo }}</option>
                                 @endforeach
@@ -126,10 +126,10 @@
 
                         <div class="px-4 py-4 flex items-center justify-between gap-6 flex-wrap">
                             <span class="min-w-0 flex-1">
-                                <span class="block text-[13px] text-gray-900 font-medium">Continuar lembrando depois de vencida</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Certidão vencida só atrapalha quando alguém pede — licitação, contrato, financiamento —, e isso é sempre depois. Passado o prazo escolhido, o assunto silencia.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Continuar lembrando depois de vencida</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Certidão vencida só atrapalha quando alguém pede — licitação, contrato, financiamento —, e isso é sempre depois. Passado o prazo escolhido, o assunto silencia.</span>
                             </span>
-                            <select class="config-select text-[13px] py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_certidao_pos_vencimento">
+                            <select class="config-select text-sm py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="alertas_certidao_pos_vencimento">
                                 @foreach($escadas['pos'] as $__valor => $__rotulo)
                                     <option value="{{ $__valor }}" @selected($certPos === (string) $__valor)>{{ $__rotulo }}</option>
                                 @endforeach
@@ -141,14 +141,14 @@
                 {{-- Resumo --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo periódico</span>
+                        <span class="text-base font-semibold text-gray-900">Resumo periódico</span>
                     </div>
                     <div class="divide-y divide-gray-100">
 
                         <label class="px-4 py-4 flex items-center justify-between gap-6 cursor-pointer">
                             <span class="min-w-0">
-                                <span class="block text-[13px] text-gray-900 font-medium">Receber resumo</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Um panorama com os alertas e a atividade do período. Período vazio não gera e-mail.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Receber resumo</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Um panorama com os alertas e a atividade do período. Período vazio não gera e-mail.</span>
                             </span>
                             <input type="checkbox" class="config-toggle-input sr-only" data-campo="resumo_periodico" @checked($n['resumo_periodico'] ?? false)>
                             <span class="config-toggle" aria-hidden="true"></span>
@@ -156,10 +156,10 @@
 
                         <div class="px-4 py-4 flex items-center justify-between gap-6 flex-wrap">
                             <span class="min-w-0 flex-1">
-                                <span class="block text-[13px] text-gray-900 font-medium">Frequência do resumo</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">Semanal (toda segunda) ou mensal (uma vez por mês). Nada se perde: o resumo cobre todo o período desde o anterior.</span>
+                                <span class="block text-sm text-gray-900 font-medium">Frequência do resumo</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">Semanal (toda segunda) ou mensal (uma vez por mês). Nada se perde: o resumo cobre todo o período desde o anterior.</span>
                             </span>
-                            <select class="config-select text-[13px] py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="resumo_frequencia">
+                            <select class="config-select text-sm py-2 px-3 border border-gray-300 rounded bg-white w-full sm:w-auto sm:min-w-[260px]" data-campo="resumo_frequencia">
                                 <option value="semanal" @selected($resumoFreq === 'semanal')>Semanal</option>
                                 <option value="mensal" @selected($resumoFreq === 'mensal')>Mensal</option>
                             </select>
@@ -174,21 +174,21 @@
                 {{-- Canal --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Canal de envio</span>
+                        <span class="text-base font-semibold text-gray-900">Canal de envio</span>
                     </div>
                     <div class="px-4 py-4">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="text-[13px] text-gray-900 font-medium">E-mail</p>
-                                <p class="text-[11px] text-gray-500 break-all">{{ $user->email }}</p>
+                                <p class="text-sm text-gray-900 font-medium">E-mail</p>
+                                <p class="text-sm text-gray-500 break-all">{{ $user->email }}</p>
                             </div>
                             @if($emailAtivo)
-                                <span class="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded text-white" style="background-color: #047857">Ativo</span>
+                                <span class="shrink-0 text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color: #047857">Ativo</span>
                             @else
-                                <span class="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded text-white" style="background-color: #b45309">Sem e-mail</span>
+                                <span class="shrink-0 text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color: #b45309">Sem e-mail</span>
                             @endif
                         </div>
-                        <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">
+                        <p class="text-sm text-gray-500 mt-3 leading-relaxed">
                             Todo aviso desta tela sai por e-mail. Trocar o endereço é na aba
                             <a href="/app/perfil" data-link class="font-semibold text-gray-700 underline">Perfil</a> — a mudança só vale depois da confirmação no endereço novo.
                         </p>
@@ -199,15 +199,15 @@
                      desligar um alerta parece apagá-lo. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Onde os alertas ficam</span>
+                        <span class="text-base font-semibold text-gray-900">Onde os alertas ficam</span>
                     </div>
                     <div class="px-4 py-4">
-                        <p class="text-[11px] text-gray-500 leading-relaxed">
+                        <p class="text-sm text-gray-500 leading-relaxed">
                             O que você desliga aqui deixa de chegar por e-mail, mas continua registrado na
                             Central de Alertas e no resumo do período. Nada é perdido — só deixa de interromper.
                         </p>
                         <a href="/app/alertas" data-link
-                            class="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-gray-700 underline">
+                            class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 underline">
                             Abrir a Central de Alertas
                         </a>
                     </div>
@@ -217,10 +217,10 @@
                      pergunta real ("por que ainda recebo e-mail com tudo desligado?"). --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Sempre enviados</span>
+                        <span class="text-base font-semibold text-gray-900">Sempre enviados</span>
                     </div>
                     <div class="px-4 py-4">
-                        <ul class="space-y-2 text-[11px] text-gray-600">
+                        <ul class="space-y-2 text-sm text-gray-600">
                             @foreach([
                                 'Confirmação e troca de e-mail',
                                 'Pagamento, recarga e cobrança',
@@ -232,7 +232,7 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <p class="text-[11px] text-gray-400 mt-3 leading-relaxed">
+                        <p class="text-sm text-gray-500 mt-3 leading-relaxed">
                             Avisos de conta e cobrança fazem parte do serviço e não são desligáveis.
                         </p>
                     </div>

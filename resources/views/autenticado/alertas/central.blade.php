@@ -52,7 +52,7 @@
                     min-height: 44px;
                     padding: 0.625rem 0.375rem !important;
                     gap: 0.375rem !important;
-                    font-size: 0.75rem !important;
+                    font-size: 0.875rem !important;
                     white-space: nowrap;
                 }
 
@@ -67,7 +67,7 @@
                 }
 
                 .alertas-kpi-card > p:last-child {
-                    font-size: 0.625rem;
+                    font-size: 0.875rem;
                     line-height: 1.45;
                 }
 
@@ -253,7 +253,7 @@
 
             @media (max-width: 359px) {
                 .alertas-header-action {
-                    font-size: 0.6875rem !important;
+                    font-size: 0.875rem !important;
                 }
 
                 .alertas-grupo-afetados,
@@ -271,11 +271,11 @@
         <div class="mb-4 sm:mb-8">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Central de Alertas</h1>
-                    <p class="mt-1 text-xs text-gray-500">Monitoramento fiscal e cadastral consolidado por cliente e participante.</p>
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Central de Alertas</h1>
+                    <p class="mt-1 text-sm text-gray-500">Monitoramento fiscal e cadastral consolidado por cliente e participante.</p>
                 </div>
                 <div class="alertas-header-actions flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
-                    <span id="alerta-ultima-atualizacao" class="text-[10px] text-gray-500 uppercase tracking-wide hidden sm:inline"></span>
+                    <span id="alerta-ultima-atualizacao" class="text-sm text-gray-500 hidden sm:inline"></span>
                     <a href="/app/alertas/historico" data-link class="alertas-header-action auth-control inline-flex items-center justify-center gap-2 bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 rounded transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -318,56 +318,56 @@
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6 sm:mb-8">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                 <div class="flex items-center justify-between gap-3">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo de Alertas</span>
-                    <span id="kpi-novos-hoje" class="whitespace-nowrap hidden px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151"></span>
+                    <span class="text-base font-semibold text-gray-900">Resumo de Alertas</span>
+                    <span id="kpi-novos-hoje" class="whitespace-nowrap hidden px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151"></span>
                 </div>
             </div>
             {{-- Materialidade: valor fiscal em risco (o número que o contador leva ao cliente) --}}
             <div id="kpi-valor-risco-wrapper" class="hidden px-4 sm:px-6 py-3 border-b border-gray-200 flex items-center gap-3" style="background-color:var(--ui-tint-red-bg)">
                 <svg class="w-5 h-5 flex-shrink-0" style="color:var(--ui-tint-red-text)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <div class="min-w-0">
-                    <p class="text-[10px] font-semibold uppercase tracking-wide" style="color:var(--ui-tint-red-text)">Valor fiscal em risco</p>
+                    <p class="text-sm font-semibold" style="color:var(--ui-tint-red-text)">Valor fiscal em risco</p>
                     <p class="text-xl sm:text-2xl font-bold" style="color:var(--ui-tint-red-text)" id="kpi-valor-risco">R$ 0,00</p>
                 </div>
-                <p class="text-[11px] text-gray-500 ml-auto hidden sm:block max-w-[280px] text-right">Soma da exposição a glosa de crédito (fornecedores irregulares + certidões positivas), na janela de decadência.</p>
+                <p class="text-sm text-gray-500 ml-auto hidden sm:block max-w-[280px] text-right">Soma da exposição a glosa de crédito (fornecedores irregulares + certidões positivas), na janela de decadência.</p>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div id="kpi-total" class="alertas-kpi-card p-4 sm:p-6 cursor-pointer hover:bg-gray-50/50 transition-colors" data-filtro-severidade="">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Total de Alertas</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Total de Alertas</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900" id="kpi-total-valor">
                         <span class="alerta-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-[11px] text-gray-500 mt-1">Todos os alertas ativos no monitoramento.</p>
+                    <p class="text-sm text-gray-500 mt-1">Todos os alertas ativos no monitoramento.</p>
                 </div>
                 <div id="kpi-alta" class="alertas-kpi-card p-4 sm:p-6 cursor-pointer hover:bg-gray-50/50 transition-colors" data-filtro-severidade="alta">
                     <div class="flex items-center gap-2 mb-1 sm:mb-2">
                         <span class="w-2 h-2 rounded-full" style="background-color: #dc2626"></span>
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Alta Severidade</p>
+                        <p class="text-sm font-semibold text-gray-600">Alta Severidade</p>
                     </div>
                     <p class="text-lg sm:text-xl font-bold text-gray-900" id="kpi-alta-valor">
                         <span class="alerta-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-[11px] text-gray-500 mt-1">Pendências com maior risco operacional.</p>
+                    <p class="text-sm text-gray-500 mt-1">Pendências com maior risco operacional.</p>
                 </div>
                 <div id="kpi-media" class="alertas-kpi-card p-4 sm:p-6 cursor-pointer hover:bg-gray-50/50 transition-colors" data-filtro-severidade="media">
                     <div class="flex items-center gap-2 mb-1 sm:mb-2">
                         <span class="w-2 h-2 rounded-full" style="background-color: #b45309"></span>
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Média Severidade</p>
+                        <p class="text-sm font-semibold text-gray-600">Média Severidade</p>
                     </div>
                     <p class="text-lg sm:text-xl font-bold text-gray-900" id="kpi-media-valor">
                         <span class="alerta-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-[11px] text-gray-500 mt-1">Exigem revisão e acompanhamento fiscal.</p>
+                    <p class="text-sm text-gray-500 mt-1">Exigem revisão e acompanhamento fiscal.</p>
                 </div>
                 <div id="kpi-baixa" class="alertas-kpi-card p-4 sm:p-6 cursor-pointer hover:bg-gray-50/50 transition-colors" data-filtro-severidade="baixa">
                     <div class="flex items-center gap-2 mb-1 sm:mb-2">
                         <span class="w-2 h-2 rounded-full" style="background-color: #9ca3af"></span>
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Baixa Severidade</p>
+                        <p class="text-sm font-semibold text-gray-600">Baixa Severidade</p>
                     </div>
                     <p class="text-lg sm:text-xl font-bold text-gray-900" id="kpi-baixa-valor">
                         <span class="alerta-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-[11px] text-gray-500 mt-1">Ocorrências informativas ou preventivas.</p>
+                    <p class="text-sm text-gray-500 mt-1">Ocorrências informativas ou preventivas.</p>
                 </div>
             </div>
         </div>
@@ -375,8 +375,8 @@
         {{-- Evolution Chart --}}
         <div id="alertas-evolucao-wrapper" class="bg-white rounded border border-gray-300 overflow-hidden mb-6 sm:mb-8">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <h3 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Evolução de Alertas</h3>
-                <p class="text-[11px] text-gray-400 mt-1">Últimas 12 semanas</p>
+                <h3 class="text-base font-semibold text-gray-900">Evolução de Alertas</h3>
+                <p class="text-sm text-gray-500 mt-1">Últimas 12 semanas</p>
             </div>
             <div class="p-4 sm:p-5">
                 {{-- Spinner + "Carregando..." saíram: o esqueleto gerado pelo `data-esqueleto-grafico`
@@ -394,7 +394,7 @@
              celular. As chaves são as de User::VISOES: a divisão do produto é a mesma da
              navegação (App\Support\Alertas\CatalogoAlertas). --}}
         <div class="mb-3 sm:mb-4 flex flex-wrap items-center gap-2">
-            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Área</span>
+            <span class="text-sm font-semibold text-gray-600">Área</span>
             <div class="inline-flex items-stretch gap-1 p-1 bg-white border border-gray-300 rounded" role="group" aria-label="Área do negócio" id="alertas-verticais">
                 <button type="button" data-alerta-vertical="todas" class="visao-chip visao-chip--ativa" aria-pressed="true">Todas</button>
                 @foreach(\App\Support\Alertas\CatalogoAlertas::verticais() as $__v => $__vLabel)
@@ -411,17 +411,17 @@
                 <nav class="-mb-px flex space-x-4 sm:space-x-8 overflow-x-auto scrollbar-hide" aria-label="Categorias de Alertas" id="alertas-tabs-nav">
                     <button data-alerta-tab="todos" class="alerta-tab active border-gray-800 text-gray-900 whitespace-nowrap py-3 sm:py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2">
                         Todos
-                        <span id="tab-badge-todos" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151"></span>
+                        <span id="tab-badge-todos" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-sm font-semibold text-white" style="background-color: #374151"></span>
                     </button>
                     @foreach(\App\Support\Alertas\CatalogoAlertas::CLASSES as $__classe => $__meta)
                         <button data-alerta-tab="{{ $__classe }}" class="alerta-tab border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-3 sm:py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2">
                             {{ $__meta['label'] }}
-                            <span id="tab-badge-{{ $__classe }}" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"></span>
+                            <span id="tab-badge-{{ $__classe }}" class="hidden inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-sm font-semibold text-white"></span>
                         </button>
                     @endforeach
                 </nav>
             </div>
-            <p class="mt-1.5 pr-1 text-right text-[10px] font-medium uppercase tracking-wide text-gray-400 sm:hidden">Deslize para ver mais categorias →</p>
+            <p class="mt-1.5 pr-1 text-right text-sm font-medium text-gray-500 sm:hidden">Deslize para ver mais categorias →</p>
         </div>
 
         {{-- Taxonomia para o JS. Vem do catálogo em vez de um literal duplicado aqui. --}}
@@ -438,19 +438,19 @@
             <button type="button" id="alertas-filtros-toggle" class="alertas-filtros-toggle" aria-expanded="false" aria-controls="alertas-filtros-conteudo">
                 <span class="inline-flex items-center gap-2">
                     Filtros
-                    <span id="alertas-filtros-count" class="hidden min-w-5 h-5 items-center justify-center rounded px-1.5 text-[10px] font-bold text-white" style="background-color:#374151"></span>
+                    <span id="alertas-filtros-count" class="hidden min-w-5 h-5 items-center justify-center rounded px-1.5 text-sm font-semibold text-white" style="background-color:#374151"></span>
                 </span>
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 9 6 6 6-6"/></svg>
             </button>
             <div id="alertas-filtros-conteudo" class="alertas-filtros-conteudo">
             <div class="alertas-filtros-cabecalho bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+                <span class="text-base font-semibold text-gray-900">Filtros</span>
             </div>
             <div class="p-4 sm:p-5">
             <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-end gap-3">
                 {{-- Busca textual (CNPJ, razão social, cliente, título) --}}
                 <div class="flex-1 min-w-[200px] basis-full sm:basis-auto">
-                    <label for="alerta-filtro-busca" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Buscar</label>
+                    <label for="alerta-filtro-busca" class="block text-sm font-semibold text-gray-600 mb-1">Buscar</label>
                     <div class="relative">
                         <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <input id="alerta-filtro-busca" type="text" placeholder="CNPJ, razão social, cliente…" class="w-full pl-9 pr-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
@@ -459,7 +459,7 @@
 
                 {{-- Ordenação --}}
                 <div class="flex-1 min-w-[130px]">
-                    <label for="alerta-filtro-ordem" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Ordenar por</label>
+                    <label for="alerta-filtro-ordem" class="block text-sm font-semibold text-gray-600 mb-1">Ordenar por</label>
                     <select id="alerta-filtro-ordem" class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Severidade</option>
                         <option value="risco">Valor em risco (R$)</option>
@@ -469,7 +469,7 @@
 
                 {{-- Severidade --}}
                 <div class="flex-1 min-w-[120px]">
-                    <label for="alerta-filtro-severidade" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Severidade</label>
+                    <label for="alerta-filtro-severidade" class="block text-sm font-semibold text-gray-600 mb-1">Severidade</label>
                     <select id="alerta-filtro-severidade" class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todas</option>
                         <option value="alta">Alta</option>
@@ -480,7 +480,7 @@
 
                 {{-- Cliente --}}
                 <div class="flex-1 min-w-[160px]">
-                    <label for="alerta-filtro-cliente" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Cliente</label>
+                    <label for="alerta-filtro-cliente" class="block text-sm font-semibold text-gray-600 mb-1">Cliente</label>
                     <select id="alerta-filtro-cliente" class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos os Clientes</option>
                         @foreach($clientes ?? [] as $cliente)
@@ -491,7 +491,7 @@
 
                 {{-- Status --}}
                 <div class="flex-1 min-w-[120px]">
-                    <label for="alerta-filtro-status" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Status</label>
+                    <label for="alerta-filtro-status" class="block text-sm font-semibold text-gray-600 mb-1">Status</label>
                     <select id="alerta-filtro-status" class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="ativo">Ativos</option>
                         <option value="visto">Vistos</option>
@@ -519,10 +519,10 @@
             <div class="alertas-bulk-inner max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <span class="text-sm text-gray-700"><span id="alertas-bulk-count" class="font-semibold">0</span> <span id="alertas-bulk-label">selecionados</span></span>
                 <div class="alertas-bulk-actions flex items-center gap-2">
-                    <button data-bulk="resolvido" class="alerta-bulk-action inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white rounded" style="background-color:#047857" title="Marcar como resolvido. Se o problema ainda aparecer nos próximos dados, o alerta reaparece.">Resolver</button>
-                    <button data-bulk="visto" class="alerta-bulk-action inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gray-800 rounded hover:bg-gray-700" title="Marcar como visto (sem resolver).">Marcar visto</button>
-                    <button data-bulk="ignorado" class="alerta-bulk-action inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50" title="Dispensar permanentemente. Não reaparece mesmo que o problema persista.">Ignorar</button>
-                    <button id="alertas-bulk-clear" class="px-3 py-1.5 text-xs font-medium text-gray-500 hover:text-gray-800">Limpar</button>
+                    <button data-bulk="resolvido" class="alerta-bulk-action inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white rounded" style="background-color:#047857" title="Marcar como resolvido. Se o problema ainda aparecer nos próximos dados, o alerta reaparece.">Resolver</button>
+                    <button data-bulk="visto" class="alerta-bulk-action inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-gray-800 rounded hover:bg-gray-700" title="Marcar como visto (sem resolver).">Marcar visto</button>
+                    <button data-bulk="ignorado" class="alerta-bulk-action inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50" title="Dispensar permanentemente. Não reaparece mesmo que o problema persista.">Ignorar</button>
+                    <button id="alertas-bulk-clear" class="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-800">Limpar</button>
                 </div>
             </div>
         </div>
@@ -640,7 +640,7 @@
         var label = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
         var color = colors[sev] || '#9ca3af';
         var lbl = label[sev] || escapeHtml(sev);
-        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + color + '">' + escapeHtml(lbl) + '</span>';
+        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + color + '">' + escapeHtml(lbl) + '</span>';
     }
 
     function severidadeDot(sev) {
@@ -667,7 +667,7 @@
         var label = botao ? botao.textContent.trim().replace(/\s*\d+$/, '') : classe;
         var cores = @json(collect(\App\Support\Alertas\CatalogoAlertas::CLASSES)->map(fn ($m) => $m['cor'])->all());
 
-        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + (cores[classe] || '#374151') + '">' + escapeHtml(label) + '</span>';
+        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + (cores[classe] || '#374151') + '">' + escapeHtml(label) + '</span>';
     }
 
     async function fetchJson(url, options) {
@@ -805,7 +805,7 @@
         try {
             var data = await fetchJson('/app/alertas/evolucao');
             if (!data || !data.categorias || !data.series || data.categorias.length === 0) {
-                container.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">Sem dados para exibir</div>';
+                container.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">Sem dados para exibir</div>';
                 return;
             }
 
@@ -814,7 +814,7 @@
                 return s.data.some(function(v) { return v > 0; });
             });
             if (!temDados) {
-                container.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">Sem alertas nas últimas 12 semanas</div>';
+                container.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">Sem alertas nas últimas 12 semanas</div>';
                 return;
             }
 
@@ -1018,7 +1018,7 @@
                 badge.textContent = count;
                 badge.classList.remove('hidden');
                 // Cor do badge baseada na tab
-                badge.className = 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[10px] font-bold uppercase tracking-wide text-white';
+                badge.className = 'inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-sm font-semibold text-white';
                 if (tab === 'todos') {
                     badge.style.backgroundColor = '#374151';
                 } else if (count > 0) {
@@ -1069,15 +1069,15 @@
             html += '<span class="hidden sm:inline-flex">' + classeBadge(primeiro.tipo) + '</span>';
             var clienteGrupo = clienteComumDoGrupo(items);
             if (clienteGrupo) {
-                html += '<span class="hidden sm:inline text-xs text-gray-400 truncate">— ' + escapeHtml(clienteGrupo) + '</span>';
+                html += '<span class="hidden sm:inline text-sm text-gray-500 truncate">— ' + escapeHtml(clienteGrupo) + '</span>';
             }
             html += '</div>';
             html += '<div class="alertas-grupo-meta flex items-center gap-2 flex-shrink-0">';
             if (items.length > 1) {
-                html += '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">' + items.length + '</span>';
+                html += '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">' + items.length + '</span>';
             }
             if (totalAfetados) {
-                html += '<span class="alertas-grupo-afetados text-xs text-gray-500">' + totalAfetados + ' afetados</span>';
+                html += '<span class="alertas-grupo-afetados text-sm text-gray-500">' + totalAfetados + ' afetados</span>';
             }
             html += '<span class="alertas-grupo-severidade">' + severidadeBadge(maxSev) + '</span>';
             html += '<svg class="w-4 h-4 text-gray-400 transition-transform alerta-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
@@ -1110,14 +1110,14 @@
             : '';
 
         var html = '<div class="bg-white rounded border border-gray-300">';
-        html += '<div class="flex flex-col items-center justify-center py-16 text-gray-400">';
+        html += '<div class="flex flex-col items-center justify-center py-16 text-gray-500">';
         html += '<div class="w-12 h-12 bg-gray-100 rounded flex items-center justify-center mb-3">';
         html += '<svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
         html += '</div>';
         html += '<p class="text-sm font-medium text-gray-500 mb-1">Nenhum alerta em ' + escapeHtml(label) + escapeHtml(recorte) + '</p>';
         // Diz que o vazio pode ser do RECORTE, não do acervo: sem isso, filtrar por uma área sem
         // alerta parece "não tenho nada", quando há alertas logo ao lado.
-        html += '<p class="text-xs text-gray-400">' + (recorte ? 'Pode haver alertas em outras áreas.' : 'Tudo certo nesta categoria.') + '</p>';
+        html += '<p class="text-sm text-gray-500">' + (recorte ? 'Pode haver alertas em outras áreas.' : 'Tudo certo nesta categoria.') + '</p>';
         html += '</div></div>';
         return html;
     }
@@ -1154,18 +1154,18 @@
             html += '<div class="flex items-center gap-2 min-w-0">';
             html += '<h3 class="text-sm font-medium text-gray-900 truncate">' + escapeHtml(grupo.nome) + '</h3>';
             if (grupo.cnpj) {
-                html += '<span class="text-xs text-gray-400 hidden sm:inline">' + escapeHtml(grupo.cnpj) + '</span>';
+                html += '<span class="text-sm text-gray-500 hidden sm:inline">' + escapeHtml(grupo.cnpj) + '</span>';
             }
             html += '</div>';
             html += '<div class="flex items-center gap-2 flex-shrink-0">';
             if (contagem.alta > 0) {
-                html += '<span class="flex items-center gap-1 text-xs"><span class="w-2 h-2 bg-red-500 rounded-full"></span>' + contagem.alta + '</span>';
+                html += '<span class="flex items-center gap-1 text-sm"><span class="w-2 h-2 bg-red-500 rounded-full"></span>' + contagem.alta + '</span>';
             }
             if (contagem.media > 0) {
-                html += '<span class="flex items-center gap-1 text-xs"><span class="w-2 h-2 bg-yellow-500 rounded-full"></span>' + contagem.media + '</span>';
+                html += '<span class="flex items-center gap-1 text-sm"><span class="w-2 h-2 bg-yellow-500 rounded-full"></span>' + contagem.media + '</span>';
             }
             if (contagem.baixa > 0) {
-                html += '<span class="flex items-center gap-1 text-xs"><span class="w-2 h-2 bg-gray-400 rounded-full"></span>' + contagem.baixa + '</span>';
+                html += '<span class="flex items-center gap-1 text-sm"><span class="w-2 h-2 bg-gray-400 rounded-full"></span>' + contagem.baixa + '</span>';
             }
             html += '<svg class="w-4 h-4 text-gray-400 transition-transform alerta-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
             html += '</div>';
@@ -1179,7 +1179,7 @@
                 html += severidadeDot(a.severidade);
                 html += '<span class="text-sm text-gray-900 truncate">' + escapeHtml(formatTipoLabel(a.tipo)) + '</span>';
                 if (a.total_afetados) {
-                    html += '<span class="text-xs text-gray-400">(' + a.total_afetados + ')</span>';
+                    html += '<span class="text-sm text-gray-500">(' + a.total_afetados + ')</span>';
                 }
                 html += '</div>';
                 html += '<div class="flex items-center gap-2 flex-shrink-0">';
@@ -1205,7 +1205,7 @@
         if (!items || !items.length) return null;
         var idRef = null;
         var nomeRef = null;
-        for (var i = 0; i < items.length; i++) {
+        for (var i = 0; i <items.length; i++) {
             var a = items[i];
             var nome = (a.cliente && a.cliente.razao_social) || null;
             if (!a.cliente_id || !nome) return null; // algum sem cliente → não é grupo de 1 cliente
@@ -1222,7 +1222,7 @@
         if (!alerta.cliente_id || !nome) return '';
         var icone = '<svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>';
         return '<a href="/app/cliente/' + alerta.cliente_id + '" data-link onclick="event.stopPropagation()" ' +
-            'class="inline-flex items-center gap-1 max-w-[220px] px-2 py-0.5 rounded text-[11px] font-medium text-gray-600 bg-gray-100 border border-gray-200 hover:bg-gray-200 transition-colors" ' +
+            'class="inline-flex items-center gap-1 max-w-[220px] px-2 py-0.5 rounded text-sm font-medium text-gray-600 bg-gray-100 border border-gray-200 hover:bg-gray-200 transition-colors" ' +
             'title="Cliente: ' + escapeHtml(nome) + '">' +
             icone + '<span class="truncate">' + escapeHtml(nome) + '</span></a>';
     }
@@ -1241,7 +1241,7 @@
         else if (dias <= 7) { texto = 'Vence em ' + dias + ' dias'; cor = '#dc2626'; }
         else { texto = 'Vence em ' + dias + ' dias'; cor = '#b45309'; }
         var icone = '<svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
-        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide text-white" style="background-color:' + cor + '" title="' + texto + ' (' + venc.toLocaleDateString('pt-BR') + ')">' + icone + texto + '</span>';
+        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:' + cor + '" title="' + texto + ' (' + venc.toLocaleDateString('pt-BR') + ')">' + icone + texto + '</span>';
     }
 
     function renderAlertaCard(alerta) {
@@ -1269,7 +1269,7 @@
             links.push('<span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><a href="' + getNotaUrl(notaId) + '" data-link class="text-gray-600 hover:text-gray-900 hover:underline">Abrir nota</a></span>');
         }
         if (links.length > 0) {
-            html += '<div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-gray-500">' + links.join('') + '</div>';
+            html += '<div class="flex flex-wrap items-center gap-3 mt-1.5 text-sm text-gray-500">' + links.join('') + '</div>';
         }
 
         html += '</div>';
@@ -1297,11 +1297,11 @@
                 ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>'
                 : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>';
             var out = '';
-            out += '<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white rounded" style="background-color:' + cor + '">';
+            out += '<span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold text-white rounded" style="background-color:' + cor + '">';
             out += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">' + icone + '</svg>' + rotulo;
             out += '</span>';
             // Reabrir: volta o alerta para "ativo" (registra "reaberto" na auditoria).
-            out += '<button class="alerta-action-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors" data-alerta-id="' + alerta.id + '" data-action="ativo" title="Reabrir alerta (volta para ativo)">';
+            out += '<button class="alerta-action-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors" data-alerta-id="' + alerta.id + '" data-action="ativo" title="Reabrir alerta (volta para ativo)">';
             out += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>';
             out += '<span class="alerta-action-label hidden sm:inline">Reabrir</span>';
             out += '</button>';
@@ -1311,20 +1311,20 @@
         var html = '';
         // CTA inline (fonte: GuiaAlertaService.resumo, anexado em obterAlertas)
         if (alerta.guia && alerta.guia.cta_url && alerta.guia.cta_text) {
-            html += '<a href="' + alerta.guia.cta_url + '" data-link class="alerta-cta-principal inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-gray-800 rounded hover:bg-gray-700 transition-colors" title="' + escapeHtml(alerta.guia.cta_text) + '">';
+            html += '<a href="' + alerta.guia.cta_url + '" data-link class="alerta-cta-principal inline-flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-white bg-gray-800 rounded hover:bg-gray-700 transition-colors" title="' + escapeHtml(alerta.guia.cta_text) + '">';
             html += '<span>' + escapeHtml(alerta.guia.cta_text) + '</span>';
             html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>';
             html += '</a>';
         }
-        html += '<a href="/app/alertas/' + alerta.id + '" data-link class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors" title="Ver detalhes e resolver">';
+        html += '<a href="/app/alertas/' + alerta.id + '" data-link class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors" title="Ver detalhes e resolver">';
         html += '<span class="alerta-action-label hidden sm:inline">Saiba mais</span>';
         html += '<svg class="w-3.5 h-3.5 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>';
         html += '</a>';
-        html += '<button class="alerta-action-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors" data-alerta-id="' + alerta.id + '" data-action="ignorado" title="Dispensar permanentemente (não reaparece mesmo que o problema persista)">';
+        html += '<button class="alerta-action-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors" data-alerta-id="' + alerta.id + '" data-action="ignorado" title="Dispensar permanentemente (não reaparece mesmo que o problema persista)">';
         html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
         html += '<span class="alerta-action-label hidden sm:inline">Ignorar</span>';
         html += '</button>';
-        html += '<button class="alerta-whatsapp-disabled inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-gray-400 bg-gray-100 rounded cursor-not-allowed opacity-60" disabled title="Em breve — integração WhatsApp">';
+        html += '<button class="alerta-whatsapp-disabled inline-flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium text-gray-500 bg-gray-100 rounded cursor-not-allowed opacity-60" disabled title="Em breve — integração WhatsApp">';
         html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>';
         html += '<svg class="w-3 h-3 -ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
         html += '</button>';
@@ -1341,13 +1341,13 @@
         if (!url) return '';
 
         if (compact) {
-            return '<a href="' + url + '" data-link class="inline-flex items-center gap-1 text-xs text-gray-700 hover:text-gray-900 hover:underline font-medium">' +
+            return '<a href="' + url + '" data-link class="inline-flex items-center gap-1 text-sm text-gray-700 hover:text-gray-900 hover:underline font-medium">' +
                 '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
                 escapeHtml(label || 'Abrir Nota') +
                 '</a>';
         }
 
-        return '<a href="' + url + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">' +
+        return '<a href="' + url + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">' +
             '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
             escapeHtml(label || 'Abrir Nota') +
             '</a>';
@@ -1395,13 +1395,13 @@
         var html = '<div class="overflow-x-auto border border-gray-200">';
         html += '<table class="min-w-full tabela-cards">';
         html += '<thead><tr class="border-b border-gray-300">';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Número</th>';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Série</th>';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Modelo</th>';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Participante</th>';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>';
-        html += '<th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th>';
-        html += '<th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Ações</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Número</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Série</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Modelo</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Participante</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>';
+        html += '<th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th>';
+        html += '<th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>';
         html += '</tr></thead><tbody>';
 
         itens.forEach(function(item) {
@@ -1409,7 +1409,7 @@
             html += '<tr class="hover:bg-gray-50/50 transition-colors">';
             html += '<td class="px-3 py-3 text-sm text-gray-700">' + escapeHtml(item.numero || item.num_doc || '-') + '</td>';
             html += '<td class="px-3 py-3 text-sm text-gray-700" data-label="Série">' + escapeHtml(item.serie || '-') + '</td>';
-            html += '<td class="px-3 py-3" data-label="Modelo"><span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">' + escapeHtml(item.modelo || item.cod_mod || '-') + '</span></td>';
+            html += '<td class="px-3 py-3" data-label="Modelo"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">' + escapeHtml(item.modelo || item.cod_mod || '-') + '</span></td>';
             html += '<td class="px-3 py-3 text-sm text-gray-700 max-w-[150px] truncate" data-label="Participante">' + escapeHtml(item.participante || item.participante_nome || '-') + '</td>';
             html += '<td class="px-3 py-3 text-sm text-gray-700" data-label="Data">' + formatarData(item.data || item.dt_doc) + '</td>';
             html += '<td class="px-3 py-3 text-sm font-semibold text-gray-900 text-right font-mono" data-label="Valor">' + formatarMoeda(item.valor || item.vl_doc) + '</td>';
@@ -1419,7 +1419,7 @@
                 html += renderNotaAction(item.nota_id, 'Abrir Nota', true);
             }
             if (pId) {
-                html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1 text-xs text-gray-700 hover:text-gray-900 hover:underline font-medium">';
+                html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1 text-sm text-gray-700 hover:text-gray-900 hover:underline font-medium">';
                 html += '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
                 html += 'Ver Participante</a>';
             }
@@ -1448,10 +1448,10 @@
         var html = '<div class="overflow-x-auto border border-gray-200">';
         html += '<table class="min-w-full tabela-cards">';
         html += '<thead><tr class="border-b border-gray-300">';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Participante</th>';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CNPJ</th>';
-        html += '<th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Status / Info</th>';
-        html += '<th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Perfil</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Participante</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ</th>';
+        html += '<th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Status / Info</th>';
+        html += '<th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Perfil</th>';
         html += '</tr></thead><tbody>';
 
         itens.forEach(function(item) {
@@ -1462,7 +1462,7 @@
             html += '<td class="px-3 py-3 text-sm text-gray-700" data-label="Status / Info">' + escapeHtml(item.status || item.situacao || item.info || '-') + '</td>';
             html += '<td class="px-3 py-3 text-center">';
             if (pId) {
-                html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1 text-xs text-gray-700 hover:text-gray-900 hover:underline font-medium">';
+                html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1 text-sm text-gray-700 hover:text-gray-900 hover:underline font-medium">';
                 html += '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
                 html += 'Ver</a>';
             } else {
@@ -1485,14 +1485,14 @@
             html += '<p class="text-sm font-medium text-gray-900">' + escapeHtml(detalhes.razao_social) + '</p>';
         }
         if (detalhes.cnpj) {
-            html += '<p class="text-xs text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.cnpj) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.cnpj) + '</p>';
         }
         if (detalhes.situacao_cadastral) {
             var sitStyle = detalhes.situacao_cadastral === 'ATIVA' ? '#047857' : '#dc2626';
-            html += '<p class="mt-1.5"><span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + sitStyle + '">' + escapeHtml(detalhes.situacao_cadastral) + '</span></p>';
+            html += '<p class="mt-1.5"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + sitStyle + '">' + escapeHtml(detalhes.situacao_cadastral) + '</span></p>';
         }
         if (detalhes.ultima_consulta_em) {
-            html += '<p class="text-xs text-gray-400 mt-1">Última consulta: ' + formatarData(detalhes.ultima_consulta_em) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-1">Última consulta: ' + formatarData(detalhes.ultima_consulta_em) + '</p>';
         }
         html += '</div>';
         html += '<div class="flex items-center gap-2 flex-shrink-0">';
@@ -1500,7 +1500,7 @@
             html += renderNotaAction(detalhes.nota_id, 'Abrir Nota');
         }
         if (pId) {
-            html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
+            html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
             html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
             html += 'Ver Participante</a>';
         }
@@ -1518,11 +1518,11 @@
 
         var html = '<div class="flex flex-wrap gap-2">';
         meses.forEach(function(mes) {
-            html += '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">' + escapeHtml(mes) + '</span>';
+            html += '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">' + escapeHtml(mes) + '</span>';
         });
         html += '</div>';
         if (detalhes.mensagem) {
-            html += '<p class="text-xs text-gray-500 mt-2">' + escapeHtml(detalhes.mensagem) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-2">' + escapeHtml(detalhes.mensagem) + '</p>';
         }
         return html;
     }
@@ -1540,13 +1540,13 @@
         items.forEach(function(item) {
             html += '<div class="bg-white rounded border border-gray-300 p-3 text-center">';
             html += '<p class="text-lg font-semibold text-gray-900">' + escapeHtml(String(item.value)) + '</p>';
-            html += '<p class="text-xs text-gray-500">' + escapeHtml(item.label) + '</p>';
+            html += '<p class="text-sm text-gray-500">' + escapeHtml(item.label) + '</p>';
             html += '</div>';
         });
 
         html += '</div>';
         if (detalhes.mensagem) {
-            html += '<p class="text-xs text-gray-500 mt-2">' + escapeHtml(detalhes.mensagem) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-2">' + escapeHtml(detalhes.mensagem) + '</p>';
         }
         return html;
     }
@@ -1558,12 +1558,14 @@
         var id = 'alerta-cert-' + (++cardRetratilSeq) + '-' + Math.random().toString(16).slice(2, 8);
         var html = '<div class="min-w-0 rounded border border-gray-300 bg-white overflow-hidden" style="border-left: 3px solid ' + cor + '">';
         html += '<button type="button" aria-expanded="false" aria-controls="' + id + '"';
-        html += ' onclick="(function(b){var t=document.getElementById(\'' + id + '\');if(!t)return;var h=t.classList.toggle(\'hidden\');b.setAttribute(\'aria-expanded\',h?\'false\':\'true\');var c=b.querySelector(\'.detalhe-chevron\');if(c)c.style.transform=h?\'\':\'rotate(90deg)\';var l=b.querySelector(\'[data-toggle-ver]\');if(l)l.textContent=h?\'Ver tudo\':\'Ocultar\'})(this)"';
+        html += ' onclick="(function(b){var t=document.getElementById(\'' + id + '\');if(!t)return;var h=t.classList.toggle(\'hidden\');b.setAttribute(\'aria-expanded\',h?\'false\':\'true\');var c=b.querySelector(\'.detalhe-chevron\');if(c)c.style.transform=h?\'\':\'rotate(90deg)\';var l=b.querySelector(\'[data-toggle-ver]\');if(l)l.textContent=h?\'Ver detalhes\':\'Ocultar detalhes\'})(this)"';
         html += ' class="w-full flex items-start justify-between gap-2 px-3 py-2 bg-gray-50 hover:bg-gray-100 text-left transition-colors">';
-        html += '<span class="min-w-0 flex-1"><span class="text-[11px] font-semibold text-gray-600 uppercase tracking-wide">' + tituloHtml + '</span></span>';
+        html += '<span class="min-w-0 flex-1"><span class="text-sm font-semibold text-gray-600">' + tituloHtml + '</span></span>';
         html += '<span class="flex items-center gap-2 shrink-0 pt-0.5">' + (badgeHtml || '');
-        html += '<span class="flex items-center gap-1 text-gray-400"><span data-toggle-ver class="text-[10px] uppercase tracking-wide hidden sm:inline">Ver tudo</span>';
-        html += '<svg class="detalhe-chevron w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></span></span>';
+        // Mesmo contrato do `x-card-retratil` (ver o comentário lá): verbo explícito e rótulo
+        // SEMPRE visível — `hidden sm:inline` deixava a ação só no ícone no celular.
+        html += '<span class="flex items-center gap-1.5 text-gray-600"><span data-toggle-ver class="text-sm font-semibold whitespace-nowrap">Ver detalhes</span>';
+        html += '<svg class="detalhe-chevron w-4 h-4 shrink-0 transition-transform" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></span></span>';
         html += '</button>';
         html += '<div id="' + id + '" class="hidden px-3 py-2.5 space-y-2.5 border-t border-gray-200">' + bodyHtml + '</div>';
         html += '</div>';
@@ -1585,11 +1587,11 @@
             html += '<p class="text-sm font-medium text-gray-900">' + escapeHtml(detalhes.razao_social) + '</p>';
         }
         if (detalhes.documento) {
-            html += '<p class="text-xs text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.documento) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.documento) + '</p>';
         }
         html += '</div>';
         if (alvoUrl) {
-            html += '<a href="' + alvoUrl + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
+            html += '<a href="' + alvoUrl + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
             html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
             html += 'Ver perfil</a>';
         }
@@ -1597,14 +1599,14 @@
 
         // Certidões positivas
         var certidoes = Array.isArray(detalhes.certidoes) ? detalhes.certidoes : [];
-        html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Certidões positivas</p>';
+        html += '<p class="text-sm font-semibold text-gray-600 mb-1.5">Certidões positivas</p>';
         html += '<div class="space-y-1.5 mb-3">';
         certidoes.forEach(function(c) {
             var cor = sevCor[c.severidade] || '#9ca3af';
-            var badge = '<span class="whitespace-nowrap px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white shrink-0" style="background-color:' + cor + '">' + escapeHtml(c.status || 'Positiva') + '</span>';
-            var body = '<p class="text-[12px] text-gray-700">Status informado pela fonte: <span class="font-medium">' + escapeHtml(c.status || 'Positiva') + '</span></p>';
+            var badge = '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white shrink-0" style="background-color:' + cor + '">' + escapeHtml(c.status || 'Positiva') + '</span>';
+            var body = '<p class="text-sm text-gray-700">Status informado pela fonte: <span class="font-medium">' + escapeHtml(c.status || 'Positiva') + '</span></p>';
             if (c.severidade) {
-                body += '<p class="text-[11px] text-gray-500">Severidade do apontamento: ' + escapeHtml(c.severidade) + '</p>';
+                body += '<p class="text-sm text-gray-500">Severidade do apontamento: ' + escapeHtml(c.severidade) + '</p>';
             }
             html += cardRetratilHtml(escapeHtml(c.label || '—'), badge, body, cor);
         });
@@ -1612,7 +1614,7 @@
 
         // Exposição de compras (só quando é fornecedor com notas)
         if (Number(detalhes.valor_total) > 0) {
-            html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Exposição de compras</p>';
+            html += '<p class="text-sm font-semibold text-gray-600 mb-1.5">Exposição de compras</p>';
             html += '<div class="alertas-exposicao-grid grid grid-cols-3 gap-3">';
             var cards = [
                 { label: '12 meses', value: formatarMoeda(detalhes.valor_12m), sub: 'risco corrente', cls: 'text-gray-900' },
@@ -1621,9 +1623,9 @@
             ];
             cards.forEach(function(c) {
                 html += '<div class="alertas-exposicao-card bg-gray-50 rounded border border-gray-200 p-2.5">';
-                html += '<p class="text-[10px] text-gray-400 uppercase tracking-wide">' + c.label + '</p>';
+                html += '<p class="text-sm text-gray-500">' + c.label + '</p>';
                 html += '<p class="text-sm font-bold ' + c.cls + '">' + c.value + '</p>';
-                html += '<p class="text-[10px] text-gray-400">' + escapeHtml(c.sub) + '</p>';
+                html += '<p class="text-sm text-gray-500">' + escapeHtml(c.sub) + '</p>';
                 html += '</div>';
             });
             html += '</div>';
@@ -1651,17 +1653,17 @@
             html += '<p class="text-sm font-medium text-gray-900">' + escapeHtml(detalhes.razao_social) + '</p>';
         }
         if (detalhes.documento) {
-            html += '<p class="text-xs text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.documento) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.documento) + '</p>';
         }
         html += '</div>';
         var acoesAlvo = '';
         if (detalhes.reemitir_url) {
             // Re-emissão em 1 clique (registro de certidões): abre a Consulta por Fontes com
             // fonte + CNPJ pré-marcados.
-            acoesAlvo += '<a href="' + detalhes.reemitir_url + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-gray-800 rounded hover:bg-gray-700 transition-colors flex-shrink-0">Re-emitir certidão</a>';
+            acoesAlvo += '<a href="' + detalhes.reemitir_url + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-white bg-gray-800 rounded hover:bg-gray-700 transition-colors flex-shrink-0">Re-emitir certidão</a>';
         }
         if (alvoUrl) {
-            acoesAlvo += '<a href="' + alvoUrl + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
+            acoesAlvo += '<a href="' + alvoUrl + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
             acoesAlvo += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
             acoesAlvo += alvoLabel + '</a>';
         }
@@ -1670,7 +1672,7 @@
         }
         html += '</div>';
 
-        html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Prazos das certidões</p>';
+        html += '<p class="text-sm font-semibold text-gray-600 mb-1.5">Prazos das certidões</p>';
         html += '<div class="space-y-1.5">';
         certidoes.forEach(function(certidao) {
             var dias = Number(certidao.dias);
@@ -1693,9 +1695,9 @@
             }
 
             var cor = vencida || (diasValidos && dias <= 7) ? '#dc2626' : '#b45309';
-            var badge = '<span class="whitespace-nowrap px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white shrink-0" style="background-color:' + cor + '">' + escapeHtml(prazo) + '</span>';
-            var body = '<p class="text-[12px] text-gray-700">Validade: <span class="font-medium">' + escapeHtml(certidao.validade || 'não informada') + '</span></p>';
-            body += '<p class="text-[11px] text-gray-500">' + escapeHtml(prazo) + '</p>';
+            var badge = '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white shrink-0" style="background-color:' + cor + '">' + escapeHtml(prazo) + '</span>';
+            var body = '<p class="text-sm text-gray-700">Validade: <span class="font-medium">' + escapeHtml(certidao.validade || 'não informada') + '</span></p>';
+            body += '<p class="text-sm text-gray-500">' + escapeHtml(prazo) + '</p>';
             html += cardRetratilHtml(escapeHtml(certidao.label || 'Certidão'), badge, body, cor);
         });
         html += '</div>';
@@ -1713,7 +1715,7 @@
             html += '<p class="text-sm font-medium text-gray-900">' + escapeHtml(detalhes.razao_social) + '</p>';
         }
         if (detalhes.cnpj) {
-            html += '<p class="text-xs text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.cnpj) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-0.5">CNPJ: ' + formatCnpj(detalhes.cnpj) + '</p>';
         }
         html += '</div>';
         html += '<div class="flex items-center gap-2 flex-shrink-0">';
@@ -1721,7 +1723,7 @@
             html += renderNotaAction(detalhes.nota_id, 'Abrir Nota');
         }
         if (pId) {
-            html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
+            html += '<a href="/app/participante/' + pId + '" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors flex-shrink-0">';
             html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
             html += 'Ver Participante</a>';
         }
@@ -1738,7 +1740,7 @@
         items.forEach(function(item) {
             html += '<div class="bg-gray-50 rounded border border-gray-200 p-3 text-center">';
             html += '<p class="text-sm font-semibold ' + item.cls + '">' + escapeHtml(String(item.value)) + '</p>';
-            html += '<p class="text-xs text-gray-500 mt-0.5">' + escapeHtml(item.label) + '</p>';
+            html += '<p class="text-sm text-gray-500 mt-0.5">' + escapeHtml(item.label) + '</p>';
             html += '</div>';
         });
         html += '</div>';
@@ -1799,7 +1801,7 @@
         if (entries.length === 0) return '';
 
         var html = '<div class="bg-white rounded border border-gray-300 overflow-hidden">';
-        html += '<table class="min-w-full text-xs">';
+        html += '<table class="min-w-full text-sm">';
         entries.forEach(function(entry, i) {
             var bgClass = i % 2 === 0 ? 'bg-gray-50/50' : 'bg-white';
             html += '<tr class="' + bgClass + '">';
@@ -1816,7 +1818,7 @@
                 html += renderNotaAction(detalhes.nota_id, 'Abrir Nota', true);
                 html += '<span class="mx-2 text-gray-300">|</span>';
             }
-            html += '<a href="/app/participante/' + detalhes.participante_id + '" data-link class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 hover:text-gray-900 hover:underline">';
+            html += '<a href="/app/participante/' + detalhes.participante_id + '" data-link class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline">';
             html += '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>';
             html += 'Ver perfil do participante</a>';
             html += '</div>';
@@ -1834,12 +1836,12 @@
 
     function renderEmptyState() {
         var html = '<div class="bg-white rounded border border-gray-300">';
-        html += '<div class="flex flex-col items-center justify-center py-20 sm:py-28 text-gray-400">';
+        html += '<div class="flex flex-col items-center justify-center py-20 sm:py-28 text-gray-500">';
         html += '<div class="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mb-4">';
         html += '<svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
         html += '</div>';
         html += '<p class="text-base font-medium text-gray-500 mb-1">Nenhum alerta encontrado</p>';
-        html += '<p class="text-sm text-gray-400">Ajuste os filtros ou aguarde o próximo cálculo de alertas.</p>';
+        html += '<p class="text-sm text-gray-500">Ajuste os filtros ou aguarde o próximo cálculo de alertas.</p>';
         html += '</div></div>';
         return html;
     }
@@ -1878,11 +1880,11 @@
 
         pagEl.classList.remove('hidden');
         var html = '<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">';
-        html += '<span class="text-[10px] text-gray-500 uppercase tracking-wide">Página ' + currentPage + ' de ' + lastPage + '</span>';
+        html += '<span class="text-sm text-gray-500">Página ' + currentPage + ' de ' + lastPage + '</span>';
         html += '<div class="flex items-center justify-center gap-1">';
 
         // Previous
-        html += '<button class="alerta-page-btn px-3 py-1.5 text-[10px] border rounded ' + (currentPage <= 1 ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50') + '" data-page="' + (currentPage - 1) + '" ' + (currentPage <= 1 ? 'disabled' : '') + '>';
+        html += '<button class="alerta-page-btn px-3 py-1.5 text-sm border rounded ' + (currentPage <= 1 ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50') + '" data-page="' + (currentPage - 1) + '" ' + (currentPage <= 1 ? 'disabled' : '') + '>';
         html += '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>';
         html += '</button>';
 
@@ -1891,29 +1893,29 @@
         var end = Math.min(lastPage, currentPage + 2);
 
         if (start > 1) {
-            html += '<button class="alerta-page-btn px-3 py-1.5 text-[10px] border border-gray-300 text-gray-700 rounded hover:bg-gray-50" data-page="1">1</button>';
+            html += '<button class="alerta-page-btn px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50" data-page="1">1</button>';
             if (start > 2) {
-                html += '<span class="px-2 text-gray-400">...</span>';
+                html += '<span class="px-2 text-gray-500">...</span>';
             }
         }
 
         for (var p = start; p <= end; p++) {
             if (p === currentPage) {
-                html += '<button class="px-3 py-1.5 text-[10px] font-bold text-white rounded" style="background-color: #1f2937" disabled>' + p + '</button>';
+                html += '<button class="px-3 py-1.5 text-sm font-bold text-white rounded" style="background-color: #1f2937" disabled>' + p + '</button>';
             } else {
-                html += '<button class="alerta-page-btn px-3 py-1.5 text-[10px] border border-gray-300 text-gray-700 rounded hover:bg-gray-50" data-page="' + p + '">' + p + '</button>';
+                html += '<button class="alerta-page-btn px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50" data-page="' + p + '">' + p + '</button>';
             }
         }
 
-        if (end < lastPage) {
+        if (end <lastPage) {
             if (end < lastPage - 1) {
-                html += '<span class="px-2 text-gray-400">...</span>';
+                html += '<span class="px-2 text-gray-500">...</span>';
             }
-            html += '<button class="alerta-page-btn px-3 py-1.5 text-[10px] border border-gray-300 text-gray-700 rounded hover:bg-gray-50" data-page="' + lastPage + '">' + lastPage + '</button>';
+            html += '<button class="alerta-page-btn px-3 py-1.5 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50" data-page="' + lastPage + '">' + lastPage + '</button>';
         }
 
         // Next
-        html += '<button class="alerta-page-btn px-3 py-1.5 text-[10px] border rounded ' + (currentPage >= lastPage ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50') + '" data-page="' + (currentPage + 1) + '" ' + (currentPage >= lastPage ? 'disabled' : '') + '>';
+        html += '<button class="alerta-page-btn px-3 py-1.5 text-sm border rounded ' + (currentPage >= lastPage ? 'border-gray-200 text-gray-300 cursor-not-allowed' : 'border-gray-300 text-gray-700 hover:bg-gray-50') + '" data-page="' + (currentPage + 1) + '" ' + (currentPage >= lastPage ? 'disabled' : '') + '>';
         html += '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>';
         html += '</button>';
 

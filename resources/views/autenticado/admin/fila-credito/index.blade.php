@@ -1,8 +1,8 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Admin — Fila de crédito</h1>
-            <p class="text-xs text-gray-500 mt-0.5">
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Fila de crédito</h1>
+            <p class="text-sm text-gray-500 mt-0.5">
                 Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no provedor ficou sem
                 crédito</strong>. Nada aqui falhou: os pedidos estão de pé e o cliente já foi avisado de que a emissão
                 está pendente. O processamento é manual porque a etapa que falta — depositar no portal — não é código.
@@ -23,8 +23,8 @@
             @foreach($provedores as $p)
                 <div class="bg-white border border-gray-300 rounded p-4">
                     <div class="flex items-baseline justify-between gap-2">
-                        <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wide">{{ $p['nome'] }}</h2>
-                        <span class="text-[11px] text-gray-500">
+                        <h2 class="text-sm font-bold text-gray-900">{{ $p['nome'] }}</h2>
+                        <span class="text-sm text-gray-500">
                             saldo no portal:
                             @if($p['saldo'] === null)
                                 {{-- Conta corporativa não expõe saldo, ou nunca foi consultado. Dizer
@@ -37,19 +37,19 @@
                             {{-- A IDADE da leitura é parte do número: saldo de 3 horas atrás não
                                  responde "o depósito caiu?", que é a única pergunta que se faz aqui. --}}
                             @if($p['saldo_em'])
-                                <span class="text-gray-400">· lido {{ $p['saldo_em']->diffForHumans() }}</span>
+                                <span class="text-gray-500">· lido {{ $p['saldo_em']->diffForHumans() }}</span>
                             @endif
                         </span>
                     </div>
 
-                    <p class="text-xs text-gray-600 mt-2">
+                    <p class="text-sm text-gray-600 mt-2">
                         <strong>{{ $p['na_fila'] }}</strong> pedido(s) aguardando ·
                         estimativa para liberar todos:
                         <strong>R$ {{ number_format($p['custo_estimado'], 2, ',', '.') }}</strong>
                     </p>
 
                     @if($p['saldo'] !== null && $p['na_fila'] > 0 && $p['saldo'] < $p['custo_estimado'])
-                        <p class="text-[11px] mt-2 text-amber-700">
+                        <p class="text-sm mt-2 text-amber-700">
                             O saldo não cobre a fila inteira. Processar assim emite os primeiros e para no meio —
                             cada tentativa sem saldo custa uma chamada paga.
                         </p>
@@ -62,7 +62,7 @@
                         <form method="POST" action="{{ route('app.admin.fila-credito.saldo', $p['chave']) }}">
                             @csrf
                             <button type="submit"
-                                    class="px-3 py-1.5 text-xs font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+                                    class="px-3 py-1.5 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
                                 Consultar saldo agora
                             </button>
                         </form>
@@ -72,7 +72,7 @@
                         <button type="submit"
                                 @disabled($p['na_fila'] === 0)
                                 onclick="return confirm('Isto protocola os pedidos e paga emolumento de verdade. Confirmou que o depósito caiu no portal?')"
-                                class="px-3 py-1.5 text-xs font-semibold rounded {{ $p['na_fila'] === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-700' }}">
+                                class="px-3 py-1.5 text-sm font-semibold rounded {{ $p['na_fila'] === 0 ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-700' }}">
                             Processar fila
                         </button>
                     </form>
@@ -82,12 +82,12 @@
         </div>
 
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2">
-            <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Aguardando crédito ({{ $pendentes->count() }})</h2>
-            <span class="text-[11px] text-gray-500">na ordem em que serão processados</span>
+            <h2 class="text-sm font-bold text-gray-900">Aguardando crédito ({{ $pendentes->count() }})</h2>
+            <span class="text-sm text-gray-500">na ordem em que serão processados</span>
         </div>
 
         <div class="bg-white border border-gray-300 rounded overflow-x-auto mb-6">
-            <table class="min-w-full text-xs">
+            <table class="min-w-full text-sm">
                 <thead class="bg-gray-50 text-gray-600">
                     <tr>
                         <th class="text-left px-3 py-2 font-semibold">#</th>
@@ -115,10 +115,10 @@
             </table>
         </div>
 
-        <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-2">Processados recentemente</h2>
+        <h2 class="text-sm font-bold text-gray-900 mb-2">Processados recentemente</h2>
 
         <div class="bg-white border border-gray-300 rounded overflow-x-auto">
-            <table class="min-w-full text-xs">
+            <table class="min-w-full text-sm">
                 <thead class="bg-gray-50 text-gray-600">
                     <tr>
                         <th class="text-left px-3 py-2 font-semibold">#</th>

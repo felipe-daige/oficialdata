@@ -46,6 +46,7 @@ class CatalogoAlertas
         'processos' => ['label' => 'Processos', 'cor' => '#1e4679'],
         'monitoramento' => ['label' => 'Monitoramento', 'cor' => '#0369a1'],
         'conta' => ['label' => 'Conta e consumo', 'cor' => '#6b7280'],
+        'rede' => ['label' => 'Rede de relacionamento', 'cor' => '#0f766e'],
     ];
 
     /**
@@ -66,6 +67,15 @@ class CatalogoAlertas
 
         // ── Apuração ─────────────────────────────────────────────────────────────────
         'pis_cofins_incompleto' => ['label' => 'PIS/COFINS incompleto', 'classe' => 'pis_cofins', 'verticais' => ['contador']],
+
+        // ── Rede: alguém do próprio cadastro citado por uma consulta já paga ─────────
+        // 🔴 Só ADVOGADO. Que o titular de um telefone consultado seja também cliente da casa é
+        // pergunta de execução e fraude — o contador e a imobiliária não fazem nada com isso, e
+        // um tipo que "serve a todos" entra no resumo semanal de quem não pediu.
+        //
+        // ⚠️ Registrar aqui não é burocracia: `verticaisDe()` cai em TODAS as visões quando o
+        // tipo é desconhecido, então tipo não declarado vaza para todo mundo em silêncio.
+        'cruzamento_cadastro' => ['label' => 'Citado numa consulta sua', 'classe' => 'rede', 'verticais' => ['advogado']],
 
         // ── Regularidade de quem está do outro lado ──────────────────────────────────
         // Serve contador (carteira de clientes) e imobiliária (partes do negócio). Não serve

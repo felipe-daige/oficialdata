@@ -17,6 +17,13 @@ class AdminPendencia extends Model
 
     public const STATUS_RESOLVIDA = 'resolvida';
 
+    public const ETAPAS = [
+        'aberta' => 'Backlog',
+        'em_desenvolvimento' => 'Em desenvolvimento',
+        'em_revisao' => 'Em revisão',
+        'resolvida' => 'Concluído',
+    ];
+
     protected $table = 'admin_pendencias';
 
     protected $fillable = [
@@ -34,7 +41,7 @@ class AdminPendencia extends Model
 
     public function scopeAbertas(Builder $q): Builder
     {
-        return $q->where('status', self::STATUS_ABERTA);
+        return $q->where('status', '!=', self::STATUS_RESOLVIDA);
     }
 
     public function scopeResolvidas(Builder $q): Builder
@@ -49,7 +56,7 @@ class AdminPendencia extends Model
 
     public function getEstaVencidaAttribute(): bool
     {
-        return $this->status === self::STATUS_ABERTA
+        return $this->status !== self::STATUS_RESOLVIDA
             && $this->lembrar_em !== null
             && $this->lembrar_em->lte(now());
     }

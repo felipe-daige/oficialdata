@@ -53,8 +53,8 @@ it('abre o primeiro card de fonte e mantem os demais retraidos', function () {
 
     // Um único card nasce expandido: o header do primeiro fica aria-expanded="true"...
     expect(substr_count($html, 'aria-expanded="true"'))->toBeGreaterThanOrEqual(1)
-        // ...e o rótulo do toggle vira "Ocultar" nele.
-        ->and($html)->toContain('Ocultar');
+        // ...e o rótulo do toggle vira "Ocultar detalhes" nele (contrato do `x-card-retratil`).
+        ->and($html)->toContain('Ocultar detalhes');
 
     // Ordem do presenter (ORDEM): CEIS vem antes do TJSP, então é o CEIS que abre.
     $posCeis = strpos($html, 'CEIS');

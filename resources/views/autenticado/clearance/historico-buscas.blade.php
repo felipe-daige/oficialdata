@@ -9,8 +9,8 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4 sm:mb-6">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Histórico de Buscas Avulsas</h1>
-                <p class="text-xs text-gray-500 mt-1">Chaves consultadas em Buscar Nota, separadas das verificações da base.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Buscas Avulsas</h1>
+                <p class="text-sm text-gray-500 mt-1">Chaves consultadas em Buscar Nota, separadas das verificações da base.</p>
             </div>
             <a href="{{ route('app.clearance.buscar') }}" data-link class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded text-sm font-medium self-start">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -22,9 +22,9 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+                <span class="text-base font-semibold text-gray-900">Filtros</span>
                 @if(($filtrosAtivos ?? 0) > 0)
-                    <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $filtrosAtivos }} ativos</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $filtrosAtivos }} ativos</span>
                 @endif
             </div>
             <form method="GET" action="{{ route('app.clearance.buscar.historico') }}">
@@ -45,7 +45,7 @@
                         </select>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-gray-200">
-                        <p class="text-xs text-gray-500">{{ $consultas->total() }} consulta{{ $consultas->total() === 1 ? '' : 's' }} encontrada{{ $consultas->total() === 1 ? '' : 's' }}</p>
+                        <p class="text-sm text-gray-500">{{ $consultas->total() }} consulta{{ $consultas->total() === 1 ? '' : 's' }} encontrada{{ $consultas->total() === 1 ? '' : 's' }}</p>
                         <div class="flex gap-2">
                             <button type="submit" class="flex-1 sm:flex-none px-4 py-2 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium">Filtrar</button>
                             <a href="{{ route('app.clearance.buscar.historico') }}" data-link class="flex-1 sm:flex-none px-4 py-2 bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium text-center">Limpar</a>
@@ -57,7 +57,7 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden" data-history-view="clearance-avulsa">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Buscas Avulsas</span>
+                <span class="text-base font-semibold text-gray-900">Buscas Avulsas</span>
             </div>
             <div class="w-full min-w-0">
                 <table class="tabela-cards historico-tabela">
@@ -71,12 +71,12 @@
                     </colgroup>
                     <thead class="bg-gray-50">
                         <tr class="border-b border-gray-300">
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Documento consultado</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Operação</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Cliente / Vínculos</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor / Eventos</th>
-                            <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação SEFAZ</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide"><span class="sr-only">Ações</span></th>
+                            <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600">Documento consultado</th>
+                            <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600">Operação</th>
+                            <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-600">Cliente / Vínculos</th>
+                            <th class="px-3 py-2.5 text-right text-sm font-semibold text-gray-600">Valor / Eventos</th>
+                            <th class="px-3 py-2.5 text-center text-sm font-semibold text-gray-600">Situação SEFAZ</th>
+                            <th class="px-3 py-2.5 text-right text-sm font-semibold text-gray-600"><span class="sr-only">Ações</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -140,34 +140,34 @@
                                 <td class="px-3 py-3.5">
                                     <div class="flex w-full min-w-0 items-start gap-3">
                                         <div class="w-12 shrink-0 border-r border-gray-200 pr-3 text-center" title="{{ $consulta->momento_consulta }}">
-                                            <p class="text-[10px] font-bold uppercase text-gray-500">{{ $dataLabel ?? '—' }}</p>
-                                            <p class="mt-0.5 text-xs font-semibold text-gray-900">{{ $dataConsulta?->format('H:i') ?? '—' }}</p>
+                                            <p class="text-sm font-bold uppercase text-gray-500">{{ $dataLabel ?? '—' }}</p>
+                                            <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $dataConsulta?->format('H:i') ?? '—' }}</p>
                                         </div>
                                         <div class="min-w-0">
                                             <div class="flex flex-wrap items-center gap-1.5">
-                                                <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">{{ $tipoDocumentoLabel }}</span>
+                                                <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $tipoDocumentoLabel }}</span>
                                                 <p class="text-sm font-semibold text-gray-900">{{ $consulta->numero ? 'Nº '.$consulta->numero : 'Documento fiscal' }}</p>
                                             </div>
-                                            <p class="mt-1 text-[11px] text-gray-500">Série {{ $consulta->serie ?: '—' }} · emissão {{ $consulta->data_emissao ?: '—' }}</p>
-                                            <p class="mt-1 truncate font-mono text-[10px] text-gray-400" title="{{ $consulta->chave_acesso }}">Chave …{{ substr((string) $consulta->chave_acesso, -12) }}</p>
+                                            <p class="mt-1 text-sm text-gray-500">Série {{ $consulta->serie ?: '—' }} · emissão {{ $consulta->data_emissao ?: '—' }}</p>
+                                            <p class="mt-1 truncate font-mono text-sm text-gray-500" title="{{ $consulta->chave_acesso }}">Chave …{{ substr((string) $consulta->chave_acesso, -12) }}</p>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700" data-label="Operação">
                                     <p class="max-w-[340px] truncate font-semibold text-gray-900" title="{{ $operacaoTitulo }}">{{ $operacaoTitulo }}</p>
                                     @if($emitDocumentoLabel || $destDocumentoLabel)
-                                        <p class="mt-1 text-[10px] font-mono text-gray-500">{{ $emitDocumentoLabel ?: '—' }} → {{ $destDocumentoLabel ?: '—' }}</p>
+                                        <p class="mt-1 text-sm font-mono text-gray-500">{{ $emitDocumentoLabel ?: '—' }} → {{ $destDocumentoLabel ?: '—' }}</p>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700" data-label="Cliente / Vínculos">
                                     <p class="max-w-[220px] truncate text-gray-900" title="{{ $consulta->cliente_nome ?: 'Sem cliente associado' }}">{{ $consulta->cliente_nome ?: 'Sem cliente associado' }}</p>
-                                    <p class="mt-1 text-[10px] text-gray-500">{{ $partesVinculadas }} parte{{ $partesVinculadas === 1 ? '' : 's' }} vinculada{{ $partesVinculadas === 1 ? '' : 's' }}</p>
+                                    <p class="mt-1 text-sm text-gray-500">{{ $partesVinculadas }} parte{{ $partesVinculadas === 1 ? '' : 's' }} vinculada{{ $partesVinculadas === 1 ? '' : 's' }}</p>
                                 </td>
                                 <td class="px-3 py-3 text-right" data-label="Valor / Eventos">
                                     <p class="text-sm font-mono font-semibold text-gray-900">{{ $valorTotalLabel }}</p>
-                                    <p class="mt-1 text-[10px] text-gray-500">{{ $eventosTimeline }} evento{{ $eventosTimeline === 1 ? '' : 's' }} SEFAZ</p>
+                                    <p class="mt-1 text-sm text-gray-500">{{ $eventosTimeline }} evento{{ $eventosTimeline === 1 ? '' : 's' }} SEFAZ</p>
                                 </td>
-                                <td class="px-3 py-3 text-center" data-label="Situação SEFAZ"><span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusHex }}">{{ $situacaoLabel }}</span></td>
+                                <td class="px-3 py-3 text-center" data-label="Situação SEFAZ"><span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusHex }}">{{ $situacaoLabel }}</span></td>
                                 <td class="px-3 py-3 text-right whitespace-nowrap">
                                     <button type="button"
                                             class="historico-busca-details-toggle inline-flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900"
@@ -188,42 +188,42 @@
                                     <div class="rounded border border-gray-200 bg-white overflow-hidden">
                                         <div class="px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2" style="background-color: var(--ui-surface-muted)">
                                             <div>
-                                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resultado resumido</p>
-                                                <p class="text-xs text-gray-500 mt-0.5">{{ $tipoDocumentoLabel }}{{ $consulta->numero ? ' nº '.$consulta->numero : '' }} · consultada em {{ $consulta->momento_consulta }}</p>
+                                                <p class="text-base font-semibold text-gray-900">Resultado resumido</p>
+                                                <p class="text-sm text-gray-500 mt-0.5">{{ $tipoDocumentoLabel }}{{ $consulta->numero ? ' nº '.$consulta->numero : '' }} · consultada em {{ $consulta->momento_consulta }}</p>
                                             </div>
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusHex }}">{{ $situacaoLabel }}</span>
+                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusHex }}">{{ $situacaoLabel }}</span>
                                         </div>
 
                                         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-200">
                                             <div class="p-3">
-                                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Documento</p>
+                                                <p class="text-sm font-semibold text-gray-600">Documento</p>
                                                 <p class="text-sm font-semibold text-gray-900 mt-1">{{ $tipoDocumentoLabel }}{{ $consulta->numero ? ' nº '.$consulta->numero : '' }}</p>
-                                                <p class="text-[11px] text-gray-500 mt-0.5">Série {{ $consulta->serie ?: '—' }} · emissão {{ $consulta->data_emissao ?: '—' }}</p>
+                                                <p class="text-sm text-gray-500 mt-0.5">Série {{ $consulta->serie ?: '—' }} · emissão {{ $consulta->data_emissao ?: '—' }}</p>
                                             </div>
                                             <div class="p-3">
-                                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor</p>
+                                                <p class="text-sm font-semibold text-gray-600">Valor</p>
                                                 <p class="text-sm font-mono font-semibold text-gray-900 mt-1">{{ $valorTotalLabel }}</p>
-                                                <p class="text-[11px] text-gray-500 mt-0.5">Situação oficial: {{ $situacaoLabel }}</p>
+                                                <p class="text-sm text-gray-500 mt-0.5">Situação oficial: {{ $situacaoLabel }}</p>
                                             </div>
                                             <div class="p-3">
-                                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Cliente associado</p>
+                                                <p class="text-sm font-semibold text-gray-600">Cliente associado</p>
                                                 <p class="text-sm text-gray-900 mt-1">{{ $consulta->cliente_nome ?: 'Sem cliente associado' }}</p>
-                                                <p class="text-[11px] text-gray-500 mt-0.5">Lote {{ $consulta->consulta_lote_id ? '#'.$consulta->consulta_lote_id : 'legado' }}</p>
+                                                <p class="text-sm text-gray-500 mt-0.5">Lote {{ $consulta->consulta_lote_id ? '#'.$consulta->consulta_lote_id : 'legado' }}</p>
                                             </div>
                                             <div class="p-3">
-                                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Consulta</p>
+                                                <p class="text-sm font-semibold text-gray-600">Consulta</p>
                                                 <p class="text-sm text-gray-900 mt-1">{{ $consulta->momento_consulta }}</p>
-                                                <p class="text-[11px] text-gray-500 mt-0.5">Origem: busca avulsa</p>
+                                                <p class="text-sm text-gray-500 mt-0.5">Origem: busca avulsa</p>
                                             </div>
                                         </div>
 
                                         <div class="p-3 border-t border-gray-200" data-history-identifications>
                                             <div class="flex flex-wrap items-start justify-between gap-2">
                                                 <div>
-                                                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Identificados no sistema</p>
-                                                    <p class="text-[11px] text-gray-500 mt-0.5">Vínculos encontrados nos cadastros de Clientes e Participantes.</p>
+                                                    <p class="text-sm font-semibold text-gray-600">Identificados no sistema</p>
+                                                    <p class="text-sm text-gray-500 mt-0.5">Vínculos encontrados nos cadastros de Clientes e Participantes.</p>
                                                 </div>
-                                                <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide" style="background-color: var(--ui-canvas); color: var(--ui-text-soft)">
+                                                <span class="px-2 py-0.5 rounded text-sm font-semibold" style="background-color: var(--ui-canvas); color: var(--ui-text-soft)">
                                                     {{ count($consulta->partes_identificadas) }} parte{{ count($consulta->partes_identificadas) === 1 ? '' : 's' }}
                                                 </span>
                                             </div>
@@ -232,25 +232,25 @@
                                                 <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 mt-3">
                                                     @foreach($consulta->partes_identificadas as $parteIdentificada)
                                                         <div class="rounded border border-gray-200 p-3">
-                                                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{{ $parteIdentificada['papel'] }}</p>
+                                                            <p class="text-sm font-semibold text-gray-600">{{ $parteIdentificada['papel'] }}</p>
                                                             <p class="text-sm font-semibold text-gray-900 mt-1">{{ $parteIdentificada['nome'] }}</p>
-                                                            <p class="text-[11px] font-mono text-gray-500 mt-0.5">{{ $parteIdentificada['documento'] }}</p>
+                                                            <p class="text-sm font-mono text-gray-500 mt-0.5">{{ $parteIdentificada['documento'] }}</p>
 
                                                             <div class="mt-3 space-y-1.5">
                                                                 @if($parteIdentificada['cliente'])
                                                                     <a href="{{ $parteIdentificada['cliente']['url'] }}" data-link class="flex items-center gap-2 group">
-                                                                        <span class="shrink-0 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide" style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">Cliente</span>
-                                                                        <span class="text-xs text-gray-700 group-hover:text-gray-900 group-hover:underline truncate">{{ $parteIdentificada['cliente']['nome'] }}</span>
+                                                                        <span class="shrink-0 px-2 py-0.5 rounded text-sm font-semibold" style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">Cliente</span>
+                                                                        <span class="text-sm text-gray-700 group-hover:text-gray-900 group-hover:underline truncate">{{ $parteIdentificada['cliente']['nome'] }}</span>
                                                                     </a>
                                                                 @endif
                                                                 @if($parteIdentificada['participante'])
                                                                     <a href="{{ $parteIdentificada['participante']['url'] }}" data-link class="flex items-center gap-2 group">
-                                                                        <span class="shrink-0 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">Participante</span>
-                                                                        <span class="text-xs text-gray-700 group-hover:text-gray-900 group-hover:underline truncate">{{ $parteIdentificada['participante']['nome'] }}</span>
+                                                                        <span class="shrink-0 px-2 py-0.5 rounded text-sm font-semibold" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">Participante</span>
+                                                                        <span class="text-sm text-gray-700 group-hover:text-gray-900 group-hover:underline truncate">{{ $parteIdentificada['participante']['nome'] }}</span>
                                                                     </a>
                                                                 @endif
                                                                 @if(!$parteIdentificada['cliente'] && !$parteIdentificada['participante'])
-                                                                    <p class="text-[11px] text-gray-400">
+                                                                    <p class="text-sm text-gray-500">
                                                                         {{ $parteIdentificada['mascarado'] ? 'CNPJ mascarado não identificado com segurança.' : 'Ainda não cadastrado como Cliente ou Participante.' }}
                                                                     </p>
                                                                 @endif
@@ -259,12 +259,12 @@
                                                     @endforeach
                                                 </div>
                                             @else
-                                                <p class="text-xs text-gray-400 mt-3">As partes não foram informadas no snapshot desta consulta.</p>
+                                                <p class="text-sm text-gray-500 mt-3">As partes não foram informadas no snapshot desta consulta.</p>
                                             @endif
                                         </div>
 
                                         <div class="p-3 border-t border-gray-200" data-history-timeline>
-                                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Linha do tempo</p>
+                                            <p class="text-sm font-semibold text-gray-600">Linha do tempo</p>
                                             <div class="mt-3">
                                                 @foreach($consulta->timeline_preview['itens'] as $itemTimeline)
                                                     <div class="flex gap-3 {{ !$loop->last ? 'pb-3' : '' }}">
@@ -275,29 +275,29 @@
                                                             @endif
                                                         </div>
                                                         <div class="min-w-0 pb-0.5">
-                                                            <p class="text-xs font-semibold text-gray-900">{{ $itemTimeline['label'] }}</p>
-                                                            <p class="text-[11px] text-gray-500 mt-0.5">{{ $itemTimeline['data_label'] }}</p>
+                                                            <p class="text-sm font-semibold text-gray-900">{{ $itemTimeline['label'] }}</p>
+                                                            <p class="text-sm text-gray-500 mt-0.5">{{ $itemTimeline['data_label'] }}</p>
                                                             @if($itemTimeline['protocolo'])
-                                                                <p class="text-[10px] font-mono text-gray-400 mt-0.5">Protocolo {{ $itemTimeline['protocolo'] }}</p>
+                                                                <p class="text-sm font-mono text-gray-500 mt-0.5">Protocolo {{ $itemTimeline['protocolo'] }}</p>
                                                             @endif
                                                         </div>
                                                     </div>
                                                 @endforeach
                                             </div>
                                             @if($consulta->timeline_preview['eventos_adicionais'] > 0)
-                                                <p class="text-[11px] text-gray-500 mt-2">+ {{ $consulta->timeline_preview['eventos_adicionais'] }} evento{{ $consulta->timeline_preview['eventos_adicionais'] === 1 ? '' : 's' }} no resultado completo.</p>
+                                                <p class="text-sm text-gray-500 mt-2">+ {{ $consulta->timeline_preview['eventos_adicionais'] }} evento{{ $consulta->timeline_preview['eventos_adicionais'] === 1 ? '' : 's' }} no resultado completo.</p>
                                             @endif
                                         </div>
 
                                         <div class="px-3 py-3 border-t border-gray-200">
-                                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Chave de acesso</p>
-                                            <p class="text-[11px] font-mono text-gray-900 mt-1 break-all">{{ $consulta->chave_acesso }}</p>
+                                            <p class="text-sm font-semibold text-gray-600">Chave de acesso</p>
+                                            <p class="text-sm font-mono text-gray-900 mt-1 break-all">{{ $consulta->chave_acesso }}</p>
                                         </div>
                                     </div>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-6 py-10 text-center"><p class="text-sm font-semibold text-gray-900">Nenhuma busca avulsa encontrada</p><p class="text-xs text-gray-500 mt-1">Consulte uma chave ou ajuste os filtros.</p></td></tr>
+                            <tr><td colspan="6" class="px-6 py-10 text-center"><p class="text-sm font-semibold text-gray-900">Nenhuma busca avulsa encontrada</p><p class="text-sm text-gray-500 mt-1">Consulte uma chave ou ajuste os filtros.</p></td></tr>
                         @endforelse
                     </tbody>
                 </table>

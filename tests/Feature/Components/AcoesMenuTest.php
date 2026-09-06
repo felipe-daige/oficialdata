@@ -56,8 +56,12 @@ it('acoes-item sem href vira button', function () {
 it('acoes-item variant danger marca visualmente', function () {
     $html = Blade::render('<x-acoes-item variant="danger" href="/x">Excluir</x-acoes-item>');
 
-    // cor de perigo aplicada inline (design system: cor por style, não classe Tailwind)
-    expect($html)->toContain('#b91c1c');
+    // Cor de perigo aplicada INLINE — a regra do design system é "cor por style, nunca classe
+    // Tailwind" (v4 compila cor para `oklch()` e não pinta em todo browser). O valor passou do
+    // hex cru para o token `--ui-tint-red-text`, que é #b91c1c no tema claro e #fca5a5 no escuro:
+    // hex fixo pintava vermelho-escuro sobre fundo escuro. O contrato testado continua o mesmo.
+    expect($html)->toContain('style="color: var(--ui-tint-red-text)');
+    expect($html)->not->toContain('text-red-');
 });
 
 it('acoes-item repassa atributos extras (data-*, target)', function () {

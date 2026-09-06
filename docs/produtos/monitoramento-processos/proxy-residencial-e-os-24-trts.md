@@ -19,8 +19,8 @@ como `RPA_PROXY_RESIDENCIAL_*`, **`ATIVO=false`**, chave separada da Oracle como
 à senha. Sem `_country-br` a saída cai na Ásia (medido: `202.231.175.242`).
 
 ```
-usuario: ${RPA_PROXY_RESIDENCIAL_USUARIO}
-senha:   ${RPA_PROXY_RESIDENCIAL_SENHA}_country-br_session-<id>_lifetime-30m
+usuario: CMI0TOv0Ziehhedh
+senha:   O7gYIcFLNvNAXhq6_country-br_session-<id>_lifetime-30m
 ```
 
 ⚠️ **Sessão pegajosa é obrigatória, não é otimização.** Sem `_session-`, cada conexão sai por

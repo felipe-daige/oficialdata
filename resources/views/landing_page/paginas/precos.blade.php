@@ -103,7 +103,7 @@
         align-items: center;
         gap: .65rem;
         font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-        font-size: .68rem;
+        font-size: 0.875rem;
         font-weight: 700;
         letter-spacing: .2em;
         line-height: 1.2;
@@ -159,7 +159,7 @@
     }
     .pricing-secondary-btn:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.5); }
     .pricing-hero-facts { display: flex; flex-wrap: wrap; gap: .7rem 1.3rem; margin-top: 1.65rem; }
-    .pricing-hero-fact { display: inline-flex; align-items: center; gap: .45rem; font-size: .77rem; color: rgba(255,255,255,.68); }
+    .pricing-hero-fact { display: inline-flex; align-items: center; gap: .45rem; font-size: 0.875rem; color: rgba(255,255,255,.68); }
     .pricing-hero-fact svg { width: 1rem; height: 1rem; color: #fde68a; flex: 0 0 auto; }
 
     .pricing-ledger {
@@ -173,16 +173,16 @@
     }
     .pricing-ledger::after { content: ''; position: absolute; right: -1.5rem; bottom: -1.5rem; width: 6rem; height: 6rem; border: 1px solid rgba(253,230,138,.18); border-radius: 50%; pointer-events: none; }
     .pricing-ledger-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .25rem 1rem; }
-    .pricing-ledger-label { font-family: ui-monospace, monospace; font-size: .62rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.48); }
-    .pricing-live { display: inline-flex; align-items: center; gap: .4rem; font-family: ui-monospace, monospace; font-size: .6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #bbf7d0; }
+    .pricing-ledger-label { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.48); }
+    .pricing-live { display: inline-flex; align-items: center; gap: .4rem; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #bbf7d0; }
     .pricing-live::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52,211,153,.12); animation: pricing-live-pulse 2.6s ease-in-out infinite; }
     @keyframes pricing-live-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(52,211,153,.12); } 50% { box-shadow: 0 0 0 7px rgba(52,211,153,.04); } }
     .pricing-balance-card { border-radius: 1rem; padding: 1.15rem 1.25rem; color: var(--pricing-ink); background: linear-gradient(145deg, #fffef8, #f7edcf); }
     .pricing-balance-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-    .pricing-balance-card small { display: block; font-family: ui-monospace, monospace; font-size: .58rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #7b7361; }
-    .pricing-balance-chip { flex: 0 0 auto; border: 1px solid rgba(11,20,36,.16); border-radius: 999px; padding: .22rem .5rem; font-family: ui-monospace, monospace; font-size: .55rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b6252; background: rgba(255,255,255,.55); }
+    .pricing-balance-card small { display: block; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #7b7361; }
+    .pricing-balance-chip { flex: 0 0 auto; border: 1px solid rgba(11,20,36,.16); border-radius: 999px; padding: .22rem .5rem; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6b6252; background: rgba(255,255,255,.55); }
     .pricing-balance-value { margin-top: .5rem; font-family: 'Fraunces', Georgia, serif; font-size: clamp(2.35rem, 4.4vw, 3.25rem); font-weight: 650; line-height: 1; letter-spacing: -.04em; }
-    .pricing-balance-note { margin-top: .55rem; font-size: .72rem; line-height: 1.45; color: #6b6252; }
+    .pricing-balance-note { margin-top: .55rem; font-size: 0.875rem; line-height: 1.45; color: #6b6252; }
 
     /* "O bônus cobre": a barra proporcional SAIU em 2026-08-19. O `--fill` era relativo ao kit que
        rende mais alvos, então a barra mais longa e mais verde era sempre a do kit MAIS BARATO — o
@@ -190,37 +190,37 @@
        nisso. No lugar entra o dado que faltava: quantas fontes cada kit executa. */
     .pricing-runs { margin-top: .6rem; border: 1px solid rgba(255,255,255,.09); border-radius: .85rem; padding: .8rem .9rem; background: rgba(255,255,255,.045); }
     .pricing-runs-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding-bottom: .4rem; border-bottom: 1px solid rgba(255,255,255,.08); }
-    .pricing-runs-head span { font-family: ui-monospace, monospace; font-size: .56rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
-    .pricing-runs-head em { font-family: ui-monospace, monospace; font-size: .52rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
+    .pricing-runs-head span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+    .pricing-runs-head em { font-family: ui-monospace, monospace; font-size: 0.875rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
     .pricing-run { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .1rem .8rem; align-items: center; padding: .5rem 0; }
     .pricing-run + .pricing-run { border-top: 1px solid rgba(255,255,255,.06); }
-    .pricing-run-name { grid-column: 1; font-size: .74rem; font-weight: 650; color: #fff; }
+    .pricing-run-name { grid-column: 1; font-size: 0.875rem; font-weight: 650; color: #fff; }
     /* Inline, não flex: com `gap` o número e a palavra ("2" / "fontes") ficavam separados pelo
        mesmo respiro dos separadores e liam como duas colunas. */
-    .pricing-run-meta { grid-column: 1; font-family: ui-monospace, monospace; font-size: .58rem; line-height: 1.5; letter-spacing: .02em; color: rgba(255,255,255,.42); }
+    .pricing-run-meta { grid-column: 1; font-family: ui-monospace, monospace; font-size: 0.875rem; line-height: 1.5; letter-spacing: .02em; color: rgba(255,255,255,.42); }
     .pricing-run-meta b { font-weight: 700; color: rgba(255,255,255,.68); }
     .pricing-run-meta i { font-style: normal; padding: 0 .25rem; opacity: .4; }
     /* O número dos alvos ocupa as duas linhas do item: é a resposta da coluna e precisa ficar
        alinhado ao bloco inteiro, não à primeira linha dele. */
     .pricing-run-count { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: baseline; gap: .25rem; font-family: ui-monospace, monospace; font-weight: 700; white-space: nowrap; color: #a7f3d0; }
     .pricing-run-count b { font-size: 1.05rem; line-height: 1; letter-spacing: -.02em; }
-    .pricing-run-count small { font-size: .55rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(167,243,208,.62); }
+    .pricing-run-count small { font-size: 0.875rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(167,243,208,.62); }
 
     /* Os quatro números de referência ganharam um rótulo próprio em 2026-08-19. Sem ele, "Recarga
        mínima R$ 100" era o maior número de um cartão chamado "Bônus de boas-vindas" — a mesma
        confusão que a pergunta 01 do FAQ desta página existe para desfazer. Agora o bloco diz que
        são preços de DEPOIS. */
     .pricing-ledger-band { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-top: .85rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.09); }
-    .pricing-ledger-band span { font-family: ui-monospace, monospace; font-size: .56rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
-    .pricing-ledger-band em { font-family: ui-monospace, monospace; font-size: .52rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
+    .pricing-ledger-band span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+    .pricing-ledger-band em { font-family: ui-monospace, monospace; font-size: 0.875rem; font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.32); }
 
     /* 2×2, não 4 linhas: são quatro fatos curtos e empilhá-los somava ~190px ao painel — o hero
        passava dos 900px de viewport e a coluna da direita ficava 150px mais alta que a esquerda. */
     .pricing-ledger-rows { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .4rem; margin-top: .55rem; }
     .pricing-ledger-row { display: flex; flex-direction: column; gap: .15rem; border: 1px solid rgba(255,255,255,.09); border-radius: .7rem; padding: .55rem .7rem; background: rgba(255,255,255,.045); }
-    .pricing-ledger-row span { font-size: .64rem; line-height: 1.3; color: rgba(255,255,255,.5); }
-    .pricing-ledger-row strong { font-family: ui-monospace, monospace; font-size: .72rem; font-weight: 700; color: #fff; }
-    .pricing-ledger-foot { margin-top: .7rem; padding-top: .65rem; border-top: 1px dashed rgba(255,255,255,.12); font-family: ui-monospace, monospace; font-size: .53rem; line-height: 1.5; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.38); }
+    .pricing-ledger-row span { font-size: 0.875rem; line-height: 1.3; color: rgba(255,255,255,.5); }
+    .pricing-ledger-row strong { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; color: #fff; }
+    .pricing-ledger-foot { margin-top: .7rem; padding-top: .65rem; border-top: 1px dashed rgba(255,255,255,.12); font-family: ui-monospace, monospace; font-size: 0.875rem; line-height: 1.5; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.38); }
     @media (prefers-reduced-motion: reduce) { .pricing-live::before { animation: none; } }
 
     .pricing-paths { position: relative; z-index: 2; margin-top: -1.9rem; }
@@ -230,7 +230,7 @@
     .pricing-path-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: .75rem; background: #edf4fd; color: var(--pricing-blue); }
     .pricing-path-icon svg { width: 1.25rem; height: 1.25rem; }
     .pricing-path h2 { font-size: .93rem; font-weight: 750; color: var(--pricing-ink); }
-    .pricing-path p { margin-top: .25rem; font-size: .78rem; line-height: 1.55; color: #667085; }
+    .pricing-path p { margin-top: .25rem; font-size: 0.875rem; line-height: 1.55; color: #667085; }
 
     .pricing-section { padding: clamp(4.5rem, 8vw, 7.5rem) 0; }
     .pricing-section--soft { background: #f6f8fb; }
@@ -240,9 +240,9 @@
         display: inline-flex; flex: 0 0 auto; gap: .25rem; padding: .3rem; border: 1px solid #d9e0e9;
         border-radius: .75rem; background: #fff; box-shadow: 0 10px 30px -22px rgba(15,35,65,.4);
     }
-    .pricing-cycle button { min-height: 42px; border: 0; border-radius: .55rem; padding: .6rem .9rem; background: transparent; color: #667085; font-size: .78rem; font-weight: 750; cursor: pointer; }
+    .pricing-cycle button { min-height: 42px; border: 0; border-radius: .55rem; padding: .6rem .9rem; background: transparent; color: #667085; font-size: 0.875rem; font-weight: 750; cursor: pointer; }
     .pricing-cycle button[aria-pressed="true"] { background: var(--pricing-ink); color: #fff; box-shadow: 0 8px 18px -12px rgba(11,20,36,.8); }
-    .pricing-cycle em { margin-left: .25rem; color: #047857; font-size: .65rem; font-style: normal; }
+    .pricing-cycle em { margin-left: .25rem; color: #047857; font-size: 0.875rem; font-style: normal; }
     .pricing-cycle button[aria-pressed="true"] em { color: #a7f3d0; }
 
     /* 6 tiers desde 2026-08-17: 3 colunas × 2 linhas. Em 4 colunas a segunda linha ficava com
@@ -251,27 +251,27 @@
     .pricing-plan { position: relative; display: flex; min-width: 0; flex-direction: column; border: 1px solid #dce2ea; border-radius: 1rem; background: #fff; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
     .pricing-plan:hover { transform: translateY(-3px); border-color: #b8c6d8; box-shadow: 0 22px 45px -33px rgba(15,35,65,.55); }
     .pricing-plan--featured { border-color: var(--pricing-ink); box-shadow: 0 24px 55px -34px rgba(15,35,65,.52); }
-    .pricing-plan-band { min-height: 1.6rem; padding: .42rem .8rem; background: #eef3f8; font-family: ui-monospace, monospace; font-size: .57rem; font-weight: 750; letter-spacing: .13em; text-align: center; text-transform: uppercase; color: #728095; }
+    .pricing-plan-band { min-height: 1.6rem; padding: .42rem .8rem; background: #eef3f8; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 750; letter-spacing: .13em; text-align: center; text-transform: uppercase; color: #728095; }
     .pricing-plan--featured .pricing-plan-band { background: var(--pricing-ink); color: #fde68a; }
     .pricing-plan-body { display: flex; flex: 1; flex-direction: column; padding: 1.2rem 1.05rem 1.05rem; }
-    .pricing-plan-name { font-family: ui-monospace, monospace; font-size: .66rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; color: #6b7280; }
+    .pricing-plan-name { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; color: #6b7280; }
     .pricing-plan-price { min-height: 4.7rem; margin-top: .7rem; }
     .pricing-plan-price strong { display: block; font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.75rem, 2.5vw, 2.25rem); font-weight: 650; line-height: 1; letter-spacing: -.035em; color: var(--pricing-ink); }
-    .pricing-plan-price strong span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: .72rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
-    .pricing-plan-price small { display: block; margin-top: .45rem; font-size: .66rem; line-height: 1.35; color: #7b8491; }
-    .pricing-plan-description { min-height: 5.2rem; margin-top: .75rem; font-size: .76rem; line-height: 1.55; color: #5f6b7a; }
+    .pricing-plan-price strong span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
+    .pricing-plan-price small { display: block; margin-top: .45rem; font-size: 0.875rem; line-height: 1.35; color: #7b8491; }
+    .pricing-plan-description { min-height: 5.2rem; margin-top: .75rem; font-size: 0.875rem; line-height: 1.55; color: #5f6b7a; }
     .pricing-plan-divider { height: 1px; margin: 1rem 0; background: #e7ebf0; }
     .pricing-plan-features { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
-    .pricing-plan-features li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: start; font-size: .71rem; line-height: 1.4; color: #3f4a59; }
+    .pricing-plan-features li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: start; font-size: 0.875rem; line-height: 1.4; color: #3f4a59; }
     .pricing-plan-features svg { width: .9rem; height: .9rem; margin-top: .05rem; color: #047857; }
     .pricing-plan-action { margin-top: auto; padding-top: 1.2rem; }
-    .pricing-plan-note { margin-top: .6rem; font-size: .68rem; line-height: 1.5; color: #6b7280; }
+    .pricing-plan-note { margin-top: .6rem; font-size: 0.875rem; line-height: 1.5; color: #6b7280; }
     .pricing-plan-note a { color: var(--pricing-blue); text-decoration: underline; }
-    .pricing-plan-btn { display: inline-flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; border: 1px solid #cfd7e2; border-radius: .55rem; padding: .65rem .75rem; color: #1f2937; font-size: .72rem; font-weight: 750; text-decoration: none; transition: .16s ease; }
+    .pricing-plan-btn { display: inline-flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; border: 1px solid #cfd7e2; border-radius: .55rem; padding: .65rem .75rem; color: #1f2937; font-size: 0.875rem; font-weight: 750; text-decoration: none; transition: .16s ease; }
     .pricing-plan-btn:hover { border-color: var(--pricing-blue); color: var(--pricing-blue); background: #f4f8fd; }
     .pricing-plan--featured .pricing-plan-btn { border-color: var(--pricing-yellow); background: var(--pricing-yellow); color: var(--pricing-ink); }
     .pricing-plan--featured .pricing-plan-btn:hover { border-color: #eab308; background: #eab308; }
-    .pricing-plans-note { display: flex; align-items: flex-start; gap: .55rem; margin-top: 1rem; font-size: .73rem; line-height: 1.55; color: #6b7280; }
+    .pricing-plans-note { display: flex; align-items: flex-start; gap: .55rem; margin-top: 1rem; font-size: 0.875rem; line-height: 1.55; color: #6b7280; }
     .pricing-plans-note svg { width: 1rem; height: 1rem; margin-top: .1rem; color: var(--pricing-blue); flex: 0 0 auto; }
 
     /* ── Matriz comparativa (mesmos dados de /app/planos, via App\Support\Planos\MatrizPlanos) */
@@ -280,7 +280,7 @@
         -webkit-overflow-scrolling: touch;
     }
     .pricing-matrix-scroll:focus-visible { outline: 2px solid var(--pricing-blue); outline-offset: 2px; }
-    .pricing-matrix { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    .pricing-matrix { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
     .pricing-matrix-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     /* A coluna do recurso é a âncora da leitura: ela fica, as colunas de plano correm por baixo. */
@@ -289,7 +289,7 @@
         position: sticky; left: 0; z-index: 2; background: #fff; text-align: left; font-weight: 400;
         min-width: 13.5rem; padding: .6rem 1rem; color: #3f4b5c;
     }
-    .pricing-matrix-corner { z-index: 3; border-bottom: 1px solid var(--pricing-line); font-size: .68rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: #93a0b1; }
+    .pricing-matrix-corner { z-index: 3; border-bottom: 1px solid var(--pricing-line); font-size: 0.875rem; font-weight: 750; text-transform: uppercase; letter-spacing: .09em; color: #93a0b1; }
     .pricing-matrix-rowhead span { border-bottom: 1px dotted transparent; }
     .pricing-matrix-rowhead span[title] { border-bottom-color: #c9d3e0; cursor: help; }
 
@@ -303,19 +303,19 @@
     /* Altura fixa: o nome do plano cai na mesma linha nas seis colunas, com ou sem selo. E MAIOR
        que o selo — do tamanho dele, o selo encosta no nome logo abaixo. */
     .pricing-matrix-flagline { display: block; height: 1.35rem; margin-bottom: .45rem; }
-    .pricing-matrix-flag { display: inline-block; padding: .16rem .42rem; border-radius: .3rem; font-size: .58rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; }
+    .pricing-matrix-flag { display: inline-block; padding: .16rem .42rem; border-radius: .3rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; }
     .pricing-matrix-flag.is-recomendado { background: #1e4679; }
     .pricing-matrix-flag.is-custo { background: #0f766e; }
     /* Selo do plano AO CUSTO. Slate, e não o navy do `is-recomendado` nem o teal do
        `is-custo`: aqueles dois são opinião comercial ("compre este"), este é um fato de
        cobrança. Cor repetida faria os três lerem como a mesma categoria de aviso. */
     .pricing-matrix-flag.is-ao-custo { background: #1e293b; }
-    .pricing-matrix-plan-name { display: block; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--pricing-ink); }
+    .pricing-matrix-plan-name { display: block; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--pricing-ink); }
     .pricing-matrix-plan-price { display: block; margin-top: .18rem; font-size: .92rem; font-weight: 800; color: var(--pricing-ink); white-space: nowrap; }
-    .pricing-matrix-plan-price small { font-size: .62rem; font-weight: 600; color: #8a94a4; }
+    .pricing-matrix-plan-price small { font-size: 0.875rem; font-weight: 600; color: #8a94a4; }
 
     .pricing-matrix-grouprow th { padding: 0; background: #f6f8fb; border-top: 1px solid var(--pricing-line); border-bottom: 1px solid var(--pricing-line); text-align: left; }
-    .pricing-matrix-group { position: sticky; left: 0; display: block; width: fit-content; padding: .45rem 1rem; font-size: .63rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #7b8798; }
+    .pricing-matrix-group { position: sticky; left: 0; display: block; width: fit-content; padding: .45rem 1rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #7b8798; }
 
     .pricing-matrix tbody tr:not(.pricing-matrix-grouprow) { border-bottom: 1px solid #f1f4f8; }
     .pricing-matrix-cell { padding: .55rem .75rem; border-left: 1px solid #f1f4f8; text-align: center; color: #26313f; }
@@ -323,11 +323,11 @@
     .pricing-matrix-no { color: #c6cedb; }
 
     .pricing-matrix-all { margin-top: 1.25rem; border: 1px solid var(--pricing-line); border-radius: 1rem; background: #fff; padding: 1.1rem 1.35rem 1.25rem; }
-    .pricing-matrix-all-title { display: block; margin-bottom: .7rem; font-size: .63rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #7b8798; }
+    .pricing-matrix-all-title { display: block; margin-bottom: .7rem; font-size: 0.875rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #7b8798; }
     .pricing-matrix-all ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1.5rem; }
-    .pricing-matrix-all li { display: flex; align-items: flex-start; gap: .5rem; font-size: .78rem; line-height: 1.5; color: #3f4b5c; }
+    .pricing-matrix-all li { display: flex; align-items: flex-start; gap: .5rem; font-size: 0.875rem; line-height: 1.5; color: #3f4b5c; }
     .pricing-matrix-all svg { width: .95rem; height: .95rem; margin-top: .16rem; color: #047857; flex: 0 0 auto; }
-    .pricing-matrix-hint { display: none; align-items: center; gap: .4rem; margin-bottom: .6rem; font-size: .72rem; color: #7b8798; }
+    .pricing-matrix-hint { display: none; align-items: center; gap: .4rem; margin-bottom: .6rem; font-size: 0.875rem; color: #7b8798; }
     .pricing-matrix-hint svg { width: .9rem; height: .9rem; flex: 0 0 auto; }
 
     .pricing-products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
@@ -337,35 +337,35 @@
     .pricing-product--process::before { background: #7c3aed; }
     .pricing-product--watch::before { background: #d97706; }
     .pricing-product--registry::before { background: #0f766e; }
-    .pricing-product-index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: ui-monospace, monospace; font-size: .61rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8993a1; }
+    .pricing-product-index { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8993a1; }
     .pricing-product-status { display: inline-flex; align-items: center; gap: .35rem; letter-spacing: .08em; color: #047857; }
     .pricing-product-status::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: #10b981; }
     .pricing-product h3 { margin-top: 1.1rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.55rem; font-weight: 650; letter-spacing: -.02em; color: var(--pricing-ink); }
     .pricing-product-price { margin-top: .55rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 650; line-height: 1; letter-spacing: -.03em; color: var(--pricing-ink); }
-    .pricing-product-price span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: .72rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
-    .pricing-product-description { margin-top: .8rem; font-size: .76rem; line-height: 1.55; color: #667085; }
+    .pricing-product-price span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; letter-spacing: 0; color: #7b8491; }
+    .pricing-product-description { margin-top: .8rem; font-size: 0.875rem; line-height: 1.55; color: #667085; }
     .pricing-product ul { display: grid; gap: .65rem; margin: 1.1rem 0 0; padding: 1.05rem 0 0; border-top: 1px dashed #dce2ea; list-style: none; }
-    .pricing-product li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: .72rem; line-height: 1.4; color: #344054; }
+    .pricing-product li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: #344054; }
     .pricing-product li svg { width: .9rem; height: .9rem; margin-top: .05rem; color: #047857; }
-    .pricing-product-lock { margin-top: auto; padding-top: 1.1rem; font-size: .64rem; line-height: 1.45; color: #7b8491; }
+    .pricing-product-lock { margin-top: auto; padding-top: 1.1rem; font-size: 0.875rem; line-height: 1.45; color: #7b8491; }
 
     /* Kits: cartão MENOR que o de produto de propósito — são 12 e o olho compara preço, não copy. */
     .pricing-kits { margin-top: 1.6rem; border-top: 1px solid var(--pricing-line); padding-top: 1.6rem; }
     .pricing-kits-head h3 { font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.25rem,2vw,1.6rem); font-weight: 650; line-height: 1.15; color: var(--pricing-ink); }
-    .pricing-kits-head p { margin-top: .5rem; max-width: 56ch; font-size: .78rem; line-height: 1.6; color: #667085; }
+    .pricing-kits-head p { margin-top: .5rem; max-width: 56ch; font-size: 0.875rem; line-height: 1.6; color: #667085; }
     .pricing-kits-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; margin-top: 1.1rem; }
     .pricing-kit { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: .9rem; padding: 1rem; background: #fff; }
     .pricing-kit--sistema { border-color: #c9d8ea; background: #f7faff; }
     .pricing-kit-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-    .pricing-kit-tag { font-family: ui-monospace, monospace; font-size: .5rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a94a3; }
-    .pricing-kit-count { font-family: ui-monospace, monospace; font-size: .52rem; font-weight: 700; color: #5d6875; }
-    .pricing-kit h4 { margin-top: .55rem; font-size: .84rem; font-weight: 750; line-height: 1.25; color: var(--pricing-ink); }
+    .pricing-kit-tag { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8a94a3; }
+    .pricing-kit-count { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; color: #5d6875; }
+    .pricing-kit h4 { margin-top: .55rem; font-size: 0.875rem; font-weight: 750; line-height: 1.25; color: var(--pricing-ink); }
     .pricing-kit-price { margin-top: .45rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.35rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-kit-price span { font-family: ui-monospace, monospace; font-size: .55rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a94a3; }
-    .pricing-kit-anchor { margin-top: .3rem; font-size: .62rem; color: #047857; }
-    .pricing-kit-desc { margin-top: .5rem; font-size: .68rem; line-height: 1.5; color: #667085; }
-    .pricing-kit-fontes { margin-top: auto; padding-top: .7rem; font-size: .58rem; line-height: 1.45; color: #94a0ae; }
-    .pricing-kits-foot { margin-top: 1rem; font-size: .7rem; color: #667085; }
+    .pricing-kit-price span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a94a3; }
+    .pricing-kit-anchor { margin-top: .3rem; font-size: 0.875rem; color: #047857; }
+    .pricing-kit-desc { margin-top: .5rem; font-size: 0.875rem; line-height: 1.5; color: #667085; }
+    .pricing-kit-fontes { margin-top: auto; padding-top: .7rem; font-size: 0.875rem; line-height: 1.45; color: #94a0ae; }
+    .pricing-kits-foot { margin-top: 1rem; font-size: 0.875rem; color: #667085; }
     /* Abre o modal do catálogo — é botão porque não navega. Herda o tamanho do rodapé do
        cartão para não virar um segundo peso visual dentro dele. */
     .pricing-catalogo-link { font: inherit; color: var(--pricing-blue); font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
@@ -374,52 +374,52 @@
 
     .pricing-documents { display: grid; grid-template-columns: minmax(0,.8fr) repeat(2,minmax(0,1fr)); gap: 1rem; align-items: stretch; }
     .pricing-documents-intro { display: flex; flex-direction: column; justify-content: space-between; border-radius: 1rem; padding: 1.5rem; color: #fff; background: var(--pricing-ink); }
-    .pricing-documents-intro p { margin-top: .8rem; font-size: .78rem; line-height: 1.65; color: rgba(255,255,255,.64); }
-    .pricing-document-code { margin-top: 2rem; font-family: ui-monospace, monospace; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
+    .pricing-documents-intro p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.65; color: rgba(255,255,255,.64); }
+    .pricing-document-code { margin-top: 2rem; font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
     .pricing-document-card { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.45rem; background: #fff; }
     .pricing-document-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-    .pricing-document-top span:first-child { font-family: ui-monospace, monospace; font-size: .62rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7b8491; }
-    .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: .58rem; font-weight: 750; text-transform: uppercase; color: #047857; background: #ecfdf5; }
+    .pricing-document-top span:first-child { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7b8491; }
+    .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: 0.875rem; font-weight: 750; text-transform: uppercase; color: #047857; background: #ecfdf5; }
     .pricing-availability::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
     .pricing-availability--limited { color: #92400e; background: #fffbeb; }
     .pricing-document-card h3 { margin-top: 1.15rem; font-family: 'Fraunces', Georgia, serif; font-size: 1.5rem; font-weight: 650; color: var(--pricing-ink); }
     .pricing-document-price { margin-top: .55rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-document-price span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: .72rem; font-weight: 650; color: #7b8491; }
-    .pricing-document-card p { margin-top: .8rem; font-size: .76rem; line-height: 1.6; color: #667085; }
+    .pricing-document-price span { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 0.875rem; font-weight: 650; color: #7b8491; }
+    .pricing-document-card p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.6; color: #667085; }
     .pricing-document-card ul { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed #dce2ea; list-style: none; }
-    .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: .71rem; line-height: 1.4; color: #344054; }
+    .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: #344054; }
     .pricing-document-card li::before { content: '✓'; color: #047857; font-weight: 800; }
 
     .pricing-wallet { position: relative; background: var(--pricing-paper); }
     .pricing-wallet-grid { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; }
     .pricing-wallet-proof { margin-top: 1.3rem; display: grid; gap: .7rem; }
-    .pricing-wallet-proof li { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: start; font-size: .82rem; line-height: 1.5; color: #485465; }
+    .pricing-wallet-proof li { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: start; font-size: 0.875rem; line-height: 1.5; color: #485465; }
     .pricing-wallet-proof svg { width: 1.05rem; height: 1.05rem; margin-top: .1rem; color: #047857; }
     .pricing-wallet-card { border: 1px solid #d6d1c5; border-radius: 1.2rem; padding: 1rem; background: rgba(255,255,255,.68); box-shadow: 0 28px 60px -40px rgba(45,38,25,.45); }
     .pricing-wallet-custom { border-radius: .9rem; padding: 1.4rem; color: #fff; background: var(--pricing-ink); }
-    .pricing-wallet-custom small { font-family: ui-monospace, monospace; font-size: .6rem; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.52); }
+    .pricing-wallet-custom small { font-family: ui-monospace, monospace; font-size: 0.875rem; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.52); }
     .pricing-wallet-custom strong { display: block; margin-top: .55rem; font-family: 'Fraunces', Georgia, serif; font-size: 2rem; font-weight: 650; color: #fde68a; }
-    .pricing-wallet-custom p { margin-top: .45rem; font-size: .75rem; line-height: 1.5; color: rgba(255,255,255,.65); }
+    .pricing-wallet-custom p { margin-top: .45rem; font-size: 0.875rem; line-height: 1.5; color: rgba(255,255,255,.65); }
     .pricing-wallet-meta { margin-top: .9rem; display: grid; gap: .1rem; }
     .pricing-wallet-meta li { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap: 1rem; padding: .6rem .4rem; border-top: 1px solid #e6e1d6; }
     .pricing-wallet-meta li:first-child { border-top: 0; }
-    .pricing-wallet-meta span { font-family: ui-monospace, monospace; font-size: .58rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: #8993a1; }
-    .pricing-wallet-meta strong { font-size: .78rem; font-weight: 600; color: var(--pricing-ink); }
+    .pricing-wallet-meta span { font-family: ui-monospace, monospace; font-size: 0.875rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: #8993a1; }
+    .pricing-wallet-meta strong { font-size: 0.875rem; font-weight: 600; color: var(--pricing-ink); }
 
     .pricing-faq-grid { display: grid; grid-template-columns: minmax(0,.72fr) minmax(0,1.28fr); gap: clamp(2.5rem, 7vw, 6rem); align-items: start; }
-    .pricing-faq-help { margin-top: 1.5rem; border-left: 2px solid #dce5ef; padding-left: 1rem; font-size: .78rem; line-height: 1.6; color: #667085; }
+    .pricing-faq-help { margin-top: 1.5rem; border-left: 2px solid #dce5ef; padding-left: 1rem; font-size: 0.875rem; line-height: 1.6; color: #667085; }
     .pricing-faq-help a { color: var(--pricing-blue); font-weight: 700; text-decoration: none; }
     .pricing-faq-item { border: 1px solid var(--pricing-line); border-radius: .85rem; background: #fff; transition: .18s ease; }
     .pricing-faq-item + .pricing-faq-item { margin-top: .7rem; }
     .pricing-faq-item[open] { border-color: #b8cce4; box-shadow: 0 16px 35px -28px rgba(15,35,65,.5); }
     .pricing-faq-item summary { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; padding: 1rem 1.1rem; cursor: pointer; list-style: none; }
     .pricing-faq-item summary::-webkit-details-marker { display: none; }
-    .pricing-faq-num { font-family: ui-monospace, monospace; font-size: .62rem; color: #94a3b8; }
-    .pricing-faq-question { font-size: .84rem; font-weight: 750; color: #202938; }
+    .pricing-faq-num { font-family: ui-monospace, monospace; font-size: 0.875rem; color: #94a3b8; }
+    .pricing-faq-question { font-size: 0.875rem; font-weight: 750; color: #202938; }
     .pricing-faq-plus { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid #dfe5ec; border-radius: 50%; color: #64748b; transition: .2s ease; }
     .pricing-faq-plus::before { content: '+'; font-size: 1rem; line-height: 1; }
     .pricing-faq-item[open] .pricing-faq-plus { rotate: 45deg; background: var(--pricing-blue); border-color: var(--pricing-blue); color: #fff; }
-    .pricing-faq-answer { padding: 0 1.1rem 1.1rem 3rem; font-size: .8rem; line-height: 1.7; color: #5f6b7a; }
+    .pricing-faq-answer { padding: 0 1.1rem 1.1rem 3rem; font-size: 0.875rem; line-height: 1.7; color: #5f6b7a; }
 
     .pricing-final { position: relative; padding: clamp(4rem, 8vw, 6.5rem) 0; background: var(--pricing-ink); overflow: hidden; }
     .pricing-final::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(to right,rgba(148,197,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,197,255,.05) 1px,transparent 1px); background-size: 46px 46px; -webkit-mask-image: radial-gradient(circle at center,#000,transparent 72%); mask-image: radial-gradient(circle at center,#000,transparent 72%); }
@@ -449,7 +449,7 @@
            devolveria as seis listas de bullets que a tabela existe para substituir. Ela rola, com
            a coluna do recurso ancorada — o que muda é a largura das colunas, para caber mais de um
            plano na tela de uma vez. */
-        .pricing-matrix { font-size: .73rem; }
+        .pricing-matrix { font-size: 0.875rem; }
         .pricing-matrix-corner,
         .pricing-matrix-rowhead { min-width: 10.5rem; padding: .55rem .7rem; }
         .pricing-matrix-plan { min-width: 7rem; padding: .7rem .5rem .75rem; }

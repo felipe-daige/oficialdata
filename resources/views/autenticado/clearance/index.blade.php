@@ -57,12 +57,12 @@
 
         <div class="mb-4 sm:mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Clearance DF-e — Painel</h1>
-                <p class="text-xs text-gray-500 mt-1">Posição de NF-e/CT-e/NFS-e na Receita Federal, unificando notas importadas via XML e extraídas do SPED/EFD.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Clearance DF-e — Painel</h1>
+                <p class="text-sm text-gray-500 mt-1">Posição de NF-e/CT-e/NFS-e na Receita Federal, unificando notas importadas via XML e extraídas do SPED/EFD.</p>
             </div>
             <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
                 <span class="auth-control inline-flex items-center justify-center gap-2 bg-white border border-gray-300 rounded text-gray-700">
-                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saldo</span>
+                    <span class="text-sm font-semibold text-gray-600">Saldo</span>
                     <span class="font-bold text-gray-900">@brl(($saldoCreditos))</span>
                 </span>
                 <x-export-menu id="modal-exportar-clr" titulo="Exportar panorama de clearance"
@@ -95,17 +95,17 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Status na Receita Federal</span>
+                <span class="text-base font-semibold text-gray-900">Status na Receita Federal</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 @foreach($statusReceita as $s)
                     <a href="/app/clearance/notas?situacao_receita={{ $s['situacao'] }}" data-link class="block p-4 sm:p-6 hover:bg-gray-50/50 transition-colors">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{{ $s['label'] }}</p>
+                        <p class="text-sm font-semibold text-gray-600 mb-1">{{ $s['label'] }}</p>
                         <p class="text-lg font-bold text-gray-900">{{ number_format($kpis[$s['key']], 0, ',', '.') }}</p>
-                        <p class="text-[11px] mt-1">
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $s['hex'] }}">{{ $s['label'] }}</span>
+                        <p class="text-sm mt-1">
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $s['hex'] }}">{{ $s['label'] }}</span>
                         </p>
-                        <p class="text-[11px] text-gray-500 mt-2">{{ $s['descricao'] }}</p>
+                        <p class="text-sm text-gray-500 mt-2">{{ $s['descricao'] }}</p>
                     </a>
                 @endforeach
             </div>
@@ -113,7 +113,7 @@
 
         @if(count($notasBloqueantes) > 0)
             <div class="bg-white rounded border border-gray-300 p-4 mb-6 border-l-4 border-l-red-500">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Atenção Bloqueante</p>
+                <p class="text-sm font-semibold text-gray-600">Atenção Bloqueante</p>
                 <p class="mt-2 text-sm text-gray-700">As notas abaixo estão Canceladas, Denegadas ou Inutilizadas — exigem revisão imediata.</p>
                 <div class="mt-4 divide-y divide-gray-100">
                     @foreach($notasBloqueantes as $nota)
@@ -127,18 +127,18 @@
                                 <a href="/app/clearance/nota/{{ $nota['id'] }}?origem={{ $nota['origem'] }}" data-link class="text-sm text-gray-900 hover:text-gray-600 hover:underline">
                                     NF {{ $nota['numero'] }} — {{ $nota['emit_razao_social'] ?: 'Emitente desconhecido' }}
                                 </a>
-                                <p class="text-[11px] text-gray-500 mt-1">
+                                <p class="text-sm text-gray-500 mt-1">
                                     Consultado em {{ $formatarConsultadoEm($consultadoEm) }}
                                     · Origem {{ strtoupper($nota['origem']) }}
                                 </p>
                             </div>
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white self-start" style="background-color: {{ $situacaoBadge[$situacao] ?? '#374151' }}">
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white self-start" style="background-color: {{ $situacaoBadge[$situacao] ?? '#374151' }}">
                                 {{ $situacaoLabel[$situacao] ?? $situacao }}
                             </span>
                         </div>
                     @endforeach
                 </div>
-                <a href="/app/clearance/notas?situacao_receita=CANCELADA" data-link class="mt-3 inline-flex text-xs text-gray-600 hover:text-gray-900 hover:underline">
+                <a href="/app/clearance/notas?situacao_receita=CANCELADA" data-link class="mt-3 inline-flex text-sm text-gray-600 hover:text-gray-900 hover:underline">
                     Ver todas as notas com situação bloqueante →
                 </a>
             </div>
@@ -147,8 +147,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Últimas Verificações</span>
-                    <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ count($ultimasVerificacoes) }}</span>
+                    <span class="text-base font-semibold text-gray-900">Últimas Verificações</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ count($ultimasVerificacoes) }}</span>
                 </div>
 
                 @if(count($ultimasVerificacoes) > 0)
@@ -170,9 +170,9 @@
                                         <a href="{{ $notaUrl }}" data-link class="text-sm text-gray-700 hover:text-gray-900 hover:underline">
                                             NF {{ $nota['numero'] }} — {{ $nota['emit_razao_social'] ?: 'Emitente desconhecido' }}
                                         </a>
-                                        <p class="text-[11px] text-gray-500 mt-1">{{ $formatarConsultadoEm($consultadoEm) }} · Origem {{ strtoupper($nota['origem']) }}</p>
+                                        <p class="text-sm text-gray-500 mt-1">{{ $formatarConsultadoEm($consultadoEm) }} · Origem {{ strtoupper($nota['origem']) }}</p>
                                     </div>
-                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white self-start" style="background-color: {{ $situacaoBadge[$situacao] ?? '#374151' }}">
+                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white self-start" style="background-color: {{ $situacaoBadge[$situacao] ?? '#374151' }}">
                                         {{ $situacaoLabel[$situacao] ?? $situacao }}
                                     </span>
                                 </div>
@@ -182,7 +182,7 @@
                 @else
                     <div class="px-4 py-8 text-center">
                         <p class="text-sm text-gray-700">Nenhuma verificação ainda.</p>
-                        <a href="/app/clearance/buscar" data-link class="mt-2 inline-flex text-xs text-gray-600 hover:text-gray-900 hover:underline">
+                        <a href="/app/clearance/buscar" data-link class="mt-2 inline-flex text-sm text-gray-600 hover:text-gray-900 hover:underline">
                             Verificar a primeira nota →
                         </a>
                     </div>
@@ -191,16 +191,16 @@
 
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Como Funciona</span>
+                    <span class="text-base font-semibold text-gray-900">Como Funciona</span>
                 </div>
                 <div class="p-4 space-y-4 text-sm text-gray-700">
                     <div>
                         <p class="font-semibold text-gray-900">1. Listagem unificada</p>
-                        <p class="text-[11px] text-gray-500 mt-1">Notas importadas via XML e extraídas do SPED/EFD aparecem juntas, deduplicadas pela chave de acesso.</p>
+                        <p class="text-sm text-gray-500 mt-1">Notas importadas via XML e extraídas do SPED/EFD aparecem juntas, deduplicadas pela chave de acesso.</p>
                     </div>
                     <div>
                         <p class="font-semibold text-gray-900">2. Verificação por chave</p>
-                        <p class="text-[11px] text-gray-500 mt-1">Consulta à base oficial da Receita Federal/SEFAZ (via provedor InfoSimples). Retorna a situação do documento: autorizada, cancelada, denegada, inutilizada, não encontrada ou indeterminada.</p>
+                        <p class="text-sm text-gray-500 mt-1">Consulta à base oficial da Receita Federal/SEFAZ (via provedor InfoSimples). Retorna a situação do documento: autorizada, cancelada, denegada, inutilizada, não encontrada ou indeterminada.</p>
                     </div>
                     @php
                         $precos = app(\App\Services\PricingCatalogService::class);
@@ -210,7 +210,7 @@
                     @endphp
                     <div>
                         <p class="font-semibold text-gray-900">3. Cobrança por documento</p>
-                        <p class="text-[11px] text-gray-500 mt-1">Em lote, pela <a href="/app/clearance/notas" data-link class="text-gray-700 hover:text-gray-900 underline">Listagem de Notas</a>: <span class="font-semibold text-gray-900">@brl($custoLoteBasico)</span> (básico) a <span class="font-semibold text-gray-900">@brl($custoLoteFull)</span> (completo) por documento. Avulsa por chave (botão acima): <span class="font-semibold text-gray-900">@brl($custoAvulsa)</span>. Consultas que falham antes de chegar na fonte oficial não são cobradas.</p>
+                        <p class="text-sm text-gray-500 mt-1">Em lote, pela <a href="/app/clearance/notas" data-link class="text-gray-700 hover:text-gray-900 underline">Listagem de Notas</a>: <span class="font-semibold text-gray-900">@brl($custoLoteBasico)</span> (básico) a <span class="font-semibold text-gray-900">@brl($custoLoteFull)</span> (completo) por documento. Avulsa por chave (botão acima): <span class="font-semibold text-gray-900">@brl($custoAvulsa)</span>. Consultas que falham antes de chegar na fonte oficial não são cobradas.</p>
                     </div>
                 </div>
             </div>

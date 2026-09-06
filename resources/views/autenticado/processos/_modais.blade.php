@@ -28,7 +28,7 @@
     <div class="space-y-4">
         <div>
             <label for="input-numero-processo"
-                   class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+                   class="block text-sm font-semibold text-gray-500 mb-1.5">
                 Número do processo (CNJ)
             </label>
             {{-- `maxlength` = 20 dígitos + 5 separadores da máscara CNJ. `inputmode` sobe o
@@ -42,14 +42,14 @@
             {{-- Nasce com texto NEUTRO em vez de escondido: o botão "Monitorar" começa
                  desabilitado, e sem esta linha o usuário não tem como saber que ele destrava ao
                  digitar um número de tribunal atendido. O JS troca o texto conforme verifica. --}}
-            <p id="feedback-cobertura" class="text-[11px] mt-1.5 text-gray-500 leading-relaxed">
+            <p id="feedback-cobertura" class="text-sm mt-1.5 text-gray-500 leading-relaxed">
                 Conferimos o tribunal antes de cobrar qualquer coisa.
             </p>
         </div>
 
         <div>
             <label for="select-periodo-processo"
-                   class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
+                   class="block text-sm font-semibold text-gray-500 mb-1.5">
                 Com que frequência verificar
             </label>
             <select id="select-periodo-processo"
@@ -65,7 +65,7 @@
                  movimentações cobrem menos que o período escolhido — ou seja, onde a janela
                  estoura entre duas verificações. Escolher "mensal" sem saber que 38% perdem
                  movimentação seria vender silêncio com aparência de escolha. --}}
-            <p id="aviso-periodo" class="text-[11px] mt-1.5 hidden"></p>
+            <p id="aviso-periodo" class="text-sm mt-1.5 hidden"></p>
 
             {{-- ⚠️ A conclusão desta linha INVERTEU em 2026-08-18. Enquanto o preço era mensal
                  ela dizia "intervalo maior não reduz o preço"; com R$ 0,60 por verificação,
@@ -73,11 +73,11 @@
                  é o aviso de risco, que agora precisa ser dito no mesmo fôlego da economia,
                  senão a linha vira um cupom de desconto para perder prazo. --}}
             <details class="mt-1.5 group">
-                <summary class="text-[11px] text-gray-600 hover:text-gray-900 cursor-pointer list-none flex items-center gap-1">
-                    <span class="text-gray-400 group-open:rotate-90 transition-transform">&#9656;</span>
+                <summary class="text-sm text-gray-600 hover:text-gray-900 cursor-pointer list-none flex items-center gap-1">
+                    <span class="text-gray-500 group-open:rotate-90 transition-transform">&#9656;</span>
                     <span>Intervalo maior custa menos — e o que você troca por isso</span>
                 </summary>
-                <p class="text-[11px] text-gray-500 mt-1 pl-4 leading-relaxed">
+                <p class="text-sm text-gray-500 mt-1 pl-4 leading-relaxed">
                     Você paga R$ {{ number_format($precoVarredura, 2, ',', '.') }} por verificação,
                     então verificar a cada 3 dias custa um terço de verificar todo dia. O que
                     você troca é a janela: o tribunal devolve só as últimas movimentações, e
@@ -92,8 +92,8 @@
 
         <div>
             <label for="select-cliente-processo"
-                   class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                Cliente <span class="normal-case font-normal text-gray-400">(opcional)</span>
+                   class="block text-sm font-semibold text-gray-500 mb-1.5">
+                Cliente <span class="normal-case font-normal text-gray-500">(opcional)</span>
             </label>
             <select id="select-cliente-processo"
                     class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
@@ -102,7 +102,7 @@
                     <option value="{{ $c->id }}">{{ $c->razao_social }}</option>
                 @endforeach
             </select>
-            <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">
+            <p class="text-sm text-gray-500 mt-1 leading-relaxed">
                 Processos do mesmo CNPJ são consultados juntos — vincular deixa a verificação
                 mais barata para você.
             </p>
@@ -115,13 +115,13 @@
              sai em segundos, não no próximo ciclo horário. Ver o saldo cair sem ter sido
              avisado é o tipo de silêncio que faz o usuário achar que foi cobrado duas vezes. --}}
         <div class="flex items-baseline justify-between gap-3">
-            <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Custo por verificação</span>
+            <span class="text-sm font-semibold text-gray-500">Custo por verificação</span>
             {{-- Valor colado nas tags: quebrar a linha entre o número e o `</strong>` derruba a
                  asserção da tela que confere o preço no HTML — e o espaço em branco não muda nada
                  na renderização. --}}
             <strong class="text-base font-bold tabular-nums" style="color: var(--ui-action)">R$ {{ number_format($precoVarredura, 2, ',', '.') }}</strong>
         </div>
-        <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">
+        <p class="text-sm text-gray-500 mt-1 leading-relaxed">
             A primeira é debitada do seu saldo agora, junto com a consulta ao tribunal. Verificando
             todo dia, dá cerca de
             R$ {{ number_format($precoVarredura * \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES, 2, ',', '.') }}/mês —
@@ -165,26 +165,109 @@
      - **Alvos de toque de 13px.** Os tribunais eram checkbox nativo + texto solto; só o quadradinho
        recebia o toque com precisão, e o preço vinha como texto corrido no meio da frase.
 
-     ⚠️ Contrato com `public/js/processos.js` (`ligarBuscaPorDocumento`): todos os `id` e os
-     `data-fonte-linha` / `data-tipos-pessoa` / `data-fonte-busca` / `data-preco` são lidos de lá, e
-     `hidden` é a classe que o JS liga e desliga (linha de fonte, bloco de associação, cliente,
-     finalidade). Mudar qualquer um deles quebra a busca em silêncio. --}}
+     Revisado em 2026-09-05, com três mudanças:
+
+     - **Marcar/desmarcar todos** (`#check-todas-fontes`), com estado `indeterminate` para a seleção
+       parcial. A lista nasce inteira marcada, então tirar todos menos um custava N cliques e não
+       tinha volta em um só.
+     - **A parte é identificada enquanto se digita** (`#identidade-busca`): o peek do
+       `resolverAlvo` diz se o documento já está na base e, quando é novo, o prefill de
+       `/app/consulta/nova/alvo/prefill` traz a razão social de graça pela Minha Receita — o mesmo
+       que `/app/consultas` faz. Antes, descobrir que o documento não estava cadastrado exigia
+       clicar em "Buscar", tomar um erro e clicar de novo; e a consulta PAGA saía sabendo só 14
+       dígitos, sem ninguém conferir de quem eram.
+     - **A lista virou uma caixa com divisórias** (`.odf-fontes`) em vez de N caixinhas com
+       `mt-1.5`: o preço passa a ler como coluna, e o marcado se distingue do hover pela barra
+       à esquerda (`box-shadow: inset`), não só pelo fundo tingido.
+
+     ⚠️ Contrato com `public/js/processos.js` (`ligarBuscaPorDocumento`): todos os `id`
+     (inclusive `#check-todas-fontes`, `#contagem-fontes`, `#resumo-fontes-busca`,
+     `#identidade-busca` + `#identidade-marca`/`-nome`/`-origem`/`-selo` e `#status-nome-busca`) e
+     os `data-fonte-linha` / `data-tipos-pessoa` / `data-fonte-busca` / `data-preco` são lidos de
+     lá, e `hidden` é a classe que o JS liga e desliga (linha de fonte, bloco de associação,
+     cliente, finalidade, ficha da parte). Mudar qualquer um deles quebra a busca em silêncio. --}}
 @if(count($fontesBusca) > 0)
 <style>
-    /* Linha de tribunal. O `display` NÃO mora aqui: quem esconde a linha é a classe `hidden` do
-       Tailwind (o JS filtra por tipo de pessoa), e uma regra de página declarando `display: flex`
-       venceria o utilitário — a fonte escondida voltaria a aparecer marcada. */
-    .odf-fonte {
+    /* Lista de tribunais: UMA caixa com divisórias, não N caixinhas soltas. Com cada linha em
+       borda própria + `mt-1.5`, três tribunais liam como três blocos independentes e a coluna de
+       preço não se alinhava a olho; em caixa única a lista vira tabela e o preço vira coluna.
+
+       O `display` NÃO mora aqui: quem esconde a linha é a classe `hidden` do Tailwind (o JS filtra
+       por tipo de pessoa), e uma regra de página declarando `display: flex` venceria o utilitário
+       — a fonte escondida voltaria a aparecer marcada. */
+    .odf-fontes {
+        position: relative;
         border: 1px solid var(--ui-border-soft);
+        border-radius: 6px;
+        overflow: hidden;
         background-color: var(--ui-surface);
-        border-radius: 4px;
-        transition: border-color .12s ease, background-color .12s ease;
     }
-    .odf-fonte:hover { border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg); }
+    /* Faixa de esmaecimento no pé da caixa, ligada pelo JS SÓ quando a lista de fato transborda:
+       o corte de uma lista de 17 no limite da altura é indistinguível do fim da lista, e quem
+       parasse no último tribunal visível acharia que o resto não existe. Em plano com poucas
+       fontes a classe nunca entra e não há faixa mentindo que há mais coisa embaixo.
+       `pointer-events: none` porque ela cobre a última linha, que é clicável. */
+    .odf-fontes--rola::after {
+        content: '';
+        position: absolute;
+        left: 1px;
+        right: 1px;
+        bottom: 0;
+        height: 1.75rem;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--ui-surface));
+    }
+    /* Linha-mestra (marcar/desmarcar todos). Fica DENTRO da mesma caixa e com fundo próprio: é
+       comando sobre a lista, não mais um tribunal — se lesse igual às outras linhas, marcá-la
+       pareceria contratar uma base a mais. */
+    .odf-todos {
+        background-color: var(--ui-surface-muted);
+        transition: background-color .12s ease, box-shadow .12s ease;
+    }
+    .odf-todos:hover { background-color: #eef2f7; }
+    /* A lista rola DENTRO da caixa, o comando "todos" fica fora dela. São 17 tribunais: em lista
+       corrida ela ocupa ~750px, empurra o campo do documento e o rodapé com o custo para fora do
+       enquadramento, e a linha-mestra — que é justamente o atalho para não percorrer tudo — sai
+       de cena junto. `overscroll-behavior` impede que a rolagem no fim da lista continue no corpo
+       do modal, que é o gesto que fazia o usuário perder o lugar. */
+    .odf-fontes-lista {
+        max-height: 17rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .odf-fonte {
+        border-top: 1px solid var(--ui-border-soft);
+        background-color: var(--ui-surface);
+        transition: background-color .12s ease, box-shadow .12s ease;
+    }
+    .odf-fonte:hover { background-color: var(--ui-tint-action-bg); }
     /* Estado marcado visível na LINHA, não só no quadradinho: com todos marcados por padrão,
-       desmarcar um precisa de confirmação que se lê de longe. */
-    .odf-fonte:has(input:checked) { border-color: var(--ui-action); background-color: var(--ui-tint-action-bg); }
-    .odf-fonte input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: #1e4679; }
+       desmarcar um precisa de confirmação que se lê de longe. A barra à esquerda é o que separa
+       MARCADO de HOVER — só o fundo tingido deixava os dois estados idênticos. */
+    .odf-fonte:has(input:checked),
+    .odf-todos:has(input:checked) {
+        background-color: var(--ui-tint-action-bg);
+        box-shadow: inset 3px 0 0 var(--ui-action);
+    }
+    .odf-fontes input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: #1e4679; }
+
+    /* Numeração das etapas. O modal responde três perguntas em ordem (de quem · onde · quanto), e
+       numerá-las é o que impede o bloco de associação — que aparece do nada para documento novo —
+       de parecer um formulário solto no meio da caixa. */
+    .odf-passo {
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 999px;
+        background-color: var(--ui-action);
+        color: #fff;
+        font-size: .6875rem;
+        font-weight: 700;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
 </style>
 <x-modal-painel id="modal-busca-documento"
                 titulo="Buscar processos por CPF/CNPJ"
@@ -195,16 +278,39 @@
 
     <div class="space-y-4">
         <div>
-            <label for="input-documento-busca"
-                   class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                CPF ou CNPJ da parte
+            <label for="input-documento-busca" class="flex items-center gap-2 mb-1.5">
+                <span class="odf-passo">1</span>
+                <span class="text-sm font-semibold text-gray-700">De quem</span>
             </label>
             {{-- ⚠️ `text-base` (16px) obrigatório: com fonte menor o Safari do iPhone dá zoom ao
                  focar o campo e não desfaz — o modal termina fora do enquadramento. --}}
             <input type="text" id="input-documento-busca" placeholder="00.000.000/0000-00"
                    inputmode="numeric" maxlength="18" autocomplete="off"
                    class="w-full text-base font-mono tracking-wide border border-gray-300 rounded py-3 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-            <p id="feedback-documento" class="text-[11px] mt-1.5 text-gray-500 leading-relaxed">
+
+            {{-- Ficha da parte, preenchida sozinha assim que o documento fecha os 11/14 dígitos —
+                 o mesmo prefill de `/app/consultas` (`/app/consulta/nova/alvo/prefill`, razão
+                 social de graça pela Minha Receita).
+
+                 Duas coisas que ela conserta:
+                 - **Consulta às cegas.** Antes o modal executava uma chamada PAGA sabendo apenas
+                   14 dígitos; um dígito trocado só aparecia depois, na tela de resultado vazia.
+                 - **A ida e volta inútil.** Descobrir que o documento não estava cadastrado exigia
+                   clicar em "Buscar", tomar um erro e clicar de novo. Agora o `resolverAlvo` é
+                   consultado em modo peek (sem `associacao` ele NÃO cria nada) enquanto o usuário
+                   ainda está no campo, e o bloco de arquivamento já abre preenchido. --}}
+            <div id="identidade-busca" class="hidden mt-2 rounded px-3 py-2.5">
+                <div class="flex items-start gap-2.5">
+                    <span id="identidade-marca" class="shrink-0 mt-0.5 w-2 h-2 rounded-full"></span>
+                    <div class="min-w-0 flex-1">
+                        <p id="identidade-nome" class="text-sm font-semibold leading-snug break-words"></p>
+                        <p id="identidade-origem" class="text-sm text-gray-500 leading-relaxed mt-0.5"></p>
+                    </div>
+                    <span id="identidade-selo" class="hidden shrink-0 rounded px-1.5 py-0.5 text-sm font-semibold"></span>
+                </div>
+            </div>
+
+            <p id="feedback-documento" class="text-sm mt-1.5 text-gray-500 leading-relaxed">
                 O tribunal devolve os processos em que esse documento figura como parte.
             </p>
         </div>
@@ -213,13 +319,13 @@
              alvo, e o alvo precisa de dono. Vem do mesmo fluxo do painel de consulta. --}}
         <div id="bloco-associacao-busca" class="hidden">
             <div class="rounded border border-gray-200 bg-gray-50 px-3 py-3 space-y-2">
-                <p class="text-[11px] text-gray-500 leading-relaxed">
+                <p class="text-sm text-gray-500 leading-relaxed">
                     Documento novo por aqui — diga onde arquivar antes de gastar a consulta.
                 </p>
 
                 <div>
                     <label for="select-associacao-busca"
-                           class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                           class="block text-sm font-semibold text-gray-500 mb-1">
                         {{ \App\Support\VinculoParticipante::tituloCampo() }}
                     </label>
                     <select id="select-associacao-busca" required
@@ -241,9 +347,14 @@
 
                 {{-- Obrigatório desde 2026-08-20, como no modal de /app/consultas: alvo sem nome
                      reaparece como "Sem razão social" na lista do lote, no PDF e no e-mail de
-                     alerta. `ConsultaController::resolverAlvo` recusa do lado do servidor. --}}
-                <input type="text" id="input-nome-busca" required placeholder="Nome ou razão social"
-                       class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                     alerta. `ConsultaController::resolverAlvo` recusa do lado do servidor.
+                     Chega PREENCHIDO com a razão social da Receita quando ela responde — o campo
+                     continua editável, porque nome fantasia é escolha de quem cadastra. --}}
+                <div>
+                    <input type="text" id="input-nome-busca" required placeholder="Nome ou razão social"
+                           class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    <p id="status-nome-busca" class="hidden text-sm mt-1 leading-relaxed"></p>
+                </div>
 
                 {{-- LGPD: cadastrar PESSOA FÍSICA é criar registro de dado pessoal, e a base legal
                      do sistema (art. 11, II, d) depende de uma finalidade declarada por quem
@@ -252,7 +363,7 @@
                     <textarea id="input-finalidade-busca" rows="2"
                               placeholder="Finalidade do cadastro (ex.: cliente do processo nº ...)"
                               class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></textarea>
-                    <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">
+                    <p class="text-sm text-gray-500 mt-1 leading-relaxed">
                         Cadastro de pessoa física exige finalidade declarada (LGPD, art. 11, II, d
                         — exercício regular de direitos). Fica registrado na trilha de auditoria.
                     </p>
@@ -261,21 +372,34 @@
         </div>
 
         <div>
-            <div class="flex items-baseline justify-between gap-2 mb-2">
-                <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">
-                    Onde procurar
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="flex items-center gap-2">
+                    <span class="odf-passo">2</span>
+                    <span class="text-sm font-semibold text-gray-700">Onde procurar</span>
                 </span>
-                <span class="text-[11px] text-gray-400">Preço por tribunal</span>
+                <span class="text-sm text-gray-500">Preço por tribunal</span>
             </div>
 
             {{-- Cada tribunal é uma LINHA inteira clicável (`<label>`), com no mínimo 44px de
                  altura e o preço alinhado à direita em `tabular-nums`. Antes era checkbox nativo
                  de 13px com o preço no meio da frase: no celular só acertava o quadradinho quem
-                 mirava, e não dava para comparar os valores em coluna.
-                 Espaçamento por `mt-1.5` no item, e não por `space-y-*` no container. --}}
-            <div>
+                 mirava, e não dava para comparar os valores em coluna. --}}
+            <div class="odf-fontes" id="caixa-fontes-busca">
+                {{-- Marcar/desmarcar todos. Com a lista nascendo inteira marcada, quem quer UM
+                     tribunal tinha de desmarcar os outros um a um — e quem desmarcou demais não
+                     tinha volta em um clique. `indeterminate` mostra a seleção parcial, que é o
+                     estado em que o usuário passa a maior parte do tempo. --}}
+                <label class="odf-todos flex items-center gap-3 px-3 py-2.5 cursor-pointer">
+                    <input type="checkbox" id="check-todas-fontes" class="shrink-0 cursor-pointer" checked>
+                    <span class="min-w-0 flex-1 text-sm font-semibold text-gray-700 leading-snug">
+                        Todos os tribunais
+                    </span>
+                    <span id="contagem-fontes" class="shrink-0 text-sm text-gray-500 tabular-nums"></span>
+                </label>
+
+                <div class="odf-fontes-lista">
                 @foreach($fontesBusca as $f)
-                    <label class="odf-fonte flex items-center gap-3 px-3 py-3 cursor-pointer {{ $loop->first ? '' : 'mt-1.5' }}"
+                    <label class="odf-fonte flex items-center gap-3 px-3 py-3 cursor-pointer"
                            data-fonte-linha="{{ $f['chave'] }}"
                            data-tipos-pessoa="{{ implode(',', $f['tipos_pessoa']) }}">
                         {{-- Todas marcadas por padrão: quem busca uma parte quer o acervo dela,
@@ -298,9 +422,10 @@
                         </span>
                     </label>
                 @endforeach
+                </div>
             </div>
 
-            <p class="text-[11px] text-gray-500 mt-2 leading-relaxed">
+            <p class="text-sm text-gray-500 mt-2 leading-relaxed">
                 Cada item é uma consulta separada ao tribunal, cobrada uma vez. Ainda não
                 atendemos todos &mdash;
                 <button type="button" onclick="coberturaModal('modal-cobertura-processos', true)"
@@ -314,10 +439,12 @@
              DEPOIS (o monitoramento), porque são decisões diferentes e em momentos diferentes.
              Misturar as duas faria o usuário achar que buscar já assina. --}}
         <div class="flex items-baseline justify-between gap-3">
-            <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Custo da busca</span>
+            <span class="text-sm font-semibold text-gray-500">
+                Custo da busca<span id="resumo-fontes-busca" class="font-normal text-gray-500"></span>
+            </span>
             <strong class="text-base font-bold tabular-nums" id="custo-busca" style="color: var(--ui-action)">R$ 0,00</strong>
         </div>
-        <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">
+        <p class="text-sm text-gray-500 mt-1 leading-relaxed">
             Esta busca é
             <strong class="text-gray-700">abatida do primeiro processo que você monitorar</strong>
             desta parte. Monitorar é decisão sua depois, a

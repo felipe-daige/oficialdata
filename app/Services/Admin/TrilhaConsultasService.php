@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * A trilha de consultas de TODOS os usuários, uma linha por FONTE (`/app/admin/consultas`).
+ * A trilha de consultas de TODOS os usuários (`/app/admin/consultas`): uma linha por LOTE, com
+ * as fontes daquele pedido dentro dela.
  *
  * Existe porque o operador não entra na conta do cliente: quando alguém liga dizendo "minha
  * consulta não veio", a única evidência disponível era o log de aplicação — que não sabe quem
@@ -31,19 +32,82 @@ class TrilhaConsultasService
     /** Lotes que ainda não fecharam — o que já saiu do saldo e ainda não virou linha. */
     private const STATUS_EM_VOO = ['pendente', 'processando'];
 
+    /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
+    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'indeterminado', 'erro_participante', 'retry', 'fatal'];
+
     public function __construct(private FonteRegistry $registry) {}
 
     /**
+     * Uma linha por LOTE — o que a tela pagina. As fontes ficam dentro, em `linhasDosLotes()`.
+     *
+     * 🔴 A página conta PEDIDO, não fonte. Paginando por linha, um lote de 60 fontes ocupava duas
+     * páginas inteiras e o pedido seguinte sumia da primeira; o operador não conseguia dizer de
+     * quantos pedidos a tela estava falando.
+     *
+     * 🔴 O filtro continua sendo de LINHA: ele decide quais lotes aparecem E o que sobra dentro
+     * deles. Por isso `fontes` sai de `count(*)` sobre a base filtrada, e não do lote inteiro —
+     * um cabeçalho dizendo "10 fontes" sob o filtro de uma só mentiria sobre o que a expansão
+     * mostra.
+     *
      * @param  array<string, mixed>  $filtros  user, lote, fonte, status, codigo, de, ate, q
      */
-    public function linhas(array $filtros, int $porPagina = 50, ?int $pagina = null): LengthAwarePaginator
+    public function lotes(array $filtros, int $porPagina = 25, ?int $pagina = null): LengthAwarePaginator
     {
         [$base, $bind] = $this->montarBase($filtros);
 
-        $total = (int) (DB::selectOne("SELECT count(*) AS t {$base}", $bind)->t ?? 0);
+        $total = (int) (DB::selectOne("SELECT count(DISTINCT l.id) AS t {$base}", $bind)->t ?? 0);
 
         $pagina = $pagina ?: LengthAwarePaginator::resolveCurrentPage();
         $offset = ($pagina - 1) * $porPagina;
+
+        $registros = DB::select("
+            SELECT
+                l.id,
+                l.user_id,
+                l.status,
+                l.origem,
+                l.creditos_cobrados,
+                u.name AS user_nome,
+                u.email AS user_email,
+                count(*) AS fontes,
+                count(DISTINCT r.id) AS alvos,
+                min(x.alvo_nome) AS alvo_nome,
+                min(x.alvo_documento) AS alvo_documento,
+                coalesce(sum((x.meta->>'custo')::numeric), 0) AS custo,
+                max(r.consultado_em) AS ultima
+            {$base}
+            GROUP BY l.id, l.user_id, l.status, l.origem, l.creditos_cobrados, u.name, u.email
+            ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC
+            LIMIT {$porPagina} OFFSET {$offset}", $bind);
+
+        $desfechos = $this->desfechosPorLote($filtros, array_map(fn ($r) => (int) $r->id, $registros));
+
+        $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho($r, $desfechos[(int) $r->id] ?? []));
+
+        return new LengthAwarePaginator($itens, $total, $porPagina, $pagina, [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+        ]);
+    }
+
+    /**
+     * As linhas de fonte, uma por fonte de cada alvo — o miolo que abre dentro do lote.
+     *
+     * 🔴 `$loteIds` não é opcional na prática: a tela SEMPRE passa os lotes da página. Sem ele a
+     * consulta varre o histórico inteiro, que é exatamente o custo que a paginação por lote
+     * existe para evitar. O parâmetro nulo serve à leitura de teste e a comandos pontuais.
+     *
+     * @param  array<string, mixed>  $filtros  user, lote, fonte, status, codigo, de, ate, q
+     * @param  list<int>|null  $loteIds
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public function linhasDosLotes(array $filtros, ?array $loteIds = null): \Illuminate\Support\Collection
+    {
+        if ($loteIds !== null && $loteIds === []) {
+            return collect();
+        }
+
+        [$base, $bind] = $this->montarBase($filtros);
+        $recorte = $loteIds === null ? '' : ' AND l.id IN ('.implode(',', array_map('intval', $loteIds)).')';
 
         $registros = DB::select("
             SELECT
@@ -64,15 +128,86 @@ class TrilhaConsultasService
                 (x.meta->>'custo')::numeric AS custo,
                 x.erro->>'origem' AS erro_origem,
                 (x.erro->>'tentativas')::int AS tentativas
-            {$base}
-            ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave
-            LIMIT {$porPagina} OFFSET {$offset}", $bind);
+            {$base}{$recorte}
+            ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave", $bind);
 
-        $linhas = collect($registros)->map(fn ($r) => $this->montarLinha($r));
+        return collect($registros)->map(fn ($r) => $this->montarLinha($r));
+    }
 
-        return new LengthAwarePaginator($linhas, $total, $porPagina, $pagina, [
-            'path' => LengthAwarePaginator::resolveCurrentPath(),
-        ]);
+    /**
+     * Quantas fontes de cada desfecho em cada lote da página — a quebra que o cabeçalho mostra
+     * fechado ("7 sucesso · 2 nada consta · 1 falha").
+     *
+     * Consulta própria em vez de `count(*) FILTER` no agregado do lote porque o vocabulário de
+     * status é aberto: fonte nova que devolva desfecho ainda não previsto aparece aqui sozinha,
+     * em vez de sumir numa coluna que ninguém lembrou de somar.
+     *
+     * @param  list<int>  $loteIds
+     * @return array<int, array<string, int>>
+     */
+    private function desfechosPorLote(array $filtros, array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        [$base, $bind] = $this->montarBase($filtros);
+        $lista = implode(',', array_map('intval', $loteIds));
+
+        // `coalesce(..., 'sucesso')` repete a inferência de `montarLinha()`: o histórico anterior
+        // ao `_fontes_meta` não gravou status, e um resultado persistido só existe porque a
+        // origem respondeu. Sem isto o cabeçalho contaria essas fontes como desfecho vazio.
+        $registros = DB::select("
+            SELECT l.id AS lote_id, coalesce(x.status, 'sucesso') AS status, count(*) AS n
+            {$base} AND l.id IN ({$lista})
+            GROUP BY l.id, coalesce(x.status, 'sucesso')", $bind);
+
+        $porLote = [];
+        foreach ($registros as $r) {
+            $porLote[(int) $r->lote_id][(string) $r->status] = (int) $r->n;
+        }
+
+        foreach ($porLote as $lote => $contagem) {
+            uksort($contagem, fn ($a, $b) => $this->pesoDesfecho($a) <=> $this->pesoDesfecho($b));
+            $porLote[$lote] = $contagem;
+        }
+
+        return $porLote;
+    }
+
+    /** Ordem de leitura do cabeçalho: o que deu certo primeiro, a falha nossa por último. */
+    private function pesoDesfecho(string $status): int
+    {
+        $posicao = array_search($status, self::ORDEM_DESFECHO, true);
+
+        return $posicao === false ? count(self::ORDEM_DESFECHO) : $posicao;
+    }
+
+    private function montarCabecalho(object $r, array $desfechos): object
+    {
+        $alvos = (int) $r->alvos;
+        $cobrado = (float) $r->creditos_cobrados;
+        $custo = (float) $r->custo;
+
+        return (object) [
+            'id' => (int) $r->id,
+            'user_id' => (int) $r->user_id,
+            'user_nome' => $r->user_nome,
+            'user_email' => $r->user_email,
+            'status' => $r->status,
+            'origem' => $r->origem,
+            'alvos' => $alvos,
+            // O alvo só identifica o pedido quando ele tem UM: com dois, o `min()` devolveria o
+            // primeiro em ordem alfabética passando por "o alvo do lote", que é mentira.
+            'alvo_nome' => $alvos === 1 ? $r->alvo_nome : null,
+            'alvo_documento' => $alvos === 1 ? $r->alvo_documento : null,
+            'fontes' => (int) $r->fontes,
+            'desfechos' => $desfechos,
+            'custo' => $custo,
+            'cobrado' => $cobrado,
+            'margem' => $cobrado - $custo,
+            'ultima' => $r->ultima ? \Illuminate\Support\Carbon::parse($r->ultima) : null,
+        ];
     }
 
     /**

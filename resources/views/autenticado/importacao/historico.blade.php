@@ -8,29 +8,29 @@
 <div class="min-h-screen bg-gray-100" id="historico-importacoes-container">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-8">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Histórico de Importações</h1>
-            <p class="text-xs text-gray-500 mt-1">Consolidado operacional das importações EFD e XML processadas pela conta.</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Importações</h1>
+            <p class="text-sm text-gray-500 mt-1">Consolidado operacional das importações EFD e XML processadas pela conta.</p>
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo Operacional</span>
+                <span class="text-base font-semibold text-gray-900">Resumo Operacional</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-3 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Total</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Total</p>
                     <p class="text-lg font-bold text-gray-900">{{ number_format($totalImportacoes, 0, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500 mt-1">operações registradas</p>
+                    <p class="text-sm text-gray-500 mt-1">operações registradas</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">EFD</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">EFD</p>
                     <p class="text-lg font-bold text-gray-900">{{ number_format($totalEfd, 0, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500 mt-1">arquivos SPED</p>
+                    <p class="text-sm text-gray-500 mt-1">arquivos SPED</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">XML</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">XML</p>
                     <p class="text-lg font-bold text-gray-900">{{ number_format($totalXml, 0, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500 mt-1">lotes XML</p>
+                    <p class="text-sm text-gray-500 mt-1">lotes XML</p>
                 </div>
             </div>
         </div>
@@ -38,24 +38,24 @@
         @if($importacoes->isNotEmpty())
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6" data-mobile-filters>
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 hidden sm:block">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtro</span>
+                    <span class="text-base font-semibold text-gray-900">Filtro</span>
                 </div>
                 <div class="px-4 py-4">
                     <div class="mobile-filter-scroll flex items-center gap-2" id="filtro-tipo-wrapper">
                         <button
                             type="button"
                             data-tipo="todos"
-                            class="filtro-tipo px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide border rounded bg-gray-800 text-white border-gray-800 hover:bg-gray-800 hover:text-white"
+                            class="filtro-tipo px-3 py-1.5 text-sm font-semibold border rounded bg-gray-800 text-white border-gray-800 hover:bg-gray-800 hover:text-white"
                         >Todos</button>
                         <button
                             type="button"
                             data-tipo="efd"
-                            class="filtro-tipo px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide border rounded bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                            class="filtro-tipo px-3 py-1.5 text-sm font-semibold border rounded bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                         >EFD</button>
                         <button
                             type="button"
                             data-tipo="xml"
-                            class="filtro-tipo px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide border rounded bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                            class="filtro-tipo px-3 py-1.5 text-sm font-semibold border rounded bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
                         >XML</button>
                     </div>
                 </div>
@@ -63,8 +63,8 @@
 
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Importações</span>
-                    <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $totalImportacoes }} no histórico</span>
+                    <span class="text-base font-semibold text-gray-900">Importações</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $totalImportacoes }} no histórico</span>
                 </div>
                 <div class="w-full min-w-0">
                     <table class="tabela-cards historico-tabela">
@@ -78,11 +78,11 @@
                         </colgroup>
                         <thead>
                             <tr class="border-b border-gray-300">
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Importação realizada</th>
-                                <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Conteúdo</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Resultado</th>
-                                <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Competência</th>
-                                <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Status</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Importação realizada</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Conteúdo</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Resultado</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Competência</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
                                 <th class="w-12 px-3 py-2.5 bg-gray-50"><span class="sr-only">Ações</span></th>
                             </tr>
                         </thead>
@@ -99,13 +99,13 @@
                             <td class="px-3 py-3.5">
                                 <div class="flex w-full min-w-0 items-start gap-3">
                                     <div class="w-12 shrink-0 border-r border-gray-200 pr-3 text-center" title="{{ $data?->format('d/m/Y H:i') }}">
-                                        <p class="text-[10px] font-bold uppercase text-gray-500">{{ $preview['data_label'] ?? '—' }}</p>
-                                        <p class="mt-0.5 text-xs font-semibold text-gray-900">{{ $data?->format('H:i') ?? '—' }}</p>
+                                        <p class="text-sm font-bold uppercase text-gray-500">{{ $preview['data_label'] ?? '—' }}</p>
+                                        <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $data?->format('H:i') ?? '—' }}</p>
                                     </div>
                                     <div class="min-w-0 max-w-[390px]">
                                         <a href="{{ $preview['href'] }}" data-link class="block truncate text-sm font-semibold text-gray-900 hover:text-gray-600 hover:underline" title="{{ $preview['titulo'] }}">{{ $preview['titulo'] }}</a>
-                                        <p class="mt-0.5 truncate text-[11px] text-gray-500" title="{{ $preview['arquivo'] }}">{{ $preview['arquivo'] }}</p>
-                                        <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-[10px] uppercase text-gray-400">
+                                        <p class="mt-0.5 truncate text-sm text-gray-500" title="{{ $preview['arquivo'] }}">{{ $preview['arquivo'] }}</p>
+                                        <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm uppercase text-gray-500">
                                             <span>Importação #{{ $preview['id'] }}</span>
                                             @if($preview['cnpj'] && $preview['titulo'] !== $preview['cnpj'])
                                                 <span aria-hidden="true">•</span>
@@ -117,30 +117,30 @@
                             </td>
                             <td data-label="Conteúdo" class="px-3 py-3 text-center">
                                 <div class="text-center">
-                                    <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $preview['conteudo']['badge']['hex'] }}">{{ $preview['conteudo']['badge']['label'] }}</span>
-                                    <p class="mt-1.5 text-[11px] text-gray-500">{{ $preview['conteudo']['detalhe'] }}</p>
+                                    <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $preview['conteudo']['badge']['hex'] }}">{{ $preview['conteudo']['badge']['label'] }}</span>
+                                    <p class="mt-1.5 text-sm text-gray-500">{{ $preview['conteudo']['detalhe'] }}</p>
                                 </div>
                             </td>
                             <td data-label="Resultado" class="px-3 py-3">
                                 <div class="text-left">
-                                    <p class="text-xs font-semibold text-gray-900">{{ $preview['resultado']['titulo'] }}</p>
+                                    <p class="text-sm font-semibold text-gray-900">{{ $preview['resultado']['titulo'] }}</p>
                                     @if($preview['resultado']['detalhes'] !== [])
-                                        <p class="mt-1 text-[11px] text-gray-500">{{ implode(' · ', $preview['resultado']['detalhes']) }}</p>
+                                        <p class="mt-1 text-sm text-gray-500">{{ implode(' · ', $preview['resultado']['detalhes']) }}</p>
                                     @endif
                                     @if($preview['resultado']['valor'])
-                                        <p class="mt-1 text-[11px] font-mono text-gray-700">{{ $preview['resultado']['valor'] }}</p>
+                                        <p class="mt-1 text-sm font-mono text-gray-700">{{ $preview['resultado']['valor'] }}</p>
                                     @endif
                                 </div>
                             </td>
                             <td data-label="Competência" class="px-3 py-3 text-center">
                                 @if($preview['competencia'])
-                                    <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-bold text-gray-800" style="background-color: var(--ui-canvas)">{{ $preview['competencia'] }}</span>
+                                    <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-sm font-bold text-gray-800" style="background-color: var(--ui-canvas)">{{ $preview['competencia'] }}</span>
                                 @else
-                                    <span class="text-sm text-gray-400">—</span>
+                                    <span class="text-sm text-gray-500">—</span>
                                 @endif
                             </td>
                             <td data-label="Status" class="px-3 py-3 text-center">
-                                <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $preview['status']['hex'] }}">{{ $preview['status']['label'] }}</span>
+                                <span class="inline-block whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $preview['status']['hex'] }}">{{ $preview['status']['label'] }}</span>
                             </td>
                             <td class="px-3 py-3 text-right">
                                 <x-acoes-menu trigger="kebab">

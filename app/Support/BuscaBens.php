@@ -90,13 +90,9 @@ class BuscaBens
     /**
      * A JANELA está aberta para a base? — sem olhar quem pergunta.
      *
-     * 🔴 É o que o SELO "Breve" precisa saber, e é diferente do gate de acesso. O selo anuncia o
-     * estado do PRODUTO, não o privilégio de quem olha: por isso ele aparece para todos, admin
-     * incluído, enquanto a janela está fechada. Ler o gate do ator faria o selo sumir só para o
-     * admin — que é exatamente quem NÃO deveria achar que a tela já abriu para os clientes.
-     *
-     * Foi o erro cometido e pego pelo teste em 2026-08-30, e a regra já estava escrita no
-     * CLAUDE.md antes disso.
+     * Estado público das janelas. A sidebar usa o gate do ator, não estes métodos: quem já acessa
+     * a tela real não deve enxergar um selo "Breve" contraditório. Estes leitores continuam úteis
+     * para superfícies que precisam anunciar a abertura para toda a base.
      */
     public static function janelaPublica(): bool
     {

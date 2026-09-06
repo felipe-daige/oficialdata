@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-31
+atualizado: 2026-09-06
 owner: OficialData
 tags: [produtos, clearance]
 ---
@@ -135,3 +135,8 @@ Specs de design originais ficam em `docs/superpowers/specs/`:
 - `2026-04-28-clearance-comparacao-declarado-sefaz-design.md`
 
 Specs antes de 2026-04-30 podem referenciar paths antigos (`docs/infosimples-nfe-outputs.md`, `docs/n8n-clearance/`).
+
+
+## Log de progresso
+
+- 2026-09-06: teste do painel sem fallback de senha e com banco definido no ambiente, permitindo validação isolada da migração.

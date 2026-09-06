@@ -52,7 +52,7 @@
                            class="w-full rounded border border-gray-300 py-1.5 pl-8 pr-3 text-sm text-gray-800 placeholder-gray-400"
                            style="outline:none">
                 </div>
-                <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500">
                     <span class="flex items-center gap-1.5">
                         <span class="inline-block h-2 w-2 flex-shrink-0 rounded-full" style="background-color:#dc2626"></span>
                         Piauí não emite CEAT
@@ -81,26 +81,26 @@
                     @php $e = $estiloCeat[$dados['estado']] ?? $estiloCeat['disponivel']; @endphp
                     <div class="cobertura-ceat-trt mb-3" data-trt="{{ $trt }}">
                         <p class="mb-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                            <span class="text-[11px] font-bold uppercase tracking-wide" style="color:{{ $dados['coberta'] ? 'var(--ui-text-soft)' : $e['fg'] }}">{{ $dados['rotulo'] }}</span>
+                            <span class="text-sm font-bold" style="color:{{ $dados['coberta'] ? 'var(--ui-text-soft)' : $e['fg'] }}">{{ $dados['rotulo'] }}</span>
                             {{-- Contagem do grupo: onde há lista de municípios é ELA que informa (o TRT2
                                  tem 1 UF e 46 municípios — "1" ali não dizia nada). --}}
-                            <span class="cobertura-ceat-contagem text-[10px] text-gray-400">{{ $dados['municipios'] !== [] ? count($dados['municipios']) : count($dados['ufs']) }}</span>
+                            <span class="cobertura-ceat-contagem text-sm tabular-nums text-gray-500">{{ $dados['municipios'] !== [] ? count($dados['municipios']) : count($dados['ufs']) }}</span>
                             @if($e['tarja'])
-                                <span class="text-[10px] font-semibold uppercase tracking-wide" style="color:{{ $e['fg'] }}">{{ $e['tarja'] }}</span>
+                                <span class="text-sm font-semibold" style="color:{{ $e['fg'] }}">{{ $e['tarja'] }}</span>
                             @endif
                         </p>
                         @if($dados['nota'] !== '')
-                            <p class="mb-1.5 text-[11px] leading-snug text-gray-500">{{ $dados['nota'] }}</p>
+                            <p class="mb-1.5 text-sm leading-relaxed text-gray-500">{{ $dados['nota'] }}</p>
                         @endif
                         @if($dados['aviso'] !== '' && ! isset($avisoMostrado[$dados['estado']]))
-                            <p class="mb-1.5 text-[11px] leading-snug" style="color:{{ $e['fg'] }}">{{ $dados['aviso'] }}</p>
+                            <p class="mb-1.5 text-sm leading-relaxed" style="color:{{ $e['fg'] }}">{{ $dados['aviso'] }}</p>
                             @php $avisoMostrado[$dados['estado']] = true; @endphp
                         @endif
                         <div class="flex flex-wrap gap-1.5">
                             @foreach($dados['ufs'] as $uf)
                                 {{-- `data-uf` é o que impede o contador de somar SP duas vezes: o estado
                                      aparece no TRT2 e no TRT15, mas continua sendo uma UF só. --}}
-                                <span class="cobertura-ceat-uf inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] leading-none"
+                                <span class="cobertura-ceat-uf inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-sm leading-tight"
                                       data-uf="{{ $uf['sigla'] }}"
                                       data-busca="{{ \Illuminate\Support\Str::ascii(mb_strtolower($uf['sigla'].' '.$uf['nome'].' '.$dados['rotulo'].' trt '.$trt)) }}"
                                       style="background-color:{{ $e['bg'] }};color:{{ $e['fg'] }};border-color:{{ $e['br'] }}">
@@ -108,7 +108,7 @@
                                         <span class="inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full" style="background-color:{{ $e['ponto'] }}"></span>
                                     @endif
                                     <span class="font-semibold">{{ $uf['sigla'] }}</span>
-                                    <span class="text-gray-400">·</span>
+                                    <span class="text-gray-500">·</span>
                                     {{ $uf['nome'] }}
                                 </span>
                             @endforeach
@@ -119,7 +119,7 @@
                         @if($dados['municipios'] !== [])
                             <div class="mt-1.5 flex flex-wrap gap-1">
                                 @foreach($dados['municipios'] as $municipio)
-                                    <span class="cobertura-ceat-municipio inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] leading-none"
+                                    <span class="cobertura-ceat-municipio inline-flex items-center rounded border px-2 py-1 text-sm leading-tight"
                                           data-busca="{{ \Illuminate\Support\Str::ascii(mb_strtolower($municipio.' sp sao paulo '.$dados['rotulo'].' trt '.$trt)) }}"
                                           style="background-color:var(--ui-surface);color:var(--ui-text-muted);border-color:var(--ui-border-soft)">{{ $municipio }}</span>
                                 @endforeach
@@ -132,14 +132,14 @@
                      cidade dele (Campinas, Bauru, Franca…). --}}
                 <p id="cobertura-ceat-vazio" class="hidden py-6 text-center text-sm text-gray-500">
                     Nenhum estado ou município do TRT2 com esse nome.<br>
-                    <span class="text-[11px]">Se o município for de São Paulo e não estiver na lista do TRT2, quem responde é o <strong class="font-semibold text-gray-700">TRT15</strong> (interior, Vale do Paraíba e litoral norte).</span>
+                    <span class="text-sm">Se o município for de São Paulo e não estiver na lista do TRT2, quem responde é o <strong class="font-semibold text-gray-700">TRT15</strong> (interior, Vale do Paraíba e litoral norte).</span>
                 </p>
             </div>
 
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-[11px] leading-snug text-gray-500 mb-2">CEAT lista ações em andamento na região da sede. Para débito trabalhista no país inteiro, a certidão é a CNDT.</p>
+        <p class="text-sm leading-relaxed text-gray-500 mb-2">CEAT lista ações em andamento na região da sede. Para débito trabalhista no país inteiro, a certidão é a CNDT.</p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaCeat && window.fecharCoberturaCeat()"
                        rotulo-cancelar="Fechar" class="justify-end" />
     </x-slot:rodape>

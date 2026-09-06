@@ -35,10 +35,11 @@
     subtitulo="Compras, vendas e principais relações encontradas no acervo EFD."
     body-class="p-0"
     data-perfil-card="relacionamento"
+    :retratil="true"
 >
     <x-slot:acao>
         @if(!empty($fiscalPerfil['primeira_nota']) && !empty($fiscalPerfil['ultima_nota']))
-            <span class="font-mono text-[11px] text-gray-500">
+            <span class="font-mono text-sm text-gray-500">
                 {{ \Carbon\Carbon::parse($fiscalPerfil['primeira_nota'])->format('m/Y') }}–{{ \Carbon\Carbon::parse($fiscalPerfil['ultima_nota'])->format('m/Y') }}
             </span>
         @endif
@@ -51,8 +52,8 @@
 
         <div class="p-4 sm:p-5">
             <div class="mb-3 flex items-center justify-between gap-3">
-                <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-500">{{ $fiscalPerfil['relacionamentos_titulo'] ?? 'Principais contrapartes' }}</p>
-                <span class="text-[11px] text-gray-400">Top {{ $relacionamentosPerfil->count() }}</span>
+                <p class="text-base font-semibold text-gray-900">{{ $fiscalPerfil['relacionamentos_titulo'] ?? 'Principais contrapartes' }}</p>
+                <span class="text-sm text-gray-500">Top {{ $relacionamentosPerfil->count() }}</span>
             </div>
             @if($relacionamentosPerfil->isEmpty())
                 <p class="text-sm text-gray-500">Nenhum relacionamento identificado.</p>
@@ -68,14 +69,14 @@
                         <div class="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-medium text-gray-800" title="{{ $nome }}">{{ $nome }}</p>
-                                <p class="mt-0.5 text-[11px] font-semibold" style="color: {{ $papelHex[$papel] ?? 'var(--ui-text-muted)' }}">
+                                <p class="mt-0.5 text-sm font-semibold" style="color: {{ $papelHex[$papel] ?? 'var(--ui-text-muted)' }}">
                                     {{ $papelLabel[$papel] ?? 'Relacionamento fiscal' }}
                                     @if(!empty($relacao['is_propria']) || !empty($relacao['is_empresa_propria'])) · Empresa própria @endif
                                 </p>
                             </div>
                             <div class="shrink-0 text-left sm:text-right">
                                 <p class="font-mono text-sm font-semibold text-gray-900">{{ \App\Support\Dinheiro::brl($entrada + $saida) }}</p>
-                                <p class="text-[10px] text-gray-400">
+                                <p class="text-sm text-gray-500">
                                     @if($entrada > 0) Compras {{ \App\Support\Dinheiro::brl($entrada) }} @endif
                                     @if($entrada > 0 && $saida > 0) · @endif
                                     @if($saida > 0) Vendas {{ \App\Support\Dinheiro::brl($saida) }} @endif

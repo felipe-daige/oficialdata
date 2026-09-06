@@ -22,8 +22,8 @@
                         </svg>
                     </span>
                     <div class="min-w-0">
-                        <h1 class="text-lg font-bold uppercase tracking-wide text-white sm:text-xl">Central de suporte</h1>
-                        <p class="mt-0.5 max-w-2xl text-xs leading-relaxed" style="color: #bfd4ec">
+                        <h1 class="text-lg font-bold text-white sm:text-xl">Central de suporte</h1>
+                        <p class="mt-0.5 max-w-2xl text-sm leading-relaxed" style="color: #bfd4ec">
                             Conte o que aconteceu e envie o contexto para nossa equipe analisar.
                         </p>
                     </div>
@@ -55,7 +55,7 @@
                 </span>
                 <div>
                     <p class="text-sm font-semibold" style="color: var(--ui-tint-green-text)">Atendimento registrado</p>
-                    <p class="mt-0.5 text-xs" style="color: var(--ui-tint-green-text)">{{ session('support_success') }}</p>
+                    <p class="mt-0.5 text-sm" style="color: var(--ui-tint-green-text)">{{ session('support_success') }}</p>
                 </div>
             </div>
         @endif
@@ -72,24 +72,24 @@
                     </span>
                     <div>
                         <h2 id="contexto-erro-titulo" class="text-sm font-semibold text-gray-900">Contexto anexado automaticamente</h2>
-                        <p class="mt-0.5 text-xs leading-relaxed text-gray-500">Você veio de uma tela com erro. Estes dados seguirão junto com a solicitação.</p>
+                        <p class="mt-0.5 text-sm leading-relaxed text-gray-500">Você veio de uma tela com erro. Estes dados seguirão junto com a solicitação.</p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 divide-y divide-gray-200 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
                     <div class="min-w-0 px-4 py-3">
-                        <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">Tela ou operação</p>
+                        <p class="text-base font-semibold text-gray-900">Tela ou operação</p>
                         <p class="mt-1 text-sm text-gray-700">{{ $prefillContext['contexto'] ?: 'Não informado' }}</p>
                     </div>
                     <div class="min-w-0 px-4 py-3 lg:col-span-2">
-                        <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">Endereço de origem</p>
-                        <p class="mt-1 break-all font-mono text-xs text-gray-600">{{ $prefillContext['url_origem'] ?: 'Não informado' }}</p>
+                        <p class="text-base font-semibold text-gray-900">Endereço de origem</p>
+                        <p class="mt-1 break-all font-mono text-sm text-gray-600">{{ $prefillContext['url_origem'] ?: 'Não informado' }}</p>
                     </div>
                 </div>
 
                 @if(!empty($prefillContext['mensagem_erro']))
                     <div class="border-t border-gray-200 px-4 py-3">
-                        <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">Mensagem recebida</p>
+                        <p class="text-base font-semibold text-gray-900">Mensagem recebida</p>
                         <p class="mt-1.5 text-sm leading-relaxed text-gray-700">{{ $prefillContext['mensagem_erro'] }}</p>
                     </div>
                 @endif
@@ -109,9 +109,9 @@
                     <div class="flex items-start justify-between gap-4 border-b border-gray-200 bg-gray-50 px-4 py-3 sm:px-5">
                         <div>
                             <h2 id="abrir-atendimento-titulo" class="text-sm font-semibold text-gray-900">Abrir atendimento</h2>
-                            <p class="mt-0.5 text-xs text-gray-500">Os campos marcados com <span aria-hidden="true" style="color: var(--ui-tint-red-text)">*</span><span class="sr-only">asterisco</span> são obrigatórios.</p>
+                            <p class="mt-0.5 text-sm text-gray-500">Os campos marcados com <span aria-hidden="true" style="color: var(--ui-tint-red-text)">*</span><span class="sr-only">asterisco</span> são obrigatórios.</p>
                         </div>
-                        <span class="hidden rounded border px-2 py-1 text-[10px] font-semibold uppercase tracking-wide sm:inline-flex"
+                        <span class="hidden rounded border px-2 py-1 text-sm font-semibold sm:inline-flex"
                               style="background-color: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border); color: var(--ui-action)">
                             Sem custo
                         </span>
@@ -119,7 +119,7 @@
 
                     <div class="space-y-5 p-4 sm:p-5">
                         <div>
-                            <label for="categoria" class="mb-1.5 block text-xs font-semibold text-gray-700">
+                            <label for="categoria" class="mb-1.5 block text-sm font-semibold text-gray-700">
                                 Categoria <span aria-hidden="true" style="color: var(--ui-tint-red-text)">*</span>
                             </label>
                             <select id="categoria" name="categoria" required aria-describedby="categoria-ajuda"
@@ -128,16 +128,16 @@
                                     <option value="{{ $value }}" @selected(($prefillContext['categoria'] ?? '') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
-                            <p id="categoria-ajuda" class="mt-1.5 text-xs text-gray-500">Ajuda a encaminhar sua solicitação para o atendimento certo.</p>
+                            <p id="categoria-ajuda" class="mt-1.5 text-sm text-gray-500">Ajuda a encaminhar sua solicitação para o atendimento certo.</p>
                             @error('categoria')
-                                <p class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700" role="alert">
+                                <p class="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-red-700" role="alert">
                                     <span aria-hidden="true">●</span> {{ $message }}
                                 </p>
                             @enderror
                         </div>
 
                         <div>
-                            <label for="assunto" class="mb-1.5 block text-xs font-semibold text-gray-700">
+                            <label for="assunto" class="mb-1.5 block text-sm font-semibold text-gray-700">
                                 Assunto <span aria-hidden="true" style="color: var(--ui-tint-red-text)">*</span>
                             </label>
                             <input id="assunto" name="assunto" type="text" required maxlength="150"
@@ -146,7 +146,7 @@
                                    autocomplete="off"
                                    class="{{ $fieldClass }} {{ $errors->has('assunto') ? 'border-red-500 focus:border-red-600 focus:ring-red-100' : 'border-gray-300' }}">
                             @error('assunto')
-                                <p class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700" role="alert">
+                                <p class="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-red-700" role="alert">
                                     <span aria-hidden="true">●</span> {{ $message }}
                                 </p>
                             @enderror
@@ -154,18 +154,18 @@
 
                         <div>
                             <div class="mb-1.5 flex items-end justify-between gap-3">
-                                <label for="mensagem" class="block text-xs font-semibold text-gray-700">
+                                <label for="mensagem" class="block text-sm font-semibold text-gray-700">
                                     Descrição <span aria-hidden="true" style="color: var(--ui-tint-red-text)">*</span>
                                 </label>
-                                <span class="text-[10px] text-gray-400">Até 2.000 caracteres</span>
+                                <span class="text-sm text-gray-500">Até 2.000 caracteres</span>
                             </div>
                             <textarea id="mensagem" name="mensagem" rows="9" required maxlength="2000"
                                       aria-describedby="mensagem-ajuda"
                                       placeholder="Explique o que tentou fazer, o que esperava acontecer e o que apareceu na tela."
                                       class="{{ $fieldClass }} min-h-48 resize-y leading-relaxed {{ $errors->has('mensagem') ? 'border-red-500 focus:border-red-600 focus:ring-red-100' : 'border-gray-300' }}">{{ $prefillContext['mensagem'] }}</textarea>
-                            <p id="mensagem-ajuda" class="mt-1.5 text-xs leading-relaxed text-gray-500">Não inclua senhas, tokens ou dados bancários na mensagem.</p>
+                            <p id="mensagem-ajuda" class="mt-1.5 text-sm leading-relaxed text-gray-500">Não inclua senhas, tokens ou dados bancários na mensagem.</p>
                             @error('mensagem')
-                                <p class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-700" role="alert">
+                                <p class="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-red-700" role="alert">
                                     <span aria-hidden="true">●</span> {{ $message }}
                                 </p>
                             @enderror
@@ -173,7 +173,7 @@
                     </div>
 
                     <div class="flex flex-col gap-3 border-t border-gray-200 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                        <p class="flex items-center gap-2 text-xs text-gray-500">
+                        <p class="flex items-center gap-2 text-sm text-gray-500">
                             <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-14v4m0 4h.01" />
                             </svg>
@@ -194,7 +194,7 @@
             <aside class="space-y-5 xl:col-span-4" aria-label="Informações de atendimento">
                 <section class="overflow-hidden rounded border border-gray-300 bg-white">
                     <div class="border-b border-gray-200 bg-gray-50 px-4 py-2.5">
-                        <h2 class="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Canais de atendimento</h2>
+                        <h2 class="text-base font-semibold text-gray-900">Canais de atendimento</h2>
                     </div>
                     <div class="divide-y divide-gray-200">
                         <a href="https://wa.me/5567999844366" target="_blank" rel="noopener noreferrer"
@@ -207,7 +207,7 @@
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-semibold text-gray-900">WhatsApp</span>
-                                <span class="block text-xs text-gray-500">(67) 99984-4366</span>
+                                <span class="block text-sm text-gray-500">(67) 99984-4366</span>
                             </span>
                             <svg aria-hidden="true" class="h-4 w-4 text-gray-400 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
@@ -225,7 +225,7 @@
                             </span>
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-semibold text-gray-900">E-mail</span>
-                                <span class="block truncate text-xs text-gray-500">{{ \App\Support\Marca::emailSuporte() }}</span>
+                                <span class="block truncate text-sm text-gray-500">{{ \App\Support\Marca::emailSuporte() }}</span>
                             </span>
                             <svg aria-hidden="true" class="h-4 w-4 text-gray-400 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
@@ -236,7 +236,7 @@
 
                 <section class="overflow-hidden rounded border border-gray-300 bg-white">
                     <div class="border-b border-gray-200 bg-gray-50 px-4 py-2.5">
-                        <h2 class="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Para resolver mais rápido</h2>
+                        <h2 class="text-base font-semibold text-gray-900">Para resolver mais rápido</h2>
                     </div>
                     <div class="px-4 py-4">
                         <ol class="space-y-4">
@@ -246,13 +246,13 @@
                                 ['Anexe o contexto', 'Inclua horário, documento ou protocolo quando houver.'],
                             ] as $index => [$title, $description])
                                 <li class="flex items-start gap-3">
-                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold"
                                           style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)">
                                         {{ $index + 1 }}
                                     </span>
                                     <span>
-                                        <span class="block text-xs font-semibold text-gray-800">{{ $title }}</span>
-                                        <span class="mt-0.5 block text-xs leading-relaxed text-gray-500">{{ $description }}</span>
+                                        <span class="block text-sm font-semibold text-gray-800">{{ $title }}</span>
+                                        <span class="mt-0.5 block text-sm leading-relaxed text-gray-500">{{ $description }}</span>
                                     </span>
                                 </li>
                             @endforeach
@@ -262,8 +262,8 @@
 
                 <div class="rounded border border-gray-300 bg-white px-4 py-3 border-l-4"
                      style="border-left-color: var(--ui-action)">
-                    <p class="text-xs font-semibold text-gray-800">Seus dados ficam protegidos</p>
-                    <p class="mt-1 text-xs leading-relaxed text-gray-500">Usamos as informações somente para investigar e responder sua solicitação.</p>
+                    <p class="text-sm font-semibold text-gray-800">Seus dados ficam protegidos</p>
+                    <p class="mt-1 text-sm leading-relaxed text-gray-500">Usamos as informações somente para investigar e responder sua solicitação.</p>
                 </div>
             </aside>
         </div>

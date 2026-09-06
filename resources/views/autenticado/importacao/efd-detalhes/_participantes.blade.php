@@ -2,15 +2,15 @@
 <div class="bg-white rounded border border-gray-300" id="participantes-section">
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" data-mobile-filters>
  <div class="flex items-center gap-2">
- <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Participantes</span>
+ <span class="text-base font-semibold text-gray-900">Participantes</span>
  @if($participantes->total() > 0)
- <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $participantes->total() }}</span>
+ <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $participantes->total() }}</span>
  @endif
  </div>
  @if($participantes->total() > 0)
  <div class="flex w-full flex-col min-[480px]:flex-row min-[480px]:items-center gap-3 sm:w-auto">
  <div class="flex items-center gap-2">
- <label for="per-page-participantes-efd" class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Por pág.</label>
+ <label for="per-page-participantes-efd" class="text-sm font-semibold text-gray-600">Por pág.</label>
  <select id="per-page-participantes-efd" class="border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400 px-2 py-1.5 bg-white" onchange="let u = new URL(window.location.href); u.searchParams.set('per_page_participantes', this.value); u.searchParams.delete('page'); window.asyncLoadEFD(u.toString(), ['participantes-section', 'resumo-final-section']);">
  <option value="10" {{ request('per_page_participantes', 10) == 10 ? 'selected' : '' }}>10 por pág.</option>
  <option value="25" {{ request('per_page_participantes') == 25 ? 'selected' : '' }}>25 por pág.</option>
@@ -39,11 +39,11 @@
  <table class="min-w-full" id="tabela-participantes-efd">
  <thead>
  <tr class="border-b border-gray-300">
- <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CNPJ/CPF</th>
- <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Razão Social</th>
- <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">UF</th>
- <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Endereço</th>
- <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Inscrição Estadual</th>
+ <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ/CPF</th>
+ <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Razão Social</th>
+ <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">UF</th>
+ <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Endereço</th>
+ <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Inscrição Estadual</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-gray-100" id="tbody-participantes-efd">
@@ -75,8 +75,8 @@
  data-doc="{{ $part->cnpj_formatado ?: $part->cpf ?: '' }}"
  >
  <p class="text-sm font-medium text-gray-900">{{ $part->razao_social ?: '—' }}</p>
- <p class="text-xs font-mono text-gray-500 mt-0.5">{{ $part->cnpj_formatado ?: $part->cpf ?: '—' }}</p>
- <div class="flex items-center gap-3 mt-1 text-xs text-gray-400">
+ <p class="text-sm font-mono text-gray-500 mt-0.5">{{ $part->cnpj_formatado ?: $part->cpf ?: '—' }}</p>
+ <div class="flex items-center gap-3 mt-1 text-sm text-gray-500">
  @if($part->uf) <span>{{ $part->uf }}</span> @endif
  @if($part->endereco) <span>&middot;</span><span>{{ $part->endereco }}</span> @endif
  @if($part->inscricao_estadual) <span>&middot;</span><span>IE: {{ $part->inscricao_estadual }}</span> @endif
@@ -88,22 +88,22 @@
  {{-- Paginacao --}}
  @if($participantes->hasPages())
  <div class="border-t border-gray-300 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
- <span class="text-[10px] text-gray-500 uppercase tracking-wide">
+ <span class="text-sm text-gray-500">
  Mostrando {{ $participantes->firstItem() }}–{{ $participantes->lastItem() }} de {{ $participantes->total() }} participantes
  </span>
  <div class="flex items-center gap-2">
  @if($participantes->onFirstPage())
- <span class="px-3 py-1.5 text-[10px] text-gray-400 bg-gray-100 border border-gray-200 rounded">Anterior</span>
+ <span class="px-3 py-1.5 text-sm text-gray-500 bg-gray-100 border border-gray-200 rounded">Anterior</span>
  @else
- <a href="{{ $participantes->previousPageUrl() }}" data-link data-async-pagination class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Anterior</a>
+ <a href="{{ $participantes->previousPageUrl() }}" data-link data-async-pagination class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Anterior</a>
  @endif
 
- <span class="text-[10px] text-gray-500 uppercase tracking-wide">{{ $participantes->currentPage() }} / {{ $participantes->lastPage() }}</span>
+ <span class="text-sm text-gray-500">{{ $participantes->currentPage() }} / {{ $participantes->lastPage() }}</span>
 
  @if($participantes->hasMorePages())
- <a href="{{ $participantes->nextPageUrl() }}" data-link data-async-pagination class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Próxima</a>
+ <a href="{{ $participantes->nextPageUrl() }}" data-link data-async-pagination class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Próxima</a>
 @else
- <span class="px-3 py-1.5 text-[10px] text-gray-400 bg-gray-100 border border-gray-200 rounded">Próxima</span>
+ <span class="px-3 py-1.5 text-sm text-gray-500 bg-gray-100 border border-gray-200 rounded">Próxima</span>
 @endif
  </div>
  </div>
@@ -125,19 +125,19 @@
  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
  </svg>
  <p class="text-sm font-medium text-gray-700">Importação em andamento</p>
- <p class="text-xs text-gray-500 mt-1">Os participantes aparecerão aqui quando o processamento for concluído.</p>
+ <p class="text-sm text-gray-500 mt-1">Os participantes aparecerão aqui quando o processamento for concluído.</p>
  @elseif($importacao->status === 'erro')
  <svg class="w-10 h-10 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
  </svg>
  <p class="text-sm font-medium text-gray-700">Nenhum participante extraído</p>
- <p class="text-xs text-gray-500 mt-1">A importação terminou com erro. Nenhum participante foi extraído.</p>
+ <p class="text-sm text-gray-500 mt-1">A importação terminou com erro. Nenhum participante foi extraído.</p>
  @else
  <svg class="w-10 h-10 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
  </svg>
  <p class="text-sm font-medium text-gray-700">Nenhum participante encontrado</p>
- <p class="text-xs text-gray-500 mt-1">Esta importação não gerou participantes.</p>
+ <p class="text-sm text-gray-500 mt-1">Esta importação não gerou participantes.</p>
  @endif
  </div>
  @endif

@@ -98,7 +98,7 @@
 
         var estado = estados[status] || estados.pending;
 
-        item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ' + estado.pill;
+        item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium ' + estado.pill;
         item.style.cssText = estado.style;
 
         var iconEl = item.querySelector('.etapa-icon');
@@ -221,7 +221,7 @@
                 var nome = state.fontesVistas[String(p)] || ('Verificação ' + p);
                 var estado = finalizado ? 'done' : (p < state.fonteIndiceAtual ? 'done' : 'doing');
                 var row = document.createElement('div');
-                row.className = 'flex items-center gap-2 text-xs ' + (estado === 'done' ? 'text-gray-600' : 'text-gray-800');
+                row.className = 'flex items-center gap-2 text-sm ' + (estado === 'done' ? 'text-gray-600' : 'text-gray-800');
                 row.innerHTML = '<span class="flex items-center justify-center w-3.5 h-3.5 flex-shrink-0">' +
                     (FONTE_ICONS[estado] || '') + '</span><span>' + escapeHtmlLocal(nome) + '</span>';
                 fontesContainer.appendChild(row);
@@ -379,7 +379,7 @@
                 var text = document.createElement('span');
                 var estado = 'pending';
 
-                chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400';
+                chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-400';
                 chip.dataset.etapa = String(numero);
 
                 icon.className = 'etapa-icon flex items-center justify-center w-3.5 h-3.5';

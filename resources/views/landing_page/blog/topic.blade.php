@@ -47,7 +47,7 @@
         <div class="topic-hero rounded-3xl border border-gray-200 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 mb-10">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-0">
                 <div class="topic-hero-panel lg:col-span-7 p-6 sm:p-8 text-white">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-[0.2em] bg-white/10 mb-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold uppercase tracking-[0.2em] bg-white/10 mb-4">
                         {{ $topic['hero_eyebrow'] ?? 'Área temática' }}
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-bold leading-tight mb-3">{{ $topic['title'] }}</h1>
@@ -64,7 +64,7 @@
                     @endif
                 </div>
                 <div class="topic-hero-panel lg:col-span-5 bg-white/5 backdrop-blur-sm p-6 sm:p-8 border-t lg:border-t-0 lg:border-l border-white/10">
-                    <div class="text-white/70 text-xs font-semibold uppercase tracking-[0.2em] mb-3">O que você encontra aqui</div>
+                    <div class="text-white/70 text-sm font-semibold uppercase tracking-[0.2em] mb-3">O que você encontra aqui</div>
                     <ul class="topic-checklist space-y-2 text-sm text-white/80 leading-relaxed">
                         @foreach(($topic['hero_checklist'] ?? []) as $item)
                         <li>{{ $item }}</li>
@@ -92,9 +92,9 @@
                     @foreach($posts as $index => $post)
                     <a href="/conteudos/{{ $post['slug'] }}" class="topic-article-card block rounded-2xl border border-gray-200 bg-white p-6 hover:border-blue-300 hover:shadow-sm transition-all">
                         <div class="flex flex-wrap items-center gap-3 mb-3">
-                            <span class="inline-flex items-center justify-center rounded-full bg-gray-900 text-white text-xs font-bold w-7 h-7">{{ $index + 1 }}</span>
-                            <span class="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">{{ $post['categoria'] }}</span>
-                            <span class="text-xs text-gray-500">{{ $post['tempo_leitura'] }} de leitura</span>
+                            <span class="inline-flex items-center justify-center rounded-full bg-gray-900 text-white text-sm font-bold w-7 h-7">{{ $index + 1 }}</span>
+                            <span class="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500">{{ $post['categoria'] }}</span>
+                            <span class="text-sm text-gray-500">{{ $post['tempo_leitura'] }} de leitura</span>
                         </div>
                         <h3 class="text-xl font-bold text-gray-900 mb-2">{{ $post['title'] }}</h3>
                         <p class="text-sm text-gray-600 leading-relaxed">{{ $post['excerpt'] }}</p>

@@ -19,15 +19,15 @@
         {{-- Header --}}
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Nova Consulta</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Monte a consulta por CPF ou CNPJ escolhendo exatamente as fontes necessárias. Cadastro básico grátis vale apenas para CNPJ.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Nova Consulta</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Monte a consulta por CPF ou CNPJ escolhendo exatamente as fontes necessárias. Cadastro básico grátis vale apenas para CNPJ.</p>
             </div>
             <div class="flex w-full items-center gap-2 sm:w-auto sm:flex-shrink-0">
-                <a href="/app/consulta/historico" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:flex-none sm:px-4 sm:text-sm" data-link>
+                <a href="/app/consulta/historico" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:flex-none sm:px-4 sm:text-sm" data-link>
                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     <span>Histórico</span>
                 </a>
-                <div class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs sm:flex-none sm:px-4 sm:text-sm">
+                <div class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm sm:flex-none sm:px-4 sm:text-sm">
                     <svg class="h-4 w-4 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h.01M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
                     <span class="text-gray-500">Saldo</span>
                     <strong class="text-gray-900 font-mono">{{ \App\Support\Dinheiro::brl($saldoReais) }}</strong>
@@ -92,8 +92,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.5M12 16h.01"/>
                     </svg>
                     <div class="min-w-0">
-                        <p class="text-[11px] font-bold uppercase tracking-wide" style="color:var(--ui-tint-red-text);">Dado pessoal sensível · LGPD art. 11</p>
-                        <p class="mt-0.5 text-[11px] leading-snug" style="color:var(--ui-tint-red-text);">Declare por que precisa deste dado de terceiro. Sem a declaração a consulta não executa — e ela fica na trilha de auditoria.</p>
+                        <p class="text-sm font-bold" style="color:var(--ui-tint-red-text);">Dado pessoal sensível · LGPD art. 11</p>
+                        <p class="mt-0.5 text-sm leading-snug" style="color:var(--ui-tint-red-text);">Declare por que precisa deste dado de terceiro. Sem a declaração a consulta não executa — e ela fica na trilha de auditoria.</p>
                     </div>
                 </div>
 
@@ -102,14 +102,14 @@
                          ganhar informação. Os chips vêm do `data-nome` dos checkboxes marcados —
                          sem eles a pessoa via a exigência sem saber qual consulta a disparou. --}}
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <p class="text-[10px] font-semibold uppercase tracking-wide" style="color:var(--ui-tint-red-text);">Sensíveis nesta seleção</p>
+                        <p class="text-sm font-semibold" style="color:var(--ui-tint-red-text);">Sensíveis nesta seleção</p>
                         <div id="fontes-sensivel-fontes" class="flex flex-wrap gap-1"></div>
                     </div>
 
                     <div>
                         <div class="mb-0.5 flex items-baseline justify-between gap-2">
-                            <label for="fontes-sensivel-finalidade" class="block text-[10px] font-semibold uppercase tracking-wide" style="color:var(--ui-tint-red-text);">Finalidade do tratamento</label>
-                            <span id="fontes-sensivel-contador" class="flex-shrink-0 font-mono text-[10px] text-gray-400" aria-live="polite"></span>
+                            <label for="fontes-sensivel-finalidade" class="block text-sm font-semibold" style="color:var(--ui-tint-red-text);">Finalidade do tratamento</label>
+                            <span id="fontes-sensivel-contador" class="flex-shrink-0 font-mono text-sm text-gray-500" aria-live="polite"></span>
                         </div>
                         {{-- Uma linha de altura: a finalidade real é uma frase ("diligência da parte
                              contrária no processo X"), e a caixa de duas linhas ocupava o dobro sem
@@ -118,16 +118,16 @@
                                   data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"
                                   aria-describedby="fontes-sensivel-contador"
                                   placeholder="Ex.: diligência da parte contrária"
-                                  class="fontes-textarea-lgpd w-full rounded border px-2 py-1.5 text-[12px]" style="border-color:var(--ui-tint-red-border);background-color:var(--ui-surface);"></textarea>
+                                  class="fontes-textarea-lgpd w-full rounded border px-2 py-1.5 text-sm" style="border-color:var(--ui-tint-red-border);background-color:var(--ui-surface);"></textarea>
                         {{-- Rótulo dos exemplos entrou na linha dos chips (era um parágrafo só para
                              ele). O texto que o botão escreve vive no `title` e no clique. --}}
                         <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span class="text-[10px]" style="color:var(--ui-tint-red-text);">Comece por:</span>
+                            <span class="text-sm" style="color:var(--ui-tint-red-text);">Comece por:</span>
                             <div id="fontes-sensivel-exemplos" class="flex flex-wrap gap-1.5"></div>
                         </div>
                     </div>
 
-                    <p class="text-[10px] leading-snug" style="color:var(--ui-tint-purple-text);border-top:1px dashed var(--ui-tint-red-border);padding-top:0.375rem;">
+                    <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);border-top:1px dashed var(--ui-tint-red-border);padding-top:0.375rem;">
                         <strong class="font-semibold" style="color:var(--ui-tint-red-text);">Base legal:</strong> {{ config('advocacia.sensivel.base_legal') }}
                         Guardada por {{ (int) config('advocacia.sensivel.retencao_dias', 180) }} dias na trilha de auditoria, com quem consultou, quando e contra qual documento.
                     </p>
@@ -147,18 +147,18 @@
                  uma linha só, a lista já entra na tela logo abaixo. --}}
             <div id="faixa-escolhidas" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded border border-gray-200 bg-white px-3 py-2">
                 <div class="flex flex-shrink-0 items-baseline gap-1.5">
-                    <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">Escolhidas</span>
-                    <strong id="etapa2-contagem" class="text-[13px] font-semibold text-gray-900">0</strong>
-                    <span class="text-[11px] text-gray-400">·</span>
-                    <span id="etapa2-preco" class="font-mono text-[11px] text-gray-600">R$ 0,00</span>
-                    <span class="text-[11px] text-gray-400">por alvo</span>
+                    <span class="text-base font-semibold text-gray-900">Escolhidas</span>
+                    <strong id="etapa2-contagem" class="text-sm font-semibold text-gray-900">0</strong>
+                    <span class="text-sm text-gray-500">·</span>
+                    <span id="etapa2-preco" class="font-mono text-sm text-gray-600">R$ 0,00</span>
+                    <span class="text-sm text-gray-500">por alvo</span>
                 </div>
                 {{-- `hidden flex`: sem a classe `flex` o container é `block` e cada chip (que não
                      quebra palavra) cai numa linha própria — cinco consultas viravam cinco linhas.
                      A ordem importa: `hidden` vence `flex` no CSS buildado, e o JS tira `hidden`. --}}
                 <div id="consultas-selecao-chips" class="hidden flex min-w-0 flex-1 flex-wrap items-center gap-1"></div>
-                <span id="consultas-selecao-vazia" class="min-w-0 flex-1 text-[12px] text-gray-400">Nenhuma consulta escolhida — volte ao catálogo.</span>
-                <button type="button" class="ir-etapa inline-flex flex-shrink-0 items-center gap-1 rounded px-2 py-1 text-[12px] font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900" data-ir-etapa="1">
+                <span id="consultas-selecao-vazia" class="min-w-0 flex-1 text-sm text-gray-500">Nenhuma consulta escolhida — volte ao catálogo.</span>
+                <button type="button" class="ir-etapa inline-flex flex-shrink-0 items-center gap-1 rounded px-2 py-1 text-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-900" data-ir-etapa="1">
                     <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                     Editar
                 </button>
@@ -167,7 +167,7 @@
             {{-- Consulta que saiu da seleção sozinha (nenhum alvo escolhido aceita o tipo de
                  documento dela). O sumiço já existia; o que faltava era dizer que aconteceu.
                  Texto por `atualizarCompatibilidade` em `public/js/consulta-fontes.js`. --}}
-            <p id="fontes-removidas-aviso" class="hidden rounded border px-3 py-2 text-[12px] leading-snug"
+            <p id="fontes-removidas-aviso" class="hidden rounded border px-3 py-2 text-sm leading-snug"
                style="background-color:var(--ui-tint-amber-bg);border-color:var(--ui-tint-red-border);color:var(--ui-tint-amber-text)"></p>
 
 
@@ -179,24 +179,24 @@
                             {{-- O número do passo saiu daqui: quem numera as etapas agora é a trilha
                                  no topo, e dois "2" na mesma tela competiam. --}}
                             <div class="min-w-0">
-                                <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Quem consultar</h2>
-                                <p class="text-[11px] text-gray-500 leading-tight">Nome, nome fantasia, cidade ou parte do CPF/CNPJ — pode digitar fora de ordem.</p>
+                                <h2 class="text-base font-semibold text-gray-900">Quem consultar</h2>
+                                <p class="text-sm text-gray-500 leading-tight">Nome, nome fantasia, cidade ou parte do CPF/CNPJ — pode digitar fora de ordem.</p>
                             </div>
                         </div>
-                        <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded flex-shrink-0">{{ $totalParticipantes }} na base</span>
+                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded flex-shrink-0">{{ $totalParticipantes }} na base</span>
                     </div>
                     <div class="p-3 sm:p-4">
                         <div class="flex items-center gap-2">
                             <div class="relative flex-1">
                                 <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                 <input type="search" id="fontes-busca-alvo" placeholder="Nome, cidade ou documento — ex.: silva joao" autocomplete="off"
-                                       class="w-full border border-gray-300 rounded text-[13px] sm:text-sm pl-9 pr-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
+                                       class="w-full border border-gray-300 rounded text-sm sm:text-sm pl-9 pr-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
                             </div>
-                            <button type="button" id="fontes-ver-todos" aria-label="Ver todos os alvos" title="Ver todos os alvos" class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 flex-shrink-0">
+                            <button type="button" id="fontes-ver-todos" aria-label="Ver todos os alvos" title="Ver todos os alvos" class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 flex-shrink-0">
                                 <svg class="chev-todos h-4 w-4 text-gray-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                 <span class="hidden sm:inline">Ver todos</span>
                             </button>
-                            <button type="button" id="fontes-colar-lista" aria-label="Colar lista de CPF ou CNPJ" class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 flex-shrink-0" title="Colar uma lista de CPF/CNPJ e adicionar em massa">
+                            <button type="button" id="fontes-colar-lista" aria-label="Colar lista de CPF ou CNPJ" class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 flex-shrink-0" title="Colar uma lista de CPF/CNPJ e adicionar em massa">
                                 <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
                                 <span class="hidden sm:inline">Colar lista</span>
                             </button>
@@ -205,31 +205,31 @@
                              já cadastrada. Não cria entidade (a criação avulsa exige associação, feita
                              1-a-1). Desconhecidos voltam pra cadastro manual. --}}
                         <div id="fontes-lote-panel" class="hidden mt-2 rounded border border-gray-200 bg-gray-50 p-3">
-                            <label for="fontes-lote-input" class="block text-[11px] font-semibold text-gray-600">Cole CPFs/CNPJs (um por linha, ou separados por vírgula/espaço)</label>
+                            <label for="fontes-lote-input" class="block text-sm font-semibold text-gray-600">Cole CPFs/CNPJs (um por linha, ou separados por vírgula/espaço)</label>
                             <textarea id="fontes-lote-input" rows="4" placeholder="11.222.333/0001-81&#10;529.982.247-25&#10;…"
-                                      class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-[12px] font-mono focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none"></textarea>
+                                      class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none"></textarea>
                             <div class="mt-2 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <p class="text-[10px] text-gray-400 leading-tight">Casa contra seus participantes e clientes. Documentos fora da base voltam pra você cadastrar.</p>
-                                <button type="button" id="fontes-lote-add" class="flex-shrink-0 rounded bg-gray-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-gray-700 disabled:opacity-40">Adicionar em lote</button>
+                                <p class="text-sm text-gray-500 leading-tight">Casa contra seus participantes e clientes. Documentos fora da base voltam pra você cadastrar.</p>
+                                <button type="button" id="fontes-lote-add" class="flex-shrink-0 rounded bg-gray-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-gray-700 disabled:opacity-40">Adicionar em lote</button>
                             </div>
-                            <div id="fontes-lote-resultado" class="hidden mt-2 space-y-2 text-[11px]"></div>
+                            <div id="fontes-lote-resultado" class="hidden mt-2 space-y-2 text-sm"></div>
                         </div>
                         {{-- Filtros (aparecem ao expandir "Ver todos") --}}
                         <div id="fontes-filtros" class="hidden mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <select id="filtro-tipo-pessoa" class="border border-gray-300 rounded text-[13px] sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
+                            <select id="filtro-tipo-pessoa" class="border border-gray-300 rounded text-sm sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
                                 <option value="">Pessoa (todas)</option>
                                 <option value="PF">Pessoa física</option>
                                 <option value="PJ">Pessoa jurídica</option>
                             </select>
-                            <select id="filtro-uf" class="border border-gray-300 rounded text-[13px] sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
+                            <select id="filtro-uf" class="border border-gray-300 rounded text-sm sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
                                 <option value="">UF (todas)</option>
                                 @foreach($participantesUfs as $uf)<option value="{{ $uf }}">{{ $uf }}</option>@endforeach
                             </select>
-                            <select id="filtro-situacao" class="border border-gray-300 rounded text-[13px] sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
+                            <select id="filtro-situacao" class="border border-gray-300 rounded text-sm sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
                                 <option value="">Situação (todas)</option>
                                 @foreach($participantesSituacoes as $sit)<option value="{{ $sit }}">{{ ucfirst(mb_strtolower($sit)) }}</option>@endforeach
                             </select>
-                            <select id="filtro-relacao" class="border border-gray-300 rounded text-[13px] sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
+                            <select id="filtro-relacao" class="border border-gray-300 rounded text-sm sm:text-sm px-3 py-2.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
                                 <option value="">Relação (todas)</option>
                                 <option value="fornecedor">Fornecedor</option>
                                 <option value="cliente">Cliente</option>
@@ -250,14 +250,14 @@
                              some quando a resposta não interessa — o cartão cinza com ícone de aviso
                              pesava como se fosse um problema a resolver, e não é. O texto completo,
                              com o nome de cada consulta, continua no `title`. --}}
-                        <div id="fontes-tipo-aviso" class="hidden mt-2 py-0.5 pl-2 text-[11px] leading-snug"
+                        <div id="fontes-tipo-aviso" class="hidden mt-2 py-0.5 pl-2 text-sm leading-snug"
                              style="border-left:2px solid var(--ui-tint-red-border)">
                             <span id="fontes-tipo-aviso-fato" class="font-medium text-gray-700"></span>
-                            <span id="fontes-tipo-aviso-nota" class="text-gray-400"></span>
+                            <span id="fontes-tipo-aviso-nota" class="text-gray-500"></span>
                         </div>
                         {{-- max-height inline: `max-h-[32rem]` não saiu no CSS buildado e a lista crescia sem teto. --}}
                         <div id="fontes-resultados-alvo" class="mt-2 overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded hidden" style="max-height:32rem"></div>
-                        <p id="fontes-compat-aviso" class="hidden mt-2 rounded px-3 py-2 text-[11px]" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
+                        <p id="fontes-compat-aviso" class="hidden mt-2 rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
                         {{-- Fila dos alvos que entraram SEM os dados que as consultas marcadas exigem.
                              Ela existe por causa do lote: colar 30 documentos não pode abrir 30 janelas
                              seguidas, então a pendência se acumula aqui e o usuário entra na fila quando
@@ -265,9 +265,9 @@
                              `pintarBarraPendentes` em `public/js/consulta-fontes.js`. --}}
                         <div id="fontes-pendentes-barra" class="hidden mt-3 flex-col gap-2 rounded border px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
                              style="border-color:var(--ui-tint-red-border);background-color:var(--ui-tint-amber-bg)">
-                            <p id="fontes-pendentes-texto" class="min-w-0 text-[11px] leading-snug" style="color:var(--ui-tint-amber-text)"></p>
+                            <p id="fontes-pendentes-texto" class="min-w-0 text-sm leading-snug" style="color:var(--ui-tint-amber-text)"></p>
                             <button type="button" id="fontes-pendentes-abrir"
-                                    class="flex-shrink-0 rounded px-3 py-2 text-[11px] font-semibold text-white sm:py-1.5"
+                                    class="flex-shrink-0 rounded px-3 py-2 text-sm font-semibold text-white sm:py-1.5"
                                     style="background-color:var(--ui-action)">Preencher agora</button>
                         </div>
                         <div id="fontes-selecionados" class="mt-3 space-y-2"></div>
@@ -283,7 +283,7 @@
                              base da PF; incluímos a verificação do nome (Receita Federal) para não
                              tomar recusa cobrada por divergência. Reutilizada nas próximas consultas
                              deste CPF, sem re-cobrar. --}}
-                        <p id="fontes-preflight-nome" class="hidden text-[11px] rounded px-2 py-1.5 mt-3 leading-snug" style="background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);">
+                        <p id="fontes-preflight-nome" class="hidden text-sm rounded px-2 py-1.5 mt-3 leading-snug" style="background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);">
                             Incluímos a <strong>verificação do nome oficial (Receita Federal, +1 consulta)</strong> junto do antecedentes criminais: ele exige o nome exato da base da Polícia Federal e a divergência gera recusa cobrada. O nome fica guardado e é reutilizado nas próximas consultas deste CPF, sem nova cobrança.
                         </p>
                         {{-- Alvo fora do escopo geográfico da fonte. Aviso, não trava: dívida inscrita
@@ -291,7 +291,7 @@
                              qualquer UF — quem bloqueia por domicílio produz falso negativo. As
                              fontes que RECUSAM (a base é o registro daquele estado) vêm marcadas
                              pelo config e o texto avisa que não roda nem cobra. --}}
-                        <p id="fontes-escopo-aviso" class="hidden text-[11px] rounded px-2 py-1.5 mt-3 leading-snug" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
+                        <p id="fontes-escopo-aviso" class="hidden text-sm rounded px-2 py-1.5 mt-3 leading-snug" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
         </section>
 
 
@@ -301,8 +301,8 @@
                 <div class="lg:col-span-2 space-y-4 sm:space-y-6">
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                            <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">O que vai ser executado</h2>
-                            <p class="text-[11px] text-gray-500 leading-tight">Cada consulta roda uma vez por alvo. O que estiver fora do escopo é recusado sem cobrar.</p>
+                            <h2 class="text-base font-semibold text-gray-900">O que vai ser executado</h2>
+                            <p class="text-sm text-gray-500 leading-tight">Cada consulta roda uma vez por alvo. O que estiver fora do escopo é recusado sem cobrar.</p>
                         </div>
                         {{-- 🔴 ÚLTIMO momento antes de cobrar. PESQUISA processual e CERTIDÃO judicial
                              custam o mesmo (R$ 1,00) e vivem no mesmo catálogo — o usuário 533 comprou
@@ -311,10 +311,10 @@
                              no resultado, não. Preenchido pelo JS a partir de `data-pesquisa-processual`. --}}
                         <div id="revisao-aviso-pesquisa" class="hidden border-b px-4 py-3"
                              style="background-color:var(--ui-tint-amber-bg);border-color:var(--ui-tint-amber-border)">
-                            <p class="text-[12px] font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">
+                            <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">
                                 <span id="revisao-aviso-pesquisa-titulo"></span>
                             </p>
-                            <p class="mt-1 text-[11px] leading-snug" style="color:var(--ui-tint-amber-text)">
+                            <p class="mt-1 text-sm leading-snug" style="color:var(--ui-tint-amber-text)">
                                 Pesquisa processual <strong>lista os processos</strong> em que o documento
                                 figura como parte e entrega o espelho da tela do órgão. <strong>Não é
                                 certidão</strong>: não tem número, validade nem fé pública, e não serve
@@ -322,7 +322,7 @@
                                 documento oficial, volte e escolha uma consulta de
                                 <strong>Certidões judiciais</strong>.
                             </p>
-                            <p id="revisao-aviso-pesquisa-quais" class="mt-1.5 text-[11px] leading-snug" style="color:var(--ui-tint-amber-text)"></p>
+                            <p id="revisao-aviso-pesquisa-quais" class="mt-1.5 text-sm leading-snug" style="color:var(--ui-tint-amber-text)"></p>
                         </div>
                         {{-- Montado pelo JS a partir da MESMA fonte do payload (checkboxes marcados +
                              mapa `alvos`): revisão que se escreve sozinha diverge do que é enviado. --}}
@@ -341,8 +341,8 @@
                          cartão de preço à direita responde a ela com o segundo número. --}}
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                            <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Com que frequência</h2>
-                            <p class="text-[12px] text-gray-500 leading-tight">Repetindo, esta mesma seleção roda sozinha e avisamos quando o resultado mudar.</p>
+                            <h2 class="text-base font-semibold text-gray-900">Com que frequência</h2>
+                            <p class="text-sm text-gray-500 leading-tight">Repetindo, esta mesma seleção roda sozinha e avisamos quando o resultado mudar.</p>
                         </div>
                         <div class="p-3 sm:p-4 space-y-2">
                             @php
@@ -367,7 +367,7 @@
                                         <span class="text-gray-500">· repete a cada {{ $dias }} {{ $dias === 1 ? 'dia' : 'dias' }}</span>
                                     </span>
                                     @if($bloqueada)
-                                        <span class="flex-shrink-0 text-[11px] text-gray-600">Requer plano superior</span>
+                                        <span class="flex-shrink-0 text-sm text-gray-600">Requer plano superior</span>
                                     @endif
                                 </label>
                             @endforeach
@@ -381,14 +381,14 @@
                                  declarada na etapa 2, congelada na assinatura e carimbada no lote de
                                  cada ciclo (LGPD art. 11 + art. 6º, I e III). Dizer isso aqui é o que
                                  impede a leitura de que o texto vale só para a consulta de hoje. --}}
-                            <p id="freq-sensivel" class="hidden rounded border px-3 py-2 text-[12px] leading-snug"
+                            <p id="freq-sensivel" class="hidden rounded border px-3 py-2 text-sm leading-snug"
                                style="background-color:var(--ui-tint-action-bg);border-color:var(--ui-tint-action-border);color:var(--ui-tint-action-text)"></p>
-                            <div id="freq-barradas" class="hidden rounded border px-3 py-2 text-[12px] leading-snug"
+                            <div id="freq-barradas" class="hidden rounded border px-3 py-2 text-sm leading-snug"
                                  style="background-color:var(--ui-tint-amber-bg);border-color:var(--ui-tint-red-border);color:var(--ui-tint-amber-text)"></div>
                             {{-- Alvo que já tem assinatura viva: a contratação SOMA as consultas
                                  novas à existente (merge no servidor), não cria uma segunda —
                                  duas assinaturas do mesmo CNPJ cobrariam dois ciclos para sempre. --}}
-                            <p id="freq-ja-monitorado" class="hidden rounded border px-3 py-2 text-[12px] leading-snug"
+                            <p id="freq-ja-monitorado" class="hidden rounded border px-3 py-2 text-sm leading-snug"
                                style="background-color:var(--ui-tint-action-bg);border-color:var(--ui-tint-action-border);color:var(--ui-tint-action-text)"></p>
                         </div>
                     </div>
@@ -397,17 +397,17 @@
                 <div>
                     <div class="bg-white rounded border border-gray-300 overflow-hidden lg:sticky lg:top-4">
                         <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                            <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo</h2>
+                            <h2 class="text-base font-semibold text-gray-900">Resumo</h2>
                         </div>
                         <div class="p-3 sm:p-4">
 
                         <div class="grid grid-cols-2 divide-x divide-gray-200 border border-gray-200 rounded mb-3">
                             <div class="px-3 py-2.5 text-center">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Consultas</p>
+                                <p class="text-sm font-semibold text-gray-600">Consultas</p>
                                 <p id="fontes-resumo-fontes" class="text-lg font-bold text-gray-900">0</p>
                             </div>
                             <div class="px-3 py-2.5 text-center">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Alvos</p>
+                                <p class="text-sm font-semibold text-gray-600">Alvos</p>
                                 <p id="fontes-resumo-alvos" class="text-lg font-bold text-gray-900">0</p>
                             </div>
                         </div>
@@ -430,17 +430,17 @@
                                 <span class="text-gray-600">Depois</span>
                                 <strong id="fontes-resumo-ciclo" class="font-mono font-semibold" style="color:var(--ui-action)">R$ 0,00</strong>
                             </div>
-                            <p id="fontes-resumo-ciclo-detalhe" class="mt-0.5 text-[12px] leading-snug text-gray-500">—</p>
+                            <p id="fontes-resumo-ciclo-detalhe" class="mt-0.5 text-sm leading-snug text-gray-500">—</p>
                             {{-- A projeção mensal é o número que decide a compra: "R$ 4,00 por
                                  ciclo" diário e mensal são a MESMA frase e custam 30× diferente. --}}
-                            <p id="fontes-resumo-ciclo-mes" class="mt-0.5 text-[12px] leading-snug text-gray-500">—</p>
+                            <p id="fontes-resumo-ciclo-mes" class="mt-0.5 text-sm leading-snug text-gray-500">—</p>
                         </div>
                         {{-- Fonte de repasse (matrícula) custa o emolumento do cartório, que varia por
                              município. Enquanto o cartório não estiver cotado, o número acima é piso. --}}
-                        <p id="fontes-resumo-estimado" class="hidden text-[12px] leading-snug text-gray-500 mt-1">
+                        <p id="fontes-resumo-estimado" class="hidden text-sm leading-snug text-gray-500 mt-1">
                             Inclui documento com emolumento de cartório, que varia por município. Preencha o imóvel para ver o valor exato.
                         </p>
-                        <p id="fontes-saldo-aviso" class="hidden text-[12px] leading-snug rounded px-2 py-1.5 mt-2" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);">Saldo insuficiente para esta seleção. <a href="/app/saldo" class="underline font-medium" data-link>Adicionar saldo</a></p>
+                        <p id="fontes-saldo-aviso" class="hidden text-sm leading-snug rounded px-2 py-1.5 mt-2" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);">Saldo insuficiente para esta seleção. <a href="/app/saldo" class="underline font-medium" data-link>Adicionar saldo</a></p>
 
                         {{-- O QUE NÃO VAI RODAR, dito ANTES do débito.
 
@@ -453,7 +453,7 @@
 
                              Só entra fonte marcada que NÃO roda em algum alvo. Cobertura parcial
                              ("em 1 de 3 alvos") também aparece: é decisão de compra, não erro. --}}
-                        <div id="fontes-resumo-nao-rodam" class="hidden mt-2 rounded border px-3 py-2 text-[12px] leading-snug"
+                        <div id="fontes-resumo-nao-rodam" class="hidden mt-2 rounded border px-3 py-2 text-sm leading-snug"
                              style="background-color:var(--ui-tint-amber-bg);border-color:var(--ui-tint-amber-border);color:var(--ui-tint-amber-text);"></div>
 
                         {{-- ARMAZENAMENTO: aviso, jamais gate.
@@ -480,7 +480,7 @@
                             $armazenamentoCheio = $usoArmazenamento >= 100;
                         @endphp
                         @if(! $armazenamentoIlimitado && $usoArmazenamento >= 80)
-                            <div class="text-[11px] rounded px-2 py-1.5 mt-2 leading-snug"
+                            <div class="text-sm rounded px-2 py-1.5 mt-2 leading-snug"
                                  style="background-color:{{ $armazenamentoCheio ? 'var(--ui-tint-red-bg)' : 'var(--ui-tint-amber-bg)' }};color:{{ $armazenamentoCheio ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-amber-text)' }}">
                                 @if($armazenamentoCheio)
                                     Seu armazenamento está cheio ({{ $armazenamento['usado_formatado'] }} de {{ $armazenamento['quota_formatada'] }}).
@@ -494,7 +494,7 @@
                             </div>
                         @endif
                         {{-- Motivo do botão travado (há seleção, mas falta finalidade sensível ou dados PF). --}}
-                        <p id="fontes-executar-motivo" class="hidden text-[11px] rounded px-2 py-1.5 mt-3" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
+                        <p id="fontes-executar-motivo" class="hidden text-sm rounded px-2 py-1.5 mt-3" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
                         {{-- Navy da marca inline (não `bg-gray-900`): é a cor de AÇÃO da plataforma,
                              a mesma da faixa da sidebar e do passo ativo da trilha. Hex inline pela
                              regra do design system — Tailwind v4 compila cor em oklch. --}}
@@ -503,7 +503,7 @@
                                 class="w-full mt-2 inline-flex items-center justify-center gap-2 rounded px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed">
                             Executar consulta
                         </button>
-                        <p class="text-[12px] text-gray-500 mt-2 leading-snug">Consultas que falharem por indisponibilidade da fonte oficial são estornadas automaticamente.</p>
+                        <p class="text-sm text-gray-500 mt-2 leading-snug">Consultas que falharem por indisponibilidade da fonte oficial são estornadas automaticamente.</p>
                         {{-- O link "Monitorar esta seleção" morreu com a vitrine: monitorar é
                              agora o bloco de frequência ao lado, no mesmo POST deste botão. --}}
                         </div>
@@ -524,7 +524,7 @@
     {{-- Sem `mt-auto`: quem empurra a barra para o rodapé quando o conteúdo é curto é o `flex-1`
          da coluna acima, e margem automática em item de flex é um dos casos em que o WebKit
          larga o deslocamento do `sticky`. Redundante aqui, e caro no iPhone. --}}
-    <div id="etapas-barra" class="sticky bottom-0 z-30 border-t border-gray-300 bg-white shadow-lg"
+    <div id="etapas-barra" hidden class="sticky bottom-0 z-30 border-t border-gray-300 bg-white shadow-lg"
          {{-- iPhone com barra de gestos: sem o safe-area o "Continuar" fica embaixo do
               indicador de home. Inline (não classe) porque `env()` não vira utilitário. --}}
          style="padding-bottom: env(safe-area-inset-bottom)">
@@ -532,15 +532,15 @@
                 <div class="flex min-w-0 flex-1 items-center gap-2">
                     <svg class="hidden h-4 w-4 flex-shrink-0 text-gray-400 sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h8l4 4v10a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v4h6"></path></svg>
                     <input type="text" id="salvar-plano-nome" maxlength="120" placeholder="Nome do plano (ex.: Diligência padrão)"
-                           class="min-w-0 flex-1 rounded border border-gray-300 px-2.5 py-2 text-[13px] focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400">
+                           class="min-w-0 flex-1 rounded border border-gray-300 px-2.5 py-2 text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400">
                 </div>
                 <div class="flex items-center justify-end gap-2">
-                    <button type="button" id="salvar-plano-confirmar" class="rounded bg-gray-900 px-4 py-2 text-[12px] font-semibold text-white hover:bg-gray-700">Salvar</button>
-                    <button type="button" id="salvar-plano-cancelar" class="rounded px-3 py-2 text-[12px] text-gray-500 hover:bg-gray-100 hover:text-gray-800">Cancelar</button>
+                    <button type="button" id="salvar-plano-confirmar" class="rounded bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700">Salvar</button>
+                    <button type="button" id="salvar-plano-cancelar" class="rounded px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-800">Cancelar</button>
                 </div>
             </div>
         <div class="flex flex-col items-stretch gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
-            <span id="etapas-barra-info" class="min-w-0 text-[11px] leading-tight text-gray-500 sm:truncate sm:text-[12px]"></span>
+            <span id="etapas-barra-info" class="min-w-0 text-sm leading-tight text-gray-500 sm:truncate sm:text-sm"></span>
             <div class="flex w-full items-center gap-2 sm:w-auto sm:flex-shrink-0">
                 <button type="button" id="etapa-voltar" class="hidden rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:py-2">Voltar</button>
                 {{-- Só aparece com ≥1 consulta na seleção (togglado pelo JS) --}}
@@ -555,7 +555,7 @@
             </div>
         </div>
         {{-- Por que o Continuar está travado (sem seleção, sem alvo, campo faltando). --}}
-        <p id="etapa-continuar-motivo" class="hidden border-t border-gray-100 px-4 py-2 text-[11px]" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
+        <p id="etapa-continuar-motivo" class="hidden border-t border-gray-100 px-4 py-2 text-sm" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
     </div>
 
     {{-- ============ MODAL: associar alvo digitado na hora (CPF/CNPJ novo) ============ --}}
@@ -568,39 +568,39 @@
                 <div class="relative w-full max-w-md bg-white sm:rounded-lg shadow-2xl flex flex-col" style="max-height: 88vh">
                     <div class="flex items-start justify-between px-5 py-3.5 border-b border-gray-200 flex-shrink-0">
                         <div>
-                            <h3 id="alvo-assoc-titulo" class="text-sm font-bold text-gray-900 uppercase tracking-wide">Novo alvo de consulta</h3>
-                            <p id="alvo-assoc-subtitulo" class="text-[11px] text-gray-500 mt-0.5">Este documento ainda não está na sua base. Escolha como guardá-lo.</p>
+                            <h3 id="alvo-assoc-titulo" class="text-sm font-bold text-gray-900">Novo alvo de consulta</h3>
+                            <p id="alvo-assoc-subtitulo" class="text-sm text-gray-500 mt-0.5">Este documento ainda não está na sua base. Escolha como guardá-lo.</p>
                         </div>
-                        <button type="button" id="alvo-assoc-fechar" class="text-gray-400 hover:text-gray-700 text-2xl leading-none -mt-1">&times;</button>
+                        <button type="button" id="alvo-assoc-fechar" aria-label="Fechar" class="text-gray-500 hover:text-gray-700 text-2xl leading-none -mt-1 disabled:opacity-40">&times;</button>
                     </div>
 
                     <div class="overflow-y-auto px-5 py-4 space-y-4 flex-1">
                         <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2">
                             <span id="alvo-assoc-doc" class="font-mono text-sm text-gray-900"></span>
-                            <span id="alvo-assoc-tipo" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#374151"></span>
+                            <span id="alvo-assoc-tipo" class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151"></span>
                         </div>
 
                         {{-- F4: explica o que a promoção faz (consolida sem nota / convive com movimento). --}}
                         <div id="alvo-assoc-promover-nota" class="hidden space-y-2.5 rounded-lg border p-3" style="border-color:var(--ui-tint-purple-border);background-color:var(--ui-tint-purple-bg);">
-                            <p class="text-[12px] font-bold" style="color:var(--ui-tint-purple-text);">O que muda ao cadastrar como Cliente</p>
-                            <p class="text-[11px] leading-snug" style="color:var(--ui-tint-purple-text);">
+                            <p class="text-sm font-bold" style="color:var(--ui-tint-purple-text);">O que muda ao cadastrar como Cliente</p>
+                            <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);">
                                 Hoje este documento é um <strong>participante</strong> — uma contraparte que aparece nas suas
                                 consultas e notas. Como <strong>Cliente</strong>, ele vira uma empresa/pessoa que você
                                 <strong>gerencia</strong>: aparece na aba Clientes, entra na sua carteira e pode ter dashboard
                                 e monitoramento próprios.
                             </p>
                             <div class="space-y-1.5 border-t pt-2" style="border-color:var(--ui-tint-purple-border);">
-                                <p class="text-[10px] font-semibold uppercase tracking-wide" style="color:#6366f1;">O sistema decide o caso sozinho:</p>
+                                <p class="text-sm font-semibold" style="color:#6366f1;">O sistema decide o caso sozinho:</p>
                                 <div class="flex gap-2 items-start">
-                                    <span class="mt-px flex-shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white" style="background-color:#047857;">Sem notas</span>
-                                    <p class="text-[11px] leading-snug" style="color:var(--ui-tint-purple-text);">O participante <strong>vira</strong> o cliente (consolidado) e deixa de aparecer como contraparte.</p>
+                                    <span class="mt-px flex-shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color:#047857;">Sem notas</span>
+                                    <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);">O participante <strong>vira</strong> o cliente (consolidado) e deixa de aparecer como contraparte.</p>
                                 </div>
                                 <div class="flex gap-2 items-start">
-                                    <span class="mt-px flex-shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white" style="background-color:#b45309;">Com notas</span>
-                                    <p class="text-[11px] leading-snug" style="color:var(--ui-tint-purple-text);">O participante <strong>é mantido</strong> (o movimento das notas sobrevive) e ganha <strong>também</strong> o vínculo de cliente.</p>
+                                    <span class="mt-px flex-shrink-0 inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color:#b45309;">Com notas</span>
+                                    <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);">O participante <strong>é mantido</strong> (o movimento das notas sobrevive) e ganha <strong>também</strong> o vínculo de cliente.</p>
                                 </div>
                             </div>
-                            <p class="text-[10px] leading-snug" style="color:#6366f1;">Nada é apagado, e a consulta em si não muda — isto é só como o documento fica organizado na sua conta.</p>
+                            <p class="text-sm leading-snug" style="color:#6366f1;">Nada é apagado, e a consulta em si não muda — isto é só como o documento fica organizado na sua conta.</p>
                         </div>
 
                         <div id="alvo-assoc-nome-bloco">
@@ -610,38 +610,42 @@
                                  nascia anônimo e assim ficava: "Sem razão social" na lista do lote,
                                  no PDF e no e-mail de alerta. O guard de verdade é no servidor
                                  (`ConsultaController::resolverAlvo`); aqui é só a tela. --}}
-                            <label class="block text-[11px] font-semibold text-gray-600 mb-1" for="alvo-assoc-nome">Nome / razão social <span class="text-red-600 font-normal">*</span></label>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1" for="alvo-assoc-nome">Nome / razão social <span class="text-red-600 font-normal">*</span></label>
                             <input type="text" id="alvo-assoc-nome" maxlength="200" autocomplete="off" required placeholder="Como identificar este alvo"
                                    class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
-                            <p id="alvo-assoc-prefill-status" class="hidden mt-1.5 text-[10px] leading-snug text-gray-500"></p>
+                            <p id="alvo-assoc-prefill-status" role="status" aria-live="polite" aria-busy="false"
+                               class="hidden mt-1.5 text-sm leading-snug text-gray-500">
+                                <span id="alvo-assoc-prefill-spinner" class="hidden mr-1.5 inline-block h-4 w-4 align-[-0.2em] animate-spin rounded-full border-2" style="border-color:#cbd5e1;border-top-color:#1e4679;" aria-hidden="true"></span>
+                                <span id="alvo-assoc-prefill-texto"></span>
+                            </p>
 
                             <div id="alvo-assoc-descobrir-cpf" class="hidden mt-2.5 rounded-lg border border-gray-200 p-3" style="background-color:#f8fafc;">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <p class="text-[11px] font-semibold text-gray-900">Não sabe o nome?</p>
-                                        <p id="alvo-assoc-descobrir-cpf-ajuda" class="mt-0.5 text-[10px] leading-snug text-gray-600"></p>
+                                        <p class="text-sm font-semibold text-gray-900">Não sabe o nome?</p>
+                                        <p id="alvo-assoc-descobrir-cpf-ajuda" class="mt-0.5 text-sm leading-snug text-gray-600"></p>
                                     </div>
-                                    <span class="flex-shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white" style="background-color:#1e4679;">Opcional</span>
+                                    <span class="flex-shrink-0 rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color:#1e4679;">Opcional</span>
                                 </div>
-                                <button type="button" id="alvo-assoc-descobrir-cpf-btn"
-                                        class="mt-2.5 w-full rounded px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" style="background-color:#1e4679;">
+                                <button type="button" id="alvo-assoc-descobrir-cpf-btn" aria-busy="false"
+                                        class="mt-2.5 w-full rounded px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" style="background-color:#1e4679;">
                                     Buscar nome e dados básicos
                                 </button>
-                                <p class="mt-2 text-[9px] leading-snug text-gray-500">Base agregada privada. Serve para descoberta e pode estar desatualizada; não possui fé pública.</p>
+                                <p class="mt-2 text-sm leading-snug text-gray-500">Base agregada privada. Serve para descoberta e pode estar desatualizada; não possui fé pública.</p>
                             </div>
                         </div>
 
                         <div id="alvo-assoc-opcoes" class="space-y-2">
-                            <p class="text-[11px] font-semibold text-gray-600">{{ \App\Support\VinculoParticipante::tituloCampo() }}</p>
+                            <p class="text-sm font-semibold text-gray-600">{{ \App\Support\VinculoParticipante::tituloCampo() }}</p>
 
                             @foreach(\App\Support\VinculoParticipante::opcoes() as $opcao)
                                 <label class="flex items-start gap-2.5 rounded border border-gray-300 p-2.5 cursor-pointer hover:bg-gray-50">
                                     <input type="radio" name="alvo-assoc" value="{{ $opcao['valor'] }}" class="mt-0.5">
                                     <span class="min-w-0 flex-1">
-                                        <span class="block text-[13px] font-semibold text-gray-900">{{ $opcao['titulo'] }}</span>
-                                        <span class="block text-[11px] text-gray-500">{{ $opcao['ajuda'] }}</span>
+                                        <span class="block text-sm font-semibold text-gray-900">{{ $opcao['titulo'] }}</span>
+                                        <span class="block text-sm text-gray-500">{{ $opcao['ajuda'] }}</span>
                                         @if($opcao['valor'] === \App\Support\VinculoParticipante::CLIENTE)
-                                            <select id="alvo-assoc-cliente" class="mt-2 hidden w-full border border-gray-300 rounded text-[13px] px-2 py-1.5 focus:ring-1 focus:ring-gray-400 focus:outline-none">
+                                            <select id="alvo-assoc-cliente" class="mt-2 hidden w-full border border-gray-300 rounded text-sm px-2 py-1.5 focus:ring-1 focus:ring-gray-400 focus:outline-none">
                                                 <option value="">Selecione o cliente…</option>
                                             </select>
                                         @endif
@@ -652,18 +656,18 @@
 
                         {{-- F5: pessoa física é dado pessoal (LGPD) — finalidade obrigatória ao criar alvo PF. --}}
                         <div id="alvo-assoc-finalidade-bloco" class="hidden">
-                            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Finalidade da consulta <span class="text-red-600">*</span></label>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Finalidade da consulta <span class="text-red-600">*</span></label>
                             <textarea id="alvo-assoc-finalidade" rows="2" maxlength="2000" placeholder="Ex.: análise de contraparte para contrato; diligência do processo nº …"
-                                      class="w-full border border-gray-300 rounded text-[13px] px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none"></textarea>
-                            <p class="mt-1 text-[10px] text-gray-500">Pessoa física é dado pessoal (LGPD) — declare a finalidade do tratamento (mín. 10 caracteres).</p>
+                                      class="w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none"></textarea>
+                            <p class="mt-1 text-sm text-gray-500">Pessoa física é dado pessoal (LGPD) — declare a finalidade do tratamento (mín. 10 caracteres).</p>
                         </div>
 
-                        <p id="alvo-assoc-erro" class="hidden rounded px-3 py-2 text-[11px]" style="background-color:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);"></p>
+                        <p id="alvo-assoc-erro" class="hidden rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);"></p>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-200 flex-shrink-0">
-                        <button type="button" id="alvo-assoc-cancelar" class="rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">Cancelar</button>
-                        <button type="button" id="alvo-assoc-confirmar" class="rounded bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-800 disabled:opacity-50" disabled>Adicionar alvo</button>
+                        <button type="button" id="alvo-assoc-cancelar" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40">Cancelar</button>
+                        <button type="button" id="alvo-assoc-confirmar" aria-busy="false" class="rounded bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800 disabled:opacity-50" disabled>Adicionar alvo</button>
                     </div>
                 </div>
             </div>
@@ -679,35 +683,35 @@
                 <div class="relative w-full max-w-md bg-white sm:rounded-lg shadow-2xl flex flex-col" style="max-height: 88vh">
                     <div class="flex items-start justify-between px-5 py-3.5 border-b border-gray-200 flex-shrink-0">
                         <div>
-                            <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Corrigir CPF do cadastro</h3>
-                            <p class="mt-0.5 text-[11px] text-gray-500">Use somente quando o documento foi digitado errado ao criar este alvo.</p>
+                            <h3 class="text-sm font-bold text-gray-900">Corrigir CPF do cadastro</h3>
+                            <p class="mt-0.5 text-sm text-gray-500">Use somente quando o documento foi digitado errado ao criar este alvo.</p>
                         </div>
-                        <button type="button" id="corrigir-cpf-fechar" class="text-gray-400 hover:text-gray-700 text-2xl leading-none -mt-1">&times;</button>
+                        <button type="button" id="corrigir-cpf-fechar" class="text-gray-500 hover:text-gray-700 text-2xl leading-none -mt-1">&times;</button>
                     </div>
 
                     <div class="overflow-y-auto px-5 py-4 space-y-4 flex-1">
                         <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2">
-                            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">CPF atual</p>
+                            <p class="text-sm font-semibold text-gray-500">CPF atual</p>
                             <p id="corrigir-cpf-atual" class="mt-0.5 font-mono text-sm text-gray-900"></p>
                         </div>
 
                         <div>
-                            <label for="corrigir-cpf-novo" class="mb-1 block text-[11px] font-semibold text-gray-600">CPF correto</label>
+                            <label for="corrigir-cpf-novo" class="mb-1 block text-sm font-semibold text-gray-600">CPF correto</label>
                             <input type="text" id="corrigir-cpf-novo" inputmode="numeric" autocomplete="off" maxlength="14"
                                    placeholder="000.000.000-00"
                                    class="w-full rounded border border-gray-300 px-3 py-2 text-base sm:text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400">
                         </div>
 
                         <div class="rounded border px-3 py-2.5" style="border-color:var(--ui-tint-amber-border);background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);">
-                            <p class="text-[11px] leading-snug"><strong>O histórico nunca será transferido.</strong> Se já houver consulta ou certidão, a correção será recusada e você deverá adicionar o CPF correto como outro alvo.</p>
+                            <p class="text-sm leading-snug"><strong>O histórico nunca será transferido.</strong> Se já houver consulta ou certidão, a correção será recusada e você deverá adicionar o CPF correto como outro alvo.</p>
                         </div>
 
-                        <p id="corrigir-cpf-erro" class="hidden rounded px-3 py-2 text-[11px]" style="background-color:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);"></p>
+                        <p id="corrigir-cpf-erro" class="hidden rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg);color:var(--ui-tint-red-text);"></p>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-200 flex-shrink-0">
-                        <button type="button" id="corrigir-cpf-cancelar" class="rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50">Cancelar</button>
-                        <button type="button" id="corrigir-cpf-confirmar" class="rounded px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" style="background-color:var(--ui-action)" disabled>Confirmar correção</button>
+                        <button type="button" id="corrigir-cpf-cancelar" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancelar</button>
+                        <button type="button" id="corrigir-cpf-confirmar" class="rounded px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" style="background-color:var(--ui-action)" disabled>Confirmar correção</button>
                     </div>
                 </div>
             </div>
@@ -745,23 +749,23 @@
                      style="max-height:92vh;border-top-left-radius:0.5rem;border-top-right-radius:0.5rem">
                     <div class="flex flex-shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-4 py-3 sm:px-5">
                         <div class="min-w-0">
-                            <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Dados que estas consultas pedem</p>
+                            <p class="text-sm font-semibold text-gray-500">Dados que estas consultas pedem</p>
                             <div class="mt-0.5 flex items-center gap-2">
                                 <strong id="alvo-dados-titulo" class="min-w-0 truncate text-sm font-bold text-gray-900">—</strong>
-                                <span id="alvo-dados-tipo" class="flex-shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold text-white" style="background-color:#374151">PJ</span>
+                                <span id="alvo-dados-tipo" class="flex-shrink-0 rounded px-1.5 py-0.5 text-sm font-bold text-white" style="background-color:#374151">PJ</span>
                             </div>
-                            <p id="alvo-dados-progresso" class="mt-0.5 text-[11px] text-gray-500"></p>
+                            <p id="alvo-dados-progresso" class="mt-0.5 text-sm text-gray-500"></p>
                         </div>
-                        <button type="button" id="alvo-dados-fechar" class="-mt-1 flex-shrink-0 text-2xl leading-none text-gray-400 hover:text-gray-700" aria-label="Fechar">&times;</button>
+                        <button type="button" id="alvo-dados-fechar" class="-mt-1 flex-shrink-0 text-2xl leading-none text-gray-500 hover:text-gray-700" aria-label="Fechar">&times;</button>
                     </div>
 
                     <div id="alvo-dados-corpo" class="flex-1 overflow-y-auto px-4 py-3 sm:px-5"></div>
 
                     <div class="flex-shrink-0 border-t border-gray-200">
-                        <p id="alvo-dados-motivo" class="hidden px-4 py-2 text-[11px] leading-snug sm:px-5" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
+                        <p id="alvo-dados-motivo" class="hidden px-4 py-2 text-sm leading-snug sm:px-5" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text)"></p>
                         <div class="flex items-center justify-end gap-2 px-4 py-3 sm:px-5">
-                            <button type="button" id="alvo-dados-pular" class="rounded border border-gray-300 bg-white px-3 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:py-2">Pular por enquanto</button>
-                            <button type="button" id="alvo-dados-proximo" class="rounded px-4 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 sm:py-2" style="background-color:var(--ui-action)">Concluir</button>
+                            <button type="button" id="alvo-dados-pular" class="rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:py-2">Pular por enquanto</button>
+                            <button type="button" id="alvo-dados-proximo" class="rounded px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 sm:py-2" style="background-color:var(--ui-action)">Concluir</button>
                         </div>
                     </div>
                 </div>
@@ -781,7 +785,7 @@
                         </span>
                         <div class="min-w-0">
                             <h3 class="text-sm font-bold text-gray-900">Excluir plano?</h3>
-                            <p class="text-[13px] text-gray-500 mt-1">O plano <strong id="excluir-plano-nome" class="text-gray-800">—</strong> será removido dos seus planos salvos. As consultas continuam disponíveis avulsas.</p>
+                            <p class="text-sm text-gray-500 mt-1">O plano <strong id="excluir-plano-nome" class="text-gray-800">—</strong> será removido dos seus planos salvos. As consultas continuam disponíveis avulsas.</p>
                         </div>
                     </div>
                 </div>
@@ -819,7 +823,7 @@
 
                     <div class="px-5 pt-5">
                         <h3 class="text-base font-bold text-gray-900" id="modal-sem-alvo-titulo">Falta um CPF</h3>
-                        <p class="mt-1 text-[13px] leading-snug text-gray-600" id="modal-sem-alvo-texto">—</p>
+                        <p class="mt-1 text-sm leading-snug text-gray-600" id="modal-sem-alvo-texto">—</p>
                     </div>
 
                     {{-- O confronto, em duas linhas. É a parte que ensina: de um lado o que a
@@ -827,12 +831,12 @@
                          rodar" é uma afirmação que ela tem de aceitar sem conferir. --}}
                     <div class="mx-5 mt-3 overflow-hidden rounded border border-gray-200">
                         <div class="flex items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
-                            <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Você escolheu</span>
-                            <span class="text-[12px] font-medium text-gray-900" id="modal-sem-alvo-tem">—</span>
+                            <span class="text-sm font-semibold text-gray-500">Você escolheu</span>
+                            <span class="text-sm font-medium text-gray-900" id="modal-sem-alvo-tem">—</span>
                         </div>
                         <div class="flex items-center justify-between gap-3 px-3 py-2">
-                            <span class="text-[11px] font-semibold uppercase tracking-wide" style="color:var(--ui-tint-amber-text)">Esta consulta pede</span>
-                            <span class="text-[12px] font-medium" style="color:var(--ui-tint-amber-text)" id="modal-sem-alvo-precisa">—</span>
+                            <span class="text-sm font-semibold" style="color:var(--ui-tint-amber-text)">Esta consulta pede</span>
+                            <span class="text-sm font-medium" style="color:var(--ui-tint-amber-text)" id="modal-sem-alvo-precisa">—</span>
                         </div>
                         <ul class="hidden divide-y divide-gray-100 border-t border-gray-200" id="modal-sem-alvo-lista"></ul>
                     </div>
@@ -848,8 +852,8 @@
                                 <svg class="h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                             </span>
                             <span class="min-w-0">
-                                <span class="block text-[13px] font-semibold" style="color:var(--ui-action)" id="modal-sem-alvo-manter-titulo">Escolher um CPF agora</span>
-                                <span class="mt-0.5 block text-[12px] leading-snug text-gray-600" id="modal-sem-alvo-manter-ajuda">Abro a lista já filtrada. Todas as consultas continuam escolhidas.</span>
+                                <span class="block text-sm font-semibold" style="color:var(--ui-action)" id="modal-sem-alvo-manter-titulo">Escolher um CPF agora</span>
+                                <span class="mt-0.5 block text-sm leading-snug text-gray-600" id="modal-sem-alvo-manter-ajuda">Abro a lista já filtrada. Todas as consultas continuam escolhidas.</span>
                             </span>
                         </button>
 
@@ -859,8 +863,8 @@
                                 <svg class="h-3.5 w-3.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
                             </span>
                             <span class="min-w-0">
-                                <span class="block text-[13px] font-semibold text-gray-900" id="modal-sem-alvo-remover-titulo">Tirar essa consulta</span>
-                                <span class="mt-0.5 block text-[12px] leading-snug text-gray-600" id="modal-sem-alvo-remover-ajuda">Sigo só com o que roda nos alvos que você já escolheu.</span>
+                                <span class="block text-sm font-semibold text-gray-900" id="modal-sem-alvo-remover-titulo">Tirar essa consulta</span>
+                                <span class="mt-0.5 block text-sm leading-snug text-gray-600" id="modal-sem-alvo-remover-ajuda">Sigo só com o que roda nos alvos que você já escolheu.</span>
                             </span>
                         </button>
 
@@ -870,14 +874,14 @@
                                 <svg class="h-3.5 w-3.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 10h11a4 4 0 010 8h-1M3 10l4-4M3 10l4 4"></path></svg>
                             </span>
                             <span class="min-w-0">
-                                <span class="block text-[13px] font-semibold text-gray-900">Desfazer o último alvo</span>
-                                <span class="mt-0.5 block text-[12px] leading-snug text-gray-600" id="modal-sem-alvo-desfazer-ajuda">Volto para antes desta escolha.</span>
+                                <span class="block text-sm font-semibold text-gray-900">Desfazer o último alvo</span>
+                                <span class="mt-0.5 block text-sm leading-snug text-gray-600" id="modal-sem-alvo-desfazer-ajuda">Volto para antes desta escolha.</span>
                             </span>
                         </button>
                     </div>
 
                     {{-- O que a pessoa teme aqui é pagar por nada. A resposta fecha o modal. --}}
-                    <p class="rounded-b-lg border-t border-gray-200 bg-gray-50 px-5 py-2.5 text-[11px] leading-snug text-gray-500">
+                    <p class="rounded-b-lg border-t border-gray-200 bg-gray-50 px-5 py-2.5 text-sm leading-snug text-gray-500">
                         Você nunca paga por uma consulta que não roda: a cobrança é por consulta executada em cada alvo.
                     </p>
                 </div>
@@ -896,7 +900,7 @@
                         </span>
                         <div class="min-w-0">
                             <h3 class="text-sm font-bold text-gray-900" id="modal-aviso-titulo">Não foi possível continuar</h3>
-                            <p class="text-[13px] text-gray-600 mt-1" id="modal-aviso-texto">—</p>
+                            <p class="text-sm text-gray-600 mt-1" id="modal-aviso-texto">—</p>
                             {{-- Lista dos campos faltantes, um por linha: em linha corrida, quatro
                                  rótulos separados por vírgula viram um parágrafo que ninguém lê. --}}
                             <ul class="mt-2 hidden space-y-1" id="modal-aviso-lista"></ul>
@@ -990,6 +994,28 @@
         border-color: var(--ui-action) !important;
         box-shadow: 0 0 0 3px rgba(30, 70, 121, 0.16);
     }
+    /* Travado pelo TIPO de documento da seleção (marcou só-CPF ⇒ os só-CNPJ apagam).
+       Apagado e sem clique, mas NÃO escondido: o card continua legível e a faixa acima do
+       catálogo diz por quê e como destravar. Esconder faria a consulta sumir da vitrine sem
+       explicação — foi o que o `every` de antes de 2026-08-17 fazia, e ninguém entendia. */
+    #etapa-catalogo .catalogo-travada-tipo {
+        opacity: 0.42;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+    #etapa-catalogo .catalogo-travada-tipo::before { opacity: 0.2; transform: scaleX(0.32); }
+    /* O hover e o foco não podem acender um card que não aceita clique: sem isto ele levantava,
+       ganhava borda navy e prometia uma seleção que o `disabled` recusa em silêncio. */
+    #etapa-catalogo .catalogo-travada-tipo:hover,
+    #etapa-catalogo .catalogo-travada-tipo:focus-within {
+        transform: none;
+        border-color: var(--ui-border-soft) !important;
+        box-shadow: none;
+    }
+    #etapa-catalogo .catalogo-travada-tipo .fonte-opt-nome { color: inherit !important; }
+    /* Vale para o card de consulta E para o card de kit — o critério é o mesmo (o card inteiro é
+       do outro documento), então a classe é do CATÁLOGO, não da peça `.fonte-opt`. */
+    #etapa-catalogo .catalogo-travada-tipo .preset-aplicar { cursor: not-allowed; }
     @media (hover: hover) and (pointer: fine) {
         .catalogo-chip:not(:disabled):hover {
             filter: brightness(0.985);
@@ -1075,16 +1101,22 @@
 
     #consulta-fontes-container { scroll-padding-bottom: 7rem; }
     #etapas-barra { padding-bottom: env(safe-area-inset-bottom); }
+    #etapas-barra[hidden] { display: none; }
+    #etapas-barra > div:nth-of-type(2) { padding-top: 1rem; padding-bottom: 1rem; }
+    #etapas-barra-info { font-size: 16px; line-height: 1.5; font-weight: 500; color: var(--ui-text); white-space: normal; }
+    #etapa-continuar, #btn-salvar-plano { min-height: 50px; padding: 0.75rem 1.25rem; font-size: 16px; line-height: 1.5; }
+    #etapa-continuar-motivo { font-size: 16px; line-height: 1.5; }
     @media (max-width: 640px) {
         .catalogo-busca { min-height: 44px; font-size: 16px; }
         .catalogo-eixo { border-color: var(--ui-border-soft); }
         .catalogo-eixo-titulo { padding-left: 0.125rem; }
-        .catalogo-chip { min-height: 44px; font-size: 13px; }
+        .catalogo-chip { min-height: 44px; font-size: 14px; }
         #etapa-catalogo .fonte-opt::before { opacity: 0.48; transform: scaleX(1); }
         /* Em uma coluna não há vizinho para alinhar: altura natural preserva descrição e rodapé,
            inclusive nos nomes que realmente ocupam duas linhas. */
         #etapa-catalogo .fonte-opt { height: auto !important; min-height: 178px; }
-        #etapa-catalogo .fonte-opt-nome { font-size: 13px; }
+        /* No celular o nome da fonte segue sendo o CONTEÚDO do card: 16px, como no desktop. */
+        #etapa-catalogo .fonte-opt-nome { font-size: 16px; }
         #catalogo-paginacao-botoes > button { min-height: 40px; }
         #etapas-barra { margin-left: -1px; margin-right: -1px; }
         /* ===================== ETAPA 2 NO CELULAR =====================
@@ -1132,12 +1164,12 @@
         #consultas-selecao-chips::-webkit-scrollbar { display: none; }
 
         /* Rótulo do campo (10px) some no vidro — e é ele que diz que o município é o do CARTÓRIO. */
-        #fontes-selecionados label > span:first-child { font-size: 11px; }
+        #fontes-selecionados label > span:first-child { font-size: 14px; }
 
         /* "Dados enviados nas consultas": em 390px as 2 colunas davam ~140px por célula e tanto o
            rótulo quanto o nome da fonte que pede o campo saíam truncados. Uma coluna por celular. */
         #fontes-selecionados dl { grid-template-columns: minmax(0, 1fr); }
-        #fontes-selecionados dl dt { font-size: 10px; }
+        #fontes-selecionados dl dt { font-size: 14px; }
 
         /* Botões de ícone/texto curto dentro dos cards: 15px de altura não se acerta com o dedo. */
         #etapa-alvos .alvo-remover,
@@ -1152,7 +1184,7 @@
             font-size: 16px;
             line-height: 1;
         }
-        #etapa-alvos .alvo-toggle { min-height: 36px; font-size: 11px; }
+        #etapa-alvos .alvo-toggle { min-height: 40px; font-size: 14px; }
         /* Exemplo de finalidade: no celular cada chip cresce para preencher a linha (nada de
            sobra ragged à direita) e ganha alvo de dedo de 40px. */
         #fontes-sensivel-exemplos { gap: 0.5rem; }
@@ -1160,7 +1192,7 @@
             flex: 1 1 auto;
             justify-content: center;
             min-height: 40px;
-            font-size: 12px;
+            font-size: 14px;
         }
         #fontes-resultados-alvo .alvo-tornar-cliente,
         #fontes-resultados-alvo .alvo-exp { min-height: 36px; }

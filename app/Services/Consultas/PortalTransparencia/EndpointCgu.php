@@ -14,6 +14,10 @@ enum EndpointCgu: string
     case CNEP = 'portal-transparencia/cnep';
     case CEPIM = 'portal-transparencia/cepim';
     case LENIENCIA = 'portal-transparencia/leniencia';
+    // CEAF: 5ª fonte da família, migrada em 2026-09-04 (ficou de fora da leva original). Param
+    // e shape confirmados no OpenAPI oficial + recon SEM filtro (nunca com CPF de terceiro):
+    // `docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md` §6.
+    case CEAF = 'portal-transparencia/ceaf';
 
     public static function deSlug(string $slug): ?self
     {
@@ -28,6 +32,7 @@ enum EndpointCgu: string
             self::CNEP => 'cnep',
             self::CEPIM => 'cepim',
             self::LENIENCIA => 'acordos-leniencia',
+            self::CEAF => 'ceaf',
         };
     }
 
@@ -37,22 +42,34 @@ enum EndpointCgu: string
         return match ($this) {
             self::CEIS, self::CNEP => 'codigoSancionado',
             self::CEPIM, self::LENIENCIA => 'cnpjSancionado',
+            self::CEAF => 'cpfSancionado',
         };
     }
 
-    /** CEIS/CNEP indexam por CPF e CNPJ; CEPIM/leniência são CNPJ-only. */
+    /** CEIS/CNEP indexam por CPF e CNPJ; CEPIM/leniência são CNPJ-only; CEAF é CPF-only. */
     public function aceitaCpf(): bool
     {
-        return $this === self::CEIS || $this === self::CNEP;
+        return $this === self::CEIS || $this === self::CNEP || $this === self::CEAF;
     }
 
-    /** @return 'ceis_cnep'|'cepim'|'leniencia' */
+    /**
+     * CEAF cadastra SERVIDOR (pessoa física) — CNPJ nunca é alvo válido, o oposto de CEPIM/
+     * leniência (CNPJ-only). Sem isto, um CNPJ de 14 dígitos passaria batido pelo guard de
+     * `aceitaCpf()` (que só sabe dizer "aceita PF também", não "só aceita PF").
+     */
+    public function apenasCpf(): bool
+    {
+        return $this === self::CEAF;
+    }
+
+    /** @return 'ceis_cnep'|'cepim'|'leniencia'|'ceaf' */
     public function familia(): string
     {
         return match ($this) {
             self::CEIS, self::CNEP => 'ceis_cnep',
             self::CEPIM => 'cepim',
             self::LENIENCIA => 'leniencia',
+            self::CEAF => 'ceaf',
         };
     }
 
@@ -64,6 +81,7 @@ enum EndpointCgu: string
             self::CNEP => 'cnep',
             self::CEPIM => 'cepim',
             self::LENIENCIA => 'leniencia',
+            self::CEAF => 'ceaf',
         };
     }
 }

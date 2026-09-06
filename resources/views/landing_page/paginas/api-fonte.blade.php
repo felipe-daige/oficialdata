@@ -105,7 +105,7 @@
                     <dd>
                         {{ $moeda($fonte['preco']) }}
                         @if ($fonte['preco_a_partir_de'])
-                            <span style="display:block;font-weight:500;font-size:0.78rem;color:var(--od-muted);">a partir de — o valor final depende do cartório</span>
+                            <span style="display:block;font-weight:500;font-size:0.875rem;color:var(--od-muted);">a partir de — o valor final depende do cartório</span>
                         @endif
                     </dd>
                 </div>

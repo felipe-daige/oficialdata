@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Notifications\RpaCanarioQuebrouAdmin;
+use App\Services\Consultas\Cndt\CndtOrigem;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
@@ -34,22 +35,22 @@ class RpaCanarioCommand extends Command
 
     protected $description = 'Valida a FORMA dos portais do RPA (ONR, CNDT). Não loga, não protocola, não emite. R$ 0';
 
-    /** alvo => [rótulo humano, método do RpaClient]. */
+    /**
+     * alvo => rótulo humano.
+     *
+     * ⚠️ Os dois alvos falam com origens diferentes desde 2026-09-05: o `onr` passa pelo contêiner
+     * de RPA, o `cndt` vai por HTTP direto ({@see CndtOrigem}) porque o TST virou API JSON. Quem
+     * roteia é {@see self::correr()} — não presumir `RpaClient` para todo alvo.
+     */
     private const ALVOS = [
-        'onr' => ['ONR / RI Digital', 'canario'],
-        'cndt' => ['CNDT / TST', 'cndtCanario'],
+        'onr' => 'ONR / RI Digital',
+        'cndt' => 'CNDT / TST',
     ];
 
     public function handle(RpaClient $rpa): int
     {
         if (! config('rpa.canario.ativo', true)) {
             $this->comment('Canário desligado em config("rpa.canario.ativo").');
-
-            return self::SUCCESS;
-        }
-
-        if (! $rpa->configurado()) {
-            $this->warn('RPA_TOKEN ausente — canário não roda. Isto não é falha do portal.');
 
             return self::SUCCESS;
         }
@@ -66,10 +67,18 @@ class RpaCanarioCommand extends Command
         $pior = self::SUCCESS;
 
         foreach ($alvos as $alvo) {
-            [$rotulo, $metodo] = self::ALVOS[$alvo];
+            $rotulo = self::ALVOS[$alvo];
             $this->line("── {$rotulo} ──");
 
-            $resultado = $rpa->{$metodo}();
+            // O canário do ONR precisa do contêiner e do token; o da CNDT não — barrar os dois por
+            // falta de `RPA_TOKEN` deixaria a origem que mais muda sem vigilância nenhuma.
+            if ($alvo === 'onr' && ! $rpa->configurado()) {
+                $this->warn('RPA_TOKEN ausente — canário do ONR não roda. Isto não é falha do portal.');
+
+                continue;
+            }
+
+            $resultado = $alvo === 'cndt' ? (new CndtOrigem)->canario() : $rpa->canario();
             $estado = EstadoLeitura::de($resultado['estado'] ?? null);
 
             if ($this->option('json')) {

@@ -25,17 +25,17 @@
 <div class="min-h-screen bg-gray-100">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-8">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Notas Fiscais</h1>
-            <p class="text-xs text-gray-500 mt-1">Listagem consolidada de documentos importados via EFD e XML.</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Notas Fiscais</h1>
+            <p class="text-sm text-gray-500 mt-1">Listagem consolidada de documentos importados via EFD e XML.</p>
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo Tributário</span>
+                <span class="text-base font-semibold text-gray-900">Resumo Tributário</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-200">
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">ICMS</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-2">ICMS</p>
                     <div class="space-y-1 text-sm text-gray-700">
                         <div class="flex items-center justify-between gap-3">
                             <span>Crédito</span>
@@ -48,7 +48,7 @@
                     </div>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">PIS</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-2">PIS</p>
                     <div class="space-y-1 text-sm text-gray-700">
                         <div class="flex items-center justify-between gap-3">
                             <span>Crédito</span>
@@ -61,7 +61,7 @@
                     </div>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">COFINS</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-2">COFINS</p>
                     <div class="space-y-1 text-sm text-gray-700">
                         <div class="flex items-center justify-between gap-3">
                             <span>Crédito</span>
@@ -78,14 +78,14 @@
 
         <div class="bg-white rounded border border-gray-300 mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 hidden sm:block rounded-t">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+                <span class="text-base font-semibold text-gray-900">Filtros</span>
             </div>
             <form id="nf-filtros-form" data-mobile-filters data-mobile-filters-native>
                 <button type="button" id="nf-filtros-toggle" class="sm:hidden w-full flex items-center justify-between px-4 py-3 text-sm text-gray-700 border-b border-gray-200 rounded-t">
                     <span class="inline-flex items-center gap-2">
                         <span>Filtros</span>
                         @if($filtrosAtivos > 0)
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">{{ $filtrosAtivos }}</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $filtrosAtivos }}</span>
                         @endif
                     </span>
                     <svg class="w-4 h-4 text-gray-400 transition-transform duration-200 nf-filtros-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,31 +104,31 @@
 
                     {{-- Busca (sempre visível) --}}
                     <div class="mb-3">
-                        <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Busca</label>
-                        <input type="text" name="busca" value="{{ $buscaFiltro }}" placeholder="Chave de acesso ou número da nota" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        <label class="block text-sm font-semibold text-gray-500 mb-1">Busca</label>
+                        <input type="text" name="busca" value="{{ $buscaFiltro }}" placeholder="Chave de acesso ou número da nota" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
 
                     {{-- Filtros básicos (sempre visíveis) --}}
                     <div class="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-3">
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Origem</label>
-                            <select name="origem" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Origem</label>
+                            <select name="origem" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
                                 <option value="">Todas</option>
                                 <option value="efd" {{ $origemFiltro === 'efd' ? 'selected' : '' }}>EFD</option>
                                 <option value="xml" {{ $origemFiltro === 'xml' ? 'selected' : '' }}>XML</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">De</label>
-                            <input type="date" name="data_inicio" value="{{ $dataInicio }}" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">De</label>
+                            <input type="date" name="data_inicio" value="{{ $dataInicio }}" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Até</label>
-                            <input type="date" name="data_fim" value="{{ $dataFim }}" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Até</label>
+                            <input type="date" name="data_fim" value="{{ $dataFim }}" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Tipo</label>
-                            <select name="tipo_operacao" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Tipo</label>
+                            <select name="tipo_operacao" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
                                 <option value="">Todos</option>
                                 <option value="entrada" {{ $tipoFiltro === 'entrada' ? 'selected' : '' }}>Entrada</option>
                                 <option value="saida" {{ $tipoFiltro === 'saida' ? 'selected' : '' }}>Saída</option>
@@ -139,11 +139,11 @@
                     {{-- Toggle "Mais filtros" --}}
                     <div class="mt-3">
                         <button type="button" onclick="var a=document.getElementById('filtros-avancados-nf'); a.classList.toggle('hidden'); this.querySelector('svg').classList.toggle('rotate-180');"
-                            class="inline-flex items-center gap-1.5 text-[13px] text-gray-600 hover:text-gray-900 font-medium">
+                            class="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 font-medium">
                             <svg class="w-3.5 h-3.5 transition-transform {{ $avancadosNfAtivos > 0 ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             Mais filtros
                             @if($avancadosNfAtivos > 0)
-                                <span class="text-[10px] text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">{{ $avancadosNfAtivos }}</span>
+                                <span class="text-sm text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">{{ $avancadosNfAtivos }}</span>
                             @endif
                         </button>
                     </div>
@@ -151,8 +151,8 @@
                     {{-- Filtros avançados (colapsável) --}}
                     <div id="filtros-avancados-nf" class="{{ $avancadosNfAtivos > 0 ? '' : 'hidden' }} grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 gap-3 mt-3 pt-4 border-t border-gray-200">
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Modelo</label>
-                            <select name="modelo" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Modelo</label>
+                            <select name="modelo" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
                                 <option value="">Todos</option>
                                 <option value="nfe" {{ $modeloFiltro === 'nfe' ? 'selected' : '' }}>NF-e</option>
                                 <option value="cte" {{ $modeloFiltro === 'cte' ? 'selected' : '' }}>CT-e</option>
@@ -161,8 +161,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Cliente</label>
-                            <select name="cliente_id" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Cliente</label>
+                            <select name="cliente_id" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
                                 <option value="">Todos</option>
                                 @foreach($clientes as $c)
                                     <option value="{{ $c->id }}" {{ $clienteFiltro == $c->id ? 'selected' : '' }}>{{ $c->razao_social }}</option>
@@ -170,8 +170,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Participante</label>
-                            <select name="participante_id" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Participante</label>
+                            <select name="participante_id" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
                                 <option value="">Todos</option>
                                 @foreach($participantes as $p)
                                     <option value="{{ $p->id }}" {{ $participanteFiltro == $p->id ? 'selected' : '' }}>{{ $p->razao_social }}</option>
@@ -179,8 +179,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Importação</label>
-                            <select name="importacao_id" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">Importação</label>
+                            <select name="importacao_id" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 bg-white">
                                 <option value="">Todas</option>
                                 @foreach($importacoes as $imp)
                                     <option value="{{ $imp->id }}" {{ $importacaoFiltro == $imp->id ? 'selected' : '' }}>{{ $imp->filename }} · {{ $imp->tipo_efd }} · {{ $imp->created_at?->format('d/m/Y') }}</option>
@@ -191,34 +191,34 @@
                         {{-- CFOP / CST: dropdowns multi-select (item-level), alinhados aos demais filtros --}}
                         {{-- CFOP --}}
                         <div class="relative" data-pop>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">CFOP</label>
-                            <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 border border-gray-300 rounded text-[13px] py-2.5 px-3 bg-white hover:border-gray-400 focus:ring-1 focus:ring-gray-400">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">CFOP</label>
+                            <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 border border-gray-300 rounded text-sm py-2.5 px-3 bg-white hover:border-gray-400 focus:ring-1 focus:ring-gray-400">
                                 <span class="truncate {{ count($cfopsSel) ? 'text-gray-900 font-medium' : 'text-gray-500' }}">{{ count($cfopsSel) ? count($cfopsSel).' selec.' : 'Todos' }}</span>
                                 <svg data-pop-chevron class="w-4 h-4 text-gray-400 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             </button>
                             <div data-pop-panel class="hidden absolute z-30 left-0 mt-1 w-80 max-w-[calc(100vw-2.5rem)] bg-white border border-gray-300 rounded shadow-lg">
                                 <div class="flex items-center gap-2 p-2 border-b border-gray-200 bg-gray-50 rounded-t">
-                                    <input type="text" oninput="catFiltro.buscar('cfop', this.value)" placeholder="buscar código ou descrição…" class="flex-1 min-w-0 text-[12px] py-1.5 px-2.5 border border-gray-300 rounded">
-                                    <span id="cfopCount" class="text-[11px] font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cfopsSel) ? count($cfopsSel).' sel.' : '' }}</span>
+                                    <input type="text" oninput="catFiltro.buscar('cfop', this.value)" placeholder="buscar código ou descrição…" class="flex-1 min-w-0 text-sm py-1.5 px-2.5 border border-gray-300 rounded">
+                                    <span id="cfopCount" class="text-sm font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cfopsSel) ? count($cfopsSel).' sel.' : '' }}</span>
                                 </div>
                                 <div id="cfopBox" class="max-h-[240px] overflow-y-auto divide-y divide-gray-100">
                                     @forelse($cfopOpcoes as $cf)
-                                        <label data-row data-search="{{ strtolower($cf['codigo'].' '.$cf['descricao']) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                                        <label data-row data-search="{{ strtolower($cf['codigo'].' '.$cf['descricao']) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                             <input type="checkbox" name="cfops[]" value="{{ $cf['codigo'] }}" onchange="catFiltro.contar('cfop')" @checked(in_array($cf['codigo'], $cfopsSel, true))>
                                             <span class="font-mono font-semibold text-gray-900">{{ $cf['codigo'] }}</span>
                                             @if($cf['tipo'] !== 'indefinido')
-                                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
+                                                <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
                                             @endif
                                             <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '—' }}</span>
                                         </label>
                                     @empty
-                                        <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem dados no período/filtro.</span>
+                                        <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados no período/filtro.</span>
                                     @endforelse
                                 </div>
                                 @if(count($cfopOpcoes))
                                     <div class="px-2.5 py-1.5 border-t border-gray-200 bg-gray-50 rounded-b flex gap-3">
-                                        <button type="button" onclick="catFiltro.marcar('cfop', true)" class="text-[11px] text-blue-600 cursor-pointer">Marcar visíveis</button>
-                                        <button type="button" onclick="catFiltro.marcar('cfop', false)" class="text-[11px] text-gray-500 cursor-pointer">Limpar seleção</button>
+                                        <button type="button" onclick="catFiltro.marcar('cfop', true)" class="text-sm text-blue-600 cursor-pointer">Marcar visíveis</button>
+                                        <button type="button" onclick="catFiltro.marcar('cfop', false)" class="text-sm text-gray-500 cursor-pointer">Limpar seleção</button>
                                     </div>
                                 @endif
                             </div>
@@ -226,30 +226,30 @@
 
                         {{-- CST --}}
                         <div class="relative" data-pop>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">CST</label>
-                            <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 border border-gray-300 rounded text-[13px] py-2.5 px-3 bg-white hover:border-gray-400 focus:ring-1 focus:ring-gray-400">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">CST</label>
+                            <button type="button" data-pop-toggle class="w-full flex items-center justify-between gap-2 border border-gray-300 rounded text-sm py-2.5 px-3 bg-white hover:border-gray-400 focus:ring-1 focus:ring-gray-400">
                                 <span class="truncate {{ count($cstsSel) ? 'text-gray-900 font-medium' : 'text-gray-500' }}">{{ count($cstsSel) ? count($cstsSel).' selec.' : 'Todos' }}</span>
                                 <svg data-pop-chevron class="w-4 h-4 text-gray-400 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             </button>
                             <div data-pop-panel class="hidden absolute z-30 right-0 sm:left-0 mt-1 w-52 max-w-[calc(100vw-2.5rem)] bg-white border border-gray-300 rounded shadow-lg">
                                 <div class="flex items-center gap-2 p-2 border-b border-gray-200 bg-gray-50 rounded-t">
-                                    <input type="text" oninput="catFiltro.buscar('cst', this.value)" placeholder="buscar…" class="flex-1 min-w-0 text-[12px] py-1.5 px-2.5 border border-gray-300 rounded">
-                                    <span id="cstCount" class="text-[11px] font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cstsSel) ? count($cstsSel).' sel.' : '' }}</span>
+                                    <input type="text" oninput="catFiltro.buscar('cst', this.value)" placeholder="buscar…" class="flex-1 min-w-0 text-sm py-1.5 px-2.5 border border-gray-300 rounded">
+                                    <span id="cstCount" class="text-sm font-semibold whitespace-nowrap" style="color:var(--ui-tint-action-text)">{{ count($cstsSel) ? count($cstsSel).' sel.' : '' }}</span>
                                 </div>
                                 <div id="cstBox" class="max-h-[240px] overflow-y-auto divide-y divide-gray-100">
                                     @forelse($facetas['csts'] ?? [] as $ct)
-                                        <label data-row data-search="{{ strtolower($ct) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                                        <label data-row data-search="{{ strtolower($ct) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                             <input type="checkbox" name="csts[]" value="{{ $ct }}" onchange="catFiltro.contar('cst')" @checked(in_array($ct, $cstsSel, true))>
                                             <span class="font-mono font-semibold text-gray-900">{{ $ct }}</span>
                                         </label>
                                     @empty
-                                        <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem dados.</span>
+                                        <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados.</span>
                                     @endforelse
                                 </div>
                                 @if(count($facetas['csts'] ?? []))
                                     <div class="px-2.5 py-1.5 border-t border-gray-200 bg-gray-50 rounded-b flex gap-3">
-                                        <button type="button" onclick="catFiltro.marcar('cst', true)" class="text-[11px] text-blue-600 cursor-pointer">Marcar visíveis</button>
-                                        <button type="button" onclick="catFiltro.marcar('cst', false)" class="text-[11px] text-gray-500 cursor-pointer">Limpar seleção</button>
+                                        <button type="button" onclick="catFiltro.marcar('cst', true)" class="text-sm text-blue-600 cursor-pointer">Marcar visíveis</button>
+                                        <button type="button" onclick="catFiltro.marcar('cst', false)" class="text-sm text-gray-500 cursor-pointer">Limpar seleção</button>
                                     </div>
                                 @endif
                             </div>
@@ -270,15 +270,15 @@
                     <table class="min-w-full">
                         <thead>
                             <tr class="border-b border-gray-300">
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Origem</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Número / Série</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Modelo</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Emissão</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Participante</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cliente</th>
-                                <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th>
-                                <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Ação</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Origem</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Número / Série</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Modelo</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Emissão</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Participante</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente</th>
+                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Ação</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -292,17 +292,17 @@
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 transition-colors cursor-pointer nf-row" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
                                     <td class="px-3 py-3">
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $origemBadge['hex'] }}">{{ $origemBadge['label'] }}</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $origemBadge['hex'] }}">{{ $origemBadge['label'] }}</span>
                                     </td>
                                     <td class="px-3 py-3 text-sm font-mono whitespace-nowrap">
                                         <a href="/app/notas/{{ $n['origem'] }}/{{ $n['id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline">{{ $numero }}{{ $serie }}</a>
                                     </td>
                                     <td class="px-3 py-3">
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">{{ $n['modelo_label'] }}</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $n['modelo_label'] }}</span>
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-700 whitespace-nowrap">{{ $dataFormatada }}</td>
                                     <td class="px-3 py-3">
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-700 max-w-xs">
                                         @if($n['participante_id'])
@@ -311,21 +311,21 @@
                                             <div class="truncate">{{ $n['participante_nome'] ?? '—' }}</div>
                                         @endif
                                         @if($n['participante_doc'])
-                                            <div class="text-[11px] font-mono text-gray-400">{{ $n['participante_doc'] }}</div>
+                                            <div class="text-sm font-mono text-gray-500">{{ $n['participante_doc'] }}</div>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 text-sm text-gray-700 max-w-[10rem]">
                                         @if($n['cliente_id'])
                                             <a href="/app/cliente/{{ $n['cliente_id'] }}" data-link class="text-gray-900 hover:text-gray-600 hover:underline truncate block">{{ $n['cliente_nome'] ?? '—' }}</a>
                                         @else
-                                            <span class="text-gray-400">—</span>
+                                            <span class="text-gray-500">—</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-3 text-sm font-semibold text-gray-900 text-right whitespace-nowrap font-mono">
                                         R$&nbsp;{{ number_format($n['valor_total'], 2, ',', '.') }}
                                     </td>
                                     <td class="px-3 py-3 text-center">
-                                        <button type="button" class="nf-expand-btn text-gray-400 hover:text-gray-700 transition-colors p-1" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}" title="Ver detalhes">
+                                        <button type="button" class="nf-expand-btn text-gray-500 hover:text-gray-700 transition-colors p-1" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}" title="Ver detalhes">
                                             <svg class="w-5 h-5 nf-expand-icon transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                             </svg>
@@ -354,11 +354,11 @@
                         <div class="px-4 py-4 nf-card cursor-pointer" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
                             <div class="flex items-start justify-between gap-2 mb-2">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $origemBadge['hex'] }}">{{ $origemBadge['label'] }}</span>
-                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">{{ $n['modelo_label'] }}</span>
-                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
+                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $origemBadge['hex'] }}">{{ $origemBadge['label'] }}</span>
+                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $n['modelo_label'] }}</span>
+                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
                                 </div>
-                                <button type="button" class="nf-expand-btn text-gray-400 hover:text-gray-700 p-2 -mr-2 min-w-[40px] min-h-[40px] flex items-center justify-center" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
+                                <button type="button" class="nf-expand-btn text-gray-500 hover:text-gray-700 p-2 -mr-2 min-w-[40px] min-h-[40px] flex items-center justify-center" data-origem="{{ $n['origem'] }}" data-id="{{ $n['id'] }}">
                                     <svg class="w-5 h-5 nf-expand-icon transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                     </svg>
@@ -368,7 +368,7 @@
                                 <a href="/app/notas/{{ $n['origem'] }}/{{ $n['id'] }}" data-link class="text-sm font-mono font-medium text-gray-900 hover:text-gray-600 hover:underline">{{ $numero }}{{ $serie }}</a>
                                 <span class="text-sm font-semibold font-mono text-gray-900">R$&nbsp;{{ number_format($n['valor_total'], 2, ',', '.') }}</span>
                             </div>
-                            <div class="mt-1 text-[11px] text-gray-500">{{ $dataFormatada }}</div>
+                            <div class="mt-1 text-sm text-gray-500">{{ $dataFormatada }}</div>
                             @if($n['participante_nome'])
                                 <div class="mt-1 text-sm text-gray-700 truncate">
                                     @if($n['participante_id'])
@@ -379,7 +379,7 @@
                                 </div>
                             @endif
                             @if($n['cliente_nome'])
-                                <div class="mt-0.5 text-[11px] text-gray-500 truncate">
+                                <div class="mt-0.5 text-sm text-gray-500 truncate">
                                     @if($n['cliente_id'])
                                         <a href="/app/cliente/{{ $n['cliente_id'] }}" data-link class="text-gray-700 hover:text-gray-900 hover:underline">{{ $n['cliente_nome'] }}</a>
                                     @else
@@ -394,31 +394,31 @@
 
                 @if($notas->hasPages())
                     <div class="border-t border-gray-300 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2">
-                        <p class="text-[10px] text-gray-500 uppercase tracking-wide">
+                        <p class="text-sm text-gray-500">
                             Mostrando {{ $notas->firstItem() }}-{{ $notas->lastItem() }} de {{ number_format($notas->total()) }}
                         </p>
                         <div class="flex items-center gap-1">
                             @if($notas->onFirstPage())
-                                <span class="px-3 py-1.5 text-[10px] text-gray-400 bg-gray-100 border border-gray-200 rounded">Anterior</span>
+                                <span class="px-3 py-1.5 text-sm text-gray-500 bg-gray-100 border border-gray-200 rounded">Anterior</span>
                             @else
-                                <a href="{{ $notas->previousPageUrl() }}" data-link class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Anterior</a>
+                                <a href="{{ $notas->previousPageUrl() }}" data-link class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Anterior</a>
                             @endif
 
                             <span class="hidden sm:contents">
                                 @foreach($notas->getUrlRange(max(1, $notas->currentPage() - 2), min($notas->lastPage(), $notas->currentPage() + 2)) as $p => $url)
                                     @if($p == $notas->currentPage())
-                                        <span class="px-3 py-1.5 text-[10px] font-bold text-white rounded" style="background-color: #1f2937">{{ $p }}</span>
+                                        <span class="px-3 py-1.5 text-sm font-bold text-white rounded" style="background-color: #1f2937">{{ $p }}</span>
                                     @else
-                                        <a href="{{ $url }}" data-link class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $p }}</a>
+                                        <a href="{{ $url }}" data-link class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">{{ $p }}</a>
                                     @endif
                                 @endforeach
                             </span>
-                            <span class="sm:hidden px-3 py-1.5 text-[10px] text-gray-500">{{ $notas->currentPage() }}/{{ $notas->lastPage() }}</span>
+                            <span class="sm:hidden px-3 py-1.5 text-sm text-gray-500">{{ $notas->currentPage() }}/{{ $notas->lastPage() }}</span>
 
                             @if($notas->hasMorePages())
-                                <a href="{{ $notas->nextPageUrl() }}" data-link class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Próxima</a>
+                                <a href="{{ $notas->nextPageUrl() }}" data-link class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Próxima</a>
                             @else
-                                <span class="px-3 py-1.5 text-[10px] text-gray-400 bg-gray-100 border border-gray-200 rounded">Próxima</span>
+                                <span class="px-3 py-1.5 text-sm text-gray-500 bg-gray-100 border border-gray-200 rounded">Próxima</span>
                             @endif
                         </div>
                     </div>
@@ -427,7 +427,7 @@
         @else
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resultado</span>
+                    <span class="text-base font-semibold text-gray-900">Resultado</span>
                 </div>
                 <div class="px-6 py-12 text-center">
                     <p class="text-sm font-medium text-gray-900">Nenhuma nota encontrada</p>

@@ -6,9 +6,9 @@
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">{{ $paginaTitulo }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $paginaTitulo }}</h1>
             @if(!empty($paginaSubtitulo))
-                <p class="text-xs text-gray-500 mt-0.5">{{ $paginaSubtitulo }}</p>
+                <p class="text-sm text-gray-500 mt-1">{{ $paginaSubtitulo }}</p>
             @endif
         </div>
 

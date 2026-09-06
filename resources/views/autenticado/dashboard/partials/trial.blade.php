@@ -28,7 +28,7 @@
 <div data-trial-banner class="bg-white rounded border border-gray-300 overflow-hidden mb-4 sm:mb-6">
     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center gap-2">
         <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:{{ $tHex }};"></span>
-        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+        <span class="text-base font-semibold text-gray-900">
             {{ $trialOn ? 'Período de teste' : 'Teste encerrado' }}
         </span>
     </div>
@@ -40,33 +40,33 @@
                     <p class="text-2xl font-bold leading-none" style="color:{{ $tHex }};">
                         {{ $tDiasRest }}<span class="ml-1 text-sm font-semibold text-gray-500">{{ $tDiasRest === 1 ? 'dia' : 'dias' }}</span>
                     </p>
-                    <p class="text-[11px] text-gray-500 mt-1.5">Expira em {{ optional($tExp)->format('d/m/Y') }}</p>
+                    <p class="text-sm text-gray-500 mt-1.5">Expira em {{ optional($tExp)->format('d/m/Y') }}</p>
                 </div>
 
                 <div class="min-w-0 flex-1 max-w-sm">
                     <div class="flex items-baseline justify-between gap-3">
                         <span class="text-sm font-semibold text-gray-900">@brl(($tRem))</span>
-                        <span class="text-[11px] text-gray-500">de @brl(($tGranted)) em saldo de teste</span>
+                        <span class="text-sm text-gray-500">de @brl(($tGranted)) em saldo de teste</span>
                     </div>
                     <div class="mt-2 rounded-full overflow-hidden" style="height:4px;background-color:var(--ui-surface-strong);">
                         <div style="height:100%;width:{{ $tCredPct }}%;background-color:{{ $tHex }};"></div>
                     </div>
                     @if($tAcabando)
-                        <p class="mt-2 text-[11px] font-medium" style="color:var(--ui-tint-red-text);">Saldo de teste quase no fim.</p>
+                        <p class="mt-2 text-sm font-medium" style="color:var(--ui-tint-red-text);">Saldo de teste quase no fim.</p>
                     @endif
                 </div>
             </div>
         @else
             <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold text-gray-900">Seu período de teste terminou</p>
-                <p class="text-[11px] text-gray-500 mt-1">
+                <p class="text-sm text-gray-500 mt-1">
                     Encerrado em {{ optional($tExp)->format('d/m/Y') }}. Adicione saldo para voltar às consultas pagas — crédito comprado não expira.
                 </p>
             </div>
         @endif
 
         <a href="/app/planos" data-link
-           class="shrink-0 inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded text-xs font-semibold text-white hover:opacity-90 transition-opacity"
+           class="shrink-0 inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded text-sm font-semibold text-white hover:opacity-90 transition-opacity"
            style="background-color:{{ $tHex }};">
             {{ $trialOn ? 'Ver planos' : 'Adicionar saldo' }}
         </a>

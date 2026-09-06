@@ -33,7 +33,7 @@
             return;
         }
 
-        panel.innerHTML = '<p class="p-3 text-xs text-gray-400">Carregando catálogo…</p>';
+        panel.innerHTML = '<p class="p-3 text-sm text-gray-400">Carregando catálogo…</p>';
 
         fetch('/app/catalogo/historico/' + encodeURIComponent(cod) + '?cliente_id=' + encodeURIComponent(cli), {
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -44,7 +44,7 @@
                 panel.innerHTML = html;
             })
             .catch(function () {
-                panel.innerHTML = '<p class="p-3 text-xs text-red-500">Erro ao carregar o catálogo.</p>';
+                panel.innerHTML = '<p class="p-3 text-sm text-red-500">Erro ao carregar o catálogo.</p>';
             });
     });
 })();

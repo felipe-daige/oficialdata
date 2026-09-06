@@ -55,19 +55,19 @@
         style="background-color: {{ $temAlertaVermelho ? 'var(--ui-tint-red-bg)' : 'var(--ui-surface-muted)' }}"
     >
         <span class="min-w-0">
-            <span class="block text-[10px] font-semibold uppercase tracking-widest" style="color: {{ $temAlertaVermelho ? 'var(--ui-tint-red-text)' : 'var(--ui-text-muted)' }}">Alertas Operacionais</span>
+            <span class="block text-base font-semibold" style="color: {{ $temAlertaVermelho ? 'var(--ui-tint-red-text)' : 'var(--ui-text-muted)' }}">Alertas Operacionais</span>
             <span class="mt-1 flex min-w-0 items-center gap-2" data-perfil-alertas-preview>
                 <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $hexPreview }}"></span>
                 @if($temAlertaVermelho)
-                    <span class="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white" style="background-color: #b91c1c">{{ $labelPreview }}</span>
+                    <span class="shrink-0 rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #b91c1c">{{ $labelPreview }}</span>
                 @endif
-                <span class="truncate text-[11px] {{ $temAlertaVermelho ? 'font-semibold' : ($alertaPreview ? 'text-gray-600' : 'text-gray-400') }}" @if($temAlertaVermelho) style="color: var(--ui-tint-red-text)" @endif title="{{ $textoPreview }}">
+                <span class="truncate text-sm {{ $temAlertaVermelho ? 'font-semibold' : ($alertaPreview ? 'text-gray-600' : 'text-gray-500') }}" @if($temAlertaVermelho) style="color: var(--ui-tint-red-text)" @endif title="{{ $textoPreview }}">
                     {{ $textoPreview ?: 'Ocorrência fiscal identificada.' }}
                 </span>
             </span>
         </span>
         <span class="flex shrink-0 items-center gap-3">
-            <span class="rounded px-2 py-0.5 text-[10px] font-semibold {{ $temAlertaVermelho ? 'text-white' : 'text-gray-600' }}" style="background-color: {{ $temAlertaVermelho ? '#b91c1c' : 'var(--ui-surface-strong)' }}">{{ $alertasPerfil->count() }}</span>
+            <span class="rounded px-2 py-0.5 text-sm font-semibold {{ $temAlertaVermelho ? 'text-white' : 'text-gray-600' }}" style="background-color: {{ $temAlertaVermelho ? '#b91c1c' : 'var(--ui-surface-strong)' }}">{{ $alertasPerfil->count() }}</span>
             <span class="text-lg leading-none transition-transform group-open:rotate-180" style="color: {{ $temAlertaVermelho ? 'var(--ui-tint-red-text)' : 'var(--ui-text-faint)' }}" aria-hidden="true">⌄</span>
         </span>
     </summary>
@@ -91,7 +91,7 @@
                         @if($titulo)
                             <div class="flex flex-wrap items-center gap-2">
                                 <p class="text-sm font-semibold text-gray-900">{{ $titulo }}</p>
-                                <span class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $hex }}">
+                                <span class="rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $hex }}">
                                     {{ $tipo }}
                                 </span>
                             </div>

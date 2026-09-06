@@ -1988,6 +1988,26 @@ Correção: o processo sobe `detached: true` (o que cria um GRUPO) e o `finally`
 ⚠️ **Vale para qualquer alvo que lance navegador fora do `navegador.js` compartilhado.** Ali o
 puppeteer gerencia o ciclo de vida; aqui o processo é nosso, e limpar é nossa responsabilidade.
 
+#### A porta fixa fazia o órfão SEQUESTRAR a volta seguinte (2026-09-04)
+
+Matar o grupo fechou a torneira; faltava o outro lado. A porta de depuração era **fixa (9333)**, e
+porta fixa não falha alto — falha calada e no alvo errado:
+
+1. um chrome órfão (medição manual, volta que escapou do `finally`, contêiner reiniciado no meio)
+   continua ouvindo em 9333;
+2. o chrome novo não consegue ligar na porta ocupada e **morre**;
+3. o laço de espera recebe `200` — do ÓRFÃO — e `puppeteer.connect` liga nele: outro perfil, outra
+   sessão, e um `processo.pid` que não é o dono do browser;
+4. o `kill` do `finally` mata a casca e **deixa o órfão vivo** para envenenar a volta seguinte.
+
+Foi assim que sondas manuais derrubaram jobs reais de `cnd_federal` rodando ao lado. Hoje a porta é
+**efêmera** (`--remote-debugging-port=0`) e sai do `DevToolsActivePort` de dentro do
+`--user-data-dir` daquela volta — conectar no browser de outra pessoa deixa de ser possível por
+construção, sem depender de limpeza nenhuma ter dado certo.
+
+Junto: o perfil descartável é **apagado** no `finally`. Ninguém apagava, e cada volta deixa ~30–60 MB
+em `/tmp`; num teto de 40 tentativas são ~2 GB por consulta numa instância de 956 MB de RAM.
+
 ### 🔴 O veredito ignorava a certidão vinda do fallback
 
 Lote 562 (2026-09-04): a CND do BANCO BRADESCO chegou pelo fallback pago com número
@@ -2576,3 +2596,26 @@ o caminho que não custa nada para nós. Adicionada a chave. Conferido com `prec
 ⚠️ **Ao religar o robô, conferir as DUAS chaves.** Inclusão de plano é por chave, e o cliente não
 escolhe (nem sabe) por qual caminho a certidão saiu — se as duas não estiverem na lista, a mesma
 compra custa preços diferentes conforme o robô tenha passado ou não.
+
+## 🔴 Um produto, um card — e uma pendência só (2026-09-04, lote 573)
+
+O par `cnd_federal` (provedor) × `cnd_federal_direta` (robô) vazou para o cliente em três lugares no
+mesmo lote. Os três eram a mesma omissão: **o pareamento só era lido numa direção**.
+
+1. **Dois cards na tela.** O `ResultadoDetalhePresenter` colapsava apenas *direta entregou → esconde
+   a vendida*. Como a direta grava bloco também quando NÃO emite (INDETERMINADO, para não sumir da
+   tela — lote 564), o lote 573 exibiu "Sem emissão online" ao lado de "Positiva com efeitos de
+   negativa", com o mesmo nome. Fix: `suplantadaPelaVendida()`, o sentido inverso, aplicado ao laço
+   dos cards e ao da fita de chips. Bloco da vendida existindo significa sempre "o robô não entregou
+   e a paga entrou no lugar" — o resolver troca a instância ANTES da execução.
+2. **Duas pendências.** `PendenciaService::pendurar()` é idempotente por (lote, alvo, FONTE), e a
+   fonte era a que EXECUTOU: a #21 (`cnd_federal`) entregou e encerrou, a #23 (`cnd_federal_direta`)
+   ficou viva retestando no nó de RPA uma certidão já entregue. Hoje a chave gravada é a VENDIDA
+   (`EntregaPendencia::chaveDoProduto()`), e `entregou()` lê o PAR.
+3. **E-mail sem o resultado.** A entrega diferida virou um convite para voltar ao sistema. Hoje ela
+   leva o veredito na ficha e o PDF no ZIP, pelas mesmas peças do lote síncrono
+   (`App\Support\Mail\KitDocumentos` e `VereditoFonte`).
+
+⚠️ **Caminho direto novo (municipal, estadual MG, federal…) herda os três automaticamente** — todos
+leem o mapa do `CaminhoDiretoResolver::CAMINHOS_DIRETOS`, que é a fonte única do pareamento. Não
+copiar o mapa em lugar nenhum: já foi copiado três vezes, e cada cópia envelheceu torta.

@@ -50,7 +50,7 @@
 <div class="bg-gray-100 min-h-screen">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-8">
-            <a href="/app/notas" data-link class="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-gray-900 hover:underline">
+            <a href="/app/notas" data-link class="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 hover:underline">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -59,17 +59,17 @@
 
             <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
                         Nota Fiscal {{ $nota->numero_documento ?? 'Sem numero' }}{{ $nota->serie ? ' / Serie ' . $nota->serie : '' }}
                     </h1>
-                    <p class="text-xs text-gray-500">{{ $modeloSubtitulo }}</p>
+                    <p class="text-sm text-gray-500">{{ $modeloSubtitulo }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">{{ $modeloLabel }}</span>
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #0f766e">XML</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ $modeloLabel }}</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #0f766e">XML</span>
                     @if($finalidadeBadge)
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $finalidadeBadge['hex'] }}">{{ $finalidadeBadge['label'] }}</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $finalidadeBadge['hex'] }}">{{ $finalidadeBadge['label'] }}</span>
                     @endif
                 </div>
             </div>
@@ -77,37 +77,37 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo da Nota</span>
+                <span class="text-base font-semibold text-gray-900">Resumo da Nota</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-5 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Emissao</p>
+                    <p class="text-sm font-semibold text-gray-600">Emissao</p>
                     <p class="text-lg font-bold text-gray-900">{{ $nota->data_emissao ? $nota->data_emissao->format('d/m/Y') : '—' }}</p>
-                    <p class="text-[11px] text-gray-500">{{ $nota->data_emissao ? $nota->data_emissao->format('H:i') : 'Horario nao informado' }}</p>
+                    <p class="text-sm text-gray-500">{{ $nota->data_emissao ? $nota->data_emissao->format('H:i') : 'Horario nao informado' }}</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor Total</p>
+                    <p class="text-sm font-semibold text-gray-600">Valor Total</p>
                     <p class="text-lg font-bold text-gray-900">{{ $nota->valor_formatado }}</p>
-                    <p class="text-[11px] text-gray-500">Documento importado via XML</p>
+                    <p class="text-sm text-gray-500">Documento importado via XML</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Natureza</p>
+                    <p class="text-sm font-semibold text-gray-600">Natureza</p>
                     <p class="text-sm text-gray-700">{{ $nota->natureza_operacao ?: 'Nao informada' }}</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Finalidade</p>
+                    <p class="text-sm font-semibold text-gray-600">Finalidade</p>
                     <p class="text-sm text-gray-700">{{ $nota->finalidade_descricao }}</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tributos</p>
+                    <p class="text-sm font-semibold text-gray-600">Tributos</p>
                     <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format($nota->total_tributos_calculado, 2, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500">Soma dos tributos capturados</p>
+                    <p class="text-sm text-gray-500">Soma dos tributos capturados</p>
                 </div>
             </div>
             @if($chaveFormatada)
                 <div class="px-4 py-3 border-t border-gray-200">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Chave de Acesso</p>
-                    <p class="text-xs font-mono text-gray-700 break-all">{{ $chaveFormatada }}</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Chave de Acesso</p>
+                    <p class="text-sm font-mono text-gray-700 break-all">{{ $chaveFormatada }}</p>
                 </div>
             @endif
         </div>
@@ -128,31 +128,31 @@
         @if($temTributos)
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo Tributario</span>
+                    <span class="text-base font-semibold text-gray-900">Resumo Tributario</span>
                 </div>
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-gray-200">
                     <div class="p-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">ICMS</p>
+                        <p class="text-sm font-semibold text-gray-600">ICMS</p>
                         <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($nota->icms_valor ?? 0), 2, ',', '.') }}</p>
                     </div>
                     <div class="p-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">ICMS ST</p>
+                        <p class="text-sm font-semibold text-gray-600">ICMS ST</p>
                         <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($nota->icms_st_valor ?? 0), 2, ',', '.') }}</p>
                     </div>
                     <div class="p-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">PIS</p>
+                        <p class="text-sm font-semibold text-gray-600">PIS</p>
                         <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($nota->pis_valor ?? 0), 2, ',', '.') }}</p>
                     </div>
                     <div class="p-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">COFINS</p>
+                        <p class="text-sm font-semibold text-gray-600">COFINS</p>
                         <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($nota->cofins_valor ?? 0), 2, ',', '.') }}</p>
                     </div>
                     <div class="p-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">IPI</p>
+                        <p class="text-sm font-semibold text-gray-600">IPI</p>
                         <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($nota->ipi_valor ?? 0), 2, ',', '.') }}</p>
                     </div>
                     <div class="p-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Total</p>
+                        <p class="text-sm font-semibold text-gray-600">Total</p>
                         <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format($nota->total_tributos_calculado, 2, ',', '.') }}</p>
                     </div>
                 </div>
@@ -162,14 +162,14 @@
         @if($notaRef || $nota->chave_referenciada)
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Nota Referenciada</span>
+                    <span class="text-base font-semibold text-gray-900">Nota Referenciada</span>
                 </div>
                 <div class="p-4">
                     @if($nota->chave_referenciada)
-                        <p class="text-xs font-mono text-gray-700 break-all">{{ implode(' ', str_split($nota->chave_referenciada, 4)) }}</p>
+                        <p class="text-sm font-mono text-gray-700 break-all">{{ implode(' ', str_split($nota->chave_referenciada, 4)) }}</p>
                     @endif
                     @if($notaRef)
-                        <a href="/app/notas/xml/{{ $notaRef->id }}" data-link class="inline-flex items-center mt-2 text-xs text-gray-700 hover:text-gray-900 hover:underline">
+                        <a href="/app/notas/xml/{{ $notaRef->id }}" data-link class="inline-flex items-center mt-2 text-sm text-gray-700 hover:text-gray-900 hover:underline">
                             Ver nota original: Nº {{ $notaRef->numero_documento }}{{ $notaRef->serie ? ' / ' . $notaRef->serie : '' }}
                         </a>
                     @endif
@@ -180,18 +180,18 @@
         @if($nota->isValidada())
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Validacao</span>
+                    <span class="text-base font-semibold text-gray-900">Validacao</span>
                 </div>
                 <div class="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $validacaoBadgeHex }}">
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $validacaoBadgeHex }}">
                             {{ strtoupper($nota->validacao_classificacao_label) }}
                         </span>
                         @if($nota->validacao_score !== null)
                             <span class="text-sm text-gray-700">Score: <span class="font-mono text-gray-900">{{ $nota->validacao_score }}/100</span></span>
                         @endif
                     </div>
-                    <a href="/app/clearance/dashboard" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Abrir modulo de clearance</a>
+                    <a href="/app/clearance/dashboard" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Abrir modulo de clearance</a>
                 </div>
             </div>
         @endif

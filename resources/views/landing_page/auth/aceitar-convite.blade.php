@@ -89,7 +89,7 @@
                                     <input type="password" id="convite-password" name="password" required minlength="8"
                                            autocomplete="new-password" data-senha-forca placeholder="Senha segura"
                                            class="campo" style="padding-right: 3rem">
-                                    <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-gray-600"
+                                    <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-600"
                                             data-target="convite-password" aria-label="Mostrar senha" tabindex="-1">
                                         <svg class="icon-eye w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                         <svg class="icon-eye-off w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.22A10.5 10.5 0 002.25 12s3.75 7.5 9.75 7.5c1.6 0 3.06-.38 4.35-1.01M9.88 5.09A10.6 10.6 0 0112 4.5c6 0 9.75 7.5 9.75 7.5a17 17 0 01-2.83 3.74M9.9 9.9a3 3 0 104.2 4.2M3 3l18 18"/></svg>
@@ -104,19 +104,19 @@
                                         <div class="h-1 grow rounded-full overflow-hidden bg-gray-200">
                                             <div data-forca-barra style="height:100%;width:0;background-color:#dc2626;transition:width .2s ease,background-color .2s ease"></div>
                                         </div>
-                                        <span class="text-[12px] font-semibold" data-forca-rotulo style="color:#64748b">—</span>
+                                        <span class="text-sm font-semibold" data-forca-rotulo style="color:#64748b">—</span>
                                     </div>
                                     <ul class="mt-2 space-y-1" data-senha-requisitos>
-                                        <li class="flex items-center gap-2 text-[12px]" data-req="tamanho" style="color:#64748b">
+                                        <li class="flex items-center gap-2 text-sm" data-req="tamanho" style="color:#64748b">
                                             <span data-req-marca aria-hidden="true">○</span><span>Pelo menos 8 caracteres</span>
                                         </li>
-                                        <li class="flex items-center gap-2 text-[12px]" data-req="letra" style="color:#64748b">
+                                        <li class="flex items-center gap-2 text-sm" data-req="letra" style="color:#64748b">
                                             <span data-req-marca aria-hidden="true">○</span><span>Pelo menos uma letra</span>
                                         </li>
-                                        <li class="flex items-center gap-2 text-[12px]" data-req="numero" style="color:#64748b">
+                                        <li class="flex items-center gap-2 text-sm" data-req="numero" style="color:#64748b">
                                             <span data-req-marca aria-hidden="true">○</span><span>Pelo menos um número</span>
                                         </li>
-                                        <li class="flex items-center gap-2 text-[12px]" data-req="extra" style="color:#64748b">
+                                        <li class="flex items-center gap-2 text-sm" data-req="extra" style="color:#64748b">
                                             <span data-req-marca aria-hidden="true">○</span><span>Recomendado: maiúscula e símbolo</span>
                                         </li>
                                     </ul>
@@ -130,17 +130,17 @@
                                     <input type="password" id="convite-password-confirmation" name="password_confirmation" required minlength="8"
                                            autocomplete="new-password" data-senha-confirmacao placeholder="Repita a senha"
                                            class="campo" style="padding-right: 3rem">
-                                    <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-gray-600"
+                                    <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-600"
                                             data-target="convite-password-confirmation" aria-label="Mostrar senha" tabindex="-1">
                                         <svg class="icon-eye w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                         <svg class="icon-eye-off w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.22A10.5 10.5 0 002.25 12s3.75 7.5 9.75 7.5c1.6 0 3.06-.38 4.35-1.01M9.88 5.09A10.6 10.6 0 0112 4.5c6 0 9.75 7.5 9.75 7.5a17 17 0 01-2.83 3.74M9.9 9.9a3 3 0 104.2 4.2M3 3l18 18"/></svg>
                                     </button>
                                 </div>
-                                <p class="mt-1.5 text-[12px] empty:hidden" data-senha-match></p>
+                                <p class="mt-1.5 text-sm empty:hidden" data-senha-match></p>
                                 <p class="erro empty:hidden">@error('password_confirmation'){{ $message }}@enderror</p>
                             </div>
 
-                            <label for="convite-terms" class="flex items-start gap-2.5 text-[13px] text-gray-600">
+                            <label for="convite-terms" class="flex items-start gap-2.5 text-sm text-gray-600">
                                 <input type="checkbox" id="convite-terms" name="terms_aceitos" value="1" required class="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#0b1f3a]">
                                 <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener" class="font-semibold" style="color: #0b1f3a">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noopener" class="font-semibold" style="color: #0b1f3a">Política de Privacidade</a>.</span>
                             </label>

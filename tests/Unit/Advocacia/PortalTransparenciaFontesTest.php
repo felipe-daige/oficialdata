@@ -23,7 +23,8 @@ beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', []);
     config()->set('advocacia.fontes_pf_liberadas', []);
 
-    foreach (['ceis', 'cnep', 'cepim', 'leniencia'] as $fonte) {
+    // `ceaf` entrou nesta lista em 2026-09-05 — mesma razão das outras 4 (ver docblock acima).
+    foreach (['ceis', 'cnep', 'cepim', 'leniencia', 'ceaf'] as $fonte) {
         config()->set("consultas.{$fonte}_provider", 'infosimples');
     }
 });

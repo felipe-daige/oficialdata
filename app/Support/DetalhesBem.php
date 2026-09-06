@@ -46,6 +46,12 @@ final class DetalhesBem
         // Plumbing.
         'origem', 'fonte', 'consultado_em', 'pesquisa_slug', 'detalhada', 'nada_consta',
         'status', 'confianca', 'comprovante_arquivo', 'comprovante_sintetico',
+        // 🔴 `pagina` é a paginação DA ORIGEM, não um atributo do bem: "PAGINA 1" ocupava uma
+        // coluna do cabeçalho do grupo para dizer que o SIGEF devolveu a primeira página. Quem
+        // precisa dessa informação já a recebe dita por extenso — a ressalva "relação truncada na
+        // primeira página" e o "de 12 que a origem numera" do resumo —, e as duas explicam o que
+        // o número sozinho não explicava.
+        'pagina',
         // Zona e domínio do imóvel: a linha já os imprime como selo, com a origem ao lado
         // (`BemEncontrado::classificacao()`). Sem este corte a ficha repetiria "Zona: rural" logo
         // abaixo do selo e ainda despejaria o objeto cru da declaração do usuário.

@@ -3,41 +3,46 @@
 namespace App\Console\Commands;
 
 use App\Services\Captcha\CapSolver;
+use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Services\Consultas\Cndt\CndtPdf;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 
 /**
- * Smoke da CNDT/TST pelo contêiner de RPA: emite UMA certidão real, mede o OCR e a latência ponta a
- * ponta, e (com --fixtures) captura o PDF para `assets-privados/referencias/cndt/`.
+ * Smoke da CNDT/TST: emite UMA certidão real, mede o OCR e a latência ponta a ponta, e
+ * (com --fixtures) captura o PDF para `assets-privados/referencias/cndt/`.
  *
- * 🔴 EMITE DE VERDADE. A origem é gratuita, mas isto dirige um robô num sistema de tribunal e gasta
- * ~US$ 0,001 de OCR nosso. Só rodar com autorização explícita do Felipe, e com o contêiner subido
- * com `RPA_CNDT_PERMITIR_EMISSAO=true` (a trava dele; sem ela o `/cndt/emitir` recusa antes de
- * clicar). Desligar a env e recriar o contêiner depois.
+ * 🔴 EMITE DE VERDADE. A origem é gratuita, mas isto automatiza um sistema de tribunal e gasta o
+ * OCR nosso (~US$ 0,001 no CapSolver, ~R$ 0,015 no 2Captcha). Só rodar com autorização explícita.
  *
- * NÃO cobra saldo, NÃO cria lote, NÃO persiste snapshot. Fala HTTP direto com o contêiner — de
- * propósito bypassa a trava do LARAVEL (`RpaClient::cndtEmitirCertidao`), para que só o contêiner
- * precise da env ligada durante o smoke (molde do `clearance:smoke`).
+ * NÃO cobra saldo, NÃO cria lote, NÃO persiste snapshot, NÃO abre nem fecha o disjuntor da fonte —
+ * fala com a origem pelo {@see CndtOrigem}, abaixo do provider. Por isso também **não respeita a
+ * trava `rpa.cndt.permitir_emissao`**: o smoke é o caminho de operador, rodado à mão, e existe
+ * justamente para provar a origem enquanto a trava do produto está fechada (molde do
+ * `clearance:smoke`).
+ *
+ * ⚠️ Reescrito em 2026-09-05: o TST trocou o JSF por uma API JSON stateless e a emissão deixou de
+ * passar pelo contêiner de RPA. Não há mais `--dump-captcha` vindo de sessão pendurada nem
+ * `descartar` — cada desafio é independente.
  *
  * Ex: php artisan cndt:smoke 19131243000197 --fixtures
  *
- * Registrar o resultado em `docs/provedores/cndt-tst/smokes.md` — data, alvo, classe, tentativas de
- * OCR, latência, custo do solve.
+ * 🔴 Salve a saída em arquivo ANTES de rodar (`> smoke.txt 2>&1`) e registre o resultado em
+ * `docs/provedores/cndt-tst/smokes.md` — data, alvo, classe, tentativas de OCR, latência, custo.
  */
 class CndtSmokeCommand extends Command
 {
     protected $signature = 'cndt:smoke
-        {documento : CPF (11) ou CNPJ (14) de um alvo conhecido REGULAR}
+        {documento : CPF (11) ou CNPJ (14) de um alvo conhecido}
         {--tentativas= : máximo de desafios de captcha (default: rpa.cndt.tentativas_captcha)}
         {--fixtures : copia o PDF emitido para assets-privados/referencias/cndt/pdf-<classe>.pdf}
-        {--so-desafio : para antes do OCR — valida contêiner/alvo sem gastar solve nem emitir (R$ 0)}
-        {--dump-captcha= : salva a imagem do captcha neste caminho (ex.: storage/app/cndt-captcha.jpg) e imprime o b64}
+        {--so-desafio : para antes do OCR — valida a origem sem gastar solve nem emitir (R$ 0)}
+        {--dump-captcha= : salva a imagem do captcha neste caminho (ex.: storage/app/cndt-captcha.jpg)}
         {--ocr= : solver do captcha — capsolver | 2captcha (default: rpa.cndt.ocr_provider)}';
 
-    protected $description = 'Emite 1 CNDT real pelo RPA e mede OCR + latência — sem cobrar nem persistir';
+    protected $description = 'Emite 1 CNDT real direto no TST e mede OCR + latência — sem cobrar nem persistir';
 
-    public function handle(CapSolver $capsolver, \App\Services\Captcha\TwoCaptcha $twocaptcha): int
+    public function handle(CapSolver $capsolver, \App\Services\Captcha\TwoCaptcha $twocaptcha, CndtOrigem $origem, CndtPdf $leitor): int
     {
         $documento = preg_replace('/\D/', '', (string) $this->argument('documento'));
 
@@ -60,7 +65,7 @@ class CndtSmokeCommand extends Command
         $tentativas = (int) ($this->option('tentativas') ?: config('rpa.cndt.tentativas_captcha', 4));
 
         $this->warn('⚠️  Isto EMITE 1 CNDT real e gasta OCR. Não cobra saldo nem persiste.');
-        $this->line("Alvo: {$documento} | OCR: {$ocrNome} | tentativas: {$tentativas} | contêiner: ".config('rpa.base_url'));
+        $this->line("Alvo: {$documento} | OCR: {$ocrNome} | tentativas: {$tentativas} | origem: HTTP direto (sem contêiner)");
         $this->newLine();
 
         $t0 = microtime(true);
@@ -68,48 +73,48 @@ class CndtSmokeCommand extends Command
         $ocrFalho = 0;
         $latenciasDesafio = [];
         $latenciasOcr = [];
-        $emissao = null;
+        $latenciasEmissao = [];
+        $pdf = null;
 
         for ($i = 1; $i <= $tentativas; $i++) {
             $this->line("── tentativa {$i}/{$tentativas} ──");
 
             $td = microtime(true);
-            $desafio = $this->post('/cndt/desafio', ['documento' => $documento]);
+            $desafio = $origem->desafio();
             $latenciasDesafio[] = round((microtime(true) - $td) * 1000);
 
-            if (($desafio['estado'] ?? '') !== 'SUCESSO' || empty($desafio['sessao'])) {
-                $this->error('  /cndt/desafio falhou: '.($desafio['codigo'] ?? '?').' — '.($desafio['mensagem'] ?? ''));
+            if (($desafio['estado'] ?? '') !== 'SUCESSO') {
+                $this->error('  GET /api/captcha falhou: '.($desafio['codigo'] ?? '?').' — '.($desafio['mensagem'] ?? ''));
 
                 return self::FAILURE;
             }
 
-            $this->line('  desafio ok · ramo='.($desafio['ramoCaptcha'] ?? '?')
-                .' · imagem='.strlen((string) ($desafio['imagemBase64'] ?? '')).' b64 · '
-                .end($latenciasDesafio).'ms');
+            $imagem = (string) ($desafio['imagemBase64'] ?? '');
+
+            $this->line('  desafio ok · token='.strlen((string) $desafio['token']).' chars · imagem='
+                .strlen($imagem).' b64 · '.end($latenciasDesafio).'ms');
 
             if ($this->option('dump-captcha') && $i === 1) {
                 $destino = base_path((string) $this->option('dump-captcha'));
                 File::ensureDirectoryExists(dirname($destino));
-                File::put($destino, base64_decode((string) ($desafio['imagemBase64'] ?? ''), true) ?: '');
-                $this->line("  captcha salvo: {$destino} (".filesize($destino).' bytes) · mime='.($desafio['imagemMime'] ?? '?'));
+                File::put($destino, base64_decode($imagem, true) ?: '');
+                $this->line("  captcha salvo: {$destino} (".filesize($destino).' bytes)');
             }
 
             if ($soDesafio) {
-                $this->post('/cndt/descartar', ['sessao' => $desafio['sessao']]);
                 $this->newLine();
-                $this->info('✓ --so-desafio: contêiner e alvo respondem. Nenhum OCR gasto, nada emitido.');
+                $this->info('✓ --so-desafio: a origem responde e serve captcha. Nenhum OCR gasto, nada emitido.');
 
                 return self::SUCCESS;
             }
 
             $to = microtime(true);
-            $resposta = $ocr->resolverImagem((string) ($desafio['imagemBase64'] ?? ''), ['case' => false]);
+            $resposta = $ocr->resolverImagem($imagem, ['case' => false]);
             $latenciasOcr[] = round((microtime(true) - $to) * 1000);
 
             if ($resposta === null) {
                 $ocrFalho++;
-                $this->warn('  OCR não leu ('.end($latenciasOcr).'ms) — descartando e tentando outro desafio');
-                $this->post('/cndt/descartar', ['sessao' => $desafio['sessao']]);
+                $this->warn('  OCR não leu ('.end($latenciasOcr).'ms) — pegando outro desafio');
 
                 continue;
             }
@@ -117,96 +122,77 @@ class CndtSmokeCommand extends Command
             $ocrOk++;
             $this->line("  OCR leu \"{$resposta}\" (".end($latenciasOcr).'ms)');
 
-            $emissao = $this->post('/cndt/emitir', ['sessao' => $desafio['sessao'], 'resposta' => $resposta]);
-            $codigo = (string) ($emissao['codigo'] ?? '');
+            $te = microtime(true);
+            $emissao = $origem->emitir($documento, (string) $desafio['token'], $resposta);
+            $latenciasEmissao[] = round((microtime(true) - $te) * 1000);
 
             if (($emissao['estado'] ?? '') === 'SUCESSO') {
+                $pdf = (string) $emissao['pdf'];
+                $this->line('  emitiu · '.strlen($pdf).' bytes · '.end($latenciasEmissao).'ms');
                 break;
             }
 
-            if (in_array($codigo, ['CAPTCHA_RECUSADO', 'SESSAO_EXPIRADA'], true)) {
-                $this->warn("  origem recusou ({$codigo}: ".($emissao['mensagem'] ?? '').') — outro desafio');
-                $emissao = null;
+            $codigo = (string) ($emissao['codigo'] ?? '');
+
+            if ($codigo === 'CAPTCHA_RECUSADO') {
+                $this->warn('  origem recusou o captcha ('.($emissao['mensagem'] ?? '').') — outro desafio');
 
                 continue;
             }
 
-            $this->error("  /cndt/emitir falhou: {$codigo} — ".($emissao['mensagem'] ?? ''));
+            $this->error("  POST /api/certidao falhou: {$codigo} — ".($emissao['mensagem'] ?? ''));
 
             return self::FAILURE;
         }
 
         $latenciaTotal = round((microtime(true) - $t0) * 1000);
 
-        if ($emissao === null || ($emissao['estado'] ?? '') !== 'SUCESSO') {
+        if ($pdf === null) {
             $this->newLine();
             $this->error("✗ Não emitiu em {$tentativas} tentativas. OCR: {$ocrOk} ok / {$ocrFalho} falho.");
 
             return self::FAILURE;
         }
 
-        $r = (array) ($emissao['resultado'] ?? []);
-        $classe = $r['classe'] ?? null;
+        $texto = $leitor->texto($pdf);
+        $classe = $leitor->classe($texto);
+        $numero = (new \App\Services\Consultas\Fontes\CndtFonte)->codigoValidador($texto);
 
         $this->newLine();
         $this->table(['Campo', 'Valor'], [
-            ['classe', $classe ?? '🔴 NULA (o PDF não classificou — provider devolveria fatal)'],
-            ['regular', ($r['regular'] ?? null) === null ? '—' : (($r['regular'] ? 'sim' : 'NÃO'))],
-            ['certidao_codigo', $r['certidaoCodigo'] ?? '—'],
-            ['pdf (volume)', $r['pdfCaminhoLaravel'] ?? '—'],
+            ['classe', $classe?->value ?? '🔴 NULA (o PDF não classificou — provider devolveria fatal)'],
+            ['regular', $classe === null ? '—' : ($classe->regular() ? 'sim' : 'NÃO')],
+            ['certidao_codigo', $numero ?? '—'],
+            ['pdf', strlen($pdf).' bytes'],
             ['OCR 1ª tentativa', $ocrFalho === 0 ? 'ACERTOU' : "errou {$ocrFalho}x antes de acertar"],
             ['OCR ok/falho', "{$ocrOk} / {$ocrFalho}"],
             ['latência desafio (ms)', implode(', ', $latenciasDesafio)],
             ['latência OCR (ms)', implode(', ', $latenciasOcr)],
+            ['latência emissão (ms)', implode(', ', $latenciasEmissao)],
             ['latência total (ms)', $latenciaTotal],
         ]);
 
-        if ($this->option('fixtures') && ! empty($r['pdfCaminhoLaravel'])) {
-            $this->capturarFixture((string) $r['pdfCaminhoLaravel'], (string) ($classe ?? 'indefinida'));
+        $this->newLine();
+        $this->line('Trecho do PDF: '.mb_substr($texto, 0, 200));
+
+        if ($this->option('fixtures')) {
+            $this->capturarFixture($pdf, $classe?->value ?? 'indefinida');
         }
 
         $this->newLine();
-        $this->info('✓ Smoke concluído. Registre em docs/provedores/cndt-tst/smokes.md e DESLIGUE RPA_CNDT_PERMITIR_EMISSAO.');
+        $this->info('✓ Smoke concluído. Registre em docs/provedores/cndt-tst/smokes.md.');
 
         return self::SUCCESS;
     }
 
-    /** @return array<string, mixed> */
-    private function post(string $rota, array $corpo): array
+    /** Guarda o PDF emitido como referência da classe — binário nunca entra em `docs/`. */
+    private function capturarFixture(string $pdf, string $classe): void
     {
-        try {
-            $resp = Http::baseUrl((string) config('rpa.base_url'))
-                ->withToken((string) config('rpa.token'))
-                ->timeout((int) config('rpa.timeout', 180))
-                ->acceptJson()
-                ->post($rota, $corpo);
+        $destino = base_path('assets-privados/referencias/cndt/pdf-'.mb_strtolower($classe).'.pdf');
 
-            return is_array($resp->json()) ? $resp->json() : ['estado' => 'FALHA', 'codigo' => 'RESPOSTA_ILEGIVEL'];
-        } catch (\Throwable $e) {
-            return ['estado' => 'FALHA', 'codigo' => 'RPA_INALCANCAVEL', 'mensagem' => $e->getMessage()];
-        }
-    }
+        File::ensureDirectoryExists(dirname($destino));
+        File::put($destino, $pdf);
 
-    private function capturarFixture(string $caminhoRpa, string $classe): void
-    {
-        $origem = storage_path('app/'.ltrim($caminhoRpa, '/'));
-
-        if (! is_file($origem)) {
-            $this->warn("  fixture: não achei o PDF em {$origem} (o contêiner monta o volume, o Laravel também?)");
-
-            return;
-        }
-
-        $mapa = [
-            'NEGATIVA' => 'pdf-negativa.pdf',
-            'POSITIVA_COM_EFEITO_NEGATIVA' => 'pdf-positiva-efeito.pdf',
-            'POSITIVA' => 'pdf-positiva.pdf',
-        ];
-        $nome = $mapa[strtoupper($classe)] ?? 'pdf-'.strtolower($classe).'.pdf';
-        $destinoDir = base_path('assets-privados/referencias/cndt');
-        File::ensureDirectoryExists($destinoDir);
-        File::copy($origem, $destinoDir.'/'.$nome);
-
-        $this->line("  fixture salva: assets-privados/referencias/cndt/{$nome} (".filesize($origem).' bytes)');
+        $this->line('fixture: '.$destino.' ('.strlen($pdf).' bytes)');
     }
 }

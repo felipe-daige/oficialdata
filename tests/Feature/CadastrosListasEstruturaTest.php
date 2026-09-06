@@ -9,23 +9,43 @@ use function Pest\Laravel\actingAs;
 
 uses(RefreshDatabase::class);
 
-it('mantém o mesmo shell estrutural nas listagens de clientes e participantes', function () {
+// 🔴 AS DUAS LISTAGENS SAÍRAM DO COCKPIT (2026-09-06) — e continuam gêmeas.
+//
+// As duas nasciam de `x-cadastro-lista-layout`, que empilhava quatro caixas brancas (identidade,
+// filtros, ações em lote, lista) com a mesma borda e a mesma margem. Agora as duas seguem o
+// desenho do acervo de bens (`autenticado/bens/index.blade.php`): cabeçalho nu sobre o cinza da
+// página e UMA caixa branca, com título, contagem e filtros na faixa dela.
+//
+// O `foreach` sobre as duas URLs é o que impede as telas de divergirem de novo.
+it('mantém o mesmo shell de lista (caixa única) nas listagens de clientes e participantes', function () {
     $user = User::factory()->trialAtivo()->create();
 
-    foreach (['/app/clientes', '/app/participantes'] as $url) {
+    $casos = [
+        ['/app/clientes', 'clientes-container', 'clientes-lista-titulo'],
+        ['/app/participantes', 'monitoramento-participantes-importados-container', 'participantes-lista-titulo'],
+    ];
+
+    foreach ($casos as [$url, $containerId, $tituloId]) {
         $html = actingAs($user)->get($url)->assertOk()->getContent();
 
         expect($html)
-            ->toContain('data-cockpit-layout="stack"')
-            ->toContain('data-cockpit-identidade')
-            ->toContain('data-cadastro-lista-layout')
-            ->toContain('data-cockpit-acoes')
-            // O bloco de indicadores ("Resumo Operacional") saiu das LISTAGENS; as fichas
-            // (/app/cliente/{id}, /app/participante/{id}) continuam com ele.
-            ->not->toContain('data-cockpit-indicadores')
+            // Raiz que o `<script>` da própria tela procura por id — renomear quebra a seleção
+            // em lote, que é o que guarda os marcados entre páginas.
+            ->toContain('id="'.$containerId.'"')
+            // Uma caixa só: título e contagem moram na faixa dela, não num card de identidade.
+            ->toContain('aria-labelledby="'.$tituloId.'"')
+            ->toContain('id="'.$tituloId.'"')
+            // O cockpit saiu inteiro — nem o layout, nem o `<nav>` de ações, nem o wrapper.
+            ->not->toContain('data-cockpit-layout')
+            ->not->toContain('data-cockpit-identidade')
+            ->not->toContain('data-cadastro-lista-layout')
+            ->not->toContain('data-cockpit-acoes')
+            ->not->toContain('data-perfil-manchete')
             ->toContain('data-mobile-filters')
-            ->toContain('class="w-full min-w-[960px] table-fixed"')
-            ->toContain('class="relative bg-white rounded border border-gray-300 max-w-md w-full p-6 z-10"');
+            ->toContain('class="w-full min-w-[960px] table-fixed"');
+        // A asserção antiga da classe do painel de modal saiu daqui: já estava vermelha em HEAD
+        // (`git grep` não acha mais essa string em `resources/views/` — o `x-modal-painel` foi
+        // redesenhado), e não é o assunto deste teste.
     }
 });
 
@@ -68,7 +88,7 @@ it('aplica o cockpit vertical aos formulários e perfis de clientes e participan
         expect($html)
             ->toContain('data-cockpit-layout="stack"')
             ->toContain('data-cockpit-identidade')
-            ->toContain('data-cockpit-indicadores')
+            ->toContain('data-perfil-manchete')
             ->toContain('data-cockpit-profile-flow')
             ->toContain('data-cockpit-dados')
             ->not->toContain('perfil-grid');

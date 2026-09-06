@@ -8,13 +8,13 @@
 @php
     $triggerSize = $size === 'lg'
         ? 'px-4 py-2 text-sm font-medium text-gray-800'
-        : 'px-2.5 py-1.5 text-[13px] font-medium text-gray-700';
+        : 'px-2.5 py-2 text-sm font-medium text-gray-700';
 @endphp
 
 <div class="inline-block" data-acoes-menu data-acoes-align="{{ $align }}">
     @if ($trigger === 'kebab')
         <button type="button" data-acoes-trigger aria-haspopup="menu" aria-expanded="false" aria-label="{{ $label }}"
-            class="inline-flex items-center justify-center rounded p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+            class="inline-flex items-center justify-center rounded p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700">
             <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
             </svg>
@@ -38,7 +38,13 @@
 @once
     <!-- acoes-menu-init-block : sai 1x por request (varios menus compartilham) -->
     <style>
-        [data-acoes-panel] { position: fixed; z-index: 60; }
+        [data-acoes-panel] {
+            position: fixed;
+            z-index: 60;
+            max-width: calc(100vw - 16px);
+            max-height: calc(100dvh - 16px);
+            overflow-y: auto;
+        }
     </style>
     <script>
     (function () {
@@ -105,7 +111,10 @@
         });
 
         // painel é position:fixed → reposiciona/fecha em scroll e resize
-        window.addEventListener('scroll', fechar, true);
+        window.addEventListener('scroll', function (event) {
+            if (aberto && event.target instanceof Node && aberto.contains(event.target)) return;
+            fechar();
+        }, true);
         window.addEventListener('resize', fechar);
     })();
     </script>

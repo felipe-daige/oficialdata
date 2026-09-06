@@ -193,8 +193,11 @@ class PersistenciaCnpj
         // 🔴 A pergunta é `entregouResposta()`, NÃO "o bloco veio não-vazio". Fonte em `retry` pode
         // produzir bloco só para aparecer na tela (CndFederalDiretaFonte, lote 564) — apagar a
         // marca de erro por causa dele fazia a pendência se declarar entregue no primeiro ciclo.
+        $limpouProprioErro = false;
+
         if ($resultado->entregouResposta() && isset($dados['_fontes_erro'][$resultado->chave])) {
             unset($dados['_fontes_erro'][$resultado->chave]);
+            $limpouProprioErro = true;
             if (empty($dados['_fontes_erro'])) {
                 unset($dados['_fontes_erro']);
             }
@@ -239,6 +242,27 @@ class PersistenciaCnpj
             && $resultado->mensagem
             && (empty($resultado->dados) || $resultado->apenasNaoConsulta())) {
             $linha->error_message = $resultado->mensagem;
+        } elseif ($limpouProprioErro && empty($dados['_fontes_erro'])) {
+            // 🔴 A fonte que estava em erro ENTREGOU, e não sobrou nenhuma outra ⇒ a mensagem de
+            // erro da LINHA está velha, e some.
+            //
+            // Sem isto o texto sobrevivia à entrega: no lote #568 (2026-09-04) a CNDT falhou,
+            // virou pendência e foi entregue no dia seguinte pelo reprocessamento — e a linha
+            // continuou dizendo "a landing não trouxe o botão Emitir Certidão" sobre uma certidão
+            // que ESTAVA ali. `publicErrorUi()` desenha o erro só de o campo não ser nulo, então o
+            // cliente lia a falha ao lado do resultado dela.
+            //
+            // 🔴 As DUAS condições são necessárias, e a primeira custou uma regressão:
+            //
+            //  - **`$limpouProprioErro`** — só quem estava marcado em erro pode apagar a mensagem.
+            //    `error_message` e `_fontes_erro` são escritos por chamadas DIFERENTES (`gravar()`
+            //    e `marcarErroFonte()`), então o mapa pode estar vazio com uma falha real descrita
+            //    no campo. Sem esta metade, o 612 "nada consta" do `mandado_prisao` apagava o 608
+            //    do `antecedentes_pf` — o mesmo lote 264 que o teste acima protege, só que pelo
+            //    outro lado.
+            //  - **mapa vazio** — o campo é um só para a linha inteira e não guarda quem o
+            //    escreveu. Enquanto sobrar qualquer fonte em erro, a mensagem pode ser dela.
+            $linha->error_message = null;
         }
         $linha->consultado_em = now();
         $linha->save();

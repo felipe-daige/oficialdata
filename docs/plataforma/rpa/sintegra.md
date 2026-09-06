@@ -2,23 +2,151 @@
 status: pendente
 atualizado: 2026-09-04
 owner: OficialData
-tags: [plataforma, rpa, sintegra, sefaz, inscricao-estadual, icms, cadconsultacadastro, a1, ccc]
+tags: [plataforma, rpa, sintegra, sefaz, inscricao-estadual, icms, cadconsultacadastro, a1, ccc, credenciamento-voluntario]
 ---
 
 # SINTEGRA por integração própria — recon Fase 0
 
 ---
 
-# ESTADO — só recon. Nada construído. Produção segue na InfoSimples
+# 🔴 HANDOFF (2026-09-04) — Santiago considera a conclusão abaixo ERRADA. Leia isto antes do resto
+
+O agente anterior (esta sessão) mediu o `CadConsultaCadastro4` da NF-e e concluiu que a maioria das
+UFs trava por `cStat 257` ("solicitante não habilitado para emissão da NF-e"), e que isso só se
+resolve trocando de certificado. **O Santiago discorda dessa conclusão** e pediu explicitamente para
+o próximo agente **achar o erro que este não achou** — a hipótese de trabalho dele é que **existe
+caminho para o SINTEGRA nacional que não esbarra nessa exigência**.
+
+## O que é FATO (observado, não interpretado — não precisa reconferir)
+
+Os `cStat` abaixo são respostas reais e completas do servidor, capturadas em arquivo, não truncadas:
+- SP, BA, PE, MG, MS, SVRS(testado via SC) devolveram **`cStat 257` "Rejeição: Solicitante não
+  habilitado para emissão da NF-e"** para o CNPJ do certificado usado (`63112970000107`, F. Devecchi
+  Daige), com o envelope SOAP corrigido (action `consultaCadastro`, corpo `nfeDadosMsg` bare, XML
+  minificado) — ver §"Envelope técnico fechado" para o passo a passo que chegou nesse envelope.
+- PR e GO devolveram cadastro completo (`cStat 111`) para o MESMO certificado, sem checar nada disso.
+- MT devolveu `cStat 215` "Falha no schema XML" (causa não fechada). CE e ES não responderam ao
+  `?wsdl` com os endpoints usados (prováveis chutes errados).
+- MS foi testado consultando a própria UF de origem do certificado (`ST=MS` no subject) e o próprio
+  CNPJ do certificado como alvo — **os dois deram 257 também**.
+
+## O que é CONCLUSÃO/INTERPRETAÇÃO deste agente — é aqui que pode estar o erro
+
+1. **Assumi que `CadConsultaCadastro4` (da NF-e) é o ÚNICO caminho web-service para dado de SINTEGRA.**
+   Nunca investiguei se existe um web service **do SINTEGRA propriamente dito** (Convênio ICMS 57/95,
+   que é ANTERIOR e conceitualmente separado da NF-e) que consulte o cadastro de contribuintes **sem**
+   a checagem de habilitação para emitir NF-e — SINTEGRA e "habilitação para NF-e" são sistemas
+   diferentes que podem ter sido fundidos só neste WS específico da NF-e, não necessariamente em
+   todo lugar.
+2. **Nunca testei um web service de CONSULTA do CCC** (Cadastro Centralizado de Contribuinte,
+   distinto do portal HTML que descobri gateado por login gov.br+hCaptcha). Achei, na primeira
+   rodada de recon, XSDs de MANUTENÇÃO/DISTRIBUIÇÃO do CCC
+   (`dfe-portal.svrs.rs.gov.br/Schemas/PRSVP/CCC/leiauteManutCCC_v2.00.xsd`,
+   `.../CccManutencao/v2.00/leiauteDistribCCC_v2.00.xsd`) e não investiguei se existe uma operação de
+   CONSULTA (não manutenção) exposta por WS, com contrato próprio — pode não ter a mesma checagem.
+3. **Não testei variantes do próprio `ConsCad`**: nunca mandei `<nfeCabecMsg>` no SOAP Header (o WSDL
+   de MG declara esse header, `xsi:nil="true"` na resposta — nunca enviei nada nele); nunca testei
+   consultar por `<IE>` em vez de `<CNPJ>` no `infCons`; nunca testei `versao="4.00"` no `ConsCad`
+   (BA/PE/MG respondem internamente em versão 4.00 no `retConsCad`, mas eu sempre mandei `versao="2.00"`
+   no request — pode ser que a validação de habilitação mude entre versões do layout).
+4. **Não confirmei se "habilitado para emissão de NF-e" realmente exige ser contribuinte de ICMS de
+   mercadorias**, ou se é um credenciamento administrativo mais simples que QUALQUER CNPJ ativo pode
+   pedir na própria SEFAZ (existe um trâmite de credenciamento formal, separado de ter Inscrição
+   Estadual "de verdade" — não pesquisei o texto normativo, Ajuste SINIEF/NT do Sintegra, só inferi
+   pelo comportamento observado).
+5. **Não confirmei, oficialmente, se a F. Devecchi Daige TEM ou NÃO TEM inscrição estadual em algum
+   lugar** — só sei que não está no nosso banco (que é incompleto por definição, nunca fizemos
+   consulta fiscal desse CNPJ). Pode ter IE ativa numa UF que eu simplesmente não testei.
+6. **PR e GO responderem "solto" pode ser bug/lacuna deles, não uma característica estável** — não
+   testei se isso é uma decisão deliberada de implementação ou uma omissão que pode ser corrigida a
+   qualquer NT futura. Não apostar demais nisso sem essa ressalva registrada.
+
+## 🟢 ATUALIZAÇÃO (2026-09-04, mesmo dia) — 3 das 6 hipóteses do handoff fechadas por pesquisa pública, sem precisar do A1
+
+Pedido do Santiago era achar o erro do agente anterior. Não achei erro no envelope/medição (os `cStat`
+capturados continuam fato), mas **fechei 3 das 6 hipóteses de "pode ter caminho alternativo"** com
+documentação oficial/fórum técnico — sem gastar chamada nem precisar do `.pfx`:
+
+1. **Hipótese #1 (SINTEGRA/Convênio 57/95 é sistema separado, sem a checagem) — REFUTADA.** O Convênio
+   ICMS 57/95 nunca foi uma API de consulta em tempo real: é troca de **arquivo/mídia magnética**
+   trimestral entre Secretarias de Fazenda (EDI de operações interestaduais para cruzamento — origem
+   do nome "SINTEGRA"). Nunca existiu um web service de CONSULTA sob esse convênio. O que hoje faz o
+   papel de "consultar SINTEGRA" via API é exatamente o `ConsCad`/`CadConsultaCadastro4` da NF-e — os
+   próprios manuais de PR e MG descrevem o serviço como "Consulta Cadastro de Contribuintes do ICMS".
+   Não existe um segundo webservice escondido para isso.
+2. **Hipótese #2 (operação de CONSULTA do CCC) — permanece morta**, sem achado novo: nenhuma
+   documentação pública descreve uma operação de consulta do CCC exposta como web service SOAP/REST;
+   todo acesso ao CCC hoje é o portal HTML atrás de login gov.br + hCaptcha (já medido).
+3. **Hipótese #4 (habilitação = credenciamento administrativo simples, não IE plena) — CONFIRMADA, com
+   fonte.** Fóruns técnicos (ACBr, SAP Community) explicam o mecanismo real do `cStat 257`: a SEFAZ lê
+   o **CNPJ da extensão `otherName` (OID `2.16.76.1.3.3`) do certificado A1** usado no TLS e verifica
+   se esse CNPJ está no **registro de emissores de DF-e daquela UF** — não é uma checagem de "é
+   contribuinte de ICMS de mercadorias", é uma checagem de "está credenciado para usar os web services
+   de NF-e". E existe, sim, um credenciamento **voluntário e self-service**: SP tem
+   `nfe.fazenda.sp.gov.br/CredenciamentoVoluntario/` (só com o A1, ~24h para valer), e achei portais
+   equivalentes de credenciamento em MS (`nfe.ms.gov.br/credenciamento-nfe`), MG, GO, CE, ES. Ou seja:
+   **"habilitado para emissão de NF-e" não é sinônimo de "tem IE"** — é uma lista de credenciamento à
+   parte, que dá pra pedir sem virar contribuinte de ICMS de verdade.
+
+   ⚠️ **Mas isso não resolve sozinho para ESTE certificado.** Chequei o CNAE da F.D.D. Serviços Ltda
+   (dona do CNPJ do certificado, `63112970000107`) via `minhareceita.org` (fonte grátis, sem
+   autenticação): CNAE principal `6203-1/00` (desenvolvimento de programas de computador
+   não-customizáveis) + web design + suporte técnico — **empresa de serviços de TI pura, sem qualquer
+   inscrição estadual ou atividade de mercadoria**. O texto oficial do credenciamento voluntário de SP
+   mira explicitamente MEI e produtor rural — perfis que ocasionalmente vendem mercadoria mas estão
+   abaixo do limite de obrigatoriedade. Uma empresa de TI sem nexo nenhum com ICMS **não é claramente
+   o público-alvo do programa** — pode ser aceita (o portal pode não filtrar por CNAE na prática) ou
+   pode ser recusada; **não testado, não confirmado nos dois sentidos**.
+   - Também confirmei que a habilitação é **por UF**, não uma lista nacional única — cada SEFAZ mantém
+     seu próprio credenciamento (SP, MS, MG, GO, CE, ES têm portais SEPARADOS). Mesmo se funcionar,
+     precisaria repetir por UF (ou, no caso da SVRS, uma vez pode cobrir o cluster de ~15 UFs que ela
+     serve — não confirmado, vale testar UMA UF da SVRS primeiro antes de generalizar).
+4. **Hipótese #3 (variantes de `ConsCad`: `nfeCabecMsg`, IE em vez de CNPJ, `versao="4.00"`) —
+   continua em aberto**, não descartada nem confirmada. Só dá pra testar com o A1 na mão. Dado o
+   achado #3 acima (o gate é sobre o CNPJ do REQUISITANTE, não sobre o alvo consultado nem sobre a
+   versão do layout), a expectativa agora é que nenhuma variante do corpo mude o resultado — mas fica
+   registrado como não fechado.
+
+**Novo caminho concreto, mais barato que credenciar F.D.D. Serviços numa atividade que não é dela:**
+qualquer certificado A1 de um CNPJ **já habilitado a emitir NF-e em alguma UF** (ex.: um cliente
+contador do próprio FiscalDock que realmente vende mercadoria) resolve a consulta de QUALQUER alvo
+nessa UF — o gate é sobre quem pergunta, não sobre quem é perguntado. Não precisa ser o certificado da
+própria F.D.D. nem resolver a elegibilidade dela para credenciamento voluntário.
+
+**Decisão que falta (do Felipe, registrada como pendente, não decidida aqui):** três opções, não
+mutuamente exclusivas — (a) tentar o credenciamento voluntário da F.D.D. em SP como experimento barato
+(grátis, mas registra o CNPJ num sistema fiscal do estado — footprint administrativo real, mesmo se
+nunca emitir NF-e nenhuma); (b) conseguir/emprestar um A1 de CNPJ já habilitado (próprio cliente do
+FiscalDock que emite NF-e de verdade); (c) manter o teto atual (PR+GO grátis, resto InfoSimples paga)
+e não perseguir mais essa frente agora.
+
+## Onde reproduzir/continuar
+
+- Certificado A1: `/var/www/html/174185779_F_D_D_SERVICOS_LTDA_63112970000107.pfx` — o agente NÃO
+  lê (`root:root`, sem sudo; regra da máquina proíbe `.pfx` também). Testes rodam com o Felipe/root
+  no terminal do host (não via `!` desta sessão — roda no mesmo usuário restrito do agente).
+- Scripts de diagnóstico (gitignored, descartáveis, servem de referência de como montar a chamada):
+  `storage/app/sintegra-kit{2,3-wsdl,4,5,6-ms,7-restantes}.sh`.
+- Todo o histórico de medição, envelope fechado e tabela UF a UF: resto deste documento, a partir de
+  "ESTADO" abaixo. Tratar a seção **"Recomendação"** como a conclusão em disputa, não como veredito.
+
+---
+
+# ESTADO — envelope técnico FECHADO. O limite real é um gate de negócio por UF. Nada construído
 
 Hoje a fonte `sintegra` (`SintegraFonte`, slug InfoSimples `sintegra/unificada`) é a **pior taxa da
 escada fiscal**: ~80% de sucesso, `610`/CAPTCHA frequente, `sintegra/es` pausado. Este doc é o
-levantamento — feito em **2026-09-04, R$ 0,00**, por `curl` direto da VPS e pelo proxy BR do `.env` —
-de como fazer a consulta por conta própria, via HTTPS (web service oficial) ou RPA.
+levantamento — feito em **2026-09-04, R$ 0,00**, por `curl` direto da VPS, pelo proxy BR do `.env` e,
+depois, com o **certificado A1 real** (6 rodadas de teste) — de como fazer a consulta por conta
+própria, via HTTPS (web service oficial) ou RPA.
 
-**Conclusão em uma linha:** existe um caminho oficial **sem captcha e sem login** para ~15 UFs — o
-web service `CadConsultaCadastro4` da NF-e, autenticado por certificado A1 — e ele deve ser a
-Camada A. A cauda (~12 UFs) não compensa RPA no MVP: fica na InfoSimples paga como fallback.
+**Conclusão em uma linha:** o envelope SOAP do `CadConsultaCadastro4` está **100% resolvido e
+documentado** (§"Envelope técnico fechado") — mas descobrimos que boa parte das UFs recusa o pedido
+não por erro de formato, e sim por **regra de negócio**: `cStat 257` "Solicitante não habilitado
+para emissão da NF-e". Com o certificado atual (F. Devecchi Daige, que não é habilitado a emitir
+NF-e em UF nenhuma), **2 UFs confirmadas usáveis (PR, GO)** — SP, SVRS(cluster) e MS rejeitam por
+essa regra, com o envelope provadamente correto. Falta testar as UFs de implementação própria que
+restam (BA, CE, ES, MT, MG) para saber se são "soltas" como PR/GO ou "travadas" como SP/MS.
 
 ---
 
@@ -107,11 +235,138 @@ SP/PR/BA **dropam o SYN** vindo de Hetzner (bloqueio por ASN/geo). RPA dessas UF
 
 ---
 
+## ✅ Fase 0 — teste com o A1 real (2026-09-04, executado pelo Felipe)
+
+Certificado: **e-CNPJ A1, F D D SERVICOS LTDA · 63.112.970/0001-07**, AC SERPRORFBv5, válido
+`2026-08-24 → 2027-08-24`. Rodou local, `.pfx` da raiz — o agente não tocou nele.
+
+**Baseline sem cert** (medido antes): SP 403, SC 403, PR e MS falha no próprio handshake TLS.
+
+**Com o cert, rodada 1** (exatamente o kit deste doc, mesmos alvos/URLs):
+
+| UF | HTTP | Resultado |
+|---|---|---|
+| **PR** | 200 | `cStat 111` "consulta com 1 ocorrência" — **cadastro completo**: IE `9100158776`, `cSit 1` (habilitado), Simples Nacional, CNAE 4930202, `dIniAtiv 2023-05-01`, `dUltSit 2024-01-26`, Cascavel/PR |
+| **GO** (rodada extra) | 200 | `cStat 111`, IE `103280499`, `cSit 1`, regime NORMAL — endpoint `nfe.sefaz.go.gov.br/nfe/services/CadConsultaCadastro4` |
+| SP | 500 | `soap:Fault` "Unable to handle request without a valid action parameter" |
+| SC (via SVRS) | 500 | mesmo Fault |
+| MS | 200 | `cStat 243` "Rejeição: XML Mal Formado" (`verAplic MS_NFe_1.1.34`) |
+
+**A prova de que o cert foi aceito em TODAS:** 403 (sem cert) → `soap:Fault` de aplicação (com cert) é
+transição de TLS aceito — o IIS só emite Fault depois de validar o certificado no handshake.
+**Nenhuma UF recusou o certificado.**
+
+**A causa do Fault de SP/SC era falta de SOAPAction** — mas o valor certo levou 3 rodadas pra achar
+(ver abaixo, §"Envelope técnico fechado"). Resumo do caminho: PR/GO aceitaram um `action=` que SP e
+SVRS rejeitaram; a action **correta** para SP/SVRS saiu do WSDL real (fetched com o cert já
+autenticado) e é diferente da de PR/GO.
+
+**MT e MG:** os endpoints usados foram **chute do agente, não confirmados no portal** — trataram
+Fault Axis2/JAX-WS. Tratar como "endpoint não validado", não como incompatibilidade da UF.
+
+## ✅ Envelope técnico fechado (rodadas 2-6, mesmo dia)
+
+Depois da rodada 1, restava diagnosticar o Fault de SP/SVRS e o `cStat 243` de MS. As rodadas
+seguintes (todas com o A1 real, executadas pelo Felipe/root) fecharam o envelope de vez:
+
+**1. A action certa não é a de PR/GO.** Buscando o WSDL real (`?wsdl`, só possível DEPOIS que o cert
+abre a porta — antes dava 403) apareceu:
+
+```
+soapAction="http://www.portalfiscal.inf.br/nfe/wsdl/CadConsultaCadastro4/consultaCadastro"
+```
+
+— `consultaCadastro`, **sem o prefixo `nfe`** que PR/GO aceitaram. Com essa action, SP e SVRS saíram
+do Fault de transporte e passaram a devolver `cStat` de aplicação (HTTP 200).
+
+**2. O corpo não leva wrapper de operação — é "document/bare".** O WSDL declara
+`<wsdl:part name="nfeDadosMsg" element="tns:nfeDadosMsg" />` como a mensagem de entrada inteira.
+Ou seja, `<nfeDadosMsg>` é o filho DIRETO do `<soap:Body>` — sem o `<nfeConsultaCadastro>` (ou
+`<consultaCadastro>`) por fora que PR/GO toleram (estilo "wrapped", mais permissivo):
+
+```xml
+<soap12:Body>
+  <nfeDadosMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/CadConsultaCadastro4">
+    <ConsCad xmlns="http://www.portalfiscal.inf.br/nfe" versao="2.00">
+      <infCons>
+        <xServ>CONS-CAD</xServ>
+        <UF>SP</UF>
+        <CNPJ>07298800000180</CNPJ>
+      </infCons>
+    </ConsCad>
+  </nfeDadosMsg>
+</soap12:Body>
+```
+
+Com wrapper errado + action certa: `cStat 242` "Rejeição: Mensagem SOAP inválida". Sem wrapper (bare)
++ action certa: origem processa e ecoa `UF`/`CNPJ` de volta — mas ainda dá erro (próximo item).
+
+**3. 🔴 O XML tem que ir SEM espaço/quebra de linha entre as tags — numa linha só.** Com o corpo
+certo mas ainda formatado (heredoc bonito, indentado), veio `cStat 588` "Rejeição: Não é permitida a
+presença de caracteres de edição no início/fim da mensagem ou entre as tags da mensagem" — a regra
+clássica de XML da NF-e. Minificar (`sed ':a;N;$!ba;s/>[[:space:]]*</></g'`, remove todo espaço
+entre `>` e `<` preservando o conteúdo) resolve. **Isso vale para qualquer chamada a qualquer serviço
+da NF-e, não só este** — registrar em `SintegraWebservice` como regra de construção do XML, não como
+gambiarra pontual.
+
+**4. Com os três acertos, SP/SVRS/MS pararam de dar erro de formato — e revelaram o gate real:**
+`cStat 257` **"Rejeição: Solicitante não habilitado para emissão da NF-e"**. Não é mais problema de
+XML: a origem processa a mensagem inteira e recusa por REGRA DE NEGÓCIO — o CNPJ do certificado (F.
+Devecchi Daige) não está credenciado para emitir NF-e. Testado em 3 alvos, todos `257`:
+- SP consultando um terceiro (Usina Conquista do Pontal).
+- SVRS/SC consultando um terceiro (Braspress).
+- **MS — a própria UF de origem do certificado** (`ST=MS, L=DOURADOS` no subject) — testado
+  consultando um terceiro E o próprio CNPJ do certificado. **Os dois deram `257` também.**
+
+**Hipótese "UF de origem libera" REFUTADA:** nem no próprio estado do certificado a checagem
+afrouxa. A regra parece ser "habilitado a emitir NF-e em algum lugar", não "habilitado na UF
+consultada". PR e GO simplesmente **não implementam essa checagem** — aceitam qualquer e-CNPJ A1
+válido, contribuinte ou não. SP, a SVRS inteira (que serve várias UFs pelo mesmo binário) e MS
+**implementam**, e nosso certificado não passa nela.
+
+**Conclusão prática:** o envelope está pronto e é **igual para todas as UFs** (`consultaCadastro`,
+bare, minificado) — o que resta é descobrir, UF por UF de implementação própria (BA, CE, ES, MT, MG
+— MT/MG com endpoint ainda não confirmado), se ela é "solta" como PR/GO ou "travada" como SP/MS. A
+SVRS inteira (que atende várias UFs pelo mesmo servidor) já está classificada como travada por essa
+mesma amostra (SC testado = SVRS travada).
+
+### Ser contribuinte de ICMS importa — depende da UF
+
+Correção do que este doc dizia antes: **não é universal.** `F. Devecchi Daige` não tem IE em lugar
+nenhum do nosso banco e não está habilitada a emitir NF-e. **PR e GO não checam isso** — devolveram
+cadastro completo de terceiros mesmo assim (autenticam qualquer e-CNPJ A1 válido). **SP, SVRS e MS
+checam** — `cStat 257`, mesmo com o envelope comprovadamente correto (a origem processa a mensagem e
+ecoa `UF`/`CNPJ`, só recusa por credenciamento). Não é a IE espeficamente que falta — é estar
+"habilitado a emitir NF-e", e nem a UF de origem do certificado (MS) libera isso.
+
+### A1 dedicado (Q1) — ainda não testado
+
+Emitir um 2º A1 do mesmo CNPJ é permitido pela AC, mas **provavelmente não dobra cota**: o throttle
+de "consumo indevido" tende a ser por CNPJ+IP, não por serial do certificado — isso é raciocínio, não
+medição. **O motivo real para separar não é cota, é raio de explosão:** um bug de volume no A1 de
+consultas não pode arriscar bloqueio no A1 usado para emitir NF-e da empresa.
+
+### 🔴 Achado colateral — não é deste projeto, mas usa o mesmo cofre de certificado
+
+`config('consultas.certificado_a1')` (`CONSULTAS_A1_PFX`/`CONSULTAS_A1_ATIVO`/`CONSULTAS_A1_SENHA`)
+é uma peça **diferente** desta integração — serve para encaminhar o `.pfx` como `pkcs12_cert` **para
+a InfoSimples**, em 13 fontes que hoje usam login GOV.BR (`CredencialGovBr`), e é lido também por
+`SefazMgSessao` (MG CDT, mTLS direto, marcado "NO AR" em `docs/plataforma/camada-consultas/sefaz-mg-cdt.md`)
+— essa **não** passa pelo gate `.ativo`. Em produção, `CONSULTAS_A1_PFX` aponta para
+`/var/www/html/certificados/sistema/fdd-moderno.pfx`, e o diretório `certificados/` **não existe**.
+`CONSULTAS_A1_ATIVO=false` mascara isso para as 13 fontes InfoSimples (nascem indisponíveis, não
+quebram) — mas o `SefazMgSessao` **não olha essa flag** e lê o mesmo caminho quebrado direto. Se o
+MG CDT está mesmo "no ar", vale conferir se está lendo daí ou de outro lugar. **Fora do escopo deste
+doc** — não mexi; só registro porque apareceu no mesmo teste. `SintegraWebservice` **não usa essa
+config**: usaria seu próprio caminho de `.pfx`, dedicado (ver Q1 acima).
+
+---
+
 ## As três camadas técnicas
 
 | Camada | O que é | Transporte | Custo marginal | Cobertura |
 |---|---|---|---|---|
-| **A — `CadConsultaCadastro4`** | WS oficial NF-e de "contribuinte habilitado" | SOAP + **mTLS A1** | R$ 0 | ~15 UFs |
+| **A — `CadConsultaCadastro4`** | WS oficial NF-e de "contribuinte habilitado" | SOAP + **mTLS A1** | R$ 0 | ~15 UFs *no papel* — na prática, só as que não checam habilitação do solicitante (2 confirmadas, ~6 a testar) |
 | **B — CCC (SVRS)** | Base ICMS de todos os estados | Portal HTML → **login gov.br + hCaptcha** | R$ 0 (RPA caro) | 27, mas login+captcha |
 | **C — portal estadual** | Raspagem do portal SINTEGRA da UF | RPA | R$ 0 | cauda; captcha e bloqueio de IP variam |
 
@@ -131,21 +386,31 @@ A1 na mão — a lista muda por Nota Técnica.**
 
 `AC · BA · CE · ES · GO · MG · MS · MT · PB · PE · PR · RN · RS · SC · SP`
 
-Endpoints candidatos (a validar):
+Endpoints — status real, medido em 2026-09-04 com o A1 e o envelope definitivo (`consultaCadastro`,
+bare, minificado):
 
-| UF | Endpoint candidato |
-|---|---|
-| SVRS (AC, PB, RN, SC…) | `https://cad.svrs.rs.gov.br/ws/cadconsultacadastro/cadconsultacadastro4.asmx` |
-| SP | `https://nfe.fazenda.sp.gov.br/ws/cadconsultacadastro4.asmx` |
-| BA | `https://nfe.sefaz.ba.gov.br/webservices/CadConsultaCadastro4/CadConsultaCadastro4.asmx` |
-| PR | `https://nfe.sefa.pr.gov.br/nfe/CadConsultaCadastro4` |
-| MG | `https://nfe.fazenda.mg.gov.br/nfe2/services/CadConsultaCadastro4` (não respondeu ao probe — URL provável mudou) |
-| MT | `https://nfe.sefaz.mt.gov.br/nfews/v2/services/CadConsultaCadastro4` |
-| GO | `https://nfe.sefaz.go.gov.br/nfe/services/CadConsultaCadastro4` |
-| MS | `https://nfe.sefaz.ms.gov.br/ws/CadConsultaCadastro4` |
-| PE | `https://nfe.sefaz.pe.gov.br/nfe-service/services/CadConsultaCadastro4` |
-| CE | `https://nfe.sefaz.ce.gov.br/nfe4/services/CadConsultaCadastro4` |
-| ES | `https://app.sefaz.es.gov.br/WsNFe/services/CadConsultaCadastro` (ou via SVRS) |
+| UF | Endpoint | Status |
+|---|---|---|
+| **PR** | `https://nfe.sefa.pr.gov.br/nfe/CadConsultaCadastro4` | ✅ **USÁVEL** — cadastro completo, não checa habilitação |
+| **GO** | `https://nfe.sefaz.go.gov.br/nfe/services/CadConsultaCadastro4` | ✅ **USÁVEL** — cadastro completo, não checa habilitação |
+| SP | `https://nfe.fazenda.sp.gov.br/ws/cadconsultacadastro4.asmx` | 🔴 `cStat 257` — travada por habilitação |
+| BA | `https://nfe.sefaz.ba.gov.br/webservices/CadConsultaCadastro4/CadConsultaCadastro4.asmx` | 🔴 `cStat 257` — travada por habilitação |
+| PE | `https://nfe.sefaz.pe.gov.br/nfe-service/services/CadConsultaCadastro4` | 🔴 `cStat 257` — travada por habilitação |
+| MG | `https://nfe.fazenda.mg.gov.br/nfe2/services/CadConsultaCadastro4` | 🔴 `cStat 257` — travada por habilitação (endpoint confirmado, era chute e acertou) |
+| SVRS (AC/AL/AP/CE/DF/PA/PB/PI/RJ¹/RN/RO/RR/SC/SE/TO + RS) | `https://cad.svrs.rs.gov.br/ws/cadconsultacadastro/cadconsultacadastro4.asmx` | 🔴 `cStat 257` (testado com UF=SC) — mesmo servidor pras demais, não vale testar de novo |
+| MS | `https://nfe.sefaz.ms.gov.br/ws/CadConsultaCadastro4` | 🔴 `cStat 257` — travada, inclusive na UF de origem do próprio certificado |
+| MT | `https://nfe.sefaz.mt.gov.br/nfews/v2/services/CadConsultaCadastro4` | ⚠️ endpoint confirmado (`verAplic MT_A2RL-4.00`), mas **`cStat 215` "Falha no schema XML"** — diferente do gate 257, formato ainda não fechado, resultado indefinido |
+| CE | `https://nfe.sefaz.ce.gov.br/nfe4/services/CadConsultaCadastro4` | ❓ **endpoint errado** — WSDL não respondeu |
+| ES | `https://app.sefaz.es.gov.br/WsNFe/services/CadConsultaCadastro` | ❓ **endpoint errado** — WSDL não respondeu |
+
+¹ RJ é autorizadora SVRS mas historicamente não oferece a operação — confirmar.
+
+**Balanço depois de 9 UFs/grupos testados com o envelope definitivo: 2 soltas (PR, GO), 6 travadas
+por `257` (SP, BA, PE, MG, MS, SVRS-inteira ≈ mais ~10 UFs), 1 ambígua (MT), 2 com endpoint errado
+(CE, ES).** Ou seja: **a maioria das SEFAZ com este WS implementa a checagem de habilitação**, e
+nosso certificado não passa nela em nenhuma. Não vale mais caçar UF por UF esperando achar mais
+"soltas" — CE/ES (se o endpoint certo aparecer) e MT (se o schema fechar) são as últimas cartas
+prováveis, e mesmo essas podem virar `257` como as outras 6.
 
 ### Sem `CadConsultaCadastro4` (~12) → CCC (login+hCaptcha) ou portal estadual (RPA)
 
@@ -172,7 +437,12 @@ SintegraCaminhoResolver  (decide por UF)
 ```
 
 - `SintegraWebservice`: cliente SOAP, mapa de endpoints por UF, build/parse do XML
-  `consCad`/`retConsCad`, mTLS via opção `cert`/`ssl_key` do Guzzle a partir do A1.
+  `consCad`/`retConsCad`, mTLS via opção `cert`/`ssl_key` do Guzzle a partir do A1. **Envelope
+  definitivo, testado e fechado (ver §"Envelope técnico fechado")**:
+  - `Content-Type: application/soap+xml; charset=utf-8; action="http://www.portalfiscal.inf.br/nfe/wsdl/CadConsultaCadastro4/consultaCadastro"`
+  - Corpo é `<nfeDadosMsg>` **direto** no `<soap:Body>` (sem wrapper de operação por fora) — bare, não wrapped.
+  - **XML sem espaço/quebra de linha entre tags** — minificar sempre antes de enviar (`cStat 588` se não).
+  - `cStat 257` = bloqueio de habilitação da UF, não bug — tratar como `INDISPONIVEL` para aquele UF, nunca como erro de implementação.
 - **Certificado dedicado a consultas.** Limite de **600 chamadas / 5 min por certificado** (rejeição
   656 "consumo indevido"), compartilhado com emissão NF-e. Fila `database` já dá o throttle.
 - **Origem fora do ar = gate por env sem cobrar** (`CONSULTA_SINTEGRA_WS_INDISPONIVEIS=SP,BA`,
@@ -180,6 +450,9 @@ SintegraCaminhoResolver  (decide por UF)
   Mesmo padrão de `CONSULTAS_FONTES_PAUSADAS`. Nunca veredito "irregular" por timeout.
 - `normalizar()` do `SintegraFonte` é reaproveitado (chaves `uf`, `inscricao_estadual`, `situacao`,
   `regime_apuracao`, `atividade_economica`, `comprovante`).
+- **Se o certificado usado não for habilitado a emitir NF-e**, `SintegraCaminhoResolver` só deve
+  tentar a Camada A nas UFs confirmadas soltas (hoje: PR, GO) — tentar nas travadas (SP/SVRS/MS) é
+  chamada desperdiçada que sempre volta `257`, previsível sem precisar chamar.
 
 ### Se e quando um RPA de SINTEGRA for construído
 
@@ -210,32 +483,61 @@ e-CNPJ A1 válido, mas isso só o teste resolve.
 
 ## Recomendação
 
-1. **Construir a Camada A primeiro.** É 1 classe SOAP + entrada no resolver. Cobre ~15 UFs a custo
-   zero, sem captcha, sem login — confirmado no ar. Provável >70% do volume real. Baixo/médio
-   esforço, quase todo mecânico (a chatice é o mapa de endpoints e as manias de WSDL por UF).
-2. **Não construir RPA para a cauda no MVP.** CCC agora é gov.br+hCaptcha; portais estaduais são
+**A pesquisa técnica está no fim da linha proveitosa.** De 9 UFs/grupos testados com o envelope
+definitivo, só 2 (PR, GO) não travam por habilitação — a maioria das SEFAZ que implementam este WS
+exige que o solicitante seja habilitado a emitir NF-e, e o certificado disponível (F. Devecchi
+Daige) não é em UF nenhuma. Continuar caçando UF por UF tem retorno decrescente: CE/ES (endpoint
+errado) e MT (schema, ambíguo) são as últimas cartas, e é bem provável que também travem.
+
+1. **A decisão que importa agora é de negócio, não técnica: vale conseguir um A1 de empresa
+   habilitada a emitir NF-e** (própria ou de parceiro) para desbloquear SP/SVRS(~15 UFs)/MS/BA/PE/MG
+   — a fatia de volume real? Sem isso, a Camada A do jeito que está vale só PR+GO.
+2. **Construir mesmo assim, com 2 UFs confirmadas.** O ganho é imediato, o código é o mesmo não
+   importa quantas UFs entrarem depois, e o envelope já está documentado e testado — 1 classe SOAP +
+   entrada no resolver, baixo esforço.
+3. **Fechar CE/ES/MT só se for barato** (achar o endpoint certo de CE/ES, resolver o schema de MT) —
+   não vale rodada extensa de tentativa e erro dado o padrão que já apareceu 6 vezes.
+4. **Não construir RPA para a cauda no MVP.** CCC agora é gov.br+hCaptcha; portais estaduais são
    heterogêneos (reCAPTCHA no RS/SP, bloqueio de IP no SP/PR/BA). Manter InfoSimples paga como
-   fallback da cauda, cobrado 1x, igual ao `cnd_federal`.
-3. **Não replicar os 27 raspadores da InfoSimples** — é o caminho mais caro e mais frágil.
+   fallback — tanto da cauda sem WS quanto das UFs travadas por `257`, cobrado 1x, igual ao
+   `cnd_federal`.
+5. **Não replicar os 27 raspadores da InfoSimples** — é o caminho mais caro e mais frágil.
+6. **Pedir A1 dedicado a consultas** antes de ligar em produção — não por cota (não medida), por
+   raio de explosão: isolar da emissão de NF-e da empresa.
 
 ---
 
 ## Gaps / perguntas em aberto
 
-- [ ] **A1 dedicado**: dá para um certificado só de consultas, separado do de emissão? (limite de
-      600/5 min por cert)
-- [ ] **IE do e-CNPJ do cert**: `F. Devecchi Daige` tem inscrição estadual em alguma UF? Define se as
-      SEFAZ rígidas da Camada A aceitam o cert.
-- [ ] Confirmar a lista de UFs com `CadConsultaCadastro4` contra a disponibilidade viva do portal
-      NF-e.
-- [ ] CE/SC/MG: confirmar se a consulta pública tem captcha lazy-loaded (só o HTML inicial foi
-      inspecionado).
+- [x] ~~Testar BA, CE, ES, PE, MT, MG com o envelope definitivo~~ — feito. **BA, PE, MG travam por
+      `257`** (mesmo padrão de SP/SVRS/MS). **MT** devolveu `cStat 215` "Falha no schema XML"
+      (diferente, ainda indefinido). **CE e ES** têm endpoint errado — WSDL não respondeu.
+- [x] ~~`soap:Reason` completo de SP/SVRS~~ — capturado e resolvido: era action errada → wrapper
+      errado → whitespace → `257` (habilitação). Não é mais gap técnico.
+- [x] ~~MT/MG: endpoints~~ — MG confirmado (era chute e acertou). MT confirmado, mas com erro de
+      schema ainda não fechado.
+- [x] ~~MS: envelope~~ — resolvido junto com SP/SVRS. MS trava por `257`, inclusive no próprio CNPJ
+      do certificado e na própria UF de origem — hipótese "UF de origem libera" **refutada**.
+- [ ] **Decisão de negócio: vale conseguir um A1 de empresa habilitada a emitir NF-e?** É o único
+      jeito de desbloquear SP/SVRS(~15 UFs)/MS/BA/PE/MG — a maioria do que a Camada A prometia no
+      papel. Sem isso, o teto é PR+GO (+ CE/ES/MT se resolverem, mas o padrão sugere que também vão
+      travar).
+- [ ] **Endpoint certo de CE e ES** — se alguém for atrás, baixo custo/baixo retorno esperado dado o
+      padrão de 6 travadas em 8 testadas.
+- [ ] **Schema de MT** — `cStat 215`, causa não fechada; pode virar `257` ou pode funcionar.
+- [ ] **A1 dedicado**: dá para um certificado só de consultas, separado do de emissão? (não é sobre
+      cota — é isolar o raio de explosão da emissão de NF-e)
+- [x] ~~IE do e-CNPJ do cert~~ — importa, mas depende da UF: PR/GO não checam, a maioria checa
+      (`257`) mesmo sem ser sobre IE especificamente — é "habilitado a emitir NF-e".
+- [ ] CE/SC/MG (portal público, não o WS): confirmar se a consulta tem captcha lazy-loaded.
 - [ ] `cnd_federal`: como o nó amd64 dele alcança `gov.br` hoje (reusar o mesmo caminho de egresso).
+- [ ] **Achado colateral, fora do escopo**: `CONSULTAS_A1_PFX` aponta para um caminho inexistente em
+      produção — ver §"Achado colateral" acima. Confirmar se afeta o `sefaz_mg_cdt` que está no ar.
 
-## Fase 0 pendente — kit de teste do A1
+## Fase 0 — kit round 1 (✅ JÁ EXECUTADO em 2026-09-04 — resultado na §"Fase 0 — teste com o A1 real")
 
-O agente não lê o `.pfx` (`root:root`, sem sudo). Felipe roda o bloco abaixo e cola a saída — daí
-eu sigo o desenho do `SintegraWebservice` com os endpoints e o `cStat` reais.
+O agente não lê o `.pfx` (`root:root`, sem sudo). Felipe rodou o bloco abaixo (Opção A) e colou a
+saída. Fica aqui só de referência/histórico — para o teste PENDENTE, ver o kit round 2 logo abaixo.
 
 ```bash
 cd /var/www/html
@@ -290,22 +592,31 @@ rm -f /tmp/a1.crt /tmp/a1.key /tmp/conscad.xml
 | SC | **SVRS** | `48740351012767` | `256759847` | BRASPRESS TRANSPORTES URGENTES LTDA |
 | RS | **SVRS** | `92667948000113` | `0962043125` | UNESUL DE TRANSPORTES LTDA |
 
-Rodar SP + PR + MS + (SC ou RS) cobre os quatro perfis de servidor. O retorno traz o `cStat` e a
-situação real — não depende do que o nosso banco acha. Depois: baixar os WSDLs estáticos do MOC e
-fechar o mapa de endpoints; do nó Oracle-SP, reabrir o recon de SP CADESP / PR / BA / AM.
-4. Do servidor Oracle (egresso BR): reabrir o recon de SP CADESP / PR / BA e do portal AM.
+Rodar SP + PR + MS + (SC ou RS) cobre os quatro perfis de servidor.
 
-Comando de referência para o teste 1 (rodar via `!` para a saída voltar ao agente):
+## Fase 0 — kit round 2-6 (✅ JÁ EXECUTADO): diagnóstico e fechamento do envelope
+
+Resolvido nas rodadas seguintes — a sequência real (não linear, ficou aqui como registro do método):
+capturar Fault completo → descobrir a action certa lendo o WSDL (`sintegra-kit3-wsdl.sh`) → trocar o
+wrapper por bare (`sintegra-kit4.sh`) → minificar o XML (`sintegra-kit5.sh`, resolveu o `588`) →
+achar o gate de negócio `257` → testar a UF de origem do cert pra refutar a hipótese "UF de origem
+libera" (`sintegra-kit6-ms.sh`). Os scripts ficaram em `storage/app/sintegra-kit{2..6}*.sh`
+(gitignored) — servem de referência de como construir/depurar chamada a este WS, não precisam rodar
+de novo.
+
+## Fase 0 — kit round 7 (⏳ PENDENTE): as ~6 UFs de implementação própria que faltam
+
+Testa BA, CE, ES, PE, MT e MG com o envelope definitivo — para cada uma, busca o WSDL primeiro (pega
+a `soapAction` real, detecta endpoint errado/fora do ar sem gastar uma chamada de aplicação) e só
+então faz a chamada de `consCad`. Script já em `storage/app/sintegra-kit7-restantes.sh`:
 
 ```bash
-# extrai cert+key do pfx (senha do A1 com o Felipe), monta o consCad e chama o endpoint
-openssl pkcs12 -in 174185779_F_D_D_SERVICOS_LTDA_63112970000107.pfx -clcerts -nokeys -out /tmp/a1.crt -passin pass:SENHA
-openssl pkcs12 -in 174185779_F_D_D_SERVICOS_LTDA_63112970000107.pfx -nocerts -nodes  -out /tmp/a1.key -passin pass:SENHA
-curl -sk --cert /tmp/a1.crt --key /tmp/a1.key \
-  -H 'Content-Type: application/soap+xml; charset=utf-8' \
-  --data-binary @conscad-sp.xml \
-  https://nfe.fazenda.sp.gov.br/ws/cadconsultacadastro4.asmx
+bash /var/www/html/storage/app/sintegra-kit7-restantes.sh '<senha do A1>'
 ```
+
+Resultado esperado por UF: `cStat 257` (travada, igual SP/SVRS/MS — vai pro fallback pago) ou
+qualquer outro `cStat` de aplicação, inclusive "não encontrado" (solta, igual PR/GO — vira Camada A
+de verdade). WSDL vazio/curto = endpoint errado, não é veredito da UF.
 
 ## Testes (quando construir)
 
@@ -321,6 +632,19 @@ curl -sk --cert /tmp/a1.crt --key /tmp/a1.key \
   estadual só depois de medir volume. CCC descartado como atalho (virou login gov.br + hCaptcha).
 - **2026-09-04** — proxy iproyal do `.env` não entra no desenho: bloqueia `gov.br`. Egresso BR do
   RPA/recon = servidor Oracle-SP.
+- **2026-09-04** — **Camada A CONFIRMADA VIÁVEL** com o certificado real: PR e GO respondem cadastro
+  completo, nenhuma das 5 UFs testadas recusou o cert no handshake. Próximo passo é técnico
+  (SOAPAction/Fault), não mais uma dúvida de viabilidade.
+- **2026-09-04** — **Envelope SOAP fechado e documentado** (action `consultaCadastro`, corpo bare
+  `nfeDadosMsg`, XML minificado). O limite real de cobertura da Camada A **não é técnico, é de
+  negócio**: `cStat 257` bloqueia UFs cuja SEFAZ exige que o solicitante seja habilitado a emitir
+  NF-e — nosso certificado atual não é. PR/GO não checam isso; SP, SVRS (inteira) e MS checam.
+- **2026-09-04** — **Testadas as UFs restantes de implementação própria: o padrão se confirmou.** BA,
+  PE e MG também travam por `257` (endpoints corretos, aliás — o de MG era chute e acertou). MT deu
+  um erro diferente (`215`, schema), CE e ES têm endpoint errado. De 9 UFs/grupos testados, só 2 (PR,
+  GO) não travam. **A pesquisa técnica está no fim da linha proveitosa**: o que decide o tamanho real
+  do projeto agora é uma decisão de negócio (conseguir A1 habilitado a emitir NF-e), não mais código
+  de diagnóstico.
 
 ## Log de progresso
 
@@ -330,5 +654,43 @@ curl -sk --cert /tmp/a1.crt --key /tmp/a1.key \
 - **2026-09-04** — Confirmado: egresso BR = Oracle Cloud **região SP**. Cert A1 é do `user_1`
   (Felipe), CNPJ `63112970000107` (F. Devecchi Daige) — **sem IE registrada** no banco; agente não lê
   o `.pfx` (`root:root`). Kit de teste do A1 escrito para o Felipe rodar, com 6 alvos reais (SP, PR,
-  MS, SC, RS) tirados dos 236 participantes do `user_1` que têm IE. Trava restante: liberar o `.pfx`
-  e rodar o teste.
+  MS, SC, RS) tirados dos 236 participantes do `user_1` que têm IE.
+- **2026-09-04** — Felipe rodou o kit (Opção A, sem expor o `.pfx` ao agente). **Resultado: cert
+  aceito em todas as UFs testadas.** PR e GO devolveram cadastro completo (`cStat 111`); SP e SC
+  (SVRS) ficaram em `soap:Fault` por falta de SOAPAction; MS devolveu `cStat 243` (XML mal formado).
+  Achado colateral fora de escopo: `CONSULTAS_A1_PFX` aponta para caminho inexistente em produção,
+  config compartilhada com 13 fontes InfoSimples (dormentes) e com `SefazMgSessao`/MG CDT (ativo, não
+  gateado por `.ativo`) — não mexido, só registrado.
+- **2026-09-04** — Rodadas 2-6 no mesmo dia (root, via terminal do host — não via `!` desta sessão,
+  que roda no mesmo usuário restrito do agente e bateu no mesmo `Permission denied`). Scripts viraram
+  arquivo em `storage/app/` (gitignored) em vez de colados inline — colar bloco longo direto no
+  terminal estava corrompendo linhas longas (reflow), o que gerou 2 rodadas perdidas com
+  `syntax error`. **Fechado**: action certa é `consultaCadastro` (achada lendo o WSDL, só possível
+  depois que o cert abre a porta); corpo é `nfeDadosMsg` bare, sem wrapper de operação; XML precisa
+  ir minificado (sem espaço entre tags) ou `cStat 588`. Com os três acertos, SP/SVRS/MS pararam de
+  dar erro de formato e revelaram `cStat 257` "solicitante não habilitado para emissão da NF-e" —
+  testado inclusive na UF de origem do certificado (MS) e com o próprio CNPJ do certificado como
+  alvo: **os dois deram 257 também**, refutando a hipótese de que a UF de origem libera. Conclusão:
+  Camada A tem 2 UFs usáveis confirmadas (PR, GO) com este certificado.
+- **2026-09-04** — Kit round 7 rodado: BA, PE, MG também travam por `257` (mesmo padrão); MT deu
+  `cStat 215` (schema, causa não fechada); CE e ES têm endpoint errado (WSDL não respondeu). Balanço
+  final do dia: **9 UFs/grupos testados com o envelope definitivo, 2 soltas (PR, GO), 6 travadas por
+  `257`, 1 ambígua (MT), 2 com endpoint a corrigir (CE, ES).** Decisão registrada: continuar caçando
+  UF por UF tem retorno decrescente — o que abriria o resto (SP, SVRS/~15 UFs, MS, BA, PE, MG) é
+  conseguir um certificado A1 de empresa habilitada a emitir NF-e, decisão de negócio do Felipe, não
+  mais investigação técnica. Nenhum código do produto construído ainda; só os scripts de diagnóstico
+  em `storage/app/sintegra-kit*.sh` (gitignored, descartáveis).
+- **2026-09-04** — Pedido do Santiago: achar o erro do handoff anterior. Investigação por pesquisa
+  pública (sem A1, sem chamada às SEFAZ): **3 das 6 hipóteses do handoff fechadas.** Convênio 57/95 é
+  troca de arquivo/mídia magnética trimestral, nunca foi webservice de consulta — não existe SINTEGRA
+  separado do `ConsCad`. CCC-consulta via webservice segue sem evidência (só portal HTML com login
+  gov.br+hCaptcha, já morto). **Achado principal:** `cStat 257` checa o CNPJ do certificado (extensão
+  `otherName` do TLS) contra o **credenciamento de emissor de DF-e daquela UF**, não contra "é
+  contribuinte de ICMS pleno" — SP, MS, MG, GO, CE, ES têm portal de **credenciamento voluntário**
+  self-service (só com A1). Mas o CNAE da F.D.D. Serviços (`6203-1/00`, TI pura, sem IE em lugar
+  nenhum, checado via `minhareceita.org` grátis) não é o perfil-alvo desses programas (miram MEI/
+  produtor rural) — elegibilidade **não testada**. Habilitação confirmada como **por UF**, não lista
+  nacional única. Caminho alternativo mais barato registrado: A1 de QUALQUER CNPJ já habilitado
+  resolve consulta de QUALQUER alvo (gate é sobre quem pergunta). Três opções levantadas para o
+  Felipe decidir (credenciar F.D.D. em SP / conseguir A1 de cliente já habilitado / manter teto
+  PR+GO) — nenhuma executada, decisão pendente. Ver seção "🟢 ATUALIZAÇÃO" para o detalhe completo.

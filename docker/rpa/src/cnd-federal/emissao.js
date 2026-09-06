@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 
 import puppeteer from 'puppeteer-core';
 
@@ -92,13 +93,43 @@ const sorteio = (min, max) => Math.round(min + Math.random() * (max - min));
  * ⚠️ Vale para ESTE alvo. ONR, JUCER e TJMG continuam no `navegador.js` compartilhado — lá o stealth
  * é o que faz funcionar.
  */
-const PORTA_CDP = 9333;
+/**
+ * Porta de depuração EFÊMERA, escolhida pelo kernel e lida do `DevToolsActivePort` do perfil.
+ *
+ * 🔴 Era fixa (9333), e porta fixa não falha alto — falha CALADA e no alvo errado. Um chrome órfão
+ * (medição manual, volta que escapou do `finally`, container reiniciado no meio) continua ouvindo
+ * em 9333; o chrome novo não consegue ligar na porta ocupada e MORRE, mas o laço de espera abaixo
+ * recebe `200` do órfão e conecta nele — outro perfil, outra sessão, e um `processo.pid` que não é
+ * o dono do browser, então o `kill` do `finally` mata a casca e deixa o órfão vivo para envenenar a
+ * próxima volta. Foi o que derrubou jobs reais de `cnd_federal` em 2026-09-04.
+ *
+ * Com porta 0 cada volta ganha a sua, o arquivo vive DENTRO do `--user-data-dir` desta volta, e
+ * conectar no browser de outra pessoa deixa de ser possível por construção.
+ */
+const lerPortaDevTools = (perfil) => {
+  try {
+    const porta = Number(readFileSync(`${perfil}/DevToolsActivePort`, 'utf8').split('\n')[0]);
+
+    return Number.isInteger(porta) && porta > 0 ? porta : null;
+  } catch {
+    // O arquivo só aparece quando o chrome termina de subir.
+    return null;
+  }
+};
+
+/** Apaga o `--user-data-dir` da volta. Descartável por construção — cada volta abre o seu. */
+const descartarPerfil = (perfil) => {
+  try {
+    rmSync(perfil, { recursive: true, force: true });
+  } catch { /* já sumiu, ou o kernel ainda está soltando; o /tmp do contêiner é efêmero */ }
+};
 
 const abrirNavegadorProprio = async () => {
-  const perfil = `/tmp/cnd-perfil-${Date.now()}`;
+  // O pid entra no nome porque o `Date.now()` de duas voltas coladas pode empatar em ms.
+  const perfil = `/tmp/cnd-perfil-${Date.now()}-${process.pid}`;
 
   const processo = spawn(config.navegador.executavel, [
-    `--remote-debugging-port=${PORTA_CDP}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${perfil}`,
     '--no-sandbox',
     '--disable-setuid-sandbox',
@@ -126,22 +157,24 @@ const abrirNavegadorProprio = async () => {
   // continua idêntico; só o passo encolheu.
   for (let i = 0; i < 300; i++) {
     try {
-      const r = await fetch(`http://127.0.0.1:${PORTA_CDP}/json/version`);
-      if (r.ok) {
+      const porta = lerPortaDevTools(perfil);
+      const r = porta === null ? null : await fetch(`http://127.0.0.1:${porta}/json/version`);
+      if (r?.ok) {
         const navegador = await puppeteer.connect({
-          browserURL: `http://127.0.0.1:${PORTA_CDP}`,
+          browserURL: `http://127.0.0.1:${porta}`,
           defaultViewport: null,
           // Máquina lenta: com o padrão de 180 s, `Runtime.callFunctionOn` estourava no meio.
           protocolTimeout: 300000,
         });
 
-        return { navegador, processo };
+        return { navegador, processo, perfil };
       }
     } catch { /* ainda subindo */ }
     await dorme(200);
   }
 
   try { processo.kill('SIGKILL'); } catch { /* já morto */ }
+  descartarPerfil(perfil);
   throw new FalhaRpa(CODIGO.NAVEGADOR, 'o chrome não abriu a porta de depuração', { recuperavel: true });
 };
 
@@ -406,7 +439,7 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
     // veredito anterior — a tentativa seguinte nasceria condenada.
     // Navegador NOVO a cada volta, e não contexto reusado: token de hCaptcha é de uso único, e a
     // aba que levou um veredito carrega o estado dele.
-    const { navegador, processo } = await abrirNavegadorProprio();
+    const { navegador, processo, perfil } = await abrirNavegadorProprio();
     const page = (await navegador.pages())[0] ?? await navegador.newPage();
 
     try {
@@ -515,6 +548,10 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
       try { processo.kill('SIGKILL'); } catch { /* pai já morto */ }
       // Só o tempo de o SIGKILL ser colhido pelo kernel e a memória voltar — não é backoff.
       await dorme(500);
+      // Perfil é descartável e pesa ~30-60 MB por volta. Ninguém apagava, e num teto de 40
+      // tentativas isso é ~2 GB de `/tmp` por consulta numa instância que tem 956 MB de RAM.
+      // Depois do kill: o chrome ainda escreve no perfil enquanto vive.
+      descartarPerfil(perfil);
     }
 
     // 🔴 A espera entre voltas é POR CÓDIGO, e a assimetria é o ponto — os dois desfechos têm

@@ -4,13 +4,13 @@
         {{-- Header Section --}}
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4 sm:mb-6">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Nova Consulta</h1>
-                <p class="text-xs text-gray-500 mt-1">Selecione participantes, escolha o produto de consulta e execute consultas fiscais em lote.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Nova Consulta</h1>
+                <p class="text-sm text-gray-500 mt-1">Selecione participantes, escolha o produto de consulta e execute consultas fiscais em lote.</p>
             </div>
             <div class="grid w-full grid-cols-2 gap-2 sm:w-auto sm:flex sm:items-center sm:justify-end flex-shrink-0">
                 <a
                     href="/app/consulta/planos"
-                    class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4 sm:text-sm"
+                    class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4 sm:text-sm"
                     data-link
                 >
                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -20,7 +20,7 @@
                 </a>
                 <a
                     href="/app/consulta/historico"
-                    class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4 sm:text-sm"
+                    class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4 sm:text-sm"
                     data-link
                 >
                     <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -35,7 +35,7 @@
             $mostrarCapGratuito = $gratuitoCap !== null && ! ($gratuitoCap['bloqueado'] === false && ($gratuitoCap['usados'] ?? 0) === 0 && ($hasMadeFirstPurchase ?? false));
         @endphp
         @if($gratuitoCap !== null && !($hasMadeFirstPurchase ?? false))
-            <div class="mb-3 px-3 py-2 rounded border flex items-center gap-2 text-xs"
+            <div class="mb-3 px-3 py-2 rounded border flex items-center gap-2 text-sm"
                  style="background-color: var(--ui-tint-green-bg); border-color: var(--ui-tint-green-border);">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #16a34a;">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -149,46 +149,46 @@
                         </svg>
                         <span class="text-sm font-semibold text-gray-900">Como funciona a Consulta de CNPJ em Lote</span>
                     </div>
-                    <span class="text-[11px] font-semibold text-gray-500 group-open:hidden">Abrir</span>
-                    <span class="text-[11px] font-semibold text-gray-500 hidden group-open:inline">Fechar</span>
+                    <span class="text-sm font-semibold text-gray-500 group-open:hidden">Abrir</span>
+                    <span class="text-sm font-semibold text-gray-500 hidden group-open:inline">Fechar</span>
                 </summary>
 
                 <div class="border-t border-gray-200">
                     <div class="px-4 py-4">
-                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-3">Fluxo em 4 etapas</p>
+                        <p class="text-sm font-semibold text-gray-500 mb-3">Fluxo em 4 etapas</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="relative pl-10">
-                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background-color: #2563eb;">1</span>
+                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background-color: #2563eb;">1</span>
                                 <p class="text-sm font-semibold text-gray-900">Selecionar participantes</p>
-                                <p class="text-xs text-gray-600 mt-0.5">Use as abas Participantes, Clientes ou Grupos — com filtros avançados e seleção em massa por página.</p>
+                                <p class="text-sm text-gray-600 mt-0.5">Use as abas Participantes, Clientes ou Grupos — com filtros avançados e seleção em massa por página.</p>
                             </div>
                             <div class="relative pl-10">
-                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background-color: #2563eb;">2</span>
+                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background-color: #2563eb;">2</span>
                                 <p class="text-sm font-semibold text-gray-900">Escolher o produto</p>
-                                <p class="text-xs text-gray-600 mt-0.5">Cinco planos cobrindo desde dados cadastrais básicos até due diligence completa com certidões federais, estaduais e municipais.</p>
+                                <p class="text-sm text-gray-600 mt-0.5">Cinco planos cobrindo desde dados cadastrais básicos até due diligence completa com certidões federais, estaduais e municipais.</p>
                             </div>
                             <div class="relative pl-10">
-                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background-color: #2563eb;">3</span>
+                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background-color: #2563eb;">3</span>
                                 <p class="text-sm font-semibold text-gray-900">Confirmar custo</p>
-                                <p class="text-xs text-gray-600 mt-0.5">O resumo à direita mostra o custo total e seu saldo antes de executar — sem cobrança surpresa.</p>
+                                <p class="text-sm text-gray-600 mt-0.5">O resumo à direita mostra o custo total e seu saldo antes de executar — sem cobrança surpresa.</p>
                             </div>
                             <div class="relative pl-10">
-                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background-color: #2563eb;">4</span>
+                                <span class="absolute left-0 top-0 w-7 h-7 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background-color: #2563eb;">4</span>
                                 <p class="text-sm font-semibold text-gray-900">Acompanhar e exportar</p>
-                                <p class="text-xs text-gray-600 mt-0.5">Progresso em tempo real (etapa a etapa) e resultados exportáveis em CSV ao final.</p>
+                                <p class="text-sm text-gray-600 mt-0.5">Progresso em tempo real (etapa a etapa) e resultados exportáveis em CSV ao final.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="px-4 py-4 border-t border-gray-200">
                         <div class="flex items-center justify-between mb-3">
-                            <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Matriz de produtos</p>
-                            <span class="text-[10px] font-semibold text-gray-400">O que cada plano consulta</span>
+                            <p class="text-sm font-semibold text-gray-500">Matriz de produtos</p>
+                            <span class="text-sm font-semibold text-gray-500">O que cada plano consulta</span>
                         </div>
                         <div class="overflow-x-auto border border-gray-200 rounded">
-                            <table class="w-full text-xs tabela-cards">
+                            <table class="w-full text-sm tabela-cards">
                                 <thead style="background-color: var(--ui-surface-muted);">
-                                    <tr class="text-left text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
+                                    <tr class="text-left text-sm font-semibold text-gray-500">
                                         <th class="py-2 px-3">Produto</th>
                                         <th class="py-2 px-3">Inclui</th>
                                         <th class="py-2 px-3">Custo</th>
@@ -203,7 +203,7 @@
                                         @endif
                                         <tr>
                                             <td class="py-2 px-3">
-                                                <span class="inline-block px-2 py-0.5 rounded text-white text-[10px] font-semibold whitespace-nowrap" style="background-color: {{ $pd['badge_hex'] }};">{{ $pd['nome'] }}</span>
+                                                <span class="inline-block px-2 py-0.5 rounded text-white text-sm font-semibold whitespace-nowrap" style="background-color: {{ $pd['badge_hex'] }};">{{ $pd['nome'] }}</span>
                                             </td>
                                             <td class="py-2 px-3 text-gray-600" data-label="Inclui">{{ implode(' · ', $pd['consultas']) }}</td>
                                             <td class="py-2 px-3 font-medium text-gray-900 whitespace-nowrap" data-label="Custo">
@@ -216,9 +216,9 @@
                                             <td class="py-2 px-3 text-gray-500" data-label="Quando usar">{{ $pd['casos_uso'][0] ?? '—' }}</td>
                                             <td class="py-2 px-3" data-label="Acesso">
                                                 @if ($pd['locked'])
-                                                    <span class="inline-block px-2 py-0.5 rounded text-white text-[10px] font-semibold whitespace-nowrap" style="background-color: #b45309;">Requer 1ª compra</span>
+                                                    <span class="inline-block px-2 py-0.5 rounded text-white text-sm font-semibold whitespace-nowrap" style="background-color: #b45309;">Requer 1ª compra</span>
                                                 @else
-                                                    <span class="inline-block px-2 py-0.5 rounded text-white text-[10px] font-semibold whitespace-nowrap" style="background-color: #047857;">Liberado</span>
+                                                    <span class="inline-block px-2 py-0.5 rounded text-white text-sm font-semibold whitespace-nowrap" style="background-color: #047857;">Liberado</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -230,8 +230,8 @@
 
                     <div class="px-4 py-4 border-t border-gray-200">
                         <div class="flex items-center justify-between mb-3">
-                            <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Como é cobrado</p>
-                            <span class="text-[10px] font-semibold text-gray-400">Modelo pré-pago em reais</span>
+                            <p class="text-sm font-semibold text-gray-500">Como é cobrado</p>
+                            <span class="text-sm font-semibold text-gray-500">Modelo pré-pago em reais</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div class="border border-gray-300 rounded p-3">
@@ -243,40 +243,40 @@
                                         ->map(fn ($x) => $x['nome'].' '.\App\Support\Dinheiro::brl($x['valor_reais']))
                                         ->implode(', ');
                                 @endphp
-                                <p class="text-[11px] text-gray-500 mt-1">Escada comercial atual: {{ $escadaTxt }} por CNPJ.</p>
+                                <p class="text-sm text-gray-500 mt-1">Escada comercial atual: {{ $escadaTxt }} por CNPJ.</p>
                             </div>
                             <div class="border border-gray-300 rounded p-3">
                                 <p class="text-sm font-semibold text-gray-900">Cobrança só na confirmação</p>
-                                <p class="text-[11px] text-gray-500 mt-1">O botão Executar mostra o total antes de debitar. Nada é descontado enquanto você monta o lote.</p>
+                                <p class="text-sm text-gray-500 mt-1">O botão Executar mostra o total antes de debitar. Nada é descontado enquanto você monta o lote.</p>
                             </div>
                             <div class="border border-gray-300 rounded p-3">
                                 <p class="text-sm font-semibold text-gray-900">Estorno automático em falha</p>
-                                <p class="text-[11px] text-gray-500 mt-1">Se o provedor externo falhar em algum CNPJ, o valor correspondente volta para sua conta.</p>
+                                <p class="text-sm text-gray-500 mt-1">Se o provedor externo falhar em algum CNPJ, o valor correspondente volta para sua conta.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="px-4 py-4 border-t border-gray-200">
                         <div class="flex items-center justify-between mb-3">
-                            <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Onde os dados vêm</p>
-                            <span class="text-[10px] font-semibold text-gray-400">Fontes oficiais</span>
+                            <p class="text-sm font-semibold text-gray-500">Onde os dados vêm</p>
+                            <span class="text-sm font-semibold text-gray-500">Fontes oficiais</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div class="border border-gray-300 rounded p-3">
                                 <p class="text-sm font-semibold text-gray-900">Consultas feitas em fontes oficiais</p>
-                                <p class="text-[11px] text-gray-600 leading-relaxed mt-1">Receita Federal/PGFN (situação cadastral, QSA, regime tributário, CND Federal), TST (CNDT), Caixa (FGTS), SEFAZ (CND Estadual), prefeituras (CND Municipal) e SINTEGRA.</p>
+                                <p class="text-sm text-gray-600 leading-relaxed mt-1">Receita Federal/PGFN (situação cadastral, QSA, regime tributário, CND Federal), TST (CNDT), Caixa (FGTS), SEFAZ (CND Estadual), prefeituras (CND Municipal) e SINTEGRA.</p>
                             </div>
                             <div class="border border-gray-300 rounded p-3">
                                 <p class="text-sm font-semibold text-gray-900">Toda consulta no fornecedor é paga</p>
-                                <p class="text-[11px] text-gray-600 leading-relaxed mt-1">Mesmo as do plano Gratuito custam para o OficialData — são subsidiadas para você experimentar o produto. Não existe chamada "de graça" no fornecedor.</p>
+                                <p class="text-sm text-gray-600 leading-relaxed mt-1">Mesmo as do plano Gratuito custam para o OficialData — são subsidiadas para você experimentar o produto. Não existe chamada "de graça" no fornecedor.</p>
                             </div>
                         </div>
                     </div>
 
                     <div class="px-4 py-4 border-t border-gray-200">
                         <div class="rounded border border-gray-200 p-3" style="background-color: var(--ui-tint-amber-bg);">
-                            <p class="text-[11px] font-semibold text-gray-700 mb-1">O que significa "Indeterminado" numa CND?</p>
-                            <p class="text-xs text-gray-600 leading-relaxed">Quando a Receita Federal retorna o código <code class="px-1 py-0.5 rounded bg-gray-100 text-[11px]">611</code>, a certidão <strong>não pode ser emitida pela internet</strong> por insuficiência de dados na origem — isso <strong>não quer dizer que o CNPJ está irregular</strong>. O OficialData preserva esse status como <strong>INDETERMINADO</strong> (nunca como "pendente" ou "irregular") e mantém a mensagem original da Receita no resultado para você auditar.</p>
+                            <p class="text-sm font-semibold text-gray-700 mb-1">O que significa "Indeterminado" numa CND?</p>
+                            <p class="text-sm text-gray-600 leading-relaxed">Quando a Receita Federal retorna o código <code class="px-1 py-0.5 rounded bg-gray-100 text-sm">611</code>, a certidão <strong>não pode ser emitida pela internet</strong> por insuficiência de dados na origem — isso <strong>não quer dizer que o CNPJ está irregular</strong>. O OficialData preserva esse status como <strong>INDETERMINADO</strong> (nunca como "pendente" ou "irregular") e mantém a mensagem original da Receita no resultado para você auditar.</p>
                         </div>
                     </div>
                 </div>
@@ -287,33 +287,33 @@
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo Operacional</span>
-                        <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">Consultas em lote</span>
+                        <span class="text-base font-semibold text-gray-900">Resumo Operacional</span>
+                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">Consultas em lote</span>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-gray-200">
                     <div class="px-4 py-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participantes</p>
+                        <p class="text-sm font-semibold text-gray-600">Participantes</p>
                         <p class="text-lg font-bold text-gray-900">{{ number_format($totalParticipantes ?? 0, 0, ',', '.') }}</p>
-                        <p class="text-[11px] text-gray-500 mt-1">Base disponível para seleção</p>
+                        <p class="text-sm text-gray-500 mt-1">Base disponível para seleção</p>
                     </div>
                     <div class="px-4 py-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Clientes</p>
+                        <p class="text-sm font-semibold text-gray-600">Clientes</p>
                         <p class="text-lg font-bold text-gray-900">{{ number_format(($clientes ?? collect())->count(), 0, ',', '.') }}</p>
-                        <p class="text-[11px] text-gray-500 mt-1">Vínculos prontos para filtro</p>
+                        <p class="text-sm text-gray-500 mt-1">Vínculos prontos para filtro</p>
                     </div>
                     <div class="px-4 py-4">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Grupos</p>
+                        <p class="text-sm font-semibold text-gray-600">Grupos</p>
                         <p class="text-lg font-bold text-gray-900">{{ number_format(($grupos ?? collect())->count(), 0, ',', '.') }}</p>
-                        <p class="text-[11px] text-gray-500 mt-1">Segmentações cadastradas</p>
+                        <p class="text-sm text-gray-500 mt-1">Segmentações cadastradas</p>
                     </div>
                     <div class="px-4 py-4" style="background-color: var(--ui-tint-green-bg)">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-[10px] font-semibold uppercase tracking-wide" style="color: var(--ui-tint-green-text)">Saldo</p>
-                            <span class="text-[9px] font-bold uppercase tracking-wide text-white px-1.5 py-0.5 rounded" style="background-color: #047857">Saldo</span>
+                            <p class="text-sm font-semibold" style="color: var(--ui-tint-green-text)">Saldo</p>
+                            <span class="text-sm font-semibold text-white px-1.5 py-0.5 rounded" style="background-color: #047857">Saldo</span>
                         </div>
                         <p class="text-xl font-bold mt-0.5" style="color: var(--ui-tint-green-text)">{{ \App\Support\Dinheiro::brl($saldoReais ?? 0) }}</p>
-                        <p class="text-[11px] mt-1" style="color: var(--ui-tint-green-text)">Disponível para consulta</p>
+                        <p class="text-sm mt-1" style="color: var(--ui-tint-green-text)">Disponível para consulta</p>
                     </div>
                 </div>
             </div>
@@ -322,8 +322,8 @@
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Cadastro Rápido de CNPJ</span>
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">Em breve</span>
+                        <span class="text-base font-semibold text-gray-900">Cadastro Rápido de CNPJ</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">Em breve</span>
                     </div>
                 </div>
                 <div class="px-4 py-4 opacity-60">
@@ -372,8 +372,8 @@
                         {{-- Tab Bar --}}
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                             <div class="flex items-center justify-between gap-3">
-                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Selecionar Participantes</span>
-                                <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">Nome + detalhes expandíveis</span>
+                                <span class="text-base font-semibold text-gray-900">Selecionar Participantes</span>
+                                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">Nome + detalhes expandíveis</span>
                             </div>
                         </div>
                         <div class="px-4 py-3 border-b border-gray-200">
@@ -398,13 +398,13 @@
                             {{-- Barra de contexto (aparece ao filtrar por cliente/grupo) --}}
                             <div id="participantes-context" class="hidden px-4 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
                                 <div class="flex items-center gap-2">
-                                    <button type="button" id="btn-clear-filter-context" class="text-xs text-gray-700 hover:text-gray-900 font-medium">
+                                    <button type="button" id="btn-clear-filter-context" class="text-sm text-gray-700 hover:text-gray-900 font-medium">
                                         &larr; Todos
                                     </button>
-                                    <span class="text-xs text-gray-400">|</span>
-                                    <span id="filter-context-label" class="text-xs text-gray-700 font-medium"></span>
+                                    <span class="text-sm text-gray-500">|</span>
+                                    <span id="filter-context-label" class="text-sm text-gray-700 font-medium"></span>
                                 </div>
-                                <button type="button" id="btn-remove-filter-chip" class="p-0.5 text-gray-400 hover:text-gray-700 transition">
+                                <button type="button" id="btn-remove-filter-chip" class="p-0.5 text-gray-500 hover:text-gray-700 transition">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                                     </svg>
@@ -413,18 +413,18 @@
 
                             {{-- Filtros --}}
                             <div class="px-4 py-4 border-b border-gray-200" data-mobile-filters>
-                                <p class="text-xs text-gray-600 mb-3">Selecione os CNPJs que quer consultar e refine com os filtros abaixo.</p>
+                                <p class="text-sm text-gray-600 mb-3">Selecione os CNPJs que quer consultar e refine com os filtros abaixo.</p>
 
                                 {{-- Básico --}}
                                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Buscar</label>
+                                        <label class="block text-sm text-gray-500 mb-1">Buscar</label>
                                         <input type="text" id="filtro-busca" placeholder="CNPJ, razão social ou fantasia"
-                                            class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                            class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Situação cadastral</label>
-                                        <select id="filtro-situacao-cadastral" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">Situação cadastral</label>
+                                        <select id="filtro-situacao-cadastral" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todas as situações</option>
                                             @foreach(($participantesSituacoes ?? collect(['ATIVA','BAIXADA','INAPTA','SUSPENSA','NULA'])) as $sit)
                                                 <option value="{{ $sit }}">{{ ucfirst(mb_strtolower($sit)) }}</option>
@@ -432,11 +432,11 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="flex items-center gap-1 text-[11px] text-gray-500 mb-1">
+                                        <label class="flex items-center gap-1 text-sm text-gray-500 mb-1">
                                             Status da consulta
                                             <span class="filtro-help" data-help="Há quanto tempo você consultou esse CNPJ. Útil pra achar quem precisa re-consultar.">?</span>
                                         </label>
-                                        <select id="filtro-status-consulta" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <select id="filtro-status-consulta" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Qualquer status</option>
                                             <option value="nunca">Nunca consultado</option>
                                             <option value="desatualizada">Desatualizada (+30 dias)</option>
@@ -444,8 +444,8 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Ordenar por</label>
-                                        <select id="filtro-ordenar" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">Ordenar por</label>
+                                        <select id="filtro-ordenar" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="valor" selected>Maior valor movimentado</option>
                                             <option value="razao">Razão social (A–Z)</option>
                                             <option value="ultima_consulta">Última consulta (mais antiga)</option>
@@ -456,18 +456,18 @@
 
                                 {{-- Toggle avançados --}}
                                 <div class="mt-3">
-                                    <button type="button" id="btn-toggle-avancados" class="inline-flex items-center gap-1.5 text-[13px] text-gray-600 hover:text-gray-900 font-medium">
+                                    <button type="button" id="btn-toggle-avancados" class="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 font-medium">
                                         <svg id="icon-avancados" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                         Filtros avançados
-                                        <span id="badge-avancados" class="hidden text-[10px] text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">0</span>
+                                        <span id="badge-avancados" class="hidden text-sm text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">0</span>
                                     </button>
                                 </div>
 
                                 {{-- Avançados (colapsado) --}}
                                 <div id="filtros-avancados" class="hidden mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Origem</label>
-                                        <select id="filtro-origem" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">Origem</label>
+                                        <select id="filtro-origem" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todas as origens</option>
                                             <option value="NFE">NF-e</option>
                                             <option value="NFSE">NFS-e</option>
@@ -478,16 +478,16 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Tipo de pessoa</label>
-                                        <select id="filtro-tipo-documento" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">Tipo de pessoa</label>
+                                        <select id="filtro-tipo-documento" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todos os tipos</option>
                                             <option value="PJ">Pessoa Jurídica</option>
                                             <option value="PF">Pessoa Física</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">UF</label>
-                                        <select id="filtro-uf" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">UF</label>
+                                        <select id="filtro-uf" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todas as UFs</option>
                                             @foreach(($participantesUfs ?? collect()) as $uf)
                                                 <option value="{{ $uf }}">{{ $uf }}</option>
@@ -495,8 +495,8 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Cliente</label>
-                                        <select id="filtro-cliente" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">Cliente</label>
+                                        <select id="filtro-cliente" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todos os clientes</option>
                                             @foreach($clientes as $cliente)
                                                 <option value="{{ $cliente->id }}">{{ $cliente->razao_social ?? $cliente->nome }}</option>
@@ -504,8 +504,8 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Grupo</label>
-                                        <select id="filtro-grupo" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <label class="block text-sm text-gray-500 mb-1">Grupo</label>
+                                        <select id="filtro-grupo" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todos os grupos</option>
                                             @foreach($grupos as $grupo)
                                                 <option value="{{ $grupo->id }}">{{ $grupo->nome }}</option>
@@ -513,11 +513,11 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="flex items-center gap-1 text-[11px] text-gray-500 mb-1">
+                                        <label class="flex items-center gap-1 text-sm text-gray-500 mb-1">
                                             Relação fiscal
                                             <span class="filtro-help" data-help="Se o CNPJ te vendeu (fornecedor), comprou (cliente) ou ambos, segundo suas notas EFD.">?</span>
                                         </label>
-                                        <select id="filtro-relacao" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <select id="filtro-relacao" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todas as relações</option>
                                             <option value="fornecedor">Fornecedor</option>
                                             <option value="cliente">Cliente</option>
@@ -526,11 +526,11 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="flex items-center gap-1 text-[11px] text-gray-500 mb-1">
+                                        <label class="flex items-center gap-1 text-sm text-gray-500 mb-1">
                                             Regularidade (CND)
                                             <span class="filtro-help" data-help="Resultado da última consulta: regular, irregular, indeterminada (código 611) ou nunca consultado.">?</span>
                                         </label>
-                                        <select id="filtro-regularidade" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <select id="filtro-regularidade" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Qualquer regularidade</option>
                                             <option value="regular">Regular</option>
                                             <option value="irregular">Irregular</option>
@@ -539,36 +539,36 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="flex items-center gap-1 text-[11px] text-gray-500 mb-1">
+                                        <label class="flex items-center gap-1 text-sm text-gray-500 mb-1">
                                             Monitoramento
                                             <span class="filtro-help" data-help="Se o CNPJ tem monitoramento recorrente ativo.">?</span>
                                         </label>
-                                        <select id="filtro-monitorado" class="w-full px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <select id="filtro-monitorado" class="w-full px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             <option value="">Todos</option>
                                             <option value="sim">Monitorado</option>
                                             <option value="nao">Não monitorado</option>
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Valor movimentado (R$)</label>
+                                        <label class="block text-sm text-gray-500 mb-1">Valor movimentado (R$)</label>
                                         <div class="flex gap-2">
-                                            <select id="filtro-valor-op" class="w-24 px-2 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700">
+                                            <select id="filtro-valor-op" class="w-24 px-2 py-2.5 border border-gray-300 rounded text-sm text-gray-700">
                                                 <option value="min">≥</option>
                                                 <option value="max">≤</option>
                                             </select>
                                             <input type="number" id="filtro-valor" min="0" step="0.01" inputmode="decimal" placeholder="0,00"
-                                                class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                                class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                         </div>
                                     </div>
                                     <div>
-                                        <label class="block text-[11px] text-gray-500 mb-1">Quantidade de notas</label>
+                                        <label class="block text-sm text-gray-500 mb-1">Quantidade de notas</label>
                                         <div class="flex gap-2">
-                                            <select id="filtro-qtd-op" class="w-24 px-2 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700">
+                                            <select id="filtro-qtd-op" class="w-24 px-2 py-2.5 border border-gray-300 rounded text-sm text-gray-700">
                                                 <option value="min">≥</option>
                                                 <option value="max">≤</option>
                                             </select>
                                             <input type="number" id="filtro-qtd" min="0" step="1" inputmode="numeric" placeholder="0"
-                                                class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-[13px] text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                                class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                         </div>
                                     </div>
                                 </div>
@@ -576,8 +576,8 @@
                                 {{-- Chips ativos + contador --}}
                                 <div class="flex flex-wrap items-center gap-2 mt-3 min-h-[1.5rem]">
                                     <div id="participantes-chips" class="flex flex-wrap items-center gap-2"></div>
-                                    <button type="button" id="btn-limpar-tudo" class="hidden text-[12px] text-gray-500 hover:text-gray-800 underline">Limpar tudo</button>
-                                    <span id="participantes-count" class="ml-auto text-[12px] text-gray-500"></span>
+                                    <button type="button" id="btn-limpar-tudo" class="hidden text-sm text-gray-500 hover:text-gray-800 underline">Limpar tudo</button>
+                                    <span id="participantes-count" class="ml-auto text-sm text-gray-500"></span>
                                 </div>
 
                                 {{-- Acoes em massa --}}
@@ -591,11 +591,11 @@
                                         </button>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span id="contador-selecionados" class="text-xs text-gray-500">
+                                        <span id="contador-selecionados" class="text-sm text-gray-500">
                                             <span id="total-selecionados">0</span> selecionados
                                         </span>
                                         <button type="button" onclick="if(window.reloadParticipantes) window.reloadParticipantes();"
-                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
+                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
                                             title="Atualizar lista">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -614,7 +614,7 @@
                                             <th class="w-10 px-3 py-2.5 text-left bg-gray-50">
                                                 <input type="checkbox" id="checkbox-todos" class="w-4 h-4 text-gray-600 rounded border-gray-300">
                                             </th>
-                                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Participante</th>
+                                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Participante</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tabela-participantes" class="divide-y divide-gray-100">
@@ -634,15 +634,15 @@
 
                             {{-- Paginacao --}}
                             <div id="paginacao-container" class="border-t border-gray-300 px-4 py-3 flex items-center justify-between">
-                                <div class="text-[10px] text-gray-500 uppercase tracking-wide">
+                                <div class="text-sm text-gray-500">
                                     <span id="pag-inicio">0</span>-<span id="pag-fim">0</span> de <span id="pag-total">0</span>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <button type="button" id="btn-pag-anterior" class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40" disabled>
+                                    <button type="button" id="btn-pag-anterior" class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40" disabled>
                                         Anterior
                                     </button>
-                                    <span id="pag-atual" class="text-[10px] text-gray-500 uppercase tracking-wide">1</span>
-                                    <button type="button" id="btn-pag-proximo" class="px-3 py-1.5 text-[10px] text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40" disabled>
+                                    <span id="pag-atual" class="text-sm text-gray-500">1</span>
+                                    <button type="button" id="btn-pag-proximo" class="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 disabled:opacity-40" disabled>
                                         Próximo
                                     </button>
                                 </div>
@@ -652,7 +652,7 @@
                         {{-- View: Clientes --}}
                         <div id="view-clientes" class="search-view hidden">
                             <div class="px-4 pt-4">
-                                <p class="text-xs text-gray-500">Selecionar um cliente consulta o <strong>CNPJ da própria empresa</strong> (regularidade). Para consultar as contrapartes de um cliente, use a aba <strong>Grupos</strong> → "Participantes do …".</p>
+                                <p class="text-sm text-gray-500">Selecionar um cliente consulta o <strong>CNPJ da própria empresa</strong> (regularidade). Para consultar as contrapartes de um cliente, use a aba <strong>Grupos</strong> → "Participantes do …".</p>
                             </div>
                             <div class="px-4 py-4 border-b border-gray-200" data-mobile-filters>
                                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
@@ -698,11 +698,11 @@
                                         </button>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span id="contador-clientes-selecionados" class="text-xs text-gray-500">
+                                        <span id="contador-clientes-selecionados" class="text-sm text-gray-500">
                                             <span id="total-clientes-selecionados">0</span> selecionados
                                         </span>
                                         <button type="button" id="btn-atualizar-clientes"
-                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
+                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
                                             title="Atualizar lista de clientes">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -719,12 +719,12 @@
                                         <th class="w-10 px-3 py-2.5 text-left bg-gray-50">
                                             <input type="checkbox" id="checkbox-todos-clientes" class="w-4 h-4 text-gray-600 rounded border-gray-300">
                                         </th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cliente</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente</th>
                                     </tr>
                                 </thead>
                                 <tbody id="lista-clientes" class="divide-y divide-gray-100">
                                     <tr>
-                                        <td colspan="2" class="px-4 py-8 text-center text-sm text-gray-400">Carregando clientes...</td>
+                                        <td colspan="2" class="px-4 py-8 text-center text-sm text-gray-500">Carregando clientes...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -744,11 +744,11 @@
                                         </button>
                                     </div>
                                     <div class="flex items-center gap-3">
-                                        <span id="contador-grupos-selecionados" class="text-xs text-gray-500">
+                                        <span id="contador-grupos-selecionados" class="text-sm text-gray-500">
                                             <span id="total-grupos-selecionados">0</span> selecionados
                                         </span>
                                         <button type="button" id="btn-atualizar-grupos"
-                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
+                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
                                             title="Atualizar lista de grupos">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
@@ -759,7 +759,7 @@
                                 </div>
                             </div>
                             <div id="lista-grupos" class="divide-y divide-gray-100">
-                                <div class="px-5 py-8 text-center text-sm text-gray-400">Carregando grupos...</div>
+                                <div class="px-5 py-8 text-center text-sm text-gray-500">Carregando grupos...</div>
                             </div>
                         </div>
                     </div>
@@ -771,8 +771,8 @@
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                             <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Tipo de Consulta</span>
-                                <button type="button" id="btn-ver-detalhes-planos-lote" class="text-xs text-gray-600 hover:text-gray-900">Ver detalhes</button>
+                                <span class="text-base font-semibold text-gray-900">Tipo de Consulta</span>
+                                <button type="button" id="btn-ver-detalhes-planos-lote" class="text-sm text-gray-600 hover:text-gray-900">Ver detalhes</button>
                             </div>
                         </div>
                         <div class="p-3 flex flex-col gap-1.5">
@@ -794,14 +794,14 @@
                                     </div>
                                     <span class="flex-1 min-w-0 text-sm font-medium text-gray-900 truncate">{{ $pd['nome'] }}</span>
                                     @if($pd['gratuito'])
-                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Grátis</span>
+                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Grátis</span>
                                     @elseif($isLocked)
-                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">Bloq.</span>
+                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">Bloq.</span>
                                     @else
-                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $badgeHex }}">{{ \App\Support\Dinheiro::brl($pd['valor_reais']) }}</span>
+                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $badgeHex }}">{{ \App\Support\Dinheiro::brl($pd['valor_reais']) }}</span>
                                     @endif
                                     @if(!empty($pd['trial_aplicavel']))
-                                        <span class="flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap"
+                                        <span class="flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold whitespace-nowrap"
                                               style="background-color: {{ ($pd['trial_restantes'] ?? 0) > 0 ? 'var(--ui-tint-green-bg)' : 'var(--ui-tint-red-bg)' }}; color: {{ ($pd['trial_restantes'] ?? 0) > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-red-text)' }};">
                                             {{ $pd['trial_restantes'] }} de {{ $pd['trial_limite'] }} no teste
                                         </span>
@@ -819,12 +819,12 @@
                     {{-- Card Resumo --}}
                     <div id="card-resumo-consulta" class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo da Execução</span>
+                            <span class="text-base font-semibold text-gray-900">Resumo da Execução</span>
                         </div>
                         <div class="px-4 py-4">
                             <div class="flex items-center justify-between mb-3">
-                                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Total</span>
-                                <span id="resumo-custo-total" class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">R$ 0,00</span>
+                                <span class="text-sm font-semibold text-gray-600">Total</span>
+                                <span id="resumo-custo-total" class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">R$ 0,00</span>
                             </div>
 
                             <div class="space-y-2 text-sm">
@@ -842,11 +842,11 @@
                                 </div>
                                 <div class="flex justify-between items-center">
                                     <span class="text-gray-500">Custo unitário</span>
-                                    <span id="resumo-custo-unitario" class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">R$ 0,00</span>
+                                    <span id="resumo-custo-unitario" class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">R$ 0,00</span>
                                 </div>
                                 <div class="flex justify-between items-center pt-2 border-t border-gray-100">
                                     <span class="text-gray-500">Seu saldo</span>
-                                    <span id="resumo-saldo" class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">{{ \App\Support\Dinheiro::brl($saldoReais) }}</span>
+                                    <span id="resumo-saldo" class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">{{ \App\Support\Dinheiro::brl($saldoReais) }}</span>
                                 </div>
                             </div>
 
@@ -872,7 +872,7 @@
                 {{-- Card de Progresso --}}
                 <div id="consulta-progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Processamento da Consulta</span>
+                        <span class="text-base font-semibold text-gray-900">Processamento da Consulta</span>
                     </div>
                     <div class="p-4">
                     {{-- Header: ícone + título --}}
@@ -897,13 +897,13 @@
                         <div class="bg-gray-100 rounded-full h-2 overflow-hidden">
                             <div id="progresso-barra" class="bg-gray-800 h-full rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
                         </div>
-                        <p id="progresso-etapa-label" class="text-[11px] text-gray-500 mt-2 hidden"></p>
+                        <p id="progresso-etapa-label" class="text-sm text-gray-500 mt-2 hidden"></p>
                         {{-- Aviso de ORIGEM LENTA (config consultas.fontes_lentas): aparece só
                              enquanto o snapshot de progresso traz `fonte_lenta`. Sem ele o usuário
                              lê a demora do IBAMA/SIGEF como travamento e fecha a página no meio de
                              uma consulta já cobrada. Âmbar de atenção inline (#b45309) — Tailwind v4
                              compila cor pra oklch e não renderiza em todo browser. --}}
-                        <p id="progresso-aviso-lento" class="hidden text-xs mt-2 rounded px-2 py-1.5 leading-snug"
+                        <p id="progresso-aviso-lento" class="hidden text-sm mt-2 rounded px-2 py-1.5 leading-snug"
                            style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
                     </div>
                     {{-- Strip horizontal de etapas (populado via JS com o array `etapas` do plano) --}}
@@ -996,10 +996,10 @@
                 <div class="bg-white rounded border border-gray-300 shadow-lg max-w-lg w-full mx-4 max-h-[90vh] flex flex-col relative overflow-visible">
                     {{-- Modal Header (DANFE) --}}
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Detalhes do Produto</span>
+                        <span class="text-base font-semibold text-gray-900">Detalhes do Produto</span>
                         <div class="flex items-center gap-2">
-                            <span id="carousel-counter-lote" class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">1 / {{ count($planosAtivos) }}</span>
-                            <button type="button" id="btn-fechar-carousel-lote" class="p-1 text-gray-400 hover:text-gray-700 transition-colors">
+                            <span id="carousel-counter-lote" class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">1 / {{ count($planosAtivos) }}</span>
+                            <button type="button" id="btn-fechar-carousel-lote" class="p-1 text-gray-500 hover:text-gray-700 transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                                 </svg>
@@ -1029,7 +1029,7 @@
                                         <div class="overflow-y-auto" style="max-height: calc(90vh - 180px);">
                                             {{-- Seção: Produto --}}
                                             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Produto</span>
+                                                <span class="text-base font-semibold text-gray-900">Produto</span>
                                             </div>
                                             <div class="px-4 py-3 border-b border-gray-200">
                                                 <div class="flex items-center gap-3 mb-2">
@@ -1038,15 +1038,15 @@
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $pd['icone'] }}"></path>
                                                         </svg>
                                                     </div>
-                                                    <h4 class="flex-1 text-sm font-bold text-gray-900 uppercase tracking-wide">{{ $pd['nome'] }}</h4>
+                                                    <h4 class="flex-1 text-sm font-bold text-gray-900">{{ $pd['nome'] }}</h4>
                                                     @if($pd['locked'] ?? false)
-                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">Bloqueado</span>
+                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">Bloqueado</span>
                                                     @elseif($pd['gratuito'])
-                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Grátis</span>
+                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Grátis</span>
                                                     @elseif($pd['promo'])
-                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b45309">{{ \App\Support\Dinheiro::brl($pd['valor_reais']) }}</span>
+                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309">{{ \App\Support\Dinheiro::brl($pd['valor_reais']) }}</span>
                                                     @else
-                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $badgeHex }}">{{ \App\Support\Dinheiro::brl($pd['valor_reais']) }}</span>
+                                                        <span class="whitespace-nowrap flex-shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $badgeHex }}">{{ \App\Support\Dinheiro::brl($pd['valor_reais']) }}</span>
                                                     @endif
                                                 </div>
                                                 <p class="text-sm text-gray-700">{{ $pd['descricao'] }}</p>
@@ -1055,7 +1055,7 @@
                                                     <div class="mt-3 bg-white rounded border border-gray-300 border-l-4 p-3 text-sm text-gray-700" style="border-left-color: var(--ui-text-faint)">
                                                         <div class="flex items-center justify-between gap-3">
                                                             <span>Disponível após a primeira recarga.</span>
-                                                            <a href="/app/saldo" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline whitespace-nowrap">Adicionar saldo</a>
+                                                            <a href="/app/saldo" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline whitespace-nowrap">Adicionar saldo</a>
                                                         </div>
                                                     </div>
                                                 @endif
@@ -1069,7 +1069,7 @@
 
                                             {{-- Seção: Consultas Incluídas --}}
                                             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Consultas Incluídas</span>
+                                                <span class="text-base font-semibold text-gray-900">Consultas Incluídas</span>
                                             </div>
                                             <div class="px-4 py-3 border-b border-gray-200">
                                                 <ul class="space-y-1.5">
@@ -1086,12 +1086,12 @@
 
                                             {{-- Seção: Quando Usar --}}
                                             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Quando Usar</span>
+                                                <span class="text-base font-semibold text-gray-900">Quando Usar</span>
                                             </div>
                                             <div class="px-4 py-3">
                                                 <ul class="space-y-1.5">
                                                     @foreach($pd['casos_uso'] as $caso)
-                                                        <li class="flex items-start gap-2 text-xs text-gray-600">
+                                                        <li class="flex items-start gap-2 text-sm text-gray-600">
                                                             <svg class="w-3 h-3 text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                                                             </svg>
@@ -1150,15 +1150,15 @@
     }
     .filtro-help {
         display: inline-flex; align-items: center; justify-content: center;
-        width: 14px; height: 14px; border-radius: 9999px;
+        width: 18px; height: 18px; border-radius: 9999px;
         background-color: var(--ui-surface-strong); color: var(--ui-text-soft);
-        font-size: 10px; font-weight: 700; cursor: help; position: relative;
+        font-size: 14px; font-weight: 700; cursor: help; position: relative;
     }
     .filtro-help:hover::after {
         content: attr(data-help);
         position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
         width: 220px; padding: 6px 8px; border-radius: 6px;
-        background-color: var(--ui-action); color: #fff; font-size: 11px; font-weight: 400;
+        background-color: var(--ui-action); color: #fff; font-size: 14px; font-weight: 400;
         line-height: 1.35; z-index: 50; white-space: normal; text-align: left;
     }
 </style>

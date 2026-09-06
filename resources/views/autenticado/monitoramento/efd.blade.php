@@ -13,8 +13,8 @@
 
         <div class="mb-4 sm:mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Importação EFD</h1>
-                <p class="text-xs text-gray-500 mt-1">Envio operacional de arquivos SPED para extrair participantes, notas, catálogo e apurações.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Importação EFD</h1>
+                <p class="text-sm text-gray-500 mt-1">Envio operacional de arquivos SPED para extrair participantes, notas, catálogo e apurações.</p>
             </div>
             <a
                 href="/app/dashboard"
@@ -33,21 +33,21 @@
                 <div class="space-y-4 lg:col-span-2">
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Upload do Arquivo</span>
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">TXT até 10 MB</span>
+                            <span class="text-base font-semibold text-gray-900">Upload do Arquivo</span>
+                            <span class="text-sm font-semibold text-gray-600">TXT até 10 MB</span>
                         </div>
                         <div class="p-4 sm:p-5">
                             <div class="mb-4">
-                                <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Tipo de EFD</label>
+                                <label class="block text-sm font-semibold text-gray-600 mb-2">Tipo de EFD</label>
                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                                     <label class="tipo-efd-label flex items-start gap-3 px-4 py-3 border border-gray-300 rounded cursor-pointer transition-colors bg-white hover:bg-gray-50" data-tipo="efd-fiscal">
                                         <input type="radio" name="tipo-efd" value="efd-fiscal" class="mt-0.5 w-4 h-4 text-gray-600 border-gray-300 flex-shrink-0">
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center gap-2 flex-wrap">
                                                 <span class="text-sm font-semibold text-gray-900">EFD Fiscal</span>
-                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Grátis</span>
+                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Grátis</span>
                                             </div>
-                                            <p class="text-xs text-gray-500 mt-1">ICMS/IPI para escrituração fiscal digital.</p>
+                                            <p class="text-sm text-gray-500 mt-1">ICMS/IPI para escrituração fiscal digital.</p>
                                         </div>
                                     </label>
                                     <label class="tipo-efd-label flex items-start gap-3 px-4 py-3 border border-gray-300 rounded cursor-pointer transition-colors bg-white hover:bg-gray-50" data-tipo="efd-contrib">
@@ -55,9 +55,9 @@
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center gap-2 flex-wrap">
                                                 <span class="text-sm font-semibold text-gray-900">EFD Contribuições</span>
-                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Grátis</span>
+                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Grátis</span>
                                             </div>
-                                            <p class="text-xs text-gray-500 mt-1">PIS/COFINS para contribuições federais.</p>
+                                            <p class="text-sm text-gray-500 mt-1">PIS/COFINS para contribuições federais.</p>
                                         </div>
                                     </label>
                                 </div>
@@ -65,21 +65,21 @@
 
                             <div id="efd-extraction-info" class="mb-4 hidden">
                                 <div class="bg-gray-50 border border-gray-200 rounded p-4">
-                                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Escopo da Extração</p>
+                                    <p class="text-sm font-semibold text-gray-600 mb-2">Escopo da Extração</p>
                                     <div id="info-efd-fiscal" class="hidden flex flex-wrap gap-2">
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">Participantes</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">NF-e Mercadorias</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">CT-e</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">Catálogo</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b45309">Apuração ICMS</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">Participantes</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">NF-e Mercadorias</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">CT-e</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">Catálogo</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309">Apuração ICMS</span>
                                     </div>
                                     <div id="info-efd-contrib" class="hidden flex flex-wrap gap-2">
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">Participantes</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">Notas Serviço</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">NF-e Mercadorias</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">Catálogo</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b45309">Apuração PIS/COFINS</span>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">Retenções</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">Participantes</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">Notas Serviço</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">NF-e Mercadorias</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">Catálogo</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309">Apuração PIS/COFINS</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">Retenções</span>
                                     </div>
                                 </div>
                             </div>
@@ -93,8 +93,8 @@
                                     </div>
                                     <div class="space-y-1">
                                         <p class="text-sm font-medium text-gray-500" id="txt-dropzone-main-text">Selecione o tipo de EFD primeiro</p>
-                                        <p class="text-xs text-gray-400" id="txt-dropzone-sub-text">Depois arraste o arquivo .txt aqui ou clique para selecionar</p>
-                                        <p class="text-[11px] text-gray-400 mt-2">Formato .txt | Limite operacional de 10 MB</p>
+                                        <p class="text-sm text-gray-500" id="txt-dropzone-sub-text">Depois arraste o arquivo .txt aqui ou clique para selecionar</p>
+                                        <p class="text-sm text-gray-500 mt-2">Formato .txt | Limite operacional de 10 MB</p>
                                     </div>
                                     <input
                                         type="file"
@@ -115,7 +115,7 @@
                                         </svg>
                                         <div class="min-w-0">
                                             <div class="text-sm font-medium text-gray-900 truncate max-w-[280px]" id="txt-file-name">arquivo.txt</div>
-                                            <div class="text-[11px] text-gray-500" id="txt-file-size">0 MB</div>
+                                            <div class="text-sm text-gray-500" id="txt-file-size">0 MB</div>
                                         </div>
                                     </div>
                                     <button type="button" id="txt-change-file" class="text-gray-500 hover:text-gray-700">
@@ -156,15 +156,15 @@
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
-                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Últimas Importações</span>
-                                <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ min($importacoes->count(), 4) }}</span>
+                                <span class="text-base font-semibold text-gray-900">Últimas Importações</span>
+                                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ min($importacoes->count(), 4) }}</span>
                             </div>
-                            <a href="/app/importacao/historico" data-link class="text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:underline uppercase tracking-wide">Abrir histórico</a>
+                            <a href="/app/importacao/historico" data-link class="text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">Abrir histórico</a>
                         </div>
                         @if($importacoes->isEmpty())
                             <div class="p-4 sm:p-5">
                                 <p class="text-sm text-gray-700">Nenhuma importação registrada ainda.</p>
-                                <p class="text-xs text-gray-500 mt-1">As próximas operações concluídas aparecerão aqui.</p>
+                                <p class="text-sm text-gray-500 mt-1">As próximas operações concluídas aparecerão aqui.</p>
                             </div>
                         @else
                             <div class="divide-y divide-gray-100">
@@ -183,11 +183,11 @@
                                         <div class="flex items-start justify-between gap-3">
                                             <div class="min-w-0">
                                                 <div class="flex items-center gap-2 flex-wrap">
-                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $recentTipoBadge['hex'] }}">{{ $recentTipoBadge['label'] }}</span>
-                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $recentStatus['hex'] }}">{{ $recentStatus['label'] }}</span>
+                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $recentTipoBadge['hex'] }}">{{ $recentTipoBadge['label'] }}</span>
+                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $recentStatus['hex'] }}">{{ $recentStatus['label'] }}</span>
                                                 </div>
                                                 <p class="text-sm text-gray-900 mt-2 truncate" title="{{ $recentImp->filename }}">{{ $recentImp->filename ?? ('Importação #' . $recentImp->id) }}</p>
-                                                <p class="text-[11px] text-gray-500 mt-1">
+                                                <p class="text-sm text-gray-500 mt-1">
                                                     @if($recentImp->competencia)
                                                         <span class="font-medium text-gray-600">{{ $recentImp->competencia }}</span> ·
                                                     @endif
@@ -197,7 +197,7 @@
                                                     @endif
                                                 </p>
                                             </div>
-                                            <span class="text-[10px] text-gray-500 uppercase tracking-wide whitespace-nowrap">{{ $recentImp->created_at->locale('pt_BR')->diffForHumans() }}</span>
+                                            <span class="text-sm text-gray-500 whitespace-nowrap">{{ $recentImp->created_at->locale('pt_BR')->diffForHumans() }}</span>
                                         </div>
                                     </a>
                                 @endforeach
@@ -208,56 +208,56 @@
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden lg:max-w-sm">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Fluxo de Processamento</span>
+                        <span class="text-base font-semibold text-gray-900">Fluxo de Processamento</span>
                     </div>
                     <div class="p-3 sm:p-4 grid grid-cols-1 gap-2.5">
                         <div class="rounded border border-gray-200 bg-gray-50 p-3">
                             <div class="flex items-start gap-2.5">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">1</span>
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-bold text-white flex-shrink-0" style="background-color: #1f2937">1</span>
                                 <div>
-                                    <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Seleção</p>
-                                    <p class="text-xs font-semibold text-gray-900">Escolha o tipo de EFD</p>
-                                    <p class="text-xs text-gray-700 mt-0.5">Defina ICMS/IPI ou Contribuições para habilitar o envio.</p>
+                                    <p class="text-sm font-semibold text-gray-600 mb-0.5">Seleção</p>
+                                    <p class="text-sm font-semibold text-gray-900">Escolha o tipo de EFD</p>
+                                    <p class="text-sm text-gray-700 mt-0.5">Defina ICMS/IPI ou Contribuições para habilitar o envio.</p>
                                 </div>
                             </div>
                         </div>
                         <div class="rounded border border-gray-200 bg-gray-50 p-3">
                             <div class="flex items-start gap-2.5">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">2</span>
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-bold text-white flex-shrink-0" style="background-color: #1f2937">2</span>
                                 <div>
-                                    <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Envio</p>
-                                    <p class="text-xs font-semibold text-gray-900">Anexe o arquivo `.txt`</p>
-                                    <p class="text-xs text-gray-700 mt-0.5">Use o dropzone e respeite o limite de 10 MB.</p>
+                                    <p class="text-sm font-semibold text-gray-600 mb-0.5">Envio</p>
+                                    <p class="text-sm font-semibold text-gray-900">Anexe o arquivo `.txt`</p>
+                                    <p class="text-sm text-gray-700 mt-0.5">Use o dropzone e respeite o limite de 10 MB.</p>
                                 </div>
                             </div>
                         </div>
                         <div class="rounded border border-gray-200 bg-gray-50 p-3">
                             <div class="flex items-start gap-2.5">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">3</span>
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-bold text-white flex-shrink-0" style="background-color: #1f2937">3</span>
                                 <div>
-                                    <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Extração</p>
-                                    <p class="text-xs font-semibold text-gray-900">Consolide os blocos fiscais</p>
-                                    <p class="text-xs text-gray-700 mt-0.5">A rotina extrai participantes, notas, catálogo e apurações.</p>
+                                    <p class="text-sm font-semibold text-gray-600 mb-0.5">Extração</p>
+                                    <p class="text-sm font-semibold text-gray-900">Consolide os blocos fiscais</p>
+                                    <p class="text-sm text-gray-700 mt-0.5">A rotina extrai participantes, notas, catálogo e apurações.</p>
                                 </div>
                             </div>
                         </div>
                         <div class="rounded border border-gray-200 bg-gray-50 p-3">
                             <div class="flex items-start gap-2.5">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">4</span>
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-bold text-white flex-shrink-0" style="background-color: #1f2937">4</span>
                                 <div>
-                                    <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Conferência</p>
-                                    <p class="text-xs font-semibold text-gray-900">Revise a importação</p>
-                                    <p class="text-xs text-gray-700 mt-0.5">Confira o período e priorize o arquivo mais recente.</p>
+                                    <p class="text-sm font-semibold text-gray-600 mb-0.5">Conferência</p>
+                                    <p class="text-sm font-semibold text-gray-900">Revise a importação</p>
+                                    <p class="text-sm text-gray-700 mt-0.5">Confira o período e priorize o arquivo mais recente.</p>
                                 </div>
                             </div>
                         </div>
                         <div class="rounded border border-gray-200 bg-gray-50 p-3">
                             <div class="flex items-start gap-2.5">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">5</span>
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-bold text-white flex-shrink-0" style="background-color: #1f2937">5</span>
                                 <div>
-                                    <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Monitoramento</p>
-                                    <p class="text-xs font-semibold text-gray-900">Acompanhe os dados</p>
-                                    <p class="text-xs text-gray-700 mt-0.5">Abra a importação para navegar pelos dados extraídos.</p>
+                                    <p class="text-sm font-semibold text-gray-600 mb-0.5">Monitoramento</p>
+                                    <p class="text-sm font-semibold text-gray-900">Acompanhe os dados</p>
+                                    <p class="text-sm text-gray-700 mt-0.5">Abra a importação para navegar pelos dados extraídos.</p>
                                 </div>
                             </div>
                         </div>
@@ -278,7 +278,7 @@
     <x-slot:titulo><span id="modal-duplicidade-titulo">Importação duplicada</span></x-slot:titulo>
 
     <p class="text-sm text-gray-700 mb-3 leading-relaxed" id="modal-duplicidade-mensagem"></p>
-    <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2.5 text-[13px]">
+    <div class="rounded border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm">
         <div class="flex items-center justify-between">
             <span class="text-gray-500">Importação existente</span>
             <span class="font-medium text-gray-900" id="modal-duplicidade-tipo"></span>
@@ -292,7 +292,7 @@
             <span class="font-medium text-gray-900" id="modal-duplicidade-data"></span>
         </div>
     </div>
-    <p class="hidden text-[13px] font-medium mt-3" style="color: var(--ui-tint-amber-text)" id="modal-duplicidade-aviso-retificadora">Este arquivo é uma retificadora.</p>
+    <p class="hidden text-sm font-medium mt-3" style="color: var(--ui-tint-amber-text)" id="modal-duplicidade-aviso-retificadora">Este arquivo é uma retificadora.</p>
 
     <x-slot:rodape>
         <div class="flex items-center gap-2">

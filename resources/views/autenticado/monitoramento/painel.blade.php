@@ -43,20 +43,9 @@
 
     // "em 12 dias" e não "13/09/2026": a data absoluta obriga o usuário a fazer a subtração de
     // cabeça toda vez. A data fica ao lado, menor — quem precisa dela ainda a tem.
-    $emDias = function (?int $d) {
-        if ($d === null) {
-            return null;
-        }
-        if ($d < 0) {
-            return 'Atrasada';
-        }
-
-        return match (true) {
-            $d === 0 => 'Hoje',
-            $d === 1 => 'Amanhã',
-            default => "Em {$d} dias",
-        };
-    };
+    // Fonte única do rótulo: o mesmo texto é escrito pelo JSON de `alterarFrequencia`, que
+    // repinta a linha sem recarregar a página.
+    $emDias = fn (?int $d) => \App\Support\Monitoramento\ProximaVerificacao::rotulo($d);
     $faz = function (?int $d) {
         if ($d === null) {
             return null;
@@ -77,7 +66,7 @@
             <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div class="max-w-2xl">
                     <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">Seus monitoramentos</h1>
-                    <p class="mt-0.5 text-xs leading-relaxed" style="color: #bfd4ec">
+                    <p class="mt-0.5 text-sm leading-relaxed" style="color: #bfd4ec">
                         Nós repetimos as consultas na frequência escolhida, comparamos cada resultado e avisamos quando algo muda ou precisa da sua atenção.
                     </p>
                 </div>
@@ -97,20 +86,20 @@
         @if($assinaturas->isNotEmpty())
             <div class="grid grid-cols-2 border-t lg:grid-cols-4" style="border-color: rgba(255,255,255,.18); background-color: rgba(0,0,0,.08)">
                 <div class="px-4 py-2 sm:px-5">
-                    <span class="block text-[9px] uppercase tracking-wide" style="color: #bfd4ec">Acompanhados</span>
+                    <span class="block text-sm" style="color: #bfd4ec">Acompanhados</span>
                     <span class="block text-sm font-bold text-white">{{ $assinaturas->count() }}</span>
                 </div>
                 <div class="border-l px-4 py-2 sm:px-5" style="border-color: rgba(255,255,255,.18)">
-                    <span class="block text-[9px] uppercase tracking-wide" style="color: #bfd4ec">Em funcionamento</span>
+                    <span class="block text-sm" style="color: #bfd4ec">Em funcionamento</span>
                     <span class="block text-sm font-bold text-white">{{ $nAtivos }}</span>
                 </div>
                 <div class="border-t px-4 py-2 sm:border-l sm:px-5 lg:border-t-0" style="border-color: rgba(255,255,255,.18)">
-                    <span class="block text-[9px] uppercase tracking-wide" style="color: #bfd4ec">Precisam de atenção</span>
+                    <span class="block text-sm" style="color: #bfd4ec">Precisam de atenção</span>
                     <span class="block text-sm font-bold text-white">{{ $nAtencao }}</span>
                 </div>
                 <div class="border-l border-t px-4 py-2 sm:px-5 lg:border-t-0" style="border-color: rgba(255,255,255,.18)">
-                    <span class="block text-[9px] uppercase tracking-wide" style="color: #bfd4ec">Próxima verificação</span>
-                    <span class="block text-xs font-bold text-white">{{ $proximaCarteira !== null ? $emDias($proximaCarteira) : 'A programar' }}</span>
+                    <span class="block text-sm" style="color: #bfd4ec">Próxima verificação</span>
+                    <span class="block text-sm font-bold text-white">{{ $proximaCarteira !== null ? $emDias($proximaCarteira) : 'A programar' }}</span>
                 </div>
             </div>
         @endif
@@ -122,13 +111,13 @@
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h2 class="text-sm font-bold text-gray-900">Ajuste de plano necessário</h2>
-                    <p class="text-xs text-gray-600 mt-0.5">
+                    <p class="text-sm text-gray-600 mt-0.5">
                         Seu plano atual permite monitorar até <span class="font-semibold">{{ $_rec['cap'] }}</span> CNPJ(s), mas você tem <span class="font-semibold">{{ $_rec['ocupados'] }}</span> ativos.
                         Escolha quais manter — os demais ficam pausados (dados preservados) e podem ser reativados depois.
                     </p>
                 </div>
                 <button type="button" onclick="modalPainel('modal-reconciliar', true)"
-                    class="inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:opacity-90 whitespace-nowrap" style="background-color: #b45309">
+                    class="inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 whitespace-nowrap" style="background-color: #b45309">
                     Escolher CNPJs
                 </button>
             </div>
@@ -144,10 +133,10 @@
                             <input type="checkbox" name="reconciliar-item" value="{{ $a['id'] }}" data-reconciliar {{ $_downgrade ? '' : 'checked' }}
                                 class="h-4 w-4 rounded border-gray-300">
                             <span class="flex-1 min-w-0">
-                                <span class="block text-[13px] font-medium text-gray-900 truncate">{{ $a['alvo_nome'] }}</span>
-                                <span class="block text-[11px] text-gray-500">{{ $a['alvo_doc'] ?? ($a['membros'] !== null ? $a['membros'].' membros' : '—') }}{{ $_downgrade ? ' · pausado por downgrade' : '' }}</span>
+                                <span class="block text-sm font-medium text-gray-900 truncate">{{ $a['alvo_nome'] }}</span>
+                                <span class="block text-sm text-gray-500">{{ $a['alvo_doc'] ?? ($a['membros'] !== null ? $a['membros'].' membros' : '—') }}{{ $_downgrade ? ' · pausado por downgrade' : '' }}</span>
                             </span>
-                            <span class="text-[10px] font-semibold uppercase tracking-wide" style="color: {{ $a['status'] === 'ativo' ? 'var(--ui-tint-green-text)' : 'var(--ui-text-faint)' }}">{{ $a['status'] }}</span>
+                            <span class="text-sm font-semibold" style="color: {{ $a['status'] === 'ativo' ? 'var(--ui-tint-green-text)' : 'var(--ui-text-faint)' }}">{{ $a['status'] }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -227,7 +216,7 @@
                 </svg>
             </div>
             <p class="mt-3 text-base font-bold text-gray-900">Você ainda não monitora ninguém</p>
-            <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-gray-500">
+            <p class="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-gray-500">
                 Monitorar é repetir sozinho uma consulta que você já faz. O sistema reconsulta na
                 frequência que você definir e avisa quando o resultado muda — você só volta aqui
                 quando algo mudou.
@@ -245,13 +234,13 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
             <div class="min-w-0">
-                <p class="text-[13px] font-semibold" style="color: var(--ui-tint-green-text)">Nada exige sua atenção agora</p>
-                <p class="text-[11px] leading-snug" style="color: var(--ui-tint-green-text)">
+                <p class="text-sm font-semibold" style="color: var(--ui-tint-green-text)">Nada exige sua atenção agora</p>
+                <p class="text-sm leading-snug" style="color: var(--ui-tint-green-text)">
                     Nenhuma piora no último ciclo, nenhuma certidão a vencer em 30 dias, nenhum monitorado parado.
                 </p>
             </div>
             @if($proximaCarteira !== null)
-                <span class="ml-auto hidden shrink-0 text-[11px] sm:block" style="color: var(--ui-tint-green-text)">
+                <span class="ml-auto hidden shrink-0 text-sm sm:block" style="color: var(--ui-tint-green-text)">
                     Próxima varredura {{ lcfirst($emDias($proximaCarteira)) }}
                 </span>
             @endif
@@ -259,11 +248,11 @@
     @else
     <div id="painel-precisa-de-voce" class="bg-white rounded border border-gray-300 border-l-4 overflow-hidden" style="border-left-color: var(--ui-tint-amber-text)">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center gap-2">
-            <span class="text-[10px] font-semibold uppercase tracking-widest" style="color: var(--ui-tint-amber-text)">
+            <span class="text-base font-semibold" style="color: var(--ui-tint-amber-text)">
                 Precisa de você
             </span>
             @php $_totalAcoes = ($_pv['totais']['pioras'] ?? 0) + ($_pv['totais']['vencendo'] ?? 0) + ($_pv['totais']['pausadas'] ?? 0); @endphp
-            <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style="background-color: #b45309">{{ $_totalAcoes }}</span>
+            <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-sm font-bold text-white" style="background-color: #b45309">{{ $_totalAcoes }}</span>
         </div>
 
         {{-- ── Piorou ────────────────────────────────────────────────────────────────────────
@@ -273,29 +262,29 @@
         @if(! empty($_pv['pioras']))
             <div class="border-b border-gray-200">
                 <div class="px-4 py-2 border-b border-gray-100">
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-600">Piorou desde o ciclo anterior</span>
+                    <span class="text-sm font-bold text-gray-600">Piorou desde o ciclo anterior</span>
                 </div>
                 <ul class="divide-y divide-gray-100">
                     @foreach($_pv['pioras'] as $_p)
                         <li class="px-4 py-2.5 flex items-start justify-between gap-3 flex-wrap" data-piora="{{ $_p['assinatura_id'] }}">
                             <div class="min-w-0">
-                                <span class="block text-[13px] font-medium text-gray-900">{{ $_p['alvo_nome'] }}</span>
-                                <span class="block text-[11px]" style="color: var(--ui-tint-red-text)">{{ implode(' · ', $_p['fontes']) }}</span>
+                                <span class="block text-sm font-medium text-gray-900">{{ $_p['alvo_nome'] }}</span>
+                                <span class="block text-sm" style="color: var(--ui-tint-red-text)">{{ implode(' · ', $_p['fontes']) }}</span>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
                                 @if($_p['quando'])
-                                    <span class="font-mono text-[11px] text-gray-400">{{ $_p['quando'] }}</span>
+                                    <span class="font-mono text-sm text-gray-500">{{ $_p['quando'] }}</span>
                                 @endif
                                 @if($_p['lote_id'])
                                     <a href="{{ route('app.consulta.lote.show', ['id' => $_p['lote_id']]) }}" data-link
-                                       class="text-[11px] underline" style="color: #2563eb">ver o resultado</a>
+                                       class="text-sm underline" style="color: #2563eb">ver o resultado</a>
                                 @endif
                             </div>
                         </li>
                     @endforeach
                 </ul>
                 @if($_pv['totais']['pioras'] > count($_pv['pioras']))
-                    <p class="px-4 py-1.5 text-[11px] text-gray-500">
+                    <p class="px-4 py-1.5 text-sm text-gray-500">
                         e mais {{ $_pv['totais']['pioras'] - count($_pv['pioras']) }} —
                         <a href="/app/monitoramento/historico" data-link class="underline">ver o histórico</a>
                     </p>
@@ -310,21 +299,21 @@
         @if(! empty($_pv['vencendo']))
             <div class="border-b border-gray-200">
                 <div class="px-4 py-2 border-b border-gray-100">
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-600">Certidão a vencer</span>
+                    <span class="text-sm font-bold text-gray-600">Certidão a vencer</span>
                 </div>
                 <ul class="divide-y divide-gray-100">
                     @foreach($_pv['vencendo'] as $_v)
                         <li class="px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap" data-vencendo="{{ $_v['assinatura_id'] }}">
-                            <span class="text-[13px] font-medium text-gray-900 min-w-0 truncate">{{ $_v['alvo_nome'] }}</span>
+                            <span class="text-sm font-medium text-gray-900 min-w-0 truncate">{{ $_v['alvo_nome'] }}</span>
                             <span class="flex items-center gap-2 shrink-0">
-                                <span class="text-[11px] font-semibold" style="color: {{ $_v['cor'] }}">{{ $_v['rotulo'] }}</span>
-                                <span class="font-mono text-[11px] text-gray-400">{{ $_v['data'] }}</span>
+                                <span class="text-sm font-semibold" style="color: {{ $_v['cor'] }}">{{ $_v['rotulo'] }}</span>
+                                <span class="font-mono text-sm text-gray-500">{{ $_v['data'] }}</span>
                             </span>
                         </li>
                     @endforeach
                 </ul>
                 @if($_pv['totais']['vencendo'] > count($_pv['vencendo']))
-                    <p class="px-4 py-1.5 text-[11px] text-gray-500">e mais {{ $_pv['totais']['vencendo'] - count($_pv['vencendo']) }} na lista abaixo</p>
+                    <p class="px-4 py-1.5 text-sm text-gray-500">e mais {{ $_pv['totais']['vencendo'] - count($_pv['vencendo']) }} na lista abaixo</p>
                 @endif
             </div>
         @endif
@@ -336,22 +325,22 @@
         @if(! empty($_pv['pausadas']))
             <div class="border-b border-gray-200">
                 <div class="px-4 py-2 border-b border-gray-100 flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                    <span class="text-sm font-bold text-gray-600">
                         {{ $_pv['totais']['pausadas'] }} {{ $_pv['totais']['pausadas'] === 1 ? 'monitorado pausado' : 'monitorados pausados' }}
                     </span>
                     @if(collect($_pv['pausadas'])->contains('sem_saldo', true))
-                        <a href="/app/saldo" data-link class="text-[11px] font-semibold underline" style="color: var(--ui-tint-red-text)">Adicionar saldo</a>
+                        <a href="/app/saldo" data-link class="text-sm font-semibold underline" style="color: var(--ui-tint-red-text)">Adicionar saldo</a>
                     @endif
                 </div>
                 <ul class="divide-y divide-gray-100">
                     @foreach($_pv['pausadas'] as $_pa)
                         <li class="px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap" data-pausada="{{ $_pa['assinatura_id'] }}">
-                            <span class="text-[13px] font-medium text-gray-900 min-w-0 truncate">{{ $_pa['alvo_nome'] }}</span>
-                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-[10px] shrink-0" style="background-color: {{ $_pa['sem_saldo'] ? '#b91c1c' : '#6b7280' }}">{{ $_pa['motivo_label'] }}</span>
+                            <span class="text-sm font-medium text-gray-900 min-w-0 truncate">{{ $_pa['alvo_nome'] }}</span>
+                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: {{ $_pa['sem_saldo'] ? '#b91c1c' : '#6b7280' }}">{{ $_pa['motivo_label'] }}</span>
                         </li>
                     @endforeach
                 </ul>
-                <p class="px-4 py-1.5 text-[11px] text-gray-500">
+                <p class="px-4 py-1.5 text-sm text-gray-500">
                     Enquanto a pausa durar, o alvo não é reconsultado — nem por alerta, nem nesta tela.
                     Reative na lista abaixo.
                 </p>
@@ -384,9 +373,9 @@
              largura à tabela e tira dois links sublinhados de dentro de cada linha. --}}
     <div id="painel-monitorados" class="bg-white rounded border border-gray-300 overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Monitorados ({{ $assinaturas->count() }})</span>
+            <span class="text-base font-semibold text-gray-900">Monitorados ({{ $assinaturas->count() }})</span>
             @if($custoMes > 0)
-                <span class="text-[11px] text-gray-500">
+                <span class="text-sm text-gray-500">
                     {{ $nAtivos === 1 ? 'O ativo custa' : "Os {$nAtivos} ativos custam" }}
                     <span class="font-semibold text-gray-800">≈ {{ \App\Support\Dinheiro::brl($custoMes) }}</span> por mês
                 </span>
@@ -394,8 +383,8 @@
         </div>
         @if($assinaturas->isEmpty())
             <div class="px-6 py-8 text-center">
-                <p class="text-[13px] font-medium text-gray-700">Nenhum alvo sob monitoramento</p>
-                <p class="mx-auto mt-1 max-w-sm text-[11px] text-gray-400">
+                <p class="text-sm font-medium text-gray-700">Nenhum alvo sob monitoramento</p>
+                <p class="mx-auto mt-1 max-w-sm text-sm text-gray-500">
                     Escolha um alvo em “Novo monitorado” e diga com que frequência devemos reconsultar.
                 </p>
             </div>
@@ -416,18 +405,18 @@
                     @foreach($_chips as $_c)
                         @continue($_c['k'] !== 'todos' && $_c['n'] === 0)
                         <button type="button" data-mon-chip="{{ $_c['k'] }}"
-                            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition {{ $_c['k'] === 'todos' ? 'border-gray-800 bg-gray-800 text-white' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50' }}">
+                            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium transition {{ $_c['k'] === 'todos' ? 'border-gray-800 bg-gray-800 text-white' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50' }}">
                             {{ $_c['rotulo'] }}
-                            <span class="text-[10px] opacity-70">{{ $_c['n'] }}</span>
+                            <span class="text-sm opacity-70">{{ $_c['n'] }}</span>
                         </button>
                     @endforeach
                     <div class="relative w-full sm:ml-auto sm:w-auto">
                         <svg class="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path></svg>
                         <input type="search" data-mon-busca placeholder="Buscar nome ou CNPJ" autocomplete="off"
-                            class="h-8 w-full rounded border border-gray-300 pl-8 pr-2 text-[12px] text-gray-700 focus:border-gray-500 focus:outline-none sm:w-52 sm:focus:w-64">
+                            class="h-8 w-full rounded border border-gray-300 pl-8 pr-2 text-sm text-gray-700 focus:border-gray-500 focus:outline-none sm:w-52 sm:focus:w-64">
                     </div>
                 </div>
-                <p data-mon-vazio hidden class="px-4 py-8 text-center text-[12px] text-gray-400">Nenhum monitorado bate com esse filtro.</p>
+                <p data-mon-vazio hidden class="px-4 py-8 text-center text-sm text-gray-500">Nenhum monitorado bate com esse filtro.</p>
             @endif
 
             {{-- Mobile: cards empilhados (a tabela não cabe em tela estreita). Os pares
@@ -458,63 +447,63 @@
                          data-mon-item data-mon-estado="{{ $filtro }}" data-mon-chave="{{ $chave }}">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="block text-[13px] font-semibold text-gray-900">{{ $a['alvo_nome'] }}</span>
+                                <span class="block text-sm font-semibold text-gray-900">{{ $a['alvo_nome'] }}</span>
                                 @if($a['alvo_tipo'] === 'grupo')
-                                    <span class="mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[10px] text-white" style="background-color: #6366f1">grupo · {{ $a['membros'] }} {{ $a['membros'] === 1 ? 'membro' : 'membros' }}</span>
+                                    <span class="mt-0.5 inline-flex rounded px-1.5 py-0.5 text-sm text-white" style="background-color: #6366f1">grupo · {{ $a['membros'] }} {{ $a['membros'] === 1 ? 'membro' : 'membros' }}</span>
                                 @else
-                                    <span class="block font-mono text-[11px] text-gray-400">{{ $a['alvo_doc'] }}</span>
+                                    <span class="block font-mono text-sm text-gray-500">{{ $a['alvo_doc'] }}</span>
                                 @endif
                             </div>
                             <div class="flex shrink-0 items-center gap-1">
                                 @if($piorou)
-                                    <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background-color: #b91c1c">piorou</span>
+                                    <span class="inline-flex rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color: #b91c1c">piorou</span>
                                 @endif
                                 @if(! $ativo)
-                                    <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background-color: {{ ($a['pausada_motivo'] ?? null) === 'saldo' ? '#b91c1c' : '#b45309' }}">
+                                    <span class="inline-flex rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color: {{ ($a['pausada_motivo'] ?? null) === 'saldo' ? '#b91c1c' : '#b45309' }}">
                                         {{ ['saldo' => 'sem saldo', 'falhas' => 'falhas seguidas', 'manual' => 'pausado'][$a['pausada_motivo'] ?? ''] ?? 'pausado' }}
                                     </span>
                                 @elseif(!empty($a['aguardando_ciclo']))
-                                    <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background-color: #6b7280">aguardando próximo ciclo</span>
+                                    <span class="inline-flex rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color: #6b7280">aguardando próximo ciclo</span>
                                 @endif
                                 <x-acoes-menu trigger="kebab" label="Ações de {{ $a['alvo_nome'] }}">
                                     @if($a['ultima'] && $a['ultima']['lote_id'])
                                         <a href="{{ route('app.consulta.lote.show', ['id' => $a['ultima']['lote_id']]) }}" data-link data-acoes-item role="menuitem"
-                                           class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] text-gray-700 transition-colors hover:bg-gray-50">Ver último resultado</a>
+                                           class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50">Ver último resultado</a>
                                     @endif
                                     @if($ativo)
                                         <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.pausar', ['id' => $a['id']]) }}', 'POST')"
-                                            class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] text-gray-700 transition-colors hover:bg-gray-50">Pausar</button>
+                                            class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50">Pausar</button>
                                     @else
                                         <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $a['id']]) }}', 'POST')"
-                                            class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] transition-colors hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
+                                            class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
                                     @endif
                                     <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Cancelar este monitoramento?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')"
-                                        class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] transition-colors hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
+                                        class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
                                 </x-acoes-menu>
                             </div>
                         </div>
 
-                        <p class="mt-1.5 text-[11px] text-gray-500">{{ $a['plano_nome'] }} <span class="text-gray-300">·</span> <span class="capitalize">{{ $a['frequencia'] }}</span> <span class="text-gray-300">·</span> {{ \App\Support\Dinheiro::brl($a['custo_ciclo']) }}/varredura</p>
+                        <p class="mt-1.5 text-sm text-gray-500">{{ $a['plano_nome'] }} <span class="text-gray-300">·</span> <span class="capitalize">{{ $a['frequencia'] }}</span> <span class="text-gray-300">·</span> {{ \App\Support\Dinheiro::brl($a['custo_ciclo']) }}/varredura</p>
 
                         <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
                             <div class="min-w-0">
-                                <span class="block text-[10px] uppercase tracking-wide text-gray-400">Última</span>
+                                <span class="block text-sm text-gray-500">Última</span>
                                 @if($a['ultima'])
                                     <span class="mt-0.5 flex items-center gap-1.5">
-                                        <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] capitalize text-white" style="background-color: {{ $hex }}">{{ $a['ultima']['situacao'] ?? $a['ultima']['status'] }}</span>
-                                        <span class="text-[11px] text-gray-500">{{ $faz($a['ultima']['dias']) }}</span>
+                                        <span class="inline-flex rounded px-1.5 py-0.5 text-sm capitalize text-white" style="background-color: {{ $hex }}">{{ $a['ultima']['situacao'] ?? $a['ultima']['status'] }}</span>
+                                        <span class="text-sm text-gray-500">{{ $faz($a['ultima']['dias']) }}</span>
                                     </span>
                                 @else
-                                    <span class="mt-0.5 block text-[11px] text-gray-400">ainda não rodou</span>
+                                    <span class="mt-0.5 block text-sm text-gray-500">ainda não rodou</span>
                                 @endif
                             </div>
                             <div class="min-w-0">
-                                <span class="block text-[10px] uppercase tracking-wide text-gray-400">Próxima</span>
+                                <span class="block text-sm text-gray-500">Próxima</span>
                                 @if($ativo && $pd !== null)
-                                    <span class="mt-0.5 block text-[11px] font-semibold {{ $pd < 0 ? '' : 'text-gray-700' }}" @if($pd < 0) style="color: var(--ui-tint-amber-text)" @endif>{{ $emDias($pd) }}</span>
-                                    <span class="block font-mono text-[10px] text-gray-400">{{ $a['proxima_em'] }}</span>
+                                    <span class="mt-0.5 block text-sm font-semibold {{ $pd < 0 ? '' : 'text-gray-700' }}" @if($pd < 0) style="color: var(--ui-tint-amber-text)" @endif>{{ $emDias($pd) }}</span>
+                                    <span class="block font-mono text-sm text-gray-500">{{ $a['proxima_em'] }}</span>
                                 @else
-                                    <span class="mt-0.5 block text-[11px] text-gray-400">parada</span>
+                                    <span class="mt-0.5 block text-sm text-gray-500">parada</span>
                                 @endif
                             </div>
                         </div>
@@ -531,7 +520,7 @@
             <div class="hidden overflow-x-auto md:block" data-mon-lista>
                 <table class="min-w-full">
                     <thead>
-                        <tr class="border-b border-gray-200 text-[10px] uppercase tracking-wide text-gray-400">
+                        <tr class="border-b border-gray-200 text-sm text-gray-500">
                             <th class="w-full px-4 py-2.5 text-left font-semibold">Alvo</th>
                             <th class="whitespace-nowrap px-3 text-left font-semibold">O que monitoramos</th>
                             <th class="whitespace-nowrap px-3 text-left font-semibold">Última varredura</th>
@@ -565,45 +554,45 @@
                                      não pinta em todos os browsers com border-collapse). --}}
                                 <td class="px-4 py-3 {{ $piorou ? 'border-l-2' : 'border-l-2 border-transparent' }}"
                                     @if($piorou) style="border-left-color: var(--ui-tint-red-text)" @endif>
-                                    <span class="block text-[13px] font-semibold text-gray-900">{{ $a['alvo_nome'] }}</span>
+                                    <span class="block text-sm font-semibold text-gray-900">{{ $a['alvo_nome'] }}</span>
                                     @if($a['alvo_tipo'] === 'grupo')
-                                        <span class="mt-0.5 inline-flex rounded px-1.5 py-0.5 text-[10px] text-white" style="background-color: #6366f1">grupo · {{ $a['membros'] }} {{ $a['membros'] === 1 ? 'membro' : 'membros' }}</span>
+                                        <span class="mt-0.5 inline-flex rounded px-1.5 py-0.5 text-sm text-white" style="background-color: #6366f1">grupo · {{ $a['membros'] }} {{ $a['membros'] === 1 ? 'membro' : 'membros' }}</span>
                                     @else
-                                        <span class="block font-mono text-[11px] text-gray-400">{{ $a['alvo_doc'] }}</span>
+                                        <span class="block font-mono text-sm text-gray-500">{{ $a['alvo_doc'] }}</span>
                                     @endif
                                 </td>
 
                                 {{-- Plano + frequência: uma resposta só ("o quê, de quanto em quanto tempo"). --}}
                                 <td class="px-3 py-3">
-                                    <span class="block text-[12px] text-gray-700">{{ $a['plano_nome'] }}</span>
-                                    <span class="block text-[11px] capitalize text-gray-400">{{ $a['frequencia'] }}</span>
+                                    <span class="block text-sm text-gray-700">{{ $a['plano_nome'] }}</span>
+                                    <span class="block text-sm capitalize text-gray-500">{{ $a['frequencia'] }}</span>
                                 </td>
 
                                 <td class="px-3 py-3">
                                     @if($a['ultima'])
                                         <span class="flex items-center gap-1.5">
-                                            <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] capitalize text-white" style="background-color: {{ $hex }}">{{ $a['ultima']['situacao'] ?? $a['ultima']['status'] }}</span>
+                                            <span class="inline-flex rounded px-1.5 py-0.5 text-sm capitalize text-white" style="background-color: {{ $hex }}">{{ $a['ultima']['situacao'] ?? $a['ultima']['status'] }}</span>
                                             {{-- Sem este selo a linha do alvo que ACABOU de piorar exibe "Regular" em verde
                                                  logo abaixo do bloco vermelho que o denuncia. Não é bug do badge: ele mostra
                                                  `situacao_geral`, que resume o ciclo olhando só as certidões de regularidade
                                                  e a situação cadastral — protesto, CADIN e sanção não o movem. São dois
                                                  fatos diferentes, e calar o segundo faz o primeiro parecer errado. --}}
                                             @if($piorou)
-                                                <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background-color: #b91c1c" title="Uma das consultas monitoradas piorou em relação ao ciclo anterior">piorou</span>
+                                                <span class="inline-flex rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color: #b91c1c" title="Uma das consultas monitoradas piorou em relação ao ciclo anterior">piorou</span>
                                             @endif
                                         </span>
-                                        <span class="mt-0.5 block text-[11px] text-gray-400">{{ $faz($a['ultima']['dias']) }} <span class="font-mono">· {{ $a['ultima']['data'] }}</span></span>
+                                        <span class="mt-0.5 block text-sm text-gray-500">{{ $faz($a['ultima']['dias']) }} <span class="font-mono">· {{ $a['ultima']['data'] }}</span></span>
                                     @else
                                         {{-- Era um travessão. Um alvo recém-contratado tem TODAS as
                                              linhas assim, e a coluna inteira virava um campo de "—". --}}
-                                        <span class="text-[12px] text-gray-400">ainda não rodou</span>
+                                        <span class="text-sm text-gray-500">ainda não rodou</span>
                                     @endif
                                 </td>
 
                                 <td class="px-3 py-3">
                                     @if($ativo && $pd !== null)
-                                        <span class="block text-[12px] font-semibold {{ $pd < 0 ? '' : 'text-gray-800' }}" @if($pd < 0) style="color: var(--ui-tint-amber-text)" @endif>{{ $emDias($pd) }}</span>
-                                        <span class="block font-mono text-[11px] text-gray-400">{{ $a['proxima_em'] }}</span>
+                                        <span class="block text-sm font-semibold {{ $pd < 0 ? '' : 'text-gray-800' }}" @if($pd < 0) style="color: var(--ui-tint-amber-text)" @endif>{{ $emDias($pd) }}</span>
+                                        <span class="block font-mono text-sm text-gray-500">{{ $a['proxima_em'] }}</span>
                                         {{-- Cadência: quanto do intervalo já correu. É o único
                                              elemento da linha que muda sozinho todo dia — sem ele
                                              a lista parece um cadastro, não um serviço rodando. --}}
@@ -611,27 +600,27 @@
                                             <span class="block h-0.5 rounded" style="width: {{ $prog }}%; background-color: {{ $pd < 0 ? '#b45309' : 'var(--ui-tint-action-bg)' }}"></span>
                                         </span>
                                     @else
-                                        <span class="text-[12px] text-gray-400">—</span>
+                                        <span class="text-sm text-gray-500">—</span>
                                     @endif
                                 </td>
 
                                 <td class="whitespace-nowrap px-3 py-3 text-right">
-                                    <span class="block text-[12px] text-gray-800">{{ \App\Support\Dinheiro::brl($a['custo_ciclo']) }}</span>
-                                    <span class="block text-[11px] text-gray-400">≈ {{ \App\Support\Dinheiro::brl($a['custo_mes']) }}/mês</span>
+                                    <span class="block text-sm text-gray-800">{{ \App\Support\Dinheiro::brl($a['custo_ciclo']) }}</span>
+                                    <span class="block text-sm text-gray-500">≈ {{ \App\Support\Dinheiro::brl($a['custo_mes']) }}/mês</span>
                                 </td>
 
                                 {{-- Ativo é o normal: ponto, não pílula. Pílula só para o que
                                      desvia do normal, que é onde o olho tem de parar. --}}
                                 <td class="whitespace-nowrap px-3 py-3">
                                     @if($ativo && empty($a['aguardando_ciclo']))
-                                        <span class="inline-flex items-center gap-1.5 text-[12px] text-gray-600">
+                                        <span class="inline-flex items-center gap-1.5 text-sm text-gray-600">
                                             <span class="inline-block h-1.5 w-1.5 rounded-full" style="background-color: #047857"></span>
                                             ativo
                                         </span>
                                     @elseif($ativo)
-                                        <span class="inline-flex max-w-[6.5rem] rounded px-1.5 py-0.5 text-[10px] font-semibold leading-tight whitespace-normal text-white" style="background-color: #6b7280" title="O freio de consumo segurou o disparo até o próximo ciclo">aguardando próximo ciclo</span>
+                                        <span class="inline-flex max-w-[6.5rem] rounded px-1.5 py-0.5 text-sm font-semibold leading-tight whitespace-normal text-white" style="background-color: #6b7280" title="O freio de consumo segurou o disparo até o próximo ciclo">aguardando próximo ciclo</span>
                                     @else
-                                        <span class="inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold text-white" style="background-color: {{ ($a['pausada_motivo'] ?? null) === 'saldo' ? '#b91c1c' : '#b45309' }}">
+                                        <span class="inline-flex rounded px-1.5 py-0.5 text-sm font-semibold text-white" style="background-color: {{ ($a['pausada_motivo'] ?? null) === 'saldo' ? '#b91c1c' : '#b45309' }}">
                                             {{ ['saldo' => 'sem saldo', 'falhas' => 'falhas seguidas', 'manual' => 'pausado'][$a['pausada_motivo'] ?? ''] ?? 'pausado' }}
                                         </span>
                                     @endif
@@ -641,17 +630,17 @@
                                     <x-acoes-menu trigger="kebab" label="Ações de {{ $a['alvo_nome'] }}">
                                         @if($a['ultima'] && $a['ultima']['lote_id'])
                                             <a href="{{ route('app.consulta.lote.show', ['id' => $a['ultima']['lote_id']]) }}" data-link data-acoes-item role="menuitem"
-                                               class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] text-gray-700 transition-colors hover:bg-gray-50">Ver último resultado</a>
+                                               class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50">Ver último resultado</a>
                                         @endif
                                         @if($ativo)
                                             <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.pausar', ['id' => $a['id']]) }}', 'POST')"
-                                                class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] text-gray-700 transition-colors hover:bg-gray-50">Pausar</button>
+                                                class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50">Pausar</button>
                                         @else
                                             <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $a['id']]) }}', 'POST')"
-                                                class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] transition-colors hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
+                                                class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
                                         @endif
                                         <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Cancelar este monitoramento?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')"
-                                            class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] transition-colors hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
+                                            class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm transition-colors hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
                                     </x-acoes-menu>
                                 </td>
                             </tr>
@@ -666,28 +655,28 @@
     <section class="bg-white rounded border border-gray-300 overflow-hidden" aria-labelledby="como-funciona-monitoramento">
         <div class="border-b border-gray-200 px-4 py-3 sm:px-5">
             <h2 id="como-funciona-monitoramento" class="text-sm font-bold text-gray-900">Como o acompanhamento funciona</h2>
-            <p class="mt-1 text-xs text-gray-500">Você escolhe uma vez. Depois disso, o trabalho é automático.</p>
+            <p class="mt-1 text-sm text-gray-500">Você escolhe uma vez. Depois disso, o trabalho é automático.</p>
         </div>
         <ol class="grid divide-y divide-gray-200 md:grid-cols-3 md:divide-x md:divide-y-0">
             <li class="flex gap-3 px-4 py-4 sm:px-5">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style="background-color: var(--ui-action)">1</span>
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style="background-color: var(--ui-action)">1</span>
                 <div>
-                    <p class="text-sm font-semibold text-gray-800">Verificamos as fontes</p>
-                    <p class="mt-1 text-xs leading-relaxed text-gray-500">Repetimos exatamente os itens listados em cada ficha, na frequência escolhida.</p>
+                    <p class="text-base font-semibold text-gray-900">Verificamos as fontes</p>
+                    <p class="mt-1 text-sm leading-relaxed text-gray-500">Repetimos exatamente os itens listados em cada ficha, na frequência escolhida.</p>
                 </div>
             </li>
             <li class="flex gap-3 px-4 py-4 sm:px-5">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style="background-color: var(--ui-action)">2</span>
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style="background-color: var(--ui-action)">2</span>
                 <div>
-                    <p class="text-sm font-semibold text-gray-800">Comparamos os resultados</p>
-                    <p class="mt-1 text-xs leading-relaxed text-gray-500">Cada nova leitura é comparada com a anterior para separar mudança real de repetição.</p>
+                    <p class="text-base font-semibold text-gray-900">Comparamos os resultados</p>
+                    <p class="mt-1 text-sm leading-relaxed text-gray-500">Cada nova leitura é comparada com a anterior para separar mudança real de repetição.</p>
                 </div>
             </li>
             <li class="flex gap-3 px-4 py-4 sm:px-5">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style="background-color: var(--ui-action)">3</span>
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style="background-color: var(--ui-action)">3</span>
                 <div>
-                    <p class="text-sm font-semibold text-gray-800">Avisamos o que importa</p>
-                    <p class="mt-1 text-xs leading-relaxed text-gray-500">Se algo piorar, vencer ou parar de ser consultado, esta tela mostra o motivo e o próximo passo.</p>
+                    <p class="text-base font-semibold text-gray-900">Avisamos o que importa</p>
+                    <p class="mt-1 text-sm leading-relaxed text-gray-500">Se algo piorar, vencer ou parar de ser consultado, esta tela mostra o motivo e o próximo passo.</p>
                 </div>
             </li>
         </ol>
@@ -699,9 +688,9 @@
         <summary data-consumo-toggle class="cursor-pointer select-none list-none bg-gray-50 px-4 py-3 [&::-webkit-details-marker]:hidden">
             <div class="flex items-center justify-between gap-4">
                 <div class="min-w-0">
-                    <span class="block text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Limite de gastos automáticos</span>
+                    <span class="block text-base font-semibold text-gray-900">Limite de gastos automáticos</span>
                     @if($assinaturaConta)
-                        <span class="block mt-1 text-xs text-gray-600">
+                        <span class="block mt-1 text-sm text-gray-600">
                             @if($capEfetivo > 0)
                                 {{ \App\Support\Dinheiro::brl(($consumoCiclo)) }} de {{ \App\Support\Dinheiro::brl(($capEfetivo)) }} usados neste ciclo · {{ $pctConsumo }}%
                             @else
@@ -709,10 +698,10 @@
                             @endif
                         </span>
                     @else
-                        <span class="block mt-1 text-xs text-gray-500">Disponível com uma assinatura de monitoramento</span>
+                        <span class="block mt-1 text-sm text-gray-500">Disponível com uma assinatura de monitoramento</span>
                     @endif
                 </div>
-                <div class="flex shrink-0 items-center gap-2 text-xs font-medium text-gray-600">
+                <div class="flex shrink-0 items-center gap-2 text-sm font-medium text-gray-600">
                     <span class="hidden sm:inline">{{ $assinaturaConta ? 'Ajustar limite' : 'Como funciona' }}</span>
                     <svg class="h-4 w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -726,9 +715,9 @@
             @endif
         </summary>
         <div class="border-t border-gray-200 p-4">
-            <p class="text-xs text-gray-500 mb-4 max-w-2xl">Escolha quanto o acompanhamento automático pode gastar durante o ciclo. Quando esse valor for atingido, as próximas verificações esperam o ciclo seguinte e retomam sozinhas. Nenhum monitoramento é cancelado.</p>
+            <p class="text-sm text-gray-500 mb-4 max-w-2xl">Escolha quanto o acompanhamento automático pode gastar durante o ciclo. Quando esse valor for atingido, as próximas verificações esperam o ciclo seguinte e retomam sozinhas. Nenhum monitoramento é cancelado.</p>
             @if(! $assinaturaConta)
-                <div class="bg-blue-50 border border-blue-200 rounded p-3 text-xs text-gray-700 flex items-start gap-2">
+                <div class="bg-blue-50 border border-blue-200 rounded p-3 text-sm text-gray-700 flex items-start gap-2">
                     <svg class="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     <div>
                         <p class="font-semibold text-gray-800 mb-0.5">O freio se ativa com uma assinatura de monitoramento</p>
@@ -739,20 +728,20 @@
             @else
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                     <div class="bg-gray-50 border border-gray-200 rounded p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Teto efetivo</p>
-                        <p class="text-base font-bold text-gray-900"><span id="teto-efetivo-valor">{{ \App\Support\Dinheiro::brl(($capEfetivo)) }}</span> <span class="text-[11px] font-normal text-gray-400">/ciclo</span></p>
+                        <p class="text-sm font-semibold text-gray-600">Teto efetivo</p>
+                        <p class="text-base font-bold text-gray-900"><span id="teto-efetivo-valor">{{ \App\Support\Dinheiro::brl(($capEfetivo)) }}</span> <span class="text-sm font-normal text-gray-500">/ciclo</span></p>
                     </div>
                     <div class="bg-gray-50 border border-gray-200 rounded p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Consumido no ciclo</p>
+                        <p class="text-sm font-semibold text-gray-600">Consumido no ciclo</p>
                         <p class="text-base font-bold text-gray-900">{{ \App\Support\Dinheiro::brl(($consumoCiclo)) }}</p>
                     </div>
                     <div class="bg-gray-50 border border-gray-200 rounded p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Padrão do plano</p>
+                        <p class="text-sm font-semibold text-gray-600">Padrão do plano</p>
                         <p class="text-base font-bold text-gray-900">{{ \App\Support\Dinheiro::brl(($capPadrao)) }}</p>
                     </div>
                 </div>
                 <div id="consumo-ciclo-progresso" class="mb-4{{ $capEfetivo > 0 ? '' : ' hidden' }}">
-                    <div class="flex items-center justify-between text-[11px] text-gray-500 mb-1">
+                    <div class="flex items-center justify-between text-sm text-gray-500 mb-1">
                         <span>Consumo do ciclo: <span id="consumo-ciclo-percentual" data-consumo-creditos="{{ $consumoCiclo }}">{{ $pctConsumo }}%</span></span>
                         <span>Projetado até o fim do ciclo: {{ \App\Support\Dinheiro::brl(($projecaoCiclo)) }}</span>
                     </div>
@@ -762,48 +751,48 @@
                 </div>
                 <div class="flex flex-wrap items-end gap-3">
                     <div>
-                        <label class="block text-[11px] text-gray-500 mb-1">Teto personalizado (R$)</label>
+                        <label class="block text-sm text-gray-500 mb-1">Teto personalizado (R$)</label>
                         {{-- O usuário digita e visualiza o teto em R$. --}}
                         <input type="text" id="input-limite-consumo" inputmode="decimal" autocomplete="off"
                                value="{{ $limiteAtual !== null && $limiteAtual !== '' ? number_format(($limiteAtual), 2, ',', '.') : '' }}"
                                data-max-unidades="1000000" aria-describedby="limite-feedback"
-                               placeholder="Padrão do plano" class="h-10 text-[13px] py-2 px-3 border border-gray-300 rounded w-48">
+                               placeholder="Padrão do plano" class="h-10 text-sm py-2 px-3 border border-gray-300 rounded w-48">
                     </div>
                     <button id="btn-salvar-limite" type="button" class="auth-control rounded bg-gray-800 hover:bg-gray-700 text-white transition">Salvar</button>
-                    <span id="limite-feedback" class="text-[12px]"></span>
+                    <span id="limite-feedback" class="text-sm"></span>
                 </div>
-                <p class="text-[11px] text-gray-400 mt-2">Deixe em branco para usar o padrão do plano ({{ \App\Support\Dinheiro::brl(($capPadrao)) }} em saldo incluso). Use <span class="font-semibold">0</span> para não impor limite (o saldo passa a ser o único controle).</p>
+                <p class="text-sm text-gray-500 mt-2">Deixe em branco para usar o padrão do plano ({{ \App\Support\Dinheiro::brl(($capPadrao)) }} em saldo incluso). Use <span class="font-semibold">0</span> para não impor limite (o saldo passa a ser o único controle).</p>
             @endif
         </div>
     </details>
 
     <div id="painel-grupos" class="bg-white rounded border border-gray-300 overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Grupos ({{ $grupos->count() }})</span>
-            <button type="button" onclick="painelGrupoModal(null, '')" class="text-[11px] font-semibold px-2.5 py-1 rounded text-white" style="background-color: #334155">+ Novo grupo</button>
+            <span class="text-base font-semibold text-gray-900">Grupos ({{ $grupos->count() }})</span>
+            <button type="button" onclick="painelGrupoModal(null, '')" class="text-sm font-semibold px-2.5 py-1 rounded text-white" style="background-color: #334155">+ Novo grupo</button>
         </div>
         @if($grupos->isEmpty())
             {{-- O texto antigo era um parágrafo corrido de três linhas centralizado, que explicava
                  o recurso E ditava dois caminhos para chegar nele. A explicação cabe numa frase; o
                  caminho é o botão que já está no cabeçalho desta seção. --}}
             <div class="px-6 py-6 text-center">
-                <p class="text-[12px] text-gray-500">Um grupo monitora vários participantes de uma vez, com um pedido só.</p>
-                <p class="mt-0.5 text-[11px] text-gray-400">Você ainda não criou nenhum.</p>
+                <p class="text-sm text-gray-500">Um grupo monitora vários participantes de uma vez, com um pedido só.</p>
+                <p class="mt-0.5 text-sm text-gray-500">Você ainda não criou nenhum.</p>
             </div>
         @else
             <div class="divide-y divide-gray-100">
                 @foreach($grupos as $g)
                     <div class="px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
                         <div>
-                            <span class="text-[13px] font-medium text-gray-800">{{ $g->nome }}</span>
-                            <span class="text-[11px] text-gray-400 ml-2">{{ $g->participantes_count }} {{ $g->participantes_count === 1 ? 'membro' : 'membros' }}</span>
+                            <span class="text-sm font-medium text-gray-800">{{ $g->nome }}</span>
+                            <span class="text-sm text-gray-500 ml-2">{{ $g->participantes_count }} {{ $g->participantes_count === 1 ? 'membro' : 'membros' }}</span>
                             @if(in_array($g->id, $gruposMonitorados))
-                                <span class="inline-flex px-1.5 py-0.5 rounded text-white text-[10px] ml-1" style="background-color: #047857">monitorado</span>
+                                <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm ml-1" style="background-color: #047857">monitorado</span>
                             @endif
                         </div>
                         <div class="whitespace-nowrap">
-                            <button type="button" onclick="painelGrupoModal({{ $g->id }}, {{ json_encode($g->nome) }})" class="text-[11px] underline" style="color: #2563eb">gerenciar</button>
-                            <button type="button" onclick="if(confirm('Excluir o grupo? Um monitoramento ativo dele será cancelado.')) painelAcao('{{ route('app.monitoramento.grupos.excluir', ['id' => $g->id]) }}', 'DELETE')" class="text-[11px] underline ml-2" style="color: var(--ui-tint-red-text)">excluir</button>
+                            <button type="button" onclick="painelGrupoModal({{ $g->id }}, {{ json_encode($g->nome) }})" class="text-sm underline" style="color: #2563eb">gerenciar</button>
+                            <button type="button" onclick="if(confirm('Excluir o grupo? Um monitoramento ativo dele será cancelado.')) painelAcao('{{ route('app.monitoramento.grupos.excluir', ['id' => $g->id]) }}', 'DELETE')" class="text-sm underline ml-2" style="color: var(--ui-tint-red-text)">excluir</button>
                         </div>
                     </div>
                 @endforeach
@@ -818,65 +807,65 @@
         <x-slot:corpo>
             <form id="form-monitorar" class="p-4 space-y-3">
                 <div>
-                    <label class="text-[11px] text-gray-500 block mb-1">Buscar em</label>
-                    <select id="mon-tipo" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" onchange="painelTipoChange()">
+                    <label class="text-sm text-gray-500 block mb-1">Buscar em</label>
+                    <select id="mon-tipo" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" onchange="painelTipoChange()">
                         <option value="participante">Participantes</option>
                         <option value="cliente">Clientes</option>
                     </select>
-                    <p class="text-[11px] text-gray-400 mt-1">Pode misturar: alterne a fonte e selecione participantes e clientes no mesmo pedido.</p>
+                    <p class="text-sm text-gray-500 mt-1">Pode misturar: alterne a fonte e selecione participantes e clientes no mesmo pedido.</p>
                 </div>
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="text-[11px] text-gray-500">Buscar por nome ou CNPJ</label>
-                        <button type="button" onclick="painelVerTodos('mon')" class="text-[11px] underline" style="color: #2563eb">ver todos</button>
+                        <label class="text-sm text-gray-500">Buscar por nome ou CNPJ</label>
+                        <button type="button" onclick="painelVerTodos('mon')" class="text-sm underline" style="color: #2563eb">ver todos</button>
                     </div>
-                    <input id="mon-busca" type="text" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" placeholder="Digite pelo menos 3 caracteres" oninput="painelBuscar()">
+                    <input id="mon-busca" type="text" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" placeholder="Digite pelo menos 3 caracteres" oninput="painelBuscar()">
                     <div id="mon-busca-resultados" class="mt-1 border border-gray-200 rounded divide-y divide-gray-100 overflow-y-auto hidden" style="max-height: 14rem"></div>
                     <div id="mon-selecionados-bar" class="mt-1.5 items-center justify-between gap-2 flex-wrap" style="display: none">
-                        <span id="mon-selecionados-count" class="text-[11px] text-gray-500"></span>
+                        <span id="mon-selecionados-count" class="text-sm text-gray-500"></span>
                         <span class="flex items-center gap-3">
-                            <button type="button" id="mon-sugerir-grupo" onclick="painelSugerirGrupo()" class="text-[11px] underline font-semibold" style="color: var(--ui-tint-green-text); display: none"></button>
-                            <button type="button" onclick="monLimparSelecao()" class="text-[11px] underline text-gray-600">limpar seleção</button>
+                            <button type="button" id="mon-sugerir-grupo" onclick="painelSugerirGrupo()" class="text-sm underline font-semibold" style="color: var(--ui-tint-green-text); display: none"></button>
+                            <button type="button" onclick="monLimparSelecao()" class="text-sm underline text-gray-600">limpar seleção</button>
                         </span>
                     </div>
                     {{-- Chips com teto de altura + scroll: adicionar muitos CNPJs não estica o modal. --}}
                     <div id="mon-selecionados" class="mt-1 flex flex-wrap gap-1.5 overflow-y-auto" style="max-height: 6.5rem"></div>
                 </div>
                 <div id="mon-grupo-bloco">
-                    <label class="text-[11px] text-gray-500 block mb-1">Grupo (opcional)</label>
-                    <select id="mon-grupo-opcao" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" onchange="painelGrupoChange()">
+                    <label class="text-sm text-gray-500 block mb-1">Grupo (opcional)</label>
+                    <select id="mon-grupo-opcao" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" onchange="painelGrupoChange()">
                         <option value="">Sem grupo — monitorar individualmente</option>
                         @foreach($grupos as $g)
                             <option value="{{ $g->id }}" data-monitorado="{{ in_array($g->id, $gruposMonitorados) ? 1 : 0 }}" data-membros="{{ $g->participantes_count }}">{{ $g->nome }} — {{ $g->participantes_count }} {{ $g->participantes_count === 1 ? 'membro' : 'membros' }}{{ in_array($g->id, $gruposMonitorados) ? ' · já monitorado' : '' }}</option>
                         @endforeach
                         <option value="novo">+ Criar novo grupo…</option>
                     </select>
-                    <input id="mon-grupo-nome" type="text" class="hidden mt-2 w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" placeholder="Nome do novo grupo">
-                    <p id="mon-grupo-hint" class="hidden text-[11px] text-gray-400 mt-1"></p>
+                    <input id="mon-grupo-nome" type="text" class="hidden mt-2 w-full text-sm py-2.5 px-3 border border-gray-300 rounded" placeholder="Nome do novo grupo">
+                    <p id="mon-grupo-hint" class="hidden text-sm text-gray-500 mt-1"></p>
                 </div>
                 <div id="mon-plano-freq" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="text-[11px] text-gray-500 block mb-1">Plano</label>
-                        <select id="mon-plano" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" onchange="monPlanoMudou()">
+                        <label class="text-sm text-gray-500 block mb-1">Plano</label>
+                        <select id="mon-plano" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" onchange="monPlanoMudou()">
                             @foreach($planos as $pl)
                                 <option value="{{ $pl['id'] }}" data-custo="{{ $pl['custo'] }}" data-gratuito="{{ $pl['gratuito'] ? '1' : '0' }}" @if(!empty($pl['fontes'])) data-fontes="{{ json_encode($pl['fontes']) }}" @endif>{{ $pl['nome'] }} — {{ \App\Support\Dinheiro::brl(($pl['custo'])) }}/CNPJ</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="text-[11px] text-gray-500 block mb-1">Frequência</label>
-                        <select id="mon-frequencia" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" onchange="monAtualizarCusto()">
+                        <label class="text-sm text-gray-500 block mb-1">Frequência</label>
+                        <select id="mon-frequencia" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" onchange="monAtualizarCusto()">
                             <option value="diario">Diária</option>
                             <option value="semanal">Semanal</option>
                             <option value="quinzenal">Quinzenal</option>
                             <option value="mensal" selected>Mensal</option>
                         </select>
-                        <p id="mon-freq-hint" class="text-[11px] text-gray-400 mt-1">O cadastral gratuito é mensal. Produtos pagos liberam todas as frequências, conforme saldo.</p>
+                        <p id="mon-freq-hint" class="text-sm text-gray-500 mt-1">O cadastral gratuito é mensal. Produtos pagos liberam todas as frequências, conforme saldo.</p>
                     </div>
                 </div>
                 {{-- Estimador de custo: transparência de preço antes de confirmar. Display-only —
                      o débito real e o aviso de cap continuam 100% no backend. --}}
-                <p id="mon-custo-estimado" class="hidden text-[11px] text-gray-600 bg-gray-50 border border-gray-200 rounded px-3 py-2"></p>
+                <p id="mon-custo-estimado" class="hidden text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded px-3 py-2"></p>
             </form>
         </x-slot:corpo>
         {{-- O `submit` mora no rodapé e o `<form>` no corpo: são divs irmãs no esqueleto do modal,
@@ -898,27 +887,27 @@
         <x-slot:corpo>
             <div class="p-4 space-y-3">
                 <div>
-                    <label class="text-[11px] text-gray-500 block mb-1">Nome do grupo</label>
+                    <label class="text-sm text-gray-500 block mb-1">Nome do grupo</label>
                     <div class="flex gap-2">
-                        <input id="grupo-nome" type="text" class="flex-1 text-[13px] py-2.5 px-3 border border-gray-300 rounded" placeholder="Ex.: Fornecedores críticos"
+                        <input id="grupo-nome" type="text" class="flex-1 text-sm py-2.5 px-3 border border-gray-300 rounded" placeholder="Ex.: Fornecedores críticos"
                             onkeydown="if (event.key === 'Enter') { event.preventDefault(); grupoSalvar(); }">
-                        <button type="button" id="grupo-salvar" onclick="grupoSalvar()" class="text-xs px-3 py-1.5 rounded text-white whitespace-nowrap" style="background-color: #047857">Criar grupo</button>
+                        <button type="button" id="grupo-salvar" onclick="grupoSalvar()" class="text-sm px-3 py-1.5 rounded text-white whitespace-nowrap" style="background-color: #047857">Criar grupo</button>
                     </div>
                 </div>
                 <div id="grupo-membros-sec" class="hidden space-y-3">
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="text-[11px] text-gray-500">Adicionar participante</label>
-                            <button type="button" onclick="painelVerTodos('membros')" class="text-[11px] underline" style="color: #2563eb">ver todos</button>
+                            <label class="text-sm text-gray-500">Adicionar participante</label>
+                            <button type="button" onclick="painelVerTodos('membros')" class="text-sm underline" style="color: #2563eb">ver todos</button>
                         </div>
-                        <input id="membros-busca" type="text" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded" placeholder="Digite pelo menos 3 caracteres" oninput="membrosBuscar()">
+                        <input id="membros-busca" type="text" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" placeholder="Digite pelo menos 3 caracteres" oninput="membrosBuscar()">
                         <div id="membros-busca-resultados" class="mt-1 border border-gray-200 rounded divide-y divide-gray-100 overflow-y-auto hidden" style="max-height: 14rem"></div>
                     </div>
                     <div id="membros-lista" class="border border-gray-200 rounded divide-y divide-gray-100 overflow-y-auto" style="max-height: 15rem">
-                        <div class="px-3 py-2 text-xs text-gray-400">Carregando…</div>
+                        <div class="px-3 py-2 text-sm text-gray-500">Carregando…</div>
                     </div>
                 </div>
-                <p class="text-[11px] text-gray-400">O monitoramento de grupo é dinâmico: quem entra no grupo passa a ser consultado no próximo ciclo; o custo acompanha o nº de membros.</p>
+                <p class="text-sm text-gray-500">O monitoramento de grupo é dinâmico: quem entra no grupo passa a ser consultado no próximo ciclo; o custo acompanha o nº de membros.</p>
             </div>
         </x-slot:corpo>
         <x-slot:rodape>
@@ -948,7 +937,7 @@
         function pintar() {
             chips.forEach(function (c) {
                 var on = c.getAttribute('data-mon-chip') === estado;
-                c.className = 'inline-flex min-h-10 items-center gap-1.5 rounded border px-3 text-xs font-medium transition '
+                c.className = 'inline-flex min-h-10 items-center gap-1.5 rounded border px-3 text-sm font-medium transition '
                     + (on ? 'text-blue-700' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50');
                 c.style.backgroundColor = on ? 'var(--ui-tint-action-bg)' : '';
                 c.style.borderColor = on ? 'var(--ui-tint-action-border)' : '';
@@ -1028,7 +1017,7 @@
         box.innerHTML = '';
         monSelecionados.forEach(function (s, i) {
             var chip = document.createElement('span');
-            chip.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] text-white';
+            chip.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm text-white';
             chip.style.backgroundColor = s.tipo === 'cliente' ? '#0e7490' : '#334155';
             chip.title = s.tipo === 'cliente' ? 'Cliente' : 'Participante';
             chip.appendChild(document.createTextNode(s.nome));
@@ -1182,12 +1171,12 @@
                     var nome = it.razao_social || it.nome || '—';
                     var b = document.createElement('button');
                     b.type = 'button';
-                    b.className = 'w-full flex items-center justify-between gap-2 text-left px-3 py-1.5 text-xs hover:bg-gray-50';
+                    b.className = 'w-full flex items-center justify-between gap-2 text-left px-3 py-1.5 text-sm hover:bg-gray-50';
                     var esq = document.createElement('span');
                     esq.className = 'text-gray-700 truncate min-w-0';
                     esq.textContent = nome + ' · ' + (it.documento_formatado || it.documento || '—');
                     var dir = document.createElement('span');
-                    dir.className = 'text-gray-400 whitespace-nowrap text-[11px]';
+                    dir.className = 'text-gray-500 whitespace-nowrap text-sm';
                     dir.textContent = tipo === 'cliente'
                         ? ((it.participantes_count != null ? it.participantes_count : 0) + ' participante(s)')
                         : (it.fiscal_resumo && it.fiscal_resumo.total_formatado ? it.fiscal_resumo.total_formatado : 'sem movimentação');
@@ -1208,14 +1197,14 @@
                     box.appendChild(b);
                 });
                 if (!box.children.length) {
-                    box.innerHTML = '<div class="px-3 py-1.5 text-xs text-gray-400">Nenhum resultado.</div>';
+                    box.innerHTML = '<div class="px-3 py-1.5 text-sm text-gray-500">Nenhum resultado.</div>';
                 }
                 var pag = j.pagination;
-                if (pag && pag.current_page < pag.last_page) {
+                if (pag && pag.current_page <pag.last_page) {
                     var m = document.createElement('button');
                     m.type = 'button';
                     m.dataset.mais = '1';
-                    m.className = 'w-full text-center px-3 py-1.5 text-[11px] underline';
+                    m.className = 'w-full text-center px-3 py-1.5 text-sm underline';
                     m.style.color = '#2563eb';
                     m.textContent = 'Carregar mais (' + (pag.total - pag.current_page * pag.per_page) + ' restantes)';
                     m.onclick = function () { painelCarregarLista(key, { todos: opts.todos, page: pag.current_page + 1, append: true }); };
@@ -1224,7 +1213,7 @@
                 box.classList.remove('hidden');
             })
             .catch(function () {
-                box.innerHTML = '<div class="px-3 py-1.5 text-xs text-red-600">Falha ao carregar a lista.</div>';
+                box.innerHTML = '<div class="px-3 py-1.5 text-sm text-red-600">Falha ao carregar a lista.</div>';
                 box.classList.remove('hidden');
             });
     }
@@ -1349,7 +1338,7 @@
     }
     function membrosCarregar() {
         var lista = document.getElementById('membros-lista');
-        lista.innerHTML = '<div class="px-3 py-2 text-xs text-gray-400">Carregando…</div>';
+        lista.innerHTML = '<div class="px-3 py-2 text-sm text-gray-500">Carregando…</div>';
         fetch('/app/monitoramento/grupos/' + membrosGrupoId + '/participantes', {
             headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
         }).then(function (r) { return r.json(); })
@@ -1357,18 +1346,18 @@
               var itens = j.participantes || [];
               lista.innerHTML = '';
               if (!itens.length) {
-                  lista.innerHTML = '<div class="px-3 py-2 text-xs text-gray-400">Nenhum membro. Use a busca acima para adicionar.</div>';
+                  lista.innerHTML = '<div class="px-3 py-2 text-sm text-gray-500">Nenhum membro. Use a busca acima para adicionar.</div>';
                   return;
               }
               itens.forEach(function (p) {
                   var row = document.createElement('div');
-                  row.className = 'px-3 py-1.5 flex items-center justify-between gap-2 text-xs';
+                  row.className = 'px-3 py-1.5 flex items-center justify-between gap-2 text-sm';
                   var info = document.createElement('span');
                   info.className = 'text-gray-700 truncate min-w-0';
                   info.textContent = p.nome + (p.documento ? ' · ' + p.documento : '');
                   var btn = document.createElement('button');
                   btn.type = 'button';
-                  btn.className = 'text-[11px] underline';
+                  btn.className = 'text-sm underline';
                   btn.style.color = 'var(--ui-tint-red-text)';
                   btn.textContent = 'remover';
                   btn.onclick = function () { membrosAssociar([p.id], 'remover'); };
@@ -1377,7 +1366,7 @@
                   lista.appendChild(row);
               });
           })
-          .catch(function () { lista.innerHTML = '<div class="px-3 py-2 text-xs text-red-600">Falha ao carregar membros.</div>'; });
+          .catch(function () { lista.innerHTML = '<div class="px-3 py-2 text-sm text-red-600">Falha ao carregar membros.</div>'; });
     }
     function membrosAssociar(participanteIds, acao) {
         painelPost('{{ route('app.participantes.associar-grupo') }}', 'POST', {

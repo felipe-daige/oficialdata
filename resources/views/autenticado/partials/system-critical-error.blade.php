@@ -9,7 +9,7 @@
 @endphp
 
 <div class="bg-white rounded border border-gray-300 p-4 mb-4 border-l-4 border-l-red-500">
-    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{{ $title }}</p>
+    <p class="text-base font-semibold text-gray-900">{{ $title }}</p>
     <p class="mt-2 text-sm text-gray-700">{{ $message }}</p>
     <div class="mt-4 flex flex-wrap gap-2">
         <a href="{{ $actionUrl }}"

@@ -46,11 +46,11 @@
     .lp-header-menu:focus-within .lp-header-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
     .lp-header-dropdown a {
         display: block; padding: 0.5rem 0.65rem; border-radius: 0.45rem;
-        font-size: 0.84rem; font-weight: 500; line-height: 1.35;
+        font-size: 0.875rem; font-weight: 500; line-height: 1.35;
         color: rgba(255, 255, 255, 0.78); transition: background-color 0.15s ease, color 0.15s ease;
     }
     .lp-header-dropdown a:hover, .lp-header-dropdown a:focus-visible { background-color: rgba(148, 197, 255, 0.12); color: #ffffff; }
-    .lp-header-dropdown a small { display: block; margin-top: 0.1rem; font-size: 0.7rem; color: rgba(255, 255, 255, 0.45); }
+    .lp-header-dropdown a small { display: block; margin-top: 0.1rem; font-size: 0.875rem; color: rgba(255, 255, 255, 0.45); }
     .lp-header-mobile-sub { padding-left: 0.9rem; border-left: 1px solid rgba(148, 197, 255, 0.18); display: flex; flex-direction: column; gap: 0.75rem; }
     @media (prefers-reduced-motion: reduce) { .lp-header-dropdown { transition: none; } }
 

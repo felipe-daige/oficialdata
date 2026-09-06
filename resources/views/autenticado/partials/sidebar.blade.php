@@ -241,8 +241,9 @@
 
         {{-- O acervo patrimonial reúne os bens já encontrados em investigações de execução e due
              diligence. Buscar e ampliar relações acontece no canvas; esta entrada responde apenas
-             "o que já foi localizado na conta". O selo descreve a mesma janela — e some com ela. --}}
-        <x-sidebar.item href="/app/bens" :pill="\App\Support\BuscaBens::janelaAcervoPublica() ? null : 'Breve'" pill-tom="breve">
+             "o que já foi localizado na conta". Quem já acessa a tela real não recebe um selo
+             contraditório; "Breve" fica somente para quem ainda cai na vitrine. --}}
+        <x-sidebar.item href="/app/bens" :pill="\App\Support\BuscaBens::acervoLiberado() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"></path>
@@ -500,7 +501,7 @@
                 <div class="sidebar__trial-barra">
                     <div class="sidebar__trial-barra-preenchida" style="width:{{ $__pct }}%;"></div>
                 </div>
-                <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                <div class="mt-2 flex items-center justify-between gap-2 text-sm">
                     <span class="sidebar__trial-dias">{{ $__dias }} {{ $__dias === 1 ? 'dia restante' : 'dias restantes' }}</span>
                     <span class="sidebar__trial-cta">Ver planos</span>
                 </div>
@@ -526,7 +527,8 @@
                             <span data-sidebar-saldo class="sidebar__user-saldo">@brl($__saldoBrl)</span>
                         </span>
                     </span>
-                    <svg class="sidebar__group-arrow transition-transform duration-200 group-open/user-details:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    {{-- Sem `transition-transform duration-200` aqui: utility de transição mora em `@layer utilities` e apaga a `transition` que o rail declara em `components` (camada vence especificidade), e a seta voltava a aparecer no INSTANTE do hover, dentro do rail de 64px. A rotação e o giro de 200ms passaram para `.sidebar__user-trigger .sidebar__group-arrow` no app.css. --}}
+                    <svg class="sidebar__group-arrow group-open/user-details:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
                     </svg>
                 </summary>
@@ -606,7 +608,7 @@
                 <form action="{{ route('logout') }}" method="POST" id="logout-form-header">
                     @csrf
                     <button type="submit" class="sidebar__logout-btn">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                         </svg>
                         <span class="sidebar__logout-label">Sair</span>

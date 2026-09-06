@@ -44,10 +44,10 @@
 
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
                 {{ $calculo ? 'Atualização de débito judicial' : 'Nova atualização de débito judicial' }}
             </h1>
-            <p class="text-xs text-gray-500">
+            <p class="text-sm text-gray-500">
                 Os valores são recalculados ao vivo. Salvar é opcional — use para reabrir e reexportar depois.
             </p>
             {{-- Caminho inverso do botão "Atualizar este valor" do processo: o cálculo aponta de
@@ -55,7 +55,7 @@
                  aqui pelo processo, mas não para voltar ao processo a partir da conta.
                  Ver docs/verticais/advocacia/feats/calculo-judicial-no-processo.md --}}
             @if(!empty($processoVinculado))
-                <p class="text-xs text-gray-600 mt-1">
+                <p class="text-sm text-gray-600 mt-1">
                     Processo no seu acervo:
                     <a href="{{ route('app.processos.show', $processoVinculado['id']) }}" data-link
                        class="font-mono font-medium text-gray-900 hover:underline">{{ $processoVinculado['numero'] }}</a>
@@ -107,32 +107,32 @@
             {{-- Identificação --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Identificação</span>
+                    <span class="text-base font-semibold text-gray-900">Identificação</span>
                 </div>
                 <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="sm:col-span-2">
-                        <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Título</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Título</label>
                         <input type="text" data-campo="titulo" maxlength="255"
                                placeholder="Ex.: Execução de sentença — ação de cobrança"
                                class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Parte autora</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Parte autora</label>
                         <input type="text" data-campo="parte_autora" maxlength="255"
                                class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Parte ré</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Parte ré</label>
                         <input type="text" data-campo="parte_re" maxlength="255"
                                class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Número do processo</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Número do processo</label>
                         <input type="text" data-campo="numero_processo" maxlength="255"
                                class="auth-control w-full px-2 border border-gray-300 rounded text-sm font-mono focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Cliente (opcional)</label>
+                        <label class="block text-sm font-semibold text-gray-600 mb-1">Cliente (opcional)</label>
                         <select data-campo="cliente_id"
                                 class="auth-control w-full border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="">— Sem vínculo —</option>
@@ -147,7 +147,7 @@
             {{-- Regime --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Regime de correção</span>
+                    <span class="text-base font-semibold text-gray-900">Regime de correção</span>
                 </div>
                 <div class="p-4 space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -157,7 +157,7 @@
                                 <input type="radio" name="regime" value="{{ $slug }}" data-campo="regime" class="mt-0.5">
                                 <span>
                                     <span class="block text-sm font-medium text-gray-900">{{ $rotulo }}</span>
-                                    <span class="block text-[11px] text-gray-500">{{ $nota }}</span>
+                                    <span class="block text-sm text-gray-500">{{ $nota }}</span>
                                 </span>
                             </label>
                         @endforeach
@@ -165,7 +165,7 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
-                            <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Corrigir até</label>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Corrigir até</label>
                             <input type="date" data-campo="data_correcao"
                                    class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         </div>
@@ -174,7 +174,7 @@
                     {{-- Presets de sentença: preenchem a timeline de fases com os marcos legais
                          vindos do backend (PresetSentenca é a fonte única das datas). --}}
                     <div class="pt-2 border-t border-gray-200">
-                        <span class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">
+                        <span class="block text-sm font-semibold text-gray-600 mb-2">
                             Preencher pelas fases da sentença — contra quem é a ação?
                         </span>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -182,7 +182,7 @@
                                 <button type="button" data-preset="{{ $chave }}"
                                         class="text-left border border-gray-300 rounded px-3 py-2 hover:bg-gray-50">
                                     <span class="block text-sm font-medium text-gray-900">{{ $rotulo }}</span>
-                                    <span class="block text-[11px] text-gray-500">{{ $nota }}</span>
+                                    <span class="block text-sm text-gray-500">{{ $nota }}</span>
                                 </button>
                             @endforeach
                         </div>
@@ -191,11 +191,11 @@
                     {{-- Timeline de fases — só faz sentido no regime personalizado. --}}
                     <div data-bloco="fases" class="hidden pt-2 border-t border-gray-200">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Fases da correção</span>
+                            <span class="text-sm font-semibold text-gray-600">Fases da correção</span>
                             <button type="button" data-acao="add-fase"
-                                    class="text-xs text-gray-600 border border-gray-300 rounded px-2 py-1 hover:bg-gray-50">+ Fase</button>
+                                    class="text-sm text-gray-600 border border-gray-300 rounded px-2 py-1 hover:bg-gray-50">+ Fase</button>
                         </div>
-                        <p class="text-[11px] text-gray-500 mb-2">
+                        <p class="text-sm text-gray-500 mb-2">
                             A 1ª fase é aberta (vale desde a data de cada lançamento). Da 2ª em diante a data de
                             início é obrigatória e deve ser crescente.
                         </p>
@@ -207,12 +207,12 @@
             {{-- Lançamentos --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Lançamentos</span>
+                    <span class="text-base font-semibold text-gray-900">Lançamentos</span>
                     <button type="button" data-acao="add-lancamento"
-                            class="text-xs text-gray-600 border border-gray-300 rounded px-2 py-1 hover:bg-gray-50">+ Lançamento</button>
+                            class="text-sm text-gray-600 border border-gray-300 rounded px-2 py-1 hover:bg-gray-50">+ Lançamento</button>
                 </div>
                 <div class="p-4">
-                    <p class="text-[11px] text-gray-500 mb-2">
+                    <p class="text-sm text-gray-500 mb-2">
                         <b>Data base</b> é de quando o valor é corrigido; <b>juros desde</b> é quando os juros passam
                         a correr (citação, evento danoso) — são independentes. Custas e despesas só corrigem, não rendem juros.
                     </p>
@@ -220,11 +220,11 @@
                         <table class="min-w-full text-sm">
                             <thead>
                                 <tr class="border-b border-gray-300">
-                                    <th class="px-2 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
-                                    <th class="px-2 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Descrição</th>
-                                    <th class="px-2 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th>
-                                    <th class="px-2 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data base</th>
-                                    <th class="px-2 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Juros desde</th>
+                                    <th class="px-2 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                                    <th class="px-2 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Descrição</th>
+                                    <th class="px-2 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th>
+                                    <th class="px-2 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data base</th>
+                                    <th class="px-2 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Juros desde</th>
                                     <th class="px-2 py-2 bg-gray-50"></th>
                                 </tr>
                             </thead>
@@ -237,12 +237,12 @@
             {{-- Multa e honorários --}}
             <section class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Multa e honorários</span>
+                    <span class="text-base font-semibold text-gray-900">Multa e honorários</span>
                 </div>
                 <div class="p-4 space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
-                            <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Multa (%)</label>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Multa (%)</label>
                             <input type="text" inputmode="decimal" data-campo="multa_pct" placeholder="0"
                                    class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         </div>
@@ -256,12 +256,12 @@
                         {{-- Sucumbenciais e contratados são independentes: nunca um entra na base do outro. --}}
                         @foreach(['sucumbenciais' => 'Honorários sucumbenciais', 'contratados' => 'Honorários contratados'] as $verba => $rotulo)
                             <div>
-                                <span class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{{ $rotulo }}</span>
+                                <span class="block text-sm font-semibold text-gray-600 mb-1">{{ $rotulo }}</span>
                                 <div class="flex items-center gap-2 mb-2">
-                                    <label class="flex items-center gap-1 text-xs text-gray-600">
+                                    <label class="flex items-center gap-1 text-sm text-gray-600">
                                         <input type="radio" name="tipo_{{ $verba }}" value="percentual" data-campo="tipo_{{ $verba }}"> %
                                     </label>
-                                    <label class="flex items-center gap-1 text-xs text-gray-600">
+                                    <label class="flex items-center gap-1 text-sm text-gray-600">
                                         <input type="radio" name="tipo_{{ $verba }}" value="fixo" data-campo="tipo_{{ $verba }}"> Valor fixo
                                     </label>
                                 </div>
@@ -287,19 +287,19 @@
         <aside class="lg:sticky lg:top-4 space-y-4">
             <section class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Memória de cálculo</span>
-                    <span data-el="calculando" class="hidden text-[10px] text-gray-400">calculando…</span>
+                    <span class="text-base font-semibold text-gray-900">Memória de cálculo</span>
+                    <span data-el="calculando" class="hidden text-sm text-gray-500">calculando…</span>
                 </div>
 
                 <div data-el="avisos" class="hidden px-4 py-2 border-b border-gray-200 space-y-1"></div>
 
                 <div class="p-4">
-                    <div data-el="regime-label" class="text-[11px] text-gray-500 mb-3"></div>
+                    <div data-el="regime-label" class="text-sm text-gray-500 mb-3"></div>
 
                     <dl data-el="totais" class="space-y-1.5 text-sm"></dl>
 
                     <div class="mt-4 pt-3 border-t border-gray-200">
-                        <span class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Honorários</span>
+                        <span class="block text-sm font-semibold text-gray-600 mb-2">Honorários</span>
                         <dl data-el="honorarios" class="space-y-1.5 text-sm"></dl>
                     </div>
                 </div>
@@ -318,15 +318,15 @@
 
             <section class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Detalhe por lançamento</span>
+                    <span class="text-base font-semibold text-gray-900">Detalhe por lançamento</span>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="min-w-full text-xs">
+                    <table class="min-w-full text-sm">
                         <thead>
                             <tr class="border-b border-gray-300">
-                                <th class="px-2 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Lançamento</th>
-                                <th class="px-2 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Corrigido</th>
-                                <th class="px-2 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Juros</th>
+                                <th class="px-2 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Lançamento</th>
+                                <th class="px-2 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Corrigido</th>
+                                <th class="px-2 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Juros</th>
                             </tr>
                         </thead>
                         <tbody data-el="linhas" class="divide-y divide-gray-100"></tbody>
@@ -340,7 +340,7 @@
     <template id="tpl-lancamento">
         <tr>
             <td class="px-2 py-2">
-                <select data-l="tipo" class="w-full border border-gray-300 rounded text-xs py-1">
+                <select data-l="tipo" class="w-full border border-gray-300 rounded text-sm py-1">
                     @foreach($tiposLancamento as $v => $rot)
                         <option value="{{ $v }}">{{ $rot }}</option>
                     @endforeach
@@ -363,7 +363,7 @@
                        class="auth-control w-full px-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
             </td>
             <td class="px-2 py-2 text-right">
-                <button type="button" data-acao="del-lancamento" class="text-gray-400 hover:text-red-600" aria-label="Remover lançamento">✕</button>
+                <button type="button" data-acao="del-lancamento" class="text-gray-500 hover:text-red-600" aria-label="Remover lançamento">✕</button>
             </td>
         </tr>
     </template>
@@ -371,17 +371,17 @@
     <template id="tpl-fase">
         <div data-fase class="border border-gray-300 rounded p-3 space-y-2">
             <div class="flex items-center justify-between">
-                <span data-f="ordem" class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide"></span>
-                <button type="button" data-acao="del-fase" class="text-gray-400 hover:text-red-600" aria-label="Remover fase">✕</button>
+                <span data-f="ordem" class="text-sm font-semibold text-gray-600"></span>
+                <button type="button" data-acao="del-fase" class="text-gray-500 hover:text-red-600" aria-label="Remover fase">✕</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div data-f="wrap-data">
-                    <label class="block text-[10px] text-gray-400 uppercase tracking-wide mb-1">Início</label>
-                    <input type="date" data-f="data_inicio" class="w-full border border-gray-300 rounded text-xs py-1 px-1.5">
+                    <label class="block text-sm text-gray-500 mb-1">Início</label>
+                    <input type="date" data-f="data_inicio" class="w-full border border-gray-300 rounded text-sm py-1 px-1.5">
                 </div>
                 <div>
-                    <label class="block text-[10px] text-gray-400 uppercase tracking-wide mb-1">Índice</label>
-                    <select data-f="indice" class="w-full border border-gray-300 rounded text-xs py-1">
+                    <label class="block text-sm text-gray-500 mb-1">Índice</label>
+                    <select data-f="indice" class="w-full border border-gray-300 rounded text-sm py-1">
                         @foreach($indices as $slug => $rot)
                             <option value="{{ $slug }}">{{ $rot }}</option>
                         @endforeach
@@ -389,21 +389,21 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] text-gray-400 uppercase tracking-wide mb-1">Juros % a.m.</label>
-                    <input type="text" inputmode="decimal" data-f="juros_taxa_mensal" class="w-full border border-gray-300 rounded text-xs py-1 px-1.5">
+                    <label class="block text-sm text-gray-500 mb-1">Juros % a.m.</label>
+                    <input type="text" inputmode="decimal" data-f="juros_taxa_mensal" class="w-full border border-gray-300 rounded text-sm py-1 px-1.5">
                 </div>
                 <div>
-                    <label class="block text-[10px] text-gray-400 uppercase tracking-wide mb-1">Juros por série</label>
-                    <select data-f="juros_indice" class="w-full border border-gray-300 rounded text-xs py-1">
+                    <label class="block text-sm text-gray-500 mb-1">Juros por série</label>
+                    <select data-f="juros_indice" class="w-full border border-gray-300 rounded text-sm py-1">
                         <option value="">— Taxa fixa —</option>
                         <option value="poupanca">Poupança</option>
                     </select>
                 </div>
             </div>
-            <label class="flex items-center gap-1.5 text-xs text-gray-600">
+            <label class="flex items-center gap-1.5 text-sm text-gray-600">
                 <input type="checkbox" data-f="juros_composto"> Juros compostos
             </label>
-            <div data-f="rotulo-legal" class="text-[11px] text-gray-500"></div>
+            <div data-f="rotulo-legal" class="text-sm text-gray-500"></div>
         </div>
     </template>
 </div>

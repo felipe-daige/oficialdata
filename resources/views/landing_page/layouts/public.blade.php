@@ -153,7 +153,7 @@
         }
         .lp-footer-tagline {
             font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-            font-size: 0.62rem;
+            font-size: 0.875rem;
             font-weight: 600;
             letter-spacing: 0.2em;
             text-transform: uppercase;
@@ -170,7 +170,7 @@
             align-items: center;
             gap: 0.6rem;
             font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-            font-size: 0.66rem;
+            font-size: 0.875rem;
             font-weight: 600;
             letter-spacing: 0.22em;
             text-transform: uppercase;
@@ -217,7 +217,7 @@
         }
         .lp-footer-legal {
             font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-            font-size: 0.62rem;
+            font-size: 0.875rem;
             letter-spacing: 0.16em;
             text-transform: uppercase;
             color: rgba(255, 255, 255, 0.4);

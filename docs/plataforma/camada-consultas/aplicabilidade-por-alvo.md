@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-18
+atualizado: 2026-09-06
 owner: Felipe / Claude
 tags: [consultas, aplicabilidade, matriz, preco, pf-pj]
 ---
@@ -180,6 +180,56 @@ no corpo.
   tira do lote.
 - **`montarAlvosPayload` manda `tipo_pessoa` por alvo**, sem o qual o preview não sabe recortar.
 
+## Trava por tipo de documento na etapa 1 (2026-09-06)
+
+Até aqui a regra tinha **uma direção só**. Marcar uma consulta só-CPF filtrava a lista de alvos da
+etapa 2 (`sincronizarFiltroTipoPorFontes` põe o filtro em `PF`), mas nada impedia de montar na
+etapa 1 uma seleção com metade das consultas sem alvo possível — o usuário só descobria depois, com
+o card dizendo `Falta um alvo CNPJ`.
+
+**Agora a seleção que alcança um único documento apaga e tira o clique dos cards do outro.** Vale
+para o card de consulta e para o card de KIT; o kit **misto** nunca trava, porque tem trabalho a
+fazer nos dois. O rótulo `Só CNPJ` no rodapé do card diz o motivo, e o `title` diz como sair.
+
+```
+tipoUnicoBrutoDaSelecao()  = PF | PJ | null   (o que as consultas marcadas alcançam)
+tipoUnicoDaSelecao()       = null se o escape estiver ligado, senão o bruto
+travadaPorTipo             = tipoUnico !== null && !cb.checked
+                             && operacionais.indexOf(tipoUnico) === -1
+```
+
+🔴 **Uma conta só para as duas direções.** O filtro da lista de alvos e a trava dos cards leem
+`tipoUnicoDaSelecao()`. Antes o filtro tinha a conta própria (`aceitaPf && !aceitaPj ? ...`), e duas
+cópias é como a tela chega a discordar de si mesma sobre a mesma seleção.
+
+🔴 **`!cb.checked` no critério, sempre.** Card marcado do outro tipo faria `tipoUnico` virar `null`
+por construção — mas se algum dia deixar de fazer, o usuário fica com uma consulta marcada que ele
+não consegue desmarcar. É o mesmo beco que fez `semTrabalho` parar de desabilitar na F0.5.
+
+### O escape, e por que ele não é acabamento
+
+O lote **misto** (CPF do sócio + CNPJ da empresa, cada consulta rodando no seu alvo) é caso real do
+vertical advocacia, e foi para ele que esta matriz nasceu em 2026-08-17. Travar sem saída devolveria
+exatamente o `every` que ela veio matar, numa superfície nova.
+
+A faixa `#catalogo-trava-tipo`, acima do catálogo, tem **três** estados:
+
+| Estado | Faixa | Botão |
+|---|---|---|
+| Seleção alcança os dois documentos | some | — |
+| Um tipo só, trava ligada | `Consultas de CNPJ travadas pela sua seleção` + quantas | `também vou consultar CNPJ` |
+| Escape ligado | `Consultando CPF e CNPJ no mesmo lote` | `voltar a travar em CPF` |
+
+O terceiro estado existe porque sem ele o escape era irreversível dentro da mesma seleção: quem
+clicasse por engano só destravaria esvaziando o carrinho. E o escape **é declaração deste lote** —
+`travaTipoLiberada` volta a `false` quando a seleção esvazia, senão a próxima nasceria destravada
+por causa de um clique já esquecido.
+
+⚠️ **A trava é da TELA.** Quem impede a cobrança do par impossível continua sendo a matriz no
+servidor (`Matriz::INCOMPATIVEL_TIPO` — a célula não roda e não é cobrada). Trocar uma coisa pela
+outra ao mexer aqui é o risco que `tests/Feature/Advocacia/TravaTipoDocumentoVitrineTest.php`
+vigia no último caso.
+
 ## "Consultar novamente" (F0.6)
 
 `reconsultaTudoPorFontes` era o quarto lugar a responder a pergunta por conta própria, e respondia
@@ -207,6 +257,11 @@ Agora monta a matriz em `Modo::OFERTA` sobre o `_alvo_contexto` persistido de ca
   não foi unificado: se um dia ele também passar a ler a matriz, o vocabulário fecha.
 
 ## Log
+
+- **2026-09-06** — **Trava por tipo de documento na etapa 1** (seção acima). A regra ganhou a
+  segunda direção: seleção de um tipo só apaga e desabilita os cards (consulta e kit) do outro, com
+  escape de um clique para o lote misto e rótulo `Só CNPJ` no card. O filtro da lista de alvos passou
+  a ler a mesma `tipoUnicoDaSelecao()` em vez da conta própria. 8 testes novos.
 
 - **2026-08-18** — 🔴 **Correção de regressão da F0: a etapa 2 não desenhava mais nada.** O corpo do
   chip do alvo em `renderSelecionados` continuava lendo duas variáveis soltas (`requisitos`,

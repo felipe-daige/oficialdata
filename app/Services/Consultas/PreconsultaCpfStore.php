@@ -80,19 +80,8 @@ final class PreconsultaCpfStore
             $loteId,
         ) {
             $entrada = $this->obter($user, $token, $cpf, $tabId, $loteId);
-
-            // `obter(..., $loteId)` recusa entrada livre, então aceitamos os dois estados de forma
-            // explícita: livre para vincular agora, ou já vinculada ao mesmo lote num retry HTTP.
             if ($entrada === null) {
-                $livre = Cache::get($this->chave($token));
-                if (! is_array($livre)
-                    || (int) ($livre['owner_id'] ?? 0) !== (int) $user->accountOwner()->id
-                    || (string) ($livre['cpf'] ?? '') !== Cpf::digitos($cpf)
-                    || ! hash_equals((string) ($livre['tab_id'] ?? ''), $tabId)
-                    || ($livre['lote_id'] ?? null) !== null) {
-                    return false;
-                }
-                $entrada = $livre;
+                return false;
             }
 
             $entrada['lote_id'] = $loteId;

@@ -5,7 +5,7 @@
      role="dialog" aria-live="polite" aria-label="Aviso de cookies">
     <div class="max-w-5xl mx-auto rounded-lg shadow-2xl border border-gray-200 p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5"
          style="background-color: #0b1f3a;">
-        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed flex-1">
+        <p class="text-sm text-gray-200 leading-relaxed flex-1">
             Usamos cookies essenciais para o site funcionar e, com seu consentimento, cookies de análise para
             melhorar sua experiência. Saiba mais na nossa
             <a href="{{ route('privacidade') }}" class="font-semibold underline" style="color: #facc15;">Política de Privacidade</a>.

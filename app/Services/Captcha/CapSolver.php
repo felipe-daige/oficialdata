@@ -305,6 +305,47 @@ class CapSolver
     }
 
     /**
+     * Devolve o valor do cookie `aws-waf-token` do AWS WAF, ou `null` se não resolveu.
+     *
+     * 🔴 **Não é token de formulário: é COOKIE.** Quem consome não põe num campo — põe no
+     * cabeçalho `Cookie` (ou em `page.setCookie`) e navega. É a diferença que faz o WAF do Portal
+     * da Transparência sair de `202`/`405` de corpo vazio para a página de verdade.
+     *
+     * 🔴 **Proxy OBRIGATÓRIO, e é medição.** Com `AntiAwsWafTaskProxyLess` o CapSolver devolve um
+     * cookie bem formado que funciona por alguns minutos e depois passa a levar `202`/`405` sem
+     * explicação — o WAF amarra o token ao ENDEREÇO que o resolveu, mesmo padrão já registrado
+     * para o hCaptcha da JUCER e o Turnstile do TJSP. Com `AntiAwsWafTask` e o MESMO proxy BR por
+     * onde o consumo sai, resolve em ~3-4 s e vale dos dois lados (medido em 2026-09-05: o mesmo
+     * cookie passou pelo IP direto e pelo proxy).
+     *
+     * ⚠️ O cookie tem vida curta e orçamento de requisições — quem consome precisa tratar `202`/
+     * `405` como "pegue outro", nunca como veredito da consulta.
+     *
+     * @param  array{host?:string,porta?:int,usuario?:string,senha?:string,tipo?:string}  $proxy
+     */
+    public function resolverAwsWaf(string $pageUrl, array $proxy): ?string
+    {
+        $host = trim((string) ($proxy['host'] ?? ''));
+        $porta = (int) ($proxy['porta'] ?? 0);
+
+        if ($host === '' || $porta <= 0) {
+            Log::warning('AWS WAF exige proxy e nenhum foi configurado', ['pagina' => $pageUrl]);
+
+            return null;
+        }
+
+        return $this->resolver([
+            'type' => 'AntiAwsWafTask',
+            'websiteURL' => $pageUrl,
+            'proxyType' => $proxy['tipo'] ?? 'http',
+            'proxyAddress' => $host,
+            'proxyPort' => $porta,
+            'proxyLogin' => (string) ($proxy['usuario'] ?? ''),
+            'proxyPassword' => (string) ($proxy['senha'] ?? ''),
+        ], $pageUrl, 'cookie');
+    }
+
+    /**
      * Cria a tarefa e espera o token. Único ponto que fala com o CapSolver — o que varia entre v2,
      * v3, hCaptcha e OCR de imagem é só o corpo de `task` e o campo da solução, e é por isso que as
      * entradas públicas são finas.

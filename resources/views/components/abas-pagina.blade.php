@@ -27,9 +27,9 @@
 <div {{ $attributes->merge(['class' => 'space-y-4']) }}>
     <div class="flex items-start justify-between gap-4">
         <div class="min-w-0">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">{{ $__titulo }}</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $__titulo }}</h1>
             @if($descricao)
-                <p class="text-xs text-gray-500 mt-1">{{ $descricao }}</p>
+                <p class="text-sm text-gray-500 mt-1">{{ $descricao }}</p>
             @endif
         </div>
         @isset($acoes)
@@ -45,7 +45,7 @@
                 {{-- `border-bottom-width` inline, não `border-b-0`: essa classe NUNCA foi usada
                      no projeto e não existe no CSS já compilado — a aba nasceria com a borda
                      de baixo cortando a faixa até alguém rodar `npm run build`. --}}
-                class="-mb-px rounded-t border px-3 py-2 text-[12px] font-semibold uppercase tracking-wide transition-colors"
+                class="-mb-px rounded-t border px-3 py-2 text-sm font-semibold transition-colors"
                 style="border-bottom-width:0;{{ $__ativa
                     ? 'background-color:var(--ui-surface);color:var(--ui-tint-action-text);border-color:var(--ui-border)'
                     : 'background-color:transparent;color:var(--ui-text-muted);border-color:transparent' }}">

@@ -26,14 +26,14 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Dashboard</h1>
-                <p class="text-xs text-gray-500 mt-1">{{ $subtitulo }}</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Dashboard</h1>
+                <p class="text-sm text-gray-500 mt-1">{{ $subtitulo }}</p>
             </div>
             {{-- O alternador de tema morava aqui do lado, brigando por espaço com os TRÊS chips
                  no celular (390px) — já apertados sozinhos. Mudou pra topbar (ver
                  autenticado/partials/topbar-acoes.blade.php), que existe em toda tela. --}}
             <div class="min-w-0 lg:shrink-0">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Visão</p>
+                <p class="text-sm font-semibold text-gray-600 mb-1">Visão</p>
                 <x-visao-chips :atual="$visao" variante="header" recarrega />
             </div>
         </div>

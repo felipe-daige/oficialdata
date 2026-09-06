@@ -413,6 +413,52 @@ class RpaClient
         ], (int) ($captura['timeout'] ?? 120));
     }
 
+    /**
+     * Lê o endpoint de resultados do Portal da Transparência DE DENTRO do navegador.
+     *
+     * 🔴 **Não é preciosismo: é a única forma que passa.** Medido em 2026-09-05, com o MESMO cookie
+     * `aws-waf-token`: o cliente HTTP do Laravel leva `405` (a página do desafio) e o chromium leva
+     * `200`. O AWS WAF pontua a impressão digital do cliente — TLS, ordem de cabeçalhos — além do
+     * cookie. Quem tem as duas coisas é o contêiner.
+     *
+     * Devolve o corpo CRU em `corpo`; quem interpreta e casa com o alvo é o
+     * `PortalSancaoLocalizador`. O CPF do alvo nunca chega ao contêiner.
+     *
+     * @return array<string, mixed>
+     */
+    public function portalTransparenciaBuscar(string $url, string $cookie): array
+    {
+        return $this->chamar('post', '/portal/buscar', [
+            'url' => $url,
+            'cookie' => $cookie,
+        ], (int) config('consultas.providers.portal_transparencia.comprovante_timeout', 120));
+    }
+
+    /**
+     * Imprime uma página do Portal da Transparência em PDF — o comprovante OFICIAL das fontes de
+     * sanção da CGU.
+     *
+     * 🔴 **Ao contrário de `capturarTelas()`, isto NAVEGA na origem.** Aquela fotografa bytes que
+     * o Laravel já arquivou; esta traz a página que o órgão monta, com a data da consulta e a
+     * origem dos dados no cabeçalho. É o equivalente do `site_receipt` da revenda, e a peça de
+     * maior qualidade que esta família admite — a API da CGU não emite certidão nenhuma.
+     *
+     * O `$cookie` é o `aws-waf-token` já resolvido pelo `PortalWafToken`: o contêiner não fala com
+     * solucionador de captcha. WAF barrando volta como `409 CAPTCHA_VISIVEL` — sinal de "renove o
+     * token", nunca de "repita igual".
+     *
+     * @return array<string, mixed> `arquivo` vem relativo a `storage/app`, começando em `rpa/`
+     */
+    public function portalTransparenciaImprimir(string $url, string $cookie, string $rotulo): array
+    {
+        return $this->chamar('post', '/portal/imprimir', [
+            'url' => $url,
+            'cookie' => $cookie,
+            'rotulo' => $rotulo,
+            'espera_ms' => (int) config('consultas.providers.portal_transparencia.comprovante_espera_ms', 3500),
+        ], (int) config('consultas.providers.portal_transparencia.comprovante_timeout', 120));
+    }
+
     /** @return array<string, mixed> */
     /**
      * TJMG/RUPE — etapa 1: monta a solicitação de certidão e pede o código de verificação.
@@ -530,54 +576,6 @@ class RpaClient
     public function pjePortais(): array
     {
         return $this->chamar('post', '/pje/portais');
-    }
-
-    /**
-     * CNDT (TST) — etapa 1: abre a tela de emissão e devolve o captcha PRÓPRIO (imagem + token).
-     *
-     * Grátis (a tela é pública). A aba fica ABERTA do outro lado esperando a `resposta` do OCR —
-     * quem não chamar `cndtEmitirCertidao` dentro do teto perde a sessão, e nada foi emitido.
-     * Devolve `{sessao, imagemBase64, imagemMime, tokenDesafio, ramoCaptcha}`.
-     *
-     * @return array<string, mixed>
-     */
-    public function cndtAbrirDesafio(string $documento): array
-    {
-        return $this->chamar('post', '/cndt/desafio', ['documento' => preg_replace('/\D/', '', $documento)]);
-    }
-
-    /**
-     * CNDT (TST) — etapa 2: manda a `resposta` do OCR, emite e baixa o PDF.
-     *
-     * 🔴 **Emite de verdade** (com a trava ligada). A origem é gratuita, mas isto dirige um robô
-     * num sistema de tribunal e gasta OCR — daí a trava aqui e no container. Sessão é one-shot:
-     * falhou, o caminho é `cndtAbrirDesafio` de novo.
-     *
-     * @return array<string, mixed>
-     */
-    public function cndtEmitirCertidao(string $sessao, string $resposta): array
-    {
-        if (! (bool) config('rpa.cndt.permitir_emissao', false)) {
-            return $this->falha(
-                'CNDT_EMISSAO_TRAVADA',
-                'emitir CNDT está travado (RPA_CNDT_PERMITIR_EMISSAO=false). A origem é gratuita, '
-                .'mas emitir dirige um robô num sistema de tribunal e gasta OCR.'
-            );
-        }
-
-        return $this->chamar('post', '/cndt/emitir', ['sessao' => $sessao, 'resposta' => $resposta]);
-    }
-
-    /** CNDT (TST) — devolve a aba de desafio sem esperar o varredor. @return array<string, mixed> */
-    public function cndtDescartar(string $sessao): array
-    {
-        return $this->chamar('post', '/cndt/descartar', ['sessao' => $sessao]);
-    }
-
-    /** CNDT (TST) — canário: forma da tela pública + shape de GET /api. R$ 0. @return array<string, mixed> */
-    public function cndtCanario(): array
-    {
-        return $this->chamar('post', '/cndt/canario');
     }
 
     private function chamar(string $metodo, string $rota, array $corpo = [], ?int $timeout = null): array

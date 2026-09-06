@@ -332,6 +332,39 @@ class Bem
         return self::TIPOS[$tipo] ?? 'Bem';
     }
 
+    /**
+     * Plural do rótulo do tipo — "10 imóveis rurais", não "10 Imóvel rural".
+     *
+     * Mora aqui, e não no template, porque o resumo do dossiê, o KPI do acervo e o nó do canvas
+     * contam a mesma coisa: plural montado com `.'s'` numa view é como "Participação societárias"
+     * chega a uma tela e não à outra.
+     */
+    public static function rotuloTipoPlural(?string $tipo): string
+    {
+        return match ($tipo) {
+            self::TIPO_IMOVEL_MATRICULADO => 'imóveis com matrícula',
+            self::TIPO_IMOVEL_URBANO => 'imóveis urbanos',
+            self::TIPO_IMOVEL_RURAL => 'imóveis rurais',
+            self::TIPO_IMOVEL_UNIAO => 'imóveis da União',
+            self::TIPO_VEICULO => 'veículos',
+            self::TIPO_MARCA => 'marcas',
+            self::TIPO_EMPRESA => 'participações societárias',
+            self::TIPO_POSTO => 'postos de combustível',
+            self::TIPO_CREDITO => 'créditos a receber',
+            default => 'bens',
+        };
+    }
+
+    /**
+     * Contagem já concordada: 1 vira o rótulo no singular, o resto vai para o plural.
+     */
+    public static function contagemTipo(?string $tipo, int $quantidade): string
+    {
+        return $quantidade === 1
+            ? mb_strtolower(self::rotuloTipo($tipo))
+            : self::rotuloTipoPlural($tipo);
+    }
+
     public static function rotuloVinculo(?string $vinculo): string
     {
         return self::VINCULOS[$vinculo] ?? self::VINCULOS[self::VINCULO_INDETERMINADO];
@@ -461,5 +494,28 @@ class Bem
             self::MEDIDA_VALOR_BRL => Dinheiro::brl($numero),
             default => null,
         };
+    }
+
+    /**
+     * A mesma medida, para TOTAL de resumo: duas casas, não quatro.
+     *
+     * As quatro casas do hectare existem porque é assim que o INCRA publica a parcela, e arredondar
+     * o registro individual seria divergir da certidão. Um total somado não é registro de nada — ele
+     * responde "quanto de terra ao todo", e "2.061,8829 ha" em corpo de destaque gasta a atenção do
+     * leitor com quatro dígitos que não mudam decisão nenhuma.
+     */
+    public static function medidaSomada(?string $tipo, int|float|string|null $valor): ?string
+    {
+        if ($tipo !== self::MEDIDA_AREA_HA) {
+            return self::medidaFormatada($tipo, $valor);
+        }
+
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+
+        $numero = is_string($valor) ? (float) str_replace(',', '.', $valor) : (float) $valor;
+
+        return number_format($numero, 2, ',', '.').' ha';
     }
 }

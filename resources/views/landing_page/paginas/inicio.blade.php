@@ -352,7 +352,7 @@
         }
         .od-tool__kicker {
             display: inline-block; border-radius: 999px; background: #eaf1fb;
-            padding: .3rem .8rem; font-size: .7rem; font-weight: 800;
+            padding: .3rem .8rem; font-size: 0.875rem; font-weight: 800;
             letter-spacing: .08em; text-transform: uppercase; color: #133a73;
         }
         .od-tool__card h2 {
@@ -370,7 +370,7 @@
         .od-tool__form input:focus {
             outline: none; border-color: #1e4fa0; box-shadow: 0 0 0 4px rgba(30, 79, 160, .14);
         }
-        .od-tool__examples { margin-top: .85rem; font-size: .8125rem; color: #6b7280; }
+        .od-tool__examples { margin-top: .85rem; font-size: 0.875rem; color: #6b7280; }
         .od-tool__examples a { color: #1e4fa0; text-decoration: underline; }
         .od-tool__facts { display: grid; gap: .75rem; align-content: start; }
         .od-tool__facts li {
@@ -378,7 +378,7 @@
             list-style: none;
         }
         .od-tool__facts strong { display: block; font-size: 1rem; font-weight: 700; color: #0b1f3a; }
-        .od-tool__facts span { font-size: .8125rem; color: #6b7280; line-height: 1.45; }
+        .od-tool__facts span { font-size: 0.875rem; color: #6b7280; line-height: 1.45; }
         /* O número que abre o catálogo é <button> (abre modal, não navega) mas precisa ler como o
            resto da lista: mesma fonte e mesmo peso do <strong> que o embrulha, com o sublinhado
            dizendo que dá para clicar. Tailwind v4 não põe `cursor: pointer` em <button>. */

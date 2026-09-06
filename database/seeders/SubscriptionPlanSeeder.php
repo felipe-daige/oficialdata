@@ -50,9 +50,14 @@ class SubscriptionPlanSeeder extends Seeder
      *   inclui também todas as cinco fontes da ponte Telegram/Skynet: `investigativa_cpf`,
      *   `busca_cpf_por_nome`, `titular_telefone`, `titular_email` e `confirmacao_veicular`.
      *   Desde 2026-09-02 a lista é TODA fonte de robô/integração própria — as seis do e-SAJ, as
-     *   três do contêiner de RPA (CNDT, TJMG cível e criminal) e as cinco de HTTP direto (CETESB
-     *   ×2, SIAM, CND municipal e CND estadual de MG). O critério é a FATURA: fonte sem provedor
-     *   cobrando por chamada não tem por que ser cobrada de quem já paga a assinatura do topo.
+     *   três do contêiner de RPA (TJMG cível e criminal) e as cinco de HTTP direto (CETESB
+     *   ×2, SIAM, CND municipal e CND estadual de MG), mais `cnd_federal` (2026-09-04). Desde
+     *   2026-09-05 inclui também `cndt` (voltou — provider staged, mesmo padrão do TCU abaixo,
+     *   risco de rollback aceito pelo Felipe) e as 4 fontes do pacote TCU/CEAF
+     *   (`certidao_tcu`, `tcu_cni_inidoneo`, `tcu_cni_inabilitado`, `ceaf` — ver
+     *   `docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`). O critério é a
+     *   FATURA: fonte sem provedor cobrando por chamada não tem por que ser cobrada de quem já
+     *   paga a assinatura do topo.
      *   ⚠️ A API é outro canal e não segue esta lista — lá vale `config('api.preco_consulta')`,
      *   R$ 0,15 para todo plano (ver `CatalogoFontesAvulsas::precoDe`).
      *   Precisou ser eixo próprio porque `preco_avulsa_infosimples` é UM número para a categoria
@@ -234,12 +239,17 @@ class SubscriptionPlanSeeder extends Seeder
                         'tjam_esaj_primeiro_grau',
                         // Robôs do contêiner de RPA (TJMG/RUPE).
                         //
-                        // 🔴 A `cndt` SAIU daqui em 2026-09-02, e sair foi o conservador: ela é a
-                        // única inclusa cujo provedor troca por env (`CONSULTAS_CNDT_PROVIDER`, a
-                        // volta staged para a InfoSimples). Inclusa, ela custaria R$ 0,24 por
-                        // chamada no dia da volta e continuaria faturada a zero, sem nada avisar.
-                        // Pelo caminho AO CUSTO ela segue em R$ 0,00 enquanto for robô nosso e
-                        // reprecifica sozinha se voltar — o preço acompanha o provedor.
+                        // 🔴 A `cndt` SAIU daqui em 2026-09-02 (provider troca por env,
+                        // `CONSULTAS_CNDT_PROVIDER`, staged) e VOLTOU em 2026-09-05: decisão do
+                        // Felipe de aceitar o mesmo risco que `certidao_tcu`/`ceaf` abaixo — se
+                        // algum dia o flip reverter pra InfoSimples, ela volta a custar R$ 0,24 por
+                        // chamada faturada a zero até alguém perceber. Aceito conscientemente
+                        // porque as 5 (`cndt`, `certidao_tcu`, `tcu_cni_inidoneo`,
+                        // `tcu_cni_inabilitado`, `ceaf`) já rodam com integração NOSSA em produção
+                        // hoje — a política do Corporativo é "assinatura paga a fatura de quem é
+                        // nosso", e reverter um provider staged é evento raro e visível (a origem
+                        // some do ar antes de alguém trocar a env de volta).
+                        'cndt',
                         'certidao_tjmg_civel',
                         'certidao_tjmg_criminal',
                         // Integração própria por HTTP direto, sem provedor no caminho.
@@ -271,6 +281,18 @@ class SubscriptionPlanSeeder extends Seeder
                         // `raw['via'] = 'infosimples'`: é por ali que se mede quantas precisaram do
                         // caminho pago antes de a conta doer.
                         'cnd_federal',
+                        // TCU (2026-09-05): API pública SEM AUTENTICAÇÃO, custo de provedor R$ 0.
+                        // `provider()` das 3 troca por env (`CONSULTAS_{CERTIDAO_TCU,
+                        // TCU_CNI_INIDONEO,TCU_CNI_INABILITADO}_PROVIDER`, staged, default
+                        // `infosimples`) — mesmo risco de rollback silencioso que a `cndt` acima;
+                        // aceito pelo mesmo motivo (ver comentário da `cndt`).
+                        'certidao_tcu',
+                        'tcu_cni_inidoneo',
+                        'tcu_cni_inabilitado',
+                        // CEAF (2026-09-05): 5ª fonte da família Portal da Transparência/CGU
+                        // (`provider() === 'portal_transparencia'`). Mesmo risco de flip staged
+                        // que `cndt`/TCU acima.
+                        'ceaf',
                     ],
                 ],
             ],

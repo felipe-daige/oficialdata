@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 
 // listarConsultasDfePorLote usa NULL::varchar (sintaxe PostgreSQL exclusiva).
-// O phpunit.xml padroniza sqlite em memória; sobrescrevemos para pgsql (oficialdata_test)
-// em beforeEach — antes de qualquer acesso ao banco dentro dos testes.
+// O phpunit.xml já isola a suíte em pgsql (oficialdata_test).
+// A conexão abaixo usa somente as credenciais do ambiente de teste.
 // afterEach apaga o usuário de teste (cascade elimina todos os registros filhos).
 $testUserIds = [];
 
@@ -22,7 +22,7 @@ beforeEach(function () use (&$testUserIds) {
         'database.default' => 'pgsql',
         'database.connections.pgsql.host' => env('DB_HOST', 'postgres'),
         'database.connections.pgsql.port' => env('DB_PORT', 5432),
-        'database.connections.pgsql.database' => 'oficialdata_test',
+        'database.connections.pgsql.database' => env('DB_DATABASE', 'oficialdata_test'),
         'database.connections.pgsql.username' => env('DB_USERNAME', 'postgres'),
         'database.connections.pgsql.password' => env('DB_PASSWORD'),
         'database.connections.pgsql.schema' => 'public',

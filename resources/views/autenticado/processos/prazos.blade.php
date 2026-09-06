@@ -72,7 +72,7 @@
     .pz-grade { border-top: 1px solid var(--ui-border-soft); border-left: 1px solid var(--ui-border-soft); }
     .pz-cabecalho, .pz-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .pz-cabecalho span {
-        font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+        font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
         color: var(--ui-text-faint); text-align: center; padding: 6px 0; background: var(--ui-surface-muted);
         border-right: 1px solid var(--ui-border-soft); border-bottom: 1px solid var(--ui-border-soft);
     }
@@ -93,20 +93,20 @@
 
     .pz-topo { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .pz-num {
-        font-size: 12px; font-weight: 700; color: var(--ui-text-muted); line-height: 1;
+        font-size: 14px; font-weight: 700; color: var(--ui-text-muted); line-height: 1;
         min-width: 21px; height: 21px; display: inline-flex; align-items: center; justify-content: center;
         border-radius: 999px;
     }
     .pz-com .pz-num { color: var(--ui-text); }
     .pz-hoje .pz-num { background: var(--ui-action); color: #fff; }
     .pz-cont {
-        font-size: 9.5px; font-weight: 700; color: var(--ui-text-soft); background: var(--ui-surface-strong);
+        font-size: 14px; font-weight: 700; color: var(--ui-text-soft); background: var(--ui-surface-strong);
         border-radius: 999px; padding: 1px 5px; line-height: 1.4;
     }
 
     .pz-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .pz-chip {
-        display: block; font-size: 10.5px; line-height: 1.35; color: var(--ui-text-soft); background: var(--ui-surface-muted);
+        display: block; font-size: 14px; line-height: 1.35; color: var(--ui-text-soft); background: var(--ui-surface-muted);
         border-left: 3px solid var(--ui-border-strong); border-radius: 0 3px 3px 0; padding: 2px 4px;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
@@ -122,7 +122,7 @@
         -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     }
     .pz-chip-sem-dono { font-style: italic; color: var(--ui-text-muted); }
-    .pz-mais { font-size: 9.5px; font-weight: 600; color: var(--ui-text-soft); padding-left: 3px; text-decoration: underline; }
+    .pz-mais { font-size: 14px; font-weight: 600; color: var(--ui-text-soft); padding-left: 3px; text-decoration: underline; }
     .pz-pontos { display: none; gap: 3px; padding-left: 1px; }
     .pz-pontos i { width: 5px; height: 5px; border-radius: 999px; display: block; }
 
@@ -138,26 +138,26 @@
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
         padding: 7px 12px; border-bottom: 1px solid var(--ui-border-soft); background: var(--ui-surface-strong);
     }
-    .pz-detalhe-dia { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-text-soft); }
+    .pz-detalhe-dia { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ui-text-soft); }
     .pz-fechar {
-        font-size: 11px; font-weight: 600; color: var(--ui-text-soft); padding: 3px 8px; border-radius: 3px;
+        font-size: 14px; font-weight: 600; color: var(--ui-text-soft); padding: 3px 8px; border-radius: 3px;
         border: 1px solid var(--ui-border); background: var(--ui-surface);
     }
     .pz-fechar:hover { background: var(--ui-surface-strong); color: var(--ui-text); }
     .pz-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; padding: 10px 12px; }
     .pz-cartao { background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 4px; padding: 8px 10px; border-left-width: 3px; }
     .pz-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 4px; }
-    .pz-selo { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #fff; padding: 1px 6px; border-radius: 3px; }
+    .pz-selo { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #fff; padding: 1px 6px; border-radius: 3px; }
     .pz-selo-cinza { background: var(--ui-surface-strong); color: var(--ui-text-soft); }
     .pz-selo-vazado { background: var(--ui-surface); border: 1px solid currentColor; }
-    .pz-parte { display: block; font-size: 12.5px; font-weight: 600; color: var(--ui-text); line-height: 1.3; }
+    .pz-parte { display: block; font-size: 14px; font-weight: 600; color: var(--ui-text); line-height: 1.3; }
     .pz-parte:hover { text-decoration: underline; }
     .pz-parte.pz-sem-dono { color: var(--ui-text-faint); font-style: italic; font-weight: 400; }
-    .pz-acao { font-size: 11.5px; color: var(--ui-text-soft); margin-top: 2px; line-height: 1.3; }
+    .pz-acao { font-size: 14px; color: var(--ui-text-soft); margin-top: 2px; line-height: 1.3; }
     .pz-numero-linha { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .pz-numero { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; color: var(--ui-text-muted); white-space: nowrap; overflow-x: auto; }
-    .pz-meta { font-size: 10.5px; color: var(--ui-text-muted); margin-top: 2px; line-height: 1.35; }
-    .pz-abrir { display: inline-block; font-size: 10.5px; font-weight: 600; color: var(--ui-action); margin-top: 5px; }
+    .pz-numero { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--ui-text-muted); white-space: nowrap; overflow-x: auto; }
+    .pz-meta { font-size: 14px; color: var(--ui-text-muted); margin-top: 2px; line-height: 1.35; }
+    .pz-abrir { display: inline-block; font-size: 14px; font-weight: 600; color: var(--ui-action); margin-top: 5px; }
     .pz-abrir:hover { text-decoration: underline; }
 
     {{-- Copiar o número do processo: é o dado que o advogado leva para o sistema do tribunal, e
@@ -175,7 +175,7 @@
          um filtro que faz a mesma distinção seria a mesma informação duas vezes, e a versão morta
          ainda ocuparia a linha. --}}
     .pz-filtro {
-        display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+        display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600;
         color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 999px;
         padding: 4px 10px; white-space: nowrap; transition: background-color .12s ease, border-color .12s ease;
     }
@@ -208,7 +208,7 @@
     .pz-tile[aria-pressed="true"] .pz-tile-icone { color: var(--ui-action); }
 
     .pz-atalhos kbd {
-        font-family: inherit; font-size: 9.5px; font-weight: 700; color: var(--ui-text-soft); background: var(--ui-canvas);
+        font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ui-text-soft); background: var(--ui-canvas);
         border: 1px solid var(--ui-border-soft); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; line-height: 1.5;
     }
 
@@ -217,7 +217,7 @@
         .pz-chips, .pz-mais { display: none; }
         .pz-pontos { display: flex; justify-content: center; }
         .pz-topo { justify-content: center; gap: 3px; }
-        .pz-cont { font-size: 9px; padding: 0 4px; }
+        .pz-cont { font-size: 14px; padding: 0 4px; }
         .pz-cartoes { grid-template-columns: 1fr; }
     }
 
@@ -258,8 +258,8 @@
         <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-3"
              style="background-color: var(--ui-action)">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-white uppercase tracking-wide">Prazos e audiências</h1>
-                <p class="text-xs mt-0.5" style="color: #bfd4ec">
+                <h1 class="text-lg sm:text-xl font-bold text-white">Prazos e audiências</h1>
+                <p class="text-sm mt-0.5" style="color: #bfd4ec">
                     {{ $total }} {{ $total === 1 ? 'compromisso' : 'compromissos' }} na janela &mdash;
                     {{ \App\Services\Monitoramento\AgendaPrazos::DIAS_ADIANTE }} dias à frente e
                     {{ \App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS }} atrás.
@@ -273,11 +273,11 @@
                      `visao()`), o inativo fica no contorno translúcido. --}}
                 <div id="pz-visao" class="faixa-acao--secundaria inline-flex rounded overflow-hidden col-span-2 sm:col-span-1 w-full sm:w-auto" role="group" aria-label="Visão da agenda">
                     <button type="button" id="pz-visao-calendario" aria-pressed="true"
-                            class="px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 flex-1 sm:flex-none">
+                            class="px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 flex-1 sm:flex-none">
                         Calendário
                     </button>
                     <button type="button" id="pz-visao-lista" aria-pressed="false"
-                            class="px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 flex-1 sm:flex-none"
+                            class="px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 flex-1 sm:flex-none"
                             style="border-left: 1px solid var(--ui-faixa-secundaria-borda)">
                         Lista
                     </button>
@@ -313,14 +313,14 @@
                          Blade preserva a indentação entre `{{ }}`, então a versão quebrada saía no
                          HTML com quebras de linha no meio e nenhum teste conseguia afirmar a
                          cópia. --}}
-                    <p class="text-[13px] font-semibold leading-snug" style="color: {{ $alertaTexto }}">
+                    <p class="text-sm font-semibold leading-snug" style="color: {{ $alertaTexto }}">
                         {{ $descobertos === 1
                             ? '1 processo desta agenda não está sendo monitorado.'
                             : $descobertos.' processos desta agenda não estão sendo monitorados.' }}
                     </p>
                     {{-- A CONSEQUÊNCIA, não o estado: é ela que faz agir. O advogado que lê só
                          "não monitorado" assume que a agenda continua certa. --}}
-                    <p class="text-[11px] mt-1 leading-relaxed" style="color: {{ $alertaTexto }}">
+                    <p class="text-sm mt-1 leading-relaxed" style="color: {{ $alertaTexto }}">
                         O que aparece aqui é o que foi lido na busca — o tribunal não é
                         reconsultado, então <strong>movimentação e prazo novos não chegam</strong>,
                         e o aviso de véspera por e-mail não é enviado. Ative o monitoramento para
@@ -328,7 +328,7 @@
                     </p>
                     <div class="flex flex-wrap items-center gap-2 mt-2">
                         <a href="{{ route('app.processos.acervo') }}" data-link
-                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded text-sm font-semibold text-white transition-opacity hover:opacity-90"
                            style="background-color: {{ $alerta }}">
                             Monitorar no acervo
                             <span aria-hidden="true">&rsaquo;</span>
@@ -336,7 +336,7 @@
                         {{-- Ver QUAIS são, sem sair da tela: o banner diz quantos, e a pergunta
                              seguinte é sempre "quais". --}}
                         <button type="button" id="pz-ver-descobertos"
-                                class="pz-nao-imprime inline-flex items-center px-3 py-1.5 rounded text-[11px] font-semibold bg-white transition-colors"
+                                class="pz-nao-imprime inline-flex items-center px-3 py-1.5 rounded text-sm font-semibold bg-white transition-colors"
                                 style="color: {{ $alertaTexto }}; border: 1px solid {{ $alertaBorda }}">
                             Ver quais são
                         </button>
@@ -359,14 +359,14 @@
                 <button type="button" id="pz-tile-proximo"
                         class="pz-tile px-4 py-3 col-span-2 lg:col-span-1"
                         title="Abrir o dia do próximo compromisso no calendário">
-                    <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Próximo compromisso</div>
+                    <div class="text-sm font-semibold text-gray-600">Próximo compromisso</div>
                     <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
                         <span class="text-lg font-bold text-gray-900">{{ $quando }}</span>
-                        <span class="text-[11px] text-gray-500">
+                        <span class="text-sm text-gray-500">
                             {{ $proximo['data']->locale('pt_BR')->isoFormat('ddd, D [de] MMMM') }}
                         </span>
                     </div>
-                    <div class="text-[11px] text-gray-600 mt-0.5 truncate" title="{{ $proximo['parte'] }}">
+                    <div class="text-sm text-gray-600 mt-0.5 truncate" title="{{ $proximo['parte'] }}">
                         <span class="font-semibold" style="color: {{ $proximo['cor'] }}">
                             {{ $proximo['tipo'] === 'prazo' ? 'Prazo' : 'Audiência' }}
                         </span>
@@ -375,9 +375,9 @@
                 </button>
             @else
                 <div class="px-4 py-3 col-span-2 lg:col-span-1">
-                    <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Próximo compromisso</div>
-                    <div class="text-lg font-bold text-gray-400 mt-0.5">—</div>
-                    <div class="text-[11px] text-gray-500">Nada marcado à frente.</div>
+                    <div class="text-sm font-semibold text-gray-600">Próximo compromisso</div>
+                    <div class="text-lg font-bold text-gray-500 mt-0.5">—</div>
+                    <div class="text-sm text-gray-500">Nada marcado à frente.</div>
                 </div>
             @endif
             <button type="button" class="pz-tile px-4 py-3" data-faixa="semana" aria-pressed="false">
@@ -385,18 +385,18 @@
                      stroke="currentColor" stroke-width="2.4" aria-hidden="true">
                     <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>
                 </svg>
-                <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Esta semana</div>
+                <div class="text-sm font-semibold text-gray-600">Esta semana</div>
                 <div class="text-lg font-bold text-gray-900">{{ $resumo['esta_semana'] }}</div>
-                <div class="text-[11px] text-gray-500">até domingo</div>
+                <div class="text-sm text-gray-500">até domingo</div>
             </button>
             <button type="button" class="pz-tile px-4 py-3" data-faixa="30" aria-pressed="false">
                 <svg class="pz-tile-icone" width="11" height="11" viewBox="0 0 24 24" fill="none"
                      stroke="currentColor" stroke-width="2.4" aria-hidden="true">
                     <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>
                 </svg>
-                <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Próximos 30 dias</div>
+                <div class="text-sm font-semibold text-gray-600">Próximos 30 dias</div>
                 <div class="text-lg font-bold text-gray-900">{{ $resumo['em_30_dias'] }}</div>
-                <div class="text-[11px] text-gray-500">
+                <div class="text-sm text-gray-500">
                     {{ $resumo['audiencias'] }} {{ $resumo['audiencias'] === 1 ? 'audiência' : 'audiências' }} à frente
                 </div>
             </button>
@@ -405,9 +405,9 @@
                      stroke="currentColor" stroke-width="2.4" aria-hidden="true">
                     <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>
                 </svg>
-                <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Em curso</div>
+                <div class="text-sm font-semibold text-gray-600">Em curso</div>
                 <div class="text-lg font-bold text-gray-900">{{ $resumo['em_curso'] }}</div>
-                <div class="text-[11px] text-gray-500">começaram e ainda correm</div>
+                <div class="text-sm text-gray-500">começaram e ainda correm</div>
             </button>
         </div>
     </div>
@@ -431,7 +431,7 @@
             </svg>
             <label for="pz-busca" class="sr-only">Buscar por cliente, número do processo ou classe</label>
             <input type="search" id="pz-busca" autocomplete="off" placeholder="Buscar cliente, número ou classe…"
-                   class="w-full text-[12px] border border-gray-300 rounded pl-8 pr-3 py-1.5 text-gray-800 placeholder-gray-400
+                   class="w-full text-sm border border-gray-300 rounded pl-8 pr-3 py-1.5 text-gray-800 placeholder-gray-400
                           focus:outline-none focus:ring-2 focus:ring-offset-0"
                    style="--tw-ring-color: var(--ui-action)">
         </div>
@@ -455,9 +455,9 @@
         </div>
 
         <div class="flex items-center gap-2 ml-auto">
-            <span id="pz-contagem" class="text-[11px] text-gray-500" aria-live="polite"></span>
+            <span id="pz-contagem" class="text-sm text-gray-500" aria-live="polite"></span>
             <button type="button" id="pz-limpar" hidden
-                    class="text-[11px] font-semibold text-gray-600 hover:text-gray-900 underline">
+                    class="text-sm font-semibold text-gray-600 hover:text-gray-900 underline">
                 Limpar filtros
             </button>
         </div>
@@ -485,18 +485,18 @@
                                 class="pz-nav w-7 h-7 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-100">
                             <span aria-hidden="true">&rsaquo;</span>
                         </button>
-                        <span id="pz-mes" class="ml-2 text-[12px] font-bold text-gray-800 uppercase tracking-widest"></span>
+                        <span id="pz-mes" class="ml-2 text-base font-bold text-gray-800"></span>
                         <button type="button" id="pz-hoje-btn"
-                                class="ml-2 text-[10px] font-semibold text-gray-500 hover:text-gray-900 underline">
+                                class="ml-2 text-sm font-semibold text-gray-500 hover:text-gray-900 underline">
                             Hoje
                         </button>
                         {{-- Só aparece quando o próximo compromisso NÃO está no mês visível:
                              navegar dois meses para trás e não achar como voltar ao que interessa
                              é o jeito mais fácil de se perder num calendário. --}}
                         <button type="button" id="pz-ir-proximo" hidden
-                                class="ml-1 text-[10px] font-semibold underline" style="color: var(--ui-action)"></button>
+                                class="ml-1 text-sm font-semibold underline" style="color: var(--ui-action)"></button>
                     </div>
-                    <div class="pz-atalhos hidden lg:flex items-center gap-2 text-[10px] text-gray-400">
+                    <div class="pz-atalhos hidden lg:flex items-center gap-2 text-sm text-gray-500">
                         <span><kbd>←</kbd><kbd>→</kbd> dia</span>
                         <span><kbd>Enter</kbd> abrir</span>
                         <span><kbd>Esc</kbd> fechar</span>
@@ -509,8 +509,8 @@
                 {{-- Filtro que zera o mês precisa dizer que zerou POR CAUSA DO FILTRO: grid vazio
                      sem explicação lê como "não tenho nada". --}}
                 <div id="pz-vazio-filtro" class="hidden px-4 py-6 text-center border-t border-gray-200">
-                    <p class="text-[12px] text-gray-500">Nenhum compromisso corresponde ao filtro.</p>
-                    <button type="button" class="pz-limpar-atalho text-[11px] font-semibold underline mt-1" style="color: var(--ui-action)">
+                    <p class="text-sm text-gray-500">Nenhum compromisso corresponde ao filtro.</p>
+                    <button type="button" class="pz-limpar-atalho text-sm font-semibold underline mt-1" style="color: var(--ui-action)">
                         Limpar filtros
                     </button>
                 </div>
@@ -525,11 +525,11 @@
                 @if($emCurso->isNotEmpty())
                     <details id="pz-em-curso" class="bg-white rounded border border-gray-300 overflow-hidden" data-pz-grupo>
                         <summary class="cursor-pointer list-none bg-gray-50 px-4 py-2.5 flex items-center gap-2 hover:bg-gray-100">
-                            <span class="text-gray-400 text-xs" aria-hidden="true">&#9656;</span>
-                            <span class="text-[11px] font-semibold text-gray-700 uppercase tracking-wide">
+                            <span class="text-gray-500 text-sm" aria-hidden="true">&#9656;</span>
+                            <span class="text-sm font-semibold text-gray-700">
                                 {{ $emCurso->count() }} {{ $emCurso->count() === 1 ? 'prazo já em curso' : 'prazos já em curso' }}
                             </span>
-                            <span class="text-[11px] text-gray-500 truncate">
+                            <span class="text-sm text-gray-500 truncate">
                                 — começaram nos últimos {{ \App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS }} dias e ainda correm
                             </span>
                         </summary>
@@ -544,10 +544,10 @@
                 @forelse($semanas as $semana)
                     <div class="bg-white rounded border border-gray-300 overflow-hidden" data-pz-grupo>
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+                            <span class="text-base font-semibold text-gray-900">
                                 {{ $semana['inicio']->format('d/m') }} a {{ $semana['fim']->format('d/m/Y') }}
                             </span>
-                            <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded" data-pz-contagem-grupo>
+                            <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded" data-pz-contagem-grupo>
                                 {{ count($semana['itens']) }}
                             </span>
                         </div>
@@ -560,7 +560,7 @@
                 @empty
                     <div class="bg-white rounded border border-gray-300 px-4 py-12 text-center">
                         <p class="text-sm text-gray-500">Nenhum prazo ou audiência à frente na janela.</p>
-                        <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                        <p class="text-sm text-gray-500 mt-1 leading-relaxed">
                             Os prazos vêm da publicação no DJE e do decurso da leitura no portal eletrônico,
                             conforme o tribunal registra no teor do ato — aparecem aqui à medida que as
                             movimentações chegam.
@@ -572,7 +572,7 @@
                      "escondi tudo" pedem ações opostas. --}}
                 <div id="pz-lista-vazia" class="hidden bg-white rounded border border-gray-300 px-4 py-10 text-center">
                     <p class="text-sm text-gray-500">Nenhum compromisso corresponde ao filtro.</p>
-                    <button type="button" class="pz-limpar-atalho text-[11px] font-semibold underline mt-1" style="color: var(--ui-action)">
+                    <button type="button" class="pz-limpar-atalho text-sm font-semibold underline mt-1" style="color: var(--ui-action)">
                         Limpar filtros
                     </button>
                 </div>
@@ -587,7 +587,7 @@
             @if($proximos->isNotEmpty())
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">O que vem primeiro</span>
+                        <span class="text-base font-semibold text-gray-900">O que vem primeiro</span>
                     </div>
                     <ul class="divide-y divide-gray-100">
                         @foreach($proximos as $item)
@@ -601,17 +601,17 @@
                                 <span class="mt-1 w-2 h-2 rounded-full shrink-0" style="background-color: {{ $item['cor'] }}"></span>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-baseline justify-between gap-2">
-                                        <span class="text-[11px] font-bold text-gray-900">
+                                        <span class="text-sm font-bold text-gray-900">
                                             {{ $item['data']->locale('pt_BR')->isoFormat('DD/MM ddd') }}
                                         </span>
-                                        <span class="text-[10px] font-semibold text-gray-500 shrink-0">{{ $rotulo }}</span>
+                                        <span class="text-sm font-semibold text-gray-500 shrink-0">{{ $rotulo }}</span>
                                     </div>
                                     <a href="{{ route('app.processos.show', $item['processo_id']) }}" data-link
-                                       class="block text-[12px] mt-0.5 hover:underline leading-snug break-words
-                                              {{ $semDono ? 'text-gray-400 italic' : 'text-gray-800 font-semibold' }}">
+                                       class="block text-sm mt-0.5 hover:underline leading-snug break-words
+                                              {{ $semDono ? 'text-gray-500 italic' : 'text-gray-800 font-semibold' }}">
                                         {{ $item['parte'] }}
                                     </a>
-                                    <p class="text-[11px] text-gray-500 leading-snug">{{ $item['acao'] ?? $item['titulo'] }}</p>
+                                    <p class="text-sm text-gray-500 leading-snug">{{ $item['acao'] ?? $item['titulo'] }}</p>
                                 </div>
                             </li>
                         @endforeach
@@ -622,22 +622,22 @@
             {{-- ═══ Feed de calendário ═══ --}}
             <div class="bg-white rounded border border-gray-300 overflow-hidden pz-nao-imprime">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Assinar no calendário</span>
+                    <span class="text-base font-semibold text-gray-900">Assinar no calendário</span>
                 </div>
                 <div class="px-4 py-3">
-                    <p class="text-[11px] text-gray-500 leading-relaxed">
+                    <p class="text-sm text-gray-500 leading-relaxed">
                         Assine uma vez e os prazos aparecem no seu Google Agenda ou Outlook
                         sozinhos, sem precisar entrar aqui.
                     </p>
 
                     @if(! $feedLiberado)
                         <div class="mt-2 border border-gray-200 rounded px-3 py-2 bg-gray-50">
-                            <p class="text-[11px] text-gray-600 leading-relaxed">
+                            <p class="text-sm text-gray-600 leading-relaxed">
                                 Publicar a agenda no Google Agenda ou Outlook está no plano
                                 <strong>Pro</strong> em diante. Os prazos continuam aqui na tela.
                             </p>
                             <a href="{{ route('app.planos') }}"
-                               class="inline-flex items-center gap-1 mt-2 px-3 py-1.5 rounded text-xs font-medium text-white transition-opacity hover:opacity-90"
+                               class="inline-flex items-center gap-1 mt-2 px-3 py-1.5 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"
                                style="background-color: var(--ui-action)">
                                 Ver planos
                             </a>
@@ -651,12 +651,12 @@
                              quem assina em aparelho de terceiro. --}}
                         <div class="flex flex-wrap items-center gap-1.5">
                             <a id="agenda-google" href="#" target="_blank" rel="noopener"
-                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-sm font-semibold text-white transition-opacity hover:opacity-90"
                                style="background-color: var(--ui-action)">
                                 Google Agenda
                             </a>
                             <a id="agenda-outlook" href="#"
-                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
+                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
                                 Outlook / Apple
                             </a>
                         </div>
@@ -664,13 +664,13 @@
                         <div class="flex items-center gap-1.5 mt-2">
                             <input type="text" readonly id="agenda-feed-url" value="{{ $feedUrl }}"
                                    onclick="this.select()" aria-label="Endereço do feed de calendário"
-                                   class="flex-1 min-w-0 text-[11px] font-mono border border-gray-300 rounded py-2 px-2 bg-gray-50 text-gray-700">
+                                   class="flex-1 min-w-0 text-sm font-mono border border-gray-300 rounded py-2 px-2 bg-gray-50 text-gray-700">
                             <button type="button" id="agenda-copiar" onclick="agendaCopiarUrl(this)"
-                                    class="shrink-0 px-2.5 py-2 rounded text-[11px] font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
+                                    class="shrink-0 px-2.5 py-2 rounded text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
                                 Copiar
                             </button>
                         </div>
-                        <p id="agenda-feed-data" class="text-[11px] text-gray-400 mt-1">
+                        <p id="agenda-feed-data" class="text-sm text-gray-500 mt-1">
                             @if($feedGeradoEm) Gerado em {{ $feedGeradoEm->format('d/m/Y H:i') }} @endif
                         </p>
                     </div>
@@ -680,25 +680,25 @@
                              de cache, então listener novo fica inerte para quem tem o bundle antigo.
                              Padrão do design system (memory project_design_system_modal). --}}
                         <button type="button" onclick="agendaGerarToken(this)"
-                                class="px-3 py-1.5 rounded text-xs font-medium text-white transition-opacity hover:opacity-90"
+                                class="px-3 py-1.5 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"
                                 style="background-color: var(--ui-action)">
                             {{ $feedUrl ? 'Gerar novo endereço' : 'Gerar endereço' }}
                         </button>
                         <button type="button" onclick="agendaRevogarToken(this)"
                                 id="agenda-revogar"
-                                class="{{ $feedUrl ? '' : 'hidden' }} text-xs text-gray-600 hover:text-gray-900 hover:underline">
+                                class="{{ $feedUrl ? '' : 'hidden' }} text-sm text-gray-600 hover:text-gray-900 hover:underline">
                             Revogar
                         </button>
                     </div>
 
-                    <p class="text-[11px] text-gray-400 mt-2 leading-relaxed">
+                    <p class="text-sm text-gray-500 mt-2 leading-relaxed">
                         Quem tiver o endereço vê seus prazos sem senha. Gerar um novo invalida o
                         anterior — quem já tinha assinado precisa assinar de novo.
                     </p>
                 </div>
             </div>
 
-            <p class="text-[11px] text-gray-500 leading-relaxed">
+            <p class="text-sm text-gray-500 leading-relaxed">
                 A data indicada é o <strong>início</strong> do prazo, não o vencimento. Serviço
                 auxiliar de acompanhamento: não substitui a consulta ao Diário de Justiça nem ao
                 sistema do tribunal, e não constitui aviso oficial de prazo.
@@ -780,7 +780,7 @@
         })();
 
         function passaFaixa(dataIso) {
-            if (estado.faixa === 'curso') return dataIso < hojeIso;
+            if (estado.faixa === 'curso') return dataIso <hojeIso;
             if (estado.faixa === 'semana') return dataIso >= hojeIso && dataIso <= limites.semana;
             if (estado.faixa === '30') return dataIso >= hojeIso && dataIso <= limites.em30;
 
@@ -874,7 +874,7 @@
             if (dia.getMonth() !== mesAtual) b.classList.add('pz-fora');
             if (((dia.getDay() + 6) % 7) >= 5) b.classList.add('pz-fds');
             if (chave === hojeIso) b.classList.add('pz-hoje');
-            if (chave < hojeIso) b.classList.add('pz-passado');
+            if (chave <hojeIso) b.classList.add('pz-passado');
             if (doDia.length) b.classList.add('pz-com');
             if (chave === selecionado) b.classList.add('pz-sel');
 
@@ -948,7 +948,7 @@
             tipo.style.backgroundColor = i.cor;
             selos.appendChild(tipo);
 
-            if (i.data < hojeIso) {
+            if (i.data <hojeIso) {
                 selos.appendChild(tag('span', 'pz-selo pz-selo-cinza', 'Em curso'));
             }
 
@@ -1139,7 +1139,7 @@
             d.setDate(d.getDate() + passos[e.key]);
 
             const chave = isoDia(d);
-            if (chave < raiz.dataset.inicio || chave > raiz.dataset.fim) return;
+            if (chave <raiz.dataset.inicio || chave > raiz.dataset.fim) return;
 
             if (isoMes(d) !== isoMes(cursor)) {
                 cursor = mesDe(chave);

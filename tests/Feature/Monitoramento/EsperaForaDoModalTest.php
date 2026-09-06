@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\VarrerProcessosJob;
+use App\Models\ConsultaLote;
 use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
 use App\Models\User;
@@ -50,6 +51,19 @@ function processoComMovimentacao(User $user, string $numero): Processo
     ]);
 
     return $processo;
+}
+
+/** Lote de busca por documento, no estado pedido. */
+function loteDeBusca(User $user, string $status): ConsultaLote
+{
+    return ConsultaLote::create([
+        'user_id' => $user->id,
+        'status' => $status,
+        'total_participantes' => 1,
+        'creditos_cobrados' => 1,
+        'tab_id' => 'proc-doLote123',
+        'fontes_selecionadas' => ['tjsp_primeiro_grau', 'tjsp_segundo_grau'],
+    ]);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -279,12 +293,49 @@ test('status sem ids devolve lista vazia sem erro', function () {
 // F3 — o banner na tela de destino
 // ─────────────────────────────────────────────────────────────────────────────────────────────
 
-test('acervo com ?lote= renderiza o banner da busca', function () {
+test('a tela da busca mostra o progresso enquanto o lote roda', function () {
+    // A busca ganhou tela reservada em 2026-09-06: o processamento roda em cima do próprio
+    // resultado, como em toda outra consulta paga. Antes ela aterrissava no acervo, onde a espera
+    // era uma faixa entre a oferta de monitoramento e uma lista de centenas de linhas.
+    $lote = loteDeBusca($this->user, ConsultaLote::STATUS_PROCESSANDO);
+
     $this->actingAs($this->user)
-        ->get('/app/processos/acervo?lote=987')
+        ->get('/app/processos/busca/'.$lote->id)
         ->assertOk()
-        ->assertSee('data-lote="987"', false)
-        ->assertSee('Buscando processos no tribunal');
+        ->assertSee('data-lote="'.$lote->id.'"', false)
+        ->assertSee('Buscando processos no tribunal')
+        // O lugar vazio da relação: sem ele a tela em curso é um card solto no topo de uma página
+        // em branco, e o usuário fecha a aba achando que perdeu o que pagou.
+        ->assertSee('Ainda consultando os tribunais');
+});
+
+test('a tela da busca nao mostra progresso depois que o lote fecha', function () {
+    $lote = loteDeBusca($this->user, ConsultaLote::STATUS_CONCLUIDO);
+
+    $this->actingAs($this->user)
+        ->get('/app/processos/busca/'.$lote->id)
+        ->assertOk()
+        // Sem `data-lote` o poll não liga: banner escondido perguntando "já chegou?" a cada 1,5s
+        // é requisição por nada.
+        ->assertDontSee('data-lote=', false)
+        ->assertSee('Processos encontrados');
+});
+
+test('a tela da busca so responde ao dono do lote', function () {
+    $lote = loteDeBusca($this->user, ConsultaLote::STATUS_CONCLUIDO);
+
+    $this->actingAs(User::factory()->create())
+        ->get('/app/processos/busca/'.$lote->id)
+        ->assertNotFound();
+});
+
+test('acervo com ?lote= antigo redireciona para a tela da busca', function () {
+    // Favorito, link de e-mail e aba aberta durante o deploy continuam apontando para cá.
+    $lote = loteDeBusca($this->user, ConsultaLote::STATUS_PROCESSANDO);
+
+    $this->actingAs($this->user)
+        ->get('/app/processos/acervo?lote='.$lote->id.'&tab=proc-abc123')
+        ->assertRedirect('/app/processos/busca/'.$lote->id.'?tab=proc-abc123');
 });
 
 test('acervo sem ?lote= nao renderiza banner ativo', function () {
@@ -317,7 +368,7 @@ test('statusBusca lista um badge por chamada COBRADA do lote', function () {
     ]);
 
     $this->actingAs($this->user)
-        ->getJson("/app/processos/busca/{$lote->id}")
+        ->getJson("/app/processos/busca/{$lote->id}/status")
         ->assertOk()
         ->assertJsonCount(2, 'fontes')
         ->assertJsonPath('fontes.0.chave', 'tjsp_primeiro_grau');
@@ -342,7 +393,7 @@ test('statusBusca devolve o progresso vivo do MESMO cache da tela de consulta', 
     ], 600);
 
     $this->actingAs($this->user)
-        ->getJson("/app/processos/busca/{$lote->id}?tab=proc-abc123")
+        ->getJson("/app/processos/busca/{$lote->id}/status?tab=proc-abc123")
         ->assertOk()
         ->assertJsonPath('progresso.fonte_indice', 1)
         ->assertJsonPath('progresso.pct', 40)
@@ -363,7 +414,7 @@ test('progresso de OUTRO usuario nao vaza pelo tab', function () {
     ]);
 
     $this->actingAs($this->user)
-        ->getJson("/app/processos/busca/{$lote->id}?tab=proc-abc123")
+        ->getJson("/app/processos/busca/{$lote->id}/status?tab=proc-abc123")
         ->assertOk()
         ->assertJsonPath('progresso', null);
 });
@@ -378,25 +429,46 @@ test('tab fora do formato e ignorado em vez de virar chave de cache', function (
     ]);
 
     $this->actingAs($this->user)
-        ->getJson("/app/processos/busca/{$lote->id}?tab=".urlencode('../../etc'))
+        ->getJson("/app/processos/busca/{$lote->id}/status?tab=".urlencode('../../etc'))
         ->assertOk()
         ->assertJsonPath('progresso', null);
 });
 
-test('acervo carrega o tab da URL para o banner acompanhar', function () {
+test('a tela da busca carrega o tab da URL para a strip acompanhar', function () {
+    $lote = loteDeBusca($this->user, ConsultaLote::STATUS_PROCESSANDO);
+
     $this->actingAs($this->user)
-        ->get('/app/processos/acervo?lote=987&tab=proc-abc123')
+        ->get('/app/processos/busca/'.$lote->id.'?tab=proc-abc123')
         ->assertOk()
         ->assertSee('data-tab="proc-abc123"', false);
 });
 
-test('painel NAO acompanha a busca — quem lista e o acervo', function () {
+test('sem tab na URL a tela da busca cai no tab do proprio lote', function () {
+    // O endereço mínimo é `/app/processos/busca/{lote}` — link copiado sem a query precisa saber
+    // em que tribunal a consulta está, senão a espera volta a ser um spinner cego.
+    $lote = loteDeBusca($this->user, ConsultaLote::STATUS_PROCESSANDO);
+
+    $this->actingAs($this->user)
+        ->get('/app/processos/busca/'.$lote->id)
+        ->assertOk()
+        ->assertSee('data-tab="'.$lote->tab_id.'"', false);
+});
+
+test('painel NAO acompanha a busca — ela tem tela propria', function () {
     // Anunciar "buscando processos" numa tela que não lista processo prometeria um desfecho que
     // ela nunca mostra, e o poll recarregaria o painel para sempre exibir a mesma coisa.
     $this->actingAs($this->user)
         ->get('/app/processos?lote=987')
         ->assertOk()
         ->assertDontSee('data-lote=', false)
+        ->assertDontSee('Buscando processos no tribunal');
+});
+
+test('acervo nao mostra mais a espera da busca', function () {
+    // A espera saiu daqui: o acervo é "toda a carteira", e a busca é "o que este documento tem".
+    $this->actingAs($this->user)
+        ->get('/app/processos/acervo')
+        ->assertOk()
         ->assertDontSee('Buscando processos no tribunal');
 });
 
@@ -415,9 +487,9 @@ test('detalhe de processo monitorado sem movimentacao mostra o banner da linha d
         ->assertSee('Buscando as movimentações no tribunal');
 });
 
-test('detalhe com movimentacao nao mostra o banner', function () {
+test('detalhe verificado com movimentacao nao mostra o banner', function () {
     $processo = processoComMovimentacao($this->user, '0041913-62.2006.8.26.0224');
-    $processo->update(['monitorado' => true]);
+    $processo->update(['monitorado' => true, 'ultima_verificacao_em' => now()]);
 
     // O partial continua no DOM, mas escondido e SEM os data-attributes — é a ausência deles que
     // garante que nenhum poll dispara para um processo que já tem timeline.

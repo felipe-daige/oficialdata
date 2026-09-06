@@ -162,6 +162,15 @@ class AlertaCentralService
      * @param  array<int, string>  $allHashes
      * @return array{novos: int, atualizados: int, resolvidos: int}
      */
+    /**
+     * As categorias que `executarRecalculo()` de fato detecta — e, por isso, as únicas que ele
+     * tem autoridade para auto-resolver.
+     *
+     * `monitoramento` (varredura processual) e `rede` (cruzamento com o cadastro) nascem em
+     * serviços próprios; quem sabe se eles ainda valem é quem os emite.
+     */
+    private const CATEGORIAS_DO_RECALCULO = ['notas_fiscais', 'compliance', 'importacao'];
+
     private function executarRecalculo(int $userId, int $novos, int $atualizados, array $allHashes): array
     {
         // 1. Alertas de notas fiscais (7 detectores do NotasFiscaisAlertService)
@@ -338,8 +347,17 @@ class AlertaCentralService
 
         // 4. Auto-resolver alertas que não foram mais detectados. Save por-modelo (não bulk
         // update) pra o observer registrar a auditoria "auto_resolvido" (Sistema).
+        //
+        // 🔴 **Só as categorias que ESTE recálculo produz.** Alerta de outra origem
+        // (`monitoramento`, `rede`) nunca vai estar em `$allHashes` — não porque deixou de ser
+        // verdade, mas porque quem o produz nem foi consultado aqui. Sem este recorte, o
+        // recálculo diário resolvia o alerta alheio às 06:00 e a origem dele o reativava horas
+        // depois, todo dia: medido em produção em 2026-09-04 no alerta 1030, quatro voltas em
+        // quatro dias, com uma transição de auditoria por volta e o card sumindo e voltando na
+        // tela do usuário sem que nada tivesse mudado.
         $aResolver = Alerta::where('user_id', $userId)
             ->where('status', 'ativo')
+            ->whereIn('categoria', self::CATEGORIAS_DO_RECALCULO)
             ->whereNotIn('hash', $allHashes)
             ->get();
 
@@ -401,6 +419,16 @@ class AlertaCentralService
      */
     private function notificarSeRelevante(Alerta $alerta): void
     {
+        // 🔴 `rede` NUNCA manda e-mail imediato, em nenhuma severidade. O achado é útil e não é
+        // urgente: nada vence, nada prescreve, e o cruzamento continua verdadeiro amanhã. A
+        // severidade dele existe para ORDENAR o centro de alertas, não para tocar a campainha —
+        // e sem esta trava bastaria alguém rotear a emissão pelo caminho padrão para 12 achados
+        // virarem 12 e-mails de uma vez. Decisão do usuário em 2026-09-04: só notificação
+        // realmente importante sai por e-mail.
+        if ($alerta->categoria === 'rede') {
+            return;
+        }
+
         if ($alerta->status !== 'ativo'
             || ! in_array($alerta->severidade, ['alta', 'media'], true)
             || $alerta->notificado_em !== null) {

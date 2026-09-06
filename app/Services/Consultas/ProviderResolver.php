@@ -24,6 +24,7 @@ use App\Services\Consultas\Providers\RpaTjmgProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
+use App\Services\Consultas\Providers\TcuCertidoesProvider;
 use App\Services\Consultas\Providers\WebCidadaoProvider;
 use App\Services\Consultas\Saude\FonteSaudeService;
 
@@ -122,6 +123,12 @@ class ProviderResolver
             // ela EXIGE LOGIN, e o login é o certificado A1 no handshake TLS. Não passa pelo
             // contêiner de RPA: o portal responde a HTTP direto depois de autenticado.
             'sefaz_mg_cdt' => app(SefazMgCdtProvider::class),
+            // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
+            // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
+            // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê
+            // `config('consultas.{chave}_provider')`, default `infosimples`. Sem fallback: falha
+            // do caminho nativo vira retry sem cobrar (mesmo padrão do Portal da Transparência).
+            'tcu_certidoes' => app(TcuCertidoesProvider::class),
             // Fonte cuja etapa 1 é HUMANA (a origem não tem porta automática): aceita o pedido sem
             // sair para a rede e deixa o motor assíncrono entregar. Ver o docblock do provider.
             'assistido' => app(\App\Services\Consultas\Assistido\AtendimentoAssistidoProvider::class),

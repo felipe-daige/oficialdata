@@ -25,21 +25,21 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Admin — Visão Geral</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Indicadores essenciais do negócio e pontos que precisam de atenção.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Visão Geral</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Indicadores essenciais do negócio e pontos que precisam de atenção.</p>
             </div>
-            <span class="text-[10px] text-gray-400 uppercase tracking-wide whitespace-nowrap">Atualizado em {{ \App\Support\HoraBr::agora() }}</span>
+            <span class="text-sm text-gray-500 whitespace-nowrap">Atualizado em {{ \App\Support\HoraBr::agora() }}</span>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'visao'])
 
         <form method="GET" class="bg-white rounded border border-gray-300 overflow-hidden mb-4" data-mobile-filters>
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Período de análise</p>
+                <p class="text-lg font-semibold text-gray-900">Período de análise</p>
             </div>
             <div class="p-3 flex flex-col min-[420px]:flex-row min-[420px]:items-center gap-3">
-                <label for="admin-periodo" class="text-[11px] text-gray-600 min-[420px]:mr-auto">Novos usuários, receita aprovada e uso do produto</label>
-                <select id="admin-periodo" name="periodo" onchange="this.form.submit()" class="auth-control w-full min-[420px]:w-52 text-[13px] px-3 border border-gray-300 rounded bg-white focus:border-gray-400 focus:ring-1 focus:ring-gray-400">
+                <label for="admin-periodo" class="text-sm text-gray-600 min-[420px]:mr-auto">Novos usuários, receita aprovada e uso do produto</label>
+                <select id="admin-periodo" name="periodo" onchange="this.form.submit()" class="auth-control w-full min-[420px]:w-52 text-sm px-3 border border-gray-300 rounded bg-white focus:border-gray-400 focus:ring-1 focus:ring-gray-400">
                     @foreach($periodos as $codigo => $label)
                         <option value="{{ $codigo }}" @selected($m['periodo'] === $codigo)>{{ $label }}</option>
                     @endforeach
@@ -49,8 +49,8 @@
 
         <section class="bg-white rounded border border-gray-300 overflow-hidden mb-4" aria-labelledby="resumo-negocio-titulo">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                <h2 id="resumo-negocio-titulo" class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo do negócio</h2>
-                <span class="text-[10px] text-gray-400">{{ $periodoLabel }}</span>
+                <h2 id="resumo-negocio-titulo" class="text-lg font-semibold text-gray-900">Resumo do negócio</h2>
+                <span class="text-sm text-gray-500">{{ $periodoLabel }}</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-4">
                 @foreach([
@@ -66,9 +66,9 @@
                         'lg:border-l lg:border-gray-200' => ! $loop->first,
                         'lg:border-t-0' => $loop->index >= 2,
                     ])>
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{{ $rotulo }}</p>
+                        <p class="text-sm font-semibold text-gray-600">{{ $rotulo }}</p>
                         <p class="text-lg sm:text-xl font-bold text-gray-900 mt-0.5 truncate">{{ $valor }}</p>
-                        <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">{{ $detalhe }}</p>
+                        <p class="text-sm text-gray-500 mt-0.5 leading-snug">{{ $detalhe }}</p>
                     </div>
                 @endforeach
             </div>
@@ -76,8 +76,8 @@
 
         <section class="bg-white rounded border border-gray-300 overflow-hidden mb-4" aria-labelledby="fila-titulo">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                <h2 id="fila-titulo" class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Precisa de você agora</h2>
-                <span class="inline-flex whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:{{ $corAlerta }}">
+                <h2 id="fila-titulo" class="text-lg font-semibold text-gray-900">Precisa de você agora</h2>
+                <span class="inline-flex whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $corAlerta }}">
                     {{ $totalAlertas > 0 ? $totalAlertas.' ponto(s) de atenção' : 'Tudo em ordem' }}
                 </span>
             </div>
@@ -95,7 +95,7 @@
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:{{ $cor }}"></span>
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-semibold text-gray-900">{{ $f['rotulo'] }}</span>
-                                <span class="block text-[11px] text-gray-500 leading-snug">{{ $f['detalhe'] }}</span>
+                                <span class="block text-sm text-gray-500 leading-snug">{{ $f['detalhe'] }}</span>
                             </span>
                             <span class="text-lg font-bold tabular-nums shrink-0" style="color:{{ $cor }}">{{ $fmtN($f['quantidade']) }}</span>
                             <span class="text-gray-300 shrink-0" aria-hidden="true">›</span>
@@ -108,7 +108,7 @@
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:{{ $disco['status_cor'] }}"></span>
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm font-semibold text-gray-900">Disco da VPS — {{ $disco['status_label'] }}</span>
-                            <span class="block text-[11px] text-gray-500 leading-snug">
+                            <span class="block text-sm text-gray-500 leading-snug">
                                 @if($disco['disponivel'])
                                     {{ number_format((float) $disco['percentual'], 1, ',', '.') }}% ocupado · {{ $disco['usado_formatado'] }} de {{ $disco['total_formatado'] }}
                                 @else
@@ -138,7 +138,7 @@
                             <span class="block text-sm font-semibold text-gray-900">
                                 Google Maps — {{ $_mapas['atingido'] ? 'teto atingido' : ($_mapasPct === null ? 'sem teto definido' : 'dentro do teto') }}
                             </span>
-                            <span class="block text-[11px] text-gray-500 leading-snug">
+                            <span class="block text-sm text-gray-500 leading-snug">
                                 @if($_mapas['atingido'])
                                     a prévia de endereço parou de emitir imagem
                                 @elseif($_mapasPct === null)
@@ -159,7 +159,7 @@
                      origem caiu agora" de "alguém desligou de propósito" — são reações diferentes.
                      Repetir aqui a contagem de problemas já criou contradição na tela, porque
                      `problemasCount()` não aplica o overlay de pausa por env. --}}
-                <div class="border-t border-gray-200 px-4 py-2.5 text-[11px] text-gray-500">
+                <div class="border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500">
                     {{ $fmtN($operacao['integracoes_auto_fora']) }} fechada(s) pela detecção automática — a origem caiu e a venda já está bloqueada.
                 </div>
             @endif
@@ -168,8 +168,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section class="bg-white rounded border border-gray-300 overflow-hidden" aria-labelledby="comercial-titulo">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                    <h2 id="comercial-titulo" class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Comercial e conversão</h2>
-                    <a href="{{ route('app.admin.usuarios.index') }}" data-link class="text-[10px] text-gray-500 hover:text-gray-900 hover:underline">Ver usuários</a>
+                    <h2 id="comercial-titulo" class="text-lg font-semibold text-gray-900">Comercial e conversão</h2>
+                    <a href="{{ route('app.admin.usuarios.index') }}" data-link class="text-sm text-gray-500 hover:text-gray-900 hover:underline">Ver usuários</a>
                 </div>
                 <div class="grid grid-cols-2">
                     @foreach([
@@ -183,21 +183,21 @@
                             'border-l border-gray-200' => $loop->index % 2 === 1,
                             'border-t border-gray-200' => $loop->index >= 2,
                         ])>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{{ $rotulo }}</p>
+                            <p class="text-sm font-semibold text-gray-600">{{ $rotulo }}</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $valor }}</p>
-                            <p class="text-[11px] text-gray-500">{{ $detalhe }}</p>
+                            <p class="text-sm text-gray-500">{{ $detalhe }}</p>
                         </div>
                     @endforeach
                 </div>
-                <div class="border-t border-gray-200 px-4 py-2.5 text-[11px] text-gray-500">
+                <div class="border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500">
                     {{ $fmtN($m['trial']['expirados']) }} trial(s) expirado(s) · última compra: {{ $ultimaCompra }}
                 </div>
             </section>
 
             <section class="bg-white rounded border border-gray-300 overflow-hidden" aria-labelledby="uso-produto-titulo">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                    <h2 id="uso-produto-titulo" class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Uso do produto</h2>
-                    <span class="text-[10px] text-gray-400">{{ $periodoLabel }}</span>
+                    <h2 id="uso-produto-titulo" class="text-lg font-semibold text-gray-900">Uso do produto</h2>
+                    <span class="text-sm text-gray-500">{{ $periodoLabel }}</span>
                 </div>
                 <div class="grid grid-cols-2">
                     @foreach([
@@ -211,13 +211,13 @@
                             'border-l border-gray-200' => $loop->index % 2 === 1,
                             'border-t border-gray-200' => $loop->index >= 2,
                         ])>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">{{ $rotulo }}</p>
+                            <p class="text-sm font-semibold text-gray-600">{{ $rotulo }}</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $valor }}</p>
-                            <p class="text-[11px] text-gray-500">{{ $detalhe }}</p>
+                            <p class="text-sm text-gray-500">{{ $detalhe }}</p>
                         </div>
                     @endforeach
                 </div>
-                <div class="border-t border-gray-200 px-4 py-2.5 text-[11px] text-gray-500">
+                <div class="border-t border-gray-200 px-4 py-2.5 text-sm text-gray-500">
                     Saldo acumulado: {{ $fmtR($saldoVendido) }} vendido · {{ $fmtR($saldoConsumido) }} consumido
                 </div>
             </section>

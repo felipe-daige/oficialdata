@@ -28,7 +28,7 @@
 
         @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: {{ ($trialResumo['is_active'] ?? false) ? 'var(--ui-tint-action-text)' : 'var(--ui-tint-amber-text)' }}">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saldo promocional</p>
+                <p class="text-sm font-semibold text-gray-600">Saldo promocional</p>
                 @if($trialResumo['is_active'] ?? false)
                     <p class="mt-2 text-sm text-gray-700">
                         Você recebeu @brl((($trialResumo['granted'] ?? 0))) em saldo grátis.
@@ -45,41 +45,41 @@
 
         {{-- Período: link de verdade (deep link + voltar do SPA), não toggle de display. --}}
         <div class="bg-white rounded border border-gray-300 px-4 py-3 flex flex-wrap items-center gap-2">
-            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mr-1">Período</span>
+            <span class="text-sm font-semibold text-gray-600 mr-1">Período</span>
             @foreach($__periodos as $__p)
                 @php $__ativo = $__periodoAtual === $__p['chave']; @endphp
                 <a href="/app/faixa-comercial?periodo={{ $__p['chave'] }}" data-link data-no-active
                    @if($__ativo) aria-current="page" @endif
-                   class="inline-flex items-center px-3 py-1.5 rounded text-[12px] font-semibold border transition-colors {{ $__ativo ? 'text-white' : 'text-gray-600 hover:bg-gray-50' }}"
+                   class="inline-flex items-center px-3 py-1.5 rounded text-sm font-semibold border transition-colors {{ $__ativo ? 'text-white' : 'text-gray-600 hover:bg-gray-50' }}"
                    style="{{ $__ativo ? 'background-color: '.$__acao.'; border-color: '.$__acao : 'border-color: var(--ui-border)' }}">{{ $__p['label'] }}</a>
             @endforeach
             @if(! in_array($__periodoAtual, ['mes', '6m', 'tudo'], true))
-                <span class="inline-flex items-center px-3 py-1.5 rounded text-[12px] font-semibold text-white" style="background-color: {{ $__acao }}">{{ $periodo['label'] }}</span>
-                <a href="/app/faixa-comercial?periodo=6m" data-link data-no-active class="text-[11px] text-gray-500 hover:text-gray-900 hover:underline">limpar</a>
+                <span class="inline-flex items-center px-3 py-1.5 rounded text-sm font-semibold text-white" style="background-color: {{ $__acao }}">{{ $periodo['label'] }}</span>
+                <a href="/app/faixa-comercial?periodo=6m" data-link data-no-active class="text-sm text-gray-500 hover:text-gray-900 hover:underline">limpar</a>
             @endif
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Saldo atual</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Saldo atual</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($saldoAtual))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">disponível para consultas</p>
+                    <p class="text-sm text-gray-500 mt-1">disponível para consultas</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Consumido no período</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Consumido no período</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($resumo['consumo']))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">{{ strtolower($periodo['label']) }}, já sem os estornos</p>
+                    <p class="text-sm text-gray-500 mt-1">{{ strtolower($periodo['label']) }}, já sem os estornos</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Devolvido em estorno</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Devolvido em estorno</p>
                     <p class="text-lg sm:text-xl font-bold" style="color: {{ $resumo['estornado'] > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-text)' }}">@brl(($resumo['estornado']))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">fonte que falhou não fica paga</p>
+                    <p class="text-sm text-gray-500 mt-1">fonte que falhou não fica paga</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Consultas cobradas</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Consultas cobradas</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900">{{ number_format($resumo['consultas'], 0, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500 mt-1">
+                    <p class="text-sm text-gray-500 mt-1">
                         @if($resumo['consultas'] > 0)
                             @brl(($resumo['custo_medio'])) por consulta, em média
                         @else
@@ -97,8 +97,8 @@
                      das barras não bate com o KPI de consumo. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Para onde foi o saldo</span>
-                        <span class="text-[11px] text-gray-500">{{ $periodo['label'] }}</span>
+                        <span class="text-base font-semibold text-gray-900">Para onde foi o saldo</span>
+                        <span class="text-sm text-gray-500">{{ $periodo['label'] }}</span>
                     </div>
                     @if(count($porProduto) > 0)
                         <div class="p-4 sm:p-6 space-y-4">
@@ -107,7 +107,7 @@
                                     <div class="flex items-end justify-between gap-3 mb-1.5">
                                         <div class="min-w-0">
                                             <p class="text-sm font-semibold text-gray-900 truncate">{{ $__grupo['label'] }}</p>
-                                            <p class="text-[11px] text-gray-500">
+                                            <p class="text-sm text-gray-500">
                                                 {{ $__grupo['lancamentos'] }} {{ $__grupo['lancamentos'] === 1 ? 'cobrança' : 'cobranças' }}
                                                 @if($__grupo['estorno'] > 0)
                                                     · @brl(($__grupo['estorno'])) estornados
@@ -116,7 +116,7 @@
                                         </div>
                                         <div class="text-right shrink-0">
                                             <p class="text-sm font-bold text-gray-900">@brl(($__grupo['liquido']))</p>
-                                            <p class="text-[11px] text-gray-400">{{ number_format($__grupo['pct'], 1, ',', '.') }}%</p>
+                                            <p class="text-sm text-gray-500">{{ number_format($__grupo['pct'], 1, ',', '.') }}%</p>
                                         </div>
                                     </div>
                                     <div class="bg-gray-100 rounded-full h-2.5 overflow-hidden">
@@ -128,7 +128,7 @@
                     @else
                         <div class="p-6 text-center text-sm text-gray-500 space-y-2">
                             <p>Nenhum consumo no período.</p>
-                            <a href="/app/consultas" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Fazer uma consulta</a>
+                            <a href="/app/consultas" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Fazer uma consulta</a>
                         </div>
                     @endif
                 </div>
@@ -137,18 +137,18 @@
                      mês inteiro de consultas de R$ 0,75 aparecia como "nenhum consumo". --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Consumo mês a mês</span>
-                        <span class="text-[11px] text-gray-500">clique no mês para filtrar</span>
+                        <span class="text-base font-semibold text-gray-900">Consumo mês a mês</span>
+                        <span class="text-sm text-gray-500">clique no mês para filtrar</span>
                     </div>
                     <div class="p-4 sm:p-6 space-y-2">
                         @foreach($consumoMensal as $__mes)
                             <a href="/app/faixa-comercial?periodo={{ $__mes['chave'] }}" data-link data-no-active
                                class="flex items-center gap-3 rounded px-2 py-1 -mx-2 hover:bg-gray-50 transition-colors {{ $__periodoAtual === $__mes['chave'] ? 'bg-gray-50' : '' }}">
-                                <span class="text-[11px] text-gray-500 w-14 text-right font-mono shrink-0">{{ $__mes['label'] }}</span>
+                                <span class="text-sm text-gray-500 w-14 text-right font-mono shrink-0">{{ $__mes['label'] }}</span>
                                 <span class="flex-1 bg-gray-100 rounded-full h-5 overflow-hidden">
                                     <span class="block h-5 rounded-full" style="width: {{ $__mes['pct'] }}%; background-color: {{ $__periodoAtual === $__mes['chave'] ? $__acao : '#94a3b8' }}"></span>
                                 </span>
-                                <span class="text-[11px] text-gray-600 font-mono w-20 text-right shrink-0">@brl(($__mes['valor']))</span>
+                                <span class="text-sm text-gray-600 font-mono w-20 text-right shrink-0">@brl(($__mes['valor']))</span>
                             </a>
                         @endforeach
                     </div>
@@ -158,8 +158,8 @@
                      tem tela. Entrada de saldo (recarga, plano, trial) vive em /app/saldo. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Lançamentos do período</span>
-                        <span class="text-[11px] text-gray-500">
+                        <span class="text-base font-semibold text-gray-900">Lançamentos do período</span>
+                        <span class="text-sm text-gray-500">
                             @if($extrato['total'] > $extrato['exibindo'])
                                 {{ $extrato['exibindo'] }} de {{ number_format($extrato['total'], 0, ',', '.') }} lançamentos
                             @else
@@ -172,11 +172,11 @@
                             <table class="min-w-full tabela-cards">
                                 <thead>
                                     <tr class="border-b border-gray-300">
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Lançamento</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Descrição</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor (R$)</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Saldo após</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Lançamento</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Descrição</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor (R$)</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Saldo após</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
@@ -184,7 +184,7 @@
                                         <tr class="hover:bg-gray-50/50 transition-colors">
                                             <td class="px-3 py-2.5 text-sm text-gray-700 whitespace-nowrap">{{ $__linha['data']->format('d/m/Y H:i') }}</td>
                                             <td class="px-3 py-2.5 text-sm" data-label="Lançamento">
-                                                <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $__linha['hex'] }}">{{ $__linha['label'] }}</span>
+                                                <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $__linha['hex'] }}">{{ $__linha['label'] }}</span>
                                             </td>
                                             <td class="px-3 py-2.5 text-sm text-gray-600" data-label="Descrição">
                                                 @if($__linha['href'])
@@ -206,7 +206,7 @@
                             </table>
                         </div>
                         <div class="px-4 py-3 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[11px] text-gray-500">
+                            <span class="text-sm text-gray-500">
                                 @if($extrato['total'] > $extrato['exibindo'])
                                     Mostrando os {{ $extrato['exibindo'] }} lançamentos mais recentes do período.
                                 @else
@@ -215,15 +215,15 @@
                             </span>
                             <span class="flex items-center gap-3">
                                 @if($periodo['chave'] !== 'tudo')
-                                    <a href="/app/faixa-comercial?periodo=tudo" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Todo o histórico</a>
+                                    <a href="/app/faixa-comercial?periodo=tudo" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Todo o histórico</a>
                                 @endif
-                                <a href="/app/saldo" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Ver recargas</a>
+                                <a href="/app/saldo" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver recargas</a>
                             </span>
                         </div>
                     @else
                         <div class="p-6 text-center text-sm text-gray-500 space-y-2">
                             <p>Nenhum lançamento no período.</p>
-                            <a href="/app/faixa-comercial?periodo=tudo" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Ver todo o histórico</a>
+                            <a href="/app/faixa-comercial?periodo=tudo" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver todo o histórico</a>
                         </div>
                     @endif
                 </div>
@@ -235,13 +235,13 @@
                      consumo elegível — fonte de repasse não recebe desconto e viaja no mesmo lote. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Faixa de desconto do plano</span>
+                        <span class="text-base font-semibold text-gray-900">Faixa de desconto do plano</span>
                     </div>
                     <div class="p-4 space-y-3">
                         <div class="flex items-end justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="text-sm font-semibold text-gray-900 truncate">{{ $faixaPlano['plano'] }}</p>
-                                <p class="text-[11px] text-gray-500">desconto sobre o preço por uso</p>
+                                <p class="text-sm text-gray-500">desconto sobre o preço por uso</p>
                             </div>
                             <p class="text-xl font-bold shrink-0" style="color: {{ $faixaPlano['desconto_pct'] > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-text-muted)' }}">
                                 {{ rtrim(rtrim(number_format($faixaPlano['desconto_pct'], 1, ',', '.'), '0'), ',') }}%
@@ -249,12 +249,12 @@
                         </div>
 
                         @if($faixaPlano['desconto_pct'] > 0 && $faixaPlano['economia'] > 0)
-                            <p class="text-[13px] text-gray-700">
+                            <p class="text-sm text-gray-700">
                                 No período isso poupou cerca de <strong>@brl(($faixaPlano['economia']))</strong>
                                 sobre @brl(($faixaPlano['elegivel'])) de consumo elegível.
                             </p>
                         @elseif($faixaPlano['desconto_pct'] <= 0)
-                            <p class="text-[13px] text-gray-700">
+                            <p class="text-sm text-gray-700">
                                 Seu plano não dá desconto por uso em consultas avulsas. Monitoramento
                                 processual e vigilância têm preço fixo próprio por plano, à parte deste
                                 desconto.
@@ -262,17 +262,17 @@
                         @endif
 
                         @if($faixaPlano['proximo'])
-                            <div class="rounded px-3 py-2.5 text-[13px]" style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">
+                            <div class="rounded px-3 py-2.5 text-sm" style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">
                                 Com o plano <strong>{{ $faixaPlano['proximo']['plano'] }}</strong>
                                 ({{ rtrim(rtrim(number_format($faixaPlano['proximo']['desconto_pct'], 1, ',', '.'), '0'), ',') }}% de desconto)
                                 o mesmo consumo teria custado <strong>@brl(($faixaPlano['proximo']['economia_extra']))</strong> a menos.
                             </div>
                             <a href="/app/planos" data-link
-                               class="w-full inline-flex items-center justify-center px-4 py-2.5 text-[13px] font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                               class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
                                style="background-color: {{ $__acao }}">Comparar planos</a>
                         @endif
 
-                        <p class="text-[11px] text-gray-400">
+                        <p class="text-sm text-gray-500">
                             Estimativa: o valor gravado já vem com o desconto, e emolumento de cartório
                             repassado (matrícula, inteiro teor) nunca recebe desconto.
                         </p>
@@ -289,24 +289,24 @@
                 @if($faixaMonitoramento)
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Monitoramento processual</span>
+                            <span class="text-base font-semibold text-gray-900">Monitoramento processual</span>
                         </div>
                         <div class="p-4 space-y-3">
                             <div class="flex items-end justify-between gap-3">
                                 <div>
                                     <p class="text-sm font-semibold text-gray-900">{{ $faixaMonitoramento['quantidade'] }} {{ $faixaMonitoramento['quantidade'] === 1 ? 'processo' : 'processos' }}</p>
-                                    <p class="text-[11px] text-gray-500">@brl(($faixaMonitoramento['unitario'])) por verificação</p>
+                                    <p class="text-sm text-gray-500">@brl(($faixaMonitoramento['unitario'])) por verificação</p>
                                 </div>
                                 {{-- "≈" e "no ritmo atual" não são modéstia: a cadência adaptativa
                                      muda quantas verificações acontecem, então este número desce
                                      sozinho quando a carteira dorme. --}}
-                                <p class="text-lg font-bold text-gray-900 shrink-0">≈ @brl(($faixaMonitoramento['mensal_estimado']))<span class="text-[11px] font-normal text-gray-500">/mês</span></p>
+                                <p class="text-lg font-bold text-gray-900 shrink-0">≈ @brl(($faixaMonitoramento['mensal_estimado']))<span class="text-sm font-normal text-gray-500">/mês</span></p>
                             </div>
-                            <div class="rounded px-3 py-2.5 text-[13px]" style="background-color: var(--ui-surface-muted); color: var(--ui-text-soft)">
+                            <div class="rounded px-3 py-2.5 text-sm" style="background-color: var(--ui-surface-muted); color: var(--ui-text-soft)">
                                 A estimativa segue o ritmo de verificação de hoje. Processo parado é
                                 verificado com menos frequência e custa menos, sem você mexer em nada.
                             </div>
-                            <a href="/app/processos" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Ver carteira monitorada</a>
+                            <a href="/app/processos" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver carteira monitorada</a>
                         </div>
                     </div>
                 @endif
@@ -314,7 +314,7 @@
                 {{-- Recarga tem UMA porta (/app/saldo). Aqui fica o atalho, não uma segunda vitrine. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Saldo</span>
+                        <span class="text-base font-semibold text-gray-900">Saldo</span>
                     </div>
                     <div class="p-4 space-y-3">
                         <p class="text-sm text-gray-700">
@@ -325,7 +325,7 @@
                             @endif
                         </p>
                         <a href="/app/saldo" data-link
-                           class="w-full inline-flex items-center justify-center px-4 py-2.5 text-[13px] font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                           class="w-full inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
                            style="background-color: {{ $__acao }}">Recarregar saldo</a>
                     </div>
                 </div>

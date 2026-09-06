@@ -130,14 +130,14 @@
         <div class="flex items-start justify-between gap-3 shrink-0 px-4 sm:px-5 py-3"
              style="background-color: var(--ui-action)">
             <div class="min-w-0">
-                <h2 id="{{ $id }}-titulo" class="text-sm font-bold text-white uppercase tracking-wide leading-tight">
+                <h2 id="{{ $id }}-titulo" class="text-sm font-bold text-white leading-tight">
                     {{ $titulo }}
                     {{-- Chip do cabeçalho (contagem, "Beta"): SÓLIDO e nunca translúcido — em
                          rgba(255,255,255,.16) sobre o navy ele fica em ~2:1 de contraste e some. --}}
                     {{ $chip ?? '' }}
                 </h2>
                 @if($subtitulo)
-                    <p class="text-xs leading-snug mt-0.5" style="color: #bfd4ec">{{ $subtitulo }}</p>
+                    <p class="text-sm leading-relaxed mt-0.5" style="color: #bfd4ec">{{ $subtitulo }}</p>
                 @endif
             </div>
             {{-- 40px de alvo: o `&times;` de 20px no canto era o pior alvo de toque da tela

@@ -150,7 +150,7 @@ it('exibe preview expansivel dos resultados de cada lote no historico de notas',
         ->assertSee('CNPJ contraparte')
         ->assertSee('Razão social')
         ->assertSee('Inscrição Estadual')
-        ->assertSee('<span class="text-gray-400">SEFAZ:</span> 123456789', false)
+        ->assertSee('<span class="text-gray-500">SEFAZ:</span> 123456789', false)
         ->assertSee('Data de emissão')
         ->assertSee('Número / Série')
         ->assertSee('Modelo')

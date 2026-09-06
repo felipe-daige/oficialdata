@@ -80,7 +80,7 @@
                         {{-- Iniciais em navy: é a âncora de varredura da lista, e em cinza sobre
                              cinza ela não ancorava nada. --}}
                         <span class="shrink-0 inline-flex items-center justify-center rounded font-bold"
-                              style="width:34px;height:34px;background-color:var(--ui-action);color:#ffffff;font-size:12px"
+                              style="width:34px;height:34px;background-color:var(--ui-action);color:#ffffff;font-size:14px"
                               aria-hidden="true">{{ $iniciais }}</span>
 
                         <div class="min-w-0">
@@ -89,11 +89,11 @@
                             <p class="text-base font-bold truncate leading-tight" style="color: var(--ui-action)">{{ $g['nome'] }}</p>
                             {{-- Documento e o que falta assinar na MESMA linha: eram dois
                                  parágrafos e o cabeçalho fechado ocupava três alturas de texto. --}}
-                            <p class="text-xs text-gray-500 mt-0.5">
+                            <p class="text-sm text-gray-500 mt-0.5">
                                 <span class="font-mono">{{ $docGrupo ?: '—' }}</span>
                                 @if($g['total'] > $g['monitorados'])
                                     @php $foraDoMonitoramento = $g['total'] - $g['monitorados']; @endphp
-                                    <span class="text-gray-400"> · </span>{{ $foraDoMonitoramento.' '.($foraDoMonitoramento === 1
+                                    <span class="text-gray-500"> · </span>{{ $foraDoMonitoramento.' '.($foraDoMonitoramento === 1
                                         ? 'processo ainda não monitorado'
                                         : 'processos ainda não monitorados') }}
                                 @endif
@@ -104,7 +104,7 @@
                     <div class="shrink-0 flex items-center gap-1.5 flex-wrap justify-end">
                         {{-- Novidade primeiro e em âmbar: é o único badge que pede AÇÃO hoje. --}}
                         @if($g['nao_vistas'] > 0)
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                            <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                   style="background-color: #b45309">
                                 {{ $g['nao_vistas'] }} nova{{ $g['nao_vistas'] > 1 ? 's' : '' }}
                             </span>
@@ -116,7 +116,7 @@
                         @if(($g['travados'] ?? 0) > 0)
                             {{-- SVG e não emoji, mesmo motivo do badge da linha: `🔒` saiu como
                                  tofu no render de verificação. --}}
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold text-white"
                                   style="background-color: #b91c1c"
                                   title="Movimentaram depois que os encontramos. Assine para ver.">
                                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
@@ -130,14 +130,14 @@
                         {{-- Teal do grupo "Alterações" da linha do tempo: o badge diz onde
                              procurar depois de expandir o cliente. --}}
                         @if(($g['alteracoes_novas'] ?? 0) > 0)
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                            <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                   style="background-color: #0f766e">
                                 Dados alterados
                             </span>
                         @endif
 
                         @if($g['monitorados'] > 0)
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                            <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                   style="background-color: #047857">
                                 {{ $g['monitorados'] }} monitorado{{ $g['monitorados'] > 1 ? 's' : '' }}
                             </span>
@@ -146,7 +146,7 @@
                         {{-- Contagem numa interpolação só: com o número e o substantivo em linhas
                              diferentes o Blade injeta a indentação entre eles, e o texto vira
                              "3⏎ processos" — que quebra tanto a leitura quanto qualquer asserção. --}}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold text-gray-600 bg-gray-100">
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-gray-600 bg-gray-100">
                             {{ $g['total'].' processo'.($g['total'] === 1 ? '' : 's') }}
                         </span>
                     </div>
@@ -164,7 +164,7 @@
                 <div class="px-4 pb-3 pl-9" style="background-color: var(--ui-canvas)">
                     @if($g['expansao']['em_andamento'])
                         <div class="rounded border px-2.5 py-2" style="border-color:var(--ui-tint-amber-border);background-color:var(--ui-tint-amber-bg)">
-                            <p class="text-[11px] leading-snug" style="color:var(--ui-tint-amber-text)">
+                            <p class="text-sm leading-snug" style="color:var(--ui-tint-amber-text)">
                                 Já estamos buscando as páginas restantes desta parte. Os processos
                                 aparecem aqui assim que a origem responder.
                             </p>
@@ -197,12 +197,12 @@
                          fechamento abaixo é renderizado pelo servidor (só ele conhece o nome e a
                          contagem do grupo) e seria varrido por um `innerHTML` no pai. --}}
                     <div data-grupo-slot>
-                        <div class="text-[11px] text-gray-500 py-1" data-grupo-carregando>Carregando os processos…</div>
+                        <div class="text-sm text-gray-500 py-1" data-grupo-carregando>Carregando os processos…</div>
                     </div>
 
                     {{-- Fim explícito do grupo: com 25 cartões abertos, a borda inferior sozinha
                          chega longe demais do nome para ainda significar alguma coisa. --}}
-                    <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap text-[11px] text-gray-500">
+                    <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap text-sm text-gray-500">
                         <span>
                             {{ 'Fim dos '.$g['total'].' processo'.($g['total'] === 1 ? '' : 's').' de ' }}<span class="font-semibold text-gray-600">{{ $g['nome'] }}</span>
                         </span>

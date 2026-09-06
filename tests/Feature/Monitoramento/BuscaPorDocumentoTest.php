@@ -21,7 +21,11 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
+    // `tjsp_primeiro_grau` (revenda InfoSimples) saiu da prateleira e virou
+    // `tjsp_esaj_primeiro_grau` (RPA nosso) — mapa de equivalência em `config/advocacia.php`.
+    // Enquanto a chave morta ficou aqui, o 1º grau do TJSP simplesmente não renderizava e as
+    // asserções do modal batiam num HTML sem ele.
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau']);
 
     // Só ESTE job é falsificado: a fila de teste é `sync`, então a varredura imediata que `ativar()`
     // despacha rodaria inline e faria a chamada paga dentro de um teste de ativação. O resto do
@@ -380,8 +384,33 @@ test('a tela oferece a busca por documento com o preco de cada tribunal', functi
         ->assertSee('Onde procurar')
         // Preço da CHAMADA (à la carte), não o do monitoramento: são compromissos diferentes, em
         // momentos diferentes, e misturá-los faria o usuário achar que buscar já assina.
-        ->assertSee('data-fonte-busca="tjsp_primeiro_grau"', false)
+        // ⚠️ `tjsp_esaj_primeiro_grau` (RPA nosso), não `tjsp_primeiro_grau` (a revendida da
+        // InfoSimples, que saiu da prateleira) — ver o mapa de equivalência em `config/advocacia.php`.
+        ->assertSee('data-fonte-busca="tjsp_esaj_primeiro_grau"', false)
         ->assertSee('abatida do primeiro processo');
+});
+
+test('a lista de tribunais tem o comando de marcar e desmarcar todos', function () {
+    // A lista nasce inteira marcada e hoje tem 17 tribunais: sem o comando, quem quer UM tribunal
+    // desmarca 16 na mão, e quem desmarcou demais não tem volta em um clique. O `id` é contrato com
+    // `ligarBuscaPorDocumento` no `public/js/processos.js`.
+    $this->actingAs($this->user)->get('/app/processos')
+        ->assertOk()
+        ->assertSee('id="check-todas-fontes"', false)
+        ->assertSee('Todos os tribunais')
+        ->assertSee('id="contagem-fontes"', false);
+});
+
+test('a tela identifica a parte pelo documento antes de gastar a consulta', function () {
+    // A busca é chamada PAGA: sem a ficha, ela saía sabendo só 14 dígitos e um dígito trocado só
+    // aparecia na tela de resultado vazia, com o dinheiro gasto. Os `id` são lidos pelo JS, que
+    // chama o peek do `resolverAlvo` e o prefill gratuito da razão social — os mesmos de
+    // /app/consultas.
+    $this->actingAs($this->user)->get('/app/processos')
+        ->assertOk()
+        ->assertSee('id="identidade-busca"', false)
+        ->assertSee('id="identidade-nome"', false)
+        ->assertSee('id="status-nome-busca"', false);
 });
 
 test('a busca ja nasce com TODOS os tribunais marcados', function () {
@@ -423,14 +452,14 @@ test('a lista de tribunais segue a ordem do catalogo, com o TJSP na frente', fun
     // Ordem alfabética punha o TJRJ na primeira linha. A ordem é decisão de produto (TJSP é o
     // acervo mais procurado) e mora no catálogo — este teste é o que impede o alfabeto de voltar.
     config()->set('advocacia.fontes_publicas_liberadas', [
-        'tjsp_primeiro_grau', 'tjsp_segundo_grau', 'tjrj_eproc_processos',
+        'tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau', 'tjrj_eproc_processos',
     ]);
 
     $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
 
     preg_match_all('/data-fonte-busca="([a-z0-9_]+)"/', $html, $m);
 
-    expect($m[1])->toBe(['tjsp_primeiro_grau', 'tjsp_segundo_grau', 'tjrj_eproc_processos']);
+    expect($m[1])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau', 'tjrj_eproc_processos']);
 });
 
 test('o status da busca so responde ao dono do lote', function () {
@@ -443,12 +472,12 @@ test('o status da busca so responde ao dono do lote', function () {
         'fontes_selecionadas' => ['tjsp_primeiro_grau'],
     ]);
 
-    $this->actingAs($this->user)->getJson('/app/processos/busca/'.$lote->id)
+    $this->actingAs($this->user)->getJson('/app/processos/busca/'.$lote->id.'/status')
         ->assertOk()
         ->assertJson(['concluido' => true, 'erro' => false, 'tem_mais_paginas' => false]);
 
     $outro = User::factory()->create();
-    $this->actingAs($outro)->getJson('/app/processos/busca/'.$lote->id)->assertNotFound();
+    $this->actingAs($outro)->getJson('/app/processos/busca/'.$lote->id.'/status')->assertNotFound();
 });
 
 test('o status conta os processos da parte e diz que o lote ainda roda', function () {
@@ -468,7 +497,7 @@ test('o status conta os processos da parte e diz que o lote ainda roda', functio
     ]);
 
     $this->actingAs($this->user)
-        ->getJson('/app/processos/busca/'.$lote->id.'?alvo=cliente:'.$cliente->id)
+        ->getJson('/app/processos/busca/'.$lote->id.'/status'.'?alvo=cliente:'.$cliente->id)
         ->assertOk()
         ->assertJson(['concluido' => false, 'encontrados' => 1]);
 });

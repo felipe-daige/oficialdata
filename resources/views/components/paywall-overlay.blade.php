@@ -51,16 +51,16 @@
                         </svg>
                     </div>
                     <div class="min-w-0">
-                        <span class="whitespace-nowrap inline-block mb-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest text-white" style="background-color: #0b1f3a">BI completo</span>
+                        <span class="whitespace-nowrap inline-block mb-1 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #0b1f3a">BI completo</span>
                         <h2 class="text-base font-bold text-gray-900 leading-snug">{{ $titulo }}</h2>
                     </div>
                 </div>
 
-                <p class="text-[13px] text-gray-600 leading-relaxed mb-4">{{ $descricao ?? 'Esta análise faz parte do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos — ao assinar, a tela abre na hora com tudo calculado.' }}</p>
+                <p class="text-sm text-gray-600 leading-relaxed mb-4">{{ $descricao ?? 'Esta análise faz parte do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos — ao assinar, a tela abre na hora com tudo calculado.' }}</p>
 
                 <ul class="space-y-2 mb-5">
                     @foreach($itens as $item)
-                        <li class="flex items-start gap-2 text-[12px] text-gray-700">
+                        <li class="flex items-start gap-2 text-sm text-gray-700">
                             <svg class="w-4 h-4 shrink-0 mt-px" style="color: var(--ui-tint-green-text)" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
                             </svg>
@@ -69,8 +69,8 @@
                     @endforeach
                 </ul>
 
-                <a href="/app/planos" data-link class="block w-full text-center px-5 py-3 rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90 transition-opacity mb-2" style="background-color: #0b1f3a">Conhecer os planos</a>
-                <a href="/app/bi/dashboard" data-link class="block w-full text-center px-4 py-2 rounded text-[12px] font-semibold text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors">Voltar ao BI Fiscal</a>
+                <a href="/app/planos" data-link class="block w-full text-center min-h-11 px-5 py-3 rounded text-sm font-semibold text-white hover:opacity-90 transition-opacity mb-2" style="background-color: #0b1f3a">Conhecer os planos</a>
+                <a href="/app/bi/dashboard" data-link class="block w-full text-center min-h-11 px-4 py-2 rounded text-sm font-semibold text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors">Voltar ao BI Fiscal</a>
             </div>
         </div>
     </div>

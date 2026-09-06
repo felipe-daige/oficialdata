@@ -6,15 +6,15 @@
 <div class="bg-white rounded border border-gray-300 mt-6" id="apuracao-icms-section">
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
  <div>
- <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Apuração ICMS/IPI — Bloco E</span>
+ <span class="text-base font-semibold text-gray-900">Apuração ICMS/IPI — Bloco E</span>
  @if($ai->periodo_inicio && $ai->periodo_fim)
- <p class="text-[10px] text-gray-400 mt-0.5">Período: {{ $ai->periodo_inicio->format('d/m/Y') }} a {{ $ai->periodo_fim->format('d/m/Y') }}</p>
+ <p class="text-sm text-gray-500 mt-0.5">Período: {{ $ai->periodo_inicio->format('d/m/Y') }} a {{ $ai->periodo_fim->format('d/m/Y') }}</p>
  @endif
  </div>
  <div class="flex items-center gap-2">
- @if($ai->tem_st)<span class="px-2 py-0.5 text-xs font-medium rounded text-white" style="background-color: #b45309">ICMS-ST</span>@endif
- @if($ai->tem_difal)<span class="px-2 py-0.5 text-xs font-medium rounded text-white" style="background-color: #0891b2">DIFAL/FCP</span>@endif
- @if($ai->tem_ipi)<span class="px-2 py-0.5 text-xs font-medium rounded text-white" style="background-color: #047857">IPI</span>@endif
+ @if($ai->tem_st)<span class="px-2 py-0.5 text-sm font-medium rounded text-white" style="background-color: #b45309">ICMS-ST</span>@endif
+ @if($ai->tem_difal)<span class="px-2 py-0.5 text-sm font-medium rounded text-white" style="background-color: #0891b2">DIFAL/FCP</span>@endif
+ @if($ai->tem_ipi)<span class="px-2 py-0.5 text-sm font-medium rounded text-white" style="background-color: #047857">IPI</span>@endif
  </div>
  </div>
  <div class="p-6">
@@ -43,7 +43,7 @@
  @foreach($icmsCampos as $campo)
  <div class="flex justify-between items-center py-1">
  <span class="text-gray-600">{{ $campo[0] }}</span>
- <span class="text-gray-700 font-mono text-xs">R$&nbsp;{{ number_format($campo[1] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-gray-700 font-mono text-sm">R$&nbsp;{{ number_format($campo[1] ?? 0, 2, ',', '.') }}</span>
  </div>
  @endforeach
  </div>
@@ -61,18 +61,18 @@
  {{-- Obrigações ICMS (E116) --}}
  @if(!empty($ai->icms_obrigacoes['items']))
  <div class="mt-3">
- <button type="button" class="efd-collapse-toggle text-xs font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1" data-target="obrigacoes-icms">
+ <button type="button" class="efd-collapse-toggle text-sm font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1" data-target="obrigacoes-icms">
  <svg class="w-3.5 h-3.5 transition-transform efd-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
  Obrigações a Recolher ({{ count($ai->icms_obrigacoes['items']) }})
  </button>
  <div id="obrigacoes-icms" class="hidden mt-2 overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Cód. Obrigação</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">Valor</th>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Vencimento</th>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Cód. Receita</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Cód. Obrigação</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">Valor</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Vencimento</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Cód. Receita</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-gray-100">
@@ -96,7 +96,7 @@
  <div class="mt-6 pt-6 border-t border-gray-200">
  <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
  <span class="w-2 h-2 rounded-full bg-gray-500"></span> ICMS Substituição Tributária
- @if($ai->st_uf)<span class="text-xs text-gray-500 font-normal ml-1">UF: {{ $ai->st_uf }}</span>@endif
+ @if($ai->st_uf)<span class="text-sm text-gray-500 font-normal ml-1">UF: {{ $ai->st_uf }}</span>@endif
  </h3>
  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2 text-sm">
  @php
@@ -117,7 +117,7 @@
  @foreach($stCampos as $campo)
  <div class="flex justify-between items-center py-1">
  <span class="text-gray-600">{{ $campo[0] }}</span>
- <span class="text-gray-700 font-mono text-xs">R$&nbsp;{{ number_format($campo[1] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-gray-700 font-mono text-sm">R$&nbsp;{{ number_format($campo[1] ?? 0, 2, ',', '.') }}</span>
  </div>
  @endforeach
  </div>
@@ -135,18 +135,18 @@
  {{-- Obrigações ICMS-ST (E250) --}}
  @if(!empty($ai->st_obrigacoes['items']))
  <div class="mt-3">
- <button type="button" class="efd-collapse-toggle text-xs font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1" data-target="obrigacoes-st">
+ <button type="button" class="efd-collapse-toggle text-sm font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1" data-target="obrigacoes-st">
  <svg class="w-3.5 h-3.5 transition-transform efd-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
  Obrigações ST a Recolher ({{ count($ai->st_obrigacoes['items']) }})
  </button>
  <div id="obrigacoes-st" class="hidden mt-2 overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Cód. Obrigação</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">Valor</th>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Vencimento</th>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Cód. Receita</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Cód. Obrigação</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">Valor</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Vencimento</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Cód. Receita</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-gray-100">
@@ -178,19 +178,19 @@
  <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">UF</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">DIFAL Origem</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">DIFAL Destino</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">FCP</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">UF</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">DIFAL Origem</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">DIFAL Destino</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">FCP</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-gray-100">
  @foreach($difal['items'] as $d)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 text-xs font-medium">{{ $d['UF'] ?? $d['uf'] ?? '—' }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_SLD_DEV_ANT_DIFAL'] ?? $d['difal_origem'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_ICMS_RECOLHER_DIFAL'] ?? $d['difal_destino'] ?? $d['icms_recolher'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_FCP_RECOLHER'] ?? $d['fcp'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm font-medium">{{ $d['UF'] ?? $d['uf'] ?? '—' }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_SLD_DEV_ANT_DIFAL'] ?? $d['difal_origem'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_ICMS_RECOLHER_DIFAL'] ?? $d['difal_destino'] ?? $d['icms_recolher'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($d['VL_FCP_RECOLHER'] ?? $d['fcp'] ?? 0), 2, ',', '.') }}</td>
  </tr>
  @endforeach
  </tbody>
@@ -227,21 +227,21 @@
  <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
- <th class="px-3 py-1.5 text-left text-xs font-medium text-gray-500 uppercase">Período</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">Débitos</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">Créditos</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">Saldo</th>
- <th class="px-3 py-1.5 text-right text-xs font-medium text-gray-500 uppercase">A Recolher</th>
+ <th class="px-3 py-1.5 text-left text-sm font-medium text-gray-500 uppercase">Período</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">Débitos</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">Créditos</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">Saldo</th>
+ <th class="px-3 py-1.5 text-right text-sm font-medium text-gray-500 uppercase">A Recolher</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-gray-100">
  @foreach($ipiData['items'] as $ip)
  <tr class="hover:bg-gray-50">
- <td class="px-3 py-1.5 text-xs">{{ ($ip['DT_INI'] ?? $ip['periodo_inicio'] ?? '—') }} a {{ ($ip['DT_FIN'] ?? $ip['periodo_fim'] ?? '') }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_TOT_DEBITOS'] ?? $ip['debitos'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_TOT_CREDITOS'] ?? $ip['creditos'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_SLD_APURADO'] ?? $ip['saldo'] ?? 0), 2, ',', '.') }}</td>
- <td class="px-3 py-1.5 text-xs text-right font-mono font-semibold">R$&nbsp;{{ number_format((float)($ip['VL_IPI_RECOLHER'] ?? $ip['a_recolher'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm">{{ ($ip['DT_INI'] ?? $ip['periodo_inicio'] ?? '—') }} a {{ ($ip['DT_FIN'] ?? $ip['periodo_fim'] ?? '') }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_TOT_DEBITOS'] ?? $ip['debitos'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_TOT_CREDITOS'] ?? $ip['creditos'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono">R$&nbsp;{{ number_format((float)($ip['VL_SLD_APURADO'] ?? $ip['saldo'] ?? 0), 2, ',', '.') }}</td>
+ <td class="px-3 py-1.5 text-sm text-right font-mono font-semibold">R$&nbsp;{{ number_format((float)($ip['VL_IPI_RECOLHER'] ?? $ip['a_recolher'] ?? 0), 2, ',', '.') }}</td>
  </tr>
  @endforeach
  </tbody>

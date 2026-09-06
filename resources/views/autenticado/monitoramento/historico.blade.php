@@ -5,11 +5,11 @@
         {{-- Header --}}
         <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Histórico de Consultas</h1>
-                <p class="text-xs text-gray-500 mt-1">Visualize todas as consultas realizadas.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Consultas</h1>
+                <p class="text-sm text-gray-500 mt-1">Visualize todas as consultas realizadas.</p>
             </div>
             <a href="/app/monitoramento/painel" data-link
-               class="inline-flex items-center gap-2 px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-xs font-semibold hover:bg-gray-50 transition">
+               class="inline-flex items-center gap-2 px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm font-semibold hover:bg-gray-50 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
@@ -20,23 +20,23 @@
         {{-- KPIs --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo</span>
+                <span class="text-base font-semibold text-gray-900">Resumo</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-3 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Total de Consultas</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Total de Consultas</p>
                     <p class="text-lg font-bold text-gray-900 font-mono">{{ $totalConsultas ?? 0 }}</p>
-                    <p class="text-[11px] text-gray-500 mt-1">Consultas realizadas</p>
+                    <p class="text-sm text-gray-500 mt-1">Consultas realizadas</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Valor Gasto</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Valor Gasto</p>
                     <p class="text-lg font-bold text-gray-900 font-mono">@brl((($totalCreditos ?? 0)))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">Gasto em consultas</p>
+                    <p class="text-sm text-gray-500 mt-1">Gasto em consultas</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Taxa de Sucesso</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Taxa de Sucesso</p>
                     <p class="text-lg font-bold text-gray-900 font-mono">{{ $taxaSucesso ?? 0 }}%</p>
-                    <p class="text-[11px] text-gray-500 mt-1">Consultas com sucesso</p>
+                    <p class="text-sm text-gray-500 mt-1">Consultas com sucesso</p>
                 </div>
             </div>
         </div>
@@ -44,11 +44,11 @@
         {{-- Filtros --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6" data-mobile-filters>
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+                <span class="text-base font-semibold text-gray-900">Filtros</span>
             </div>
             <div class="p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
                 <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[240px] sm:order-first">
-                    <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Buscar</label>
+                    <label class="block text-sm font-semibold text-gray-600 mb-1">Buscar</label>
                     <div class="relative">
                         <input type="text" id="busca-historico" placeholder="Buscar por CNPJ..."
                                class="w-full px-3 py-2 pl-9 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
@@ -58,13 +58,13 @@
                     </div>
                 </div>
                 <details class="w-full border-t border-gray-200 pt-3 group sm:order-last">
-                    <summary class="cursor-pointer select-none inline-flex items-center gap-1.5 text-[10px] font-semibold text-gray-500 uppercase tracking-wide hover:text-gray-700">
+                    <summary class="cursor-pointer select-none inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-gray-700">
                         <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         Filtros avançados
                     </summary>
                     <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                    <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Tipo</label>
+                    <label class="block text-sm font-semibold text-gray-600 mb-1">Tipo</label>
                     <select id="filtro-tipo" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos</option>
                         <option value="avulso">Avulso</option>
@@ -72,7 +72,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Status</label>
+                    <label class="block text-sm font-semibold text-gray-600 mb-1">Status</label>
                     <select id="filtro-status" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos</option>
                         <option value="sucesso">Sucesso</option>
@@ -82,7 +82,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Plano</label>
+                    <label class="block text-sm font-semibold text-gray-600 mb-1">Plano</label>
                     <select id="filtro-plano" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos</option>
                         <option value="basico">Básico</option>
@@ -101,20 +101,20 @@
         {{-- Lista de Consultas --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Consultas</span>
+                <span class="text-base font-semibold text-gray-900">Consultas</span>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full tabela-cards">
                     <thead>
                         <tr class="border-b border-gray-300">
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CNPJ</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Razão Social</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Plano</th>
-                            <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
-                            <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Status</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Custo</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Ações</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Razão Social</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Plano</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                            <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Custo</th>
+                            <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100" id="historico-tbody">
@@ -134,26 +134,26 @@
                                 </td>
                                 <td class="px-3 py-3 whitespace-nowrap text-center" data-label="Tipo">
                                     @if($consulta->tipo === 'avulso')
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">Avulso</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">Avulso</span>
                                     @else
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">Assinatura</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">Assinatura</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 whitespace-nowrap text-center" data-label="Status">
                                     @if($consulta->status === 'sucesso')
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Sucesso</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Sucesso</span>
                                     @elseif($consulta->status === 'pendente')
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b45309">Pendente</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309">Pendente</span>
                                     @elseif($consulta->status === 'processando')
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">Processando</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">Processando</span>
                                     @else
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b91c1c">Erro</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Erro</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700 font-mono whitespace-nowrap" data-label="Custo">
                                     @brl(($consulta->creditos_cobrados))
                                 </td>
-                                <td class="px-3 py-3 text-right whitespace-nowrap text-xs" data-label="Ações">
+                                <td class="px-3 py-3 text-right whitespace-nowrap text-sm" data-label="Ações">
                                     <button type="button"
                                             class="btn-ver-resultado text-gray-600 hover:text-gray-900 hover:underline"
                                             data-consulta-id="{{ $consulta->id }}">
@@ -167,10 +167,10 @@
                                     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
                                     </svg>
-                                    <h3 class="mt-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">Nenhuma consulta realizada</h3>
-                                    <p class="mt-2 text-xs text-gray-500">Suas consultas aparecerão aqui após serem realizadas.</p>
+                                    <h3 class="mt-4 text-sm font-semibold text-gray-900">Nenhuma consulta realizada</h3>
+                                    <p class="mt-2 text-sm text-gray-500">Suas consultas aparecerão aqui após serem realizadas.</p>
                                     <a href="/app/consultas" data-link
-                                       class="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold transition">
+                                       class="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-white text-sm font-semibold transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                                         </svg>
@@ -335,8 +335,8 @@
 
             // Informacoes basicas
             html += '<div class="grid grid-cols-2 gap-4">';
-            html += '<div><p class="text-xs text-gray-500">Situacao Cadastral</p><p class="text-sm font-semibold text-gray-900">' + (r.situacao_cadastral || '-') + '</p></div>';
-            html += '<div><p class="text-xs text-gray-500">Regime Tributario</p><p class="text-sm font-semibold text-gray-900">' + (r.regime_tributario || '-') + '</p></div>';
+            html += '<div><p class="text-sm text-gray-500">Situacao Cadastral</p><p class="text-sm font-semibold text-gray-900">' + (r.situacao_cadastral || '-') + '</p></div>';
+            html += '<div><p class="text-sm text-gray-500">Regime Tributario</p><p class="text-sm font-semibold text-gray-900">' + (r.regime_tributario || '-') + '</p></div>';
             html += '</div>';
 
             // Detalhes adicionais (se houver) — certidões no card retrátil DS (mesmo markup do
@@ -347,13 +347,14 @@
                     const id = 'hist-cert-' + (++certSeq) + '-' + Math.random().toString(16).slice(2, 8);
                     let c = '<div class="min-w-0 rounded border border-gray-300 bg-white overflow-hidden" style="border-left: 3px solid ' + cor + '">';
                     c += '<button type="button" aria-expanded="false" aria-controls="' + id + '"';
-                    c += ' onclick="(function(b){var t=document.getElementById(\'' + id + '\');if(!t)return;var h=t.classList.toggle(\'hidden\');b.setAttribute(\'aria-expanded\',h?\'false\':\'true\');var c=b.querySelector(\'.detalhe-chevron\');if(c)c.style.transform=h?\'\':\'rotate(90deg)\';var l=b.querySelector(\'[data-toggle-ver]\');if(l)l.textContent=h?\'Ver tudo\':\'Ocultar\'})(this)"';
+                    c += ' onclick="(function(b){var t=document.getElementById(\'' + id + '\');if(!t)return;var h=t.classList.toggle(\'hidden\');b.setAttribute(\'aria-expanded\',h?\'false\':\'true\');var c=b.querySelector(\'.detalhe-chevron\');if(c)c.style.transform=h?\'\':\'rotate(90deg)\';var l=b.querySelector(\'[data-toggle-ver]\');if(l)l.textContent=h?\'Ver detalhes\':\'Ocultar detalhes\'})(this)"';
                     c += ' class="w-full flex items-start justify-between gap-2 px-3 py-2 bg-gray-50 hover:bg-gray-100 text-left transition-colors">';
-                    c += '<span class="min-w-0 flex-1"><span class="text-[11px] font-semibold text-gray-600 uppercase tracking-wide">' + titulo + '</span></span>';
+                    c += '<span class="min-w-0 flex-1"><span class="text-sm font-semibold text-gray-600">' + titulo + '</span></span>';
                     c += '<span class="flex items-center gap-2 shrink-0 pt-0.5">';
-                    c += '<span class="whitespace-nowrap px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white shrink-0" style="background-color:' + cor + '">' + badgeLabel + '</span>';
-                    c += '<span class="flex items-center gap-1 text-gray-400"><span data-toggle-ver class="text-[10px] uppercase tracking-wide hidden sm:inline">Ver tudo</span>';
-                    c += '<svg class="detalhe-chevron w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></span></span>';
+                    c += '<span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold text-white shrink-0" style="background-color:' + cor + '">' + badgeLabel + '</span>';
+                    // Mesmo contrato do `x-card-retratil`: verbo explícito, rótulo sempre visível.
+                    c += '<span class="flex items-center gap-1.5 text-gray-600"><span data-toggle-ver class="text-sm font-semibold whitespace-nowrap">Ver detalhes</span>';
+                    c += '<svg class="detalhe-chevron w-4 h-4 shrink-0 transition-transform" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></span></span>';
                     c += '</button>';
                     c += '<div id="' + id + '" class="hidden px-3 py-2.5 space-y-2.5 border-t border-gray-200">' + bodyHtml + '</div>';
                     c += '</div>';
@@ -370,12 +371,12 @@
                 const cardCertidao = function (titulo, fonte) {
                     if (!fonte) return '';
                     const badge = fonte.badge || { label: (fonte.status || '—'), hex: '#9ca3af' };
-                    let body = '<p class="text-[12px] text-gray-700">Status: <span class="font-medium">' + (fonte.status || badge.label) + '</span></p>';
+                    let body = '<p class="text-sm text-gray-700">Status: <span class="font-medium">' + (fonte.status || badge.label) + '</span></p>';
                     if (badge.motivo || fonte.motivo) {
-                        body += '<p class="text-[11px] text-gray-500 leading-snug">' + (badge.motivo || fonte.motivo) + '</p>';
+                        body += '<p class="text-sm text-gray-500 leading-snug">' + (badge.motivo || fonte.motivo) + '</p>';
                     }
                     if (fonte.validade) {
-                        body += '<p class="text-[11px] text-gray-500">Validade: ' + fonte.validade + '</p>';
+                        body += '<p class="text-sm text-gray-500">Validade: ' + fonte.validade + '</p>';
                     }
                     return cardRetratil(titulo, badge.label, badge.hex, body);
                 };
@@ -392,7 +393,7 @@
             }
 
             // Metadados
-            html += '<div class="border-t border-gray-200 pt-4 text-xs text-gray-500">';
+            html += '<div class="border-t border-gray-200 pt-4 text-sm text-gray-500">';
             html += '<p>Consulta realizada em: ' + (data.executado_em || data.created_at || '-') + '</p>';
             html += '<p>Valor utilizado: R$ ' + (Number(data.creditos_cobrados || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '</p>';
             html += '</div>';

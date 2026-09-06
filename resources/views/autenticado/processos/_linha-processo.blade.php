@@ -157,12 +157,12 @@
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     {{-- A manchete é QUEM (ou, dentro do grupo, do que se trata) — ver o bloco @php.
-                         Ela também é o alvo de clique: o CNJ em 12px seria um alvo pior que o nome. --}}
+                         Ela também é o alvo de clique: o CNJ seria um alvo pior que o nome. --}}
                     {{-- Navy, não preto: é link para o processo, e o design system usa #1e4679
                          como cor do que o usuário aciona. Em preto, a manchete não se distinguia
                          do texto morto da linha e nada dizia que ali se clica. --}}
                     <a href="{{ route('app.processos.show', $p->id) }}" data-link
-                       class="block text-[15px] font-semibold hover:underline leading-snug break-words"
+                       class="block text-base font-semibold hover:underline leading-snug break-words"
                        style="color: var(--ui-action)">
                         {{ $titulo }}
                     </a>
@@ -175,7 +175,7 @@
                          Vermelho crítico (#b91c1c) quando já começou, âmbar (#b45309) quando é
                          futuro: a diferença entre "corre contra você agora" e "se prepare". --}}
                     @if($prazoRel)
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: {{ $prazoRel['cor'] }}"
                               title="{{ $prazoRel['em_curso'] ? 'Prazo em curso' : 'Prazo ainda não começou' }}">
                             {{-- Rótulo numa expressão só: em duas linhas de blade o HTML herda o
@@ -186,7 +186,7 @@
                         {{-- A data fora do selo: dentro dele ela empurrava o badge para o dobro da
                              largura e ainda competia com o número CNJ ao lado, que é o outro dado
                              em mono da mesma linha. --}}
-                        <span class="font-mono text-[11px] text-gray-500">{{ $prazo->format('d/m/Y') }}</span>
+                        <span class="font-mono text-sm text-gray-500">{{ $prazo->format('d/m/Y') }}</span>
                     @endif
 
                     {{-- O selo "Monitorado" saiu daqui para o canto direito, onde antes vivia o
@@ -203,7 +203,7 @@
                         {{-- Cadeado em SVG, não emoji: no render de verificação o `🔒` saiu como
                              tofu (□) por falta de fonte de emoji, e o badge que deveria explicar a
                              trava virava um quadrado sem sentido. SVG não depende de fonte. --}}
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #b91c1c"
                               title="Este processo movimentou depois que o encontramos. Assine o monitoramento para ver.">
                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
@@ -217,7 +217,7 @@
                              em vez de catálogo. Conta desde a última vez que o usuário ABRIU o
                              processo — não desde o último aviso do robô, que já tinha acontecido
                              quando o e-mail chegava. --}}
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #b45309">
                             {{ $p->nao_vistas_count }} nova{{ $p->nao_vistas_count > 1 ? 's' : '' }}
                         </span>
@@ -230,7 +230,7 @@
                          Em processo travado ele não aparece: o `de → para` está escondido, e anunciar
                          que os dados mudaram sem poder mostrar o quê é a mesma fuga de valor. --}}
                     @if($travadas === 0 && ($p->alteracoes_novas_count ?? 0) > 0)
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #0f766e">
                             Dados alterados
                         </span>
@@ -239,10 +239,10 @@
                     {{-- Pausa silenciosa em produto de prazo é o risco jurídico do negócio: o
                          badge é obrigatório, não decoração. --}}
                     @if($p->monitoramento_pausado_motivo === 'saldo')
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #b45309">PAUSADO — sem saldo</span>
                     @elseif($p->monitoramento_pausado_motivo === 'cobertura')
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                               style="background-color: #9ca3af">Tribunal indisponível</span>
                     @endif
                     </div>
@@ -268,12 +268,12 @@
                          que não distingue nada. --}}
                     @if(! $p->monitorado)
                         <button type="button" data-monitorar="{{ $p->numero_cnj }}"
-                                class="px-3 py-1.5 rounded text-xs font-medium text-white hover:opacity-90 transition-opacity"
+                                class="px-3 py-1.5 rounded text-sm font-medium text-white hover:opacity-90 transition-opacity"
                                 style="background-color: var(--ui-action)">
                             Monitorar
                         </button>
                     @elseif(! $ocultarMonitorado)
-                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide"
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
                               style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); border: 1px solid var(--ui-tint-green-border)">
                             <span class="rounded-full" aria-hidden="true"
                                   style="width:6px;height:6px;background-color:#10b981"></span>
@@ -293,19 +293,21 @@
                  processual, que é o que identifica o feito, é a primeira parte da frase e continua
                  visível; o resto vive no `title` e na tela do processo. --}}
             @if($subtitulo !== '')
-                <p class="text-[13px] text-gray-600 mt-1 leading-snug line-clamp-1" title="{{ $subtitulo }}">
+                <p class="text-base text-gray-700 mt-1 leading-snug line-clamp-1" title="{{ $subtitulo }}">
                     {{ $subtitulo }}
                 </p>
             @endif
 
-            {{-- Metadados: número CNJ, área e foro/vara. Em mono e 12px porque é o que se confere,
-                 não o que se lê — e continua sendo o que o Ctrl+F do usuário acha. --}}
+            {{-- Metadados: número CNJ, área e foro/vara. O CNJ é a IDENTIDADE da linha — o que o
+                 usuário copia para o tribunal e o que o Ctrl+F acha —, então vai em 16px como a
+                 identificação em Bens; foro e vara ficam em 14px, que é apoio. (Este bloco dizia
+                 "mono e 12px": o piso de legibilidade de 14px aposentou esse número.) --}}
             {{-- O CNJ um tom mais escuro que o resto da linha: é o único item daqui que o
                  usuário COPIA para o tribunal, e em cinza-500 ele tinha o mesmo peso do nome da
                  vara, que só se lê. --}}
-            <p class="text-xs text-gray-500 mt-1 leading-snug line-clamp-1"
+            <p class="text-base text-gray-500 mt-1 leading-snug line-clamp-1"
                @if(! $compacto && $metaContexto !== '') title="{{ $metaContexto }}" @endif>
-                <span class="font-mono font-medium text-gray-700">{{ $p->numero_formatado ?: $p->numero_cnj }}</span>@if($metaContexto !== '')<span class="text-gray-300"> · </span>{{ $metaContexto }}@endif
+                <span class="text-base font-mono font-medium text-gray-900">{{ $p->numero_formatado ?: $p->numero_cnj }}</span>@if($metaContexto !== '')<span class="text-gray-300"> · </span>{{ $metaContexto }}@endif
                 {{-- ⚠️ VALOR DA CAUSA no FIM da linha, não no começo.
                      Ele é o que dimensiona o caso — separa a execução de R$ 1.000 do inventário de
                      R$ 10.000 sem abrir nada —, mas quem identifica o processo é o número, e quem
@@ -316,7 +318,7 @@
                      publica a causa (o e-SAJ omite em várias classes criminais), e "R$ 0,00" ali
                      seria afirmar que o feito não vale nada — diferente de "não informado". --}}
                 @if($p->valor_acao !== null && (float) $p->valor_acao > 0)
-                    <span class="text-gray-300"> · </span><span class="font-medium text-gray-600">{{ \App\Support\Dinheiro::brl((float) $p->valor_acao) }}</span>
+                    <span class="text-gray-300"> · </span><span class="text-base font-semibold text-gray-900 tabular-nums">{{ \App\Support\Dinheiro::brl((float) $p->valor_acao) }}</span>
                 @endif
             </p>
 
@@ -328,7 +330,7 @@
                  último lote é notícia (pode ser pausa ou tribunal fora do ar); os outros 24 com o
                  mesmo timestamp não são. --}}
             @if($verificadoDiverge && ! $compacto)
-                <p class="text-[10px] text-gray-400 mt-0.5 font-mono">
+                <p class="text-sm text-gray-500 mt-0.5 font-mono">
                     Verificado em {{ $p->ultima_verificacao_em?->format('d/m/Y H:i') ?? '—' }}
                 </p>
             @endif
@@ -337,7 +339,7 @@
                  A fonte devolve só as 5 últimas e não há consulta profunda.
                  Sobrevive ao compacto: risco de prazo perdido não é detalhe de densidade. --}}
             @if($p->possivel_lacuna && $p->lacuna_de && $p->lacuna_ate)
-                <div class="mt-2 px-2.5 py-1.5 rounded text-[11px] leading-relaxed"
+                <div class="mt-2 px-2.5 py-1.5 rounded text-sm leading-relaxed"
                      style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
                     Pode ter havido movimentação entre
                     <strong>{{ $p->lacuna_de->format('d/m/Y') }}</strong> e
@@ -363,7 +365,7 @@
              defeito mais visível da tela. Aqui explica-se o POR QUÊ; o botão de cima age. --}}
         <div class="mt-2.5 -mx-4 -mb-3 px-4 py-2 border-t"
              style="border-color: var(--ui-tint-amber-border); background-color: var(--ui-tint-amber-bg)">
-            <p class="text-[13px] text-gray-700 leading-snug">
+            <p class="text-sm text-gray-700 leading-snug">
                 <span class="font-semibold">Este processo movimentou depois que o encontramos.</span>
                 Assine o monitoramento para ver o que aconteceu e ser avisado das próximas.
             </p>
@@ -400,11 +402,11 @@
              volta, porque não há rótulo, nem fundo sangrando, nem separador acima. --}}
         <div class="mt-2.5 ml-[23px] rounded-r pl-2.5 pr-2 py-1.5 flex items-center gap-2"
              style="border-left: 2px solid {{ \App\Services\Monitoramento\LinhaDoTempoProcesso::GRUPOS[match($ultima->tier ?? '') { 'CRITICO' => 'prazo', 'RUIDO' => 'interno', default => 'andamento' }]['cor'] }}; background-color: var(--ui-surface-muted)">
-            <span class="shrink-0 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded"
+            <span class="shrink-0 text-sm font-mono font-semibold px-1.5 py-0.5 rounded"
                   style="background-color: var(--ui-surface); border: 1px solid var(--ui-border-soft); color: var(--ui-text-muted)">
                 {{ $ultima->data->format('d/m/Y') }}
             </span>
-            <span class="text-[13px] text-gray-700 line-clamp-1" title="{{ $ultima->texto }}">{{ $ultima->texto }}</span>
+            <span class="text-base text-gray-700 line-clamp-1" title="{{ $ultima->texto }}">{{ $ultima->texto }}</span>
         </div>
     @endif
 </div>

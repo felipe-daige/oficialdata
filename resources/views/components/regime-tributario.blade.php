@@ -24,12 +24,12 @@
 @if($hist)
     <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-tight']) }} title="Regime atual não publicado pela Receita — último regime conhecido: {{ $notaTxt }}">
         <span>{{ $hist['regime'] }} <span style="color:var(--ui-text-faint);">(histórico)</span></span>
-        <span class="text-[11px]" style="color:var(--ui-text-faint);">até {{ $hist['ate'] }}</span>
+        <span class="text-sm leading-relaxed" style="color:var(--ui-text-faint);">até {{ $hist['ate'] }}</span>
     </span>
 @elseif($notaTxt !== '')
     <span {{ $attributes->merge(['class' => 'inline-flex flex-col leading-tight']) }} title="{{ $display }} — {{ $notaTxt }}">
         <span>{{ $display }}@if($estimado) <span style="color:var(--ui-text-faint);">(estimado)</span>@endif</span>
-        <span class="text-[11px]" style="color:var(--ui-text-faint);">{{ $notaCurta }}</span>
+        <span class="text-sm leading-relaxed" style="color:var(--ui-text-faint);">{{ $notaCurta }}</span>
     </span>
 @else
     <span {{ $attributes }}>{{ $display }}</span>

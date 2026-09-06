@@ -10,6 +10,12 @@ Artisan::command('inspire', function () {
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
+// Cruzamento entre o que as consultas JÁ PAGAS nomearam e o cadastro do usuário. Não consulta
+// origem e não cobra: relê `consulta_resultados`. Roda logo depois do recálculo diário porque o
+// achado nasce pelos DOIS lados — consulta nova sobre cadastro velho E cadastro novo sobre
+// consulta velha —, e só uma varredura completa pega o segundo.
+// Medido em 2026-09-04: 200 mil consultas e 600 mil documentos em 2,4 s, memória constante.
+Schedule::command('investigacao:avisar-cruzamentos')->dailyAt('06:20');
 Schedule::command('trial:expirar-saldo')->dailyAt('01:00');
 
 // Caixa nos provedores externos. DUAS vezes por dia, não de hora em hora: o alerta é preventivo
@@ -105,7 +111,17 @@ Schedule::command('monitoramento:resumo-semanal')->weeklyOn(1, '07:00')->without
 // 🔴 `timezone()` explícito: `config('app.timezone')` é UTC (e continua sendo, por causa dos
 // timestamps persistidos), então `dailyAt('07:20')` sem isto disparava às 04:20 de São Paulo — o
 // aviso de 2026-08-22 chegou de madrugada, que é justamente o contrário do que este horário quer.
-Schedule::command('rpa:canario')->dailyAt('07:20')->timezone('America/Sao_Paulo')->withoutOverlapping();
+Schedule::command('rpa:canario --alvo=onr')->dailyAt('07:20')->timezone('America/Sao_Paulo')->withoutOverlapping();
+
+// 🔴 A CNDT é vigiada a cada 10 MINUTOS, não uma vez por dia — e o motivo é uma quebra medida.
+// Em 2026-09-04 o TST trocou a stack do portal às ~17h; a corrida diária tinha rodado às 07:20,
+// dez horas antes, e a seguinte só viria catorze horas depois. No meio, quem descobriu foi o
+// LOTE #568 DE UM CLIENTE PAGANDO. O raciocínio do ONR acima (layout muda em deploy, e o horário
+// é escolhido para o operador estar acordado) não vale aqui: o TST publicou no meio da tarde e a
+// origem é a que mais muda. Corrida grátis — não faz login, não emite, não gasta solve — não tem
+// motivo para ser rara. O e-mail continua limitado a 1 por `rpa.canario.janela_aviso_minutos`
+// (6 h) por alvo, então isto NÃO vira 144 avisos por dia.
+Schedule::command('rpa:canario --alvo=cndt')->everyTenMinutes()->withoutOverlapping();
 
 // Quadro societário da RFB (dados abertos do CNPJ). Mensal, dia 15: a RFB publica entre os dias 9 e
 // 12, e a carga inteira leva ~10 min. 03:00 porque o snapshot novo convive com o atual até a troca

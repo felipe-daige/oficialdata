@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 
 import { capturar } from './captura.js';
+import { buscarNoPortal, imprimirPortal } from './portal-transparencia.js';
 import { prepararCertificado } from './certificado.js';
 import { emitirCndFederal } from './cnd-federal/emissao.js';
 import {
@@ -43,14 +44,6 @@ import {
   sessoesTjmgEstado,
   varrerSessoesTjmg,
 } from './tjmg/certidao.js';
-import {
-  abrirDesafio as abrirDesafioCndt,
-  canario as canarioCndt,
-  descartarSessao as descartarSessaoCndt,
-  emitir as emitirCndt,
-  sessoesCndtEstado,
-  varrerSessoesCndt,
-} from './cndt/emissao.js';
 
 /**
  * Servidor do container `oficialdata-rpa`.
@@ -125,10 +118,6 @@ const rotas = {
       permitirProtocolo: config.jucer.permitirProtocolo,
       sessoes: sessoesJucerEstado(),
     },
-    cndt: {
-      permitirEmissao: config.cndt.permitirEmissao,
-      sessoes: sessoesCndtEstado(),
-    },
     credencial: {
       login: config.onr.login !== '',
       senha: config.onr.senha !== '',
@@ -146,6 +135,18 @@ const rotas = {
   // para não esperar atrás de um pedido de cartório que leva minutos — e para não competir com ele
   // dentro do teto de 1 g do container, já que a fila serializa cada chave.
   'POST /captura': async (corpo) => emFila('captura', 'captura', () => capturar(corpo)),
+
+  // Print da página do Portal da Transparência (CGU). NAVEGA na origem, ao contrário do `/captura`
+  // acima — é a diferença entre fotografar bytes que já temos e trazer a página que o órgão monta.
+  // Fila `captura` de propósito: é trabalho curto de navegador e não pode esperar atrás de um
+  // pedido de cartório que leva minutos.
+  'POST /portal/imprimir': async (corpo) => emFila('captura', 'portal-imprimir', () => imprimirPortal(corpo)),
+
+  // Lê o endpoint de resultados do portal DE DENTRO da página. Existe porque o AWS WAF olha a
+  // impressão digital do cliente além do cookie: com o MESMO token, `curl` leva `405` e o
+  // navegador leva `200` (medido 2026-09-05). Devolve o corpo cru — quem casa com o alvo é o
+  // Laravel, e o contêiner não conhece CPF de ninguém.
+  'POST /portal/buscar': async (corpo) => emFila('captura', 'portal-buscar', () => buscarNoPortal(corpo)),
 
   'GET /onr/sessao': async () => ({ estado: ESTADO.SUCESSO, sessao: await situacaoSessao() }),
 
@@ -488,37 +489,6 @@ const rotas = {
     );
   },
 
-  /**
-   * CNDT (TST) — três rotas, na fila `cndt` para não disputar mutex com o ONR/TJMG/JUCER.
-   * Contrato: docs/plataforma/rpa/cndt-tst.md. A origem é GRATUITA.
-   *
-   * `POST /cndt/desafio` — abre a tela de emissão e serve o captcha PRÓPRIO (imagem + tokenDesafio)
-   * para o Laravel resolver por OCR. R$ 0, roda mesmo com a trava fechada. A aba fica ABERTA
-   * pendurada num Map; `emitir` a consome, e um varredor fecha as abandonadas.
-   */
-  'POST /cndt/desafio': async (corpo) => {
-    const documento = String(corpo.documento ?? corpo.CPFCNPJ ?? '').replace(/\D/g, '');
-    if (documento.length !== 11 && documento.length !== 14) {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'documento tem de ser CPF (11) ou CNPJ (14 dígitos)');
-    }
-    return emFila('cndt', 'cndt-desafio', () => abrirDesafioCndt(abrirContextoSolto, { documento }));
-  },
-
-  /**
-   * 🔴🔴 EMITE. Dirige um robô num sistema de tribunal e gasta OCR. Roda só com
-   * `RPA_CNDT_PERMITIR_EMISSAO=true` (conferido dentro de `emitir`); o Laravel confere a trava dele
-   * antes de chegar aqui. `resposta` é a saída do OCR de imagem, resolvido no Laravel.
-   */
-  'POST /cndt/emitir': async (corpo) => {
-    const sessao = String(corpo.sessao ?? '');
-    const resposta = String(corpo.resposta ?? '');
-    if (sessao === '' || resposta === '') {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'sessao e resposta são obrigatórios');
-    }
-    return emFila('cndt', 'cndt-emitir', () => emitirCndt({ sessao, resposta }));
-  },
-
-  /** Canário da CNDT: forma da tela pública + shape de GET /api. Sem solve, sem emissão, R$ 0. */
   /*
    * PJe — consulta pública processual. LEITURA PURA: não protocola, não emite, não gasta
    * emolumento. Por isso não há trava de ato aqui, ao contrário de ONR/TJMG/CNDT.
@@ -565,14 +535,6 @@ const rotas = {
    * exatamente como se vende monitoramento de tribunal que nunca é consultado.
    */
   'POST /pje/portais': async () => ({ estado: ESTADO.SUCESSO, portais: pjePortais() }),
-
-  'POST /cndt/canario': async () => emFila('cndt', 'cndt-canario', () => comPagina((page) => canarioCndt(page))),
-
-  /** Devolve a aba de desafio ao contêiner sem esperar o varredor. Idempotente. */
-  'POST /cndt/descartar': async (corpo) => {
-    await descartarSessaoCndt(String(corpo.sessao ?? ''), 'pedido explícito');
-    return { estado: ESTADO.SUCESSO, descartada: true };
-  },
 
   /**
    * Login na JUCER, etapa 1: abre a tela do Login Único e devolve a URL exata.
@@ -743,7 +705,6 @@ if (config.token === '') {
 setInterval(() => {
   varrerSessoesTjmg().catch((e) => log.aviso('varredura de sessões do TJMG falhou', { erro: e.message }));
   varrerSessoesJucer().catch((e) => log.aviso('varredura de sessões da JUCER falhou', { erro: e.message }));
-  varrerSessoesCndt().catch((e) => log.aviso('varredura de sessões da CNDT falhou', { erro: e.message }));
   // Reciclagem diferida do chromium: a cota pode ter estourado enquanto a lane CNDT tinha contexto
   // em voo (ou pelo caminho `abrirContextoSolto`, que não tem `finally`). Aqui a casa está ociosa.
   reciclarSeOcioso().catch((e) => log.aviso('reciclagem diferida do chromium falhou', { erro: e.message }));

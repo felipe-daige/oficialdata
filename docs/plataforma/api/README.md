@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-01
+atualizado: 2026-09-05
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -81,6 +81,7 @@ tags: [api, integracao, catalogo, produto, indice]
 | `em-andamento` | [`catalogo-publico.md`](catalogo-publico.md) | A tela `/apis` que está no ar: como deriva do gate de venda, o que publica e o que ainda não consegue publicar |
 | `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
+| `em-andamento` | [`handoff-testes-e2e.md`](handoff-testes-e2e.md) | **Onde parou o primeiro teste e2e**: quem está liberado, qual token existe, qual das três APIs dá para executar hoje e com que caixa. Retome por aqui |
 
 **Fora deste diretório, e obrigatório:**
 [`../rpa/contrato-fonte-comercial.md`](../rpa/contrato-fonte-comercial.md) — o que uma fonte precisa
@@ -114,6 +115,12 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- **2026-09-05** — **Dark mode liberado para todos no host da API, sem abrir no restante da
+  plataforma.** O gate canônico (`Marca::requisicaoNoHostApi`) reconhece o domínio configurado em
+  `API_URL`; em `/docs`, `/guia` e `/docs/{slug}`, qualquer visitante passa a resolver preferência
+  salva/sistema e recebe o alternador funcional. No domínio principal, usuário não admin continua
+  travado no tema claro durante a liberação assistida. Teste cobre os dois hosts.
 
 - **2026-09-01** — **A porta passou a abrir uma conta por vez.** Plano pago virou condição
   necessária e não suficiente: `accounts.api_liberada_em` (+ `api_liberada_por`) nasce `NULL`, e o

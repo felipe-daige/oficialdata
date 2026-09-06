@@ -62,6 +62,11 @@ test('override de preco por fonte vence o default', function () {
 
 test('fonte infosimples nao pronta fica em manutencao e nao entra na selecao', function () {
     config()->set('consultas.infosimples_ativo', false);
+    // `certidao_tcu` também não responde a este gate desde 2026-09-05: migrou pro webservice
+    // público do TCU (`tcu_certidoes`), que não depende de InfoSimples nem de token. Pinar de
+    // volta pra `infosimples` mede o gate que este teste existe para medir — mesma técnica do
+    // `PortalTransparenciaFontesTest`, em vez de mais uma exceção hardcoded na lista abaixo.
+    config()->set('consultas.certidao_tcu_provider', 'infosimples');
     // `participacao_societaria` não responde a este gate: a prontidão dela é o dump da RFB estar
     // carregado localmente (`rfb:socios:disponivel`), não o InfoSimples nem o gate de smoke — é
     // fonte gratuita, sem contrato de provedor a errar. Zerar o dump mantém esta asserção medindo

@@ -32,6 +32,7 @@ class PortalTransparenciaTradutor
             'ceis_cnep' => array_map(fn ($i) => SancaoCguV1::deCeisCnep($i), array_values($itens)),
             'cepim' => array_map(fn ($i) => SancaoCguV1::deCepim($i), array_values($itens)),
             'leniencia' => array_map(fn ($i) => SancaoCguV1::deLeniencia($i, $doc), array_values($itens)),
+            'ceaf' => array_map(fn ($i) => SancaoCguV1::deCeaf($i), array_values($itens)),
         };
 
         $registros = array_map(fn (SancaoCguV1 $d) => $d->paraRegistro(), $dtos);

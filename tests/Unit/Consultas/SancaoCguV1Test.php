@@ -13,7 +13,12 @@ it('mapeia slug para endpoint, param e capacidade de CPF', function () {
     expect(EndpointCgu::LENIENCIA->path())->toBe('acordos-leniencia');
     expect(EndpointCgu::CEPIM->paramAlvo())->toBe('cnpjSancionado');
     expect(EndpointCgu::CEPIM->aceitaCpf())->toBeFalse();
-    expect(EndpointCgu::deSlug('portal-transparencia/ceaf'))->toBeNull();
+    expect(EndpointCgu::deSlug('portal-transparencia/ceaf'))->toBe(EndpointCgu::CEAF);
+    expect(EndpointCgu::CEAF->path())->toBe('ceaf');
+    expect(EndpointCgu::CEAF->paramAlvo())->toBe('cpfSancionado');
+    expect(EndpointCgu::CEAF->aceitaCpf())->toBeTrue();
+    expect(EndpointCgu::CEAF->apenasCpf())->toBeTrue();
+    expect(EndpointCgu::CEIS->apenasCpf())->toBeFalse();
 
     expect(EndpointCgu::LENIENCIA->chaveFonte())->toBe('leniencia');
 });

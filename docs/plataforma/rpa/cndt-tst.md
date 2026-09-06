@@ -1,12 +1,22 @@
 ---
 status: concluido
-atualizado: 2026-09-03
+atualizado: 2026-09-05
 owner: OficialData
 tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 ---
 
-# CNDT própria (TST) — SDD do RPA sobre `cndt-certidao.tst.jus.br`
+# CNDT própria (TST) — SDD sobre `cndt-certidao.tst.jus.br`
 
+> 🔴 **2026-09-05 — DEIXOU DE SER RPA. A origem virou API JSON stateless e o navegador saiu do
+> caminho.** O TST publicou a modernização do portal em 2026-09-04 e a fonte quebrou em produção
+> (`FORMA_INESPERADA`; descoberta pelo lote #568 de um cliente — §4.5). A emissão agora são duas
+> chamadas HTTP em `app/Services/Consultas/Cndt/CndtOrigem.php`, o veredito sai do PDF em
+> `CndtPdf`, e `docker/rpa/src/cndt/` + as 4 rotas `/cndt/*` foram REMOVIDOS. O título diz "SDD do
+> RPA" no histórico porque foi assim que nasceu; o contrato vivo é o da §4, e o morto está na §4.4.
+>
+> Junto veio um **bug de veredito**: a grafia da classe "com efeito de negativa" estava errada no
+> contrato e teria acusado alvo REGULAR de "consta" — §4.2.
+>
 > **F1–F5 ENTREGUES. ATIVA EM PRODUÇÃO desde 2026-09-01.** `CONSULTAS_CNDT_PROVIDER=rpa_cndt`, OCR
 > por 2Captcha, emissão própria ligada e fallback InfoSimples preservado por toggle. F1–F2 provadas
 > por canário e smoke real; F3 é o flip staged; F4 deu à fonte o contrato tipado e o manifesto
@@ -65,6 +75,12 @@ repasse do intermediário. A barreira é o captcha.
 - Roteamento de provider: `App\Services\Consultas\ProviderResolver::resolver()` faz nome→classe.
   `CndtFonte::provider()` lê `consultas.cndt_provider`; produção usa `rpa_cndt`, com fallback
   `infosimples`. `pronta()` segue o gate do provider escolhido.
+- ⚠️ **`rpa_cndt` é o nome da CHAVE, e ela é histórica.** Desde 2026-09-05 esse ramo não toca o
+  contêiner de RPA. A chave sobrevive porque está gravada em `CONSULTAS_CNDT_PROVIDER` no `.env` de
+  produção: renomeá-la trocaria um nome ruim por uma fonte fora do ar.
+- ⚠️ **`pronta()` no ramo `rpa_cndt` NÃO exige mais `rpa.ativo`/`rpa.token`** — só o disjuntor
+  próprio fechado. Enquanto exigia, uma queda do contêiner (ou um token trocado) tirava da venda uma
+  fonte que não depende dele.
 - Consumidores: escada fiscal do contador (grupo `certidoes_federais` em
   `config/consultas.php`) e catálogo à la carte da advocacia.
 
@@ -79,65 +95,108 @@ CNDT" que aparecem em busca são da própria InfoSimples, não do tribunal.
 integração para emissão. Se existir, ele é o destino e o RPA nasce com validade. Até a resposta, o
 RPA **não espera** por ele.
 
-## 4. Contrato medido da origem — recon R$ 0, 2026-09-01
+## 4. Contrato medido da origem — recon R$ 0, 2026-09-05
 
-**Stack:** JSF 1.2 (Sun RI, views JSP — ids `j_id_jsp_*`) + RichFaces/AJAX4JSF **3.3.3 Final**.
-jQuery 1.4. `javax.faces.ViewState` é **token opaco salvo no servidor** (não é state client-side).
-Load balancer com **afinidade de sessão** — os cookies `JSESSIONID` **e `INSTANCIA`** (ex.:
-`INSTANCIA=cndt-certidao-7`) têm de ser preservados na sessão inteira, senão o ViewState "não
-existe" no nó seguinte.
+> 🔴 **O TST trocou a stack em 2026-09-04/05 e quebrou a fonte em produção.** O contrato JSF que
+> esta seção descrevia morreu; o histórico dele está na §4.4, porque explica por que o desenho
+> original tinha um contêiner no meio. Quem descobriu a quebra foi o **lote #568 de um cliente
+> pagando** — a lição de operação está na §4.5.
+
+**Stack:** HTML estático + `fetch`, **sem framework**. O `app.js` da origem abre declarando:
+"Fluxo stateless das páginas de emissão/validação: substitui os postbacks Ajax4jsf + HttpSession do
+legado (ver MODERNIZACAO.md, 'O ponto delicado: eliminar a sessão HTTP') por fetch + blob puro, sem
+jQuery/prototype."
+
+**Sem sessão, sem ViewState, sem `JSESSIONID`.** Sobra o cookie `INSTANCIA=cndt-certidao` (sem o
+sufixo numérico de antes) e ele não é exigido. **Consequência de desenho: não é preciso navegador.**
+A emissão são duas chamadas HTTP, e a fonte saiu do contêiner de RPA para
+`app/Services/Consultas/Cndt/CndtOrigem.php`.
 
 ### 4.1 Fluxo de emissão
 
 | Passo | Requisição | O que importa |
 |---|---|---|
-| 1 | `GET /inicio.faces` | Landing. Grava `JSESSIONID`, `INSTANCIA`, `javax.faces.ViewState`. Form `j_id_jsp_992698495_2` com submit `j_id_jsp_992698495_2:j_id_jsp_992698495_3` = **"Emitir Certidão"** (e `…_4` = "Validar Certidão", fora de escopo). |
-| 2 | `POST /inicio.faces` — body: `j_id_jsp_992698495_2=j_id_jsp_992698495_2`, `j_id_jsp_992698495_2:j_id_jsp_992698495_3=Emitir Certidão`, `javax.faces.ViewState=<passo 1>` | Forward JSF (mesma URL) → view de emissão `gerarCertidaoForm`, **novo ViewState**. |
-| 3 | `GET /api` (o `loadCaptcha()` do JS chama assim que a view monta) | JSON `{"mensagem":"", "tokenDesafio":"<192 hex>", "imagem":[<bytes JPEG assinados>], "audio":[<bytes WAV>|null]}`. `imagem` → o desafio texto-em-imagem; `audio` → fallback WAV (~300 KB). O `tokenDesafio` pareia a resposta ao desafio. **Medido:** header JPEG (`FF D8 FF E0`), apesar de o JS montar `data:image/png;base64`. |
-| 4 | `POST` RichFaces em `gerarCertidaoForm` pelo botão `gerarCertidaoForm:btnEmitirCertidao` | Campos: `gerarCertidaoForm:cpfCnpj` (**mascarado** `00.000.000/0000-00` ou `000.000.000-00`, `maxlength=18`, `onkeyup=formataCnpjCpf`), `resposta` (= a resposta do captcha, **minúscula**, id `#idCampoResposta`), `tokenDesafio` (hidden), `gerarCertidaoForm:podeFazerDownload` (JS seta `false` antes do submit), `javax.faces.ViewState`. `A4J.AJAX.Submit('gerarCertidaoForm', …)` — partial, container `j_id_jsp_216541370_0`, status `j_id_jsp_216541370_0:status`. |
-| 5 | No `onstop` do a4j, `fazerDownload()` roda. Se o servidor re-renderizou `podeFazerDownload=true`: `window.parent.location = '/emissaoCertidao?pfnc=<n>'` (o número `pfnc` vem no HTML re-renderizado). | `GET /emissaoCertidao?pfnc=<n>` → **PDF binário da certidão.** |
+| 1 | `GET /api/captcha` | JSON `{token, imagem, audio}`. `token` ~106 chars (base64url, `<ts>.<assinatura>`), pareia a resposta ao desafio. `imagem` = **string base64** de um JPEG 300×90 (`FF D8 FF E0`) — não é mais array de bytes. `audio` = WAV base64 (~300 KB) ou `null`. |
+| 2 | `POST /api/certidao`, `Content-Type: application/json`, body `{cpfCnpj, tokenDesafio, resposta, email}` | `cpfCnpj` **mascarado** (`00.000.000/0000-00` ou `000.000.000-00`); `resposta` = saída do OCR, **minúscula** (o campo tem `text-transform: lowercase`); `email` **sempre `null`** — preenchido, a origem ENVIA por e-mail em vez de devolver o PDF, e o cliente ficaria sem comprovante. |
+| 3 | Resposta do passo 2 | `200 application/pdf` + `Content-Disposition: attachment; filename=certidao_<documento>.pdf` = **a certidão**. |
 
-**Marcadores de resultado na tela** (invariante 1 — três estados, nunca dois):
+**Erros do passo 2** (grafia exata da origem):
 
-- Sucesso: `#divSucesso` visível + `#gerarCertidaoForm:mensagemSucesso` / `#mensagemSucessoCertidaoEmitida` = **"Certidão EMITIDA com sucesso."**
-- Erro: `#divErro` visível + `#gerarCertidaoForm:mensagemErro` / `#gerarCertidaoForm:areaMensagemErro` (captcha errado, CPF/CNPJ inválido, ViewState expirado).
-- **Qualquer outra coisa = `FALHA`.** Nunca inferir "negativa" de tela que não afirmou emissão.
+| HTTP | `erro` | Classe interna | Desfecho |
+|---|---|---|---|
+| `400` | `A resposta informada é incorreta` | `CAPTCHA_RECUSADO` | desafio novo — caminho NORMAL |
+| `400` | `Token com formato inválido` | `CAPTCHA_RECUSADO` | desafio novo |
+| `422` | `O CNPJ / CPF informado é inválido.` | `DOCUMENTO_RECUSADO` | `fatal`, estorna, **não** degrada a fonte |
 
-**Classificação do PDF** (os três desfechos legais da CNDT):
+⚠️ **O `422` sai ANTES da validação do captcha** — alvo ruim não queima OCR. Não inverter a ordem
+das checagens achando que economiza.
+
+**Validação de certidão emitida:** `GET /consultarCertidao` (formulário cpfCnpj + número + ano).
+`inicio.faces` virou `307` para a raiz — é o endereço que estava no `urlValidador` e levava o
+cliente para a home do TST sem dizer o que fazer ali.
+
+### 4.2 Classificação do PDF — onde nasce o VEREDITO
+
+A origem não diz a classe em lugar nenhum: o "Certidão EMITIDA com sucesso." da tela vale para as
+três. O veredito sai do TEXTO do PDF, lido por `App\Services\Consultas\Cndt\CndtPdf`.
 
 | Texto no PDF | `status` interno | Regular? |
 |---|---|---|
-| "CERTIDÃO NEGATIVA" | `Negativa` | sim |
-| "CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS EM NOME DO(A) … COM EFEITOS DE NEGATIVA" | `Positiva com efeito de negativa` | sim (débito garantido/suspenso) |
-| "CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS" | `Positiva` | não |
+| `CERTIDÃO NEGATIVA` | `Negativa` | sim |
+| `CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS` + `COM EFEITO DE NEGATIVA` | `Positiva com Efeitos de Negativa` | **sim** (débito garantido/suspenso) |
+| `CERTIDÃO POSITIVA DE DÉBITOS TRABALHISTAS` | `Positiva` | não |
 
-Mapear os três; hoje `statusCertidao()` só distingue `Negativa`/`Positiva` — o RPA deve preservar o
-"com efeito de negativa" como regular (é a mesma classe de erro que já mordeu a due diligence
-noutras fontes: acusar "consta" de forma indevida).
+🔴 **`COM EFEITO DE NEGATIVA` é SINGULAR e vem em outra linha do título.** O contrato anterior
+registrava `EM NOME DO(A) … COM EFEITOS DE NEGATIVA` (plural) — grafia que **não existe** no
+documento. Medido no PDF real de 2026-09-05 (`74662334/2026`, BANCO DO BRASIL): zero ocorrências do
+plural. Com ele, a busca falhava, a execução caía no ramo "Positiva" pura e um alvo **regular** era
+acusado de "consta", numa fonte paga e num parecer de due diligence. As duas grafias ficaram
+aceitas: a singular é a medida, a plural cobre uma volta atrás da origem.
 
-### 4.2 Captcha — o que a origem serve HOJE
+🔴 **A ORDEM das checagens é o contrato**, não estilo: o título da regular CONTÉM o da irregular
+inteiro. Testar "positiva pura" antes de "com efeito de negativa" inverte todo veredito regular.
 
-`validarForm()` ramifica: **se `#idCampoResposta` existe** → usa o captcha próprio texto-em-imagem
-("captcha PJE"); **senão** → exige **reCAPTCHA v2 checkbox** (`g-recaptcha-response`, "marque a
-caixa Não sou um robô"). O `recaptcha/api.js` é carregado nas duas páginas, mas **na trilha
-corrente medida não há `data-sitekey` nem `grecaptcha.render/execute` no HTML** — a trilha ativa é
-100 % o **captcha próprio de imagem**. O reCAPTCHA é caminho de contingência do servidor.
+🔴 **O texto sai em byte único (WinAnsi), não UTF-8.** `CERTIDÃO` chega como `CERTID\xC3O`:
+comparar direto contra a frase acentuada não casa, e o texto ainda estouraria o `json_encode` do
+`resultado_dados` (jsonb), entregando bloco vazio à tela. A conversão é obrigatória, não cosmética.
 
 ### 4.3 Reproduzir o recon (custo R$ 0)
 
 ```bash
-curl -sS -c j -A "Mozilla/5.0 … Chrome/120" https://cndt-certidao.tst.jus.br/inicio.faces -o inicio.html
-VS=$(grep -oP 'name="javax.faces.ViewState"[^>]*value="\K[^"]+' inicio.html)
-curl -sS -b j -c j -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode "j_id_jsp_992698495_2=j_id_jsp_992698495_2" \
-  --data-urlencode "j_id_jsp_992698495_2:j_id_jsp_992698495_3=Emitir Certidão" \
-  --data-urlencode "javax.faces.ViewState=$VS" \
-  https://cndt-certidao.tst.jus.br/inicio.faces -o emissao.html
-curl -sS -b j https://cndt-certidao.tst.jus.br/api -o api.json   # {tokenDesafio, imagem[], audio[]}
+curl -sS https://cndt-certidao.tst.jus.br/gerarCertidao -o ger.html   # #cpfCnpj, #captcha-token…
+curl -sS https://cndt-certidao.tst.jus.br/js/app.js     -o app.js     # o contrato, escrito por eles
+curl -sS https://cndt-certidao.tst.jus.br/api/captcha   -o cap.json   # {token, imagem, audio}
 ```
 
-Conferir que seguem no `emissao.html`: `gerarCertidaoForm:cpfCnpj`, `#idImgBase64`, `loadCaptcha` /
-`fetch("api")`, `gerarCertidaoForm:btnEmitirCertidao`, `/emissaoCertidao?pfnc=`.
+Ou, sem custo e com veredito: `php artisan rpa:canario --alvo=cndt --sem-aviso` — 9 checagens de
+FORMA (landing, formulário, `/api/captcha`, header JPEG). É o instrumento que teria acusado esta
+troca de graça, no ciclo seguinte.
+
+### 4.4 O contrato JSF anterior (morto em 2026-09-04) — por que havia um contêiner
+
+Até 2026-09-04 a origem era **JSF 1.2 (Sun RI, ids `j_id_jsp_*`) + RichFaces/AJAX4JSF 3.3.3**, com
+`javax.faces.ViewState` opaco salvo no servidor e balanceador com afinidade por `JSESSIONID` **e**
+`INSTANCIA` (ex.: `cndt-certidao-7`). A emissão era: `GET /inicio.faces` → `POST` do botão
+`j_id_jsp_992698495_2:j_id_jsp_992698495_3` → `GET /api` → `A4J.AJAX.Submit` → `GET
+/emissaoCertidao?pfnc=<n>`. Aquele fluxo **exigia** um navegador; por isso a fonte nasceu no
+contêiner de RPA, com sessão pendurada num `Map`, varredor de abas e lane de concorrência própria.
+Nada disso sobrevive — o módulo `docker/rpa/src/cndt/` e as 4 rotas `/cndt/*` foram removidos.
+
+### 4.5 Lição de operação
+
+A quebra ficou **10 horas** em produção sem ninguém saber, e o detector foi a fatura de um cliente:
+o lote #568 (2026-09-04 17:06) cobrou R$ 4,00, entregou 2 de 4 fontes e a CNDT virou pendência de
+R$ 1,00 retido.
+
+O canário existia **e estava agendado** — `Schedule::command('rpa:canario')->dailyAt('07:20')`
+(`routes/console.php:114`). Ele não falhou: a corrida do dia 04 rodou às 07:20, **dez horas antes**
+de o TST publicar a troca, e a seguinte só viria às 07:20 do dia 05. 🔴 **O buraco é a CADÊNCIA, não
+a ausência do instrumento.** Uma origem de terceiro que pode mudar a qualquer momento vigiada uma
+vez por dia deixa uma janela de até 24 h em que quem descobre é o cliente pagando. O canário custa
+R$ 0 por corrida (nenhuma emissão, nenhum solve) — a frequência devia ser de minutos, não de dias.
+
+O disjuntor fez o que devia (degradou a fonte na 3ª falha e parou de cobrar), mas ele reage ao dano
+depois de ele acontecer; o canário o antecipa.
 
 ## 5. Viabilidade
 

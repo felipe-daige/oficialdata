@@ -20,19 +20,19 @@
             <path d="M12 9v4m0 4h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <p class="text-sm font-semibold text-gray-800">{{ $titulo }}</p>
-        <span class="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full text-white tabular-nums" style="background-color:{{ $contagem > 0 ? '#b45309' : '#9ca3af' }}">{{ $contagem }}</span>
+        <span class="ml-auto text-sm font-bold px-2 py-0.5 rounded-full text-white tabular-nums" style="background-color:{{ $contagem > 0 ? '#b45309' : '#9ca3af' }}">{{ $contagem }}</span>
         {{-- dicas de estado: "clique para ver" só no recolhido; "clique para fechar" quando aberto --}}
-        <span class="text-[11px] font-medium group-open:hidden" style="color:var(--ui-tint-amber-text)">clique para ver</span>
-        <span class="text-[11px] text-gray-400 hidden group-open:inline">fechar</span>
+        <span class="text-sm font-medium group-open:hidden" style="color:var(--ui-tint-amber-text)">clique para ver</span>
+        <span class="text-sm text-gray-500 hidden group-open:inline">fechar</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="shrink-0 text-gray-400 transition-transform group-open:rotate-180" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </summary>
     @isset($ajuda)
-        <p class="text-[11px] text-gray-500 px-4 pt-3 leading-relaxed">{{ $ajuda }}</p>
+        <p class="text-sm text-gray-500 px-4 pt-3 leading-relaxed">{{ $ajuda }}</p>
     @endisset
     <div class="overflow-x-auto">
         <table class="w-full text-sm">
             <caption class="sr-only">{{ $titulo }}</caption>
-            <thead class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-400">
+            <thead class="bg-gray-50 text-sm text-gray-500">
                 <tr>
                     @foreach ($colunas as $i => $coluna)
                         <th scope="col" class="{{ $loop->last ? 'text-right' : 'text-left' }} px-3 py-2">{{ $coluna }}</th>

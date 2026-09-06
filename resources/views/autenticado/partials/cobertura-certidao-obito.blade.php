@@ -14,10 +14,10 @@
      portal em 2026-09-01, sem sessão e sem custo. Autossuficiente — quem inclui não prepara
      variável nenhuma.
 
-     🔴 Tamanhos por classe de ESCALA (`text-xs`/`text-sm`), não arbitrários: `text-[11px]`,
-     `text-[12px]` e `text-[13px]` NÃO existem no CSS servido (conferido por grep no bundle em
-     2026-09-02 — só `text-[10px]` está lá). Classe inédita numa blade não sai no build sem
-     `npm run build`, e o texto cairia calado no tamanho herdado.
+     🔴 Tamanhos por classe de ESCALA, com PISO de 14px: apoio/rótulo/nota em `text-sm`,
+     valor e nome em `text-base`. Tamanho arbitrário (`text-[NNpx]`) está
+     proibido aqui — some do bundle sem `npm run build` e desrespeita o piso de legibilidade
+     de `docs/plataforma/design-system/README.md`.
 
      27 linhas montadas no HTML mesmo, sem fetch. z-index e max-height INLINE, cor em hex: Tailwind
      v4 não emite classe arbitrária ausente do source no build, e compila cor para `oklch()`. --}}
@@ -58,12 +58,12 @@
             {{-- A pergunta que traz o usuário até aqui vem ANTES da lista: qual UF escolher, e por
                  que o preço muda tanto. --}}
             <div class="border-b border-gray-200 px-4 py-2.5">
-                <p class="text-xs leading-snug" style="color: var(--ui-tint-amber-text)">
+                <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
                     <strong>A UF é a do óbito, não a do domicílio atual.</strong> O assento fica no cartório
                     do lugar do falecimento ou do último domicílio (art. 77 da Lei 6.015/73) — quem morreu
                     em outro estado tem a certidão registrada lá.
                 </p>
-                <p class="mt-1.5 text-xs leading-snug text-gray-600">
+                <p class="mt-1.5 text-sm leading-relaxed text-gray-600">
                     O <strong class="text-gray-800">emolumento é do cartório</strong> e é repasse: ele varia por
                     tabela de custas estadual, e é por isso que o preço muda de estado para estado. A busca
                     do assento ({{ \App\Support\Dinheiro::brl($obBusca) }}) entra em todos.
@@ -82,7 +82,7 @@
                            style="outline:none">
                 </div>
                 @if($obUfs->count() > 0)
-                    <p class="mt-2 text-xs leading-snug text-gray-500">
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500">
                         Emolumento de {{ \App\Support\Dinheiro::brl($obUfs->min('emolumento')) }} a
                         {{ \App\Support\Dinheiro::brl($obUfs->max('emolumento')) }} —
                         <strong class="text-gray-700">o valor ao lado já é o total que você paga</strong>,
@@ -94,26 +94,26 @@
             <div id="cobertura-obito-lista" class="flex-1 overflow-y-auto px-4 py-2" style="min-height:0">
                 <ul class="divide-y divide-gray-200">
                     @foreach($obUfs as $item)
-                        <li class="cobertura-obito-linha flex items-center justify-between gap-3 py-1.5"
+                        <li class="cobertura-obito-linha flex items-center justify-between gap-3 py-3"
                             data-busca="{{ mb_strtolower($item['uf'].' '.$item['nome']) }}">
                             <span class="flex min-w-0 items-center gap-2">
-                                <span class="inline-flex h-6 w-8 flex-shrink-0 items-center justify-center rounded text-xs font-semibold"
+                                <span class="inline-flex h-7 w-10 flex-shrink-0 items-center justify-center rounded text-sm font-semibold"
                                       style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)">{{ $item['uf'] }}</span>
                                 <span class="min-w-0">
-                                    <span class="block truncate text-sm text-gray-800">{{ $item['nome'] }}</span>
-                                    <span class="block text-xs text-gray-500">
+                                    <span class="block break-words text-base font-semibold text-gray-900">{{ $item['nome'] }}</span>
+                                    <span class="block text-sm text-gray-500">
                                         emolumento {{ \App\Support\Dinheiro::brl($item['emolumento']) }}
                                         · busca {{ \App\Support\Dinheiro::brl($obBusca) }}
                                     </span>
                                 </span>
                             </span>
-                            <span class="flex-shrink-0 text-xs font-semibold text-gray-800">
+                            <span class="flex-shrink-0 text-base font-semibold tabular-nums text-gray-900">
                                 {{ $item['preco'] === null ? '—' : \App\Support\Dinheiro::brl($item['preco']) }}
                             </span>
                         </li>
                     @endforeach
                 </ul>
-                <p id="cobertura-obito-vazio" class="py-6 text-center text-xs text-gray-500" style="display:none">
+                <p id="cobertura-obito-vazio" class="py-6 text-center text-sm text-gray-500" style="display:none">
                     Nenhum estado bate com a busca.
                 </p>
             </div>
@@ -121,7 +121,7 @@
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-xs leading-snug text-gray-500">
+        <p class="text-sm leading-relaxed text-gray-500">
             Acervo indexado declarado só por <strong class="text-gray-700">SP (desde 1940)</strong> e
             <strong class="text-gray-700">PE (1976)</strong>; nos demais, óbito antigo pode exigir busca no
             cartório de origem. Emolumentos medidos em {{ $obMedidoEmFmt }}.

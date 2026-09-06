@@ -32,8 +32,8 @@
         <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-3"
              style="background-color: var(--ui-action)">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-white uppercase tracking-wide">Cálculos</h1>
-                <p class="text-xs mt-0.5" style="color: #bfd4ec">
+                <h1 class="text-lg sm:text-xl font-bold text-white">Cálculos</h1>
+                <p class="text-sm mt-0.5" style="color: #bfd4ec">
                     Todos os seus cálculos salvos, de todas as calculadoras. Cada uma tem motor e memória próprios &mdash;
                     nenhum total de uma entra na outra.
                 </p>
@@ -65,11 +65,11 @@
                 @php($ativa = $tipo === $slug)
                 <a href="{{ $slug === null ? '/app/calculos' : '/app/calculos?tipo='.$slug }}" data-link
                    @if($ativa) aria-current="page" @endif
-                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-sm font-semibold transition-colors
                           text-gray-600 hover:bg-gray-200"
                    @if($ativa) style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text); border: 1px solid var(--ui-tint-action-border)" @endif>
                     {{ $aba['rotulo'] }}
-                    <span class="text-[10px] font-semibold text-gray-400" @if($ativa) style="color: #2563eb" @endif>{{ $aba['contagem'] }}</span>
+                    <span class="text-sm font-semibold text-gray-500" @if($ativa) style="color: #2563eb" @endif>{{ $aba['contagem'] }}</span>
                 </a>
             @endforeach
         </div>
@@ -79,7 +79,7 @@
                 <p class="text-sm text-gray-500">
                     {{ $tipo === null ? 'Nenhum cálculo salvo ainda.' : 'Nenhum cálculo deste tipo.' }}
                 </p>
-                <p class="text-xs text-gray-400 mt-1">
+                <p class="text-sm text-gray-500 mt-1">
                     Use <b>Novo cálculo</b> — os valores são recalculados ao vivo, e você só salva quando os números fecharem.
                 </p>
             </div>
@@ -88,11 +88,11 @@
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="border-b border-gray-300">
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Título</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Processo</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cliente</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Atualizado</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Título</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Processo</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente</th>
+                            <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Atualizado</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -100,7 +100,7 @@
                             @php($meta = $tipos[$c->tipo])
                             <tr class="hover:bg-gray-50/50 transition-colors">
                                 <td class="px-3 py-2.5 align-top">
-                                    <span class="inline-block px-2 py-0.5 rounded text-[10px] font-semibold text-white whitespace-nowrap"
+                                    <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap"
                                           style="background-color: {{ $meta['cor'] }};"
                                           title="{{ $meta['titulo'] }}">{{ $meta['label'] }}</span>
                                 </td>
@@ -110,7 +110,7 @@
                                     {{-- Segunda linha: o resumo que CADA tipo sabe dar. Não vira
                                          coluna porque as duas calculadoras não têm um "valor"
                                          comparável — ver o UNION no CalculosController. --}}
-                                    <div class="text-[11px] text-gray-500">
+                                    <div class="text-sm text-gray-500">
                                         @if($c->tipo === 'atualizacao')
                                             {{ $regimeLabels[$c->regime] ?? ($c->regime ?: 'Taxa Legal') }}
                                             · {{ $c->itens_count }} {{ $c->itens_count == 1 ? 'lançamento' : 'lançamentos' }}
@@ -121,9 +121,9 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-3 py-2.5 align-top text-gray-600 font-mono text-xs">{{ $c->numero_processo ?: '—' }}</td>
+                                <td class="px-3 py-2.5 align-top text-gray-600 font-mono text-sm">{{ $c->numero_processo ?: '—' }}</td>
                                 <td class="px-3 py-2.5 align-top text-gray-600">{{ $c->cliente_nome ?: '—' }}</td>
-                                <td class="px-3 py-2.5 align-top text-right text-gray-500 text-xs whitespace-nowrap">
+                                <td class="px-3 py-2.5 align-top text-right text-gray-500 text-sm whitespace-nowrap">
                                     {{ \Illuminate\Support\Carbon::parse($c->updated_at)->format('d/m/Y H:i') }}
                                 </td>
                             </tr>

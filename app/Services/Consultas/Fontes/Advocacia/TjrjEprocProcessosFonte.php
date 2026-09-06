@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteAutoDescrita;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
 use App\Services\Consultas\Fontes\Concerns\RelacaoProcessualCompleta;
@@ -45,8 +46,28 @@ use App\Support\DataBr;
  * `advocacia.fontes_publicas_liberadas`. Falta decidir o preço de venda (o custo real é R$ 0,24,
  * não os R$ 0,04 listados) e o que a tela promete sobre o teto de 1000.
  */
-class TjrjEprocProcessosFonte extends FonteListaInfoSimples implements FonteProcessual
+class TjrjEprocProcessosFonte extends FonteListaInfoSimples implements FonteAutoDescrita, FonteProcessual
 {
+    /**
+     * 🔴 Estava caindo no default `cadastrais` por ausência em `consultas.fonte_etapa` — o mesmo
+     * defeito que as três e-SAJ tinham antes de 2026-09-02. É pesquisa PROCESSUAL, e o grupo errado
+     * lhe tirava o chip "Não é certidão" na vitrine e no Clearance.
+     */
+    public function grupoDaVitrine(): string
+    {
+        return 'processual';
+    }
+
+    public function siglaCurta(): string
+    {
+        return 'TJRJ-EPROC';
+    }
+
+    public function origemPorExtenso(): string
+    {
+        return 'O Tribunal de Justiça do Rio de Janeiro (TJRJ — acervo eproc)';
+    }
+
     // Aliases porque os dois métodos do trait viram ramo do contrato de DOIS modos deste
     // endpoint: `registrosDe()` precisa cair no drill quando a relação vem vazia, e
     // `dadosProcessoDe()` precisa tratar campos que o trait não conhece.

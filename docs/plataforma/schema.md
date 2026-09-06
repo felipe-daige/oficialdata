@@ -46,7 +46,7 @@ tags: [plataforma, schema, banco, referencia]
 |---|---:|---|---|
 | `integracao_statuses` | 93 | `IntegracaoStatus` | Estado por fonte. **Fonte de verdade do runtime** — não ler status de doc. `previsao_disponibilidade_em` é editorial/opcional e não libera execução |
 | `fonte_saude_eventos` | 19 | `FonteSaudeEvento` | Trilha de falhas que alimenta o breaker |
-| `admin_pendencias` | 1 | `AdminPendencia` | Fila com dinheiro retido |
+| `admin_pendencias` | 1 | `AdminPendencia` | Kanban compartilhado de tarefas administrativas; status aberta/em_desenvolvimento/em_revisao/resolvida. [Admin](../produtos/admin/README.md) |
 | `provedor_pedidos_represados` | 0 | `ProvedorPedidoRepresado` | Pedido segurado quando a origem está fora |
 
 ## Pagamentos e saldo
@@ -181,7 +181,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `users` | 7 | `User` | `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
+| `users` | 7 | `User` | `email_consulta_concluida` (boolean, default false) controla o envio opcional do kit por e-mail. `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
 | `accounts` · `account_members` · `account_invitations` | 5 · 6 · 1 | | Workspace, papéis e convites. `accounts.webhook_url`/`webhook_segredo` (2026-08-31) = webhook de conclusão da API pública — ⚠️ o segredo é gravado **em claro** de propósito (é com ele que NÓS assinamos; hash o tornaria inútil) e fica em `$hidden` no model. `account_members.cota_reais` (2026-08-20) é o teto de gasto do membro sobre o caixa do dono — ⚠️ **NULL = sem teto**, zero é teto de verdade; `cota_definida_em` marca o INÍCIO do regime, não a última mexida |
 | `provedor_custos` | 0 | `ProvedorCusto` | **O NOSSO dinheiro saindo para o fornecedor** — uma linha por chamada faturada, com o `header.price` REAL (não o preço de tabela). ⚠️ Não confundir com `credit_transactions`, que é o dinheiro do CLIENTE. Append-only, sem `updated_at`. Começou vazia em 2026-08-22: o custo era lido e descartado, e não há backfill possível |
 | `provedor_saldos` | 2 | `ProvedorSaldo` | MARCO de saldo conferido na origem, não saldo corrente — o corrente é derivado (marco − gasto do ledger). ⚠️ O saldo do ONR é LIDO no portal por RPA; o da InfoSimples só pode ser DERIVADO, porque eles não expõem endpoint de saldo |

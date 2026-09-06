@@ -16,16 +16,18 @@
     :contagem="count($fontesPerfil)"
     body-class="p-0"
     data-perfil-card="certidoes"
+    :retratil="true"
+    :aberto="true"
 >
     <x-slot:acao>
         @if($ultimaConsultaPerfil?->consultado_em)
-            <span class="text-[11px] text-gray-500">Atualizado em {{ $ultimaConsultaPerfil->consultado_em->format('d/m/Y H:i') }}</span>
+            <span class="text-sm text-gray-500">Atualizado em {{ $ultimaConsultaPerfil->consultado_em->format('d/m/Y H:i') }}</span>
         @endif
     </x-slot:acao>
 
     @if(!empty($fontesPerfil))
         @if($ultimaConsultaPerfil?->getMensagemExibivel())
-            <div class="border-b border-gray-200 px-4 py-2 text-[11px] text-gray-500 sm:px-5">{{ $ultimaConsultaPerfil->getMensagemExibivel() }}</div>
+            <div class="border-b border-gray-200 px-4 py-2 text-sm text-gray-500 sm:px-5">{{ $ultimaConsultaPerfil->getMensagemExibivel() }}</div>
         @endif
         <div class="p-3 sm:p-4" style="background-color: var(--ui-surface-muted)">
             @include('autenticado.consulta.partials.detalhe-blocos', [

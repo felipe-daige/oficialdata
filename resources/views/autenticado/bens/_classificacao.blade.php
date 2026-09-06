@@ -32,14 +32,14 @@
             @if($cls['zona_rotulo'])
                 {{-- Hex inline, nunca classe Tailwind de cor em background de badge: a v4 compila
                      para oklch() e não renderiza em todo browser (regra dura do design system). --}}
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
                       style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)"
                       title="{{ \App\Support\Bem::ZONAS_EXPLICACAO[$cls['zona']] ?? '' }}">
                     {{ $cls['zona_rotulo'] }}
                 </span>
             @endif
             @if($cls['dominio_rotulo'])
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
+                <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
                       style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)"
                       title="{{ \App\Support\Bem::DOMINIOS_EXPLICACAO[$cls['dominio']] ?? '' }}">
                     {{ $cls['dominio_rotulo'] }}
@@ -49,7 +49,7 @@
                  quem leu a matrícula não valem o mesmo em juízo, e uma tela que apresenta os dois
                  do mesmo jeito transforma declaração em registro oficial. --}}
             @if($cls['origem_rotulo'])
-                <span class="text-[10px] text-gray-500"
+                <span class="text-sm text-gray-500"
                       title="{{ $cls['declarada_por'] ? $cls['declarada_por'].' declarou'.($cls['declarada_em'] ? ' em '.\App\Support\DataBr::formatar($cls['declarada_em']) : '') : 'Origem da classificação' }}">
                     {{ $cls['origem_rotulo'] }}
                 </span>
@@ -57,14 +57,14 @@
         @else
             {{-- Ausência DECLARADA, não silêncio: sem esta frase o leitor assume urbano, que é
                  exatamente o que a correção de 2026-08-29 tirou da tela. --}}
-            <span class="text-[10px] text-gray-500"
+            <span class="text-sm text-gray-500"
                   title="O registro de imóveis não informa se o imóvel é urbano ou rural — a Pesquisa Nacional de Bens devolve matrícula e cartório, e nada além.">
                 Zona não informada
             </span>
         @endif
 
         <button type="button" data-classificacao-abrir
-                class="text-[10px] text-blue-700 underline underline-offset-2 hover:text-blue-900 cursor-pointer"
+                class="text-sm text-blue-700 underline underline-offset-2 hover:text-blue-900 cursor-pointer"
                 title="Leu a matrícula e sabe o que é este imóvel? Grave aqui.">
             {{ $temAlgo ? 'Alterar' : 'Classificar' }}
         </button>
@@ -74,18 +74,18 @@
          atributo, nunca por classe utilitária de display — `.flex` vence `[hidden]` no Tailwind v4
          ([[feedback-tailwind4-button-cursor-e-hidden]]). --}}
     <div data-classificacao-form hidden class="mt-1.5 rounded border border-gray-300 bg-gray-50 p-2">
-        <p class="text-[11px] text-gray-600 leading-snug">
+        <p class="text-sm text-gray-600 leading-relaxed">
             O que a matrícula diz sobre este imóvel? Fica gravado como informação sua — não vira
             resposta de origem oficial.
         </p>
         <div class="mt-1.5 flex flex-wrap items-end gap-2">
             <label class="flex flex-col gap-0.5">
-                <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Zona</span>
-                {{-- `text-[13px]` e altura explícita: o CSS do app solta o select com tamanho
+                <span class="text-sm font-semibold text-gray-500">Zona</span>
+                {{-- `text-base` e altura explícita: o CSS do app solta o select com tamanho
                      próprio, e o Chrome ignora line-height em select nativo
                      ([[project-select-tamanho-auth-ui]]). --}}
                 <select data-classificacao-zona id="{{ $clsId }}-zona"
-                        class="rounded border border-gray-300 bg-white px-2 text-[13px] text-gray-800"
+                        class="rounded border border-gray-300 bg-white px-2 text-base text-gray-800"
                         style="height: 30px">
                     <option value="">Não informada</option>
                     @foreach(\App\Support\Bem::ZONAS as $valor => $rotulo)
@@ -94,9 +94,9 @@
                 </select>
             </label>
             <label class="flex flex-col gap-0.5">
-                <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Domínio</span>
+                <span class="text-sm font-semibold text-gray-500">Domínio</span>
                 <select data-classificacao-dominio id="{{ $clsId }}-dominio"
-                        class="rounded border border-gray-300 bg-white px-2 text-[13px] text-gray-800"
+                        class="rounded border border-gray-300 bg-white px-2 text-base text-gray-800"
                         style="height: 30px">
                     <option value="">Não informado</option>
                     @foreach(\App\Support\Bem::DOMINIOS as $valor => $rotulo)
@@ -107,12 +107,12 @@
             {{-- Tailwind v4 não dá `cursor:pointer` a `<button>` — vai explícito
                  ([[feedback-tailwind4-button-cursor-e-hidden]]). --}}
             <button type="button" data-classificacao-salvar
-                    class="cursor-pointer rounded bg-blue-700 px-2.5 text-[12px] font-semibold text-white hover:bg-blue-800"
+                    class="cursor-pointer rounded bg-blue-700 px-2.5 text-sm font-semibold text-white hover:bg-blue-800"
                     style="height: 30px">Salvar</button>
             <button type="button" data-classificacao-cancelar
-                    class="cursor-pointer rounded border border-gray-300 bg-white px-2.5 text-[12px] text-gray-700 hover:bg-gray-100"
+                    class="cursor-pointer rounded border border-gray-300 bg-white px-2.5 text-sm text-gray-700 hover:bg-gray-100"
                     style="height: 30px">Cancelar</button>
-            <span data-classificacao-erro hidden class="text-[11px] font-semibold" style="color: var(--ui-tint-red-text)"></span>
+            <span data-classificacao-erro hidden class="text-sm font-semibold" style="color: var(--ui-tint-red-text)"></span>
         </div>
     </div>
 </div>

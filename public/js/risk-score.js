@@ -37,17 +37,17 @@
 
         const content = target.querySelector('.detalhe-content');
         if (!content || content.dataset.loaded) return;
-        content.innerHTML = '<div class="text-xs text-gray-500 py-3">Carregando…</div>';
+        content.innerHTML = '<div class="text-sm text-gray-500 py-3">Carregando…</div>';
         try {
             const resp = await fetch(url, {
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
             });
             const data = await resp.json();
-            content.innerHTML = data.html || '<div class="text-xs text-gray-500 py-3">Sem detalhe.</div>';
+            content.innerHTML = data.html || '<div class="text-sm text-gray-500 py-3">Sem detalhe.</div>';
             content.dataset.loaded = '1';
             setupInlineDetalheToggles(content);
         } catch (err) {
-            content.innerHTML = '<div class="text-xs text-red-600 py-3">Erro ao carregar detalhe.</div>';
+            content.innerHTML = '<div class="text-sm text-red-600 py-3">Erro ao carregar detalhe.</div>';
         }
     }
 

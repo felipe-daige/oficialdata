@@ -44,22 +44,23 @@ it('pronta() no ramo infosimples: só com InfoSimples ativo + token', function (
     expect($f->pronta())->toBeTrue();
 });
 
-it('pronta() no ramo rpa_cndt: gate do contêiner, não do InfoSimples', function () {
+/**
+ * ⚠️ **Regra invertida em 2026-09-05, de propósito.** Até aqui o ramo `rpa_cndt` exigia
+ * `rpa.ativo` + `rpa.token`, porque a emissão saía pelo contêiner. O TST trocou o JSF por uma API
+ * JSON e a fonte passou a falar HTTP direto: manter o gate do contêiner tirava a CNDT da venda
+ * toda vez que o RPA caísse ou o token mudasse, por uma dependência que não existe mais.
+ *
+ * O que sobra como gate é o disjuntor próprio — coberto no teste seguinte.
+ */
+it('pronta() no ramo rpa_cndt não depende mais do contêiner de RPA', function () {
     $f = new CndtFonte;
     config()->set('consultas.cndt_provider', 'rpa_cndt');
-    // InfoSimples desligado não importa mais
+    // Nem o InfoSimples nem o contêiner importam neste ramo.
     config()->set('consultas.infosimples_ativo', false);
     config()->set('consultas.providers.infosimples.token', null);
-
     config()->set('rpa.ativo', false);
-    config()->set('rpa.token', 'rpa-tok');
-    expect($f->pronta())->toBeFalse();
-
-    config()->set('rpa.ativo', true);
     config()->set('rpa.token', '');
-    expect($f->pronta())->toBeFalse();
 
-    config()->set('rpa.token', 'rpa-tok');
     expect($f->pronta())->toBeTrue();
 
     // provider() reflete a flip — o resto da fonte não muda
@@ -133,7 +134,7 @@ it('implementa FonteCodigoNoPdf: extrai o Certidão nº do texto do PDF e aponta
     // sem número reconhecível → null, nunca um palpite
     expect($f->codigoValidador('documento sem número de certidão'))->toBeNull();
 
-    expect($f->urlValidador('73893848/2026'))->toBe('https://cndt-certidao.tst.jus.br/inicio.faces');
+    expect($f->urlValidador('73893848/2026'))->toBe('https://cndt-certidao.tst.jus.br/consultarCertidao');
 });
 
 it('anexa validador_url ao bloco quando a certidão tem número (F5)', function () {
@@ -151,7 +152,7 @@ it('anexa validador_url ao bloco quando a certidão tem número (F5)', function 
     $bloco = (new CndtFonte)->normalizar(['data' => [$dto->paraProvider()]], 'sucesso')['cndt'];
 
     expect($bloco['certidao_codigo'])->toBe('73893848/2026')
-        ->and($bloco['validador_url'])->toBe('https://cndt-certidao.tst.jus.br/inicio.faces');
+        ->and($bloco['validador_url'])->toBe('https://cndt-certidao.tst.jus.br/consultarCertidao');
 });
 
 it('sem número de certidão o bloco não ganha validador_url (F5)', function () {

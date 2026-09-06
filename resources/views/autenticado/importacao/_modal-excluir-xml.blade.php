@@ -9,10 +9,10 @@
 
     <div class="text-sm text-gray-700">
         <p class="mb-3">Esta ação é <strong>irreversível</strong>. Serão apagados:</p>
-        <ul id="excluir-xml-impacto" class="mb-4 space-y-1 text-xs text-gray-600"></ul>
+        <ul id="excluir-xml-impacto" class="mb-4 space-y-1 text-sm text-gray-600"></ul>
         <label class="flex items-start gap-2 rounded border border-gray-200 p-3">
             <input type="checkbox" id="excluir-xml-participantes" class="mt-0.5">
-            <span class="text-xs text-gray-700">
+            <span class="text-sm text-gray-700">
                 Também excluir os participantes desta importação
                 <span id="excluir-xml-part-detalhe" class="block text-gray-500"></span>
             </span>

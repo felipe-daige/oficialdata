@@ -4,29 +4,36 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Captcha\CapSolver;
 use App\Services\Captcha\TwoCaptcha;
+use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Services\Consultas\Cndt\CndtPdf;
 use App\Services\Consultas\Contracts\ConsultaProvider;
-use App\Services\Consultas\Dto\CndtClasse;
 use App\Services\Consultas\Dto\CndtResultadoV1;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Fontes\CndtFonte;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\EstadoLeitura;
-use App\Services\Rpa\RpaClient;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * CNDT (Certidão Negativa de Débitos Trabalhistas) direto de `cndt-certidao.tst.jus.br` (TST),
- * pelo contêiner de RPA — no lugar da revenda InfoSimples.
+ * no lugar da revenda InfoSimples.
  *
- * Molde do `RpaTjmgProvider` (mesma casa: `RpaClient` + `CapSolver` injetados, `RespostaProvider`
- * na saída), com duas diferenças:
+ * ⚠️ **O nome `rpa_cndt` é histórico e continua valendo como CHAVE.** Desde 2026-09-05 esta fonte
+ * não usa o contêiner de RPA: o TST trocou o JSF 1.2 + RichFaces por uma API JSON stateless, e a
+ * emissão virou duas chamadas HTTP ({@see CndtOrigem}). A chave sobrevive porque é contrato — está
+ * gravada em `consultas.cndt_provider` no `.env` de produção, e renomeá-la trocaria um bug de nome
+ * por uma fonte fora do ar.
  *
- *  1. **O captcha é PRÓPRIO de imagem**, resolvido por OCR aqui no Laravel — `cndtAbrirDesafio`
- *     serve a imagem + o `tokenDesafio`, `CapSolver::resolverImagem` lê, `cndtEmitirCertidao`
- *     devolve a resposta. Sem 2º cliente de captcha em Node.
+ * Como funciona:
+ *
+ *  1. **O captcha é PRÓPRIO de imagem**, resolvido por OCR aqui no Laravel — `CndtOrigem::desafio`
+ *     traz a imagem + o token, o OCR lê, `CndtOrigem::emitir` manda a resposta.
  *  2. **A emissão é síncrona** (a origem gera o PDF na hora), então a consulta fecha em tela — não
  *     vira pedido de 2 etapas como o TJMG.
+ *  3. **O veredito nasce do PDF**, lido por {@see CndtPdf}. A origem não diz a classe em lugar
+ *     nenhum: o "EMITIDA com sucesso" da tela vale para as três.
  *
  * 🔴 **A saída imita `data[0]` da InfoSimples** para `CndtFonte::mapearSucesso` não mudar (decisão
  * do Felipe, 2026-09-01: uma chave `cndt` só, o RPA serve a escada fiscal do contador E o catálogo
@@ -40,7 +47,8 @@ use Illuminate\Support\Facades\Log;
 class RpaCndtProvider implements ConsultaProvider
 {
     public function __construct(
-        private RpaClient $rpa = new RpaClient,
+        private CndtOrigem $origem = new CndtOrigem,
+        private CndtPdf $pdf = new CndtPdf,
         private CapSolver $capsolver = new CapSolver,
         private TwoCaptcha $twocaptcha = new TwoCaptcha,
         private CndtDisponibilidade $disponibilidade = new CndtDisponibilidade,
@@ -88,48 +96,57 @@ class RpaCndtProvider implements ConsultaProvider
                 billable: false, price: 0.0);
         }
 
+        // 🔴 TRAVA DE ATO, e ela mudou de casa em 2026-09-05. Enquanto a emissão saía pelo
+        // contêiner, quem recusava era o `RpaClient` antes de chamar a rota; sem contêiner no
+        // caminho, a guarda tem de estar aqui ou deixa de existir — e a fonte passaria a emitir de
+        // verdade num sistema de tribunal com a trava marcada como fechada.
+        //
+        // `fatal` e não `retry`: com a trava fechada não adianta reagendar, ninguém vai emitir até
+        // um humano virar o toggle. Estorna e diz o motivo.
+        if (! (bool) config('rpa.cndt.permitir_emissao', false)) {
+            return new RespostaProvider('fatal', 0, ['_codigo' => 'CNDT_EMISSAO_TRAVADA'],
+                'A emissão de CNDT está desligada no momento. O valor voltou ao seu saldo.',
+                billable: false, price: 0.0);
+        }
+
         $tentativas = max(1, (int) config('rpa.cndt.tentativas_captcha', 3));
         $ultimoMotivo = null;
 
         for ($i = 1; $i <= $tentativas; $i++) {
-            $desafio = $this->rpa->cndtAbrirDesafio($documento);
+            $desafio = $this->origem->desafio();
 
-            if (($desafio['estado'] ?? '') !== EstadoLeitura::SUCESSO->value || empty($desafio['sessao'])) {
-                // Ramo reCAPTCHA, layout mudou, origem fora: classifica e SAI — insistir aqui não
-                // muda o desfecho (não é o OCR que errou).
-                return $this->daFalhaDoContainer($desafio, 'não foi possível abrir o desafio da CNDT');
+            if (($desafio['estado'] ?? '') !== EstadoLeitura::SUCESSO->value) {
+                // Contrato mudou, origem fora do ar: classifica e SAI — insistir aqui não muda o
+                // desfecho, porque não foi o OCR que errou.
+                return $this->daFalhaDaOrigem($desafio, 'não foi possível abrir o desafio da CNDT');
             }
 
-            // O campo da origem tem `text-transform: lowercase` — o container já minúscula a
-            // resposta, e o OCR roda sem distinção de caixa.
             $resposta = $this->resolverOcr((string) ($desafio['imagemBase64'] ?? ''));
 
             if ($resposta === null) {
-                // OCR falhou: descarta a sessão pendurada e pega um desafio NOVO na volta seguinte.
-                $this->rpa->cndtDescartar((string) $desafio['sessao']);
+                // Nada a descartar: o desafio é one-shot e a origem é STATELESS desde 2026-09-05.
+                // No fluxo JSF antigo havia uma sessão pendurada no contêiner que precisava ser
+                // devolvida — hoje basta pedir outro token na volta seguinte.
                 $ultimoMotivo = 'o OCR não conseguiu ler o captcha da CNDT';
 
                 continue;
             }
 
-            $emissao = $this->rpa->cndtEmitirCertidao((string) $desafio['sessao'], $resposta);
-            $codigo = (string) ($emissao['codigo'] ?? '');
+            $emissao = $this->origem->emitir($documento, (string) $desafio['token'], $resposta);
 
             if (($emissao['estado'] ?? '') === EstadoLeitura::SUCESSO->value) {
-                return $this->sucesso((array) ($emissao['resultado'] ?? []));
+                return $this->sucesso((string) ($emissao['pdf'] ?? ''), $documento);
             }
 
-            // A origem recusou a resposta do OCR, ou a sessão JSF expirou no meio: os dois se
-            // resolvem com um desafio novo (a sessão é one-shot; o container já a descartou).
-            if (in_array($codigo, ['CAPTCHA_RECUSADO', 'SESSAO_EXPIRADA'], true)) {
-                $ultimoMotivo = (string) ($emissao['mensagem'] ?? $codigo);
+            // A origem recusou a resposta do OCR: caminho NORMAL, resolve-se com um desafio novo.
+            if ((string) ($emissao['codigo'] ?? '') === 'CAPTCHA_RECUSADO') {
+                $ultimoMotivo = (string) ($emissao['mensagem'] ?? 'captcha recusado');
 
                 continue;
             }
 
-            // FORMA_INESPERADA / SELETOR_AUSENTE = defeito nosso (playbook §6.3: `fatal`, não
-            // `erro_participante`); trava fechada = `CREDENCIAL_RECUSADA`/`CNDT_EMISSAO_TRAVADA`.
-            return $this->daFalhaDoContainer($emissao, 'a CNDT não emitiu a certidão');
+            // Documento recusado, contrato mudado, origem fora: nenhum se conserta com outra volta.
+            return $this->daFalhaDaOrigem($emissao, 'a CNDT não emitiu a certidão');
         }
 
         // Esgotou os desafios: falha transitória nossa. `retry` faz o motor re-tentar sem cobrar.
@@ -143,31 +160,30 @@ class RpaCndtProvider implements ConsultaProvider
     }
 
     /**
-     * Resultado do container (`{classe, regular, textoPdf, pdfCaminhoLaravel, comprovante}`) vira o
-     * DTO tipado `CndtResultadoV1` (F4 — a VERDADE do ramo `rpa_cndt`), serializado no `data[0]`
-     * InfoSimples-compatível que `CndtFonte::mapearSucesso` lê e reidrata.
+     * O PDF emitido vira o DTO tipado `CndtResultadoV1` — a VERDADE deste ramo — serializado no
+     * `data[0]` InfoSimples-compatível que `CndtFonte::mapearSucesso` lê e reidrata.
      *
-     * F5: o número da certidão sai do TEXTO do PDF oficial aqui no Laravel, por
-     * {@see CndtFonte::codigoValidador()} — a mesma regex que confere a autenticidade do documento.
-     * O container só entrega o texto extraído (streams inflados + literais `(...)Tj`).
-     *
-     * @param  array<string, mixed>  $resultado
+     * A leitura do PDF (texto + classe + número) mudou de casa em 2026-09-05: era do contêiner,
+     * que devolvia `{classe, textoPdf, pdfCaminhoLaravel}` já mastigado. Com a origem falando
+     * JSON, o PDF chega aqui em BYTES e quem o lê é o {@see CndtPdf}.
      */
-    private function sucesso(array $resultado): RespostaProvider
+    private function sucesso(string $pdf, string $documento): RespostaProvider
     {
-        // A backing string do enum é exatamente o `classe` do container (NEGATIVA / POSITIVA /
-        // POSITIVA_COM_EFEITO_NEGATIVA). `null` = o container emitiu mas não classificou o PDF.
-        $classe = CndtClasse::tryFrom((string) ($resultado['classe'] ?? ''));
+        $texto = $this->pdf->texto($pdf);
+        $classe = $this->pdf->classe($texto);
 
         // 🔴 Sem classe legível: NÃO inventar veredito — "negativa" por omissão sai num parecer de
         // due diligence. `fatal` devolve o valor.
         if ($classe === null) {
-            Log::error('cndt: certidão emitida sem classe legível do PDF', ['resultado' => $resultado]);
+            Log::error('cndt: certidão emitida sem classe legível do PDF', [
+                'bytes' => strlen($pdf),
+                'trecho' => mb_substr($texto, 0, 300),
+            ]);
             // O TST mudou o layout do PDF — mesmo que a emissão tenha "dado certo", não sabemos ler
             // a saída. É conserto de mão humana (parser), não espera: degrada a fonte na 1ª.
             $this->disponibilidade->registrarFalha('CLASSE_ILEGIVEL');
 
-            return new RespostaProvider('fatal', 502, ['_classe' => $resultado['classe'] ?? null],
+            return new RespostaProvider('fatal', 502, ['_classe' => null],
                 'A CNDT foi emitida, mas o resultado não pôde ser classificado. O valor voltou ao seu saldo.',
                 billable: false, price: 0.0);
         }
@@ -176,14 +192,15 @@ class RpaCndtProvider implements ConsultaProvider
 
         $dto = CndtResultadoV1::de(
             $classe,
-            certidaoCodigo: $this->numeroCertidao($resultado),
+            certidaoCodigo: (new CndtFonte)->codigoValidador($texto),
             emissaoData: $emissao->format('Y-m-d'),
             dataValidade: $emissao->copy()->addDays((int) config('rpa.cndt.validade_dias', 180))->format('Y-m-d'),
             mensagem: $classe->mensagemPadrao(),
             // Caminho RELATIVO a `storage/app`, começando em `rpa/` — o `ProcessarConsultaJob` adota
-            // o arquivo do volume compartilhado. Não é URL: a InfoSimples devolveria `site_receipt`,
-            // mas o PDF da CNDT é gravado por nós.
-            arquivoComprovante: $resultado['pdfCaminhoLaravel'] ?? null,
+            // o arquivo de lá. Não é URL: a InfoSimples devolveria `site_receipt`, mas o PDF da CNDT
+            // é gravado por nós. `null` quando a gravação falhou: a certidão continua válida, só
+            // fica sem comprovante anexado.
+            arquivoComprovante: $this->arquivar($pdf, $documento),
         );
 
         // Emissão boa e classificada: a fonte está de pé. Fecha o disjuntor e zera o streak.
@@ -197,48 +214,63 @@ class RpaCndtProvider implements ConsultaProvider
     }
 
     /**
-     * Número da certidão a partir do texto do PDF oficial (`textoPdf`), pela regex CANÔNICA da
-     * `CndtFonte` — a mesma que valida o documento. `null` quando o texto não traz um número no
-     * formato do TST (`NNNNNN.../AAAA`); a certidão continua sendo sucesso, só sem o identificador.
+     * Grava o PDF no volume compartilhado e devolve o caminho relativo a `storage/app`.
      *
-     * O fallback para `certidaoCodigo` cobre só a janela em que o contêiner ainda não foi
-     * reconstruído (o campo saiu do `emissao.js` na F5) — some no rebuild.
+     * 🔴 **`rpa/…`, NUNCA o disco `local`.** O `ProcessarConsultaJob` adota o arquivo por
+     * `ComprovanteArquivador::adotarArquivoDoRpa()`, que lê via `storage_path('app/'.$caminho)` e
+     * EXIGE esse prefixo. No Laravel 11 o disco `local` tem raiz em `storage/app/private`, fora
+     * desse caminho — gravar por ele deixaria a certidão órfã: emitida, salva e nunca adotada como
+     * `comprovante_arquivo`. Mesma convenção do `CnjCertidaoEmissor`.
      *
-     * @param  array<string, mixed>  $resultado
+     * Falha de escrita NÃO derruba a consulta: o veredito já está lido, e a certidão vale sem o
+     * anexo. Devolve `null` e segue.
      */
-    private function numeroCertidao(array $resultado): ?string
+    private function arquivar(string $pdf, string $documento): ?string
     {
-        $texto = (string) ($resultado['textoPdf'] ?? $resultado['certidaoCodigo'] ?? '');
+        $relativo = sprintf('rpa/cndt/%s-%s-%s.pdf', $documento, now()->format('Ymd-His'), Str::random(6));
+        $absoluto = storage_path('app/'.$relativo);
 
-        return (new CndtFonte)->codigoValidador($texto);
+        if (! is_dir(dirname($absoluto))) {
+            @mkdir(dirname($absoluto), 0775, true);
+        }
+
+        if (@file_put_contents($absoluto, $pdf) === false) {
+            Log::warning('cndt: não foi possível arquivar o PDF da certidão', ['caminho' => $relativo]);
+
+            return null;
+        }
+
+        return $relativo;
     }
 
     /**
-     * Falha do contêiner virando resposta do provider.
+     * Falha da origem virando resposta do provider.
      *
-     * `fatal` (estorna, e o canário alerta) só no que precisa de MÃO HUMANA: layout mudou
-     * (`FORMA_INESPERADA`/`SELETOR_AUSENTE` — defeito nosso, playbook §6.3, nunca `erro_participante`),
-     * trava fechada, credencial recusada. O ramo reCAPTCHA (`CAPTCHA_VISIVEL`) é `retry`: a origem
-     * o usa como contingência de carga e reverte para o captcha próprio — o canário vigia a troca,
-     * e insistir aqui costuma passar. O resto é transitório → `retry`.
+     * `fatal` (estorna, e o disjuntor alerta) só no que precisa de MÃO HUMANA: o contrato da origem
+     * mudou (`FORMA_INESPERADA` — defeito nosso, playbook §6.3, nunca `erro_participante`), o
+     * documento foi recusado, ou a trava de ato está fechada. O resto — origem fora do ar, `429`,
+     * `5xx` — é transitório e vira `retry`, que não cobra e deixa o motor pendurar e reagendar.
+     *
+     * 🔴 `DOCUMENTO_RECUSADO` é `fatal` e NÃO alimenta o disjuntor: um CPF/CNPJ ruim é erro
+     * por-request, não diz nada sobre a saúde da fonte. Contá-lo tiraria a CNDT da venda para todo
+     * mundo porque um alvo tinha dígito verificador errado.
      *
      * @param  array<string, mixed>  $r
      */
-    private function daFalhaDoContainer(array $r, string $contexto): RespostaProvider
+    private function daFalhaDaOrigem(array $r, string $contexto): RespostaProvider
     {
         $codigo = (string) ($r['codigo'] ?? 'DESCONHECIDO');
         $mensagem = (string) ($r['mensagem'] ?? $contexto);
 
-        $fatais = [
-            'FORMA_INESPERADA', 'SELETOR_AUSENTE',
-            'CNDT_EMISSAO_TRAVADA', 'CREDENCIAL_RECUSADA', 'CREDENCIAL_AUSENTE', 'CREDENCIAL_INCOMPATIVEL',
-        ];
+        $fatais = ['FORMA_INESPERADA', 'DOCUMENTO_RECUSADO', 'CNDT_EMISSAO_TRAVADA'];
 
         Log::warning('cndt: '.$contexto, ['codigo' => $codigo, 'mensagem' => $r['mensagem'] ?? null]);
 
         // Alimenta o disjuntor próprio. `registrarFalha` filtra: só LAYOUT (abre na 1ª) e
         // TRANSITÓRIOS (abre em N seguidas) contam; trava de ato e erro por-request são ignorados lá.
-        $this->disponibilidade->registrarFalha($codigo);
+        if ($codigo !== 'DOCUMENTO_RECUSADO') {
+            $this->disponibilidade->registrarFalha($codigo);
+        }
 
         return new RespostaProvider(
             in_array($codigo, $fatais, true) ? 'fatal' : 'retry',

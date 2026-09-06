@@ -17,8 +17,8 @@ use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Monitoramento de movimentações processuais — listagem, timeline e assinatura por processo.
@@ -164,6 +164,18 @@ class ProcessosController extends Controller
         $userId = (int) Auth::id();
         $view = 'autenticado.processos.acervo';
 
+        // `?lote=` era a aterrissagem da busca até 2026-09-06, e continua vivo em favorito, no
+        // histórico do navegador e em qualquer aba aberta durante o deploy. A espera mudou de
+        // casa — quem chega com o parâmetro vai para a tela dela, com a query intacta, em vez de
+        // cair num acervo que não tem mais onde mostrar o progresso.
+        if (ctype_digit((string) $request->get('lote'))) {
+            return redirect()->route('app.processos.busca', array_filter([
+                'loteId' => (int) $request->get('lote'),
+                'alvo' => (string) $request->get('alvo'),
+                'tab' => (string) $request->get('tab'),
+            ]));
+        }
+
         // Recorte por PARTE — a aterrissagem da busca por documento. O acervo de um escritório
         // mistura processos de dezenas de clientes; depois de pagar para descobrir os de um CPF/
         // CNPJ, o usuário precisa ver exatamente esses para decidir o que monitorar.
@@ -234,6 +246,162 @@ class ProcessosController extends Controller
         }
 
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * A tela de resultado da BUSCA em tribunais — e o processamento roda em cima dela.
+     *
+     * ## Por que ela existe (2026-09-06)
+     *
+     * Até aqui a busca era a ÚNICA consulta paga sem tela de destino: o modal disparava e jogava o
+     * usuário em `/app/processos/acervo?alvo=…&lote=…`, onde a espera virava uma faixa espremida
+     * entre a oferta de monitoramento e uma lista que já tinha 1219 linhas antes de ele clicar em
+     * nada. Toda outra consulta do produto termina numa tela reservada
+     * (`/app/consulta/lote/{id}`), com o progresso rodando por cima do próprio resultado.
+     *
+     * A decisão de 2026-08-01 (`espera-fora-do-modal.md` §"Por que não mandar a busca para a tela
+     * de lote") continua correta no que ela afirma: a tela de lote entrega CONTADOR por fonte
+     * ("TJCE — 3000 processos") e não deixa marcar processo nenhum, então mandar para lá é um
+     * desvio que o usuário precisa desfazer. O erro foi a conclusão — em vez de dar à busca a tela
+     * que ela merecia, tirou-se dela a tela **e** a espera.
+     *
+     * ## O que esta tela é
+     *
+     * O mesmo recorte por parte que o acervo já sabia montar (`listagemFiltrada` + `_lista-processos`
+     * + `#barra-lote`), sem o mobiliário do acervo — sem oferta, sem filtros, sem alternador de
+     * modo. Enquanto o lote não fecha ela mostra o progresso e o lugar VAZIO onde a relação vai
+     * aparecer; quando fecha, o mesmo endereço já é a relação selecionável. Quem faz a virada é a
+     * recarga única que o poll já dava (`proc-busca-{lote}`), não um segundo estado no cliente.
+     *
+     * O alvo e o `tab_id` saem do PRÓPRIO lote quando a URL não os traz: o endereço mínimo desta
+     * tela é `/app/processos/busca/{lote}`, e ela precisa sobreviver a um link copiado sem a query.
+     */
+    public function busca(Request $request, int $loteId)
+    {
+        if (! Auth::check()) {
+            return $this->isAjaxRequest($request)
+                ? response('Não autenticado', 401)
+                : redirect()->route('login');
+        }
+
+        $userId = (int) Auth::id();
+        $view = 'autenticado.processos.busca';
+
+        // Escopo do dono no `where`, não num `abort` depois: lote de outra conta é 404, e nunca
+        // uma tela montada com dado alheio.
+        $lote = \App\Models\ConsultaLote::where('user_id', $userId)->findOrFail($loteId);
+
+        $alvo = $this->alvoDaRequest($request) ?? $this->alvoDoLote($lote);
+
+        $concluido = in_array($lote->status, [
+            \App\Models\ConsultaLote::STATUS_CONCLUIDO,
+            \App\Models\ConsultaLote::STATUS_FINALIZADO,
+            \App\Models\ConsultaLote::STATUS_ERRO,
+        ], true);
+
+        $perPage = 25;
+        $page = max(1, (int) $request->get('page', 1));
+
+        // Sem alvo não há relação a listar — a tela ainda serve para a espera e para o link do
+        // comprovante, mas prometer "os processos encontrados" e mostrar o acervo inteiro seria
+        // creditar à busca o que ela não trouxe.
+        $query = $alvo === null ? null : $this->listagemFiltrada($request, $userId, $alvo);
+
+        // 🔴 O recorte que separa ESTA busca do acervo da parte.
+        //
+        // `PersistenciaProcessos::gravar` carimba `ultima_vez_visto_em = now()` em TODO processo
+        // que a fonte devolveu — novo ou já conhecido. A janela do lote é, portanto, a resposta
+        // exata de "o que esta consulta trouxe": no lote #585 são 1160 dos 1219 processos que o
+        // INSS tem no acervo, e os outros 59 vieram de antes e não foram tocados.
+        //
+        // O TETO (`processado_em`) não é decoração: sem ele a varredura do monitoramento, que
+        // grava pelo mesmo caminho, iria empurrando processos para dentro da relação com o passar
+        // dos dias — a tela de um lote fechado mudaria sozinha depois de o usuário já ter decidido
+        // o que monitorar.
+        $totalDaParte = $query === null ? 0 : (clone $query)->count();
+
+        if ($query !== null) {
+            $query->whereBetween('ultima_vez_visto_em', [
+                $lote->created_at,
+                $lote->processado_em?->copy()->addMinute() ?? now(),
+            ]);
+        }
+
+        $total = $query === null ? 0 : (clone $query)->count();
+        $processos = $query === null
+            ? collect()
+            : $this->pagina($query, $page, $perPage, self::ORDEM_PADRAO);
+        $ids = $processos->pluck('id')->all();
+
+        // 🔴 `array_merge`, NUNCA o operador `+`: `dadosComuns()` já devolve `loteBusca` e
+        // `tabBusca` lidos da QUERY, e com `+` a chave da esquerda vence — os valores desta tela
+        // (que tira os dois do próprio lote quando a URL não os traz) seriam descartados em
+        // silêncio, e a strip voltaria a ser um spinner cego num link copiado sem `?tab=`.
+        $data = array_merge($this->dadosComuns($userId), [
+            'lote' => $lote,
+            'concluido' => $concluido,
+            'erroLote' => $lote->status === \App\Models\ConsultaLote::STATUS_ERRO,
+            'alvoSelecionado' => $alvo,
+            // Os tribunais COBRADOS, com o rótulo e a sigla — os mesmos que a strip desenha. Depois
+            // do desfecho eles continuam sendo a resposta de "o que eu comprei", que some junto com
+            // o progresso se ficar só no cache.
+            'fontesDoLote' => $this->fontesDoLote($lote),
+            'temMaisPaginas' => $this->loteTemMaisPaginas($lote),
+            // Quantos processos desta parte o acervo já tinha e a busca NÃO tocou. É o que impede
+            // a tela de parecer o acervo inteiro — e o que dá ao usuário o caminho para o resto.
+            'jaNoAcervo' => max(0, $totalDaParte - $total),
+            'processos' => $processos,
+            'ultimas' => $this->ultimasMovimentacoes($ids),
+            'prazos' => $this->prazosPorProcesso($ids),
+            'verificadoRef' => $processos->max('ultima_verificacao_em'),
+            'densidade' => $this->densidadeDaRequest($request),
+            'paginacao' => [
+                'total' => $total,
+                'page' => $page,
+                'per_page' => $perPage,
+                'total_pages' => max(1, (int) ceil($total / $perPage)),
+            ],
+            // A espera lê estes dois; sem `tab` a strip não sabe QUAL tribunal está rodando e
+            // volta a ser um spinner cego.
+            'loteBusca' => $lote->id,
+            'tabBusca' => preg_match('/^[\w-]{1,64}$/', (string) $request->get('tab'))
+                ? (string) $request->get('tab')
+                : (preg_match('/^[\w-]{1,64}$/', (string) $lote->tab_id) ? (string) $lote->tab_id : null),
+        ]);
+
+        if ($this->isAjaxRequest($request)) {
+            return response(view($view, $data)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    /**
+     * O alvo do lote, quando a URL não o traz.
+     *
+     * `consulta_resultados` é quem sabe: o lote guarda só `cliente_id` (o dono da pasta), e a busca
+     * pode ter sido disparada contra um PARTICIPANTE. Uma linha basta — a busca por documento é
+     * sempre de um alvo só (o modal manda um id).
+     */
+    private function alvoDoLote(\App\Models\ConsultaLote $lote): ?array
+    {
+        $r = \App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)
+            ->select(['cliente_id', 'participante_id'])
+            ->first();
+
+        if ($r === null) {
+            return null;
+        }
+
+        $chave = $r->participante_id !== null
+            ? 'participante:'.$r->participante_id
+            : ($r->cliente_id !== null ? 'cliente:'.$r->cliente_id : null);
+
+        if ($chave === null) {
+            return null;
+        }
+
+        return $this->alvoDaRequest(new Request(['alvo' => $chave]));
     }
 
     /**
@@ -1251,19 +1419,29 @@ class ProcessosController extends Controller
             // deixaria a barra prometer uma consulta que não foi paga.
             'fontes' => $this->fontesDoLote($lote),
             'progresso' => $this->progressoDoLote($request),
+            // Quanto tempo a espera já dura, medido no SERVIDOR. É o que permite à tarja estimar
+            // o que falta ("6 de 17 · ~40s") em vez de só contar: com 17 tribunais no lote, saber
+            // a posição sem saber o ritmo ainda deixa o usuário sem noção de quando acaba.
+            // Relógio de navegador não serve de árbitro — erra por fuso e por máquina atrasada.
+            'decorrido_segundos' => max(0, (int) $lote->created_at?->diffInSeconds(now())),
         ]);
     }
 
     /**
      * Rótulo de cada chamada paga do lote, na ordem do catálogo.
      *
-     * @return list<array{chave: string, nome: string}>
+     * @return list<array{chave: string, nome: string, curto: string|null}>
      */
     private function fontesDoLote(\App\Models\ConsultaLote $lote): array
     {
         return array_values(array_map(fn ($chave) => [
             'chave' => (string) $chave,
             'nome' => \App\Support\NomeFonte::de($chave),
+            // Rótulo do CHIP. O nome por extenso não cabe numa strip de 17 tribunais — a linha
+            // ficava com 6 fileiras de "Processos do 1º grau (Estado)" repetido, e o tribunal da
+            // vez sumia entre iguais. A sigla vem da PRÓPRIA fonte (`FonteAutoDescrita`), a mesma
+            // que o resultado usa, então o chip da espera casa com o chip do desfecho.
+            'curto' => \App\Support\Consultas\MetadadosFonte::sigla((string) $chave),
         ], (array) ($lote->fontes_selecionadas ?? [])));
     }
 
@@ -1683,5 +1861,4 @@ class ProcessosController extends Controller
 
         return response()->json(['ok' => true]);
     }
-
 }

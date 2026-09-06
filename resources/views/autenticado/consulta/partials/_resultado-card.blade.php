@@ -15,17 +15,17 @@
     <div class="px-4 py-4 sm:px-5 sm:py-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
-                <p class="text-xs font-semibold text-gray-500">Resultado consultado</p>
+                <p class="text-sm font-semibold text-gray-500">Resultado consultado</p>
                 <h3 class="mt-1 text-base font-semibold text-gray-900 leading-snug">
                     @include('autenticado.consulta.partials._alvo-nome')
                 </h3>
                 <p class="mt-1 text-sm text-gray-600 font-mono">
-                    {{ $resultado['documento_formatado'] ?: 'Documento não informado' }}@if(!empty($resultado['uf'])) <span class="font-sans text-gray-400">·</span> <span class="font-sans">{{ $resultado['uf'] }}</span>@endif
+                    {{ $resultado['documento_formatado'] ?: 'Documento não informado' }}@if(!empty($resultado['uf'])) <span class="font-sans text-gray-500">·</span> <span class="font-sans">{{ $resultado['uf'] }}</span>@endif
                 </p>
             </div>
 
             @if($exibirStatusResultado)
-                <span class="self-start whitespace-nowrap px-2.5 py-1 rounded text-xs font-semibold text-white"
+                <span class="self-start whitespace-nowrap px-2.5 py-1 rounded text-sm font-semibold text-white"
                       style="background-color: {{ $resultado['status_hex'] }}"
                       data-status-resultado-card>
                     {{ $resultado['status_label'] }}
@@ -35,7 +35,7 @@
 
         @if($resumoResultado !== '')
             <div class="mt-4 rounded border border-gray-200 px-3.5 py-3" style="background-color:var(--ui-surface-muted)">
-                <p class="text-xs font-semibold text-gray-500">Leitura rápida</p>
+                <p class="text-sm font-semibold text-gray-500">Leitura rápida</p>
                 <p class="mt-1 text-sm leading-relaxed text-gray-800">{{ $resumoResultado }}</p>
             </div>
         @endif
@@ -43,19 +43,19 @@
         <dl class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             @if(!empty($resultado['situacao_cadastral']))
                 <div class="min-w-0">
-                    <dt class="text-xs font-medium text-gray-500">Situação cadastral</dt>
+                    <dt class="text-sm font-medium text-gray-500">Situação cadastral</dt>
                     <dd class="mt-0.5 text-sm font-semibold text-gray-900 break-words">{{ $resultado['situacao_cadastral'] }}</dd>
                 </div>
             @endif
             @if(! $ehCpf && $regimeTributario !== '')
                 <div class="min-w-0">
-                    <dt class="text-xs font-medium text-gray-500">Regime tributário</dt>
+                    <dt class="text-sm font-medium text-gray-500">Regime tributário</dt>
                     <dd class="mt-0.5 text-sm font-semibold text-gray-900 break-words">{{ $regimeTributario }}</dd>
                 </div>
             @endif
             @if(!empty($resultado['consultado_em_label']))
                 <div class="min-w-0">
-                    <dt class="text-xs font-medium text-gray-500">Consultado em</dt>
+                    <dt class="text-sm font-medium text-gray-500">Consultado em</dt>
                     <dd class="mt-0.5 text-sm font-semibold text-gray-900">{{ $resultado['consultado_em_label'] }}</dd>
                 </div>
             @endif
@@ -63,7 +63,7 @@
 
         @if(!empty($certidoesResultado))
             <div class="mt-4">
-                <p class="text-xs font-semibold text-gray-500">Respostas das fontes</p>
+                <p class="text-sm font-semibold text-gray-500">Respostas das fontes</p>
                 <div class="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
                     @foreach($certidoesResultado as $cert)
                         <div class="rounded border border-gray-200 px-3 py-2.5" style="border-left: 3px solid {{ $cert['hex'] }}">
@@ -82,7 +82,7 @@
 
         @if(!empty($parecerResultado))
             <div class="mt-4">
-                <p class="text-xs font-semibold text-gray-500">Sinalizações</p>
+                <p class="text-sm font-semibold text-gray-500">Sinalizações</p>
                 <div class="mt-2 space-y-2">
                     @foreach($parecerResultado as $parecer)
                         <div class="flex items-start gap-2 text-sm text-gray-700">

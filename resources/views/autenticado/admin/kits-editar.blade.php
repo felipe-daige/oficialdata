@@ -4,8 +4,8 @@
     <div class="admin-page max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">{{ $_novo ? 'Novo kit' : 'Editar kit — '.$kit->nome }}</h1>
-            <p class="text-xs text-gray-500 mt-0.5">O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale quando a seleção final bate exatamente com as fontes marcadas aqui.</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Novo kit' : 'Editar kit — '.$kit->nome }}</h1>
+            <p class="text-sm text-gray-500 mt-0.5">O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale quando a seleção final bate exatamente com as fontes marcadas aqui.</p>
         </div>
 
         @if($errors->any())
@@ -19,33 +19,33 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label class="block">
-                    <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Nome</span>
+                    <span class="text-sm font-semibold text-gray-500">Nome</span>
                     <input type="text" name="nome" value="{{ old('nome', $kit->nome ?? '') }}" required maxlength="120"
                            class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 </label>
                 <label class="block">
-                    <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Desconto (%)</span>
+                    <span class="text-sm font-semibold text-gray-500">Desconto (%)</span>
                     <input type="number" name="desconto_percentual" value="{{ old('desconto_percentual', $kit->desconto_percentual ?? 0) }}" min="0" max="100" step="0.01" required
                            class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 </label>
             </div>
 
             <label class="block">
-                <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Preço fixo (R$) — opcional</span>
+                <span class="text-sm font-semibold text-gray-500">Preço fixo (R$) — opcional</span>
                 <input type="number" name="preco_fixo" value="{{ old('preco_fixo', isset($kit->preco_fixo) ? $kit->preco_fixo : '') }}" min="0" max="999999.99" step="0.01" placeholder="deixe vazio para usar o desconto"
                        class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                <span class="text-[11px] text-gray-400 mt-1 block">Se preenchido, o kit cobra este valor por alvo (rateado entre as fontes) e o desconto (%) é ignorado.</span>
+                <span class="text-sm text-gray-500 mt-1 block">Se preenchido, o kit cobra este valor por alvo (rateado entre as fontes) e o desconto (%) é ignorado.</span>
             </label>
 
             <div>
-                <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Quem vê e paga por este kit</span>
+                <span class="text-sm font-semibold text-gray-500">Quem vê e paga por este kit</span>
                 @php($_publico = old('publico', $kit->publico ?? 'todos'))
                 <div class="mt-2 flex flex-col gap-1.5">
-                    <label class="flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                    <label class="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
                         <input type="radio" name="publico" value="todos" @checked($_publico === 'todos') class="h-4 w-4 border-gray-300 text-gray-800 focus:ring-gray-500" onchange="document.getElementById('kit-usuarios').classList.add('hidden')">
                         <span>Todos os usuários</span>
                     </label>
-                    <label class="flex items-center gap-2 text-[13px] text-gray-800 cursor-pointer">
+                    <label class="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
                         <input type="radio" name="publico" value="selecionados" @checked($_publico === 'selecionados') class="h-4 w-4 border-gray-300 text-gray-800 focus:ring-gray-500" onchange="document.getElementById('kit-usuarios').classList.remove('hidden')">
                         <span>Somente usuários selecionados</span>
                     </label>
@@ -53,35 +53,35 @@
                 @php($_usuariosSel = array_map('intval', (array) old('usuarios', $usuariosSelecionados ?? [])))
                 <div id="kit-usuarios" class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 {{ $_publico === 'selecionados' ? '' : 'hidden' }}">
                     @foreach($usuarios as $u)
-                        <label class="flex items-center gap-2 rounded border border-gray-200 px-2.5 py-1.5 text-[13px] text-gray-800 cursor-pointer hover:bg-gray-50">
+                        <label class="flex items-center gap-2 rounded border border-gray-200 px-2.5 py-1.5 text-sm text-gray-800 cursor-pointer hover:bg-gray-50">
                             <input type="checkbox" name="usuarios[]" value="{{ $u->id }}" @checked(in_array((int) $u->id, $_usuariosSel, true))
                                    class="h-4 w-4 rounded border-gray-300 text-gray-800 focus:ring-gray-500">
-                            <span class="min-w-0 flex-1 truncate">{{ $u->name }}<span class="text-[11px] text-gray-400"> · {{ $u->email }}</span></span>
+                            <span class="min-w-0 flex-1 truncate">{{ $u->name }}<span class="text-sm text-gray-500"> · {{ $u->email }}</span></span>
                         </label>
                     @endforeach
                 </div>
             </div>
 
             <label class="block">
-                <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Descrição (opcional)</span>
+                <span class="text-sm font-semibold text-gray-500">Descrição (opcional)</span>
                 <input type="text" name="descricao" value="{{ old('descricao', $kit->descricao ?? '') }}" maxlength="255"
                        class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
             </label>
 
             <div>
-                <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Fontes do kit</span>
+                <span class="text-sm font-semibold text-gray-500">Fontes do kit</span>
                 @php($_fontesKit = old('fontes', (array) ($kit->fontes ?? [])))
                 <div class="mt-2 space-y-3">
                     @foreach($gruposFontes as $grupo)
                         <div>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{{ $grupo['label'] }}</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1.5">{{ $grupo['label'] }}</p>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                 @foreach($grupo['fontes'] as $fonte)
-                                    <label class="flex items-center gap-2 rounded border border-gray-200 px-2.5 py-1.5 text-[13px] text-gray-800 cursor-pointer hover:bg-gray-50">
+                                    <label class="flex items-center gap-2 rounded border border-gray-200 px-2.5 py-1.5 text-sm text-gray-800 cursor-pointer hover:bg-gray-50">
                                         <input type="checkbox" name="fontes[]" value="{{ $fonte['chave'] }}" @checked(in_array($fonte['chave'], $_fontesKit, true))
                                                class="h-4 w-4 rounded border-gray-300 text-gray-800 focus:ring-gray-500">
                                         <span class="min-w-0 flex-1 truncate">{{ $fonte['nome'] }}</span>
-                                        <span class="text-[11px] text-gray-400 flex-shrink-0">{{ \App\Support\Dinheiro::brl($fonte['preco']) }}</span>
+                                        <span class="text-sm text-gray-500 flex-shrink-0">{{ \App\Support\Dinheiro::brl($fonte['preco']) }}</span>
                                     </label>
                                 @endforeach
                             </div>
@@ -92,7 +92,7 @@
 
             <div class="grid grid-cols-2 gap-4">
                 <label class="block">
-                    <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Ordem</span>
+                    <span class="text-sm font-semibold text-gray-500">Ordem</span>
                     <input type="number" name="ordem" value="{{ old('ordem', $kit->ordem ?? 0) }}" min="0" required
                            class="mt-1 w-full border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 </label>
@@ -114,7 +114,7 @@
             <form method="POST" action="/app/admin/kits/{{ $kit->id }}/excluir" class="mt-4 text-right"
                   onsubmit="return confirm('Excluir o kit “{{ $kit->nome }}”? A tela de consulta deixa de exibi-lo na hora.');">
                 @csrf
-                <button type="submit" class="text-[12px] font-medium underline" style="color:var(--ui-tint-red-text)">Excluir kit</button>
+                <button type="submit" class="text-sm font-medium underline" style="color:var(--ui-tint-red-text)">Excluir kit</button>
             </form>
         @endunless
     </div>

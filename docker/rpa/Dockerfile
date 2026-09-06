@@ -10,9 +10,7 @@
 # datacenter), marca anunciada, GPU e o disfarce inteiro. Sobrou o binário.
 # Medições: docs/plataforma/rpa/cnd-federal.md.
 #
-# Este arquivo absorveu o antigo `Dockerfile.amd64` em 2026-09-04, quando a VPS saiu de `aarch64`
-# (Hetzner/Alemanha) para `x86_64` (Hostinger/São Paulo) — o `.deb` do Google só existe para amd64,
-# que era exatamente o motivo de haver dois arquivos.
+# Receita amd64 preparada para a VPS nova. O corte de DNS ainda está pendente.
 FROM node:22-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \

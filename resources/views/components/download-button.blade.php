@@ -77,9 +77,9 @@
         . "var o=s&&s.options[s.selectedIndex],doc=(o&&o.getAttribute('data-doc'))||"
         . "d.getAttribute('data-doc-padrao')||'';"
         . "if(!c.checked){d.className='hidden';return;}"
-        . "d.className='mt-1 mb-3 px-3 py-2 rounded text-[12px] leading-snug';"
+        . "d.className='mt-1 mb-3 px-3 py-2 rounded text-sm leading-snug';"
         . "if(doc){d.style.backgroundColor = 'var(--ui-tint-green-bg)';d.style.color = 'var(--ui-tint-green-text)';"
-        . "d.innerHTML='Senha para abrir o PDF:<br><strong style=\"font-family:ui-monospace,monospace;font-size:13px\">'+doc+'</strong>';}"
+        . "d.innerHTML='Senha para abrir o PDF:<br><strong style=\"font-family:ui-monospace,monospace;font-size:14px\">'+doc+'</strong>';}"
         . "else{d.style.backgroundColor = 'var(--ui-tint-amber-bg)';d.style.color = 'var(--ui-tint-amber-text)';"
         . "d.textContent='Sem CNPJ/CPF cadastrado — o PDF vai sair sem senha.';}})()";
 @endphp
@@ -90,9 +90,9 @@
          troca só o `#app` e script de view nem sempre reexecuta. --}}
     <label class="flex items-start gap-2 mb-1 cursor-pointer">
         <input type="checkbox" id="{{ $senhaId }}" class="mt-0.5 cursor-pointer" onchange="{{ $senhaJs }}">
-        <span class="text-[12px] text-gray-600 leading-snug">
+        <span class="text-sm text-gray-600 leading-snug">
             Proteger com senha
-            <span class="block text-[11px] text-gray-400">Abre com o CNPJ/CPF (só números) de quem o relatório cobre.</span>
+            <span class="block text-sm text-gray-500">Abre com o CNPJ/CPF (só números) de quem o relatório cobre.</span>
         </span>
     </label>
     <p id="{{ $senhaId }}-dica" class="hidden" data-doc-padrao="{{ $senhaDocumento }}"></p>

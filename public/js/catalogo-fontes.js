@@ -37,10 +37,10 @@
     var COR_CHIP_ATIVO_TEXTO = 'var(--ui-tint-action-text)';
     var COR_CHIP_ATIVO_BORDA = 'var(--ui-tint-action-border)';
 
-    // No celular cada card ocupa a linha inteira: manter 12 transformava uma página em mais de
-    // dois metros de rolagem e espremia os controles de toque.
-    var PAGINA_DESKTOP = 12;
-    var PAGINA_MOBILE = 6;
+    // No celular cada card ocupa a linha inteira: manter o número do desktop transformava uma
+    // página em mais de dois metros de rolagem e espremia os controles de toque.
+    var PAGINA_DESKTOP = 20;
+    var PAGINA_MOBILE = 10;
 
     // `max-width: 640px` nas duas telas. Já esteve como `min-width: 640px` negado de um lado só,
     // e aí 640px exatos era desktop numa tela e celular na outra.
@@ -507,15 +507,15 @@
 
             botoes.innerHTML = '';
 
-            // Anatomia do design system (§ Paginação): 10px, ativo no navy da ação, travado em
-            // cinza claro.
+            // Anatomia do design system (§ Piso de legibilidade): 14px (`text-sm`), ativo no
+            // navy da ação, travado em cinza claro. No mobile só a LARGURA muda — o alvo cresce
+            // para 88px; a letra não encolhe.
             function criar(rotulo, destino, ativo, travado) {
                 var b = document.createElement('button');
                 b.type = 'button';
-                b.className = 'rounded border px-3 py-1.5 text-[10px] transition' + (ativo ? ' font-bold' : '');
+                b.className = 'rounded border px-3 py-1.5 text-sm transition' + (ativo ? ' font-bold' : '');
                 if (media.matches) {
                     b.style.minWidth = '88px';
-                    b.style.fontSize = '11px';
                 }
                 b.style.backgroundColor = ativo ? COR_ACAO : (travado ? 'var(--ui-canvas)' : 'var(--ui-surface)');
                 b.style.color = ativo ? '#ffffff' : (travado ? 'var(--ui-text-faint)' : 'var(--ui-text-soft)');
@@ -550,7 +550,7 @@
 
             function reticencia() {
                 var s = document.createElement('span');
-                s.className = 'px-1 text-[12px] text-gray-400';
+                s.className = 'px-1 text-sm text-gray-400';
                 s.textContent = '…';
                 botoes.appendChild(s);
             }
@@ -560,7 +560,7 @@
             if (media.matches) {
                 criar('Anterior', paginaAtual - 1, false, paginaAtual === 1);
                 var posicao = document.createElement('span');
-                posicao.className = 'min-w-0 flex-1 text-center text-[11px] font-semibold text-gray-600';
+                posicao.className = 'min-w-0 flex-1 text-center text-sm font-semibold text-gray-600';
                 posicao.textContent = 'Página ' + paginaAtual + ' de ' + paginas;
                 // SEM `aria-live` aqui: região viva precisa estar na árvore de acessibilidade ANTES
                 // do texto mudar, e este span nasce já com o conteúdo dentro do mesmo tick (o

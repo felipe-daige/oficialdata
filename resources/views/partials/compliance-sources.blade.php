@@ -14,12 +14,12 @@
             $badge = $statusBadges[$src['status']] ?? $statusBadges['em_breve'];
             $muted = $src['status'] === 'em_breve';
         @endphp
-        <li class="flex items-start gap-2 text-xs">
+        <li class="flex items-start gap-2 text-sm">
             <span class="mt-1 inline-block w-1.5 h-1.5 rounded-full flex-shrink-0" style="background-color: {{ $badge['bg'] }}"></span>
             <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="font-medium {{ $muted ? 'text-gray-500' : 'text-gray-800' }}">{{ $src['nome'] }}</span>
-                <span class="text-[9px] uppercase tracking-wide text-gray-400">{{ $src['categoria'] }}</span>
-                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $badge['bg'] }}">
+                <span class="text-sm text-gray-500">{{ $src['categoria'] }}</span>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $badge['bg'] }}">
                     {{ $badge['label'] }}
                 </span>
             </div>

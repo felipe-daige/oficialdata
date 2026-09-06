@@ -34,42 +34,42 @@
     <div class="bg-white rounded border border-gray-300 overflow-hidden {{ $wrapperClass }}">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
             <div>
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{{ $titulo }}</span>
+                <span class="text-base font-semibold text-gray-900">{{ $titulo }}</span>
                 @if($subtitulo)
-                    <p class="text-[10px] text-gray-400 mt-0.5">{{ $subtitulo }}</p>
+                    <p class="text-sm text-gray-500 mt-0.5">{{ $subtitulo }}</p>
                 @endif
             </div>
             <div class="flex items-center gap-1.5">
                 @if($viaGemea)
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #6b7280" title="A escrituração fiscal desta nota só traz o consolidado C190; os itens vêm da mesma nota na EFD Contribuições.">Itens via EFD Contribuições</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #6b7280" title="A escrituração fiscal desta nota só traz o consolidado C190; os itens vêm da mesma nota na EFD Contribuições.">Itens via EFD Contribuições</span>
                 @endif
-                <span class="text-[10px] font-semibold text-gray-500 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-strong)">{{ $totalItens ?? $itens->count() }} item(ns)</span>
+                <span class="text-sm font-semibold text-gray-500 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-strong)">{{ $totalItens ?? $itens->count() }} item(ns)</span>
             </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-xs">
+            <table class="w-full text-sm">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">#</th>
-                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Código</th>
-                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Descrição</th>
-                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">NCM</th>
-                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CFOP</th>
-                        <th class="px-4 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Qtd</th>
-                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Un</th>
-                        <th class="px-4 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Vlr unit.</th>
-                        <th class="px-4 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Vlr total</th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">#</th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Código</th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Descrição</th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">NCM</th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">CFOP</th>
+                        <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">Qtd</th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Un</th>
+                        <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">Vlr unit.</th>
+                        <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">Vlr total</th>
                         @if($mostrarTributos)
-                            <th class="px-4 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">ICMS</th>
-                            <th class="px-4 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">PIS</th>
-                            <th class="px-4 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">COFINS</th>
+                            <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">ICMS</th>
+                            <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">PIS</th>
+                            <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">COFINS</th>
                         @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     @foreach($itens as $item)
                         <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-2 font-mono text-gray-400">{{ $item->numero_item }}</td>
+                            <td class="px-4 py-2 font-mono text-gray-500">{{ $item->numero_item }}</td>
                             <td class="px-4 py-2 font-mono text-gray-600">{{ $item->codigo_item ?: '—' }}</td>
                             <td class="px-4 py-2 text-gray-900">{{ $item->descricao ?: '—' }}</td>
                             <td class="px-4 py-2 font-mono text-gray-600">{{ $item->ncm ?: '—' }}</td>
@@ -91,11 +91,11 @@
         @if($itensTruncados)
             @if($verNotaUrl)
                 <div class="px-4 py-2 border-t border-gray-200 bg-gray-50">
-                    <a href="{{ $verNotaUrl }}" data-link class="text-[11px] text-gray-600 hover:text-gray-900 hover:underline">+ {{ $totalItens - $itens->count() }} item(ns) — ver nota completa →</a>
+                    <a href="{{ $verNotaUrl }}" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">+ {{ $totalItens - $itens->count() }} item(ns) — ver nota completa →</a>
                 </div>
             @endif
         @else
-            <div class="bg-gray-50 px-4 py-2 border-t border-gray-200 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[11px]">
+            <div class="bg-gray-50 px-4 py-2 border-t border-gray-200 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
                 <span class="text-gray-500">Total itens <span class="font-mono font-semibold text-gray-900">R$&nbsp;{{ number_format($itens->sum('valor_total'), 2, ',', '.') }}</span></span>
                 @if($mostrarTributos)
                     <span class="text-gray-500">ICMS <span class="font-mono text-gray-700">{{ number_format($itens->sum('valor_icms'), 2, ',', '.') }}</span></span>

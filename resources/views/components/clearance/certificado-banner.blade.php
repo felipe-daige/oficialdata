@@ -23,7 +23,7 @@
                     <h2 id="clearance-certificado-banner-titulo" class="text-sm font-semibold" style="color: var(--ui-tint-action-text)">
                         Cadastre o certificado digital A1
                     </h2>
-                    <p class="mt-1 text-xs leading-relaxed" style="color: var(--ui-tint-action-text)">
+                    <p class="mt-1 text-sm leading-relaxed" style="color: var(--ui-tint-action-text)">
                         Sem o certificado, a consulta à SEFAZ é pública e pode mascarar a contraparte e omitir tributos e detalhes dos itens. Cadastre o A1 da empresa para obter o retorno completo.
                     </p>
                 </div>

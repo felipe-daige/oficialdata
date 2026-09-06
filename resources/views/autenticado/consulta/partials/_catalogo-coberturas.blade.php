@@ -54,7 +54,7 @@
                            class="w-full rounded border border-gray-300 py-1.5 pl-8 pr-3 text-sm text-gray-800 placeholder-gray-400"
                            style="outline:none">
                 </div>
-                <p class="mt-2 flex items-center gap-1.5 text-[11px] text-gray-500">
+                <p class="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
                     <span class="inline-block h-2 w-2 flex-shrink-0 rounded-full" style="background-color:#f59e0b"></span>
                     Minas Gerais (TRF6) não entra na certidão unificada — nada é certificado lá.
                 </p>
@@ -65,14 +65,14 @@
                 @foreach($coberturaTrf as $regiao => $dados)
                     <div class="cobertura-trf-regiao mb-3" data-regiao="{{ $regiao }}">
                         <p class="mb-1.5 flex items-baseline gap-1.5">
-                            <span class="text-[11px] font-bold uppercase tracking-wide {{ $dados['coberta'] ? 'text-gray-700' : 'text-amber-700' }}">{{ $regiao }}</span>
-                            <span class="cobertura-trf-contagem text-[10px] text-gray-400">{{ count($dados['ufs']) }}</span>
+                            <span class="text-sm font-bold {{ $dados['coberta'] ? 'text-gray-700' : 'text-amber-700' }}">{{ $regiao }}</span>
+                            <span class="cobertura-trf-contagem text-sm text-gray-500">{{ count($dados['ufs']) }}</span>
                             @unless($dados['coberta'])
-                                <span class="text-[10px] font-semibold uppercase tracking-wide" style="color:var(--ui-tint-amber-text)">fora da certidão</span>
+                                <span class="text-sm font-semibold" style="color:var(--ui-tint-amber-text)">fora da certidão</span>
                             @endunless
                         </p>
                         @if($dados['nota'] !== '')
-                            <p class="mb-1.5 text-[11px] leading-snug text-gray-500">{{ $dados['nota'] }}</p>
+                            <p class="mb-1.5 text-sm leading-snug text-gray-500">{{ $dados['nota'] }}</p>
                         @endif
                         <div class="flex flex-wrap gap-1.5">
                             @foreach($dados['ufs'] as $uf)
@@ -83,7 +83,7 @@
                                         ? ['bg' => '#f8fafc', 'fg' => '#475569', 'br' => '#e2e8f0', 'ponto' => null]
                                         : ['bg' => '#fffbeb', 'fg' => '#b45309', 'br' => '#fde68a', 'ponto' => '#f59e0b'];
                                 @endphp
-                                <span class="cobertura-trf-uf inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] leading-none"
+                                <span class="cobertura-trf-uf inline-flex items-center gap-1 rounded border px-2 py-1 text-sm leading-none"
                                       data-busca="{{ \Illuminate\Support\Str::ascii(mb_strtolower($uf['sigla'].' '.$uf['nome'].' '.$regiao)) }}"
                                       style="background-color:{{ $estilo['bg'] }};color:{{ $estilo['fg'] }};border-color:{{ $estilo['br'] }}"
                                       @unless($dados['coberta']) title="{{ $dados['nota'] }}" @endunless>
@@ -91,7 +91,7 @@
                                         <span class="inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full" style="background-color:{{ $estilo['ponto'] }}"></span>
                                     @endif
                                     <span class="font-semibold">{{ $uf['sigla'] }}</span>
-                                    <span class="text-gray-400">·</span>
+                                    <span class="text-gray-500">·</span>
                                     {{ $uf['nome'] }}
                                 </span>
                             @endforeach
@@ -100,7 +100,7 @@
                 @endforeach
                 <p id="cobertura-trf-vazio" class="hidden py-6 text-center text-sm text-gray-500">
                     Nenhum estado encontrado.<br>
-                    <span class="text-[11px]">A certidão cobre {{ $trfUfsCobertas }} das {{ $trfUfsTotal }} UFs; Minas Gerais fica de fora.</span>
+                    <span class="text-sm">A certidão cobre {{ $trfUfsCobertas }} das {{ $trfUfsTotal }} UFs; Minas Gerais fica de fora.</span>
                 </p>
             </div>
 
@@ -108,7 +108,7 @@
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-[11px] leading-snug text-gray-500">Só processos cíveis. Região que não responder na hora da emissão fica de fora — as consultadas constam no PDF.</p>
+        <p class="text-sm leading-snug text-gray-500">Só processos cíveis. Região que não responder na hora da emissão fica de fora — as consultadas constam no PDF.</p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaTrf && window.fecharCoberturaTrf()"
                        rotulo-cancelar="Fechar" class="justify-end mt-2" />
     </x-slot:rodape>

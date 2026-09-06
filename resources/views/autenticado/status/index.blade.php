@@ -87,14 +87,14 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-4">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Status dos serviços</h1>
-                <p class="mt-1 text-xs text-gray-500 max-w-3xl">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Status dos serviços</h1>
+                <p class="mt-1 text-sm text-gray-500 max-w-3xl">
                     Disponibilidade das fontes oficiais consultadas pela plataforma. Quando um órgão sai do ar,
                     a consulta correspondente é suspensa automaticamente — você não é cobrado por ela.
                 </p>
             </div>
             @if($ultimaAtualizacao)
-                <span class="text-[10px] text-gray-500 uppercase tracking-wide whitespace-nowrap shrink-0">
+                <span class="text-sm text-gray-500 whitespace-nowrap shrink-0">
                     Atualizado {{ $ultimaAtualizacao->locale('pt_BR')->diffForHumans() }}
                 </span>
             @endif
@@ -104,8 +104,8 @@
              soltos e um banner colorido de página inteira eram outro dialeto visual. --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Disponibilidade</span>
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide tabular-nums">
+                <span class="text-base font-semibold text-gray-900">Disponibilidade</span>
+                <span class="text-sm font-semibold text-gray-600 tabular-nums">
                     {{ $operacionais }} de {{ $totalIntegracoes }} serviços disponíveis · {{ $percentual }}%
                 </span>
             </div>
@@ -123,7 +123,7 @@
                             data-status="{{ $valor }}" @disabled($qtd === 0)>
                         <span class="flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $legendaCores[$valor] }}"></span>
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide truncate">{{ $rotulo }}</span>
+                            <span class="text-sm font-semibold text-gray-600 truncate">{{ $rotulo }}</span>
                         </span>
                         <span class="block text-lg font-bold text-gray-900 tabular-nums leading-tight mt-0.5">{{ $qtd }}</span>
                     </button>
@@ -138,18 +138,18 @@
             <div class="bg-white rounded border border-gray-300 border-l-4 overflow-hidden mb-4"
                  style="border-left-color: {{ $corAtencao }}">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+                    <span class="text-base font-semibold text-gray-900">
                         {{ $problemas->count() === 1 ? '1 integração precisa de atenção' : $problemas->count().' integrações precisam de atenção' }}
                     </span>
-                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Consulta suspensa não é cobrada</span>
+                    <span class="text-sm font-semibold text-gray-600">Consulta suspensa não é cobrada</span>
                 </div>
                 <div class="divide-y divide-gray-100">
                     @foreach($problemas->sortByDesc(fn ($i) => $gravidade[$i->status] ?? 0) as $p)
                         <div class="px-4 py-2 flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-3">
                             <span class="shrink-0 sm:w-72 text-sm font-semibold text-gray-900">{{ $p->nome }}</span>
-                            <span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white self-start"
+                            <span class="shrink-0 px-2 py-0.5 rounded text-sm font-semibold text-white self-start"
                                   style="background-color: {{ $p->cor_hex }}">{{ $p->label }}</span>
-                            <span class="flex-1 min-w-0 text-xs text-gray-600">
+                            <span class="flex-1 min-w-0 text-sm text-gray-600">
                                 @if($p->status === IntegracaoStatus::STATUS_FORA)
                                     Consulta suspensa enquanto a origem não responde — não é cobrada.
                                 @elseif($p->status === IntegracaoStatus::STATUS_DEGRADADO)
@@ -162,7 +162,7 @@
                                 @endif
                             </span>
                             @if($p->detectado_em)
-                                <span class="shrink-0 text-[10px] text-gray-400 uppercase tracking-wide">
+                                <span class="shrink-0 text-sm text-gray-500">
                                     desde {{ $p->detectado_em->locale('pt_BR')->diffForHumans() }}
                                 </span>
                             @endif
@@ -177,11 +177,11 @@
         <div class="bg-white rounded border border-gray-300 mb-2 flex overflow-hidden" role="tablist" aria-label="Visões do status">
             <button type="button" role="tab" aria-selected="true" data-status-tab="disponiveis"
                     class="status-tab flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold border-r border-gray-200">
-                Serviços publicados <span class="ml-1 text-[10px] font-semibold text-gray-400">{{ $totalIntegracoes }}</span>
+                Serviços publicados <span class="ml-1 text-sm font-semibold text-gray-500">{{ $totalIntegracoes }}</span>
             </button>
             <button type="button" role="tab" aria-selected="false" data-status-tab="desenvolvimento"
                     class="status-tab flex-1 sm:flex-none px-4 py-2.5 text-sm font-semibold">
-                Em desenvolvimento <span class="ml-1 text-[10px] font-semibold text-gray-400">{{ $totalEmDesenvolvimento }}</span>
+                Em desenvolvimento <span class="ml-1 text-sm font-semibold text-gray-500">{{ $totalEmDesenvolvimento }}</span>
             </button>
         </div>
 
@@ -197,7 +197,7 @@
                     Expandir tudo
                 </button>
             </div>
-            <p id="status-busca-resumo" class="text-[10px] text-gray-500 uppercase tracking-wide mt-1.5" hidden></p>
+            <p id="status-busca-resumo" class="text-sm text-gray-500 mt-1.5" hidden></p>
         </div>
 
         {{-- Catálogo: UMA tabela, não uma grade de cards. A grade deixava buraco entre colunas de
@@ -206,18 +206,18 @@
         <div class="status-painel" data-status-panel="disponiveis">
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Catálogo de fontes</span>
-                <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded tabular-nums">{{ $totalIntegracoes }}</span>
+                <span class="text-base font-semibold text-gray-900">Catálogo de fontes</span>
+                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded tabular-nums">{{ $totalIntegracoes }}</span>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="status-tabela w-full tabela-cards" id="status-tabela">
                     <thead>
                         <tr class="border-b border-gray-300">
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Fonte</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 w-52">Status</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 w-40">Desde</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Observação</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Fonte</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-52">Status</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-40">Desde</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Observação</th>
                         </tr>
                     </thead>
 
@@ -239,14 +239,14 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
                                             </svg>
                                             <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $tudoOk ? '#047857' : $bloco['itens']->sortByDesc(fn ($i) => $gravidade[$i->status] ?? 0)->first()->cor_hex }}"></span>
-                                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest truncate">{{ $bloco['titulo'] }}</span>
-                                            <span class="status-hint text-[11px] text-gray-400 truncate hidden sm:inline">
+                                            <span class="text-base font-semibold text-gray-900 truncate">{{ $bloco['titulo'] }}</span>
+                                            <span class="status-hint text-sm text-gray-500 truncate hidden sm:inline">
                                                 {{ $bloco['itens']->take(3)->pluck('nome')->join(' · ') }}{{ $bloco['total'] > 3 ? ' · +'.($bloco['total'] - 3) : '' }}
                                             </span>
                                         </span>
                                         {{-- Sob filtro o JS troca por "N de TOTAL": manter 12/13 num grupo
                                              exibindo 2 linhas faz o cabeçalho contradizer o corpo. --}}
-                                        <span class="status-contagem text-[10px] font-semibold {{ $tudoOk ? 'text-gray-400' : 'text-gray-700' }} uppercase tracking-wide tabular-nums whitespace-nowrap"
+                                        <span class="status-contagem text-sm font-semibold {{ $tudoOk ? 'text-gray-600' : 'text-gray-700' }} tabular-nums whitespace-nowrap"
                                               data-padrao="{{ $bloco['operacionais'] }}/{{ $bloco['total'] }} ok"
                                               data-total="{{ $bloco['total'] }}">
                                             {{ $bloco['operacionais'] }}/{{ $bloco['total'] }} ok
@@ -266,12 +266,12 @@
                                              preenchido. 89 selos verdes idênticos escondiam os poucos que
                                              importam — o destaque tem de ser da exceção. --}}
                                         @if($ok)
-                                            <span class="inline-flex items-center gap-1.5 text-xs text-gray-500">
+                                            <span class="inline-flex items-center gap-1.5 text-sm text-gray-500">
                                                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $i->cor_hex }}"></span>
                                                 {{ $i->label }}
                                             </span>
                                         @else
-                                            <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                            <span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white"
                                                   style="background-color: {{ $i->cor_hex }}">{{ $i->label }}</span>
                                         @endif
                                     </td>
@@ -281,17 +281,17 @@
                                          Sem conteúdo, a célula também perde o `data-label` e some no
                                          mobile — senão cada card ganhava "DESDE"/"OBSERVAÇÃO" em branco. --}}
                                     @php($temDesde = $i->detectado_em !== null || ! $ok)
-                                    <td class="px-3 py-2 text-xs text-gray-500 {{ $temDesde ? '' : 'status-celula-vazia' }}"
+                                    <td class="px-3 py-2 text-sm text-gray-500 {{ $temDesde ? '' : 'status-celula-vazia' }}"
                                         @if($temDesde) data-label="Desde" @endif>
                                         @if($i->detectado_em)
                                             {{ $i->detectado_em->locale('pt_BR')->diffForHumans() }}
                                         @elseif(! $ok)
-                                            <span class="text-gray-400">—</span>
+                                            <span class="text-gray-500">—</span>
                                         @endif
                                     </td>
                                     @php($painelCobertura = $paineisCobertura[$i->chave] ?? null)
                                     @php($temObs = $i->mensagem !== null || ! $ok || $painelCobertura !== null)
-                                    <td class="px-3 py-2 text-xs text-gray-600 {{ $temObs ? '' : 'status-celula-vazia' }}"
+                                    <td class="px-3 py-2 text-sm text-gray-600 {{ $temObs ? '' : 'status-celula-vazia' }}"
                                         @if($temObs) data-label="Observação" @endif>
                                         @if($i->mensagem)
                                             <span class="block whitespace-pre-line">{{ $i->mensagem }}</span>
@@ -306,7 +306,7 @@
                                             <span class="block">{{ $painelCobertura['nota'] }}</span>
                                             <button type="button"
                                                     onclick="window.{{ $painelCobertura['fn'] }}&&window.{{ $painelCobertura['fn'] }}({{ isset($painelCobertura['arg']) ? "'".$painelCobertura['arg']."'" : '' }})"
-                                                    class="mt-1 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold hover:bg-gray-100"
+                                                    class="mt-1 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-sm font-semibold hover:bg-gray-100"
                                                     style="background-color:var(--ui-surface-muted);color:var(--ui-text-soft);border-color:var(--ui-border-soft);text-decoration:underline dotted;text-underline-offset:2px">{{ $painelCobertura['rotulo'] }}</button>
                                         @endif
                                         {{-- Explica o que o sistema faz por conta própria: sem isso o usuário
@@ -336,19 +336,19 @@
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <span class="block text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Fontes em desenvolvimento</span>
-                        <span class="block text-[11px] text-gray-500 mt-0.5">Integrações que estamos implementando e ficarão disponíveis em breve.</span>
+                        <span class="block text-base font-semibold text-gray-900">Fontes em desenvolvimento</span>
+                        <span class="block text-sm text-gray-500 mt-0.5">Integrações que estamos implementando e ficarão disponíveis em breve.</span>
                     </div>
-                    <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded tabular-nums">{{ $totalEmDesenvolvimento }}</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded tabular-nums">{{ $totalEmDesenvolvimento }}</span>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="status-tabela w-full tabela-cards" id="status-tabela-desenvolvimento">
                         <thead>
                             <tr class="border-b border-gray-300">
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Fonte</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 w-52">Etapa</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Observação</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Fonte</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-52">Etapa</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Observação</th>
                             </tr>
                         </thead>
 
@@ -365,12 +365,12 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
                                                 </svg>
                                                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#64748b"></span>
-                                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest truncate">{{ $bloco['titulo'] }}</span>
-                                                <span class="status-hint text-[11px] text-gray-400 truncate hidden sm:inline">
+                                                <span class="text-base font-semibold text-gray-900 truncate">{{ $bloco['titulo'] }}</span>
+                                                <span class="status-hint text-sm text-gray-500 truncate hidden sm:inline">
                                                     {{ $bloco['itens']->take(3)->pluck('nome')->join(' · ') }}{{ $bloco['total'] > 3 ? ' · +'.($bloco['total'] - 3) : '' }}
                                                 </span>
                                             </span>
-                                            <span class="status-contagem text-[10px] font-semibold text-gray-400 uppercase tracking-wide tabular-nums whitespace-nowrap"
+                                            <span class="status-contagem text-sm font-semibold text-gray-600 tabular-nums whitespace-nowrap"
                                                   data-padrao="{{ $bloco['total'] }} {{ $bloco['total'] === 1 ? 'fonte' : 'fontes' }}"
                                                   data-total="{{ $bloco['total'] }}">
                                                 {{ $bloco['total'] }} {{ $bloco['total'] === 1 ? 'fonte' : 'fontes' }}
@@ -385,12 +385,12 @@
                                         data-status="desenvolvimento">
                                         <td class="px-3 py-2 text-sm text-gray-700">{{ $i->nome }}</td>
                                         <td class="px-3 py-2" data-label="Etapa">
-                                            <span class="inline-flex items-center gap-1.5 text-xs text-gray-500">
+                                            <span class="inline-flex items-center gap-1.5 text-sm text-gray-500">
                                                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#64748b"></span>
                                                 Em desenvolvimento
                                             </span>
                                         </td>
-                                        <td class="px-3 py-2 text-xs text-gray-600" data-label="Observação">
+                                        <td class="px-3 py-2 text-sm text-gray-600" data-label="Observação">
                                             @if($i->mensagem)
                                                 <span class="block whitespace-pre-line">{{ $i->mensagem }}</span>
                                             @endif

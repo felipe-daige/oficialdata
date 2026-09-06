@@ -247,7 +247,7 @@ function initClearanceResultadoPagina() {
         const estado = estados[status] || estados.pending;
         if (item.dataset.renderedStatus === status) return;
 
-        item.className = `etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${estado.pill}`;
+        item.className = `etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium ${estado.pill}`;
         item.style.cssText = estado.style;
 
         const iconEl = item.querySelector('.etapa-icon');
@@ -291,7 +291,7 @@ function initClearanceResultadoPagina() {
 
         normalized.forEach((step) => {
             const chip = document.createElement('div');
-            chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400';
+            chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-400';
             chip.dataset.etapa = String(step.etapa);
 
             const icon = document.createElement('span');
@@ -359,7 +359,7 @@ function initClearanceResultadoPagina() {
             const state = resolveStepState(index, Number(currentStep), Number(progress) || 0, status, skippedSet, totalSteps);
             const label = getStepLabel(index, totalSteps, Number(currentStep), currentLabel);
 
-            chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400';
+            chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-400';
             chip.dataset.etapa = String(index);
 
             const icon = document.createElement('span');

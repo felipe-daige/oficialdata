@@ -75,14 +75,14 @@
         background: #fff; border-radius: 14px 14px 0 0;
     }
     .od-cat-modal__head h2 { font-size: 1.05rem; font-weight: 700; }
-    .od-cat-modal__head p { margin-top: .2rem; font-size: .8125rem; color: #6b7280; }
+    .od-cat-modal__head p { margin-top: .2rem; font-size: 0.875rem; color: #6b7280; }
     .od-cat-modal__close {
         border: 0; background: transparent; font-size: 1.75rem; line-height: 1;
         color: #6b7280; cursor: pointer; padding: 0 .25rem;
     }
     .od-cat-modal__foot {
         padding: .9rem 1.5rem; border-top: 1px solid #e5e7eb;
-        font-size: .75rem; color: #6b7280; background: #f9fafb; border-radius: 0 0 14px 14px;
+        font-size: 0.875rem; color: #6b7280; background: #f9fafb; border-radius: 0 0 14px 14px;
     }
 </style>
 

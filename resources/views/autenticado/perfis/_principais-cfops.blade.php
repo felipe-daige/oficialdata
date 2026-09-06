@@ -8,14 +8,15 @@
     :contagem="$cfopsPerfil->count()"
     body-class="p-0"
     data-perfil-card="cfops"
+    :retratil="true"
 >
     @if($cfopsPerfil->isEmpty())
         <p class="px-4 py-5 text-sm text-gray-500 sm:px-5">Nenhum CFOP encontrado no acervo fiscal.</p>
     @else
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[560px] text-xs">
+            <table class="w-full min-w-[560px] text-sm">
                 <thead>
-                    <tr class="border-b border-gray-200 bg-gray-50 text-[10px] uppercase tracking-wide text-gray-400">
+                    <tr class="border-b border-gray-200 bg-gray-50 text-sm text-gray-500">
                         <th class="px-4 py-2 text-left font-semibold sm:px-5">CFOP</th>
                         <th class="px-4 py-2 text-left font-semibold">Descrição</th>
                         <th class="px-4 py-2 text-right font-semibold">Quantidade</th>

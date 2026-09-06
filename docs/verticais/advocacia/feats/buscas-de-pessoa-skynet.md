@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-27
+atualizado: 2026-09-06
 owner: OficialData
 tags: [verticais, advocacia, skynet, telegram, investigacao, consultas]
 ---
@@ -372,7 +372,54 @@ texto livre, o aviso da placa tem de nomear posição e caractere, e o que a má
 aceito por `ComandoSkynet::Placa->normalizar()` (tela verde e POST recusando o mesmo valor é o
 divórcio que o teste impede).
 
-## 7. Log de progresso
+## 7. A saída do CPF descoberto — guardar no cadastro (2026-09-06)
+
+A `/nome` é a única fonte da vitrine que **produz** um documento em vez de partir dele. Até aqui,
+o documento produzido morria na tela: o card imprimia os candidatos e acabava. Quem tinha pago para
+descobrir o CPF o recadastrava **à mão** em outra aba, redigitando o número e o nome que a origem
+já havia devolvido — e CPF digitado à mão é como nasce ficha sobre documento errado.
+
+**O que entrou:** um botão por candidato, no próprio card
+(`ResultadoDetalhePresenter::acoesCadastroDeCandidatos`), com escolha de arquivamento
+(`VinculoParticipante`) e `POST /app/consulta/resultado/{resultado}/guardar-documento`
+(`ConsultaController::guardarDocumentoDoResultado`). **Não consulta e não cobra** — cria a ficha e
+para; o texto da confirmação diz isso com todas as letras, porque todo outro botão daquele card
+gasta dinheiro.
+
+**Três decisões que o desenho não podia trocar:**
+
+1. 🔴 **Nunca automático.** Homônimo é o caso NORMAL da fonte. Promover sozinha o primeiro
+   candidato faria o sistema afirmar uma identidade que não tem como sustentar — e é justamente a
+   decisão do usuário que o comprovante da fonte registra (`fichasComprovante` imprime **os
+   descartados**). A regra espelha `BuscarCpfPorNome::promoveSozinha()`, que só grava identidade
+   quando os seis dígitos publicados pela Receita deixam UM candidato de pé; aqui não há máscara
+   nenhuma para desempatar.
+2. 🔴 **A finalidade de LGPD é a do LOTE, lida do banco** (`consulta_lotes.sensivel_finalidade`),
+   nunca do payload. O documento é de um terceiro que não pediu nada, e a única declaração legítima
+   sobre ele é a que o usuário escreveu para comprar a fonte sensível que o produziu — com carimbo
+   de tempo do momento em que o dado foi obtido. Lote sem finalidade: a rota recusa (`422
+   requer_finalidade_pf`) e a tela manda cadastrar pelo fluxo normal, que pede a declaração na hora.
+3. 🔴 **O documento tem de ter sido NOMEADO por aquele resultado**
+   (`App\Services\Consultas\DocumentosNomeados::contem()`). Sem esse guard a rota vira um
+   cadastrador genérico de CPF que empresta a finalidade de um lote qualquer: bastaria trocar o
+   número no corpo do POST para carimbar qualquer pessoa com uma declaração escrita para outra
+   coisa. É por isso que `DocumentosNomeados` é peça ÚNICA — o presenter usa a mesma lista para
+   acender o selo `No seu cadastro`, e duas cópias fariam a porta aceitar o que a tela nunca ofereceu.
+
+**Achado no caminho:** o selo `No seu cadastro` **nunca acendia** nesta fonte. `carregarCruzamento`
+lia `busca_cpf_por_nome.documento`, chave que a fonte jamais gravou (ela devolve `candidatos`) — e
+era a fonte em que o selo mais decide. Corrigido junto, com o cruzamento migrado para
+`DocumentosNomeados`.
+
+**Quem já é gente do usuário não vira botão:** tem ficha, e oferecer "guardar" ali convidaria à
+duplicata que a invariante de identidade proíbe. O selo na linha já diz o que precisa ser dito.
+
+Guardas: `tests/Feature/Consultas/GuardarDocumentoDescobertoTest.php` (5 casos — trilha LGPD do
+lote, documento forjado, lote sem finalidade, não-duplicação, conta alheia) e 3 casos novos em
+`tests/Feature/Investigacao/CruzamentoContatoTest.php` (selo na lista, ações só para quem falta,
+nenhuma ação quando todos já são cadastro).
+
+## 8. Log de progresso
 
 | Data | O que |
 |---|---|
@@ -381,4 +428,5 @@ divórcio que o teste impede).
 | 2026-08-27 | **Máscara e aviso de digitação em todo campo de parâmetro** (seção 6), a partir de uma placa digitada com `0` no lugar de `O`. Máscara posicional da placa + `validarCampo` compartilhado pelas duas telas + máscara nos campos que ainda eram texto livre. |
 | 2026-08-27 | **Comprovante das 5 fontes do bot, com geolocalização.** Auditoria de 4.000 resultados mostrou que o gap real não eram as 100 fontes "sem contrato" — as outras recebem a certidão da própria origem: só `cnd_municipal` (22 consultas!) e as 5 da ponte entregavam sem papel. Achado estrutural: o comprovante sintético era **uma tabela** (`registros × colunas`), forma certa para CETESB/SIAM e errada para ficha e dossiê — achatar o veículo em tabela põe "cor" com o mesmo peso de "alienação fiduciária", que é o campo que decide a penhora. Entrou a 2ª forma (`FonteComprovanteFicha`) e a seção de mapa (`FonteComprovanteLocalizavel`), separada de `capturas` porque satélite/fachada são leitura NOSSA e não tela da origem. Cada ficha foi desenhada pelo USO: telefone abre por titular+endereço (citação), investigativa imprime contatos item a item (recomprar a ficha para reler é pagar duas vezes), busca por nome preserva **os candidatos descartados** (é registro de decisão, não dado), e-mail abre pela ressalva (valor defensivo — o smoke devolveu a pessoa errada), veículo abre por restrição+CRV. Achados no caminho: `FonteSkynetBase` **nunca setava `status_consulta`**, e sem ele o job não gerava comprovante nenhum; e o badge da peça olhava só `registros`, então um documento com titular e endereço abria com "NADA CONSTA" em verde — visto no PDF renderizado, não no código. 9 testes novos. |
 | 2026-08-27 | 🔴 **Lote #423 cobrou R$ 1,00 e entregou nada.** Causa: as fontes foram registradas no `AppServiceProvider` às 07:33, os workers tinham subido às 07:16 — o worker é processo longo e carrega o `FonteRegistry` na memória ao subir, então `fontesDe(['titular_telefone'])` devolveu vazio, o job não rodou fonte nenhuma e o batch fechou em 0 segundo. **Nada estornou**, porque o estorno preciso soma o que os JOBS gravam no cache e não houve job de fonte. Corrigido em três frentes: (1) `queue:restart` + estorno manual do #423; (2) rede de segurança no `FecharLoteService` — lote sem nenhum `consultado_em` devolve o que sobrou do cobrado, com log de alarme e trava contra estorno em dobro (4 testes); (3) `queue:restart` entrou no ritual de deploy do `CLAUDE.md` e virou invariante nº 10 da camada de consultas. Achado de tabela: `PersistenciaCnpj::gravarContextoAlvo` tem um **5º allowlist** de campos, e faltavam nele `placa` (pré-existente), `nome_busca`, `telefone` e `email` — sem isso o "Consultar novamente" pedia o dado de novo. |
+| 2026-09-06 | **A saída do CPF descoberto** (seção 8): botão por candidato guarda a pessoa no cadastro, sem consultar e sem cobrar, com a finalidade LGPD lida do LOTE e guard de que o documento saiu daquele resultado (`DocumentosNomeados`, peça única). Achado: o selo `No seu cadastro` NUNCA acendia nesta fonte — o cruzamento lia `busca_cpf_por_nome.documento`, chave que ela nunca gravou. 8 testes novos. |
 | 2026-08-27 | Revisada contra outra sessão + reconferida no código. Correções: **`/placa` JÁ ESTÁ NO AR** (gate virou `true` no `.env` durante o dia, grupo `patrimonio`) — a F0 vira só conferência e a fonte passa a ser o MOLDE; chaves de config corrigidas (`catalogo_fontes` ≠ `catalogo`, `fonte_nome` + `fonte_etapa` ≠ `nomes`/`categorias`); `advocacia.grupos` promovido a 7º ponto do registro (é a autoridade da vitrine); `documento()` somado aos métodos que a base assume em CPF; `ConsultaController` são 4 lugares (`dadosPfDoContexto` faltava); `orgaos.por_fonte` fica de fora de propósito; registrados os 3 testes vermelhos pré-existentes, um deles o guarda desta task. |

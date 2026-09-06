@@ -39,22 +39,22 @@
     // a distinção é o argumento do tier, e some no dia em que a assinatura cair.
     $precoLabel = fn ($p, $aPartirDe = false, $precoCheio = null, $descontoPct = 0.0, $inclusoNoPlano = false) => $inclusoNoPlano
         ? '<span class="cursor-default" data-tip-titulo="Incluso no seu plano" data-tip="Preço de tabela '.\App\Support\Dinheiro::brl((float) ($precoCheio ?? 0)).'. Seu plano inclui esta consulta sem cobrança por alvo.">'
-            .($precoCheio > 0 ? '<span class="text-[10px] text-gray-400 line-through">'.\App\Support\Dinheiro::brl($precoCheio).'</span> ' : '')
+            .($precoCheio > 0 ? '<span class="text-sm text-gray-500 line-through">'.\App\Support\Dinheiro::brl($precoCheio).'</span> ' : '')
             .'<strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong></span>'
         : ($p <= 0
         ? '<strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>'
         : ($aPartirDe
             ? '<span class="cursor-default" data-tip-titulo="Preço de repasse" data-tip="Piso do emolumento. O valor final varia por cartório e é fechado na cotação, antes de cobrar.">'
-                .'<span class="text-[10px] text-gray-400">a partir de </span>'
+                .'<span class="text-sm text-gray-500">a partir de </span>'
                 .'<strong class="text-[15px] font-bold text-gray-900">'.\App\Support\Dinheiro::brl($p).'</strong>'
-                .'<span class="text-[11px] text-gray-400">/alvo</span></span>'
+                .'<span class="text-sm text-gray-500">/alvo</span></span>'
             : ($descontoPct > 0 && $precoCheio > $p
                 ? '<span class="cursor-default" data-tip-titulo="Desconto do seu plano" data-tip="Preço de tabela '.\App\Support\Dinheiro::brl($precoCheio).', com '.number_format($descontoPct, 0, ',', '.').'% de desconto do seu plano.">'
-                    .'<span class="text-[10px] text-gray-400 line-through">'.\App\Support\Dinheiro::brl($precoCheio).'</span> '
+                    .'<span class="text-sm text-gray-500 line-through">'.\App\Support\Dinheiro::brl($precoCheio).'</span> '
                     .'<strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">'.\App\Support\Dinheiro::brl($p).'</strong>'
-                    .'<span class="text-[11px] text-gray-400">/alvo</span></span>'
+                    .'<span class="text-sm text-gray-500">/alvo</span></span>'
                 : '<span><strong class="text-[15px] font-bold text-gray-900">'.\App\Support\Dinheiro::brl($p).'</strong>'
-                    .'<span class="text-[11px] text-gray-400">/alvo</span></span>')));
+                    .'<span class="text-sm text-gray-500">/alvo</span></span>')));
 
     // Fallback das marcas institucionais locais definidas em `config/orgaos.php`. Fontes que
     // agregam órgãos diferentes (CND estadual/municipal, por exemplo) ou ainda não têm uma marca
@@ -215,11 +215,11 @@
                     {{-- Cor no `style` (regra do design system: Tailwind v4 compila cor em oklch).
                          O estado ativo é FUNDO navy sólido, não sublinhado: a aba fica logo acima
                          de um cartão branco e um sublinhado fino sumia contra a borda dele. --}}
-                    <button type="button" class="modo-aba flex-1 rounded px-3 py-1.5 text-[13px] font-semibold transition-colors" data-modo="catalogo">
-                        Todas as fontes <span class="modo-aba-contagem ml-1 text-[11px] font-bold opacity-70">{{ $totalCatalogo }}</span>
+                    <button type="button" class="modo-aba flex-1 rounded px-3 py-1.5 text-sm font-semibold transition-colors" data-modo="catalogo">
+                        Todas as fontes <span class="modo-aba-contagem ml-1 text-sm font-bold opacity-70">{{ $totalCatalogo }}</span>
                     </button>
-                    <button type="button" class="modo-aba flex-1 rounded px-3 py-1.5 text-[13px] font-semibold transition-colors" data-modo="kits">
-                        Kits prontos <span class="modo-aba-contagem ml-1 text-[11px] font-bold opacity-70">{{ $totalKits }}</span>
+                    <button type="button" class="modo-aba flex-1 rounded px-3 py-1.5 text-sm font-semibold transition-colors" data-modo="kits">
+                        Kits prontos <span class="modo-aba-contagem ml-1 text-sm font-bold opacity-70">{{ $totalKits }}</span>
                     </button>
                 </div>
 
@@ -325,9 +325,9 @@
                                                     <span class="kit-desconto">−{{ number_format($kit['desconto_percentual'], 0, ',', '.') }}%</span>
                                                 @endif
                                                 @if($kit['desconto_percentual'] > 0 && ($kit['preco_bruto'] ?? 0) > $kit['preco_total'])
-                                                    <span class="font-mono text-[10px] text-gray-400 line-through">{{ \App\Support\Dinheiro::brl($kit['preco_bruto']) }}</span>
+                                                    <span class="font-mono text-sm text-gray-500 line-through">{{ \App\Support\Dinheiro::brl($kit['preco_bruto']) }}</span>
                                                 @endif
-                                                <strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($kit['preco_total']) }}</strong><span class="text-[11px] text-gray-400">/alvo</span>
+                                                <strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($kit['preco_total']) }}</strong><span class="text-sm text-gray-500">/alvo</span>
                                             @endif
                                         </span>
                                     </span>
@@ -345,9 +345,9 @@
                          Salvar continua no rodapé da barra da trilha. --}}
                     <div id="meus-planos-bloco" class="{{ empty($kits) ? '' : 'mt-4' }}">
                         <div class="mb-2 flex items-center gap-2">
-                            <h3 id="meus-planos-legenda" class="{{ empty($meusPlanos) ? 'hidden' : '' }} text-[10px] font-semibold uppercase tracking-widest text-gray-400">Meus planos</h3>
+                            <h3 id="meus-planos-legenda" class="{{ empty($meusPlanos) ? 'hidden' : '' }} text-base font-semibold text-gray-900">Meus planos</h3>
                         </div>
-                        <p id="meus-planos-vazio" class="{{ empty($meusPlanos) ? '' : 'hidden' }} rounded border border-dashed border-gray-300 px-3 py-3 text-[11px] text-gray-500">
+                        <p id="meus-planos-vazio" class="{{ empty($meusPlanos) ? '' : 'hidden' }} rounded border border-dashed border-gray-300 px-3 py-3 text-sm text-gray-500">
                             {{-- Texto, e não estrutura, é o único que varia por tela: só a consulta
                                  avulsa tem o "Salvar como plano" no rodapé, e mandar o usuário do
                                  monitoramento procurar um botão que não existe ali é pior que não
@@ -382,7 +382,7 @@
                                         </span>
                                         <span class="kit-rodape">
                                             <span class="kit-contagem">{{ count($preset['fontes']) }} {{ count($preset['fontes']) === 1 ? 'consulta' : 'consultas' }}</span>
-                                            <span class="kit-preco"><strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($preset['preco_total']) }}</strong><span class="text-[11px] text-gray-400">/alvo</span></span>
+                                            <span class="kit-preco"><strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($preset['preco_total']) }}</strong><span class="text-sm text-gray-500">/alvo</span></span>
                                         </span>
                                     </button>
                                     <button type="button" class="preset-excluir" title="Excluir plano" data-id="{{ $preset['id'] }}" aria-label="Excluir plano">×</button>
@@ -395,6 +395,29 @@
 
             {{-- Catálogo: busca + chips de esfera/categoria + grade de cards. --}}
             <div id="painel-modo-catalogo" data-modo-painel="catalogo">
+            {{-- ── TRAVA POR TIPO DE DOCUMENTO ──────────────────────────────────────────
+                 Seleção que só roda em CPF trava os cards que só rodam em CNPJ, e vice-versa. É a
+                 segunda direção da regra: o filtro da lista de alvos já existia (marcou só-CPF,
+                 a etapa 2 mostra só CPFs), mas nada impedia de montar aqui uma seleção com metade
+                 das consultas sem alvo possível — o usuário só descobria na etapa 2, com o card
+                 dizendo "Falta um alvo CNPJ".
+
+                 🔴 A trava tem ESCAPE, e ele não é acabamento. O lote misto (CPF do sócio + CNPJ
+                 da empresa, cada consulta rodando no seu) é um caso real do vertical advocacia, e
+                 foi para ele que a matriz por par (fonte, alvo) foi construída em 2026-08-17.
+                 Travar sem saída devolveria justamente o `every` que ela veio matar; travar com
+                 saída de um clique impede o engano e preserva a intenção — quem quer os dois
+                 documentos declara isso uma vez.
+
+                 A faixa some sozinha quando a seleção deixa de ser de um tipo só. --}}
+            <div id="catalogo-trava-tipo" class="hidden mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded border px-3 py-2 text-sm"
+                 style="border-color:var(--ui-tint-amber-border);background-color:var(--ui-tint-amber-bg)">
+                <span id="catalogo-trava-tipo-fato" class="font-semibold" style="color:var(--ui-tint-amber-text)"></span>
+                <span id="catalogo-trava-tipo-nota" style="color:var(--ui-tint-amber-text)"></span>
+                <button type="button" id="catalogo-trava-tipo-liberar"
+                        class="ml-auto cursor-pointer rounded px-2 py-1 text-sm font-semibold underline underline-offset-2"
+                        style="color:var(--ui-tint-amber-text)"></button>
+            </div>
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="catalogo-filtros border-b border-gray-200 bg-gray-50 px-3 py-2.5 sm:px-4">
                     {{-- Busca e FILTROS na mesma linha, com os dois eixos recolhidos por padrão.
@@ -412,13 +435,13 @@
                                    class="catalogo-busca w-full rounded border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400">
                         </label>
                         <button type="button" id="catalogo-filtros-toggle" aria-expanded="false" aria-controls="catalogo-eixos"
-                                class="inline-flex flex-shrink-0 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+                                class="inline-flex flex-shrink-0 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50">
                             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M10 18h4"/></svg>
                             Filtros
                             {{-- Contagem dos eixos ativos: recolhido é diferente de inexistente, e
                                  filtro ligado por trás de um painel fechado é a grade curta sem
                                  explicação. Pintada pelo JS. --}}
-                            <span id="catalogo-filtros-contagem" class="hidden rounded-full px-1.5 text-[10px] font-bold text-white" style="background-color:var(--ui-action)"></span>
+                            <span id="catalogo-filtros-contagem" class="hidden rounded-full px-1.5 text-sm font-semibold text-white" style="background-color:var(--ui-action)"></span>
                             <svg id="catalogo-filtros-seta" class="h-3 w-3 text-gray-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
                         </button>
                     </div>
@@ -445,19 +468,19 @@
                     <div class="catalogo-eixo catalogo-eixo-esfera mt-3 rounded-lg border border-gray-300 bg-white p-2.5 sm:p-3">
                         <input type="hidden" id="consulta-filtro-esfera" value="">
                         <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-                            <span class="catalogo-eixo-titulo flex-shrink-0 text-[11px] font-bold uppercase tracking-wider text-gray-600 sm:w-20 sm:pt-2.5">Esfera</span>
+                            <span class="catalogo-eixo-titulo flex-shrink-0 text-sm font-bold text-gray-600 sm:w-20 sm:pt-2.5">Esfera</span>
                             <div id="catalogo-esferas" class="catalogo-chip-scroll -mx-2.5 flex min-w-0 flex-1 flex-nowrap gap-2 overflow-x-auto px-2.5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                                 {{-- Pílula (`rounded-full`), enquanto categoria é retângulo: a forma
                                      sozinha já diz que os dois grupos não são a mesma lista. --}}
                                 {{-- "Todas as esferas", não "Todas": a faixa de categoria logo abaixo
                                      tem o seu próprio "Todas", e dois botões azuis idênticos
                                      empilhados não dizem qual eixo cada um zera. --}}
-                                <button type="button" class="catalogo-chip esfera-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition" data-esfera="">
-                                    Todas as esferas <span class="esfera-chip-contagem text-[11px] font-bold opacity-70">{{ $totalCatalogo }}</span>
+                                <button type="button" class="catalogo-chip esfera-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition" data-esfera="">
+                                    Todas as esferas <span class="esfera-chip-contagem text-sm font-bold opacity-70">{{ $totalCatalogo }}</span>
                                 </button>
                                 @foreach(\App\Support\EsferaFonte::opcoes() as $opcao)
-                                    <button type="button" class="catalogo-chip esfera-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition" data-esfera="{{ $opcao['valor'] }}">
-                                        {{ $opcao['label'] }} <span class="esfera-chip-contagem text-[11px] font-bold opacity-70">{{ $porEsfera[$opcao['valor']] ?? 0 }}</span>
+                                    <button type="button" class="catalogo-chip esfera-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition" data-esfera="{{ $opcao['valor'] }}">
+                                        {{ $opcao['label'] }} <span class="esfera-chip-contagem text-sm font-bold opacity-70">{{ $porEsfera[$opcao['valor']] ?? 0 }}</span>
                                     </button>
                                 @endforeach
                             </div>
@@ -485,16 +508,16 @@
                              fiscais" e "Societária e licenças" até bater no limite.
                              `justify-center` centra o conteúdo do chip que cresceu. --}}
                         <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-                            <span class="catalogo-eixo-titulo flex-shrink-0 text-[11px] font-bold uppercase tracking-wider text-gray-600 sm:w-20 sm:pt-2.5">Categoria</span>
+                            <span class="catalogo-eixo-titulo flex-shrink-0 text-sm font-bold text-gray-600 sm:w-20 sm:pt-2.5">Categoria</span>
                             <div id="catalogo-categorias" class="catalogo-chip-scroll -mx-2.5 flex min-w-0 flex-1 flex-nowrap gap-2 overflow-x-auto px-2.5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-                                <button type="button" class="catalogo-chip cat-chip inline-flex flex-shrink-0 grow items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-[13px] font-semibold transition" data-grupo="">
+                                <button type="button" class="catalogo-chip cat-chip inline-flex flex-shrink-0 grow items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold transition" data-grupo="">
                                     <svg data-categoria-icone class="h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconeCategoria('') }}"/></svg>
-                                    Todas <span class="cat-chip-contagem text-[11px] font-bold opacity-70">{{ $totalCatalogo }}</span>
+                                    Todas <span class="cat-chip-contagem text-sm font-bold opacity-70">{{ $totalCatalogo }}</span>
                                 </button>
                                 @foreach($gruposFontes as $chaveGrupo => $grupo)
-                                    <button type="button" class="catalogo-chip cat-chip inline-flex flex-shrink-0 grow items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-[13px] font-semibold transition" data-grupo="{{ $chaveGrupo }}">
+                                    <button type="button" class="catalogo-chip cat-chip inline-flex flex-shrink-0 grow items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold transition" data-grupo="{{ $chaveGrupo }}">
                                         <svg data-categoria-icone class="h-3.5 w-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconeCategoria($chaveGrupo) }}"/></svg>
-                                        {{ $grupo['label'] }} <span class="cat-chip-contagem text-[11px] font-bold opacity-70">{{ count($grupo['fontes']) }}</span>
+                                        {{ $grupo['label'] }} <span class="cat-chip-contagem text-sm font-bold opacity-70">{{ count($grupo['fontes']) }}</span>
                                     </button>
                                 @endforeach
                                 {{-- Espaçador invisível que fecha a conta do `grow`: como ele é o
@@ -517,7 +540,7 @@
                          "12 de 120 encontradas") morava numa linha própria sob os filtros: 26px
                          para um número que o título já estava pedindo. --}}
                     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
-                        <p class="min-w-0 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
+                        <p class="min-w-0 text-base font-semibold text-gray-900">
                             {{ ($mostrarRoadmap ?? false)
                                 ? 'Catálogo completo (inclui o que vem por aí)'
                                 : ($tituloCatalogo ?? 'Todas as consultas (avulsas)') }}
@@ -527,14 +550,14 @@
                             {{-- Busca sem acerto exato cai na aproximada (erro de digitação). O aviso
                                  existe para o resultado não parecer que a busca ignorou o que foi
                                  digitado: "jucep" trazendo JUCESP sem explicação lê como bug. --}}
-                            <p id="consulta-filtro-aproximado" class="hidden min-w-0 truncate text-[11px]" style="color:var(--ui-tint-amber-text)" aria-live="polite"></p>
-                            <button type="button" id="consulta-filtro-limpar" class="hidden flex-shrink-0 text-[11px] font-semibold text-gray-600 hover:text-gray-900 hover:underline">Limpar filtros</button>
-                            <button type="button" id="toggle-todas" class="flex-shrink-0 text-[11px] font-semibold text-gray-600 hover:text-gray-900">Selecionar todas</button>
+                            <p id="consulta-filtro-aproximado" class="hidden min-w-0 truncate text-sm" style="color:var(--ui-tint-amber-text)" aria-live="polite"></p>
+                            <button type="button" id="consulta-filtro-limpar" class="hidden flex-shrink-0 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">Limpar filtros</button>
+                            <button type="button" id="toggle-todas" class="flex-shrink-0 text-sm font-semibold text-gray-600 hover:text-gray-900">Selecionar todas</button>
                         </div>
                     </div>
                     @if(($totalRoadmap ?? 0) > 0)
                         {{-- Sem data-link: o SPA injetaria o partial e perderia o query string do modo. --}}
-                        <p class="mb-2 text-[10px] text-gray-400">
+                        <p class="mb-2 text-sm text-gray-500">
                             @if($mostrarRoadmap ?? false)
                                 Mostrando também {{ $totalRoadmap }} consulta{{ $totalRoadmap === 1 ? '' : 's' }} ainda não disponível{{ $totalRoadmap === 1 ? '' : 'eis' }}.
                                 <a href="/app/consultas" data-link class="font-semibold text-gray-600 underline hover:text-gray-900">Ver só as disponíveis</a>
@@ -544,7 +567,7 @@
                             @endif
                         </p>
                     @endif
-                    {{-- Grade PLANA e paginada (12 por página no desktop; 6 no celular). Os accordions
+                    {{-- Grade PLANA e paginada (20 por página no desktop; 10 no celular). Os accordions
                          por grupo morreram: com a categoria virando chip de filtro, o accordion
                          repetia o mesmo recorte e brigava com a paginação — uma página que atravessa
                          dois grupos não tem onde pendurar o cabeçalho do grupo. A categoria continua
@@ -651,11 +674,9 @@
                                                 $selecionavel ? null : ($fonte['motivo_manutencao'] ?? null),
                                             ])->filter()->implode(' — ');
                                         @endphp
-                                        {{-- Card do catálogo. Altura FIXA (não `min-height`): a grade
-                                             estica a linha inteira até o card mais alto, então texto
-                                             livre em um card desalinha os vizinhos. Slots: cabeçalho
-                                             (checkbox + estado + documentos) · categoria · nome (2
-                                             linhas) · descrição (2 linhas) · rodapé (preço + chips).
+                                        {{-- Card do catálogo. Altura mínima com crescimento pelo conteúdo.
+                                             A categoria não encolhe; a grade alinha os vizinhos.
+                                             Nome e descrição mantêm o limite de duas linhas.
                                              Tudo que for cortado continua no tooltip (`data-tip`,
                                              desenhado pelo consulta-fontes.js — o `title` nativo não
                                              aparecia dentro do card). Delay maior que o dos badges: o
@@ -675,7 +696,7 @@
                                         @endphp
                                         <label data-tip="{{ $tooltipNome }}" data-tip-delay="500"
                                                class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : 'border-gray-200 cursor-not-allowed bg-gray-50' }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
-                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};height:196px"
+                                               style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};min-height:216px"
                                                data-grupo="{{ $chaveGrupo }}"
                                                {{-- O índice é DOIS, não um. `data-busca` é o que IDENTIFICA a fonte — nome,
                                                     chave, órgão por extenso, UF de escopo e os sinônimos de
@@ -727,11 +748,11 @@
                                                     {{-- Hex inline: Tailwind v4 compila cor em oklch e não
                                                          renderiza em todo browser (regra do design system). --}}
                                                     <span class="flex-shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 font-semibold"
-                                                          style="background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:10px;line-height:1.5">{{ $fonte['estado_label'] ?? 'Em manutenção' }}</span>
+                                                          style="background-color:{{ $estadoCor[0] }};color:{{ $estadoCor[1] }};border-color:{{ $estadoCor[2] }};font-size:14px;line-height:1.4">{{ $fonte['estado_label'] ?? 'Em manutenção' }}</span>
                                                     <span class="flex items-center gap-1.5">
                                                         <span data-tip-titulo="Documentos aceitos" data-tip="{{ $documentosLabel }}"
-                                                              class="block flex-shrink cursor-default truncate rounded px-1.5 py-0.5 font-bold uppercase tracking-wide text-white"
-                                                              style="background-color:{{ $documentosHex }};font-size:9px;line-height:1.45">{{ $documentosLabel }}</span>
+                                                              class="block flex-shrink cursor-default truncate rounded px-1.5 py-0.5 font-semibold text-white"
+                                                              style="background-color:{{ $documentosHex }};font-size:14px;line-height:1.4">{{ $documentosLabel }}</span>
                                                         {{-- Selo de marcado, no lugar onde ficava a caixa de seleção.
                                                              A caixa desenhava um controle em TODO card, marcado ou
                                                              não, e 12 delas na grade viravam ruído: o card inteiro
@@ -772,20 +793,20 @@
                                             {{-- Categoria acima do nome (não só na cor do monograma): com
                                                  a grade plana e o filtro por busca, os grupos se misturam
                                                  na leitura e o card precisa dizer de onde veio. --}}
-                                            <span class="fonte-opt-categoria mt-2.5 block truncate font-bold uppercase" style="color:{{ $corCategoria($chaveGrupo) }};font-size:9px;letter-spacing:0.08em;line-height:1.4">{{ $grupo['label'] }}</span>
+                                            <span class="fonte-opt-categoria mt-2.5 block font-semibold" style="color:{{ $corCategoria($chaveGrupo) }};font-size:14px;letter-spacing:0;line-height:1.4;flex-shrink:0;overflow-wrap:anywhere">{{ $grupo['label'] }}</span>
                                             {{-- Caixa de 2 linhas SEMPRE (mesmo com nome de 1 linha):
                                                  alinha descrição, preço e chips entre cards vizinhos.
                                                  Clamp INLINE: `line-clamp-*` (display:-webkit-box) perde
                                                  pro `block` na ordem do CSS buildado. --}}
-                                            <span class="fonte-opt-nome mt-0.5 block text-[14px] font-semibold {{ $selecionavel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
-                                                  style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:34px">{{ $fonte['nome'] }}</span>
+                                            <span class="fonte-opt-nome mt-0.5 block text-base font-semibold {{ $selecionavel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
+                                                  style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:40px">{{ $fonte['nome'] }}</span>
                                             @if(!empty($fonte['descricao']))
                                                 {{-- `flex-shrink:0` é o que impede o corte NO MEIO da
                                                      linha: como item de uma coluna flex de altura fixa,
                                                      a caixa era espremida abaixo da altura que o clamp
                                                      já tinha decidido mostrar, e o `overflow:hidden`
                                                      fatiava a última linha na horizontal. --}}
-                                                <span class="fonte-opt-descricao mt-1 text-[11px] leading-snug text-gray-500"
+                                                <span class="fonte-opt-descricao mt-1 text-sm leading-snug text-gray-500"
                                                       style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0">{{ $fonte['descricao'] }}</span>
                                             @endif
                                             {{-- Cobertura desta consulta na seleção de alvos ("Roda em 8 de 11 alvos").
@@ -795,7 +816,7 @@
                                                  `atualizarCompatibilidade`; fica vazia no monitoramento, que não tem
                                                  seleção de alvos nesta etapa.
                                                  docs/plataforma/camada-consultas/aplicabilidade-por-alvo.md --}}
-                                            <span class="fonte-opt-cobertura mt-1 hidden text-[10px] font-semibold leading-snug"
+                                            <span class="fonte-opt-cobertura mt-1 hidden text-sm font-semibold leading-snug"
                                                   style="color:var(--ui-tint-amber-text);flex-shrink:0"></span>
                                             {{-- Rodapé em UMA linha: preço à esquerda, chips à direita.
                                                  Chips = especificidades (entrega assíncrona,
@@ -804,7 +825,7 @@
                                                  CatalogoFontesAvulsas::especificidades — a frase inteira
                                                  fica no tooltip e continua exibida no resultado. --}}
                                             <span class="fonte-opt-rodape mt-auto flex flex-shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-gray-100 pt-1.5">
-                                                <span class="fonte-opt-preco flex-shrink-0 text-[11px] leading-tight">{!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}</span>
+                                                <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">{!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}</span>
                                                 <span class="flex min-w-0 items-center justify-end gap-1 overflow-hidden">
                                                     @foreach($chipsVisiveis as $chip)
                                                         @php $chipAtencao = $chip['nivel'] === 'atencao'; @endphp
@@ -816,7 +837,7 @@
                                                              2px. `line-height` inline: com `overflow:hidden` na
                                                              própria caixa, `leading-none` corta a perna do ç/ã. --}}
                                                         <span data-tip-titulo="{{ $chip['rotulo'] }}" data-tip="{{ $chip['texto'] }}"
-                                                              class="block min-w-0 cursor-default truncate rounded border px-1.5 py-0.5 text-[9px] font-semibold"
+                                                              class="block min-w-0 cursor-default truncate rounded border px-1.5 py-0.5 text-sm font-semibold"
                                                               style="background-color: {{ $chipAtencao ? 'var(--ui-tint-amber-bg)' : 'var(--ui-surface-muted)' }}; color: {{ $chipAtencao ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-soft)' }}; border-color: {{ $chipAtencao ? 'var(--ui-tint-amber-border)' : 'var(--ui-border-soft)' }}; line-height:1.45">{{ $chip['rotulo'] }}</span>
                                                     @endforeach
                                                     @if($chipsOcultos->isNotEmpty())
@@ -826,7 +847,7 @@
                                                              (o JS respeita o \n). --}}
                                                         <span data-tip-titulo="{{ $chipsOcultos->count() === 1 ? 'Mais uma observação' : 'Mais '.$chipsOcultos->count().' observações' }}"
                                                               data-tip="{{ $chipsOcultos->map(fn ($c) => $c['rotulo'].' — '.$c['texto'])->implode("\n\n") }}"
-                                                              class="flex-shrink-0 cursor-default whitespace-nowrap rounded border border-dashed px-1.5 py-0.5 text-[9px] font-semibold"
+                                                              class="flex-shrink-0 cursor-default whitespace-nowrap rounded border border-dashed px-1.5 py-0.5 text-sm font-semibold"
                                                               style="background-color:var(--ui-surface-muted);color:var(--ui-text-muted);border-color:var(--ui-border);line-height:1.45">+{{ $chipsOcultos->count() }}</span>
                                                     @endif
                                                     @foreach($chipsPainel as $chip)
@@ -840,7 +861,7 @@
                                                                 onclick="event.preventDefault();event.stopPropagation();window.{{ $painel['fn'] }}&&window.{{ $painel['fn'] }}({{ isset($painel['arg']) ? "'".$painel['arg']."'" : '' }})"
                                                                 data-tip-titulo="{{ $chip['rotulo'] }}"
                                                                 data-tip="{{ $chip['texto'] }} {{ $painel['dica'] }}"
-                                                                class="flex-shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-[9px] font-semibold hover:bg-gray-100"
+                                                                class="flex-shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-sm font-semibold hover:bg-gray-100"
                                                                 style="background-color:var(--ui-surface-muted);color:var(--ui-text-soft);border-color:var(--ui-border-soft);line-height:1.45;text-decoration:underline dotted;text-underline-offset:2px">{{ $painel['rotulo'] ?? $chip['rotulo'] }}</button>
                                                     @endforeach
                                                 </span>
@@ -853,7 +874,7 @@
                     <p id="consultas-filtro-vazio" class="hidden rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
                         Nenhuma consulta corresponde aos filtros. <button type="button" class="consulta-filtro-limpar-inline font-semibold text-gray-700 underline hover:text-gray-900">Limpar filtros</button>
                     </p>
-                    {{-- Paginação: 12 por página no desktop e 6 no celular. Existe porque o catálogo
+                    {{-- Paginação: 20 por página no desktop e 10 no celular. Existe porque o catálogo
                          são ~90 cards, e rolar 90 para achar um é pior que filtrar — mas o filtro só
                          ajuda quem já sabe o nome. Os números são desenhados pelo JS
                          (`renderPaginacao`), que é quem sabe quantos sobraram depois do filtro.
@@ -863,7 +884,7 @@
                          (docs/plataforma/design-system/README.md § Paginação): container com régua,
                          info em 10px uppercase, botões 10px e o ativo no navy da ação (#1e4679) inline. --}}
                     <div id="catalogo-paginacao" class="mt-4 hidden flex-wrap items-center justify-between gap-2 border-t border-gray-300 px-0 py-3 sm:gap-3 sm:px-4">
-                        <p id="catalogo-paginacao-info" class="w-full text-center text-[10px] uppercase tracking-wide text-gray-500 sm:w-auto sm:text-left" aria-live="polite"></p>
+                        <p id="catalogo-paginacao-info" class="w-full text-center text-sm text-gray-500 sm:w-auto sm:text-left" aria-live="polite"></p>
                         <div id="catalogo-paginacao-botoes" class="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start"></div>
                     </div>
                 </div>
@@ -942,10 +963,10 @@
 
     #etapa-catalogo .kit-eyebrow {
         display: block;
-        font-size: 9.5px;
+        font-size: 14px;
         font-weight: 700;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
+        letter-spacing: 0;
+        text-transform: none;
         color: var(--ui-text-faint);
     }
     #etapa-catalogo .kit-nome {
@@ -964,7 +985,7 @@
         -webkit-box-orient: vertical;
         overflow: hidden;
         margin-top: 0.25rem;
-        font-size: 11px;
+        font-size: 14px;
         line-height: 1.45;
         color: var(--ui-text-muted);
     }
@@ -977,8 +998,8 @@
         border-radius: 9999px;
         border: 1px solid var(--ui-border-soft);
         background-color: var(--ui-surface-muted);
-        padding: 0.1rem 0.45rem;
-        font-size: 10px;
+        padding: 0.15rem 0.5rem;
+        font-size: 14px;
         line-height: 1.5;
         color: var(--ui-text-soft);
         white-space: nowrap;
@@ -1013,15 +1034,15 @@
        linha a margem colapsa a zero e a régua encostaria no último chip. O respiro vive no
        `margin-bottom` dos chips, que não disputa com o `auto`. */
     #etapa-catalogo .kit-chips { margin-bottom: 0.55rem; }
-    #etapa-catalogo .kit-contagem { font-size: 11px; color: var(--ui-text-muted); }
+    #etapa-catalogo .kit-contagem { font-size: 14px; color: var(--ui-text-muted); }
     #etapa-catalogo .kit-preco { display: inline-flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
     #etapa-catalogo .kit-desconto {
         align-self: center;
         border-radius: 9999px;
         border: 1px solid var(--ui-border-soft);
         background-color: var(--ui-tint-green-bg);
-        padding: 0.05rem 0.35rem;
-        font-size: 9.5px;
+        padding: 0.1rem 0.45rem;
+        font-size: 14px;
         font-weight: 700;
         line-height: 1.5;
         color: var(--ui-tint-green-text);
@@ -1033,7 +1054,7 @@
         border: 1px solid var(--ui-tint-amber-border);
         background-color: var(--ui-tint-amber-bg);
         padding: 0.25rem 0.45rem;
-        font-size: 10px;
+        font-size: 14px;
         line-height: 1.4;
         color: var(--ui-tint-amber-text);
     }

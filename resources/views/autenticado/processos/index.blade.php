@@ -59,13 +59,13 @@
         <div class="px-4 py-3 flex items-start justify-between gap-3 flex-wrap"
              style="background-color: var(--ui-action)">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-white uppercase tracking-wide">
+                <h1 class="text-lg sm:text-xl font-bold text-white">
                     Monitoramento Processual
                 </h1>
                 {{-- A cobertura saiu daqui para o botão da direita (componente `botao-cobertura`): link no meio
                      do subtítulo é o lugar onde o acervo NÃO conseguia repetir o mesmo gatilho, e a
                      pergunta é a mesma nas duas telas. --}}
-                <p class="text-xs mt-0.5" style="color: #bfd4ec">
+                <p class="text-sm mt-0.5" style="color: #bfd4ec">
                     Verificamos todo dia e avisamos quando houver movimentação.
                 </p>
             </div>
@@ -103,9 +103,9 @@
              preço único. --}}
         <div class="px-3 py-2" style="background-color: var(--ui-surface-muted)">
             <div class="text-base font-bold tabular-nums leading-none" style="color: var(--ui-action)">{{ $totaisTopo['monitorados'] }}</div>
-            <div class="text-[11px] text-gray-600 mt-0.5 leading-tight">monitorados</div>
+            <div class="text-sm text-gray-600 mt-0.5 leading-tight">monitorados</div>
             <button type="button" onclick="coberturaModal('modal-cobertura-processos', true)"
-                    class="text-[10px] text-gray-400 underline hover:text-gray-600 mt-0.5 leading-tight">
+                    class="text-sm text-gray-500 underline hover:text-gray-600 mt-0.5 leading-tight">
                 preço por tribunal
             </button>
         </div>
@@ -119,9 +119,9 @@
              R$ 0,00 e é a projeção que informa. --}}
         <div class="px-3 py-2" style="background-color: var(--ui-surface-muted)">
             <div class="text-base font-bold tabular-nums leading-none" style="color: var(--ui-action)">{{ \App\Support\Dinheiro::brl($gastoMonitoramento30 ?? 0) }}</div>
-            <div class="text-[11px] text-gray-600 mt-0.5 leading-tight">monitoramento · 30 dias</div>
+            <div class="text-sm text-gray-600 mt-0.5 leading-tight">monitoramento · 30 dias</div>
             @if($totaisTopo['monitorados'] > 0)
-                <div class="text-[10px] text-gray-400 mt-0.5 leading-tight">≈ {{ \App\Support\Dinheiro::brl($mensalEstimado ?? 0) }}/mês no ritmo atual</div>
+                <div class="text-sm text-gray-500 mt-0.5 leading-tight">≈ {{ \App\Support\Dinheiro::brl($mensalEstimado ?? 0) }}/mês no ritmo atual</div>
             @endif
         </div>
 
@@ -134,9 +134,9 @@
                  style="color: {{ $totaisTopo['nao_vistas'] > 0 ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)' }}">
                 {{ $totaisTopo['nao_vistas'] }}
             </div>
-            <div class="text-[11px] text-gray-600 mt-0.5 leading-tight">não vistas</div>
+            <div class="text-sm text-gray-600 mt-0.5 leading-tight">não vistas</div>
             @if($partesComNovidade > 0)
-                <div class="text-[10px] text-gray-400 mt-0.5 leading-tight">em {{ $partesComNovidade }} {{ $partesComNovidade === 1 ? 'parte' : 'partes' }}</div>
+                <div class="text-sm text-gray-500 mt-0.5 leading-tight">em {{ $partesComNovidade }} {{ $partesComNovidade === 1 ? 'parte' : 'partes' }}</div>
             @endif
         </div>
 
@@ -146,9 +146,9 @@
         <div class="px-3 py-2" style="background-color: var(--ui-surface-muted)">
             <div class="text-base font-bold tabular-nums leading-none"
                  style="color: {{ $saldoCurto ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)' }}">{{ \App\Support\Dinheiro::brl($saldo) }}</div>
-            <div class="text-[11px] text-gray-600 mt-0.5 leading-tight">de saldo</div>
+            <div class="text-sm text-gray-600 mt-0.5 leading-tight">de saldo</div>
             @if($saldoCurto)
-                <div class="text-[10px] mt-0.5 leading-tight" style="color: var(--ui-tint-amber-text)">não cobre o próximo mês</div>
+                <div class="text-sm mt-0.5 leading-tight" style="color: var(--ui-tint-amber-text)">não cobre o próximo mês</div>
             @endif
         </div>
 
@@ -160,8 +160,8 @@
            class="px-3 py-2 block col-span-2 sm:col-span-1 hover:bg-white transition-colors"
            style="background-color: var(--ui-surface-muted)">
             <div class="text-base font-bold tabular-nums leading-none" style="color: var(--ui-action)">{{ $totalAcervo }}</div>
-            <div class="text-[11px] text-gray-600 mt-0.5 leading-tight">no acervo</div>
-            <div class="text-[10px] text-gray-400 mt-0.5 underline leading-tight">ver todos</div>
+            <div class="text-sm text-gray-600 mt-0.5 leading-tight">no acervo</div>
+            <div class="text-sm text-gray-500 mt-0.5 underline leading-tight">ver todos</div>
         </a>
     </div>
 
@@ -176,7 +176,7 @@
     <div class="border border-gray-300 rounded overflow-hidden mb-4 {{ $temAcao ? 'border-l-4' : '' }}"
          @if($temAcao) style="border-left-color: var(--ui-tint-amber-text)" @endif>
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-            <span class="text-[10px] font-semibold uppercase tracking-widest"
+            <span class="text-base font-semibold"
                   style="color: {{ $temAcao ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)' }}">
                 Precisa de você
             </span>
@@ -185,7 +185,7 @@
         @if(! $temAcao)
             <div class="bg-white px-4 py-8 text-center">
                 <p class="text-sm font-semibold text-gray-900">Nada exige sua atenção agora</p>
-                <p class="text-xs text-gray-500 mt-1">
+                <p class="text-sm text-gray-500 mt-1">
                     Nenhum prazo em curso, nenhuma movimentação por ler e nenhum processo
                     movimentado fora do monitoramento.
                 </p>
@@ -202,7 +202,7 @@
                     <p class="text-sm font-semibold" style="color: var(--ui-tint-red-text)">
                         {{ $pausados }} {{ $pausados === 1 ? 'processo monitorado está PAUSADO' : 'processos monitorados estão PAUSADOS' }}
                     </p>
-                    <p class="text-xs text-gray-600 mt-0.5">
+                    <p class="text-sm text-gray-600 mt-0.5">
                         Enquanto a pausa durar, o tribunal não é relido e movimentação nova não
                         chega — nem por e-mail, nem nesta tela.
                     </p>
@@ -229,11 +229,11 @@
                          Cinza como o rótulo do bloco irmão ("Movimentações que você ainda não
                          viu"): eles são lidos na mesma varredura, e um título âmbar sobre linhas
                          que JÁ carregam vermelho/âmbar empilhava três quentes na mesma altura. --}}
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                    <span class="text-sm font-bold text-gray-600">
                         Prazos em aberto
                     </span>
                     <a href="{{ route('app.prazos') }}" data-link
-                       class="text-[11px] text-gray-500 hover:text-gray-900 hover:underline">
+                       class="text-sm text-gray-500 hover:text-gray-900 hover:underline">
                         Agenda completa{{ $agenda['total'] > $agenda['itens']->count() ? ' ('.$agenda['total'].')' : '' }} &rarr;
                     </a>
                 </div>
@@ -272,17 +272,17 @@
                             {{-- A distância vem primeiro e colorida — é a leitura de um relance.
                                  A data completa fica ao lado, em mono: "há 5 dias" responde a
                                  urgência, "05/08/2026" é o que o advogado confere e conta. --}}
-                            <span class="shrink-0 text-[12px] font-bold" style="color: {{ $cor }}">
+                            <span class="shrink-0 text-sm font-bold" style="color: {{ $cor }}">
                                 {{ $audiencia ? 'Audiência' : $quando }}
                             </span>
-                            <span class="shrink-0 text-[11px] font-mono text-gray-500">
+                            <span class="shrink-0 text-sm font-mono text-gray-500">
                                 {{ $item['data']->format('d/m/Y') }}
                             </span>
 
                             {{-- Navy: é o alvo de clique da linha, e em preto não se distinguia do
                                  texto morto ao lado. Design system usa #1e4679 para o que se aciona. --}}
                             <a href="{{ route('app.processos.show', $item['processo_id']) }}" data-link
-                               class="text-[13px] font-semibold hover:underline" style="color: var(--ui-action)">
+                               class="text-sm font-semibold hover:underline" style="color: var(--ui-action)">
                                 {{ $item['parte'] }}
                             </a>
 
@@ -290,13 +290,13 @@
                                  começa a correr" (o selo já disse) e o que varia é a via da
                                  intimação — DJE ou decurso da leitura no portal —, que é o que
                                  explica a data. Em audiência é o contrário: o tipo dela é o dado. --}}
-                            <span class="text-[12px] text-gray-500 min-w-0 line-clamp-1">
+                            <span class="text-sm text-gray-500 min-w-0 line-clamp-1">
                                 {{ $audiencia
                                     ? trim(implode(' · ', array_filter([$item['acao'] ?? null, $item['detalhe'] ?? null])))
                                     : ($item['detalhe'] ?? '') }}
                             </span>
 
-                            <span class="ml-auto shrink-0 font-mono text-[11px] text-gray-400">
+                            <span class="ml-auto shrink-0 font-mono text-sm text-gray-500">
                                 {{ $item['processo'] }}
                             </span>
                         </li>
@@ -311,11 +311,11 @@
         @if($naoVistas->isNotEmpty())
             <div class="bg-white border-b border-gray-200">
                 <div class="px-4 py-2 flex items-center justify-between gap-2 border-b border-gray-100">
-                    <span class="text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                    <span class="text-sm font-bold text-gray-600">
                         Movimentações que você ainda não viu
                     </span>
                     <a href="{{ route('app.processos.acervo', ['filtro' => 'movimentados', 'modo' => 'lista']) }}" data-link
-                       class="text-[11px] text-gray-500 hover:text-gray-900 hover:underline">
+                       class="text-sm text-gray-500 hover:text-gray-900 hover:underline">
                         Ver no acervo &rarr;
                     </a>
                 </div>
@@ -323,7 +323,7 @@
                 <ul class="divide-y divide-gray-100">
                     @foreach($naoVistas as $mov)
                         <li class="px-4 py-2 flex items-baseline gap-2.5">
-                            <span class="shrink-0 text-[10px] font-mono text-gray-400">
+                            <span class="shrink-0 text-sm font-mono text-gray-500">
                                 {{ $mov->data?->format('d/m/Y') }}
                             </span>
                             {{-- O ponto diz o tipo sem gastar um badge — mesmas cores da linha do
@@ -333,7 +333,7 @@
 
                             @php $semParte = ! $mov->processo?->nomeDaParte(); @endphp
                             <a href="{{ route('app.processos.show', $mov->processo_id) }}" data-link
-                               class="text-[13px] font-semibold hover:underline shrink-0 {{ $semParte ? 'text-gray-400 italic font-normal' : '' }}"
+                               class="text-sm font-semibold hover:underline shrink-0 {{ $semParte ? 'text-gray-400 italic font-normal' : '' }}"
                                @if(! $semParte) style="color: var(--ui-action)" @endif>
                                 {{ $mov->processo?->nomeDaParte() ?: 'Sem cliente vinculado' }}
                             </a>
@@ -341,11 +341,11 @@
                             {{-- O TEOR, não o `rotulo`: o rótulo é a chave de classificação
                                  (minúscula, sem acento, cortada em 150) e não foi feito para ser
                                  lido — é o mesmo motivo pelo qual a agenda não o usa. --}}
-                            <span class="text-[12px] text-gray-600 min-w-0 line-clamp-1" title="{{ $mov->texto }}">
+                            <span class="text-sm text-gray-600 min-w-0 line-clamp-1" title="{{ $mov->texto }}">
                                 {{ $mov->texto }}
                             </span>
 
-                            <span class="ml-auto shrink-0 font-mono text-[11px] text-gray-400">
+                            <span class="ml-auto shrink-0 font-mono text-sm text-gray-500">
                                 {{ $mov->processo?->numero_formatado ?: $mov->processo?->numero_cnj }}
                             </span>
                         </li>
@@ -367,7 +367,7 @@
                         <p class="text-sm font-semibold text-gray-900">
                             {{ $travados.($travados === 1 ? ' processo movimentou' : ' processos movimentaram').' e você não está acompanhando' }}
                         </p>
-                        <p class="text-xs text-gray-600 mt-0.5">
+                        <p class="text-sm text-gray-600 mt-0.5">
                             Movimentação nova depois da descoberta. Assine para ver o que aconteceu e
                             ser avisado das próximas — {{ \App\Support\Dinheiro::brl($precoVarredura) }} por verificação.
                         </p>
@@ -393,7 +393,7 @@
 
                          ⚠️ Frase antes dos chips: sem ela, uma fileira de nomes logo abaixo de "1
                          processo movimentou" parecia lista de processos, não recorte por cliente. --}}
-                    <p class="text-[11px] text-gray-500 mt-2.5 mb-1.5">
+                    <p class="text-sm text-gray-500 mt-2.5 mb-1.5">
                         {{ count($gruposTravados) === 1 ? 'A parte envolvida' : 'As partes envolvidas' }} &mdash;
                         clique para filtrar o acervo
                     </p>
@@ -401,12 +401,12 @@
                         @foreach($gruposTravados as $grupo)
                             <a href="{{ route('app.processos.acervo', array_filter(['filtro' => 'travados', 'modo' => 'lista', 'alvo' => $grupo['chave']])) }}"
                                data-link
-                               class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full text-[11px] transition-opacity hover:opacity-80"
+                               class="inline-flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-full text-sm transition-opacity hover:opacity-80"
                                style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-amber-text)"
                                title="Ver os processos de {{ $grupo['nome'] }} que movimentaram sem monitoramento">
                                 <span class="font-semibold truncate" style="max-width: 220px">{{ $grupo['nome'] }}</span>
                                 <span class="inline-flex items-center justify-center rounded-full font-bold text-white"
-                                      style="min-width:17px;height:17px;padding:0 4px;background-color:#b45309;font-size:10px">
+                                      style="min-width:17px;height:17px;padding:0 4px;background-color:#b45309;font-size: 14px">
                                     {{ $grupo['travados'] }}
                                 </span>
                             </a>
@@ -422,7 +422,7 @@
              cobertura. --}}
         @if($agenda['descobertos'] > 0)
             <div class="bg-white px-4 py-2 border-b border-gray-200">
-                <p class="text-[11px] text-gray-500">
+                <p class="text-sm text-gray-500">
                     Há {{ $agenda['descobertos'] }}
                     {{ $agenda['descobertos'] === 1 ? 'compromisso' : 'compromissos' }} em processos
                     fora do monitoramento — como ninguém relê o tribunal neles, a agenda deles está
@@ -440,10 +440,10 @@
          vai para o acervo, que é a tela com filtro, ordenação e paginação. --}}
     <div class="border border-gray-300 rounded overflow-hidden mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-            <span class="text-[10px] font-semibold uppercase tracking-widest" style="color: var(--ui-action)">
+            <span class="text-base font-semibold" style="color: var(--ui-action)">
                 Em monitoramento
             </span>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">
+            <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
                 {{ $totaisTopo['monitorados'] }}
             </span>
         </div>
@@ -453,7 +453,7 @@
                 <p class="text-sm font-semibold text-gray-900">
                     {{ $totalAcervo === 0 ? 'Nenhum processo ainda' : 'Nenhum processo em monitoramento' }}
                 </p>
-                <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto leading-relaxed">
+                <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto leading-relaxed">
                     @if($totalAcervo === 0)
                         Cole o número CNJ de um processo para começar a monitorá-lo, ou busque pelo
                         CPF/CNPJ da parte para o tribunal listar o que existe. Verificamos todo dia e
@@ -490,7 +490,7 @@
                      dela leria como outro bloco, e ele é o fim DESTA lista. --}}
                 <div class="px-4 pb-3 pt-1 text-center" style="background-color: var(--ui-canvas)">
                     <a href="{{ route('app.processos.acervo', ['filtro' => 'monitorados', 'modo' => 'lista']) }}" data-link
-                       class="text-[12px] text-gray-600 hover:text-gray-900 hover:underline">
+                       class="text-sm text-gray-600 hover:text-gray-900 hover:underline">
                         Ver os {{ $totaisTopo['monitorados'] }} monitorados no acervo &rarr;
                     </a>
                 </div>

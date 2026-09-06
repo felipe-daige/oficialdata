@@ -29,6 +29,6 @@
             </svg>
         </span>
     @elseif($pillVisivel)
-        <span style="margin-left:auto; white-space:nowrap; font-size:9px; font-weight:700; line-height:1; padding:2px 6px; border-radius:9999px; background-color:{{ $pillCores['bg'] }}; color:{{ $pillCores['fg'] }}; text-transform:uppercase; letter-spacing:0.04em;">{{ $pill }}</span>
+        <span style="margin-left:auto; white-space:nowrap; font-size:14px; font-weight:600; line-height:1.2; padding:2px 8px; border-radius:9999px; background-color:{{ $pillCores['bg'] }}; color:{{ $pillCores['fg'] }}; letter-spacing:0;">{{ $pill }}</span>
     @endif
 </a>

@@ -96,7 +96,7 @@ return [
     // certificado já está pago). `webcidadao` NÃO entra — lá cada emissão gasta um captcha.
     // `assistido` entra aqui porque a etapa 1 NÃO faz chamada externa — o custo dela é trabalho
     // humano nosso, que vive no preço da fonte, não numa fatura de provedor.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'datageo', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'datageo', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes'],
 
     'providers' => [
         'minhareceita' => [
@@ -598,6 +598,58 @@ return [
             // Latência medida no 1º lote real — null = não medido (nunca estimativa).
             'latencia_p50_s' => env('PORTAL_TRANSPARENCIA_LATENCIA_P50_S') !== null ? (int) env('PORTAL_TRANSPARENCIA_LATENCIA_P50_S') : null,
             'latencia_p95_s' => env('PORTAL_TRANSPARENCIA_LATENCIA_P95_S') !== null ? (int) env('PORTAL_TRANSPARENCIA_LATENCIA_P95_S') : null,
+
+            /*
+             * ═══ Comprovante OFICIAL: a página do PORTAL, impressa ═══
+             *
+             * A API acima é dado; isto é PAPEL. A CGU não emite certidão por estes cadastros, então
+             * a peça de maior qualidade que a fonte admite é a página de detalhe da sanção no
+             * portal HTML — a mesma que a revenda InfoSimples entregava como `site_receipt`.
+             *
+             * 🔴 Nasce DESLIGADO. Ligar significa: gastar ~US$ 0,002 de CapSolver por token de AWS
+             * WAF, ocupar o contêiner de RPA por ~20 s e depender do proxy BR — tudo isso só no
+             * desfecho POSITIVO, que nestas fontes é raro. Quem liga aceita esse custo.
+             */
+            'comprovante_oficial' => filter_var(env('PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL', false), FILTER_VALIDATE_BOOLEAN),
+            // Vida do cookie `aws-waf-token` no cache. Curta de propósito: ele vence sozinho e tem
+            // orçamento de requisições, e token vencido custa uma ida e volta ao portal.
+            'waf_token_ttl' => (int) env('PORTAL_TRANSPARENCIA_WAF_TTL', 300),
+            // User-Agent do consumo. 🔴 O WAF pontua o UA junto do cookie: o padrão do cliente HTTP
+            // (e o `HeadlessChrome` do chromium) leva 403 pelo MESMO IP em que um navegador passa.
+            'user_agent' => env(
+                'PORTAL_TRANSPARENCIA_USER_AGENT',
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+            ),
+            // Teto de linhas lidas da busca do portal ao procurar a página de detalhe do alvo.
+            'comprovante_max_linhas' => (int) env('PORTAL_TRANSPARENCIA_COMPROVANTE_MAX_LINHAS', 30),
+            // Espera, no navegador, entre o `200` e o print: a página é SPA e o conteúdo chega por
+            // AJAX. Curta demais imprime o esqueleto — um PDF que parece documento e não é.
+            'comprovante_espera_ms' => (int) env('PORTAL_TRANSPARENCIA_COMPROVANTE_ESPERA_MS', 3500),
+            'comprovante_timeout' => (int) env('PORTAL_TRANSPARENCIA_COMPROVANTE_TIMEOUT', 120),
+        ],
+
+        /*
+         * TCU — webservices públicos oficiais, SEM AUTENTICAÇÃO, no lugar da revenda InfoSimples
+         * de `certidao_tcu`, `tcu_cni_inidoneo` e `tcu_cni_inabilitado`. Medido ao vivo em
+         * 2026-09-04 (`docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`).
+         *
+         * 🔴 `base_url_cni` NÃO valida corpo vazio: um POST sem filtro devolve a lista nacional
+         * inteira. `TcuCertidoesProvider` nunca chama sem documento de 11/14 dígitos.
+         */
+        'tcu_certidoes' => [
+            'base_url_certidoes' => env('TCU_CERTIDOES_BASE_URL', 'https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes'),
+            'base_url_cni' => env('TCU_CNI_BASE_URL', 'https://certidoes.apps.tcu.gov.br/api/publico'),
+            'timeout' => (int) env('TCU_CERTIDOES_TIMEOUT', 30),
+            // 🔴 Kill-switch do DOCUMENTO oficial, não da consulta. Desligado, as 3 fontes seguem
+            // entregando veredito pelo caminho nativo e o comprovante volta a ser o sintético —
+            // é a saída sem deploy caso o TCU mude o captcha ou o endpoint da certidão.
+            'emitir_certidao' => filter_var(env('TCU_CERTIDOES_EMITIR_PDF', true), FILTER_VALIDATE_BOOLEAN),
+            // Orçamento da prova de trabalho do captcha Altcha do portal de certidões (`AltchaPow`).
+            // Medido no contêiner do app: ~10 s por emissão. O teto existe para que um aumento de
+            // dificuldade na origem não prenda o worker — estourou, a consulta sai sem PDF.
+            'pow_teto_segundos' => (int) env('TCU_CERTIDOES_POW_TETO_S', 45),
+            'latencia_p50_s' => env('TCU_CERTIDOES_LATENCIA_P50_S') !== null ? (int) env('TCU_CERTIDOES_LATENCIA_P50_S') : null,
+            'latencia_p95_s' => env('TCU_CERTIDOES_LATENCIA_P95_S') !== null ? (int) env('TCU_CERTIDOES_LATENCIA_P95_S') : null,
         ],
 
         'siam' => [
@@ -974,6 +1026,17 @@ return [
     'cnep_provider' => env('CONSULTAS_CNEP_PROVIDER', 'infosimples'),
     'cepim_provider' => env('CONSULTAS_CEPIM_PROVIDER', 'infosimples'),
     'leniencia_provider' => env('CONSULTAS_LENIENCIA_PROVIDER', 'infosimples'),
+    // CEAF é a 5ª da família — ficou de fora da leva de 2026-09-04, migrada depois (mesmo padrão).
+    'ceaf_provider' => env('CONSULTAS_CEAF_PROVIDER', 'infosimples'),
+
+    // Troca STAGED das 3 fontes do TCU: qual provider cada uma usa. `infosimples` (default) é a
+    // revenda atual; `tcu_certidoes` é o webservice público SEM AUTENTICAÇÃO do TCU
+    // (`docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`). Grátis, sem captcha,
+    // sem chave. Reversível sem deploy, por fonte — `chave`/`slug`/`custoCreditos` não mudam.
+    // ENV: CONSULTAS_{CERTIDAO_TCU,TCU_CNI_INIDONEO,TCU_CNI_INABILITADO}_PROVIDER.
+    'certidao_tcu_provider' => env('CONSULTAS_CERTIDAO_TCU_PROVIDER', 'infosimples'),
+    'tcu_cni_inidoneo_provider' => env('CONSULTAS_TCU_CNI_INIDONEO_PROVIDER', 'infosimples'),
+    'tcu_cni_inabilitado_provider' => env('CONSULTAS_TCU_CNI_INABILITADO_PROVIDER', 'infosimples'),
 
     // GUARD DE TESTE: se NÃO vazio, só estes CNPJs (14 dígitos, CSV) realmente chamam o
     // InfoSimples — qualquer outro é bloqueado ANTES da chamada (sem cobrança). Use durante os

@@ -14,18 +14,18 @@
         <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#b91c1c">Zona de perigo</span>
-                    <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Ação administrativa</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#b91c1c">Zona de perigo</span>
+                    <span class="text-sm font-semibold text-gray-500">Ação administrativa</span>
                 </div>
-                <h2 class="text-sm font-bold text-gray-900 mt-2">Excluir usuário</h2>
-                <p class="text-[12px] text-gray-600 mt-1">
+                <h2 class="text-lg font-bold text-gray-900 mt-2">Excluir usuário</h2>
+                <p class="text-sm text-gray-600 mt-1">
                     Anonimiza dados pessoais, bloqueia o login e cancela a assinatura local. Documentos e dados fiscais permanecem preservados por retenção legal.
                 </p>
                 @if(! $deletePodeExcluir)
-                    <p class="text-[12px] font-semibold mt-2" style="color:var(--ui-tint-red-text)">Indisponível para a própria conta, administradores ou usuários já anonimizados.</p>
+                    <p class="text-sm font-semibold mt-2" style="color:var(--ui-tint-red-text)">Indisponível para a própria conta, administradores ou usuários já anonimizados.</p>
                 @endif
             </div>
-            <div class="md:text-right text-[12px] text-gray-600 min-w-0">
+            <div class="md:text-right text-sm text-gray-600 min-w-0">
                 <p class="font-mono font-semibold text-gray-900">ID #{{ $deleteUsuario->id }}</p>
                 <p class="truncate">{{ $deleteNome }}</p>
                 <p class="truncate">{{ $deleteUsuario->email }}</p>
@@ -44,11 +44,11 @@
         @method('DELETE')
 
         <div>
-            <label class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Motivo obrigatório</label>
+            <label class="block text-sm font-semibold text-gray-500 mb-1">Motivo obrigatório</label>
             <input
                 type="text"
                 name="motivo"
-                class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded"
+                class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded"
                 placeholder="Ex.: solicitação LGPD, conta duplicada..."
                 required
                 @disabled(! $deletePodeExcluir)
@@ -61,7 +61,7 @@
                 data-admin-delete-open
                 data-delete-modal="{{ $deleteModalId }}"
                 @disabled(! $deletePodeExcluir)
-                class="w-full text-white text-[12px] font-semibold px-3 py-2.5 rounded disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
+                class="w-full text-white text-sm font-semibold px-3 py-2.5 rounded disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
                 style="background-color:#b91c1c"
             >
                 Excluir usuário
@@ -85,9 +85,9 @@
                             !
                         </div>
                         <div class="min-w-0">
-                            <p class="text-[10px] font-bold uppercase tracking-wide" style="color:var(--ui-tint-red-text)">Confirmação irreversível</p>
-                            <h3 id="{{ $deleteTitleId }}" class="mt-1 text-base font-bold text-gray-900">Anonimizar este usuário?</h3>
-                            <p id="{{ $deleteDescId }}" class="mt-1 text-[13px] text-gray-700">
+                            <p class="text-sm font-bold" style="color:var(--ui-tint-red-text)">Confirmação irreversível</p>
+                            <h3 id="{{ $deleteTitleId }}" class="mt-1 text-lg font-bold text-gray-900">Anonimizar este usuário?</h3>
+                            <p id="{{ $deleteDescId }}" class="mt-1 text-sm text-gray-700">
                                 Esta ação bloqueia o acesso de <strong>{{ $deleteNome }}</strong>, remove dados pessoais da conta e cancela a assinatura local.
                             </p>
                         </div>
@@ -95,23 +95,23 @@
                 </div>
 
                 <div class="px-4 sm:px-5 py-4 space-y-4 overflow-y-auto">
-                    <div class="rounded border border-gray-200 bg-gray-50 p-3 text-[12px] text-gray-700">
+                    <div class="rounded border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">ID</p>
+                                <p class="text-sm font-semibold text-gray-600">ID</p>
                                 <p class="mt-0.5 font-mono font-semibold text-gray-900">#{{ $deleteUsuario->id }}</p>
                             </div>
                             <div class="sm:col-span-2 min-w-0">
-                                <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Conta</p>
+                                <p class="text-sm font-semibold text-gray-600">Conta</p>
                                 <p class="mt-0.5 truncate font-semibold text-gray-900">{{ $deleteNome }}</p>
                                 <p class="truncate text-gray-500">{{ $deleteUsuario->email }}</p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                         <div class="rounded border border-gray-200 p-3">
-                            <p class="font-bold text-gray-900">O que será alterado</p>
+                            <p class="text-lg font-bold text-gray-900">O que será alterado</p>
                             <ul class="mt-2 space-y-1 text-gray-600">
                                 <li>Dados pessoais serão anonimizados.</li>
                                 <li>Login e sessões futuras ficam bloqueados.</li>
@@ -119,7 +119,7 @@
                             </ul>
                         </div>
                         <div class="rounded border border-gray-200 p-3">
-                            <p class="font-bold text-gray-900">O que permanece</p>
+                            <p class="text-lg font-bold text-gray-900">O que permanece</p>
                             <ul class="mt-2 space-y-1 text-gray-600">
                                 <li>Documentos e dados fiscais seguem retidos.</li>
                                 <li>A trilha administrativa registra o motivo.</li>
@@ -129,11 +129,11 @@
                     </div>
 
                     <div>
-                        <label class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1">Digite ANONIMIZAR para confirmar</label>
+                        <label class="block text-sm font-semibold text-gray-500 mb-1">Digite ANONIMIZAR para confirmar</label>
                         <input
                             type="text"
                             name="confirmacao"
-                            class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded font-mono tracking-wide"
+                            class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded font-mono tracking-wide"
                             placeholder="ANONIMIZAR"
                             autocomplete="off"
                             pattern="ANONIMIZAR"
@@ -148,14 +148,14 @@
                 <div class="px-4 sm:px-5 py-3 sm:py-4 border-t border-gray-200 bg-gray-50 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
                     <button
                         type="button"
-                        class="px-4 py-2.5 rounded border border-gray-300 bg-white text-[12px] font-bold uppercase tracking-wide text-gray-700 hover:bg-gray-100"
+                        class="px-4 py-2.5 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100"
                         data-admin-delete-close
                     >
                         Cancelar
                     </button>
                     <button
                         type="submit"
-                        class="px-4 py-2.5 rounded text-white text-[12px] font-bold uppercase tracking-wide disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
+                        class="px-4 py-2.5 rounded text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
                         style="background-color:#b91c1c"
                         data-admin-delete-submit
                         disabled

@@ -158,7 +158,7 @@
 
         if (criticalError && criticalError.title) {
             var titleNode = document.createElement('p');
-            titleNode.className = 'text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2';
+            titleNode.className = 'text-sm font-semibold text-gray-500 mb-2';
             titleNode.textContent = criticalError.title;
             card.appendChild(titleNode);
         }

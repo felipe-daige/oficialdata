@@ -48,7 +48,7 @@
         if (!error) {
             error = document.createElement('p');
             error.setAttribute('data-admin-action-inline-error', '');
-            error.className = 'text-[11px] font-semibold';
+            error.className = 'text-sm font-semibold';
             error.style.color = 'var(--ui-tint-red-text)';
 
             if (submit && submit.parentNode === form) {

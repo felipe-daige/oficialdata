@@ -73,7 +73,7 @@
     --doc-largura: 1320px;
 
     --measure: 68ch;
-    --step--1: 0.815rem;
+    --step--1: 0.875rem;
     --step-0:  1rem;
     --step-1:  1.22rem;
     --step-2:  1.55rem;
@@ -200,7 +200,7 @@
 
   .docs-ver {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.68rem;
+    font-size: 0.875rem;
     color: var(--ink-faint);
     border: 1px solid var(--rule-strong);
     border-radius: 2px;
@@ -212,7 +212,7 @@
     display: flex;
     align-items: center;
     gap: 1.15rem;
-    font-size: 0.83rem;
+    font-size: 0.875rem;
     flex: none;
   }
   .docs-nav a { color: var(--ink-soft); text-decoration: none; }
@@ -242,7 +242,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1.5rem;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     color: var(--ink-faint);
   }
   .docs-foot__in a { color: var(--ink-soft); text-decoration: none; }
@@ -259,7 +259,7 @@
     color: var(--ink);
     border-radius: 0 3px 3px 0;
     padding: 0.8rem 1.1rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.55;
     margin: 0;
   }
@@ -331,7 +331,7 @@
   .fact:last-child { border-right: 0; }
   .fact dt {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.7rem;
+    font-size: 0.875rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-faint);
@@ -366,7 +366,7 @@
       border-left: 2px solid transparent;
       color: var(--ink-soft);
       text-decoration: none;
-      font-size: 0.87rem;
+      font-size: 0.875rem;
       line-height: 1.35;
     }
     .rail a:hover { color: var(--ink); border-left-color: var(--rule-strong); }
@@ -410,7 +410,7 @@
   .guia .step-head h3 { margin: 0; }
   .step-num {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     color: var(--accent);
@@ -438,7 +438,7 @@
     border-top: 1px solid var(--rule);
     padding-top: 1.5rem;
     color: var(--ink-faint);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     max-width: var(--measure);
   }
 
@@ -458,7 +458,7 @@
   .note--accent { border-left-color: var(--accent); background: var(--accent-soft); }
   .note-label {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.7rem;
+    font-size: 0.875rem;
     letter-spacing: 0.11em;
     text-transform: uppercase;
     font-weight: 600;
@@ -482,14 +482,14 @@
   .docs pre code {
     background: none;
     padding: 0;
-    font-size: 0.83rem;
+    font-size: 0.875rem;
     color: inherit;
     word-break: normal;
     font-family: "IBM Plex Mono", ui-monospace, monospace;
   }
   .guia code {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.87em;
+    font-size: 1em;
     background: var(--surface-alt);
     padding: 0.1em 0.35em;
     border-radius: 3px;
@@ -504,7 +504,7 @@
   .tw th, .tw td { text-align: left; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
   .tw thead th {
     background: var(--surface-alt);
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     letter-spacing: 0.09em;
     text-transform: uppercase;
     font-family: "IBM Plex Mono", ui-monospace, monospace;
@@ -514,7 +514,7 @@
   }
   .tw tbody tr:last-child td { border-bottom: 0; }
   .num  { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.85em; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 1em; }
 
   .ufs {
     display: grid;
@@ -527,8 +527,8 @@
     margin-bottom: 1.2rem;
   }
   .uf { background: var(--surface); padding: 0.55rem 0.7rem; display: flex; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
-  .uf b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
-  .uf span { font-variant-numeric: tabular-nums; font-size: 0.86rem; font-weight: 500; }
+  .uf b { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.875rem; font-weight: 600; color: var(--ink-soft); }
+  .uf span { font-variant-numeric: tabular-nums; font-size: 0.875rem; font-weight: 500; }
   .uf--cheap span { color: var(--accent); }
   .uf--dear  span { color: var(--money); }
 
@@ -545,15 +545,15 @@
   .link-card { background: var(--surface); padding: 1.15rem 1.25rem; }
   .link-card .slug {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.74rem;
+    font-size: 0.875rem;
     color: var(--accent);
     display: block;
     margin-bottom: 0.5rem;
     word-break: break-all;
   }
   .link-card h4 { margin: 0 0 0.4rem; font-size: 1.02rem; font-family: "IBM Plex Serif", ui-serif, Georgia, serif; font-weight: 600; }
-  .link-card p { font-size: 0.88rem; color: var(--ink-soft); margin: 0 0 0.7rem; }
-  .link-meta { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; border-top: 1px solid var(--rule); padding-top: 0.6rem; }
+  .link-card p { font-size: 0.875rem; color: var(--ink-soft); margin: 0 0 0.7rem; }
+  .link-meta { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.875rem; border-top: 1px solid var(--rule); padding-top: 0.6rem; }
   .link-meta div { display: flex; justify-content: space-between; gap: 0.5rem; }
   .link-meta dt { color: var(--ink-faint); }
   .link-meta dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -596,7 +596,7 @@
   .docs-comece a { color: var(--accent); }
   .docs-comece code {
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 0.85em;
+    font-size: 1em;
     background: var(--surface);
     padding: 0.1em 0.35em;
     border-radius: 3px;

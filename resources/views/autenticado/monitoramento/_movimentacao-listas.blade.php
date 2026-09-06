@@ -2,13 +2,13 @@
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
     {{-- Principais produtos --}}
     <div class="rounded-lg border border-slate-200 bg-white p-3">
-        <p class="text-[10px] text-slate-400 uppercase tracking-wide mb-2">Principais produtos</p>
+        <p class="text-sm text-slate-400 mb-2">Principais produtos</p>
         @if(empty($top_produtos))
-            <p class="text-[11px] text-slate-400">Sem produtos no acervo.</p>
+            <p class="text-sm text-slate-400">Sem produtos no acervo.</p>
         @else
-            <table class="w-full text-[11px] border-collapse">
+            <table class="w-full text-sm border-collapse">
                 <thead>
-                    <tr class="text-slate-400 uppercase tracking-wide border-b border-slate-200">
+                    <tr class="text-slate-400 border-b border-slate-200">
                         <th class="text-left font-medium py-0.5 pr-2">Descrição</th>
                         <th class="text-right font-medium py-0.5 whitespace-nowrap">Valor</th>
                         <th class="text-right font-medium py-0.5 pl-2 whitespace-nowrap">Qtd</th>
@@ -29,13 +29,13 @@
 
     {{-- CFOPs --}}
     <div class="rounded-lg border border-slate-200 bg-white p-3">
-        <p class="text-[10px] text-slate-400 uppercase tracking-wide mb-2">Principais CFOPs</p>
+        <p class="text-sm text-slate-400 mb-2">Principais CFOPs</p>
         @if(empty($top_cfops))
-            <p class="text-[11px] text-slate-400">Sem CFOPs no acervo.</p>
+            <p class="text-sm text-slate-400">Sem CFOPs no acervo.</p>
         @else
-            <table class="w-full text-[11px] border-collapse">
+            <table class="w-full text-sm border-collapse">
                 <thead>
-                    <tr class="text-slate-400 uppercase tracking-wide border-b border-slate-200">
+                    <tr class="text-slate-400 border-b border-slate-200">
                         <th class="text-left font-medium py-0.5 pr-2 whitespace-nowrap">CFOP</th>
                         <th class="text-left font-medium py-0.5 pr-2">Descrição</th>
                         <th class="text-right font-medium py-0.5 whitespace-nowrap">Valor</th>

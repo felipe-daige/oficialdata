@@ -21,7 +21,7 @@
         </style>
 
         {{-- Voltar --}}
-        <a href="/app/faixa-comercial" data-link class="inline-flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900 hover:underline mb-5 sm:mb-6 py-1 -my-1 transition-colors">
+        <a href="/app/faixa-comercial" data-link class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 hover:underline mb-5 sm:mb-6 py-1 -my-1 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
@@ -45,7 +45,7 @@
                 {{-- Gateway não configurado — fallback honesto, sem simulação --}}
                 <div class="p-4 rounded border border-gray-300 border-l-4 border-l-amber-500 bg-amber-50">
                     <p class="text-sm text-gray-800 font-semibold mb-1">Pagamento on-line indisponível</p>
-                    <p class="text-xs text-gray-600">O gateway de pagamento ainda não está configurado nesta conta. Tente novamente em instantes.</p>
+                    <p class="text-sm text-gray-600">O gateway de pagamento ainda não está configurado nesta conta. Tente novamente em instantes.</p>
                 </div>
             @else
                 {{-- Estado de carregamento do Brick --}}
@@ -53,7 +53,7 @@
                     <svg class="w-6 h-6 ck-spinner text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="10" stroke-width="2" stroke-dasharray="31.4 31.4" stroke-linecap="round"/>
                     </svg>
-                    <span class="text-[11px] text-gray-500 uppercase tracking-wide">Carregando pagamento seguro…</span>
+                    <span class="text-sm text-gray-500">Carregando pagamento seguro…</span>
                 </div>
 
                 {{-- Container do Payment Brick (cartão + Pix renderizados pelo MP) --}}
@@ -67,28 +67,28 @@
                     </span>
                     <div class="flex items-center gap-2 max-w-sm mx-auto">
                         <input type="text" readonly id="ck-pix-code"
-                               class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-xs text-gray-500 bg-gray-50 font-mono truncate">
+                               class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-500 bg-gray-50 font-mono truncate">
                         <div class="relative">
                             <button type="button" onclick="window._ckCopyPix && window._ckCopyPix()"
-                                    class="px-3 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded text-xs font-medium text-gray-700 transition-colors whitespace-nowrap">
+                                    class="px-3 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded text-sm font-medium text-gray-700 transition-colors whitespace-nowrap">
                                 Copiar
                             </button>
                             <span id="ck-pix-copied"
-                                  class="pointer-events-none absolute -top-8 left-1/2 whitespace-nowrap px-2 py-1 rounded text-[11px] font-medium text-white opacity-0 transition-opacity duration-150"
+                                  class="pointer-events-none absolute -top-8 left-1/2 whitespace-nowrap px-2 py-1 rounded text-sm font-medium text-white opacity-0 transition-opacity duration-150"
                                   style="background-color: #111827; transform: translateX(-50%);">Copiado!</span>
                         </div>
                     </div>
-                    <p class="text-[11px] text-gray-500 mt-3">O saldo entra automaticamente após a confirmação do pagamento.</p>
+                    <p class="text-sm text-gray-500 mt-3">O saldo entra automaticamente após a confirmação do pagamento.</p>
                 </div>
 
                 {{-- Erro --}}
                 <div id="ck-error" class="hidden mt-4 p-3 rounded border border-gray-300 border-l-4 border-l-red-500 bg-red-50">
-                    <p class="text-xs text-gray-800" id="ck-error-msg">Não foi possível processar o pagamento.</p>
+                    <p class="text-sm text-gray-800" id="ck-error-msg">Não foi possível processar o pagamento.</p>
                 </div>
             @endif
 
             <div class="border-t border-gray-100 mt-6 pt-4">
-                <div class="flex items-center gap-2 text-[11px] text-gray-400">
+                <div class="flex items-center gap-2 text-sm text-gray-500">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
@@ -110,7 +110,7 @@
                 <p class="text-sm text-gray-600 mb-1">
                     <span class="font-semibold" style="color: var(--ui-tint-green-text)">@brl($pacote['preco'])</span> adicionados ao seu saldo em instantes.
                 </p>
-                <p class="text-[11px] text-gray-400 mb-6">{{ $pacote['nome'] }} — @brl($pacote['preco'])</p>
+                <p class="text-sm text-gray-500 mb-6">{{ $pacote['nome'] }} — @brl($pacote['preco'])</p>
                 <a href="/app/faixa-comercial" data-link
                    class="inline-flex items-center justify-center w-full py-2.5 text-white rounded text-sm font-semibold transition-colors"
                    style="background-color: #047857"

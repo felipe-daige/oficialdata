@@ -10,8 +10,8 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="flex items-start justify-between gap-4 mb-4 sm:mb-6">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Histórico de Consultas</h1>
-                <p class="text-xs text-gray-500 mt-1">Consolidado dos lotes executados, valores consumidos e relatórios disponíveis para exportação.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Histórico de Consultas</h1>
+                <p class="text-sm text-gray-500 mt-1">Consolidado dos lotes executados, valores consumidos e relatórios disponíveis para exportação.</p>
             </div>
             <a
                 href="/app/consultas"
@@ -26,7 +26,7 @@
         </div>
 
         @if(($retencaoMeses ?? null) !== null)
-            <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-xs text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
+            <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
                 Seu plano exibe o histórico dos últimos <strong>{{ $retencaoMeses }} meses</strong>. Consultas mais antigas continuam guardadas e voltam a aparecer ao fazer upgrade. <a href="/app/plano" data-link class="font-semibold underline text-gray-700">Ver planos</a>
             </div>
         @endif
@@ -34,9 +34,9 @@
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 hidden sm:block">
                 <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+                    <span class="text-base font-semibold text-gray-900">Filtros</span>
                     @if(($filtrosAtivos ?? 0) > 0)
-                        <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $filtrosAtivos }} ativos</span>
+                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $filtrosAtivos }} ativos</span>
                     @endif
                 </div>
             </div>
@@ -79,7 +79,7 @@
                     </div>
 
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-3 border-t border-gray-200">
-                        <div class="text-xs text-gray-500">
+                        <div class="text-sm text-gray-500">
                             {{ $lotes->total() }} lote{{ $lotes->total() === 1 ? '' : 's' }} encontrado{{ $lotes->total() === 1 ? '' : 's' }}
                         </div>
                         <div class="mobile-filter-actions flex gap-2 w-full sm:w-auto">
@@ -99,8 +99,8 @@
             <div id="lista-consultas" data-spa-list class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Consultas Recentes</span>
-                        <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $lotes->total() }} no histórico</span>
+                        <span class="text-base font-semibold text-gray-900">Consultas Recentes</span>
+                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $lotes->total() }} no histórico</span>
                     </div>
                 </div>
 
@@ -121,12 +121,12 @@
                         </colgroup>
                         <thead>
                             <tr class="border-b border-gray-300">
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Consulta realizada</th>
-                                <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Produto</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Resultado</th>
-                                <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Custo</th>
-                                <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Status</th>
-                                <th class="w-12 px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Consulta realizada</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Produto</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Resultado</th>
+                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Custo</th>
+                                <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
+                                <th class="w-12 px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">
                                     <span class="sr-only">Ações</span>
                                 </th>
                             </tr>
@@ -151,17 +151,17 @@
                                     <td class="px-3 py-3 align-top" style="box-shadow: inset 3px 0 0 {{ $statusMeta['hex'] }}">
                                         <div class="flex w-full min-w-0 items-start gap-3">
                                             <div class="w-12 shrink-0 border-r border-gray-200 pr-3 text-center" title="{{ $lote->created_at->format('d/m/Y H:i') }}">
-                                                <p class="text-[10px] font-bold uppercase text-gray-500">{{ $preview['data_label'] }}</p>
-                                                <p class="mt-0.5 text-xs font-semibold text-gray-900">{{ $lote->created_at->format('H:i') }}</p>
+                                                <p class="text-sm font-bold uppercase text-gray-500">{{ $preview['data_label'] }}</p>
+                                                <p class="mt-0.5 text-sm font-semibold text-gray-900">{{ $lote->created_at->format('H:i') }}</p>
                                             </div>
                                             <div class="min-w-0 flex-1">
                                                 <div class="flex min-w-0 items-center gap-1.5">
                                                     @if($alvoPreview['tipo'])
-                                                        <span class="shrink-0 rounded border border-gray-300 px-1 text-[9px] font-bold uppercase tracking-wide text-gray-500">{{ $alvoPreview['tipo'] }}</span>
+                                                        <span class="shrink-0 rounded border border-gray-300 px-1 text-sm font-bold text-gray-500">{{ $alvoPreview['tipo'] }}</span>
                                                     @endif
                                                     <p class="truncate text-sm font-semibold text-gray-900" title="{{ $alvoPreview['nome'] }}">{{ $alvoPreview['nome'] }}</p>
                                                 </div>
-                                                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-gray-500">
+                                                <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-gray-500">
                                                     @if($alvoPreview['documento'])
                                                         <span class="font-mono">{{ $alvoPreview['documento'] }}</span>
                                                     @endif
@@ -170,10 +170,10 @@
                                                         <span class="font-semibold text-gray-700">+ {{ number_format($alvoPreview['outros_total'], 0, ',', '.') }} alvo{{ $alvoPreview['outros_total'] === 1 ? '' : 's' }}</span>
                                                     @endif
                                                     <span aria-hidden="true">•</span>
-                                                    <span class="uppercase tracking-wide text-gray-400">Lote #{{ $lote->id }}</span>
+                                                    <span class="text-gray-500">Lote #{{ $lote->id }}</span>
                                                 </div>
                                                 @if($alvoPreview['outros_nomes'] !== '')
-                                                    <p class="mt-1 truncate text-[10px] text-gray-400" title="{{ $alvoPreview['outros_nomes'] }}">Também: {{ $alvoPreview['outros_nomes'] }}</p>
+                                                    <p class="mt-1 truncate text-sm text-gray-500" title="{{ $alvoPreview['outros_nomes'] }}">Também: {{ $alvoPreview['outros_nomes'] }}</p>
                                                 @endif
                                             </div>
                                         </div>
@@ -183,8 +183,8 @@
                                              regra `td[data-label] > *` alinha à direita e vence
                                              este `text-center` por especificidade. --}}
                                         <div class="min-w-0 text-center">
-                                            <span class="inline-block max-w-full truncate rounded px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $produtoPreview['hex'] }}" title="{{ $produtoPreview['nome'] }}">{{ $produtoPreview['nome'] }}</span>
-                                            <p class="mt-1 truncate text-[11px] text-gray-500" title="{{ $produtoPreview['detalhe_titulo'] !== '' ? $produtoPreview['detalhe_titulo'] : $produtoPreview['origem_titulo'] }}">
+                                            <span class="inline-block max-w-full truncate rounded px-2 py-0.5 align-middle text-sm font-semibold text-white" style="background-color: {{ $produtoPreview['hex'] }}" title="{{ $produtoPreview['nome'] }}">{{ $produtoPreview['nome'] }}</span>
+                                            <p class="mt-1 truncate text-sm text-gray-500" title="{{ $produtoPreview['detalhe_titulo'] !== '' ? $produtoPreview['detalhe_titulo'] : $produtoPreview['origem_titulo'] }}">
                                                 @if($produtoPreview['detalhe'])
                                                     <span class="font-medium text-gray-600">{{ $produtoPreview['detalhe'] }}</span>
                                                     <span aria-hidden="true">·</span>
@@ -198,19 +198,19 @@
                                     </td>
                                     <td data-label="Resultado" class="px-3 py-3 align-top text-sm text-gray-700">
                                         <div class="min-w-0 text-left">
-                                            <p class="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-gray-900">
+                                            <p class="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-gray-900">
                                                 <span class="inline-block h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $resultadoPreview['hex'] }}"></span>
                                                 <span class="truncate">{{ $resultadoPreview['titulo'] }}</span>
                                             </p>
                                             @if($resultadoPreview['detalhe'])
-                                                <p class="mt-1 truncate text-[11px] text-gray-500" title="{{ $resultadoPreview['detalhe'] }}">{{ $resultadoPreview['detalhe'] }}</p>
+                                                <p class="mt-1 truncate text-sm text-gray-500" title="{{ $resultadoPreview['detalhe'] }}">{{ $resultadoPreview['detalhe'] }}</p>
                                             @endif
 
                                             @if($lote->isErro())
                                                 <a href="{{ $erroCritico['action_url'] ?? config('support.whatsapp_url') }}"
                                                    target="{{ $erroCritico['action_target'] ?? '_blank' }}"
                                                    rel="{{ $erroCritico['action_rel'] ?? 'noopener noreferrer' }}"
-                                                   class="mt-1 inline-flex max-w-full truncate text-[11px] text-gray-600 hover:text-gray-900 hover:underline">
+                                                   class="mt-1 inline-flex max-w-full truncate text-sm text-gray-600 hover:text-gray-900 hover:underline">
                                                     {{ $erroCritico['action_label'] ?? config('support.contact_label') }}
                                                 </a>
                                             @endif
@@ -220,7 +220,7 @@
                                         <span class="whitespace-nowrap">{{ \App\Support\Dinheiro::brl(($lote->creditos_cobrados)) }}</span>
                                     </td>
                                     <td data-label="Status" class="px-3 py-3 align-top text-center">
-                                        <span class="inline-block max-w-full truncate rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusMeta['hex'] }}">{{ $statusMeta['label'] }}</span>
+                                        <span class="inline-block max-w-full truncate rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">{{ $statusMeta['label'] }}</span>
                                     </td>
                                     <td class="px-3 py-3 align-top text-right">
                                         <x-acoes-menu trigger="kebab">
@@ -250,7 +250,7 @@
         @elseif($relatoriosLegados->isNotEmpty())
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Relatórios Legados</span>
+                    <span class="text-base font-semibold text-gray-900">Relatórios Legados</span>
                 </div>
                 <div class="px-4 py-6 text-sm text-gray-700">
                     Há apenas relatórios do sistema antigo disponíveis no momento.
@@ -262,7 +262,7 @@
                     <svg class="w-14 h-14 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
-                    <h3 class="text-lg font-bold text-gray-900 uppercase tracking-wide">Nenhuma consulta registrada</h3>
+                    <h3 class="text-lg font-bold text-gray-900">Nenhuma consulta registrada</h3>
                     <p class="text-sm text-gray-600 mt-2 mb-6">Execute sua primeira consulta em lote para começar a consolidar o histórico de relatórios e valores consumidos.</p>
                     <a href="/app/consultas" data-link class="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -65,10 +65,10 @@
     <span class="min-w-0">
         <span class="block text-sm font-semibold text-gray-900">{{ $label }}</span>
         @if ($descricao)
-            <span class="block text-[12px] text-gray-600">{{ $descricao }}</span>
+            <span class="block text-sm text-gray-600">{{ $descricao }}</span>
         @endif
         @if ($diferenca)
-            <span class="mt-0.5 block text-[11px] leading-snug text-gray-400">{{ $diferenca }}</span>
+            <span class="mt-0.5 block text-sm leading-snug text-gray-500">{{ $diferenca }}</span>
         @endif
     </span>
 </button>

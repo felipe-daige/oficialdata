@@ -7,7 +7,7 @@
      novo e a partir de quando o valor volta sozinho.
 
      Design: mesmo vocabulário dos outros blocos do card (caixa `bg-gray-50`/`border-gray-100`,
-     rótulo `text-[9px] uppercase text-gray-400`, valor `text-[11px]`). A cor só aparece no que
+     rótulo `text-sm uppercase text-gray-400`, valor `text-sm`). A cor só aparece no que
      depende dela — o contador e o marco vencido. Um painel âmbar inteiro gritava mais que o
      resultado da consulta que o cliente veio ver.
 
@@ -30,17 +30,17 @@
          expediente para abrir ou fechar, e anunciar "fechado" faria o cliente esperar o dia
          amanhecer por uma caixa de e-mail. Sem `expediente_label`, a linha some nos dois tamanhos. --}}
     @if(!empty($a['expediente_label']))
-        <p class="text-[10px] leading-snug flex flex-wrap items-baseline gap-x-1.5 sm:hidden mb-1.5">
+        <p class="text-sm leading-snug flex flex-wrap items-baseline gap-x-1.5 sm:hidden mb-1.5">
             <span class="font-medium" style="color: {{ ($a['aberto_agora'] ?? false) ? 'var(--ui-tint-green-text)' : 'var(--ui-text-muted)' }}">
                 {{ ($a['aberto_agora'] ?? false) ? 'Cartório aberto' : 'Cartório fechado' }}
             </span>
-            <span class="text-gray-400">{{ $a['expediente_label'] }}</span>
+            <span class="text-gray-500">{{ $a['expediente_label'] }}</span>
         </p>
     @endif
 
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-            <p class="text-[9px] uppercase tracking-wider flex items-center gap-1.5" style="color:var(--ui-tint-amber-text)">
+            <p class="text-sm flex items-center gap-1.5" style="color:var(--ui-tint-amber-text)">
                 {{-- Pulso: sinal de que a espera está VIVA e alguém está olhando por ele. --}}
                 <span class="acomp-pulso inline-block w-1.5 h-1.5 rounded-full shrink-0" style="background-color:#b45309"></span>
                 {{-- "a origem", não "o cartório": o mesmo painel serve tribunal, cartório e órgão
@@ -49,14 +49,14 @@
             </p>
             {{-- Único número grande do bloco: é a pergunta que trouxe o cliente até aqui. --}}
             <p class="text-lg font-bold tabular-nums leading-tight mt-0.5" style="color:var(--ui-tint-amber-text)" data-acomp-contador>{{ $a['contador_inicial'] ?? '—' }}</p>
-            <p class="text-[10px] text-gray-600 leading-snug mt-0.5" data-acomp-nota>{{ $eventos[0]['nota'] ?? '' }}</p>
+            <p class="text-sm text-gray-600 leading-snug mt-0.5" data-acomp-nota>{{ $eventos[0]['nota'] ?? '' }}</p>
         </div>
         @if(!empty($a['expediente_label']))
-            <p class="text-[10px] text-right shrink-0 leading-snug hidden sm:block">
+            <p class="text-sm text-right shrink-0 leading-snug hidden sm:block">
                 <span class="font-medium" style="color: {{ ($a['aberto_agora'] ?? false) ? 'var(--ui-tint-green-text)' : 'var(--ui-text-muted)' }}">
                     {{ ($a['aberto_agora'] ?? false) ? 'Cartório aberto' : 'Cartório fechado' }}
                 </span><br>
-                <span class="text-gray-400">{{ $a['expediente_label'] }}</span>
+                <span class="text-gray-500">{{ $a['expediente_label'] }}</span>
             </p>
         @endif
     </div>
@@ -104,15 +104,15 @@
                     @endif
 
                     <div class="flex items-baseline justify-between gap-3">
-                        <p class="text-[11px] leading-snug min-w-0 flex items-baseline gap-1.5">
-                            <span @class(['truncate', 'text-gray-400' => $feito, 'font-semibold' => $eProximo, 'text-gray-700' => ! $eProximo && ! $feito])
+                        <p class="text-sm leading-snug min-w-0 flex items-baseline gap-1.5">
+                            <span @class(['truncate', 'text-gray-500' => $feito, 'font-semibold' => $eProximo, 'text-gray-700' => ! $eProximo && ! $feito])
                                   @style(['color:#92400e' => $eProximo])>{{ $etapa['label'] }}</span>
                             @if($eProximo)
                                 {{-- "próximo", não "agora": o selo marca o marco que o contador
                                      está mirando, que é sempre FUTURO. Em "agora" ele afirmava que
                                      a etapa estava acontecendo — e numa espera de 30 dias marcava
                                      de "agora" uma data a três semanas dali. --}}
-                                <span class="shrink-0 text-[8px] font-bold uppercase tracking-wider px-1 py-px rounded text-white" style="background-color:#b45309">próximo</span>
+                                <span class="shrink-0 text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color:#b45309">próximo</span>
                             @endif
                             {{-- Prefixo, não o rótulo inteiro: a etapa se chama "Prazo do cartório",
                                  "Prazo do IEF-MG" ou "Prazo da origem" conforme quem emite. Casando
@@ -120,10 +120,10 @@
                             @if(str_starts_with((string) $etapa['label'], 'Prazo ') && ! $feito)
                                 {{-- Quanto do prazo já correu, em hora ÚTIL. Fica aqui e não sob a
                                      barra: dois percentuais vizinhos mediriam coisas diferentes. --}}
-                                <span class="shrink-0 text-[10px] text-gray-400">{{ (int) ($a['progresso'] ?? 0) }}% corrido</span>
+                                <span class="shrink-0 text-sm text-gray-500">{{ (int) ($a['progresso'] ?? 0) }}% corrido</span>
                             @endif
                         </p>
-                        <p @class(['text-[11px] tabular-nums whitespace-nowrap shrink-0', 'text-gray-400' => $feito, 'font-bold' => $eProximo, 'text-gray-800 font-medium' => ! $eProximo && ! $feito])
+                        <p @class(['text-sm tabular-nums whitespace-nowrap shrink-0', 'text-gray-500' => $feito, 'font-bold' => $eProximo, 'text-gray-800 font-medium' => ! $eProximo && ! $feito])
                            @style(['color:#92400e' => $eProximo])>{{ $etapa['quando'] }}</p>
                     </div>
 
@@ -131,7 +131,7 @@
                         {{-- O PORQUÊ. Nas etapas que ainda vêm, porque é ali que mora a dúvida; e na
                              de conferências já feitas, porque ali a nota É a informação (o que o
                              cartório respondeu). Nas outras já passadas vira ruído. --}}
-                        <p class="text-[10px] leading-snug mt-0.5 {{ $eProximo ? '' : 'text-gray-400' }}"
+                        <p class="text-sm leading-snug mt-0.5 {{ $eProximo ? '' : 'text-gray-500' }}"
                            @style(['color:#a16207' => $eProximo])>{{ $etapa['nota'] }}</p>
                     @endif
                 </li>
@@ -145,7 +145,7 @@
                  🔴 E só onde existe EXPEDIENTE. Na entrega por e-mail o prazo é em dias corridos e
                  não pausa nunca — anunciar "relógio pausado" ali seria explicar com uma regra falsa
                  justamente a espera mais longa do produto. --}}
-            <p class="text-[10px] text-gray-500 mt-2 flex items-start gap-1.5">
+            <p class="text-sm text-gray-500 mt-2 flex items-start gap-1.5">
                 {{-- SVG, não o caractere `⏸`: a fonte do sistema não tem o glifo em parte dos
                      navegadores e ele vira quadradinho. --}}
                 <svg class="w-3 h-3 shrink-0 mt-px" viewBox="0 0 24 24" fill="#b45309" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -157,7 +157,7 @@
     @if(!empty($a['prazo_vencido']))
         {{-- O momento mais frustrante da espera: o prazo prometido passou. Silêncio aqui é o que faz
              o cliente pedir de novo e pagar outro emolumento. --}}
-        <p class="text-[10px] leading-snug mt-2" style="color:var(--ui-tint-amber-text)">
+        <p class="text-sm leading-snug mt-2" style="color:var(--ui-tint-amber-text)">
             {{-- "O prazo de X passou", e não "o cartório passou do prazo": o mesmo painel serve
                  cartório, ONR e órgão ambiental desde que a trilha de e-mail entrou, e chamar o IEF
                  de cartório na tela de um documento pago é o tipo de erro que o cliente nota. --}}
@@ -166,7 +166,7 @@
         </p>
     @endif
 
-    <p class="text-[10px] text-gray-400 mt-2">Atualiza sozinha. Você também recebe e-mail.</p>
+    <p class="text-sm text-gray-500 mt-2">Atualiza sozinha. Você também recebe e-mail.</p>
 </div>
 
 @once
@@ -232,7 +232,7 @@
                 try { eventos = JSON.parse(painel.dataset.eventos || '[]'); } catch (e) { return; }
 
                 var alvo = null;
-                for (var i = 0; i < eventos.length; i++) {
+                for (var i = 0; i <eventos.length; i++) {
                     if (new Date(eventos[i].em).getTime() > agora) { alvo = eventos[i]; break; }
                 }
 
@@ -292,7 +292,7 @@
 
                     // A troca de marco reinicia a barra (100% → 3%). Sem cortar a transição, ela
                     // ANIMA para trás por 1s, e voltar enchendo lê como defeito.
-                    if (parseFloat(largura) < parseFloat(barra.style.width || '0') - 5) {
+                    if (parseFloat(largura) <parseFloat(barra.style.width || '0') - 5) {
                         barra.style.transitionDuration = '0s';
                         barra.style.width = largura;
                         void barra.offsetWidth; // força o reflow antes de devolver a transição

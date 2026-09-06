@@ -29,14 +29,14 @@
                  desligar. O número vem do servidor, não do texto da linha clicada. --}}
             <div class="border border-gray-200 rounded px-3 py-2 bg-gray-50">
                 <p class="font-mono text-sm font-bold text-gray-900 break-all" id="parar-numero">…</p>
-                <p class="text-[11px] text-gray-600 mt-0.5" id="parar-classe"></p>
+                <p class="text-sm text-gray-600 mt-0.5" id="parar-classe"></p>
             </div>
 
             {{-- O que PARA. Âmbar porque é o risco real da decisão, e dito com o verbo do produto:
                  prazo que ninguém detecta é revelia. --}}
-            <div class="rounded px-3 py-2 text-[11px] leading-relaxed"
+            <div class="rounded px-3 py-2 text-sm leading-relaxed"
                  style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
-                <p class="font-semibold uppercase tracking-wide text-[10px]">A partir de agora, para de acontecer</p>
+                <p class="font-semibold text-sm">A partir de agora, para de acontecer</p>
                 <p class="mt-1">
                     Não consultamos mais este processo no tribunal. Movimentação nova &mdash;
                     inclusive a que <strong>abre prazo</strong> &mdash; deixa de ser detectada e
@@ -47,30 +47,30 @@
             {{-- O que FICA. Cinza, e com o número real de movimentações: a frase genérica "o
                  histórico continua disponível" não prova nada; "as 47 movimentações já coletadas"
                  prova. --}}
-            <div class="rounded px-3 py-2 text-[11px] leading-relaxed border border-gray-200 text-gray-600">
-                <p class="font-semibold uppercase tracking-wide text-[10px] text-gray-400">Continua na sua conta</p>
+            <div class="rounded px-3 py-2 text-sm leading-relaxed border border-gray-200 text-gray-600">
+                <p class="font-semibold text-sm text-gray-600">Continua na sua conta</p>
                 <p class="mt-1" id="parar-fica"></p>
             </div>
 
             {{-- Faixa de volume: só aparece quando o preço dos OUTROS processos sobe. Descobrir
                  isso na fatura seria a pior forma de descobrir. --}}
-            <div id="parar-faixa" class="hidden rounded px-3 py-2 text-[11px] leading-relaxed"
+            <div id="parar-faixa" class="hidden rounded px-3 py-2 text-sm leading-relaxed"
                  style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
                 {{-- Rótulo estático como nos outros dois blocos: sem ele o parágrafo de preço fica
                      solto no meio do modal, sem dizer de que assunto é. --}}
-                <p class="font-semibold uppercase tracking-wide text-[10px]">Encarece os outros processos</p>
+                <p class="font-semibold text-sm">Encarece os outros processos</p>
                 <p class="mt-1" id="parar-faixa-texto"></p>
             </div>
 
             {{-- Vigilância da parte é OUTRA assinatura, com outra cobrança: sem esta linha, quem
                  para o último processo de um cliente sai achando que zerou a conta dele. --}}
-            <p id="parar-vigilancia" class="hidden text-[11px] text-gray-500 leading-relaxed"></p>
+            <p id="parar-vigilancia" class="hidden text-sm text-gray-500 leading-relaxed"></p>
         </div>
 
     <x-slot:rodape>
         {{-- Zona de compromisso: o que acontece com o dinheiro fica colado nos botões, como nos
              demais modais desta tela. --}}
-        <p class="text-[11px] text-gray-600 leading-relaxed" id="parar-cobranca"></p>
+        <p class="text-sm text-gray-600 leading-relaxed" id="parar-cobranca"></p>
 
         {{-- O botão seguro é o SÓLIDO, e é ele que ocupa a linha. Num produto de prazo, o clique
              que continua protegendo o usuário é o que deve receber o peso visual; parar é ação de

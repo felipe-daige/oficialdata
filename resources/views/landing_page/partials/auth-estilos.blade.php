@@ -70,8 +70,8 @@
         }
         .campo[data-invalid] { border-color: #dc2626; }
         select.campo { appearance: none; background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .875rem center; background-size: 1.15rem; padding-right: 2.75rem; }
-        .ajuda { margin-top: .375rem; font-size: .75rem; color: var(--auth-suave); }
-        .erro { margin-top: .375rem; font-size: .75rem; color: #dc2626; }
+        .ajuda { margin-top: .375rem; font-size: 0.875rem; color: var(--auth-suave); }
+        .erro { margin-top: .375rem; font-size: 0.875rem; color: #dc2626; }
 
         .btn-principal {
             display: inline-flex;
@@ -124,7 +124,7 @@
             box-shadow: 0 0 0 1px var(--auth-tinta);
         }
         .opt-titulo { font-size: .9375rem; font-weight: 600; color: var(--auth-texto); }
-        .opt-ajuda { display: block; font-size: .8125rem; color: var(--auth-suave); margin-top: .125rem; }
+        .opt-ajuda { display: block; font-size: 0.875rem; color: var(--auth-suave); margin-top: .125rem; }
 
         /* Fase visível x escondida: `hidden` puro cortaria a animação de entrada. */
         .fase[hidden] { display: none; }

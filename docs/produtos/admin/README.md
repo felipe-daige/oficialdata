@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-16
+atualizado: 2026-09-05
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -17,7 +17,18 @@ A area `/app/admin` concentra as telas operacionais internas da OficialData. As 
 ## Estado atual / Arquitetura
 Rotas sob `/app/admin` usam `EnsureAdmin`. As principais views ficam em `resources/views/autenticado/admin/`.
 
+## Kanban de desenvolvimento
+`/app/admin/pendencias` organiza tarefas compartilhadas em Backlog (`aberta`),
+Em desenvolvimento (`em_desenvolvimento`), Em revisão (`em_revisao`) e Concluído
+(`resolvida`). Arrastar ou usar o seletor salva via PATCH sem recarregar; busca por título/contexto
+e filtro de vencidas funcionam no quadro inteiro. Criação, edição de critérios de aceite,
+lembrete e exclusão permanecem disponíveis. Todas as concluídas são exibidas.
+Não há ordenação manual dentro das colunas: a carga prioriza lembretes vencidos.
+Concluir registra autor/data; sair de Concluído limpa esses campos. Etapas intermediárias
+contam como abertas nos indicadores e lembretes. Usa a coluna status existente, sem migration.
+
 ## Gaps / Plano de fases
+- [x] Transformar pendências em Kanban com quatro etapas, movimentação persistente, edição, busca e filtro de vencidas.
 - [x] Tornar toda a area `/app/admin/*` utilizavel em celulares: subnavegacao rolavel, formularios sem zoom no iOS, tabelas em cards, acoes empilhadas e modais adaptados ao viewport.
 - [x] Padronizar largura das views admin, alinhando Comercial, Detalhe de usuario e Auditoria ao mesmo comportamento visual das demais abas (era `max-w-7xl`; desde 2026-08-16 e a sidebar retratil, `w-full`).
 - [x] Redesenhar o detalhe de usuario em `/app/admin/usuarios/{id}` como cockpit operacional: conta/acesso, financeiro, uso, acoes controladas e auditoria.
@@ -33,7 +44,7 @@ Rotas sob `/app/admin` usam `EnsureAdmin`. As principais views ficam em `resourc
   ([task](reorganizacao-console.md)).
 
 ## Testes
-Mudanca visual de Blade sem regra de negocio. Validacao recomendada: navegar por `/app/admin`, `/app/admin/usuarios`, `/app/admin/comercial`, `/app/admin/auditoria`, `/app/admin/pendencias` e `/app/admin/fontes` e comparar largura/espacamento. (`/app/admin/integracoes` redireciona para `/app/admin/fontes` desde 2026-08-10.)
+Kanban: 19 testes / 72 asserções em `AdminPendenciaHttpTest` e `AdminPendenciaModelTest` cobrem etapas, conclusão/reabertura, validação, autorização e renderização SPA. Demais alterações visuais: Validacao recomendada: navegar por `/app/admin`, `/app/admin/usuarios`, `/app/admin/comercial`, `/app/admin/auditoria`, `/app/admin/pendencias` e `/app/admin/fontes` e comparar largura/espacamento. (`/app/admin/integracoes` redireciona para `/app/admin/fontes` desde 2026-08-10.)
 
 Responsividade: validar em 320 px, 375 px e 768 px; confirmar ausencia de rolagem horizontal da pagina, acesso a todas as abas da subnav, campos e botoes com area de toque adequada, tabelas legiveis como cards e modais contidos na altura visivel.
 
@@ -61,6 +72,7 @@ além dos links para as telas responsáveis. Testes focados em
 Nenhuma.
 
 ## Log de progresso
+- 2026-09-05 — Pendências convertidas em Kanban de desenvolvimento; etapas persistentes, edição, busca, filtro de vencidas e alternativa acessível ao arrastar.
 - 2026-07-15 - Comercial deixou o card central `max-w-5xl`, passou a largura total e ganhou bloco DANFE único com comparação padrão × valor em uso; 9 testes / 22 asserções verdes. Detalhe em [`comercial-full-width.md`](comercial-full-width.md).
 - 2026-07-13 - `/app/admin` redesenhado no padrão DANFE Modernizado: quatro KPIs,
   operação agora (disco, pendências e integrações), comercial/conversão e uso do produto;

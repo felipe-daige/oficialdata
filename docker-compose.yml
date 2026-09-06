@@ -2,7 +2,7 @@ name: oficialdata
 
 services:
   app:
-    image: felipedaige/oficialdata:0.0.11
+    image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
     networks:
       - traefik-public
@@ -181,7 +181,7 @@ services:
       - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
 
   scheduler:
-    image: felipedaige/oficialdata:0.0.11
+    image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
     command: php artisan schedule:work
     networks:
@@ -241,7 +241,7 @@ services:
       - app
 
   worker:
-    image: felipedaige/oficialdata:0.0.11
+    image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
     # O app serve os comprovantes como www-data; o worker precisa gravá-los com o mesmo usuário.
     # Em root, a primeira gravação do mês cria a pasta sem leitura para o app e o download vira 404.
@@ -326,7 +326,7 @@ services:
   # não exista na máquina; `restart: unless-stopped` garante que, uma vez criado, ele volte sozinho
   # depois de reboot. Criar/recriar:  docker compose --profile test up -d app-test
   app-test:
-    image: oficialdata:dev-arm64
+    image: oficialdata:dev-amd64
     restart: unless-stopped
     command: sh -c "sleep infinity"
     networks:
@@ -397,6 +397,15 @@ services:
       # (o .env de prod montado no container os populava e vazava pros testes de "gate vazio").
       ADVOCACIA_FONTES_PUBLICAS_LIBERADAS: ""
       ADVOCACIA_FONTES_PF_LIBERADAS: ""
+      # 🔴 Este comprovante GASTA DINHEIRO e sai para a rede: um token de AWS WAF no CapSolver
+      # mais uma corrida no contêiner de RPA, por consulta POSITIVA. Ligado em produção desde
+      # 2026-09-05, e o `.env` de prod é montado aqui — sem esta trava, um teste que exercite o
+      # caminho positivo do CEAF sem dublê compraria captcha de verdade e navegaria no portal.
+      # Quem precisa do caminho ligado o liga no próprio teste, com `config([...])`.
+      PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL: "false"
+      # Mesma razão, sinal trocado: o PDF oficial do TCU é gratuito, mas são duas chamadas a mais
+      # à origem por consulta. Teste não bate em portal de tribunal para provar tradução de JSON.
+      TCU_CERTIDOES_EMITIR_PDF: "false"
     profiles:
       - test
 
@@ -435,7 +444,7 @@ services:
     # Conferir o que REALMENTE está servindo (o número não basta):
     #   docker inspect oficialdata-rpa-1 --format '{{.Config.Image}} | {{.Created}}'
     #   docker exec oficialdata-rpa-1 sh -c 'fc-list | wc -l; echo $DISPLAY'
-    image: oficialdata-rpa:1.4.0
+    image: felipedaige/oficialdata:rpa-20260906-19c6615-amd64@sha256:258de401c1c7145c2a3d04206891aaf5a791173f913ee0cd04eece4320b1e5f1
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -452,6 +461,7 @@ services:
       - app_storage:/dados
     environment:
       TZ: America/Sao_Paulo
+      RPA_CHROMIUM_VERSAO: ${RPA_CHROMIUM_VERSAO:-}
       RPA_PORTA: 3000
       RPA_TOKEN: ${RPA_TOKEN}
       # Credencial do RI Digital — a MESMA que a registradores_matricula usa. Nunca hardcodada:
@@ -459,7 +469,6 @@ services:
       CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_LOGIN}
       CONSULTAS_REGISTRADORES_SENHA: ${CONSULTAS_REGISTRADORES_SENHA}
       RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
-      RPA_CHROMIUM_VERSAO: ${RPA_CHROMIUM_VERSAO:-}
       # Saída de rede pelo BRASIL. Origem de governo brasileiro barra IP estrangeiro (medido em
       # 2026-08-29: a JUCEES recusa o nosso IP alemão E um dos EUA), e o CapSolver aposentou o
       # hCaptcha sem proxy. 🔴 Chromium e CapSolver têm de sair pelo MESMO endereço — token de
@@ -527,7 +536,7 @@ services:
   telegram:
     build:
       context: ./docker/telegram
-    image: oficialdata-telegram:1.0.0
+    image: felipedaige/oficialdata:telegram-20260906-19c6615-amd64@sha256:8c0cddf7795e0bfb2839e02d5c86178bfda4e62cf0c80e7f092417c33098c64b
     restart: unless-stopped
     init: true
     mem_limit: 512m

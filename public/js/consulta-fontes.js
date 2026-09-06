@@ -46,7 +46,7 @@
         // Hex inline (regra do design system: Tailwind v4 compila cor em oklch) e pointer-events
         // none para a caixa nunca roubar o clique do checkbox que está embaixo dela.
         tipEl.style.cssText = 'position:fixed;top:0;left:0;z-index:9999;max-width:300px;padding:8px 10px;'
-            + 'border-radius:6px;background-color:#111827;color:#f9fafb;font-size:11px;line-height:1.5;'
+            + 'border-radius:6px;background-color:#111827;color:#f9fafb;font-size:14px;line-height:1.5;'
             + 'box-shadow:0 10px 30px rgba(15,23,42,.30);pointer-events:none;opacity:0;'
             + 'transition:opacity .12s ease;display:none;text-align:left';
         document.body.appendChild(tipEl);
@@ -198,6 +198,7 @@
         var paineis = container.querySelectorAll('[data-etapa-painel]');
         var btnContinuar = document.getElementById('etapa-continuar');
         var btnVoltar = document.getElementById('etapa-voltar');
+        var barraAcoes = document.getElementById('etapas-barra');
         var barraInfo = document.getElementById('etapas-barra-info');
         var continuarMotivo = document.getElementById('etapa-continuar-motivo');
         var chipsVazio = document.getElementById('consultas-selecao-vazia');
@@ -260,7 +261,7 @@
                 texto.textContent = String(mensagem).slice(0, corte) + ':';
                 itens.forEach(function (item) {
                     var li = document.createElement('li');
-                    li.className = 'flex items-start gap-1.5 text-[13px] font-semibold text-gray-800';
+                    li.className = 'flex items-start gap-1.5 text-sm font-semibold text-gray-800';
                     var ponto = document.createElement('span');
                     ponto.textContent = '•';
                     ponto.style.color = 'var(--ui-tint-amber-text)';
@@ -662,10 +663,61 @@
         // Coletadas a cada varredura do catálogo e consumidas no fim dela.
         var pendentesSemAlvo = [];
 
+        // A faixa que explica a trava e oferece a saída. Três estados, não dois:
+        //   1. seleção alcança os dois documentos → nada a dizer, faixa some;
+        //   2. seleção de um tipo só, trava ligada → diz o que travou e oferece liberar;
+        //   3. escape ligado → diz que o lote é misto e oferece voltar a travar.
+        //
+        // O 3º existe porque sem ele o escape era irreversível dentro da mesma seleção: quem
+        // clicasse por engano só destravava esvaziando o carrinho inteiro.
+        function pintarFaixaTravaTipo(travados) {
+            var faixa = document.getElementById('catalogo-trava-tipo');
+            if (!faixa) return;
+
+            var fato = document.getElementById('catalogo-trava-tipo-fato');
+            var nota = document.getElementById('catalogo-trava-tipo-nota');
+            var botao = document.getElementById('catalogo-trava-tipo-liberar');
+            var bruto = tipoUnicoBrutoDaSelecao();
+
+            faixa.classList.toggle('hidden', bruto === null);
+            if (bruto === null) return;
+
+            var doOutro = docDe(outroTipo(bruto));
+
+            if (travaTipoLiberada) {
+                if (fato) fato.textContent = 'Consultando CPF e CNPJ no mesmo lote.';
+                if (nota) nota.textContent = 'Cada consulta roda só nos alvos que ela aceita — as demais não são cobradas.';
+                if (botao) botao.textContent = 'voltar a travar em ' + docDe(bruto);
+
+                return;
+            }
+
+            if (fato) fato.textContent = 'Consultas de ' + doOutro + ' travadas pela sua seleção.';
+            if (nota) {
+                nota.textContent = travados === 1
+                    ? '1 consulta só roda em ' + doOutro + ' e não teria em quem rodar.'
+                    : travados + ' consultas só rodam em ' + doOutro + ' e não teriam em quem rodar.';
+            }
+            if (botao) botao.textContent = 'também vou consultar ' + doOutro;
+        }
+
+        var botaoTravaTipo = document.getElementById('catalogo-trava-tipo-liberar');
+        if (botaoTravaTipo) {
+            botaoTravaTipo.addEventListener('click', function () {
+                travaTipoLiberada = !travaTipoLiberada;
+                sincronizar();
+            });
+        }
+
         function atualizarCompatibilidade() {
             var tipos = tiposAlvos();
             var nAlvos = Object.keys(alvos).length;
             var marcadasParciais = 0;
+            // Tipo que a seleção alcança (null = alcança os dois, ou o escape está ligado). Sai
+            // do laço de propósito: é uma varredura das marcadas, e recalculá-la por card faria
+            // N² leituras de dataset numa grade de 123 consultas.
+            var tipoUnico = tipoUnicoDaSelecao();
+            var travadosPorTipo = 0;
             pendentesSemAlvo = [];
             if (nAlvos === 0) {
                 fontesTiradasPorAlvo = [];
@@ -701,9 +753,35 @@
                 // tipos presentes alcança some. O backend ainda valida `chavesDisponiveis()`,
                 // portanto nunca confiamos só neste disabled.
                 label.classList.toggle('hidden', !atendePlanejado);
+
+                // TRAVA POR TIPO: a seleção só alcança um documento, e esta consulta não aceita
+                // esse documento. Apaga e tira o clique — montar a seleção com metade das
+                // consultas sem alvo possível só era descoberto na etapa 2.
+                //
+                // 🔴 `!cb.checked` não é defesa teórica. Card marcado do outro tipo faria
+                // `tipoUnico` virar null por construção, mas se algum dia deixar de fazer, o
+                // usuário ficaria com uma consulta marcada que ele não consegue desmarcar — o
+                // mesmo beco que fez `semTrabalho` parar de desabilitar.
+                // ⚠️ `operacionais.length > 0` é guarda, não firula: o default de `jsonData` é
+                // `[]`, e um card que (por bug de render) não declarasse `data-tipos-pessoa`
+                // cairia no `indexOf === -1` e travaria sozinho — apagado, sem clique e sem
+                // nenhum motivo verdadeiro. Card que não declara tipo nunca trava.
+                var travadaPorTipo = tipoUnico !== null
+                    && !cb.checked
+                    && operacionais.length > 0
+                    && operacionais.indexOf(tipoUnico) === -1;
+
+                if (travadaPorTipo) travadosPorTipo++;
+                label.classList.toggle('catalogo-travada-tipo', travadaPorTipo);
+                // `aria-disabled` no rótulo além do `disabled` no input: o leitor de tela anuncia
+                // o card inteiro, e só o input desabilitado deixaria o nome da consulta sendo lido
+                // como se fosse escolhível.
+                if (travadaPorTipo) label.setAttribute('aria-disabled', 'true');
+                else label.removeAttribute('aria-disabled');
+
                 // `semTrabalho` não desabilita mais: desabilitado, o usuário não conseguiria nem
                 // desmarcar a consulta que o modal acabou de deixar marcada.
-                cb.disabled = !selecionavelBase;
+                cb.disabled = !selecionavelBase || travadaPorTipo;
 
                 var cobertura = label.querySelector('.fonte-opt-cobertura');
                 var parcial = !semTrabalho && nAlvos > 1 && atendidos > 0 && atendidos < nAlvos;
@@ -712,15 +790,23 @@
                 var zerada = semTrabalho && cb.checked;
                 if (parcial && cb.checked) marcadasParciais++;
                 if (cobertura) {
-                    cobertura.textContent = zerada
-                        ? 'Falta um alvo ' + (jsonData(label, 'tiposPessoa', ['PJ']).indexOf('PF') !== -1 ? 'CPF' : 'CNPJ')
-                        : (parcial ? 'Roda em ' + atendidos + ' de ' + nAlvos + ' alvos' : '');
-                    cobertura.title = zerada
-                        ? 'Nenhum dos alvos escolhidos tem o tipo de documento que esta consulta aceita.'
-                        : (parcial
-                            ? 'Os demais alvos não têm o tipo de documento que esta consulta aceita. Ela não roda neles e não é cobrada por eles.'
-                            : '');
-                    cobertura.classList.toggle('hidden', !parcial && !zerada);
+                    // A trava vem PRIMEIRO: um card apagado sem dizer por quê é o pior dos
+                    // estados, e ela é o único dos três que impede o clique.
+                    cobertura.textContent = travadaPorTipo
+                        ? 'Só ' + docDe(outroTipo(tipoUnico))
+                        : (zerada
+                            ? 'Falta um alvo ' + (jsonData(label, 'tiposPessoa', ['PJ']).indexOf('PF') !== -1 ? 'CPF' : 'CNPJ')
+                            : (parcial ? 'Roda em ' + atendidos + ' de ' + nAlvos + ' alvos' : ''));
+                    cobertura.title = travadaPorTipo
+                        ? 'Esta consulta só roda em ' + docDe(outroTipo(tipoUnico))
+                            + ', e a sua seleção só alcança ' + docDe(tipoUnico)
+                            + '. Use “também vou consultar ' + docDe(outroTipo(tipoUnico)) + '” acima do catálogo para liberar.'
+                        : (zerada
+                            ? 'Nenhum dos alvos escolhidos tem o tipo de documento que esta consulta aceita.'
+                            : (parcial
+                                ? 'Os demais alvos não têm o tipo de documento que esta consulta aceita. Ela não roda neles e não é cobrada por eles.'
+                                : ''));
+                    cobertura.classList.toggle('hidden', !parcial && !zerada && !travadaPorTipo);
 
                     // 🔴 A linha nova PAGA a própria altura encurtando a descrição de 2 para 1
                     // linha. O card é uma coluna flex com altura mínima e `overflow:hidden`, e sem
@@ -730,12 +816,14 @@
                     // inline o vence.
                     var descricao = label.querySelector('.fonte-opt-descricao');
                     if (descricao) {
-                        var comLinha = parcial || zerada;
+                        var comLinha = parcial || zerada || travadaPorTipo;
                         descricao.style.webkitLineClamp = comLinha ? '1' : '2';
                         descricao.style.setProperty('-webkit-line-clamp', comLinha ? '1' : '2');
                     }
                 }
             });
+
+            pintarFaixaTravaTipo(travadosPorTipo);
 
             container.querySelectorAll('.kit-preset, .preset-pessoal').forEach(function (card) {
                 var chaves = jsonData(card, 'fontes', []);
@@ -747,6 +835,27 @@
                     return cb && fonteAceitaAlvos(cb);
                 });
                 card.classList.toggle('hidden', tipos.length > 0 && !aproveitavel);
+
+                // Mesma trava dos cards de consulta, pelo MESMO critério: o kit inteiro é de outro
+                // documento. Sem ela, aplicar um kit de CNPJ com a seleção travada em CPF montava
+                // o lote misto por baixo do gate — o clique que a trava existe para pedir.
+                //
+                // ⚠️ Kit MISTO nunca trava: ele tem consultas dos dois documentos, então tem
+                // trabalho a fazer de qualquer jeito. Travá-lo repetiria o `every` de 2026-08-17
+                // numa superfície nova.
+                var kitTravado = tipoUnico !== null && chaves.length > 0 && !chaves.some(function (chave) {
+                    var cb = container.querySelector('input[name="fontes[]"][value="' + chave + '"]');
+
+                    return cb && jsonData(cb.closest('label.fonte-opt') || cb, 'tiposPessoa', ['PJ']).indexOf(tipoUnico) !== -1;
+                });
+
+                card.classList.toggle('catalogo-travada-tipo', kitTravado);
+                // O clicável é o próprio card no kit pronto e o `.preset-aplicar` no plano salvo
+                // (que tem um segundo botão, o de excluir, e esse continua vivo de propósito).
+                var aplicar = card.matches('button') ? card : card.querySelector('.preset-aplicar');
+                if (aplicar) aplicar.disabled = kitTravado;
+                if (kitTravado) card.setAttribute('aria-disabled', 'true');
+                else card.removeAttribute('aria-disabled');
             });
 
             // Todos os kits incompatíveis com o alvo → some o bloco inteiro (senão sobra a moldura
@@ -993,6 +1102,7 @@
                 alcancavel: function (n) { return n <= etapaAtual || bloqueioDaEtapa(n) === ''; }
             });
 
+            if (barraAcoes) barraAcoes.hidden = nFontes === 0;
             if (btnVoltar) btnVoltar.classList.toggle('hidden', etapaAtual === 1);
 
             var bloqueio = bloqueioDaEtapa(etapaAtual + 1);
@@ -1064,7 +1174,7 @@
 
             if (!fontes.length || !chaves.length) {
                 var vazio = document.createElement('p');
-                vazio.className = 'px-4 py-8 text-center text-sm text-gray-400';
+                vazio.className = 'px-4 py-8 text-center text-sm text-gray-500';
                 vazio.textContent = 'Volte e escolha consultas e alvos.';
                 caixa.appendChild(vazio);
                 return;
@@ -1078,11 +1188,11 @@
                 var topo = document.createElement('div');
                 topo.className = 'flex items-center gap-2';
                 var doc = document.createElement('span');
-                doc.className = 'inline-flex flex-shrink-0 items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white';
+                doc.className = 'inline-flex flex-shrink-0 items-center rounded px-1.5 py-0.5 text-sm font-bold text-white';
                 doc.style.backgroundColor = a.tipoPessoa === 'PF' ? '#6b7280' : '#374151';
                 doc.textContent = a.tipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
                 var nome = document.createElement('span');
-                nome.className = 'min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-900';
+                nome.className = 'min-w-0 flex-1 truncate text-sm font-semibold text-gray-900';
                 nome.textContent = a.label || a.nome || a.documento || '';
                 // Conta o que roda NESTE alvo, não o tamanho do carrinho: em lote misto os dois
                 // números divergem, e é o primeiro que vira dinheiro.
@@ -1091,7 +1201,7 @@
                 }).length;
 
                 var conta = document.createElement('span');
-                conta.className = 'flex-shrink-0 text-[11px] text-gray-400';
+                conta.className = 'flex-shrink-0 text-sm text-gray-500';
                 conta.textContent = rodamAqui === fontes.length
                     ? fontes.length + (fontes.length === 1 ? ' consulta' : ' consultas')
                     : rodamAqui + ' de ' + fontes.length + ' consultas';
@@ -1104,7 +1214,7 @@
                 // cobrado). Dizer isso aqui evita que ele descubra pelo resultado vazio.
                 if (rodamAqui === 0) {
                     var semNada = document.createElement('p');
-                    semNada.className = 'mt-1 text-[11px] font-semibold leading-snug';
+                    semNada.className = 'mt-1 text-sm font-semibold leading-snug';
                     semNada.style.color = 'var(--ui-tint-amber-text)';
                     semNada.textContent = 'Nenhuma das consultas marcadas aceita este documento — este alvo não será consultado nem cobrado.';
                     linha.appendChild(semNada);
@@ -1120,7 +1230,7 @@
                     var aceitos = jsonData(cb, 'tiposPessoa', []);
                     var roda = aceitos.indexOf(a.tipoPessoa) !== -1;
                     var chip = document.createElement('span');
-                    chip.className = 'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px]';
+                    chip.className = 'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-sm';
                     // Fonte que não aceita o documento deste alvo não roda nem cobra — dizer isso
                     // aqui é mais barato que o usuário descobrir no resultado.
                     chip.style.backgroundColor = roda ? 'var(--ui-surface-muted)' : 'var(--ui-tint-amber-bg)';
@@ -1155,7 +1265,7 @@
 
             fontes.forEach(function (cb) {
                 var chip = document.createElement('span');
-                chip.className = 'inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] text-gray-700';
+                chip.className = 'inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-sm text-gray-700';
                 var documentosLabel = cb.dataset.documentosLabel || 'CNPJ';
                 // Nome + preço no `title`: o preço de CADA consulta repetido na faixa competia com
                 // o total ("R$ X por alvo") que está a dois dedos dali, e era ele que fazia o chip
@@ -1168,7 +1278,7 @@
                 var documentos = document.createElement('span');
                 // Selo soft (não mais sólido branco-no-escuro): numa faixa com 10 chips, 10 selos
                 // sólidos gritavam mais que os nomes das consultas.
-                documentos.className = 'inline-flex items-center rounded px-1 text-[9px] font-bold uppercase tracking-wide';
+                documentos.className = 'inline-flex items-center rounded px-1 text-sm font-bold';
                 if (documentosLabel === 'CPF e CNPJ') {
                     documentos.style.backgroundColor = 'var(--ui-tint-green-bg)'; documentos.style.color = 'var(--ui-tint-green-text)';
                 } else if (documentosLabel === 'CPF') {
@@ -1182,7 +1292,7 @@
                 x.type = 'button';
                 // `chip-remover`: o CSS do celular cresce este alvo de toque (6x17px é mira de
                 // mouse, não de dedo). Ver o bloco mobile de fontes.blade.php.
-                x.className = 'chip-remover text-gray-400 hover:text-gray-700 font-bold';
+                x.className = 'chip-remover text-gray-500 hover:text-gray-700 font-bold';
                 x.textContent = '×';
                 x.addEventListener('click', function () { cb.checked = false; sincronizar(); });
                 chip.appendChild(x);
@@ -1280,6 +1390,32 @@
         // Tipo de documento que o automatismo abaixo pôs no filtro da lista (null = nenhum).
         var tipoFiltradoPelasFontes = null;
 
+        // Escape da trava por tipo: o usuário declarou que vai consultar CPF **e** CNPJ no mesmo
+        // lote. Enquanto ligado, nada trava e a lista de alvos volta a mostrar os dois.
+        //
+        // 🔴 Existe porque o lote misto é caso REAL (CPF do sócio + CNPJ da empresa, cada consulta
+        // rodando no seu alvo) e foi para ele que a matriz por par (fonte, alvo) nasceu em
+        // 2026-08-17. Travar sem saída devolveria o `every` que ela veio matar. Some sozinho
+        // quando a seleção esvazia — declaração de um lote não vale para o lote seguinte.
+        var travaTipoLiberada = false;
+
+        // O ÚNICO tipo de documento que a seleção atual alcança, ou `null` quando ela alcança os
+        // dois (ou nenhum). É o eixo das duas regras: filtra a lista de alvos e trava os cards do
+        // outro tipo. Uma conta só, para os dois lados nunca discordarem.
+        function tipoUnicoBrutoDaSelecao() {
+            var aceitaPf = algumaFonteMarcadaAceita('PF');
+            var aceitaPj = algumaFonteMarcadaAceita('PJ');
+
+            return aceitaPf && !aceitaPj ? 'PF' : (aceitaPj && !aceitaPf ? 'PJ' : null);
+        }
+
+        function tipoUnicoDaSelecao() {
+            return travaTipoLiberada ? null : tipoUnicoBrutoDaSelecao();
+        }
+
+        var docDe = function (tipoPessoa) { return tipoPessoa === 'PF' ? 'CPF' : 'CNPJ'; };
+        var outroTipo = function (tipoPessoa) { return tipoPessoa === 'PF' ? 'PJ' : 'PF'; };
+
         // Seleção que só roda em UM tipo de documento filtra a lista por esse tipo. Sem isto, a
         // pessoa com uma consulta só-CPF marcada recebia a base inteira apagada — medido: 103 das
         // 123 linhas travadas, todas dizendo a mesma coisa. Só mexe no filtro enquanto ele estiver
@@ -1287,9 +1423,7 @@
         // tira quando a seleção deixa de ser de um tipo só.
         function sincronizarFiltroTipoPorFontes() {
             if (!filtroTipoPessoa || !busca) return;
-            var aceitaPf = algumaFonteMarcadaAceita('PF');
-            var aceitaPj = algumaFonteMarcadaAceita('PJ');
-            var tipoUnico = aceitaPf && !aceitaPj ? 'PF' : (aceitaPj && !aceitaPf ? 'PJ' : null);
+            var tipoUnico = tipoUnicoDaSelecao();
             if (tipoUnico === tipoFiltradoPelasFontes) return;
 
             if (tipoFiltradoPelasFontes && filtroTipoPessoa.value === tipoFiltradoPelasFontes) {
@@ -1380,11 +1514,11 @@
                         var li = document.createElement('li');
                         li.className = 'flex items-center justify-between gap-3 px-3 py-1.5';
                         var nome = document.createElement('span');
-                        nome.className = 'min-w-0 truncate text-[12px] text-gray-700';
+                        nome.className = 'min-w-0 truncate text-sm text-gray-700';
                         nome.textContent = nomeDaFonte(cb);
                         li.appendChild(nome);
                         var selo = document.createElement('span');
-                        selo.className = 'flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide';
+                        selo.className = 'flex-shrink-0 rounded px-1.5 py-0.5 text-sm font-bold';
                         selo.style.backgroundColor = 'var(--ui-tint-amber-bg)';
                         selo.style.color = 'var(--ui-tint-amber-text)';
                         selo.textContent = tipoQueFalta(cb) === 'PF' ? 'CPF' : 'CNPJ';
@@ -1511,6 +1645,16 @@
 
         // Sincroniza TODAS as superfícies após qualquer mudança de seleção de consultas.
         function sincronizar() {
+            // O escape é declaração DESTE lote: some quando a seleção esvazia, senão a próxima
+            // seleção nasceria destravada por causa de um clique que o usuário já esqueceu.
+            if (fontesMarcadas().length === 0) travaTipoLiberada = false;
+
+            // Sem consulta, o retorno ao catálogo inicia uma nova seleção de documentos.
+            if (etapaAtual === 2 && fontesMarcadas().length === 0) {
+                Object.keys(alvos).forEach(function (chave) { delete alvos[chave]; });
+                alvosAntesDaMudanca = null;
+                janelaPulada = {};
+            }
             sincronizarPreflightNomeOficial();
             atualizarCompatibilidade();
             sincronizarFiltroTipoPorFontes();
@@ -1525,6 +1669,9 @@
             // gate reavaliar enquanto o usuário digita) — não repetir aqui.
             atualizarResumo();
             renderRevisao();
+            if (etapaAtual === 2 && fontesMarcadas().length === 0) {
+                irParaEtapa(1);
+            }
             talvezAbrirFilaPendentes();
         }
 
@@ -1615,7 +1762,7 @@
                 lista.innerHTML = '';
                 sensiveis.forEach(function (cb) {
                     var chip = document.createElement('span');
-                    chip.className = 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold';
+                    chip.className = 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-semibold';
                     // Chip branco com contorno: o cartão inteiro é vermelho agora, e o
                     // fundo #fef2f2 antigo sumia dentro dele.
                     chip.style.backgroundColor = 'var(--ui-surface)';
@@ -1658,11 +1805,11 @@
                 EXEMPLOS_FINALIDADE.forEach(function (ex) {
                     var b = document.createElement('button');
                     b.type = 'button';
-                    b.className = 'exemplo-finalidade inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-medium leading-tight text-gray-600 transition hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900';
+                    b.className = 'exemplo-finalidade inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium leading-tight text-gray-600 transition hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900';
                     b.dataset.texto = ex.texto;
 
                     var mais = document.createElement('span');
-                    mais.className = 'text-gray-400';
+                    mais.className = 'text-gray-500';
                     mais.setAttribute('aria-hidden', 'true');
                     mais.textContent = '+';
                     b.appendChild(mais);
@@ -1754,6 +1901,14 @@
             });
 
             return { participanteIds: participanteIds, clienteIds: clienteIds, dadosPf: dadosPf };
+        }
+
+        function invalidarPreconsultasCpfDaAba() {
+            Object.keys(alvos).forEach(function (chave) {
+                var dados = alvos[chave] && alvos[chave].dadosPf;
+                if (dados) delete dados.preconsulta_token;
+            });
+            preconsultasCpfDaAba = Object.create(null);
         }
 
         // "Total" quando o número é o que será debitado; "A partir de" quando ainda é o piso da
@@ -2228,13 +2383,15 @@
                 ? realizadas + ' de ' + possiveis + ' consultas já realizadas'
                 : 'Consultas já realizadas neste documento';
             btn.innerHTML = '<span class="min-w-0 flex-1">'
-                + '<span class="block text-[11px] font-semibold text-gray-600 uppercase tracking-wide">Consultas e certidões</span>'
-                + '<span class="block text-[10px] text-gray-400 mt-0.5">' + esc(resumoTexto)
+                + '<span class="block text-sm font-semibold text-gray-600">Consultas e certidões</span>'
+                + '<span class="block text-sm text-gray-500 mt-0.5">' + esc(resumoTexto)
                 + (a.fichaConsultadoEm ? ' · última em ' + esc(a.fichaConsultadoEm) : '') + '</span>'
                 + '</span>'
-                + '<span class="flex items-center gap-1 shrink-0 pt-0.5 text-gray-400">'
-                + '<span class="text-[10px] uppercase tracking-wide hidden sm:inline">' + (aberto ? 'Ocultar' : 'Ver tudo') + '</span>'
-                + '<svg class="h-3.5 w-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform:rotate(' + (aberto ? 90 : 0) + 'deg)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>'
+                // Mesmo contrato do `x-card-retratil` (o comentário está lá): verbo explícito e
+                // rótulo SEMPRE visível — `hidden sm:inline` deixava a ação só no ícone no celular.
+                + '<span class="flex items-center gap-1.5 shrink-0 pt-0.5 text-gray-600">'
+                + '<span data-toggle-ver class="text-sm font-semibold whitespace-nowrap">' + (aberto ? 'Ocultar detalhes' : 'Ver detalhes') + '</span>'
+                + '<svg class="detalhe-chevron h-4 w-4 shrink-0 transition-transform" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform:rotate(' + (aberto ? 90 : 0) + 'deg)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>'
                 + '</span>';
 
             var corpo = document.createElement('div');
@@ -2361,8 +2518,8 @@
 
             var cab = document.createElement('div');
             cab.className = 'px-3 py-2 bg-gray-50 border-b border-gray-200';
-            cab.innerHTML = '<p class="text-[11px] font-semibold text-gray-600 uppercase tracking-wide">Dados enviados nas consultas</p>'
-                + '<p class="text-[10px] text-gray-500 mt-0.5">'
+            cab.innerHTML = '<p class="text-sm font-semibold text-gray-600">Dados enviados nas consultas</p>'
+                + '<p class="text-sm text-gray-500 mt-0.5">'
                 + (nFontes > 0
                     ? 'É só isto que vai para ' + (nFontes === 1 ? 'a consulta marcada' : 'as ' + nFontes + ' consultas marcadas')
                         + ' deste ' + (a.tipoPessoa === 'PF' ? 'CPF' : 'CNPJ') + '.'
@@ -2381,12 +2538,12 @@
                 item.className = 'min-w-0';
 
                 var dt = document.createElement('dt');
-                dt.className = 'text-[9px] text-gray-400 uppercase tracking-wider';
+                dt.className = 'text-sm text-gray-500';
                 dt.textContent = rotulo;
                 item.appendChild(dt);
 
                 var dd = document.createElement('dd');
-                dd.className = 'text-[12px] font-medium break-words mt-0.5'
+                dd.className = 'text-sm font-medium break-words mt-0.5'
                     + (mono ? ' font-mono tabular-nums' : '');
                 if (valor === '') {
                     dd.textContent = 'Falta preencher';
@@ -2399,7 +2556,7 @@
 
                 if (fontes && fontes.length) {
                     var quem = document.createElement('p');
-                    quem.className = 'mt-0.5 truncate text-[9px] text-gray-400';
+                    quem.className = 'mt-0.5 truncate text-sm text-gray-500';
                     // `title` com a lista inteira: o rodapé trunca, e saber QUEM pede o campo é o
                     // que diz ao usuário o que ele perde se desmarcar a fonte em vez de preencher.
                     quem.title = fontes.join(', ');
@@ -2458,7 +2615,7 @@
                 // acima justamente nos dois estados em que não há mais nada na tela.
                 function aviso(texto, classe) {
                     var p = document.createElement('p');
-                    p.className = 'text-[11px] ' + classe;
+                    p.className = 'text-sm ' + classe;
                     p.textContent = texto;
 
                     return p;
@@ -2469,7 +2626,7 @@
                     return;
                 }
                 if (a.fichaEstado !== 'ok' && a.fichaEstado !== 'vazio') {
-                    box.appendChild(aviso('Carregando ficha…', 'text-gray-400'));
+                    box.appendChild(aviso('Carregando ficha…', 'text-gray-500'));
                     return;
                 }
 
@@ -2487,7 +2644,7 @@
                     box.appendChild(montarConsultasRetratil(a));
                 } else {
                     var vazio = document.createElement('p');
-                    vazio.className = 'rounded border border-dashed border-gray-200 px-3 py-3 text-center text-[11px] text-gray-400';
+                    vazio.className = 'rounded border border-dashed border-gray-200 px-3 py-3 text-center text-sm text-gray-500';
                     vazio.textContent = 'Sem consulta anterior — nenhuma certidão emitida ainda para este documento.';
                     box.appendChild(vazio);
                 }
@@ -2626,17 +2783,17 @@
 
                 var chip = document.createElement('div');
                 chip.className = noModal
-                    ? 'text-[11px] text-gray-700'
-                    : 'rounded border border-gray-300 bg-gray-50 px-3 py-2 text-[11px] text-gray-700';
+                    ? 'text-sm text-gray-700'
+                    : 'rounded border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700';
 
                 var cabecalho = document.createElement('div');
                 cabecalho.className = 'flex items-center gap-2';
                 var titulo = document.createElement('strong');
-                titulo.className = 'min-w-0 flex-1 truncate text-[12px] text-gray-800';
+                titulo.className = 'min-w-0 flex-1 truncate text-sm text-gray-800';
                 titulo.textContent = a.label;
                 cabecalho.appendChild(titulo);
                 var tipo = document.createElement('span');
-                tipo.className = 'rounded px-1.5 py-0.5 text-[9px] font-bold text-white';
+                tipo.className = 'rounded px-1.5 py-0.5 text-sm font-bold text-white';
                 tipo.style.backgroundColor = a.tipoPessoa === 'PF' ? '#6b7280' : '#374151';
                 tipo.textContent = a.tipoPessoa;
                 cabecalho.appendChild(tipo);
@@ -2645,7 +2802,7 @@
                 // era daí que vinha a divergência ("CPF abre, CNPJ não").
                 var toggle = document.createElement('button');
                 toggle.type = 'button';
-                toggle.className = 'alvo-toggle flex flex-shrink-0 items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-gray-900';
+                toggle.className = 'alvo-toggle flex flex-shrink-0 items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-900';
                 toggle.innerHTML = '<span class="alvo-toggle-label">' + (aberto ? 'Ocultar' : 'Ver ficha') + '</span>'
                     + '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="transform:rotate(' + (aberto ? 90 : 0) + 'deg)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>';
                 toggle.title = pendentes.length > 0
@@ -2657,7 +2814,7 @@
                 if (!noModal && pendentes.length > 0) {
                     var abrirJanelaBtn = document.createElement('button');
                     abrirJanelaBtn.type = 'button';
-                    abrirJanelaBtn.className = 'flex-shrink-0 rounded px-2 py-1 text-[10px] font-semibold text-white';
+                    abrirJanelaBtn.className = 'flex-shrink-0 rounded px-2 py-1 text-sm font-semibold text-white';
                     abrirJanelaBtn.style.backgroundColor = '#b45309';
                     abrirJanelaBtn.textContent = 'Preencher (' + pendentes.length + ')';
                     abrirJanelaBtn.title = 'Abrir só os dados deste alvo, um de cada vez.';
@@ -2675,7 +2832,7 @@
 
                 var x = document.createElement('button');
                 x.type = 'button';
-                x.className = 'alvo-remover text-gray-400 hover:text-gray-700 font-bold';
+                x.className = 'alvo-remover text-gray-500 hover:text-gray-700 font-bold';
                 x.textContent = '×';
                 x.addEventListener('click', function () {
                     delete alvos[chave];
@@ -2712,7 +2869,7 @@
                     var wrap = document.createElement('label');
                     wrap.className = 'block ' + (campo.largura || '');
                     var rotulo = document.createElement('span');
-                    rotulo.className = 'mb-0.5 block text-[10px] text-gray-500';
+                    rotulo.className = 'mb-0.5 block text-sm text-gray-500';
                     // Sem `*` no escopo: asterisco em campo que pode ficar em branco treina o
                     // usuário a ignorar o asterisco dos campos que realmente travam a execução.
                     rotulo.textContent = campo.label + (obrigatorio ? ' *' : '');
@@ -2752,11 +2909,11 @@
                         if (campo.placeholder) input.placeholder = campo.placeholder;
                     }
                     input.value = a.dadosPf[campo.chave] || '';
-                    input.className = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-[12px] focus:border-gray-500 focus:outline-none';
+                    input.className = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none';
 
                     // Aviso inline: UF fora da lista chegaria ao provedor e voltaria 606/607 FATURADO.
                     var erro = document.createElement('span');
-                    erro.className = 'mt-0.5 block text-[10px] hidden';
+                    erro.className = 'mt-0.5 block text-sm hidden';
                     erro.style.color = 'var(--ui-tint-amber-text)';
 
                     input.addEventListener('input', function () {
@@ -2821,7 +2978,7 @@
                         // `municipio-painel`: o CSS do celular engorda as opções — 24px de linha é
                         // alvo de mouse, e errar o município aqui protocola no cartório errado.
                         painel.className = 'municipio-painel absolute left-0 right-0 z-30 hidden max-h-52 overflow-y-auto '
-                            + 'rounded border border-gray-300 bg-white text-[12px] shadow-lg';
+                            + 'rounded border border-gray-300 bg-white text-sm shadow-lg';
                         // O wrap é um `<label>`: clicar dentro dele devolve o foco ao input e
                         // reabriria o painel logo depois de escolher. O default morre aqui.
                         painel.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
@@ -3104,7 +3261,7 @@
                 if (camposDoChip.imovel_uf && camposDoChip.imovel_municipio && camposDoChip.imovel_cartorio) {
                     (function (ufC, munC, cartC) {
                         var linha = document.createElement('p');
-                        linha.className = 'mt-1 hidden text-[10px] sm:col-span-2';
+                        linha.className = 'mt-1 hidden text-sm sm:col-span-2';
                         gridAlvo.appendChild(linha);
 
                         var timer = null;
@@ -3203,7 +3360,7 @@
                 // não descobre que pode trocá-lo, que é a razão de o campo existir.
                 if (escopoAlvo.length > 0) {
                     var notaEscopo = document.createElement('p');
-                    notaEscopo.className = 'mt-1 text-[10px] leading-snug text-gray-500';
+                    notaEscopo.className = 'mt-1 text-sm leading-snug text-gray-500';
                     // O texto nomeia só os campos que ESTÃO na tela: há fonte que usa o município
                     // sem usar a UF (bombeiros de SP), e prometer um campo que não existe manda o
                     // usuário procurar o que não está lá.
@@ -3223,7 +3380,7 @@
                     // outra comarca, e o cliente pagou por ela.
                     if (escopoAlvo.indexOf('comarca') !== -1) {
                         var notaComarca = document.createElement('p');
-                        notaComarca.className = 'mt-0.5 text-[10px] leading-snug text-gray-500';
+                        notaComarca.className = 'mt-0.5 text-sm leading-snug text-gray-500';
                         notaComarca.textContent = 'A certidão do TJMG é emitida por comarca e cobre só a comarca pedida. '
                             + 'Preenchemos a comarca competente pela cidade do alvo — são 298 para os 853 municípios '
                             + 'de Minas, e a de Acaiaca, por exemplo, é Ponte Nova. Confira, e troque se o alvo '
@@ -3243,7 +3400,7 @@
                     // F6: ao sair de um campo (blur), guarda a identidade PF no perfil durável por CPF
                     // — não espera a consulta executar. Feedback visível abaixo dos campos.
                     var salvoStatus = document.createElement('p');
-                    salvoStatus.className = 'mt-1 text-[10px] hidden';
+                    salvoStatus.className = 'mt-1 text-sm hidden';
 
                     // Nome da pesquisa e nome do cadastro são duas versões visíveis da mesma
                     // pessoa. Quando divergem, a tela pede confirmação explícita (marcada por
@@ -3259,7 +3416,7 @@
                     sincronizarNomeCheck.className = 'mt-0.5 h-4 w-4 rounded border-gray-300';
                     sincronizarNomeCheck.checked = a.sincronizarNomeFicha !== false;
                     var sincronizarNomeTexto = document.createElement('span');
-                    sincronizarNomeTexto.className = 'text-[10px] leading-snug';
+                    sincronizarNomeTexto.className = 'text-sm leading-snug';
                     sincronizarNomeTexto.style.color = 'var(--ui-action)';
                     sincronizarNomeBox.appendChild(sincronizarNomeCheck);
                     sincronizarNomeBox.appendChild(sincronizarNomeTexto);
@@ -3357,7 +3514,7 @@
                         var wrap = document.createElement('label');
                         wrap.className = campo.largura || '';
                         var rotulo = document.createElement('span');
-                        rotulo.className = 'mb-0.5 block text-[10px] text-gray-500';
+                        rotulo.className = 'mb-0.5 block text-sm text-gray-500';
                         rotulo.textContent = campo.label + (requisitos.indexOf(campo.chave) !== -1 ? ' *' : '');
                         // Campo com `opcoes` vira select: a origem que só aceita valores fechados
                         // (gênero da SSP-SP) não pode receber texto livre — errar é 611 billable.
@@ -3383,7 +3540,7 @@
                             }
                         }
                         input.value = a.dadosPf[campo.chave] || '';
-                        input.className = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-[12px] focus:border-gray-500 focus:outline-none';
+                        input.className = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none';
                         input.addEventListener('input', function () {
                             a.dadosPf[campo.chave] = input.value;
                             if (campo.chave === 'nome') repintarSincronizacaoNome();
@@ -3425,7 +3582,7 @@
                     // vezes, e a de cima é a pior das duas.
                     if (faltantes.length && !noModal) {
                         var alerta = document.createElement('p');
-                        alerta.className = 'mt-2 text-[10px]';
+                        alerta.className = 'mt-2 text-sm';
                         alerta.style.color = 'var(--ui-tint-amber-text)';
                         alerta.textContent = 'Complete os campos com * para executar as fontes escolhidas.';
                         corpo.appendChild(alerta);
@@ -3439,7 +3596,7 @@
 
                         var toggleOpcionais = document.createElement('button');
                         toggleOpcionais.type = 'button';
-                        toggleOpcionais.className = 'alvo-toggle mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-gray-500 hover:text-gray-900';
+                        toggleOpcionais.className = 'alvo-toggle mt-2 inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-900';
                         // Margem INLINE: `mr-3` não existe no CSS buildado (só as classes já usadas
                         // no projeto existem, sem `npm run build`). Ele e o "CPF incorreto?" são dois
                         // inline-flex irmãos: no card estreito da lista a quebra de linha os separava,
@@ -3466,7 +3623,7 @@
                     // existir qualquer histórico operacional.
                     var corrigirCpf = document.createElement('button');
                     corrigirCpf.type = 'button';
-                    corrigirCpf.className = 'mt-2 inline-flex min-h-8 items-center text-[10px] font-semibold hover:underline';
+                    corrigirCpf.className = 'mt-2 inline-flex min-h-8 items-center text-sm font-semibold hover:underline';
                     corrigirCpf.style.color = 'var(--ui-action)';
                     corrigirCpf.textContent = 'CPF incorreto? Corrigir cadastro';
                     corrigirCpf.addEventListener('click', function () { abrirCorrecaoCpfModal(chave); });
@@ -3478,7 +3635,7 @@
                 });
                 if (faltantesAlvo.length && !noModal) {
                     var alertaAlvo = document.createElement('p');
-                    alertaAlvo.className = 'mt-2 text-[10px]';
+                    alertaAlvo.className = 'mt-2 text-sm';
                     alertaAlvo.style.color = 'var(--ui-tint-amber-text)';
                     alertaAlvo.textContent = 'Complete os campos com * para executar as fontes escolhidas.';
                     corpo.appendChild(alertaAlvo);
@@ -3500,7 +3657,7 @@
                     // enquanto a janela está aberta, e quem arrasta a janela para o lado acha que
                     // perdeu a seleção.
                     var lembrete = document.createElement('div');
-                    lembrete.className = 'rounded border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-[11px] text-gray-500';
+                    lembrete.className = 'rounded border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-500';
                     lembrete.textContent = a.label + ' — preenchendo os dados na janela aberta.';
                     selecionados.appendChild(lembrete);
                     mAlvoDadosCorpo.appendChild(chip);
@@ -3770,7 +3927,7 @@
             return html + esc(original.slice(cursor));
         }
         function badgeHtml(label, hex, extra) {
-            return '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:' + (hex || '#9ca3af') + '"' + (extra || '') + '>' + esc(label) + '</span>';
+            return '<span class="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color:' + (hex || '#9ca3af') + '"' + (extra || '') + '>' + esc(label) + '</span>';
         }
         function relacaoHex(papel) { return papel === 'fornecedor' ? '#2563eb' : papel === 'cliente' ? '#0f766e' : papel === 'escrituracao' ? '#475569' : '#7c3aed'; }
 
@@ -3809,7 +3966,7 @@
             var seloInvestigacao = '';
             if (investigacao) {
                 var deQual = investigacao.nome ? ' · ' + investigacao.nome : '';
-                seloInvestigacao = '<span class="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white"'
+                seloInvestigacao = '<span class="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-sm font-bold text-white"'
                     + ' style="background-color:#1e4679" title="' + esc('Descoberto na investigação' + deQual) + '">'
                     + '<svg class="h-3 w-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>'
                     + 'Investigação</span>';
@@ -3880,7 +4037,7 @@
                 // Sem nota vinculada no acervo do usuário. Texto, não pill: é ausência de fato,
                 // não um estado que mereça moldura. Alvo de investigação não passa por aqui —
                 // "sem movimentação fiscal" seria dizer que falta algo que nunca foi esperado dele.
-                meta.push('<span class="text-gray-400">Sem movimentação fiscal</span>');
+                meta.push('<span class="text-gray-500">Sem movimentação fiscal</span>');
             }
 
             var metaHtml = meta.join(' <span style="color:#d1d5db">·</span> ');
@@ -3896,7 +4053,7 @@
             // que devolve largura para o NOME — com os dois botões escritos por extenso, as ações
             // desciam para uma terceira linha em cada uma das cem linhas da lista.
             var tornarClienteBtn = tipo === 'participante'
-                ? '<button type="button" class="alvo-tornar-cliente flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-800" title="Cadastrar como cliente" aria-label="Cadastrar como cliente">'
+                ? '<button type="button" class="alvo-tornar-cliente flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-1 text-sm font-medium text-indigo-600 hover:text-indigo-800" title="Cadastrar como cliente" aria-label="Cadastrar como cliente">'
                     + '<svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21v-1a6 6 0 0112 0v1M19 8v6M22 11h-6"/></svg>'
                     + '<span class="alvo-tc-label">Tornar cliente</span>'
                 + '</button>'
@@ -3906,18 +4063,18 @@
                     + '<input type="checkbox" class="alvo-check mt-0.5 h-5 w-5 flex-shrink-0 rounded border-gray-300 text-gray-800 focus:ring-gray-500"' + (jaSel ? ' checked' : '') + '>'
                     + '<button type="button" class="alvo-sel flex-1 min-w-0 text-left">'
                         + '<div class="flex items-center gap-1.5 min-w-0">'
-                            + '<span class="text-[13px] font-semibold text-gray-900 truncate">' + realcar(nome, termoRealce) + '</span>'
+                            + '<span class="text-sm font-semibold text-gray-900 truncate">' + realcar(nome, termoRealce) + '</span>'
                             + risco
                             + seloInvestigacao
                             // Motivo do bloqueio na linha do NOME (aparece só na linha travada):
                             // na linha de apoio ele é o último item e o `truncate` o cortava no
                             // meio, justo o pedaço que explica por que não dá para clicar.
-                            + '<span class="alvo-bloqueio hidden flex-shrink-0 rounded px-1 text-[10px] font-medium" style="background-color:#fffbeb;color:#b45309"></span>'
+                            + '<span class="alvo-bloqueio hidden flex-shrink-0 rounded px-1 text-sm font-medium" style="background-color:#fffbeb;color:#b45309"></span>'
                         + '</div>'
-                        + '<div class="alvo-meta mt-0.5 truncate text-[11px] text-gray-500">' + metaHtml + '</div>'
+                        + '<div class="alvo-meta mt-0.5 truncate text-sm text-gray-500">' + metaHtml + '</div>'
                     + '</button>'
                     + tornarClienteBtn
-                    + '<button type="button" class="alvo-exp flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-1 text-[11px] font-medium text-gray-500 hover:text-gray-900" title="Detalhes"><span class="alvo-exp-label hidden sm:inline">Ver detalhes</span><svg class="alvo-chev h-4 w-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>'
+                    + '<button type="button" class="alvo-exp flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-1 text-sm font-medium text-gray-500 hover:text-gray-900" title="Detalhes"><span class="alvo-exp-label hidden sm:inline">Ver detalhes</span><svg class="alvo-chev h-4 w-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>'
                 + '</div>'
                 + '<div class="alvo-detalhe hidden mt-2 pl-8"></div>';
 
@@ -3928,6 +4085,8 @@
             // Reaplica o gate a cada mudança na seleção de consultas. `selecionavel` é lido pelo
             // toggleAlvo — o guard server-side em `executar` continua sendo a defesa real.
             function aplicarEstado() {
+                check.checked = !!alvos[chave];
+                row.dataset.sel = check.checked ? '1' : '0';
                 // Cobertura PARCIAL é aviso, não trava: a consulta que não atende este documento
                 // só não roda nem cobra nele, e barrar por isso seria falso impedimento.
                 //
@@ -4020,7 +4179,7 @@
                 if (detalheCarregado) return;
 
                 // Carrega o partial completo de certidões (mesmo mosaico da ficha) via AJAX.
-                detalhe.innerHTML = '<p class="mt-2 text-[12px] text-gray-400">Carregando certidões…</p>';
+                detalhe.innerHTML = '<p class="mt-2 text-sm text-gray-500">Carregando certidões…</p>';
                 fetch('/app/consulta/alvo/' + tipo + '/' + item.id + '/certidoes', {
                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 }).then(function (r) { return r.json(); }).then(function (data) {
@@ -4028,10 +4187,10 @@
                     if (data && data.success && data.tem_consulta && data.html) {
                         detalhe.innerHTML = '<div class="mt-2 rounded border border-gray-200 overflow-hidden">' + data.html + '</div>';
                     } else {
-                        detalhe.innerHTML = '<p class="mt-2 text-[12px] text-gray-400 rounded border border-dashed border-gray-200 px-3 py-3 text-center">Sem consulta anterior — nenhuma certidão emitida ainda para este documento.</p>';
+                        detalhe.innerHTML = '<p class="mt-2 text-sm text-gray-500 rounded border border-dashed border-gray-200 px-3 py-3 text-center">Sem consulta anterior — nenhuma certidão emitida ainda para este documento.</p>';
                     }
                 }).catch(function () {
-                    detalhe.innerHTML = '<p class="mt-2 text-[12px] text-red-500">Falha ao carregar certidões.</p>';
+                    detalhe.innerHTML = '<p class="mt-2 text-sm text-red-500">Falha ao carregar certidões.</p>';
                 });
             });
 
@@ -4091,9 +4250,9 @@
 
             if (append) {
                 var rodapeAntigo = resultados.querySelector('.alvos-rodape');
-                if (rodapeAntigo) rodapeAntigo.innerHTML = '<p class="px-3 py-2 text-[13px] text-gray-400">Carregando…</p>';
+                if (rodapeAntigo) rodapeAntigo.innerHTML = '<p class="px-3 py-2 text-sm text-gray-500">Carregando…</p>';
             } else {
-                resultados.innerHTML = '<p class="px-3 py-2 text-[13px] text-gray-400">Carregando…</p>';
+                resultados.innerHTML = '<p class="px-3 py-2 text-sm text-gray-500">Carregando…</p>';
             }
             resultados.classList.remove('hidden');
 
@@ -4135,7 +4294,7 @@
                         avisoAprox.innerHTML =
                             '<svg class="mt-px h-3.5 w-3.5 flex-shrink-0" style="color:#b45309" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">'
                                 + '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.5M12 16h.01M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg>'
-                            + '<p class="min-w-0 text-[11px] leading-snug">'
+                            + '<p class="min-w-0 text-sm leading-snug">'
                                 + '<span class="font-semibold text-gray-800">Nenhum resultado exato para “' + esc(termo) + '”.</span> '
                                 + '<span class="text-gray-500">Estes são os nomes mais parecidos — confira o documento antes de selecionar.</span>'
                             + '</p>';
@@ -4165,13 +4324,13 @@
                     // Quando o filtro de tipo é quem esvaziou a lista, dizer isso é o que evita a
                     // conclusão errada ("não tenho esse cliente na base") — ele está lá, é de
                     // outro tipo de documento.
-                    vazio.innerHTML = '<p class="text-[13px] text-gray-500">'
+                    vazio.innerHTML = '<p class="text-sm text-gray-500">'
                         + (termo ? 'Nenhum ' + (filtroLigado === 'PF' ? 'CPF' : (filtroLigado === 'PJ' ? 'CNPJ' : 'CPF/CNPJ'))
                             + ' encontrado para “' + esc(termo) + '”.'
                             : 'Nenhum CPF/CNPJ encontrado com esses filtros.')
                         + '</p>'
                         + (filtroLigado
-                            ? '<p class="mt-1 text-[12px] text-gray-400">A lista está filtrada por '
+                            ? '<p class="mt-1 text-sm text-gray-500">A lista está filtrada por '
                                 + (filtroLigado === 'PF' ? 'CPF' : 'CNPJ')
                                 + ' porque as consultas escolhidas só rodam nesse tipo de documento.</p>'
                             : '');
@@ -4206,7 +4365,7 @@
             rodape.className = 'alvos-rodape flex items-center justify-between gap-2 bg-gray-50 px-3 py-2';
 
             var texto = document.createElement('span');
-            texto.className = 'text-[11px] text-gray-500';
+            texto.className = 'text-sm text-gray-500';
             texto.textContent = total > naTela
                 ? ('Mostrando ' + naTela + ' de ' + total + (termo ? ' encontrados' : ''))
                 : (naTela + (naTela === 1 ? ' resultado' : ' resultados'));
@@ -4215,7 +4374,7 @@
             if (pagina < ultima) {
                 var mais = document.createElement('button');
                 mais.type = 'button';
-                mais.className = 'rounded border border-gray-300 bg-white px-3 py-1.5 text-[11px] font-medium text-gray-700 transition hover:bg-gray-50';
+                mais.className = 'rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50';
                 mais.textContent = 'Carregar mais ' + Math.min(perPage, total - naTela);
                 mais.addEventListener('click', function () {
                     paginaAlvos = pagina + 1;
@@ -4375,10 +4534,10 @@
             row.type = 'button';
             row.innerHTML = '<span class="flex items-center gap-2.5">'
                 + '<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white text-sm font-bold" style="background-color:#1f2937">+</span>'
-                + '<span class="min-w-0"><span class="block text-[13px] font-semibold text-gray-900">Consultar novo ' + (doc.length === 11 ? 'CPF' : 'CNPJ') + '</span>'
-                + '<span class="block text-[11px] text-gray-500 font-mono">' + esc(formatarDoc(doc)) + '</span></span>'
+                + '<span class="min-w-0"><span class="block text-sm font-semibold text-gray-900">Consultar novo ' + (doc.length === 11 ? 'CPF' : 'CNPJ') + '</span>'
+                + '<span class="block text-sm text-gray-500 font-mono">' + esc(formatarDoc(doc)) + '</span></span>'
                 + '</span>'
-                + '<span class="alvo-bloqueio hidden mt-1 block pl-8 text-[10px] leading-snug" style="color:#b45309"></span>';
+                + '<span class="alvo-bloqueio hidden mt-1 block pl-8 text-sm leading-snug" style="color:#b45309"></span>';
 
             // Mesmo tratamento da linha de cadastro existente: a consulta que não atende o tipo do
             // documento AVISA, não impede — criar o alvo segue liberado, e ela só não roda nele.
@@ -4618,9 +4777,13 @@
         var mAssocFinalidadeBloco = document.getElementById('alvo-assoc-finalidade-bloco');
         var mAssocFinalidade = document.getElementById('alvo-assoc-finalidade');
         var mAssocPrefillStatus = document.getElementById('alvo-assoc-prefill-status');
+        var mAssocPrefillSpinner = document.getElementById('alvo-assoc-prefill-spinner');
+        var mAssocPrefillTexto = document.getElementById('alvo-assoc-prefill-texto');
         var mAssocDescobrirCpf = document.getElementById('alvo-assoc-descobrir-cpf');
         var mAssocDescobrirCpfAjuda = document.getElementById('alvo-assoc-descobrir-cpf-ajuda');
         var mAssocDescobrirCpfBtn = document.getElementById('alvo-assoc-descobrir-cpf-btn');
+        var mAssocFechar = document.getElementById('alvo-assoc-fechar');
+        var mAssocCancelar = document.getElementById('alvo-assoc-cancelar');
         var assocDoc = null;
         var assocTipoPessoa = 'PJ';
         var assocPromover = false;
@@ -4628,7 +4791,39 @@
         var assocPreconsultaToken = null;
         var assocIdempotencia = null;
         var assocPrefillSeq = 0;
+        var assocNomeEditado = false;
+        var assocCpfEmVoo = false;
+        var assocSalvando = false;
+        // Sobrevive ao fechar/reabrir o modal enquanto esta aba existir. A ficha completa segue
+        // no servidor; aqui ficam apenas os campos já exibidos e o token opaco da compra.
+        var preconsultasCpfDaAba = Object.create(null);
         var clientesAssocCarregados = false;
+
+        function definirBotaoProcessando(botao, processando, texto) {
+            if (!botao) return;
+            botao.setAttribute('aria-busy', processando ? 'true' : 'false');
+            if (!processando) {
+                if (typeof texto === 'string') botao.textContent = texto;
+                return;
+            }
+
+            botao.textContent = '';
+            var spinner = document.createElement('span');
+            spinner.className = 'mr-2 inline-block h-4 w-4 align-[-0.2em] animate-spin rounded-full border-2';
+            spinner.style.borderColor = 'rgba(255,255,255,.45)';
+            spinner.style.borderTopColor = '#ffffff';
+            spinner.setAttribute('aria-hidden', 'true');
+            botao.appendChild(spinner);
+            botao.appendChild(document.createTextNode(texto));
+        }
+
+        function atualizarTravaAssoc() {
+            var bloqueado = assocCpfEmVoo || assocSalvando;
+            if (mAssoc) mAssoc.setAttribute('aria-busy', bloqueado ? 'true' : 'false');
+            if (mAssocFechar) mAssocFechar.disabled = bloqueado;
+            if (mAssocCancelar) mAssocCancelar.disabled = bloqueado;
+            assocValidar();
+        }
 
         // promover=true (F4): documento que JÁ é participante → só "cadastrar como Cliente"
         // (esconde as opções a/b/c). A finalidade (F5) aparece p/ PF em qualquer modo.
@@ -4640,6 +4835,9 @@
             assocDadosPf = {};
             assocPreconsultaToken = null;
             assocIdempotencia = 'cpf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+            assocNomeEditado = false;
+            assocCpfEmVoo = false;
+            assocSalvando = false;
             mAssocDoc.textContent = formatarDoc(doc);
             mAssocTipo.textContent = assocTipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
             mAssocNome.value = '';
@@ -4672,10 +4870,32 @@
             }
 
             mAssoc.classList.remove('hidden');
-            assocValidar();
-            if (!assocPromover) carregarPrefillAssoc(doc, assocTipoPessoa);
+            atualizarTravaAssoc();
+            if (!assocPromover && assocTipoPessoa === 'PF' && preconsultasCpfDaAba[doc]) {
+                var preconsulta = preconsultasCpfDaAba[doc];
+                assocPreconsultaToken = preconsulta.token;
+                assocDadosPf = Object.assign({}, preconsulta.dadosPf);
+                preencherNomeAssoc({
+                    nome: preconsulta.nome,
+                    dados_pf: assocDadosPf,
+                    origem: 'Identidade já consultada nesta aba · sem nova cobrança'
+                });
+                if (mAssocDescobrirCpf) mAssocDescobrirCpf.classList.add('hidden');
+            } else if (!assocPromover) {
+                carregarPrefillAssoc(doc, assocTipoPessoa);
+            }
         }
         function fecharAssocModal() {
+            if (assocCpfEmVoo || assocSalvando) {
+                assocStatus(
+                    assocCpfEmVoo
+                        ? 'Aguarde a consulta do CPF terminar para não perder uma resposta já cobrada.'
+                        : 'Aguarde o cadastro do alvo terminar.',
+                    null,
+                    true
+                );
+                return;
+            }
             assocPrefillSeq++;
             if (mAssoc) mAssoc.classList.add('hidden');
             assocDoc = null;
@@ -4684,20 +4904,29 @@
             assocPreconsultaToken = null;
         }
 
-        function assocStatus(texto, tom) {
+        function assocStatus(texto, tom, processando) {
             if (!mAssocPrefillStatus) return;
-            mAssocPrefillStatus.textContent = texto || '';
+            if (mAssocPrefillTexto) mAssocPrefillTexto.textContent = texto || '';
+            else mAssocPrefillStatus.textContent = texto || '';
             mAssocPrefillStatus.style.color = tom === 'sucesso' ? '#047857'
                 : (tom === 'erro' ? '#b45309' : '#6b7280');
+            mAssocPrefillStatus.setAttribute('aria-busy', processando ? 'true' : 'false');
+            if (mAssocPrefillSpinner) mAssocPrefillSpinner.classList.toggle('hidden', !processando);
             mAssocPrefillStatus.classList.toggle('hidden', !texto);
         }
 
         function preencherNomeAssoc(data) {
             if (!data || !data.nome || !mAssocNome) return;
-            mAssocNome.value = data.nome;
-            assocDadosPf = data.dados_pf || { nome: data.nome };
+            assocDadosPf = Object.assign({}, data.dados_pf || { nome: data.nome });
             assocDadosPf.nome = data.nome;
-            assocStatus(data.origem || 'Nome preenchido automaticamente.', 'sucesso');
+            if (assocPreconsultaToken) assocDadosPf.preconsulta_token = assocPreconsultaToken;
+
+            if (!assocNomeEditado || !mAssocNome.value.trim()) {
+                mAssocNome.value = data.nome;
+                assocStatus(data.origem || 'Nome preenchido automaticamente.', 'sucesso');
+            } else {
+                assocStatus('Identidade localizada; mantivemos o nome que você digitou.', 'sucesso');
+            }
             assocValidar();
         }
 
@@ -4705,7 +4934,7 @@
             var seq = ++assocPrefillSeq;
             assocStatus(tipoPessoa === 'PJ'
                 ? 'Consultando a razão social gratuitamente…'
-                : 'Verificando dados já conhecidos nesta conta…');
+                : 'Verificando dados já conhecidos nesta conta…', null, true);
 
             fetch('/app/consulta/nova/alvo/prefill', {
                 method: 'POST',
@@ -4792,7 +5021,8 @@
                 associacaoOk = val === 'propria' || val === 'novo_cliente'
                     || (val === 'cliente' && mAssocClienteSel && mAssocClienteSel.value);
             }
-            mAssocConfirmar.disabled = !(associacaoOk && assocNomeOk() && assocFinalidadeOk());
+            mAssocConfirmar.disabled = assocCpfEmVoo || assocSalvando
+                || !(associacaoOk && assocNomeOk() && assocFinalidadeOk());
         }
 
         if (mAssoc) {
@@ -4800,7 +5030,10 @@
                 r.addEventListener('change', assocValidar);
             });
             if (mAssocClienteSel) mAssocClienteSel.addEventListener('change', assocValidar);
-            if (mAssocNome) mAssocNome.addEventListener('input', assocValidar);
+            if (mAssocNome) mAssocNome.addEventListener('input', function () {
+                assocNomeEditado = true;
+                assocValidar();
+            });
             if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', assocValidar);
             if (mAssocDescobrirCpfBtn) mAssocDescobrirCpfBtn.addEventListener('click', function () {
                 if (!assocDoc || assocTipoPessoa !== 'PF') return;
@@ -4812,11 +5045,14 @@
                 }
 
                 var seq = assocPrefillSeq;
+                var cpfConsultado = assocDoc;
                 var label = mAssocDescobrirCpfBtn.textContent;
+                assocCpfEmVoo = true;
                 mAssocDescobrirCpfBtn.disabled = true;
-                mAssocDescobrirCpfBtn.textContent = 'Consultando…';
+                definirBotaoProcessando(mAssocDescobrirCpfBtn, true, 'Consultando…');
+                atualizarTravaAssoc();
                 mAssocErro.classList.add('hidden');
-                assocStatus('Consultando a identidade. Isso pode levar alguns segundos…');
+                assocStatus('Consultando a identidade. Isso pode levar alguns segundos…', null, true);
 
                 fetch('/app/consulta/nova/alvo/descobrir-cpf', {
                     method: 'POST',
@@ -4829,9 +5065,26 @@
                     })
                 }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
                     .then(function (res) {
-                        if (seq !== assocPrefillSeq || !assocDoc) return;
+                        if (res.ok && res.data.success) {
+                            var token = res.data.preconsulta_token || null;
+                            var dados = {
+                                nome: res.data.nome || '',
+                                birthdate: res.data.nascimento || '',
+                                nome_mae: res.data.mae || '',
+                                nome_pai: res.data.pai || ''
+                            };
+                            if (token) dados.preconsulta_token = token;
+                            preconsultasCpfDaAba[cpfConsultado] = {
+                                token: token,
+                                nome: res.data.nome || '',
+                                dadosPf: dados
+                            };
+                        }
+                        if (seq !== assocPrefillSeq || assocDoc !== cpfConsultado) return;
+                        assocCpfEmVoo = false;
                         mAssocDescobrirCpfBtn.disabled = false;
-                        mAssocDescobrirCpfBtn.textContent = label;
+                        definirBotaoProcessando(mAssocDescobrirCpfBtn, false, label);
+                        atualizarTravaAssoc();
                         if (!res.ok || !res.data.success) {
                             mAssocErro.textContent = mensagemResposta(res.data, 'Não foi possível consultar este CPF. Informe o nome manualmente.');
                             mAssocErro.classList.remove('hidden');
@@ -4839,14 +5092,8 @@
                             return;
                         }
 
-                        assocPreconsultaToken = res.data.preconsulta_token || null;
-                        assocDadosPf = {
-                            nome: res.data.nome || '',
-                            birthdate: res.data.nascimento || '',
-                            nome_mae: res.data.mae || '',
-                            nome_pai: res.data.pai || ''
-                        };
-                        if (assocPreconsultaToken) assocDadosPf.preconsulta_token = assocPreconsultaToken;
+                        assocPreconsultaToken = preconsultasCpfDaAba[cpfConsultado].token;
+                        assocDadosPf = Object.assign({}, preconsultasCpfDaAba[cpfConsultado].dadosPf);
                         preencherNomeAssoc({
                             nome: res.data.nome,
                             dados_pf: assocDadosPf,
@@ -4856,15 +5103,17 @@
                         });
                         mAssocDescobrirCpf.classList.add('hidden');
                     }).catch(function () {
-                        if (seq !== assocPrefillSeq || !assocDoc) return;
+                        if (seq !== assocPrefillSeq || assocDoc !== cpfConsultado) return;
+                        assocCpfEmVoo = false;
                         mAssocDescobrirCpfBtn.disabled = false;
-                        mAssocDescobrirCpfBtn.textContent = label;
+                        definirBotaoProcessando(mAssocDescobrirCpfBtn, false, label);
+                        atualizarTravaAssoc();
                         mAssocErro.textContent = 'Falha de rede. Informe o nome manualmente ou tente novamente.';
                         mAssocErro.classList.remove('hidden');
                         assocStatus('A busca não foi concluída. O preenchimento manual continua disponível.', 'erro');
                     });
             });
-            [document.getElementById('alvo-assoc-fechar'), document.getElementById('alvo-assoc-cancelar')].forEach(function (b) {
+            [mAssocFechar, mAssocCancelar].forEach(function (b) {
                 if (b) b.addEventListener('click', fecharAssocModal);
             });
             mAssocConfirmar.addEventListener('click', function () {
@@ -4885,19 +5134,25 @@
                 assocDadosPf.nome = mAssocNome.value.trim();
                 var dadosAssocConfirmados = Object.assign({}, assocDadosPf);
                 var labelBtn = mAssocConfirmar.textContent;
+                assocSalvando = true;
                 mAssocConfirmar.disabled = true;
-                mAssocConfirmar.textContent = 'Salvando…';
+                definirBotaoProcessando(mAssocConfirmar, true, 'Salvando…');
+                atualizarTravaAssoc();
                 mAssocErro.classList.add('hidden');
+                assocStatus('Salvando o alvo e verificando duplicidades…', null, true);
                 fetch('/app/consulta/nova/alvo/resolver', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
                     body: JSON.stringify(payload)
                 }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
                     .then(function (res) {
-                        mAssocConfirmar.textContent = labelBtn;
+                        assocSalvando = false;
+                        definirBotaoProcessando(mAssocConfirmar, false, labelBtn);
+                        atualizarTravaAssoc();
                         if (!res.ok || !res.data.success) {
                             mAssocErro.textContent = (res.data && res.data.error) || 'Não foi possível concluir.';
                             mAssocErro.classList.remove('hidden');
+                            assocStatus('O alvo não foi salvo. Revise os dados e tente novamente.', 'erro');
                             mAssocConfirmar.disabled = false;
                             return;
                         }
@@ -4910,9 +5165,12 @@
                             adicionarAlvoResolvido(res.data, dadosAssocConfirmados);
                         }
                     }).catch(function () {
-                        mAssocConfirmar.textContent = labelBtn;
+                        assocSalvando = false;
+                        definirBotaoProcessando(mAssocConfirmar, false, labelBtn);
+                        atualizarTravaAssoc();
                         mAssocErro.textContent = 'Falha de rede. Tente novamente.';
                         mAssocErro.classList.remove('hidden');
+                        assocStatus('O alvo não foi salvo por falha de rede.', 'erro');
                         mAssocConfirmar.disabled = false;
                     });
             });
@@ -5094,7 +5352,7 @@
                 + '<span class="kit-rodape">'
                 + '<span class="kit-contagem">' + preset.fontes.length + plural + '</span>'
                 + '<span class="kit-preco"><strong class="font-mono text-[15px] font-bold text-gray-900">' + brl(preset.preco_total) + '</strong>'
-                + '<span class="text-[11px] text-gray-400">/alvo</span></span></span>';
+                + '<span class="text-sm text-gray-500">/alvo</span></span></span>';
             aplicar.querySelector('.preset-nome').textContent = preset.nome;
             aplicar.addEventListener('click', function () { aplicarSelecao(preset.fontes); });
 
@@ -5201,14 +5459,14 @@
             // envio (resposta atrasada do calcular-custo) reescreveria "Iniciando…" com o texto
             // do botão parado.
             btnExecutar.dataset.ocupado = '1';
-            btnExecutar.textContent = 'Iniciando…';
+            definirBotaoProcessando(btnExecutar, true, 'Iniciando…');
 
             // Fonte de repasse confere a tabela do cartório antes de cobrar, e isso é uma cascata
             // no portal do ONR. Com o cache quente sai na hora; frio, passa de 5 s. Trocar o texto
             // do botão é o que separa "está conferindo" de "travou" — sem isso o usuário clica de
             // novo, e clique repetido numa tela de cobrança é a última coisa que se quer.
             var avisoDemora = setTimeout(function () {
-                btnExecutar.textContent = 'Conferindo o cartório…';
+                definirBotaoProcessando(btnExecutar, true, 'Conferindo o cartório…');
             }, 1200);
 
             fetch('/app/consulta/nova/fontes/executar', {
@@ -5235,18 +5493,28 @@
                         window.location.href = res.data.redirect_url;
                         return;
                     }
+                    if (res.data && res.data.preconsulta_invalida) {
+                        invalidarPreconsultasCpfDaAba();
+                        delete btnExecutar.dataset.ocupado;
+                        definirBotaoProcessando(btnExecutar, false);
+                        mostrarAviso('O crédito da consulta de CPF expirou ou já foi usado. O total foi recalculado; revise-o antes de executar novamente.');
+                        sincronizar();
+                        return;
+                    }
                     // `message` no meio: o `$request->validate()` do executar devolve 422 sem a
                     // chave `error`, e cair direto no texto genérico esconde qual campo o servidor
                     // recusou — este é agora o ÚNICO lugar onde o usuário fica sabendo, já que o
                     // calcular-custo não trava mais o botão.
                     mostrarAviso(res.data.error || res.data.message || 'Não foi possível iniciar a consulta.');
                     delete btnExecutar.dataset.ocupado;
+                    definirBotaoProcessando(btnExecutar, false);
                     atualizarResumo();
                 })
                 .catch(function () {
                     clearTimeout(avisoDemora);
                     mostrarAviso('Falha de rede ao iniciar a consulta. Tente novamente.');
                     delete btnExecutar.dataset.ocupado;
+                    definirBotaoProcessando(btnExecutar, false);
                     atualizarResumo();
                 });
         });

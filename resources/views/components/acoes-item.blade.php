@@ -8,9 +8,9 @@
 
 @php
     // Design system DANFE: cor por style inline (Tailwind v4 cor → oklch quebra em alguns browsers).
-    $cor = $variant === 'danger' ? '#b91c1c' : '#374151';
-    $hover = $variant === 'danger' ? '#fef2f2' : '#f9fafb';
-    $base = 'flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-[13px] transition-colors';
+    $cor = $variant === 'danger' ? 'var(--ui-tint-red-text)' : 'var(--ui-text-soft)';
+    $hover = $variant === 'danger' ? 'var(--ui-tint-red-bg)' : 'var(--ui-surface-muted)';
+    $base = 'flex w-full min-h-[44px] items-center gap-2 whitespace-normal [overflow-wrap:anywhere] px-3 py-2 text-left text-sm transition-colors';
 @endphp
 
 @if ($disabled)
@@ -22,7 +22,7 @@
         @endif
         <span>{{ $slot }}</span>
         @if ($badge)
-            <span class="ml-auto shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{{ $badge }}</span>
+            <span class="ml-auto shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-sm font-medium text-gray-500">{{ $badge }}</span>
         @endif
     </div>
 @elseif ($href)
@@ -31,7 +31,7 @@
         onmouseover="this.style.backgroundColor = '{{ $hover }}'" onmouseout="this.style.backgroundColor=''"
         {{ $attributes }}>
         @if ($icon)
-            <span class="shrink-0 text-gray-400">{!! $icon !!}</span>
+            <span class="shrink-0 text-gray-500">{!! $icon !!}</span>
         @endif
         <span>{{ $slot }}</span>
     </a>
@@ -41,7 +41,7 @@
         onmouseover="this.style.backgroundColor='{{ $hover }}'" onmouseout="this.style.backgroundColor=''"
         {{ $attributes }}>
         @if ($icon)
-            <span class="shrink-0 text-gray-400">{!! $icon !!}</span>
+            <span class="shrink-0 text-gray-500">{!! $icon !!}</span>
         @endif
         <span>{{ $slot }}</span>
     </button>

@@ -104,7 +104,7 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tipo de Validacao</label>
+                        <label class="block text-sm font-semibold text-gray-500">Tipo de Validacao</label>
                         <select id="select-tipo-validacao" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none bg-white">
                             <option value="local">Regras Locais (Gratis)</option>
                             <option value="completa" selected>Validacao Completa (${brl(custo.participantes_unicos)})</option>

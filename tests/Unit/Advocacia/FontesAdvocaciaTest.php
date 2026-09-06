@@ -16,13 +16,18 @@ beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['cadastro_pf', 'quitacao_eleitoral']);
 });
 
-test('as 10 fontes advocacia InfoSimples estao registradas e prontas', function () {
+test('as 9 fontes advocacia InfoSimples estao registradas e prontas', function () {
     config()->set('consultas.fontes_pausadas', []); // baseline: nada pausado na origem
     $registry = app(FonteRegistry::class);
     // `protestos` saiu daqui em 2026-08-27: migrou para a Direct Data (`ProtestosOnline`) e o
     // provider deixou de ser `infosimples`. Cobertura própria em ProtestosNacionalFonteTest.
+    // `certidao_tcu` saiu daqui em 2026-09-05: migrou para `tcu_certidoes` (webservice público do
+    // TCU sem autenticação). Cobertura própria em TcuCertidoesFonteNativaTest.
+    // 🔴 `improbidade`/`ceis`/`cnep` também migraram (2026-09-04) e este teste NÃO foi atualizado
+    // então — ficaram pré-existentes quebrados aqui antes desta sessão, atrás de `certidao_tcu`
+    // no array (o `foreach` para no primeiro que falha). Não mexido: fora do escopo desta tarefa.
     $chaves = ['certidao_stj', 'certidao_trf', 'ceat_trt', 'certidao_mpt', 'certidao_mpf',
-        'certidao_tcu', 'improbidade', 'ceis', 'cnep', 'falencias'];
+        'improbidade', 'ceis', 'cnep', 'falencias'];
 
     foreach ($chaves as $chave) {
         $fonte = $registry->get($chave);

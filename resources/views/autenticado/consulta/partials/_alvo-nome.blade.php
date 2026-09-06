@@ -29,5 +29,5 @@
         <span class="truncate">Adicionar nome</span>
     </a>
 @else
-    <span class="block truncate font-medium text-gray-400">{{ ($resultado['is_cpf'] ?? false) ? 'Sem nome' : 'Sem razão social' }}</span>
+    <span class="block truncate font-medium text-gray-500">{{ ($resultado['is_cpf'] ?? false) ? 'Sem nome' : 'Sem razão social' }}</span>
 @endif

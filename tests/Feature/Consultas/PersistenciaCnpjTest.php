@@ -105,3 +105,62 @@ it('grava no escopo cliente (cliente_id setado, participante_id nulo)', function
     expect($r->cliente_id)->toBe($clienteId);
     expect($r->resultado_dados['razao_social'])->toBe('EMP');
 });
+
+/**
+ * 🔴 Lote #568 (2026-09-04): a CNDT falhou, virou pendência e foi entregue no dia seguinte pelo
+ * reprocessamento. A certidão apareceu na tela — e ao lado dela sobreviveu o texto "a landing não
+ * trouxe o botão Emitir Certidão", porque nada limpava `error_message` na entrega.
+ * `publicErrorUi()` desenha o erro só de o campo não ser nulo, então o cliente lia a falha junto
+ * com o resultado dela.
+ */
+it('limpa o error_message quando a última fonte em erro entrega', function () {
+    [$loteId, $participanteId] = montarLoteParticipante();
+    $p = new PersistenciaCnpj;
+
+    // 1ª passada: a fonte falha sem bloco — a linha passa a descrever a falha.
+    $p->gravar($loteId, 'participante', $participanteId, new ResultadoFonte(
+        'cndt', [], 'fatal', 0, 'a landing não trouxe o botão "Emitir Certidão"',
+    ));
+    $p->marcarErroFonte($loteId, 'participante', $participanteId, 'cndt', 'integracao', 'fatal', 500);
+
+    $r = ConsultaResultado::where('consulta_lote_id', $loteId)->firstOrFail();
+    expect($r->error_message)->toContain('Emitir Certidão');
+
+    // 2ª passada: a MESMA fonte entrega (o reprocessamento da pendência).
+    $p->gravar($loteId, 'participante', $participanteId, new ResultadoFonte(
+        'cndt',
+        ['cndt' => ['status' => 'Negativa', 'certidao_codigo' => '74662872/2026'], 'consultas_realizadas' => ['cndt']],
+        'sucesso',
+    ));
+
+    $r->refresh();
+    expect($r->resultado_dados['cndt']['status'])->toBe('Negativa')
+        ->and($r->resultado_dados)->not->toHaveKey('_fontes_erro')
+        ->and($r->error_message)->toBeNull()
+        ->and($r->status)->toBe('sucesso');
+});
+
+/**
+ * A contrapartida: enquanto SOBRA fonte em erro, a mensagem fica. O campo é um só para a linha
+ * inteira e não guarda quem o escreveu — apagá-lo na entrega de OUTRA fonte esconderia falha viva.
+ */
+it('preserva o error_message enquanto outra fonte continua em erro', function () {
+    [$loteId, $participanteId] = montarLoteParticipante();
+    $p = new PersistenciaCnpj;
+
+    $p->gravar($loteId, 'participante', $participanteId, new ResultadoFonte(
+        'antecedentes_pf', [], 'fatal', 0, 'A origem recusou os parâmetros.',
+    ));
+    $p->marcarErroFonte($loteId, 'participante', $participanteId, 'antecedentes_pf', 'integracao', 'fatal', 608);
+    $p->marcarErroFonte($loteId, 'participante', $participanteId, 'cndt', 'integracao', 'retry', 500);
+
+    // A CNDT entrega, mas o antecedentes segue quebrado.
+    $p->gravar($loteId, 'participante', $participanteId, new ResultadoFonte(
+        'cndt', ['cndt' => ['status' => 'Negativa'], 'consultas_realizadas' => ['cndt']], 'sucesso',
+    ));
+
+    $r = ConsultaResultado::where('consulta_lote_id', $loteId)->firstOrFail();
+    expect($r->resultado_dados['_fontes_erro'])->toHaveKey('antecedentes_pf')
+        ->and($r->resultado_dados['_fontes_erro'])->not->toHaveKey('cndt')
+        ->and($r->error_message)->toBe('A origem recusou os parâmetros.');
+});

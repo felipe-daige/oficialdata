@@ -15,7 +15,7 @@
 
     <div class="flex items-end gap-2 flex-wrap">
         <div>
-            <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1"
+            <label class="block text-sm font-semibold text-gray-600 mb-1"
                    for="cota-{{ $membership->id }}">Teto de gasto (R$)</label>
             <input type="number" step="0.01" min="0" id="cota-{{ $membership->id }}" name="cota_reais"
                    value="{{ $cota['teto'] !== null ? number_format($cota['teto'], 2, '.', '') : '' }}"
@@ -23,28 +23,28 @@
                    class="w-32 border border-gray-300 rounded text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                    data-cota-campo>
         </div>
-        <button type="submit" class="px-3 py-2 rounded text-xs font-bold text-white" style="background-color:var(--ui-action)">
+        <button type="submit" class="px-3 py-2 rounded text-sm font-bold text-white" style="background-color:var(--ui-action)">
             {{ $cota['teto'] === null ? 'Repassar' : 'Atualizar teto' }}
         </button>
         @if($cota['teto'] !== null)
             <button type="submit" name="sem_teto" value="1"
-                    class="px-3 py-2 rounded text-xs font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">
+                    class="px-3 py-2 rounded text-sm font-medium bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">
                 Remover teto
             </button>
         @endif
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap">
-        <span class="text-[10px] text-gray-400 uppercase tracking-wide">Somar</span>
+        <span class="text-sm text-gray-500">Somar</span>
         @foreach([50, 100, 200, 500] as $passo)
             <button type="button" data-cota-somar="{{ $passo }}"
-                    class="px-2 py-0.5 rounded text-[10px] font-semibold bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">
+                    class="px-2 py-0.5 rounded text-sm font-semibold bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">
                 +{{ $passo }}
             </button>
         @endforeach
     </div>
 
-    <p class="text-[11px] text-gray-400 leading-relaxed">
+    <p class="text-sm text-gray-500 leading-relaxed">
         @if($cota['teto'] === null)
             Sem teto: esta pessoa gasta o caixa da conta livremente (R$ {{ number_format(max(0, $caixaDaConta), 2, ',', '.') }} disponíveis hoje).
         @else

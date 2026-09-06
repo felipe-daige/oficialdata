@@ -58,12 +58,13 @@
     @media (max-width: 639px) {
         /* Duas colunas em 390px: rótulo de duas palavras não pode empurrar o ícone. */
         .atalho { gap: 10px; padding: 10px; min-height: 60px; }
-        .atalho-rotulo { font-size: 13px; }
+        /* Nome do atalho é a AÇÃO que o card oferece — conteúdo, não legenda. 16px. */
+        .atalho-rotulo { font-size: 16px; }
     }
 </style>
 <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4 sm:mb-6">
     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Atalhos</span>
+        <span class="text-base font-semibold text-gray-900">Atalhos</span>
     </div>
     <div class="p-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
@@ -74,7 +75,7 @@
                             {!! $iconesAtalho[$label] ?? $iconePadrao !!}
                         </svg>
                     </span>
-                    <span class="atalho-rotulo min-w-0 text-sm font-semibold leading-tight">{{ $label }}</span>
+                    <span class="atalho-rotulo min-w-0 text-base font-semibold leading-tight">{{ $label }}</span>
                     <svg class="atalho-seta hidden sm:block" style="margin-left:auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="m9 6 6 6-6 6"/>
                     </svg>

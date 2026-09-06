@@ -91,7 +91,7 @@ imobiliária caíam sempre no lado "tem coisa". Hoje `vazio` compara o placar da
 | 12 | **CertidaoPronta** | Certidão de 2 etapas concluída e arquivada — **PDF anexo** (teto 15 MB) | `CertidaoPedidoService` (`:920`) | `Advocacia/CertidaoPedido2EtapasTest` + `CertidaoEmailIngestorTest` |
 | 13 | **PesquisaPreviaPronta** | Pesquisa prévia do ONR respondida e entregue — desfecho no corpo + **comprovante anexo** | `RpaPesquisaPreviaEntregarCommand` (`:213`) | `Rpa/PesquisaPreviaEsperaTelaTest` |
 | 14 | **EmissaoRepresada** | Pedido pago que ficou represado por saldo do provedor | `FilaCreditoService` (`:271`) | `Advocacia/FilaCreditoProvedorTest` + `EsperaComCanalDeContatoTest` |
-| 15 | **ConsultaPendenteResolvida** | Fonte pendurada voltou — 1 e-mail por (usuário, lote) | `ReprocessarPendenciasCommand::notificar` (`:154`) | ⚠️ **sem teste de gatilho** — ver `docs/backlog.md` |
+| 15 | **ConsultaPendenteResolvida** | Fonte pendurada voltou — 1 e-mail por (usuário, lote), com o **veredito de cada fonte** e o **kit em ZIP** | `ReprocessarPendenciasCommand::notificar` (`:150`) | `Consultas/PendenciaResolvidaEmailTest` (conteúdo) — ⚠️ gatilho ainda sem teste |
 | 16 | **AddonSuspenso** | Assento extra ou espaço adicional suspenso por falta de pagamento | `AddonService` (`:144`, `:154`) | `Subscription/AddonRecorrenteTest` |
 | 17 | **CompraConfirmada** | Pagamento MP avulso `tipo=purchase` aprovado (após commit) | `ProcessarPagamentoMercadoPago::execute` (`:118`) | `MercadoPago/EmailsPagamentoTest` |
 | 18 | **RecargaAutomaticaConfirmada** | (a) Auto top-up saldo-baixo aprovado; (b) recarga por tempo aprovada | (a) `ProcessarPagamentoMercadoPago:118`; (b) `CobrarRecargaMercadoPago:99` | `MercadoPago/EmailsPagamentoTest` |
@@ -184,7 +184,14 @@ Ao adicionar um disparo novo:
 ## Cobertura (2026-08-31)
 
 21 e-mails ao usuário + 5 de plantão + 1 interno. **Um disparo sem teste de gatilho**
-(`ConsultaPendenteResolvida`, #15) — registrado no `docs/backlog.md`. Testes de e-mail:
+(`ConsultaPendenteResolvida`, #15 — o CONTEÚDO ganhou teste em 2026-09-04, o gatilho não) —
+registrado no `docs/backlog.md`.
+
+🔴 **Entrega imediata e entrega diferida prometem a mesma coisa, então compartilham as peças.** O
+ZIP dos comprovantes é o `App\Support\Mail\KitDocumentos` e a leitura do desfecho ("Positiva
+(Irregular)") é o `App\Support\Mail\VereditoFonte`, usados pelos #12/#15. Enquanto o kit morou só
+na `ConsultaConcluidaNotification`, o aviso da fonte que voltou (lote 573, 2026-09-04) saiu sem
+documento nenhum — sobre um PDF que já estava arquivado. Testes de e-mail:
 `tests/Feature/Emails/*` (123 verdes) + `tests/Feature/MercadoPago/EmailsPagamentoTest` +
 `tests/Feature/Monitoramento/DigestEAlteracoesTest` + `tests/Feature/Auth/Esqueci*` +
 `tests/Unit/Notifications/*` + `tests/Unit/Mail/*`.

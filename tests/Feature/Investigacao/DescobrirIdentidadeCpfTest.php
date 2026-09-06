@@ -201,7 +201,10 @@ it('fecha a porta quando o comando do bot está desligado', function () {
     expect((float) $user->fresh()->credits)->toBe(10.0);
 });
 
-it('fecha a porta para quem não é admin, como o resto do produto', function () {
+it('respeita o gate fechado para quem não é admin', function () {
+    // A janela está pública no ambiente atual. Este teste cobre especificamente o estado fechado,
+    // sem depender do valor de BUSCA_BENS_PUBLICA de quem executa a suíte.
+    config()->set('busca_bens.publica', false);
     $user = User::factory()->create(['is_admin' => false, 'credits' => 10.00]);
 
     $this->actingAs($user)

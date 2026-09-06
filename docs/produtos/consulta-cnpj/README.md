@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-04
+atualizado: 2026-09-06
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -15,6 +15,12 @@ tags: [produtos, consulta-cnpj]
 > `cnj_improbidade` não existe no registry.
 
 Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
+
+- [x] 2026-09-06 — Remover a última consulta selecionada na etapa 2 limpa os documentos selecionados e retorna automaticamente à etapa 1 (catálogo).
+
+- [x] 2026-09-06 — Corrigido corte de “Pessoa física” acima do nome nos cards: altura mínima com crescimento pelo conteúdo e categoria sem compressão ou truncamento.
+
+- [x] 2026-09-06 — Rodapé de ações aparece somente com fonte selecionada; resumo, orientação e botão de continuar maiores. Desmarcar a última fonte oculta a barra.
 
 ## Rotas
 
@@ -53,6 +59,32 @@ cobrar a consulta de hoje e criar a assinatura de monitoramento, com o segundo n
 fora da assinatura, **nomeado** — nunca descartado em silêncio. Do resultado do lote sai
 **"Monitorar esta seleção"**, que traz fontes, alvos e frequência de volta para cá
 (`/app/consultas?fonte=…&alvo=…&frequencia=mensal`).
+
+### Novo CPF/CNPJ sem redigitar o nome (2026-09-05)
+
+Ao clicar em **Consultar novo CNPJ**, o modal consulta automaticamente a ficha pública gratuita
+da Minha Receita e preenche a razão social. Falha ou ausência de dado não bloqueia: o campo
+continua editável para preenchimento manual. O endpoint `POST /app/consulta/nova/alvo/prefill`
+não cria alvo e não debita saldo.
+
+Para **CPF**, o carregamento automático só relê a identidade privada já conhecida pela própria
+conta. Se ainda não houver nome, oferece — sem executar — a busca `investigativa_cpf` com o preço
+vigente do catálogo, inclusive R$ 0 quando incluída no plano. A chamada externa só acontece após
+clique explícito em **Buscar nome e dados básicos** e exige a finalidade LGPD.
+
+Se a mesma fonte estiver marcada no lote, a resposta já comprada é reaproveitada: um token opaco,
+preso à conta + CPF + aba, mantém a ficha completa no servidor, zera essa fonte no preview e no
+débito e deixa o job normalizar, persistir e arquivar o resultado sem falar novamente com o
+provedor. Token expirado, adulterado, de outra aba ou já ligado a outro lote é recusado antes do
+débito. A descoberta continua rotulada como base agregada privada, sem fé pública.
+
+O modal mostra spinner e estado textual no prefill gratuito, na descoberta paga, no cadastro do
+alvo e no disparo do lote. Durante a chamada paga, fechar/cancelar fica bloqueado e o resultado é
+preservado por CPF na aba, evitando perder uma resposta já cobrada. Uma resposta atrasada nunca
+sobrescreve nome que o usuário começou a digitar. No servidor, a trava é por conta + CPF (não pela
+chave idempotente da requisição), com releitura do perfil dentro da trava; as duas rotas têm
+throttles separados. Se o token curto expirar, a execução não debita: a tela remove o abatimento,
+recalcula o total e exige novo clique consciente.
 
 ## Fontes da escada fiscal (contador)
 
@@ -365,6 +397,20 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
 
 ## Histórico
 
+- **2026-09-05 — Vitrine mostra 20 cards por página, num card mais alto.** `/app/consultas`
+  passou de 12 para 20 consultas por página no desktop (6 → 10 no celular, onde cada card ocupa
+  a linha inteira), e o card fixo cresceu de 196px para 216px — as 124 fontes do catálogo cabem
+  em 7 páginas em vez de 11. A descrição continua em 2 linhas: quem manda no clamp é o
+  `atualizarCompatibilidade` (`public/js/consulta-fontes.js`), que reescreve `-webkit-line-clamp`
+  inline em todo card para pagar a linha de cobertura — mexer só no blade não muda nada.
+
+- **2026-09-05 — Novo alvo preenche nome sem redigitação nem cobrança duplicada.** CNPJ usa a
+  ficha pública gratuita da Minha Receita; CPF relê gratuitamente o perfil privado ou oferece a
+  descoberta paga pelo preço do plano, sempre após clique e finalidade LGPD. Quando
+  `investigativa_cpf` também integra o lote, a resposta já comprada segue por token opaco e a fonte
+  custa R$ 0 no preview e na execução, sem segunda chamada ao provedor. Sete testes cobrem preço,
+  idempotência, isolamento entre abas e persistência ponta a ponta.
+
 - **2026-08-31 — Badges mantêm o cursor normal.** Selos de documento, preço, observações,
   certidões e status continuam exibindo seus tooltips, mas não usam mais `cursor-help`; passar o
   mouse não transforma o ponteiro em interrogação.
@@ -499,3 +545,11 @@ Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](..
   21 fichas atualizadas (Raizen/Adecoagro → Lucro Real via matriz; 15 ganharam nota "foi
   optante do Simples até <data>"; 4 seguem sem regime publicado nem na matriz).
 - Era n8n (workflow de consulta CNPJ) **removida em 2026-06-07** — consultas rodam 100% no Laravel (`app/Services/Consultas/`, skill `consultas-advisor`). Specs/plans `2026-04-07-cnd-federal-infosimples*` arquivados fora do repo.
+
+### Log de progresso — interface
+
+- 2026-09-06 — Seleção vazia na etapa 2 limpa os alvos e suas marcações antes de retornar ao catálogo; a lista também sincroniza o checkbox ao remover um documento pelo ×.
+
+- 2026-09-06 — Rodapé condicionado à seleção de fontes, textos de 16 px e botão de continuar com altura mínima de 48 px.
+
+- [x] 2026-09-06 — “Salvar como plano” e “Continuar” compartilham altura mínima de 50 px, tipografia e espaçamento.

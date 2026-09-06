@@ -12,8 +12,8 @@
 @endphp
 <div class="bg-white rounded border border-gray-300 mt-6" id="apuracao-pis-cofins-section">
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
- <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Apuração PIS/COFINS — Bloco M</span>
- <span class="px-2.5 py-1 text-xs font-semibold rounded text-white" style="{{ $regimeBadge[0] }}">{{ $regimeBadge[1] }}</span>
+ <span class="text-base font-semibold text-gray-900">Apuração PIS/COFINS — Bloco M</span>
+ <span class="px-2.5 py-1 text-sm font-semibold rounded text-white" style="{{ $regimeBadge[0] }}">{{ $regimeBadge[1] }}</span>
  </div>
  <div class="p-6">
  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -95,7 +95,7 @@
  {{-- Indicadores de créditos NC --}}
  @if($ac->tem_creditos_nc)
  <div class="mt-3">
- <span class="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded text-white" style="background-color: #047857">Créditos Não Cumulativos Apurados</span>
+ <span class="inline-flex items-center px-2.5 py-1 text-sm font-medium rounded text-white" style="background-color: #047857">Créditos Não Cumulativos Apurados</span>
  </div>
  @endif
 
@@ -111,11 +111,11 @@
  {{-- PIS por CST (M210) --}}
  @if(!empty($ac->pis_detalhes['items']))
  <div>
- <h4 class="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+ <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
  <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span> PIS por CST (M210)
  </h4>
  <div class="overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
  <th class="px-3 py-1.5 text-left font-medium text-gray-500">CST</th>
@@ -142,11 +142,11 @@
  {{-- COFINS por CST (M610) --}}
  @if(!empty($ac->cofins_detalhes['items']))
  <div>
- <h4 class="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+ <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
  <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span> COFINS por CST (M610)
  </h4>
  <div class="overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
  <th class="px-3 py-1.5 text-left font-medium text-gray-500">CST</th>
@@ -183,7 +183,7 @@
  </button>
  <div id="receitas-nao-tributadas" class="hidden">
  <div class="overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
  <th class="px-3 py-1.5 text-left font-medium text-gray-500">CST</th>
@@ -220,11 +220,11 @@
  {{-- PIS NC (M100/M105/M110) --}}
  @if(!empty($ac->pis_creditos_nc['items']))
  <div>
- <h4 class="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+ <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
  <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span> Créditos PIS (M100/M110)
  </h4>
  <div class="overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
  <th class="px-3 py-1.5 text-left font-medium text-gray-500">Tipo</th>
@@ -251,11 +251,11 @@
  {{-- COFINS NC (M500/M505/M510) --}}
  @if(!empty($ac->cofins_creditos_nc['items']))
  <div>
- <h4 class="text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+ <h4 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
  <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span> Créditos COFINS (M500/M510)
  </h4>
  <div class="overflow-x-auto">
- <table class="min-w-full divide-y divide-gray-100 text-xs">
+ <table class="min-w-full divide-y divide-gray-100 text-sm">
  <thead>
  <tr>
  <th class="px-3 py-1.5 text-left font-medium text-gray-500">Tipo</th>

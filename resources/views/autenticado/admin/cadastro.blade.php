@@ -12,8 +12,8 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Admin — Cadastro</h1>
-            <p class="text-xs text-gray-500 mt-0.5">
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Cadastro</h1>
+            <p class="text-sm text-gray-500 mt-0.5">
                 Onde as pessoas param no formulário de <code>/cadastro</code> e quais opções ele oferece.
                 As contagens são agregadas por dia, etapa e perfil — sem identificar visitante.
             </p>
@@ -38,13 +38,13 @@
         {{-- ───────────────────────────── Funil ───────────────────────────── --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+                <span class="text-base font-semibold text-gray-900">
                     Funil — últimos {{ $dias }} dias (desde {{ $desde->format('d/m/Y') }})
                 </span>
                 <div class="flex items-center gap-1.5">
                     @foreach([7, 14, 30, 90] as $opcaoDias)
                         <a href="/app/admin/cadastro?dias={{ $opcaoDias }}" data-link
-                           class="rounded px-2 py-1 text-[11px] font-semibold {{ $dias === $opcaoDias ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}">{{ $opcaoDias }}d</a>
+                           class="rounded px-2 py-1 text-sm font-semibold {{ $dias === $opcaoDias ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}" @if($dias === $opcaoDias) style="background-color:#1e4679" @endif>{{ $opcaoDias }}d</a>
                     @endforeach
                 </div>
             </div>
@@ -60,32 +60,32 @@
                         @foreach($etapas as $numero => $rotulo)
                             @php $total = $porEtapa[$numero] ?? 0; @endphp
                             <div class="flex items-center gap-3">
-                                <span class="w-28 shrink-0 text-[12px] text-gray-600">{{ $numero }}. {{ $rotulo }}</span>
+                                <span class="w-28 shrink-0 text-sm text-gray-600">{{ $numero }}. {{ $rotulo }}</span>
                                 <div class="grow h-5 rounded bg-gray-100 overflow-hidden">
                                     <div class="h-full rounded" style="width: {{ max($proporcao($total), 1) }}%; background-color: #0b1f3a"></div>
                                 </div>
-                                <span class="w-28 shrink-0 text-right text-[12px] tabular-nums text-gray-700">
-                                    {{ $formatar($total) }} <span class="text-gray-400">({{ $proporcao($total) }}%)</span>
+                                <span class="w-28 shrink-0 text-right text-sm tabular-nums text-gray-700">
+                                    {{ $formatar($total) }} <span class="text-gray-500">({{ $proporcao($total) }}%)</span>
                                 </span>
                             </div>
                         @endforeach
 
                         {{-- Conta criada não vem do contador de etapas: quem termina vira `users`. --}}
                         <div class="flex items-center gap-3 pt-2 border-t border-gray-200">
-                            <span class="w-28 shrink-0 text-[12px] font-semibold text-gray-700">Conta criada</span>
+                            <span class="w-28 shrink-0 text-sm font-semibold text-gray-700">Conta criada</span>
                             <div class="grow h-5 rounded bg-gray-100 overflow-hidden">
                                 <div class="h-full rounded" style="width: {{ max($proporcao($contasCriadas), 1) }}%; background-color: #047857"></div>
                             </div>
-                            <span class="w-28 shrink-0 text-right text-[12px] tabular-nums font-semibold text-gray-900">
-                                {{ $formatar($contasCriadas) }} <span class="text-gray-400">({{ $proporcao($contasCriadas) }}%)</span>
+                            <span class="w-28 shrink-0 text-right text-sm tabular-nums font-semibold text-gray-900">
+                                {{ $formatar($contasCriadas) }} <span class="text-gray-500">({{ $proporcao($contasCriadas) }}%)</span>
                             </span>
                         </div>
                     </div>
 
                     @if($porPersona)
                         <div class="mt-5 overflow-x-auto">
-                            <table class="w-full text-[12px]">
-                                <thead class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50 text-sm text-gray-500">
                                     <tr>
                                         <th class="text-left px-3 py-2">Perfil</th>
                                         @foreach($etapas as $numero => $rotulo)
@@ -104,7 +104,7 @@
                                     @endforeach
                                 </tbody>
                             </table>
-                            <p class="mt-2 text-[11px] text-gray-500">
+                            <p class="mt-2 text-sm text-gray-500">
                                 O perfil é o que estava marcado quando a etapa foi alcançada — quem troca de perfil no meio conta nas duas linhas.
                             </p>
                         </div>
@@ -134,7 +134,7 @@
         {{-- ─────────────────────── Opções do formulário ─────────────────────── --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Opções do formulário</span>
+                <span class="text-lg font-semibold text-gray-900">Opções do formulário</span>
             </div>
 
             @if($usandoPadrao)
@@ -143,24 +143,24 @@
                         A tela pública está usando o <strong>padrão do código</strong> (<code>config/cadastro.php</code>).
                         Importe para editar aqui: a partir daí, o que estiver nesta tela é o que a tela pública mostra.
                     </p>
-                    <ul class="list-disc pl-5 text-[12px] text-gray-500 space-y-0.5">
+                    <ul class="list-disc pl-5 text-sm text-gray-500 space-y-0.5">
                         <li>A precedência é por <strong>tipo</strong>: cadastrar uma persona faz a lista inteira de personas passar a sair daqui.</li>
                         <li>Slug é o que persiste em <code>users.persona</code> e <code>users.objetivo_inicial</code> — trocar o slug de uma opção viva reescreve o vocabulário do histórico.</li>
                     </ul>
                     <form method="POST" action="{{ route('app.admin.cadastro.importar') }}">
                         @csrf
-                        <button class="rounded bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-700">Importar padrão para edição</button>
+                        <button class="rounded px-4 py-2 text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">Importar padrão para edição</button>
                     </form>
                 </div>
             @else
                 @foreach($tipos as $tipo)
                     <div class="border-b border-gray-200 last:border-b-0">
                         <div class="px-4 py-2 bg-gray-50/60">
-                            <span class="text-[11px] font-semibold text-gray-700">{{ \App\Models\CadastroOpcao::rotuloTipo($tipo) }}</span>
+                            <span class="text-sm font-semibold text-gray-700">{{ \App\Models\CadastroOpcao::rotuloTipo($tipo) }}</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-[12px]">
-                                <thead class="text-[10px] uppercase tracking-wide text-gray-500">
+                            <table class="w-full text-sm">
+                                <thead class="text-sm text-gray-500">
                                     <tr>
                                         <th class="text-left px-3 py-1.5">Slug</th>
                                         @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<th class="text-left px-3 py-1.5">Perfil</th>@endif
@@ -173,48 +173,48 @@
                                 <tbody class="divide-y divide-gray-100">
                                     @forelse($opcoes[$tipo] ?? [] as $opcao)
                                         <tr class="{{ $opcao->ativo ? '' : 'opacity-50' }}">
-                                            <td class="px-3 py-2 font-mono text-[11px] text-gray-700">{{ $opcao->slug }}</td>
+                                            <td class="px-3 py-2 font-mono text-sm text-gray-700">{{ $opcao->slug }}</td>
                                             @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 text-gray-600">{{ $opcao->persona }}</td>@endif
                                             <td class="px-3 py-2 text-gray-900">
                                                 {{ $opcao->label }}
-                                                @unless($opcao->ativo)<span class="ml-1 text-[10px] uppercase tracking-wide text-gray-400">inativa</span>@endunless
-                                                @if($opcao->ajuda)<span class="block text-[11px] text-gray-500">{{ $opcao->ajuda }}</span>@endif
+                                                @unless($opcao->ativo)<span class="ml-1 text-sm text-gray-500">inativa</span>@endunless
+                                                @if($opcao->ajuda)<span class="block text-sm text-gray-500">{{ $opcao->ajuda }}</span>@endif
                                             </td>
-                                            @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 font-mono text-[11px] text-gray-600">{{ $opcao->destino }}</td>@endif
+                                            @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)<td class="px-3 py-2 font-mono text-sm text-gray-600">{{ $opcao->destino }}</td>@endif
                                             <td class="px-3 py-2 text-right tabular-nums text-gray-600">{{ $opcao->ordem }}</td>
                                             <td class="px-3 py-2 text-right">
                                                 <details class="inline-block text-left">
-                                                    <summary class="cursor-pointer text-[11px] font-semibold text-gray-700 hover:underline">Editar</summary>
+                                                    <summary class="cursor-pointer text-sm font-semibold text-gray-700 hover:underline">Editar</summary>
                                                     <form method="POST" action="{{ route('app.admin.cadastro.update', $opcao) }}" class="mt-2 space-y-2 rounded border border-gray-200 p-3 w-72">
                                                         @csrf @method('PUT')
                                                         <input type="hidden" name="tipo" value="{{ $opcao->tipo }}">
                                                         <input type="hidden" name="persona" value="{{ $opcao->persona }}">
                                                         <input type="hidden" name="slug" value="{{ $opcao->slug }}">
-                                                        <label class="block text-[10px] uppercase tracking-wide text-gray-400">Rótulo</label>
-                                                        <input name="label" value="{{ $opcao->label }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
-                                                        <label class="block text-[10px] uppercase tracking-wide text-gray-400">Ajuda</label>
-                                                        <input name="ajuda" value="{{ $opcao->ajuda }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                                        <label class="block text-sm text-gray-500">Rótulo</label>
+                                                        <input name="label" value="{{ $opcao->label }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
+                                                        <label class="block text-sm text-gray-500">Ajuda</label>
+                                                        <input name="ajuda" value="{{ $opcao->ajuda }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                                                         @if($tipo === \App\Models\CadastroOpcao::TIPO_OBJETIVO)
-                                                            <label class="block text-[10px] uppercase tracking-wide text-gray-400">Destino (/app/…)</label>
-                                                            <input name="destino" value="{{ $opcao->destino }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px] font-mono">
+                                                            <label class="block text-sm text-gray-500">Destino (/app/…)</label>
+                                                            <input name="destino" value="{{ $opcao->destino }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono">
                                                         @endif
-                                                        <label class="block text-[10px] uppercase tracking-wide text-gray-400">Ordem</label>
-                                                        <input name="ordem" type="number" min="0" max="999" value="{{ $opcao->ordem }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                                        <label class="block text-sm text-gray-500">Ordem</label>
+                                                        <input name="ordem" type="number" min="0" max="999" value="{{ $opcao->ordem }}" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                                                         {{-- hidden ANTES do checkbox: caixa desmarcada não é enviada, e sem
                                                              isto o formulário nunca conseguia desativar (e reativava sozinho
                                                              uma opção já desativada em qualquer edição de rótulo). --}}
                                                         <input type="hidden" name="ativo" value="0">
-                                                        <label class="flex items-center gap-2 text-[12px] text-gray-600">
+                                                        <label class="flex items-center gap-2 text-sm text-gray-600">
                                                             <input type="checkbox" name="ativo" value="1" @checked($opcao->ativo)> Ativa na tela pública
                                                         </label>
-                                                        <button class="w-full rounded bg-gray-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-gray-700">Salvar</button>
+                                                        <button class="w-full rounded px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">Salvar</button>
                                                     </form>
                                                 </details>
                                                 @if($opcao->ativo)
                                                     <form method="POST" action="{{ route('app.admin.cadastro.destroy', $opcao) }}" class="inline"
                                                           onsubmit="return confirm('Desativar esta opção? Ela some da tela pública; quem já respondeu continua com o rótulo.');">
                                                         @csrf @method('DELETE')
-                                                        <button class="ml-2 text-[11px] text-red-600 hover:underline">Desativar</button>
+                                                        <button class="ml-2 text-sm text-red-600 hover:underline">Desativar</button>
                                                     </form>
                                                 @endif
                                             </td>
@@ -231,20 +231,20 @@
                 {{-- Nova opção --}}
                 <div class="p-4 border-t border-gray-200 bg-gray-50/60">
                     <details>
-                        <summary class="cursor-pointer text-[12px] font-semibold text-gray-800">Nova opção</summary>
+                        <summary class="cursor-pointer text-sm font-semibold text-gray-800">Nova opção</summary>
                         <form method="POST" action="{{ route('app.admin.cadastro.store') }}" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             @csrf
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Tipo</label>
-                                <select name="tipo" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                <label class="block text-sm text-gray-500">Tipo</label>
+                                <select name="tipo" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                                     @foreach($tipos as $tipo)
                                         <option value="{{ $tipo }}">{{ \App\Models\CadastroOpcao::rotuloTipo($tipo) }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Perfil (só objetivo)</label>
-                                <select name="persona" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                <label class="block text-sm text-gray-500">Perfil (só objetivo)</label>
+                                <select name="persona" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                                     <option value="">—</option>
                                     @foreach($personasDoServico as $p)
                                         <option value="{{ $p['slug'] }}">{{ $p['slug'] }}</option>
@@ -252,27 +252,27 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Slug</label>
-                                <input name="slug" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px] font-mono" placeholder="minusculas-com-hifen">
+                                <label class="block text-sm text-gray-500">Slug</label>
+                                <input name="slug" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono" placeholder="minusculas-com-hifen">
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Rótulo</label>
-                                <input name="label" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                <label class="block text-sm text-gray-500">Rótulo</label>
+                                <input name="label" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Ajuda</label>
-                                <input name="ajuda" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                <label class="block text-sm text-gray-500">Ajuda</label>
+                                <input name="ajuda" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Destino (só objetivo)</label>
-                                <input name="destino" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px] font-mono" placeholder="/app/consultas?kit=contencioso">
+                                <label class="block text-sm text-gray-500">Destino (só objetivo)</label>
+                                <input name="destino" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm font-mono" placeholder="/app/consultas?kit=contencioso">
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase tracking-wide text-gray-400">Ordem</label>
-                                <input name="ordem" type="number" min="0" max="999" value="0" class="w-full rounded border border-gray-300 px-2 py-1.5 text-[12px]">
+                                <label class="block text-sm text-gray-500">Ordem</label>
+                                <input name="ordem" type="number" min="0" max="999" value="0" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                             </div>
                             <div class="sm:col-span-2 lg:col-span-3">
-                                <button class="rounded bg-gray-900 px-4 py-2 text-xs font-semibold text-white hover:bg-gray-700">Criar opção</button>
+                                <button class="rounded px-4 py-2 text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">Criar opção</button>
                             </div>
                         </form>
                     </details>
