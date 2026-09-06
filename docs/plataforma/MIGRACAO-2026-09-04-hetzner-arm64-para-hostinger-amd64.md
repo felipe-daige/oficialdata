@@ -160,7 +160,7 @@ Não bloqueia a migração; conferir depois.
 
 - `rpa-cnd-tunel.service`, o nó free tier `137.131.192.140` e a sonda de cota que roda nele.
 - `RPA_CND_FEDERAL_BASE_URL` no `.env`.
-- `docker/rpa/Dockerfile.amd64` — o próprio arquivo diz que se apaga neste dia.
+- `docker/rpa/Dockerfile.amd64` — o próprio arquivo diz que se apaga neste dia. **Apagado em 2026-09-06**, absorvido pelo `Dockerfile`.
 
 Com Chrome amd64 nativo e latência brasileira, a CND Federal precisa ser **remedida do zero**: a
 cota por IP passa a valer para o IP novo, e a sonda tem que ser reinstalada aqui.

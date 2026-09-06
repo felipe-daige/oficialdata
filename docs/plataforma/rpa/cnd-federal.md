@@ -69,7 +69,8 @@ de trocar a instância e a fonte paga atende como sempre. Perde-se a economia, n
 
 O nó separado deixa de ser necessário: apagar `RPA_CND_FEDERAL_BASE_URL` do `.env`, parar
 `rpa-cnd-tunel.service`, e adicionar o `.deb` do Google ao `docker/rpa/Dockerfile` (o
-`Dockerfile.amd64` some junto). `RPA_CHROMIUM` já é env — nenhuma linha de código do navegador muda.
+`Dockerfile.amd64` some junto). **Feito em 2026-09-06:** o `Dockerfile` absorveu a receita e o
+`.amd64` foi APAGADO — não procure o arquivo, ele não existe mais. `RPA_CHROMIUM` já é env — nenhuma linha de código do navegador muda.
 
 🔴 **E subir `RPA_CND_FEDERAL_TETO` de `3` para `6`.** O teto de hoje é baixo porque cada volta custa
 ~70 s de espera do cliente na `E2.1.Micro` burstável, e a partir da 4ª isso passa a custar mais do
@@ -1450,7 +1451,7 @@ alcançado por **túnel SSH**. Some no dia em que a VPS migrar — é ponte, nã
 
 | Peça | Onde | O que faz |
 |---|---|---|
-| `docker/rpa/Dockerfile.amd64` | repo | mesma imagem do RPA, com o `.deb` do Google no lugar do chromium; `RPA_CHROMIUM=/usr/bin/google-chrome` |
+| `docker/rpa/Dockerfile` | repo | o `.deb` do Google no lugar do chromium; `RPA_CHROMIUM=/usr/bin/google-chrome`. Era o `Dockerfile.amd64`, absorvido e apagado em 2026-09-06 com a migração para amd64 |
 | `RpaClient::baseUrlDe()` | Laravel | roteia **por rota**: `/cnd-federal/*` vai ao nó próprio, o resto continua no principal |
 | `rpa.cnd_federal.base_url` | `config/rpa.php` | vazio por padrão → cai no endereço normal |
 | túnel SSH | VPS → nó | `ssh -L 3001:127.0.0.1:3000`, mantido por systemd |
@@ -1498,7 +1499,8 @@ PJ e PF emitiram PDFs reais, o contrato está mapeado e a integração roteia. O
 
 **Dimensionamento para o piloto:** 2 GB de RAM e CPU não-burstável. Lightsail `sa-east-1` 2 GB
 (~US$ 10/mês) ou VPS BR equivalente (~R$ 30/mês). Trocar de instância é mudar o IP no
-`rpa-cnd-tunel.service` e rodar o mesmo `docker build -f Dockerfile.amd64` — nada mais.
+`rpa-cnd-tunel.service` e rodar o mesmo `docker build` — nada mais. (Histórico: era
+`-f Dockerfile.amd64`, arquivo apagado em 2026-09-06 ao virar o `Dockerfile` único.)
 
 ⚠️ **Uma consulta por vez, em qualquer caso.** O nó roda Chrome headful e a fonte é serial por
 natureza — a retentativa já espaça de 40 a 160 s. Não serve a volume, e a capacidade cai mais quando
@@ -2350,7 +2352,8 @@ oficialdata-app-1`.
   para o Brasil, a CND Federal passa a sair por um nó separado em amd64 (instância Oracle Cloud SP,
   R$ 0), alcançado por **túnel SSH** — nunca porta exposta, porque o `RPA_TOKEN` em HTTP claro entre
   continentes daria a quem o capturasse o poder de emitir certidão em nome da nossa infra.
-  Construído: `docker/rpa/Dockerfile.amd64` (mesma escada anti-detecção, `.deb` do Google no lugar
+  Construído: `docker/rpa/Dockerfile.amd64` — hoje simplesmente `docker/rpa/Dockerfile`, que o
+  absorveu em 2026-09-06 (mesma escada anti-detecção, `.deb` do Google no lugar
   do chromium — `RPA_CHROMIUM` já era env, então **zero linha de código do navegador mudou**);
   `RpaClient::baseUrlDe()` roteando **por rota**, com 2 testes protegendo que ONR/JUCER/TJMG NÃO vão
   junto (eles dependem do `rpa_estado` e do A1 no nó principal); `rpa.cnd_federal.base_url` vazio
