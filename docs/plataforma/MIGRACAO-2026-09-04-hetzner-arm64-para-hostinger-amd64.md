@@ -369,6 +369,25 @@ Corrigido no mesmo dia: `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true` e a montagem do pr
 fonte sozinha. "Funciona sem proxy" é uma afirmação datada e amarrada ao endereço em que foi
 medida — trocar de servidor invalida a medição inteira, nos dois sentidos.
 
+### Contas e ferramental no servidor novo (2026-09-06)
+
+Replicado da origem: usuários `claude` (1001) e `santiago` (1002) com os **mesmos UID/GID** — é o
+que faz a posse dos arquivos já sincronizados resolver por nome sem um `chown -R`. As ACLs foram
+copiadas **entrada por entrada** do dump da origem, não recriadas por regra: a regra genérica
+(`setfacl -R -m u:claude:rwX,u:santiago:rwX`) daria acesso a MAIS coisa do que a origem concede — o
+`.env`, por exemplo, libera o `claude` e **não** o `santiago`. Conferido nos dois lados.
+
+Instalado: Claude Code **2.1.263** (instalador nativo, x86_64) para o root e para o `claude` — o
+binário da origem é arm64 e não atravessa. Node **v24.18.0** + npm 11.16.0 por nvm, que faltava:
+sem ele `npm run build` não roda e mudança de Blade/CSS não vira deploy. Provado de ponta a ponta:
+`npm ci` + `npm run build` no servidor novo, assets servindo `200`. O manifesto mudou de hash
+(Vite não é byte-reproduzível entre máquinas) e a única diferença de CSS foi uma regra órfã que o
+código já não usa — o build novo está mais correto que o que veio da origem.
+
+Migrado também o que morreria com a máquina velha: **145 memórias** do root, 175 do `claude` e 8 do
+`santiago`, mais `settings.json` e plugins dos três. **Não** foram copiados `.credentials.json`,
+`.claude.json`, sessões, histórico nem cache — cada um autentica de novo no servidor novo.
+
 ### Pendências abertas depois do corte
 
 - `rpa:sessao-manter` falha (`TIMEOUT`) e pede `rpa:sessao-importar` — **já falhava na origem** em
@@ -380,6 +399,12 @@ medida — trocar de servidor invalida a medição inteira, nos dois sentidos.
 - Origem fica **de pé e parada** por alguns dias, como plano de volta (§5.8). Bancos de teste
   (`oficialdata_test_*`, 7, ~130 MB) não migraram, por decisão.
 - Senha de root da Hostinger circulou em texto claro na preparação — trocar no painel (§2).
+- **`santiago` ainda não entra no servidor novo.** Na origem ele usa SENHA, e aqui o sshd é
+  só-por-chave. Decidido em 2026-09-06 manter só-por-chave: ele envia a pública e ela entra no
+  `authorized_keys` dele. O `claude` já entra — a chave dele veio junto.
+- **Privilégios do `claude` pendentes de aplicação manual:** `usermod -aG sudo,users,docker claude`
+  e os dois arquivos de `sudoers.d` (`claude`, `santiago-docker`), que estão validados com
+  `visudo -c` em `/root/backup-migracao-20260906/` do servidor novo.
 
 ## 11. Log de progresso
 
