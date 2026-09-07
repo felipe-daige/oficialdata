@@ -2,7 +2,14 @@
     $jsVersion = @filemtime(public_path('js/consulta-lote-detalhe.js')) ?: time();
     $statusLote = $statusLote ?? \App\Models\ConsultaLote::normalizeStatus($lote->status ?? 'pendente');
     $statusMeta = $statusMeta ?? ['label' => 'Pendente', 'hex' => '#9ca3af'];
-    $etapasJson = e(json_encode($etapas ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    // 🔴 SEM `e()` aqui: `data-etapas="{{ $etapasJson }}"` já escapa (Blade escapa todo `{{ }}`).
+    // Escapar os DOIS deixava `"` como `&amp;quot;` no HTML servido — `.dataset.etapas` decodifica
+    // só UM nível, `JSON.parse` recebia `&quot;` literal e falhava, e `parseEtapas` engolia o erro
+    // e devolvia `[]` em silêncio. Não dava vermelho porque o antigo `#consulta-lote-steps` tinha
+    // fallback lendo os chips do DOM (`getEtapasFromDom`); a Task 6 removeu esse fallback (os
+    // chips do design system não têm mais uma cópia em DOM pra reconstruir a partir dela), e a
+    // dupla-escapada virou dependência dura — achado ao RENDERIZAR e olhar o PNG, não pelo texto.
+    $etapasJson = json_encode($etapas ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $resultados = $resultados ?? new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20, 1);
     $temResultadosNoLote = $temResultadosNoLote ?? false;
     $tipoAlvosConsultados = $temResultadosNoLote ? $lote->tipoAlvosConsultados() : 'participante';
@@ -151,50 +158,26 @@
         @endif
 
         @php
-            // A reconsulta reusa o MESMO card de progresso do processamento inicial (padrão do
-            // projeto — ver ProgressoAutomacao). Fica oculto até o JS revelar no submit do retry,
-            // assim o usuário vê a barra "de verdade" sem perder os resultados já visíveis.
+            // A reconsulta reusa o MESMO cartão de progresso do processamento inicial. Fica oculto
+            // até o JS revelar no submit do retry, assim o usuário vê a barra "de verdade" sem
+            // perder os resultados já visíveis.
             $temRetryPossivel = $statusLote === 'finalizado' && ! $aguardaPersistencia && ! empty($retryPendentes['alvos'] ?? []);
         @endphp
         @if(in_array($statusLote, ['pendente', 'processando'], true) || $temRetryPossivel)
-            <div id="consulta-lote-progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden mb-4{{ $temRetryPossivel ? ' hidden' : '' }}">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <span class="text-base font-semibold text-gray-900">Andamento da Consulta</span>
-                    <span id="consulta-lote-percent" class="text-sm text-gray-500 font-mono">0%</span>
-                </div>
-                <div class="p-4">
-                    <div class="flex items-center justify-between gap-3 mb-2">
-                        <p id="consulta-lote-mensagem" class="text-sm text-gray-700">Iniciando consulta...</p>
-                    </div>
-                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--ui-surface-strong)">
-                        <div id="consulta-lote-bar" class="h-full" style="background-color: #1f2937; width: 6%; transition: width 350ms ease-out"></div>
-                    </div>
-                    @include('autenticado.partials.progresso-tempo', [
-                        'prefixo' => 'consulta-lote',
-                        'dica' => 'consultamos as fontes oficiais em tempo real — alguns órgãos podem levar alguns segundos.',
-                    ])
-                    <p id="consulta-lote-etapa" class="text-sm text-gray-600 mt-3 hidden"></p>
-                    {{-- Aviso de origem lenta: preenchido pelo JS quando a fonte em consulta é
-                         marcada em consultas.fontes_lentas. Some sozinho na próxima fonte rápida. --}}
-                    <p id="consulta-lote-lento" class="hidden text-sm mt-2 rounded px-2 py-1.5 leading-snug" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
-                    <div id="consulta-lote-steps" class="mt-3 flex flex-wrap gap-2">
-                        @foreach(($etapas ?? []) as $etapa)
-                            <div class="etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-500" data-etapa="{{ $etapa['numero'] ?? '' }}">
-                                <span class="etapa-icon flex items-center justify-center w-3.5 h-3.5">
-                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
-                                    </svg>
-                                </span>
-                                <span>{{ $etapa['label'] ?? ('Etapa '.($etapa['numero'] ?? '?')) }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                    {{-- Checklist por fonte: cresce conforme cada verificação conclui (✓), com a atual
-                         em spinner. Mais granular que o strip de etapas (que agrupa fontes). Montada
-                         dos campos fonte_nome/indice/total do stream de progresso. --}}
-                    <div id="consulta-lote-fontes" class="mt-3 space-y-1 hidden"></div>
-                </div>
-            </div>
+            {{-- A espera é o cartão único do design system desde 2026-09-07. As `etapas` do seeder
+                 (2 a 5 grupos, conhecidos por completo desde o load da página) viram as UNIDADES do
+                 cartão — respondem "quem está rodando agora" no grão de GRUPO. A checklist por
+                 fonte que existia aqui (nomes revelados um a um pelo stream) NÃO virou unidades:
+                 sem a lista completa de nomes no payload não dá para desenhar "espera" nos itens
+                 ainda não alcançados. O que ela mostrava — fonte atual e posição "X de Y fontes" —
+                 continua chegando via frase/contador, lidos direto do snapshot em
+                 consulta-lote-detalhe.js. Spec: docs/plataforma/design-system/progresso-card.md --}}
+            <x-progresso-card
+                prefixo="consulta-lote"
+                titulo="Iniciando consulta…"
+                detalhe="Consultamos as fontes oficiais em tempo real — alguns órgãos podem levar alguns segundos."
+                :class="$temRetryPossivel ? 'hidden' : ''"
+            />
 
             @unless($temRetryPossivel)
                 <div class="bg-white rounded border border-gray-300 p-6 text-center">
@@ -542,14 +525,14 @@
 
                         var abrirBtn = document.getElementById('btn-abrir-retry-{{ $lote->id }}');
 
-                        // Reaproveita o MESMO card "Andamento da Consulta" e o mesmo JS
+                        // Reaproveita o MESMO cartão do design system (x-progresso-card) e o mesmo JS
                         // (consulta-lote-detalhe.js) do processamento inicial, em vez de inventar uma
-                        // barra própria — assim a reconsulta mostra a barra/etapas/checklist padrão do
-                        // projeto. O resultado anterior fica oculto enquanto reconsulta: a tela de
-                        // carregamento deve mostrar só o carregamento (a página recarrega ao concluir).
+                        // barra própria — assim a reconsulta mostra a barra/tarja/chips padrão do
+                        // design system. O resultado anterior fica oculto enquanto reconsulta: a tela
+                        // de carregamento deve mostrar só o carregamento (a página recarrega ao concluir).
                         function iniciarAcompanhamentoRetry(tabId) {
                             var root = document.getElementById('consulta-lote-detalhe-root');
-                            var card = document.getElementById('consulta-lote-progresso-card');
+                            var card = document.getElementById('consulta-lote-card');
                             var resultadoAnterior = document.getElementById('consulta-lote-resultado-anterior');
                             if (!root || !card || typeof window.initConsultaLoteDetalhe !== 'function') {
                                 window.location.reload();

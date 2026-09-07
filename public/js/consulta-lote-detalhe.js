@@ -12,21 +12,6 @@
         }
     }
 
-    function getEtapasFromDom(container) {
-        if (!container) return [];
-
-        return Array.prototype.map.call(container.querySelectorAll('.etapa-item'), function(item) {
-            var labelNode = item.querySelector('span:last-child');
-
-            return {
-                numero: normalizarEtapa(item.dataset.etapa),
-                label: labelNode ? labelNode.textContent : ''
-            };
-        }).filter(function(etapa) {
-            return etapa.numero !== null;
-        });
-    }
-
     function normalizarEtapa(valor) {
         var etapa = parseInt(valor, 10);
         if (isNaN(etapa) || etapa < 0) return null;
@@ -81,29 +66,10 @@
         return null;
     }
 
-    function renderStepItem(item, status) {
-        if (!item) return;
-
-        var svgSpinner = '<svg class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>';
-        var svgCheck = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>';
-        var svgDash = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path></svg>';
-        var svgX = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>';
-
-        var estados = {
-            pending: { pill: 'bg-gray-100 text-gray-400', icon: svgDash, style: '' },
-            current: { pill: 'bg-gray-200 text-gray-700', icon: svgSpinner, style: '' },
-            done: { pill: 'text-white', icon: svgCheck, style: 'background-color: #047857' },
-            error: { pill: 'text-white', icon: svgX, style: 'background-color: #b91c1c' }
-        };
-
-        var estado = estados[status] || estados.pending;
-
-        item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ' + estado.pill;
-        item.style.cssText = estado.style;
-
-        var iconEl = item.querySelector('.etapa-icon');
-        if (iconEl) iconEl.innerHTML = estado.icon;
-    }
+    // Texto padrão do slot `detalhe` — o mesmo que o servidor já grava no `<x-progresso-card>`
+    // (Blade), repetido aqui porque `resolveDetalhe` precisa dele como "não tenho nada de novo
+    // para dizer", inclusive para RESTAURAR depois que uma origem lenta deixa de ser a atual.
+    var DETALHE_PADRAO = 'Consultamos as fontes oficiais em tempo real — alguns órgãos podem levar alguns segundos.';
 
     function initConsultaLoteDetalhe() {
         var root = document.getElementById('consulta-lote-detalhe-root');
@@ -120,37 +86,28 @@
         var resultadosUrl = root.dataset.resultadosUrl || '';
         var detailUrl = root.dataset.detailUrl || window.location.pathname;
         var awaitResult = root.dataset.awaitResult === '1';
-        // Epoch (segundos) do início do lote — base do cronômetro. Vindo do servidor, o tempo
-        // decorrido fica correto mesmo se a página for recarregada no meio do processamento.
+        // Epoch (segundos) do início do lote — base do "restam Xs" do contador. Vindo do servidor,
+        // o tempo decorrido fica correto mesmo se a página for recarregada no meio do processamento.
         var iniciadoEm = parseInt(root.dataset.iniciadoEm, 10);
 
-        var progressBar = document.getElementById('consulta-lote-bar');
-        var progressPercent = document.getElementById('consulta-lote-percent');
-        var progressMessage = document.getElementById('consulta-lote-mensagem');
-        var progressEtapa = document.getElementById('consulta-lote-etapa');
-        var stepsContainer = document.getElementById('consulta-lote-steps');
-        var tempoValor = document.getElementById('consulta-lote-tempo-valor');
-        var dicaEl = document.getElementById('consulta-lote-dica');
-        var lentoEl = document.getElementById('consulta-lote-lento');
-        var fontesContainer = document.getElementById('consulta-lote-fontes');
-
-        if (!etapas.length) {
-            etapas = getEtapasFromDom(stepsContainer);
-            sequenciaEtapas = getSequenciaEtapas(etapas);
-        }
+        // O cartão de espera é o <x-progresso-card> do design system (`prefixo="consulta-lote"`);
+        // este arquivo não conhece mais os ids dele. `ligar()` devolve null quando o cartão não
+        // está na página (lote finalizado sem retry pendente) — todo uso abaixo é guardado.
+        // Spec: docs/plataforma/design-system/progresso-card.md
+        var cartao = window.ProgressoCard ? window.ProgressoCard.ligar('consulta-lote-card') : null;
 
         var state = {
             eventSource: null,
             statusPollHandle: null,
             resultsPollHandle: null,
-            fontesVistas: {},        // indice -> nome (revelados pelo stream conforme avançam)
-            fonteIndiceAtual: 0,
-            fonteTotalAtual: 0,
             ultimaEtapaConcluida: null,
-            knownStepLabels: {},
             progressoAtual: statusInicial === 'finalizado' ? 100 : 0,
             mensagemAtual: '',
-            etapaLabelAtual: ''
+            // Espelha exatamente a regra do aviso de origem lenta (era `updateAvisoLento`): a
+            // AUSÊNCIA do campo numa mensagem não é notícia de que a demora acabou, é só uma
+            // mensagem que não fala de fonte nenhuma (ex.: o polling de status do lote, que não
+            // carrega fonte_lenta). Sem isto o aviso piscava a cada tique do polling.
+            avisoLentoFonte: null,
         };
 
         window._cleanupFunctions = window._cleanupFunctions || {};
@@ -169,8 +126,6 @@
                 clearTimeout(state.resultsPollHandle);
                 state.resultsPollHandle = null;
             }
-
-            progAuto.destruir();
         };
 
         function closeEventSource() {
@@ -178,60 +133,6 @@
 
             try { state.eventSource.close(); } catch (_) {}
             state.eventSource = null;
-        }
-
-        // Cronômetro + shimmer + microcopy via o módulo reutilizável (padrão de toda automação).
-        var progAuto = window.ProgressoAutomacao
-            ? window.ProgressoAutomacao.criar({ bar: progressBar, tempoValor: tempoValor, dica: dicaEl, iniciadoEm: iniciadoEm })
-            : { iniciar: function () {}, parar: function () {}, trabalhando: function () {}, destruir: function () {} };
-
-        function iniciarCronometro() { progAuto.iniciar(); }
-        function pararCronometro() { progAuto.parar(); }
-        function setBarTrabalhando(ativo) { progAuto.trabalhando(ativo); }
-        function setDicaVisivel(visivel) { progAuto.trabalhando(visivel); }
-
-        var FONTE_ICONS = {
-            done: '<svg class="w-3.5 h-3.5" style="color:#047857" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>',
-            doing: '<svg class="animate-spin w-3.5 h-3.5 text-gray-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>'
-        };
-
-        // Checklist por fonte (#2): cresce conforme cada verificação conclui. Montada dos campos
-        // fonte_nome/indice/total do snapshot (sem parsear a mensagem).
-        function renderFontesChecklist(snapshot) {
-            if (!fontesContainer) return;
-
-            var indice = normalizarEtapa(snapshot.fonte_indice);
-            var total = normalizarEtapa(snapshot.fonte_total);
-            if (snapshot.fonte_nome && indice !== null) {
-                state.fontesVistas[String(indice)] = String(snapshot.fonte_nome);
-            }
-            if (indice !== null) state.fonteIndiceAtual = indice;
-            if (total !== null) state.fonteTotalAtual = total;
-
-            var finalizado = snapshot.status === 'finalizado' || snapshot.status === 'concluido';
-            var maxVisto = Object.keys(state.fontesVistas).reduce(function (acc, k) {
-                return Math.max(acc, parseInt(k, 10) || 0);
-            }, 0);
-            if (maxVisto === 0) return; // ainda na inicialização, nada a mostrar
-
-            fontesContainer.classList.remove('hidden');
-            fontesContainer.innerHTML = '';
-
-            for (var p = 1; p <= maxVisto; p++) {
-                var nome = state.fontesVistas[String(p)] || ('Verificação ' + p);
-                var estado = finalizado ? 'done' : (p < state.fonteIndiceAtual ? 'done' : 'doing');
-                var row = document.createElement('div');
-                row.className = 'flex items-center gap-2 text-xs ' + (estado === 'done' ? 'text-gray-600' : 'text-gray-800');
-                row.innerHTML = '<span class="flex items-center justify-center w-3.5 h-3.5 flex-shrink-0">' +
-                    (FONTE_ICONS[estado] || '') + '</span><span>' + escapeHtmlLocal(nome) + '</span>';
-                fontesContainer.appendChild(row);
-            }
-        }
-
-        function escapeHtmlLocal(str) {
-            return String(str)
-                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function stopStatusPolling() {
@@ -253,12 +154,6 @@
             return fallback || '';
         }
 
-        function resolveProgressStepLabel(snapshot, fallback) {
-            if (snapshot && snapshot.etapa_label) return snapshot.etapa_label;
-            if (state.etapaLabelAtual) return state.etapaLabelAtual;
-            return fallback || '';
-        }
-
         function resolveProgressPercent(snapshot, fallback) {
             if (snapshot && snapshot.status === 'concluido') return 100;
             if (snapshot && snapshot.progresso !== null && snapshot.progresso !== undefined && snapshot.progresso !== '') {
@@ -267,41 +162,6 @@
             return state.progressoAtual !== null && state.progressoAtual !== undefined
                 ? state.progressoAtual
                 : (fallback || 0);
-        }
-
-        function updateProgress(percent, message, stepLabel) {
-            var value = Math.max(0, Math.min(100, Number(percent) || 0));
-            state.progressoAtual = value;
-            if (message) state.mensagemAtual = message;
-            if (stepLabel) state.etapaLabelAtual = stepLabel;
-
-            if (progressBar) progressBar.style.width = value + '%';
-            if (progressPercent) progressPercent.textContent = value + '%';
-            if (progressMessage) progressMessage.textContent = message || 'Processando...';
-            if (progressEtapa) {
-                if (stepLabel) {
-                    progressEtapa.textContent = stepLabel;
-                    progressEtapa.classList.remove('hidden');
-                } else {
-                    progressEtapa.textContent = '';
-                    progressEtapa.classList.add('hidden');
-                }
-            }
-        }
-
-        function rememberStepLabel(step, label) {
-            var numero = normalizarEtapa(step);
-            if (numero === null || !label) return;
-            state.knownStepLabels[String(numero)] = String(label);
-        }
-
-        function getStepLabel(etapa) {
-            var numero = normalizarEtapa(etapa && etapa.numero);
-            if (numero !== null && state.knownStepLabels[String(numero)]) {
-                return state.knownStepLabels[String(numero)];
-            }
-
-            return etapa && etapa.label ? etapa.label : ('Etapa ' + (numero !== null ? numero : '?'));
         }
 
         function atualizarUltimaEtapaConcluida(valor) {
@@ -353,57 +213,92 @@
             return state.ultimaEtapaConcluida;
         }
 
-        function renderSteps(snapshot) {
-            if (!stepsContainer) return;
-
-            if (!Array.isArray(etapas) || etapas.length < 2) {
-                stepsContainer.classList.add('hidden');
-                stepsContainer.innerHTML = '';
-                return;
-            }
-
-            stepsContainer.classList.remove('hidden');
-            stepsContainer.innerHTML = '';
+        /**
+         * Unidades do cartão = os GRUPOS de etapa (2 a 5, do seeder — `data-etapas`), não a fonte
+         * individual. O grupo é conhecido por completo desde o load da página (numero+label fixos);
+         * a fonte individual só é conhecida uma a uma, conforme o stream avança, e nunca com a
+         * lista completa — não dá para desenhar "espera" num item cujo nome ainda não chegou. Por
+         * isso é o grupo, não a fonte, que sustenta os 3 estados do chip (pronto/agora/espera).
+         */
+        function computeUnidades(snapshot) {
+            if (!Array.isArray(etapas) || etapas.length < 2) return null;
 
             var etapaAtual = normalizarEtapa(snapshot.etapa);
             var ultimaEtapaConcluida = inferirUltimaEtapaConcluida(snapshot);
             var etapaAtualPosicao = getEtapaPosicaoNaSequencia(etapaAtual, sequenciaEtapas);
             var ultimaEtapaPosicao = getEtapaPosicaoNaSequencia(ultimaEtapaConcluida, sequenciaEtapas);
-            var percentual = Math.max(0, Math.min(100, Number(snapshot.progresso) || 0));
 
-            etapas.forEach(function(etapa) {
+            return etapas.map(function(etapa) {
                 var numero = normalizarEtapa(etapa && etapa.numero);
                 var posicao = getEtapaPosicaoNaSequencia(numero, sequenciaEtapas);
-                var chip = document.createElement('div');
-                var icon = document.createElement('span');
-                var text = document.createElement('span');
-                var estado = 'pending';
-
-                chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400';
-                chip.dataset.etapa = String(numero);
-
-                icon.className = 'etapa-icon flex items-center justify-center w-3.5 h-3.5';
-                text.textContent = getStepLabel(etapa);
+                var estado = 'espera';
 
                 if (snapshot.status === 'finalizado') {
-                    estado = 'done';
-                } else if (snapshot.status === 'erro' || snapshot.status === 'timeout') {
-                    if (ultimaEtapaPosicao !== null && posicao !== null && posicao <= ultimaEtapaPosicao) {
-                        estado = 'done';
-                    } else if (etapaAtualPosicao !== null && posicao === etapaAtualPosicao) {
-                        estado = 'error';
-                    }
+                    estado = 'pronto';
                 } else if (ultimaEtapaPosicao !== null && posicao !== null && posicao <= ultimaEtapaPosicao) {
-                    estado = 'done';
+                    estado = 'pronto';
                 } else if (etapaAtualPosicao !== null && posicao === etapaAtualPosicao) {
-                    estado = percentual >= 100 || snapshot.status === 'concluido' ? 'done' : 'current';
+                    estado = 'agora';
                 }
 
-                chip.appendChild(icon);
-                chip.appendChild(text);
-                renderStepItem(chip, estado);
-                stepsContainer.appendChild(chip);
+                var label = (etapa && etapa.label) || ('Etapa ' + numero);
+
+                return { sigla: label, nome: label, estado: estado };
             });
+        }
+
+        /**
+         * `X de Y fontes`, no grão FINO (a fonte, não o grupo) — fonte_indice/fonte_total contam
+         * todas as fontes do alvo, atravessando os grupos. Sem `decorrido`: o payload não traz
+         * idade da fonte, e o cartão só estima "restam" a partir dele — usar `iniciadoEm` (o
+         * início do LOTE) daria um "restam" contando tempo de fontes que já passaram.
+         *
+         * `undefined` (não `null`) quando esta mensagem não fala de fonte nenhuma: é o caso do
+         * polling de status do lote, que reflete o LOTE, não o progresso fino da fonte — `null`
+         * apagaria o contador da última fonte real vista pelo SSE.
+         */
+        function computeContador(snapshot) {
+            var indice = snapshot ? normalizarEtapa(snapshot.fonte_indice) : null;
+            if (indice === null) return undefined;
+
+            var total = snapshot ? normalizarEtapa(snapshot.fonte_total) : null;
+            if (!total) return undefined;
+
+            return {
+                feitos: indice,
+                total: total,
+                unidade: 'fontes',
+                decorrido: Number.isFinite(iniciadoEm) && iniciadoEm > 0
+                    ? Math.max(0, Math.floor(Date.now() / 1000) - iniciadoEm)
+                    : 0,
+            };
+        }
+
+        /**
+         * Aviso de origem lenta como DETALHE do cartão (não uma caixa âmbar própria: o cartão já é
+         * âmbar enquanto roda). Porta a regra exata do antigo `updateAvisoLento`: ausência do campo
+         * é falta de informação (ex.: o polling de status, que não carrega fonte alguma), não
+         * notícia de que a demora acabou — senão o texto piscava a cada tique do polling.
+         */
+        function resolveDetalhe(snapshot) {
+            if (snapshot && snapshot.fonte_lenta && snapshot.fonte_aviso_lento) {
+                state.avisoLentoFonte = snapshot.fonte_nome || true;
+
+                var fonte = snapshot.fonte_nome ? String(snapshot.fonte_nome) + ': ' : '';
+                return '⏳ ' + fonte + String(snapshot.fonte_aviso_lento)
+                    + '. Estamos aguardando o órgão oficial — não feche a página.';
+            }
+
+            if (!snapshot || !snapshot.fonte_nome) return state.detalheAtual || DETALHE_PADRAO;
+
+            // Mesma fonte, sem o campo agora: ainda esperando ela, o aviso continua valendo.
+            if (state.avisoLentoFonte && state.avisoLentoFonte === snapshot.fonte_nome) {
+                return state.detalheAtual || DETALHE_PADRAO;
+            }
+
+            // Fonte diferente e rápida: a anterior perdeu validade.
+            state.avisoLentoFonte = null;
+            return DETALHE_PADRAO;
         }
 
         function scheduleReload(delayMs) {
@@ -456,56 +351,45 @@
         function handleSnapshot(snapshot) {
             if (!snapshot || typeof snapshot !== 'object') return;
 
-            rememberStepLabel(snapshot.etapa, snapshot.etapa_label || null);
-            renderSteps(snapshot);
-            renderFontesChecklist(snapshot);
-
             if (snapshot.status === 'finalizado') {
-                updateProgress(100, 'Finalizado, carregando resultado...', resolveProgressStepLabel(snapshot));
-                pararCronometro();
-                setBarTrabalhando(false);
-                setDicaVisivel(false);
-                atualizarAvisoLento(null);
+                if (cartao) {
+                    cartao.concluir({
+                        frase: 'Consulta concluída.',
+                        detalhe: 'Carregando o resultado consolidado…',
+                        unidades: computeUnidades(snapshot),
+                    });
+                }
                 pollResultsReadiness();
                 return;
             }
 
             if (snapshot.status === 'erro' || snapshot.status === 'timeout') {
-                updateProgress(
-                    resolveProgressPercent(snapshot),
-                    snapshot.error_message || resolveProgressMessage(snapshot, 'Erro no processamento.'),
-                    resolveProgressStepLabel(snapshot)
-                );
-                pararCronometro();
-                setBarTrabalhando(false);
-                setDicaVisivel(false);
-                atualizarAvisoLento(null);
+                if (cartao) {
+                    cartao.falhar({
+                        frase: snapshot.error_message || resolveProgressMessage(snapshot, 'Erro no processamento.'),
+                        detalhe: 'A página vai atualizar automaticamente.',
+                        unidades: computeUnidades(snapshot),
+                    });
+                }
                 scheduleReload(500);
                 return;
             }
 
-            var progressoAtual = resolveProgressPercent(snapshot);
-            updateProgress(
-                progressoAtual,
-                resolveProgressMessage(snapshot, 'Processando...'),
-                resolveProgressStepLabel(snapshot)
-            );
-            setBarTrabalhando(true);
-            setDicaVisivel(true);
-            atualizarAvisoLento(snapshot);
-        }
+            var percentual = resolveProgressPercent(snapshot);
+            state.progressoAtual = Math.max(0, Math.min(100, Number(percentual) || 0));
 
-        // Aviso de origem lenta: visível só enquanto o snapshot marca `fonte_lenta`. A próxima
-        // fonte (rápida) não traz o campo → o aviso some. Compõe "⏳ {Fonte}: {motivo}".
-        function atualizarAvisoLento(snapshot) {
-            if (!lentoEl) return;
-            if (snapshot && snapshot.fonte_lenta && snapshot.fonte_aviso_lento) {
-                var fonte = snapshot.fonte_nome ? String(snapshot.fonte_nome) + ': ' : '';
-                lentoEl.textContent = '⏳ ' + fonte + String(snapshot.fonte_aviso_lento)
-                    + '. Estamos aguardando o órgão oficial — não feche a página.';
-                lentoEl.classList.remove('hidden');
-            } else {
-                lentoEl.classList.add('hidden');
+            var frase = resolveProgressMessage(snapshot, 'Processando...');
+            state.mensagemAtual = frase;
+            state.detalheAtual = resolveDetalhe(snapshot);
+
+            if (cartao) {
+                cartao.atualizar({
+                    frase: frase,
+                    detalhe: state.detalheAtual,
+                    fracao: state.progressoAtual / 100,
+                    contador: computeContador(snapshot),
+                    unidades: computeUnidades(snapshot),
+                });
             }
         }
 
@@ -565,24 +449,23 @@
             };
         }
 
-        renderSteps({
-            status: statusInicial,
-            progresso: statusInicial === 'finalizado' ? 100 : 0,
-            etapa: null,
-            total_etapas: null
-        });
+        // Pinta os chips de grupo já no load, antes do 1º tique do SSE — sem etapa corrente ainda,
+        // então todos nascem "espera" (mesmo resultado do antigo `renderSteps` com etapa=null).
+        // Só toca `unidades`: frase/detalhe/fracao ficam com o que o servidor já escreveu no Blade.
+        if (cartao) {
+            cartao.atualizar({ unidades: computeUnidades({ status: statusInicial, etapa: null }) });
+        }
 
         if (statusInicial === 'pendente' || statusInicial === 'processando') {
-            iniciarCronometro();
-            setBarTrabalhando(true);
-            setDicaVisivel(true);
             openProgressStream();
             scheduleStatusPolling(5000);
             return;
         }
 
         if (statusInicial === 'finalizado' && awaitResult) {
-            updateProgress(100, 'Finalizado, carregando resultado...', '');
+            // O cartão não está no DOM neste estado (a mesma condição do Blade que o renderiza
+            // exclui `aguardaPersistencia`) — só resta esperar o resultado ficar disponível. Quem
+            // fala com o usuário aqui é o aviso "Aguardando resultado final" da própria página.
             pollResultsReadiness();
         }
     }

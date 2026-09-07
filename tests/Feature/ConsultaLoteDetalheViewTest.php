@@ -98,7 +98,9 @@ it('renderiza andamento no detalhe para lote em processamento', function () {
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('Resultado da consulta')
-        ->assertSee('Andamento da Consulta')
+        // A espera é o <x-progresso-card> do design system desde 2026-09-07 — não tem mais o
+        // header próprio "Andamento da Consulta". Ver docs/plataforma/design-system/progresso-card.md
+        ->assertSee('Iniciando consulta…')
         ->assertSee('O resultado consolidado aparecerá aqui assim que o processamento terminar.');
 });
 
@@ -691,4 +693,115 @@ it('classifica certidão Negativa como Regular na ficha', function () {
     expect($html)->toContain('#047857');
     // não pode classificar a Negativa como Irregular
     expect(substr_count($html, 'Irregular'))->toBe(0);
+});
+
+// ── A ponte entre a consulta e o produto processual ──────────────────────────────
+
+/*
+ * O resultado de uma pesquisa processual já grava em `processos` (o `ProcessarConsultaJob` faz
+ * isso sempre que a fonte é `FonteProcessual`), e `/app/processos/busca/{lote}` já sabe listar
+ * exatamente o que AQUELE lote trouxe, com seleção múltipla e "Monitorar selecionados". O que
+ * faltava era a porta: até 2026-09-06 o único caminho para essa tela era o próprio fluxo de busca
+ * do `/app/processos`, então quem consultava por `/app/consultas` via os processos no card e não
+ * tinha o que fazer com eles.
+ *
+ * 🔴 A ponte é um LINK, não uma segunda seleção múltipla dentro do card. Duplicar o controle
+ * criaria dois lugares para ligar monitoramento — o defeito que este projeto já pagou na troca de
+ * visão da sidebar e no sino de alertas.
+ */
+test('lote com pesquisa processual oferece o caminho para monitorar', function () {
+    $user = User::factory()->create();
+    $lote = criarLoteDetalhe($user, ['status' => ConsultaLote::STATUS_CONCLUIDO]);
+
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => '29979036000140',
+        'razao_social' => 'INSS',
+    ]);
+
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => $participante->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => [
+            'tjsp_esaj_segundo_grau' => [
+                'status' => 'Positiva',
+                'total_registros' => 25,
+                'registros' => [['processo' => '2225090-21.2025.8.26.0000']],
+            ],
+        ],
+        'consultado_em' => now(),
+    ]);
+
+    actingAs($user)
+        ->get(route('app.consulta.lote.show', ['id' => $lote->id]))
+        ->assertOk()
+        ->assertSee(route('app.processos.busca', ['loteId' => $lote->id]), false);
+});
+
+test('lote sem fonte processual nao oferece o caminho', function () {
+    $user = User::factory()->create();
+    $lote = criarLoteDetalhe($user, ['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    adicionarResultadosDetalhe($lote, $user, 1);
+
+    // Só certidões: mandar o usuário a uma tela de processos que estará vazia é pior do que
+    // não oferecer nada — o produto prometeria um acervo que a consulta não construiu.
+    actingAs($user)
+        ->get(route('app.consulta.lote.show', ['id' => $lote->id]))
+        ->assertOk()
+        ->assertDontSee(route('app.processos.busca', ['loteId' => $lote->id]), false);
+});
+
+/*
+ * 🔴 A tela `/app/processos/busca/{lote}` era um BECO: chegava-se nela por dois caminhos de mão
+ * única — o redirect do JS logo após buscar por CPF/CNPJ em `/app/processos`, e o botão do
+ * resultado da consulta —, e não havia como voltar. Fechada a aba, o recorte daquela consulta só
+ * era alcançável colando a URL.
+ *
+ * Ela nasceu como PASSO de um fluxo ("busquei → escolho o que monitorar → acabou"), mas guarda
+ * algo que nenhuma outra tela mostra: exatamente o que aquele lote trouxe. Isso não expira quando
+ * o usuário fecha a aba, então o histórico ganha o segundo destino.
+ */
+test('o historico leva aos processos de um lote processual', function () {
+    $lote = criarLoteDetalhe($this->user ?? ($u = User::factory()->create()), ['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    $user = $lote->user;
+
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => '29979036000140',
+        'razao_social' => 'INSS',
+    ]);
+
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => $participante->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => [
+            'tjsp_esaj_segundo_grau' => [
+                'status' => 'Positiva',
+                'total_registros' => 25,
+                'registros' => [['processo' => '2225090-21.2025.8.26.0000']],
+            ],
+        ],
+        'consultado_em' => now(),
+    ]);
+
+    actingAs($user)
+        ->get(route('app.consulta.historico'))
+        ->assertOk()
+        ->assertSee(route('app.processos.busca', ['loteId' => $lote->id]), false);
+});
+
+test('lote sem fonte processual nao ganha o atalho no historico', function () {
+    $user = User::factory()->create();
+    $lote = criarLoteDetalhe($user, ['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    adicionarResultadosDetalhe($lote, $user, 1);
+
+    // Só certidões: o atalho prometeria um acervo que a consulta não construiu.
+    actingAs($user)
+        ->get(route('app.consulta.historico'))
+        ->assertOk()
+        ->assertDontSee(route('app.processos.busca', ['loteId' => $lote->id]), false);
 });
