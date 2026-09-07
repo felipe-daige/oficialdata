@@ -175,6 +175,13 @@
 <div class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
+    {{-- Molde do cartão de espera e o lugar onde ele nasce. Fica ANTES do header: a varredura de
+         linha de base começa no instante da contratação, e a espera é a primeira coisa que a
+         pessoa precisa ver ao voltar do modal — não algo abaixo da lista.
+         Spec: docs/plataforma/design-system/progresso-card.md --}}
+    <x-progresso-card-molde />
+    <div id="vigilancia-espera"></div>
+
     {{-- ── HEADER ────────────────────────────────────────────────────────────────────────
          Faixa NAVY (#1e4679) — mesma âncora de `processos/index`, `processos/show` e do acervo.
          Spec: docs/plataforma/design-system/README.md §Faixa NAVY no cabeçalho da tela --}}
@@ -1483,13 +1490,98 @@
                 });
             }
 
-            window.location.reload();
+            // A espera sai do reload cego. O lote despacha a varredura de linha de base num job
+            // (`VarrerVigilanciasParteJob`) e até 2026-09-07 isso rodava invisível: o usuário
+            // recarregava numa lista onde toda vigilância recém-contratada tinha acervo vazio, sem
+            // uma linha dizendo por quê. Spec: docs/plataforma/design-system/progresso-card.md
+            if (dados.tab_id && window.ProgressoCard) {
+                const alvo = document.getElementById('vigilancia-espera');
+                const cartao = window.ProgressoCard.montar(alvo, { prefixo: 'vig-progresso' });
+
+                cartao.atualizar({
+                    frase: 'Buscando os processos que já existem…',
+                    detalhe: 'As ' + dados.criadas + ' vigilância(s) já estão ativas. Esta primeira '
+                        + 'busca monta o acervo — daqui em diante você só recebe o que for NOVO.',
+                    // Indeterminada até o primeiro tique: o job publica a posição real, e barra que
+                    // anda sozinha enquanto não se sabe nada é a mentira que a spec veio matar.
+                    fracao: null,
+                    contador: { feitos: 0, total: dados.criadas, unidade: 'partes', decorrido: 0 },
+                });
+
+                alvo.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                esperarVigilancia(dados.tab_id, cartao, dados.criadas);
+
+                return;
+            }
+
+            // Sem `tab_id` (lote 100% recusado) ou sem o módulo (layout em cache antigo): volta ao
+            // comportamento de antes. `assign` no próprio caminho em vez de `reload()` porque
+            // reload repete o POST em navegador que veio de submit.
+            window.location.assign(window.location.pathname);
         } catch (e) {
             window.vigilanciaAvisar('Não foi possível assinar. Tente novamente.', 'error');
         } finally {
             botao.disabled = false;
         }
     };
+
+    /**
+     * Poll do status da varredura. 2,5 s porque cada parte é uma chamada paga de segundos — mais
+     * rápido só gasta requisição para ver o mesmo número.
+     *
+     * O teto de tentativas existe para a aba que fica aberta a noite toda: 96 × 2,5 s = 4 min, bem
+     * acima do pior lote observado, e sem ele o `setInterval` seguiria pedindo para sempre contra
+     * uma chave de cache que expira em 600 s.
+     */
+    function esperarVigilancia(tab, cartao, total) {
+        let tentativas = 0;
+
+        const tique = window.setInterval(async () => {
+            tentativas += 1;
+
+            try {
+                const r = await fetch('/app/vigilancia/status?tab=' + encodeURIComponent(tab), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const d = await r.json();
+
+                // `ausente` é o cache vencido (600 s) ou a aba que nunca existiu — não é erro, e
+                // tratar como erro pintaria falha onde só houve o tempo passar.
+                if (d.estado === 'concluido' || d.estado === 'ausente' || tentativas > 96) {
+                    window.clearInterval(tique);
+                    cartao.concluir({
+                        estado: 'Concluída',
+                        frase: 'Acervo montado.',
+                        detalhe: 'A partir de agora você recebe alerta de processo NOVO contra estas partes.',
+                        achados: d.achados > 0
+                            ? '+' + d.achados + (d.achados === 1 ? ' processo encontrado' : ' processos encontrados')
+                            : '',
+                        acoes: [{ rotulo: 'Ver o acervo', href: '/app/processos/acervo' }],
+                    });
+
+                    return;
+                }
+
+                cartao.atualizar({
+                    frase: d.mensagem || 'Buscando os processos que já existem…',
+                    fracao: d.progresso === null || d.progresso === undefined ? null : d.progresso / 100,
+                    contador: {
+                        feitos: d.feitos || 0,
+                        total: d.total || total,
+                        unidade: d.unidade || 'partes',
+                        decorrido: d.decorrido || 0,
+                    },
+                    // "+3 processos encontrados": o sinal de que a espera está PRODUZINDO. Sem ele,
+                    // 20 partes em fila são 20 tiques de contador e nada mais.
+                    achados: d.achados > 0
+                        ? '+' + d.achados + (d.achados === 1 ? ' processo encontrado' : ' processos encontrados')
+                        : '',
+                });
+            } catch (e) {
+                // Rede intermitente não pode matar a espera: o próximo tique tenta de novo.
+            }
+        }, 2500);
+    }
 
     // ═══ Manutenção do que já é vigiado ═══
 

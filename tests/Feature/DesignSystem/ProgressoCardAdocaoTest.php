@@ -66,3 +66,12 @@ it('o investigacao.js nao monta markup de progresso por concatenacao', function 
     // Markup em duas fontes divergiria, e o primeiro a divergir seria um id de que o módulo depende.
     expect($js)->not->toContain('<div class="inv-progresso');
 });
+
+it('a vigilancia mostra a espera em vez de recarregar em silencio', function () {
+    $view = file_get_contents(resource_path('views/autenticado/processos/vigilancia.blade.php'));
+
+    expect($view)->toContain('<x-progresso-card-molde');
+    expect($view)->toContain('ProgressoCard.montar');
+    // O reload cego era o que fazia o usuário cair numa lista de acervos vazios sem explicação.
+    expect($view)->not->toContain('window.location.reload();');
+});
