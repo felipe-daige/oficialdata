@@ -10,7 +10,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('efd_importacoes', function (Blueprint $table) {
-            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete()->after('user_id');
+            // 🔴 `cascadeOnDelete`, não `nullOnDelete` (2026-09-07). A importação é a RAIZ da
+            // árvore EFD — `efd_notas`, `efd_apuracoes_*`, `efd_catalogo_itens`, `efd_estoque`,
+            // `efd_retencoes_fonte` e `efd_divergencias` já cascateiam do `importacao_id` dela.
+            // Enquanto só ela sobrevivia à exclusão do cliente, a linha ficava órfã declarando no
+            // `resumo_final` um total de notas que o CASCADE de `efd_notas.cliente_id` já tinha
+            // apagado: a tela lia "3.482 notas" com zero no banco, e o `arquivo_base64` guardava o
+            // SPED de uma empresa que não existe mais.
+            //
+            // Direção escolhida depois de descartar a oposta (fazer as notas sobreviverem):
+            // `efd_notas.cliente_id` é NOT NULL, e as uniques de `efd_notas` e
+            // `efd_catalogo_itens` incluem `cliente_id` — com NULL o Postgres deixa de deduplicar
+            // e a nota órfã sairia de toda query por cliente CONTINUANDO a somar nos totais por
+            // usuário. Trocaria uma inconsistência visível por uma muda.
+            //
+            // O acervo EFD é escrita fiscal DA EMPRESA, não compra: segue a empresa. É o oposto
+            // do que vale para entrega paga (processos, certidões, consultas) —
+            // docs/produtos/monitoramento-processos/exclusao-do-cadastro.md.
+            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->cascadeOnDelete()->after('user_id');
             $table->jsonb('resumo_final')->nullable()->after('cliente_id');
             $table->string('cnpj', 14)->nullable()->after('tipo_efd');
             $table->date('periodo_inicio')->nullable()->after('cnpj');

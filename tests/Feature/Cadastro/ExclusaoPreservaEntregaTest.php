@@ -3,6 +3,8 @@
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
+use App\Models\EfdImportacao;
+use App\Models\EfdNota;
 use App\Models\Participante;
 use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
@@ -140,7 +142,9 @@ it('exclui cliente sem processo nenhum sem confundir contagem zero com recusa', 
     $cliente = Cliente::create([
         'user_id' => $this->user->id,
         'tipo_pessoa' => 'PJ',
-        'documento' => '13305697000150',
+        // ⚠️ Documento DIFERENTE do participante do beforeEach: o trigger
+        // `clientes_identidade_exclusiva_merge` consolida os dois e apaga o participante.
+        'documento' => '11444777000161',
         'razao_social' => 'PASTA VAZIA',
     ]);
 
@@ -158,7 +162,9 @@ it('arquiva os processos da pasta ao excluir o cliente', function () {
     $cliente = Cliente::create([
         'user_id' => $this->user->id,
         'tipo_pessoa' => 'PJ',
-        'documento' => '13305697000150',
+        // ⚠️ Documento DIFERENTE do participante do beforeEach: o trigger
+        // `clientes_identidade_exclusiva_merge` consolida os dois e apaga o participante.
+        'documento' => '11444777000242',
         'razao_social' => 'PASTA COM ACERVO',
     ]);
     $processo = processoDo($this->user->id, [
@@ -172,4 +178,39 @@ it('arquiva os processos da pasta ao excluir o cliente', function () {
         ->assertJson(['processos_arquivados' => 1]);
 
     expect(Processo::comArquivados()->find($processo->id)->arquivado_em)->not->toBeNull();
+});
+
+it('leva a importacao EFD junto com as notas, sem deixar resumo declarando nota que nao existe', function () {
+    $cliente = Cliente::create([
+        'user_id' => $this->user->id,
+        'tipo_pessoa' => 'PJ',
+        // ⚠️ Documento DIFERENTE do participante do beforeEach: o trigger
+        // `clientes_identidade_exclusiva_merge` consolida os dois e apaga o participante.
+        'documento' => '11444777000323',
+        'razao_social' => 'EMPRESA GERIDA',
+    ]);
+    $importacao = EfdImportacao::create([
+        'user_id' => $this->user->id,
+        'cliente_id' => $cliente->id,
+        'tipo_efd' => 'EFD ICMS/IPI',
+        'status' => 'concluido',
+        // É este número que ficava mentindo: a tela lia o total do resumo com zero nota no banco.
+        'resumo_final' => ['notas_mercadorias' => ['total' => 1]],
+    ]);
+    EfdNota::create([
+        'user_id' => $this->user->id,
+        'cliente_id' => $cliente->id,
+        'participante_id' => $this->participante->id,
+        'importacao_id' => $importacao->id,
+        'chave_acesso' => str_repeat('7', 44),
+        'modelo' => '55', 'numero' => 1, 'serie' => '0', 'data_emissao' => '2026-01-15',
+        'tipo_operacao' => 'entrada', 'valor_total' => 500, 'valor_desconto' => 0,
+        'origem_arquivo' => 'fiscal', 'metadados' => [],
+    ]);
+
+    $this->actingAs($this->user)->deleteJson("/app/cliente/{$cliente->id}")->assertOk();
+
+    // O acervo fiscal é escrita DA EMPRESA, não compra: segue a empresa, inteiro.
+    expect(EfdNota::where('importacao_id', $importacao->id)->count())->toBe(0)
+        ->and(EfdImportacao::find($importacao->id))->toBeNull();
 });

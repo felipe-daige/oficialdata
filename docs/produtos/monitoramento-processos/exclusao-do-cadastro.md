@@ -21,7 +21,7 @@ destrói a contrapartida de uma venda.
 | **Cadastro** (o `cliente`/`participante`) | apagado | é o que o usuário pediu |
 | **O que só existe com ele** — assinatura de monitoramento, vigilância de parte, grupo, score | apagado (CASCADE) | contrato ou derivado; score é recalculável |
 | **O que foi pago e entregue** — processos, movimentações, certidões, pedidos, bens | **preservado** | ver abaixo |
-| **Acervo fiscal** (`efd_notas` e derivados) | apagado (CASCADE) | é a escrita fiscal *da empresa*, não uma compra — segue a empresa |
+| **Acervo fiscal** (`efd_importacoes` e toda a árvore EFD) | apagado (CASCADE) | é a escrita fiscal *da empresa*, não uma compra — segue a empresa, inteira |
 
 O código já tinha tomado essa decisão em três lugares antes desta task: `certidoes`,
 `certidao_pedidos` e `bens_encontrados` são `nullOnDelete` **e** guardam `alvo_tipo`/`alvo_documento`
@@ -64,17 +64,31 @@ Recorte: `ConsultaResultado::orfaos()`.
 
 Backfill de 2026-09-07: 253/253 linhas existentes receberam a identidade do alvo.
 
-## O que ficou de fora, e por quê
+## Acervo fiscal: segue a empresa, inteiro
 
-**`efd_notas.cliente_id` continua CASCADE.** A dívida detectada era outra: `efd_importacoes` é
-`nullOnDelete`, então a importação sobrevive declarando no `resumo_final` notas que já não existem.
-O alinhamento na direção "notas sobrevivem" foi descartado — a coluna é `NOT NULL`, e as uniques de
-`efd_notas`/`efd_catalogo_itens` incluem `cliente_id`: com NULL o Postgres deixa de deduplicar, e a
-nota órfã sairia de toda query por cliente continuando a somar nos totais por usuário. Fica como
-task: fazer `efd_importacoes` (e `xml_importacoes`) seguirem as notas.
+`efd_importacoes.cliente_id` era `nullOnDelete` enquanto `efd_notas.cliente_id` é `cascadeOnDelete`.
+A importação sobrevivia órfã declarando no `resumo_final` um total de notas que o CASCADE já tinha
+apagado — a tela lia "3.482 notas" com zero no banco — e o `arquivo_base64` guardava o SPED de uma
+empresa que não existe mais. Passou a `cascadeOnDelete` (2026-09-07).
+
+A direção é essa e não a oposta (fazer as notas sobreviverem) porque `efd_notas.cliente_id` é
+**NOT NULL**, e as uniques de `efd_notas` e `efd_catalogo_itens` **incluem `cliente_id`**: com NULL
+o Postgres deixa de deduplicar, e a nota órfã sairia de toda query por cliente **continuando a
+somar** nos totais por usuário. Seria trocar uma inconsistência visível por uma muda.
+
+A importação já era a raiz CASCADE de toda a árvore EFD (`efd_notas`, `efd_apuracoes_*`,
+`efd_catalogo_itens`, `efd_estoque`, `efd_retencoes_fonte`, `efd_divergencias` cascateiam do
+`importacao_id`), então o que mudou foi fechar a última porta — não abrir uma nova.
+
+**O XML fica como está e é coerente:** `xml_importacoes.cliente_id`, `xml_notas.cliente_id` e
+`xml_notas.importacao_xml_id` são todos `nullOnDelete` — o acervo XML inteiro orfana junto, sem
+ninguém declarando o que não existe. A divergência de filosofia entre EFD (segue a empresa) e XML
+(orfana) é real, mas nenhum dos dois lados mente sobre o próprio conteúdo.
 
 ## Log de progresso
 
+- 2026-09-07 — `efd_importacoes.cliente_id` vira `cascadeOnDelete`: a importação deixa de
+  sobreviver declarando notas apagadas. +1 teste.
 - 2026-09-07 — `processos.arquivado_em` + scope global + `ArquivarProcessosDoAlvo`, chamado por
   `ClienteController::destroy`, `ParticipanteController::destroy` e `bulkExcluir`.
   `consulta_resultados` vira `nullOnDelete` com identidade do alvo por valor (253 backfilladas).

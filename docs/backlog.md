@@ -259,4 +259,4 @@ tags: [backlog]
 
 - [x] 2026-09-07 — Excluir cadastro deixou de destruir entrega paga: processo **adormece** (`processos.arquivado_em`, scope global, para de cobrar) em vez de sumir com as 7.287 movimentações, e `consulta_resultados` virou `nullOnDelete` com identidade do alvo por valor. Regra e medições em [`produtos/monitoramento-processos/exclusao-do-cadastro.md`](produtos/monitoramento-processos/exclusao-do-cadastro.md).
 
-- [ ] 2026-09-07 — `efd_importacoes`/`xml_importacoes` seguirem as notas na exclusão do cliente: hoje a importação sobrevive (`nullOnDelete`) declarando no `resumo_final` notas que o CASCADE de `efd_notas` já apagou. Contexto em [`produtos/monitoramento-processos/exclusao-do-cadastro.md`](produtos/monitoramento-processos/exclusao-do-cadastro.md).
+- [x] 2026-09-07 — `efd_importacoes.cliente_id` virou `cascadeOnDelete`: a importação não sobrevive mais declarando no `resumo_final` notas que o CASCADE de `efd_notas` já apagou. O XML já era coerente (importação e notas orfanam juntas) e ficou como está. Contexto em [`produtos/monitoramento-processos/exclusao-do-cadastro.md`](produtos/monitoramento-processos/exclusao-do-cadastro.md).

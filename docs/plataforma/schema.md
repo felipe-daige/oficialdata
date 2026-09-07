@@ -77,7 +77,7 @@ tags: [plataforma, schema, banco, referencia]
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `efd_importacoes` | 36 | `EfdImportacao` | `arquivo_base64` guarda o SPED bruto; `resumo_final` (jsonb) é a saída do builder |
+| `efd_importacoes` | 18 | `EfdImportacao` | `arquivo_base64` guarda o SPED bruto; `resumo_final` (jsonb) é a saída do builder. ⚠️ `cliente_id` é **CASCADE** desde 2026-09-07 (era SET NULL): é a raiz da árvore EFD e sobrevivia órfã declarando notas que o CASCADE de `efd_notas` já apagara |
 | `efd_notas` | 27.695 | `EfdNota` | `origem_arquivo` = `fiscal` \| `contribuicoes` |
 | `efd_notas_itens` | 34.346 | `EfdNotaItem` | |
 | `efd_notas_consolidados` | 20.550 | `EfdNotaConsolidado` | C190/D190 — o analítico por CST/CFOP/alíquota |
