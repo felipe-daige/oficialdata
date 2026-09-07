@@ -770,6 +770,9 @@
      * `opcoes.rotulo` e `opcoes.tom` ('ok' | 'atencao') mudam a tarja do topo: espera concluída
      * anunciando "EM ANDAMENTO" logo acima do texto que diz que acabou é a mesma mentira do
      * spinner que não para.
+     *
+     * `opcoes.acoes` só é honrado com `opcoes.parado` — `atualizar()` (o ramo em curso) não tem
+     * onde pendurar ações; nenhum chamador hoje pede link de ação numa espera ainda rodando.
      */
     function banner(titulo, detalhe, opcoes) {
         var c = bannerCartao();
@@ -824,13 +827,6 @@
      */
     function semContagem(texto) {
         return String(texto || '').replace(/\s*\(\d+\s+de\s+\d+\)\s*$/, '');
-    }
-
-    /** `~40s` / `~3 min`. Arredondado: precisão de segundo numa estimativa é promessa falsa. */
-    function tempoCurto(segundos) {
-        if (segundos < 90) return '~' + Math.max(5, Math.round(segundos / 5) * 5) + 's';
-
-        return '~' + Math.round(segundos / 60) + ' min';
     }
 
     /**

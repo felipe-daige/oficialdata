@@ -129,3 +129,28 @@ it('a prop dados emite data-attributes condicionais sem quebrar a compilacao da 
     // requisição por nada.
     expect($html)->not->toContain('data-alvo=');
 });
+
+/**
+ * Regressão: `class="border ..."` estático no raiz SEGUIDO de `{{ $attributes }}` cru gerava DOIS
+ * atributos `class` no MESMO elemento — HTML válido, então nenhuma asserção de TEXTO enxerga o
+ * defeito (o `hidden` está lá, no HTML, só que morto). O navegador só lê o PRIMEIRO `class` de um
+ * elemento e ignora os demais — só o screenshot da Task 5 pegou isto: `:class="hidden"` nunca
+ * escondia o cartão fechado, porque o `hidden` caía no segundo `class`, que o browser descarta.
+ * `$attributes->merge([...])` funde os dois num só. Este teste tem de vermelhar se alguém
+ * "simplificar" a linha de volta para `class="..." {{ $attributes }}`.
+ */
+it('o raiz nunca emite dois atributos class — o navegador so le o primeiro', function () {
+    $html = Blade::render('<x-progresso-card prefixo="p" class="hidden" />');
+
+    // Isola a tag de ABERTURA do raiz — é ali, e só ali, que o defeito vivia.
+    preg_match('/<div id="p-card"[^>]*>/', $html, $tag);
+    $tagRaiz = $tag[0] ?? '';
+
+    expect($tagRaiz)->not->toBe('');
+    expect(substr_count($tagRaiz, 'class="'))->toBe(1);
+
+    // O valor ÚNICO carrega tanto a classe do caller (`hidden`) quanto a do componente
+    // (`border...`) — fundidos, não um substituindo o outro.
+    preg_match('/class="([^"]*)"/', $tagRaiz, $classe);
+    expect($classe[1] ?? '')->toContain('hidden')->toContain('border');
+});
