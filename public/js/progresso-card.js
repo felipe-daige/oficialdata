@@ -15,6 +15,7 @@
 //   p.atualizar({ estado, contador, frase, detalhe, fracao, unidades, achados, linhas });
 //   p.concluir({ estado: 'Concluído', acoes: [{ rotulo, href }] });
 //   p.falhar({ estado: 'Falhou', linhas: ['2 tribunais não responderam'] });
+//   p.semMedida();  // esconde barra+chips — só quando não sobrou progresso nenhum pra mostrar
 //   p.desligar();
 //
 // `ligar()` devolve `null` quando não acha cartão nenhum — quem chama decide o que fazer (ex.:
@@ -52,7 +53,7 @@
             denso: card.getAttribute('data-denso') === '1',
             tarja: id('tarja'), estado: id('estado'), contador: id('contador'),
             spinner: id('spinner'), titulo: id('titulo'), detalhe: id('detalhe'),
-            pct: id('pct'), linhas: id('linhas'), barra: id('barra'),
+            pct: id('pct'), linhas: id('linhas'), barra: id('barra'), medida: id('medida'),
             chips: id('chips'), rodape: id('rodape'), achados: id('achados'), acoes: id('acoes'),
         };
     }
@@ -301,6 +302,11 @@
                 detalhe: d.detalhe,
                 achados: d.achados,
                 contador: null,
+                // Limpa as LINHAS do `falhar()` anterior — num ciclo falha → retry → sucesso (a
+                // reconsulta que este cartão passou a servir), o erro de uma tentativa velha não
+                // pode sobreviver sob a tarja VERDE de agora. `unidades` fica de fora de propósito:
+                // os chips são o mapa do que foi comprado e continuam valendo no desfecho.
+                linhas: null,
                 fracao: 1,
             }, { parado: true });
             this.desligar();
@@ -332,11 +338,27 @@
             return this;
         }
 
+        /**
+         * Esconde a medida (barra + chips) sem mexer no resto do cartão.
+         *
+         * Uso estreito: desfecho fatal SEM progresso nenhum no cache — aí não há o que medir, e a
+         * barra/chips ficarem visíveis por baixo de "A consulta falhou" seria a mesma mentira do
+         * spinner que não para, agora sobre chamada PAGA. `concluir()`/`falhar()` NÃO chamam isto
+         * sozinhos: o erro COM progresso já coletado fica congelado onde parou de propósito — "ela
+         * para onde parou; sem progresso no cache, some" é escolha de quem chama, não do cartão.
+         */
+        function semMedida() {
+            if (n.medida) n.medida.style.display = 'none';
+
+            return this;
+        }
+
         return {
             nos: n,
             atualizar: atualizar,
             concluir: concluir,
             falhar: falhar,
+            semMedida: semMedida,
             desligar: function () {
                 if (timer) { window.clearInterval(timer); timer = null; }
 
@@ -357,6 +379,7 @@
             atualizar: vazio,
             concluir: vazio,
             falhar: vazio,
+            semMedida: vazio,
             desligar: vazio,
             _iniciadoEm: function () { return null; },
         };

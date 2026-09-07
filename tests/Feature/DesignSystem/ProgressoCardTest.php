@@ -99,3 +99,33 @@ it('o cartao tem onde pendurar as acoes do desfecho', function () {
     expect($html)->toMatch('/id="p-acoes"[^>]*>\s*<\/div>/');
     expect($html)->toMatch('/id="p-rodape"[^>]*style="display: none/');
 });
+
+/**
+ * Regressão: `@if` dentro da lista de atributos de um `<x-componente>` impede o Blade de
+ * compilar a tag inteira — ela vai para a página como TEXTO LITERAL, com `:titulo`/`:detalhe`
+ * nunca avaliados. Foi o que quebrou `_banner-progresso.blade.php` na Task 5: os dois testes de
+ * `EsperaForaDoModalTest` que verificavam o título do banner falhavam porque `<x-progresso-card`
+ * saía cru no HTML. A prop `dados` existe para isto — o `@foreach` que a resolve mora DENTRO do
+ * componente, nunca na lista de atributos de quem o usa.
+ */
+it('a prop dados emite data-attributes condicionais sem quebrar a compilacao da tag', function () {
+    // `array_filter` é responsabilidade de quem CHAMA o componente (a casca de cada tela, como
+    // `_banner-progresso.blade.php`) — o componente só itera o que recebeu. É assim que o mapa
+    // chega vazio de entradas sem valor: a entrada `alvo` some ANTES de virar prop.
+    $dados = array_filter(['lote' => '123', 'alvo' => '']);
+
+    $html = Blade::render(
+        '<x-progresso-card prefixo="p" :titulo="$titulo" :dados="$dados" />',
+        ['titulo' => 'Buscando processos no tribunal…', 'dados' => $dados],
+    );
+
+    // A tag tem de ter sido COMPILADA — sobrevivendo como texto cru é exatamente o defeito.
+    expect($html)->not->toContain('<x-progresso-card');
+    // `:titulo` foi de fato avaliado.
+    expect($html)->toContain('Buscando processos no tribunal…');
+    // Entrada não vazia do mapa vira `data-{chave}`.
+    expect($html)->toContain('data-lote="123"');
+    // Entrada vazia nunca chegou à prop — cartão escondido perguntando "já chegou?" a cada 1,5s é
+    // requisição por nada.
+    expect($html)->not->toContain('data-alvo=');
+});

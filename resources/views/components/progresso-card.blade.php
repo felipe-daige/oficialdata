@@ -7,6 +7,10 @@
     'titulo' => 'Processando…',
     'detalhe' => 'Pode deixar esta página aberta — ela se atualiza sozinha.',
     'estado' => 'Em andamento',
+    /* Mapa `chave => valor` emitido como `data-{chave}`, só para as entradas não vazias. Atributo
+       condicional NÃO pode ser `@if` dentro da tag de um componente — diretiva na lista de
+       atributos impede o Blade de compilar a tag, que vai para a página como texto literal. */
+    'dados' => [],
 ])
 {{--
     Cartão de espera ÚNICO — a resposta a "já chegou?" em todo destino assíncrono do produto.
@@ -25,8 +29,13 @@
      data-progresso-card
      data-prefixo="{{ $prefixo }}"
      @if($denso) data-denso="1" @endif
-     class="border border-gray-300 rounded overflow-hidden mb-4"
-     {{ $attributes }}>
+     @foreach($dados as $chave => $valor) data-{{ $chave }}="{{ $valor }}" @endforeach
+     {{-- `merge()`, nunca dois `class="..."` soltos: com a classe estática solta E `$attributes`
+          escrevendo a dela por cima, o HTML nasce com DOIS atributos `class` no mesmo elemento e o
+          navegador só lê o primeiro — quem passa `:class="hidden"` (a própria casca deste cartão)
+          via `<x-progresso-card>` teria o cartão VISÍVEL mesmo fechado, porque o `hidden` do
+          segundo `class` nunca chegava a valer. --}}
+     {{ $attributes->merge(['class' => 'border border-gray-300 rounded overflow-hidden mb-4']) }}>
 
     {{-- A tarja diz o ESTADO, e o estado muda: âmbar enquanto roda, verde no desfecho bom. Tarja
          cravada em "Em andamento" fazia a espera concluída anunciar trabalho em curso logo acima do
@@ -74,7 +83,7 @@
              `transform: scaleX` de propósito, porque estas barras atualizam a cada tique de poll e
              animar largura reflui a página inteira. Nasce indeterminada — percentual só quando
              existe de verdade; barra que anda sozinha até 90% e trava ensina que o número mente. --}}
-        <div class="mt-3">
+        <div id="{{ $prefixo }}-medida" class="mt-3">
             <x-progresso id="{{ $prefixo }}-barra" :valor="null" />
             {{-- Chips de SIGLA (`TJSP-2`, `TRF1-PJE`), nome por extenso no title/aria-label. 17
                  nomes por extenso davam seis fileiras de texto quase idêntico, mais altas que o

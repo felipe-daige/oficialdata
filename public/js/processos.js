@@ -712,23 +712,18 @@
     // repintes do poll. Não é estado da espera — é o recibo do que o usuário acabou de fazer.
     var avisoFixado = null;
 
-    function bannerNos() {
-        var el = document.getElementById('banner-progresso');
+    // O cartão de espera é do design system desde 2026-09-07 (`<x-progresso-card>`). Este arquivo
+    // não conhece mais os ids: pede o handle ao módulo compartilhado e fala pela API dele.
+    // Spec: docs/plataforma/design-system/progresso-card.md
+    var cartao = null;
 
-        return el ? {
-            raiz: el,
-            titulo: document.getElementById('banner-progresso-titulo'),
-            detalhe: document.getElementById('banner-progresso-detalhe'),
-            spinner: document.getElementById('banner-progresso-spinner'),
-            acoes: document.getElementById('banner-progresso-acoes'),
-            linhas: document.getElementById('banner-progresso-linhas'),
-            tarja: document.getElementById('banner-progresso-tarja'),
-            estado: document.getElementById('banner-progresso-estado'),
-            contador: document.getElementById('banner-progresso-contador'),
-            pct: document.getElementById('banner-progresso-pct'),
-            rodape: document.getElementById('banner-progresso-rodape'),
-            achados: document.getElementById('banner-progresso-achados'),
-        } : null;
+    function bannerCartao() {
+        if (cartao && cartao.nos && document.body.contains(cartao.nos.card)) return cartao;
+        cartao = window.ProgressoCard
+            ? window.ProgressoCard.ligar('[data-progresso-card]')
+            : null;
+
+        return cartao;
     }
 
     /**
@@ -777,95 +772,40 @@
      * spinner que não para.
      */
     function banner(titulo, detalhe, opcoes) {
-        var n = bannerNos();
-        if (!n) return;
+        var c = bannerCartao();
+        if (!c || !c.nos) return;
 
         opcoes = opcoes || {};
-        n.raiz.classList.remove('hidden');
-        if (n.titulo) n.titulo.textContent = titulo;
+        c.nos.card.classList.remove('hidden');
 
         // O recibo da ação é concatenado, não substituído: o repinte descreve a espera, e a espera
-        // não apaga o que já aconteceu.
+        // não apaga o que já aconteceu ("Devolvemos R$ 15,00" tem de sobreviver ao próximo tique).
         var texto = detalhe || '';
         if (avisoFixado && texto.indexOf(avisoFixado) === -1) {
             texto = texto ? avisoFixado + ' ' + texto : avisoFixado;
         }
-        if (n.detalhe) n.detalhe.textContent = texto;
 
-        // `style.display`, não `classList.toggle('hidden')`: no CSS compilado `.hidden` vem ANTES
-        // de `.inline-block` com a mesma especificidade, então a classe perde e o spinner
-        // continuava girando depois de pronto — o defeito que fazia o usuário dar F5.
-        if (n.spinner) n.spinner.style.display = opcoes.parado ? 'none' : '';
+        var dados = {
+            frase: titulo,
+            detalhe: texto,
+            achados: opcoes.achados || '',
+            linhas: opcoes.linhas || [],
+        };
 
-        // Tarja do topo acompanha o desfecho. Verde é fim bem-sucedido; âmbar cobre tanto "ainda
-        // rodando" quanto "acabou sem resposta" — os dois pedem atenção, nenhum é erro do usuário.
-        if (n.estado) {
-            n.estado.textContent = opcoes.rotulo || (opcoes.parado ? 'Concluído' : 'Em andamento');
-        }
-        if (n.tarja && n.estado) {
-            var ok = opcoes.parado && opcoes.tom !== 'atencao';
-            // Hex inline: classe Tailwind de cor para fundo não renderiza em todo browser (a v4
-            // compila para oklch()) — regra dura do design system.
-            n.tarja.style.backgroundColor = ok ? 'var(--ui-tint-green-bg)' : 'var(--ui-tint-amber-bg)';
-            n.estado.style.color = ok ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-amber-text)';
-        }
-
-        // Contador e percentual descrevem uma espera EM CURSO. Quem termina não tem posição
-        // ("6 de 17" ao lado de "Concluído" seria a mesma mentira do spinner que não para), então
-        // o desfecho sempre os apaga; quem os acende é a strip, que é quem sabe o número.
         if (opcoes.parado) {
-            if (n.contador) n.contador.style.display = 'none';
-            if (n.pct) n.pct.style.display = 'none';
-        }
-
-        // A tarja é âmbar enquanto roda e verde no desfecho bom — o contador dentro dela tem de
-        // acompanhar, senão fica tinta âmbar sobre fundo verde.
-        if (n.contador) {
-            n.contador.style.color = opcoes.parado && opcoes.tom !== 'atencao'
-                ? 'var(--ui-tint-green-text)'
-                : 'var(--ui-tint-amber-text)';
-        }
-
-        if (n.acoes) n.acoes.innerHTML = '';
-
-        // "+3 processos encontrados até agora": o sinal de que a espera está PRODUZINDO. Sem ele,
-        // uma dúzia de tribunais em fila são chips trocando de cor e mais nada.
-        if (n.achados) n.achados.textContent = opcoes.achados || '';
-
-        if (n.linhas) {
-            n.linhas.innerHTML = '';
-            n.linhas.classList.toggle('hidden', !(opcoes.linhas || []).length);
-
-            (opcoes.linhas || []).forEach(function (texto) {
-                var li = document.createElement('li');
-                li.className = 'text-sm text-gray-500';
-                li.textContent = '• ' + texto;
-                n.linhas.appendChild(li);
-            });
-        }
-
-        (opcoes.acoes || []).forEach(function (acao) {
-            var a = document.createElement(acao.href ? 'a' : 'button');
-            a.className = 'text-sm text-gray-600 hover:text-gray-900 hover:underline';
-            a.textContent = acao.rotulo;
-
-            if (acao.href) {
-                a.href = acao.href;
-                if (acao.spa !== false) a.setAttribute('data-link', '');
+            if (opcoes.tom === 'atencao') {
+                c.falhar({ estado: opcoes.rotulo || 'Concluído', frase: titulo, detalhe: texto,
+                           linhas: opcoes.linhas || [], acoes: opcoes.acoes || [] });
             } else {
-                a.type = 'button';
-                a.addEventListener('click', acao.onClick);
+                c.concluir({ estado: opcoes.rotulo || 'Concluído', frase: titulo, detalhe: texto,
+                             achados: opcoes.achados, acoes: opcoes.acoes || [] });
             }
-            n.acoes.appendChild(a);
-        });
 
-        // O rodapé só existe quando tem o que dizer: linha divisória sobre espaço vazio lê como
-        // defeito de render. `style.display` e não `hidden` — a caixa é `flex`, e no CSS compilado
-        // `.hidden` vem antes dos utilitários de display e perde por ordem.
-        if (n.rodape) {
-            var temRodape = !!(opcoes.achados) || (opcoes.acoes || []).length > 0;
-            n.rodape.style.display = temRodape ? 'flex' : 'none';
+            return;
         }
+
+        dados.estado = opcoes.rotulo || 'Em andamento';
+        c.atualizar(dados);
     }
 
     function pedirJson(url) {
@@ -915,86 +855,44 @@
      * @param  {Object}  opcoes `decorrido` (segundos, medidos no SERVIDOR) para estimar o que falta
      */
     function renderStrip(itens, atual, pct, opcoes) {
-        var n = bannerNos();
-        var caixa = document.getElementById('banner-progresso-etapas');
-        var badges = document.getElementById('banner-progresso-badges');
-        var barra = document.getElementById('banner-progresso-barra');
-        if (!caixa || !badges) return;
+        var c = bannerCartao();
+        if (!c || !c.nos) return;
 
         opcoes = opcoes || {};
+        atual = parseInt(atual || 0, 10);
 
         if (!itens || !itens.length) {
-            caixa.style.display = 'none';
+            c.atualizar({ unidades: null, contador: null });
+
             return;
         }
 
-        caixa.style.display = '';
-        atual = parseInt(atual || 0, 10);
-        badges.innerHTML = '';
-
-        itens.forEach(function (f, i) {
+        var unidades = itens.map(function (f, i) {
             var pos = i + 1;
-            var estado = atual === 0 ? 'espera' : (pos < atual ? 'pronto' : (pos === atual ? 'agora' : 'espera'));
-            // Hex inline: badge com classe Tailwind de cor não renderiza em todo browser (a v4
-            // compila para oklch()) — regra dura do design system.
-            // O cinza de espera era `#9ca3af` sobre `#f9fafb` — 2,3:1, abaixo do mínimo legível.
-            // Chip que ninguém consegue ler não é "discreto", é ruído com espaço reservado.
-            var cor = { pronto: ['#ecfdf5', '#047857'], agora: ['#fffbeb', '#b45309'], espera: ['#f3f4f6', '#6b7280'] }[estado];
-            var marca = { pronto: '✓', agora: '•', espera: '' }[estado];
 
-            var el = document.createElement('span');
-            el.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold';
-            el.style.backgroundColor = cor[0];
-            el.style.color = cor[1];
-            // Só o da vez ganha contorno. Entre 17 chips do mesmo tamanho, cor sozinha não fixa o
-            // olho — e é justamente "quem está rodando agora" que a espera precisa responder.
-            el.style.border = '1px solid ' + (estado === 'agora' ? '#b45309' : 'transparent');
-            // O nome por extenso não some: vai para o hover e para o leitor de tela.
-            el.title = f.nome;
-            el.setAttribute('aria-label', f.nome);
-            el.textContent = (marca ? marca + ' ' : '') + (f.curto || f.nome);
-            badges.appendChild(el);
+            return {
+                sigla: f.curto || f.nome,
+                nome: f.nome,
+                estado: atual === 0 ? 'espera' : (pos < atual ? 'pronto' : (pos === atual ? 'agora' : 'espera')),
+            };
         });
 
-        // A barra segue o % do job. Sem número, cai na fração de itens concluídos — nunca volta
-        // para trás, porque a UI não tem trava anti-retrocesso.
-        var largura = pct !== null && pct !== undefined
-            ? parseInt(pct, 10)
-            : Math.round((Math.max(0, atual - 1) / itens.length) * 100);
+        // Sem número do job, cai na fração de itens concluídos — nunca volta para trás, porque a UI
+        // não tem trava anti-retrocesso.
+        var fracao = pct !== null && pct !== undefined
+            ? Math.max(0, Math.min(100, parseInt(pct, 10))) / 100
+            : Math.max(0, atual - 1) / itens.length;
 
-        largura = Math.max(0, Math.min(100, largura));
+        var emCurso = atual >= 1 && atual <= itens.length;
 
-        if (barra) {
-            barra.style.width = largura + '%';
-            // Verde só quando TODOS os passos ficaram para trás: barra cheia e âmbar num desfecho
-            // que parou no meio leria como "terminou bem".
-            barra.style.backgroundColor = atual > itens.length ? '#047857' : '#b45309';
-        }
-
-        if (n && n.pct) {
-            n.pct.textContent = largura + '%';
-            n.pct.style.display = '';
-        }
-
-        // `6 de 17 · ~40s`, na tarja. Saber a POSIÇÃO sem saber o RITMO ainda deixa o usuário sem
-        // noção de quando acaba — com 17 tribunais em fila é a diferença entre esperar e fechar a
-        // aba. A estimativa só aparece com 2 itens concluídos: com um só, a primeira origem lenta
-        // faria a tela prometer meia hora.
-        if (n && n.contador) {
-            var emCurso = atual >= 1 && atual <= itens.length;
-            var concluidos = Math.max(0, atual - 1);
-            var decorrido = parseInt(opcoes.decorrido || 0, 10);
-            var texto = emCurso ? atual + ' de ' + itens.length : '';
-
-            // "restam": o número sozinho não diz se é o tempo já gasto ou o que falta, e as duas
-            // leituras levam a decisões opostas sobre fechar ou não a aba.
-            if (texto && concluidos >= 2 && decorrido > 0) {
-                texto += ' · restam ' + tempoCurto((decorrido / concluidos) * (itens.length - concluidos));
-            }
-
-            n.contador.textContent = texto;
-            n.contador.style.display = texto ? '' : 'none';
-        }
+        c.atualizar({
+            unidades: unidades,
+            fracao: fracao,
+            contador: emCurso
+                ? { feitos: Math.max(0, atual - 1), total: itens.length,
+                    decorrido: parseInt(opcoes.decorrido || 0, 10) }
+                : null,
+        });
     }
 
     /** Chips da busca: um por tribunal cobrado, com o índice que o job emitiu. */
@@ -1086,8 +984,8 @@
                         if (d.progresso && d.progresso.fonte_indice) {
                             renderEtapasBusca(d.fontes, d.progresso, d.decorrido_segundos);
                         } else {
-                            var caixaErro = document.getElementById('banner-progresso-etapas');
-                            if (caixaErro) caixaErro.style.display = 'none';
+                            var cErro = bannerCartao();
+                            if (cErro) cErro.semMedida();
                         }
 
                         banner(
@@ -1119,10 +1017,8 @@
                     }
 
                     // Consulta encerrada: a strip descrevia a espera e não tem mais o que dizer.
-                    // `style.display`, não `hidden`: a caixa é mostrada por `style` na strip, e a
-                    // classe perderia para o valor inline.
-                    var caixaEtapas = document.getElementById('banner-progresso-etapas');
-                    if (caixaEtapas) caixaEtapas.style.display = 'none';
+                    var cFim = bannerCartao();
+                    if (cFim) cFim.semMedida();
 
                     // `tem_mais_paginas` é o aviso que mais vale: carteira com mais de 25
                     // processos no mesmo tribunal é justamente a que o escritório quer inteira, e
@@ -1302,7 +1198,9 @@
      * @param  {boolean}  houveAviso  o usuário acabou de agir sobre a relação (monitorou em lote).
      */
     function ligarBannerProgresso(houveAviso) {
-        var el = document.getElementById('banner-progresso');
+        // O cartão de espera é do design system: já não tem o id fixo `banner-progresso` — quem
+        // o identifica agora é o atributo que o componente sempre carrega no raiz.
+        var el = document.querySelector('[data-progresso-card]');
         if (!el || el.dataset.ligado === '1') return;
         el.dataset.ligado = '1';
 
