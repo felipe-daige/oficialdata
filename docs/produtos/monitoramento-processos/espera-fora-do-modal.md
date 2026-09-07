@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-03
+atualizado: 2026-09-07
 owner: OficialData
 tags: [produtos, monitoramento-processos, espera-fora-do-modal]
 ---
@@ -9,7 +9,8 @@ tags: [produtos, monitoramento-processos, espera-fora-do-modal]
 
 > **Status:** código entregue 2026-08-01; **F6 (etapas da linha de base + fim do spinner eterno)
 > e F7 (cobrar antes de consultar) entregues 2026-08-03** — 32 testes verdes no arquivo,
-> screenshots das 6 cenas conferidas
+> screenshots das 6 cenas conferidas; **F9 (a strip vira leitura, com 17 tribunais no lote)
+> entregue 2026-09-05**; **F10 (a busca ganha tela reservada) entregue 2026-09-06**
 > **Tela:** `/app/processos`, `/app/processos/{id}`
 > **Spec-mãe:** [`README.md`](README.md) · irmã: [`busca-por-documento.md`](busca-por-documento.md)
 
@@ -131,6 +132,12 @@ além de não ser DANFE. Vira linha do banner, que persiste na página.
   (`statusLinhaDeBase`, contagem de movimentações + `ultima_verificacao_em`), com escopo do dono.
 - [x] **F3 — Banner compartilhado.** `_banner-progresso.blade.php`, usada pela listagem (busca,
   lendo `?lote=`) e por `show.blade.php` (linha de base), com `tem_mais_paginas` e o abatimento.
+  🔗 **Desde 2026-09-07 o DESENHO e o COMPORTAMENTO desta espera não moram mais aqui:** saíram para
+  o cartão único do design system ([`../../plataforma/design-system/progresso-card.md`](../../plataforma/design-system/progresso-card.md)),
+  que serve os 10 destinos assíncronos do produto — a `_banner-progresso.blade.php` virou casca de
+  `<x-progresso-card prefixo="banner-progresso">`. Este arquivo mantém a decisão de PRODUTO (a
+  espera sai do modal, o que ela precisa responder, quando some), não o componente: mudança de
+  desenho ou de API do cartão se faz lá, e vale para as 10 telas de uma vez.
 - [x] **F4 — JS.** Modal fecha e navega; `esperarLote`, os três `window.location.reload()` e os
   `alert()` removidos; poll no destino; `irPara()` usa o SPA quando existe.
 - [x] **F5 — Testes + verificação visual.** 18 testes; screenshots da listagem com `?lote=` e do
@@ -148,6 +155,13 @@ além de não ser DANFE. Vira linha do banner, que persiste na página.
   imediato confirma o primeiro ciclo e só então chama o tribunal. Trava da assinatura +
   `cobrado_ate` tornam job × scheduler idempotentes. Tribunal indisponível não renova; dia
   indisponível dentro de ciclo pago é devolvido no vencimento; `--dry-run` sai antes do débito.
+- [x] **F9 — a strip vira leitura, com 17 tribunais no lote** (2026-09-05). Chip de SIGLA
+  (`FonteAutoDescrita::siglaCurta()`, com o nome por extenso no `title`), contador + estimativa na
+  tarja (`decorrido_segundos` medido no servidor), barra de 6px com trilho visível, rodapé com
+  `+N encontrados até agora`. Corrige o desfecho de ERRO, que pintava os 17 tribunais de ✓ verde.
+- [x] **F10 — a busca ganha tela reservada** (2026-09-06). `GET /app/processos/busca/{lote}` é a
+  TELA (`ProcessosController::busca` + `processos/busca.blade.php`) e o poll mudou para
+  `.../status`. O acervo deixa de hospedar a espera e redireciona `?lote=` antigo.
 
 ### Detalhes que só apareceram na implementação
 
@@ -384,3 +398,176 @@ garantida.
 `VarreduraProcessosTest`: débito recusado não deixa ciclo reservado valendo; tribunal fora do ar no
 job encerra a espera **e** não abre mês novo; processo com histórico encerra a espera sem consultar
 de novo. Suíte `tests/Feature/Monitoramento` inteira: 487✓ / 2595 asserções.
+
+
+## F9 — a strip deixa de ser uma parede de texto (2026-09-05)
+
+A F6 desenhou a strip pensando em 3 etapas. O lote **#585** marcou **17 tribunais**, e o desenho não
+aguentou a escala: cada chip trazia o NOME POR EXTENSO da fonte
+(`TJAL — Processos do 2º grau (Alagoas)`, `TRF1/PJe — Processos na Justiça Federal (13 estados e
+DF)`), o que virou **seis fileiras de texto quase idêntico** — mais altas que o resto do card, e com
+o tribunal da vez indistinguível dos outros dezesseis.
+
+O que a screenshot mostrou, além disso:
+
+- a **barra de 4px** sobre trilho `--ui-canvas` lia como filete de borda do card, não como medida;
+- não havia **posição nem ritmo**: nem "6 de 17", nem estimativa — só um percentual dentro da frase
+  do job;
+- nada dizia que a espera estava **produzindo** alguma coisa;
+- o chip em espera era `#9ca3af` sobre `#f9fafb`, **2,3:1** — abaixo do legível.
+
+### A hierarquia agora é explícita
+
+| Onde | O que responde |
+|---|---|
+| Tarja (topo) | **onde estou** — `6 de 17 · restam ~2 min`, ao lado do estado |
+| Linha do título | **quem está rodando** + o percentual, alinhado à direita |
+| Barra (6px, trilho `--ui-border`) | **quanto falta**, como medida e não como filete |
+| Chips | **o mapa** — sigla, duas fileiras no lugar de seis |
+| Rodapé | **o que já apareceu** (`+3 processos encontrados até agora`) e os links do desfecho |
+
+### Decisões
+
+- **O chip mostra a SIGLA, o nome por extenso vai para o `title`/`aria-label`.** A sigla vem de
+  `FonteAutoDescrita::siglaCurta()` — a mesma que o chip do RESULTADO usa, então a espera e o
+  desfecho falam do mesmo jeito. Duas fontes do lote #585 não respondiam a ela
+  (`tjsp_segundo_grau`, `tjrj_eproc_processos`): passaram a implementar o contrato, em vez de ganhar
+  uma segunda tabela de "chave → sigla" no controller.
+  - 🔴 De brinde, `tjrj_eproc_processos` estava fora de `consultas.fonte_etapa` e caía no default
+    **`cadastrais` sendo processual** — exatamente o defeito que as três e-SAJ tinham antes de
+    2026-09-02, e que tira da fonte o chip "Não é certidão".
+- **A estimativa é derivada, e só com 2 chamadas concluídas.** `statusBusca` passou a devolver
+  `decorrido_segundos` medido no SERVIDOR (relógio de navegador erra por fuso e por máquina
+  atrasada); o cliente divide pelo que já passou e multiplica pelo que falta. Com uma amostra só,
+  a primeira origem lenta faria a tela prometer meia hora. A linha de base usa `idade_segundos`,
+  que já existia pelo mesmo motivo.
+- **"restam ~2 min", não "~2 min".** O número sozinho não diz se é o tempo gasto ou o que falta, e
+  as duas leituras levam a decisões opostas sobre fechar a aba.
+- **A contagem sai da FRASE do job.** `ProcessarConsultaJob` emite `"Consultando … (6 de 17)"` e
+  também alimenta a tela de consulta, que não tem tarja onde pôr o número — quem tira é o cliente
+  (`semContagem`), senão "6 de 17" aparecia duas linhas acima de si mesmo.
+- **`+N processos encontrados até agora` é DIFERENÇA, nunca total.** `encontrados` é a contagem do
+  acervo da parte: no #585 são 1219 processos que já estavam lá. Anunciá-los enquanto o primeiro
+  tribunal responde creditaria à consulta um acervo que ela não trouxe. O baseline é a primeira
+  passada do poll.
+- **Contador e percentual descrevem espera EM CURSO**, então todo desfecho os apaga — "6 de 17" ao
+  lado de "Concluído" é a mesma mentira do spinner que não parava.
+- **`style.display` em tudo que é novo**, nunca `hidden`: no CSS compilado `.hidden` vem antes dos
+  utilitários de display e perde por ordem. É o defeito da F6 (`.hidden` no spinner), e a caixa da
+  strip, o rodapé e o contador cairiam nele igual.
+
+### O bug que a cena de erro revelou
+
+`acompanharBusca` pintava **todos os tribunais ✓ e a barra verde cheia ANTES** de checar `d.erro`.
+Resultado do desfecho fatal: dezessete chips verdes e barra cheia logo abaixo de
+*"A consulta ao tribunal falhou."* — a regra da F6 (*"marcar ✓ numa etapa que não aconteceu seria
+mentir"*) valia só para a linha de base; a busca a violava desde que a strip nasceu, e sobre chamada
+PAGA. Agora a strip **para onde parou** (âmbar, no índice que o cache tinha) e some quando não há
+progresso registrado.
+
+### Verificação visual
+
+Página REAL do acervo (lote #585, 17 tribunais) renderizada no chromium com o poll stubado, em
+5 cenas — `2 de 17` (sem estimativa ainda), `6 de 17` com origem lenta e achados, desfecho concluído
+com `tem_mais_paginas`, desfecho de erro, e a linha de base de 3 etapas em `/app/processos/{id}`.
+Foi o print que achou o trilho invisível, a contagem duplicada e o tudo-verde no erro. Altura do
+card em curso: **~215px contra ~300px** da versão anterior.
+
+`tests/Feature/Monitoramento`: 664✓ / 4 vermelhos **pré-existentes** (confirmados com as mudanças
+guardadas no stash). `tests/Feature/Advocacia`: 9 vermelhos, os mesmos antes e depois.
+
+
+## F10 — a busca deixa de ser a consulta sem tela (2026-09-06)
+
+> "não teria uma tela de resultado reservada pro usuário, igual fazemos nas consultas? que o
+> processamento roda em cima da tela de resultado da consulta" — Felipe, ao ver a F9 entregue.
+
+Ele estava certo, e a pergunta expõe o que esta spec errou em 2026-08-01.
+
+### O que a decisão original acertou, e onde ela derrapou
+
+A seção [Por que não mandar a busca para a tela de lote](#por-que-não-mandar-a-busca-para-a-tela-de-lote)
+continua **factualmente correta**: `/app/consulta/lote/{id}` entrega um card de CONTADOR por fonte
+("TJCE — 3000 processos") e não deixa marcar processo nenhum. Mandar o usuário para lá é um desvio
+que ele precisa desfazer.
+
+A conclusão é que estava errada. Em vez de dar à busca a tela que ela merecia, tirou-se dela **a
+tela e a espera**: a busca virou a única consulta paga do produto que aterrissa numa página de outro
+assunto, com o progresso espremido entre a oferta de monitoramento e uma lista que no acervo do
+primeiro cliente real já tinha **1219 linhas** antes do primeiro clique.
+
+### A tela
+
+```
+POST executar  →  /app/processos/busca/{lote}?alvo=…&tab=…
+                  ├─ lote aberto:   progresso em cima + o lugar VAZIO da relação
+                  └─ lote fechado:  a MESMA tela já é a relação selecionável + barra de preço
+```
+
+- **Um assunto por tela.** Cabeçalho navy nomeia a PARTE ("Processos de INSS · 29.979.036/0001-40 ·
+  Busca em 17 tribunais"), não a operação — quem chega acabou de pagar para saber dos processos de
+  um documento.
+- **A virada é a recarga única que o poll já dava** (`proc-busca-{lote}` no `sessionStorage`), não
+  um segundo estado desenhado no cliente. Servidor decide pelo `status` do lote; o cliente só espera.
+- **O lugar vazio da relação tem de existir enquanto processa.** Sem ele a tela em curso é um card
+  solto no topo de uma página em branco — lê como carregamento quebrado, e o usuário fecha a aba
+  achando que perdeu o que acabou de pagar.
+- **Nada de markup novo para a espera nem para a lista.** O progresso é o MESMO
+  `_banner-progresso` (mesmos ids, mesmo JS) e a relação é o MESMO `_lista-processos` + `#barra-lote`
+  do acervo — é de lá que sai o `data-selecionar-processo` de que a barra depende, e dois markups
+  divergiriam justamente aí.
+- **Comprovante e retry continuam sendo LINK** para `/app/consulta/lote/{id}`, como a spec original
+  já mandava: o que aquela tela tem de exclusivo não se porta.
+
+### A relação é a JANELA do lote, não o acervo da parte
+
+Foi o que a primeira renderização cobrou. A tela dizia "Processos encontrados: **1219**" — o acervo
+inteiro do INSS. A busca tinha trazido **1160**; os outros 59 estavam ali de antes e ela não tocou
+neles.
+
+`PersistenciaProcessos::gravar` carimba `ultima_vez_visto_em = now()` em todo processo que a fonte
+devolveu — novo ou já conhecido. A janela `[lote.created_at, lote.processado_em]` é, portanto, a
+resposta exata de "o que esta consulta trouxe".
+
+- **O teto não é decoração.** Sem `processado_em`, a varredura do monitoramento (que grava pelo
+  mesmo caminho) empurraria processos para dentro da relação com o passar dos dias: a tela de um
+  lote FECHADO mudaria sozinha depois de o usuário já ter decidido o que monitorar.
+- O que sobrou vira uma linha honesta em vez de sumir: *"59 outros processos desta parte já estavam
+  no seu acervo e não foram devolvidos por esta busca. Ver todos no acervo."*
+
+### Rotas: a URI raiz virou a TELA
+
+| Antes | Agora |
+|---|---|
+| `GET /app/processos/busca/{lote}` → JSON | → **HTML** (`app.processos.busca`) |
+| — | `GET /app/processos/busca/{lote}/status` → JSON (`app.processos.busca-status`) |
+
+Negociar por `Accept` no mesmo endereço **não** serviria: o SPA busca página com
+`X-Requested-With: XMLHttpRequest`, exatamente como o poll — `ajax()` não distingue os dois, e
+depender de `wantsJson()` deixaria a tela a um header de distância de virar JSON na cara do usuário.
+
+O endereço mínimo é `/app/processos/busca/{lote}`: alvo e `tab_id` saem do PRÓPRIO lote quando a
+query não os traz, senão um link copiado sem `?tab=` devolveria a espera cega que a F6 matou.
+
+`?lote=` antigo no acervo (favorito, link de e-mail, aba aberta durante o deploy) **redireciona**
+para a tela nova com a query intacta.
+
+### A armadilha que custou o primeiro teste vermelho
+
+`$data = $this->dadosComuns($userId) + [...]` descartou em silêncio o `tabBusca` desta tela:
+`dadosComuns()` já devolve a chave, lida da QUERY, e **`+` em array não sobrescreve** — a chave da
+esquerda vence. Com a URL sem `?tab=`, a strip voltava a ser um spinner cego. Trocado por
+`array_merge`. Mesma família de [[feedback-array-mais-nao-sobrescreve]].
+
+### O banner continua vivo — na linha de base
+
+A espera do MONITORAMENTO (`/app/processos/{id}`, as 3 etapas da F6) segue sendo banner, e é o
+certo: ali não há tela de resultado a inventar, porque o resultado é a própria linha do tempo da
+página que já está aberta.
+
+### Testes
+
+`EsperaForaDoModalTest` ganhou seis: progresso enquanto o lote roda, ausência de `data-lote` depois
+que fecha, escopo do dono (404), redirect do `?lote=` antigo, `tab` da URL e `tab` do próprio lote.
+Suíte `tests/Feature/Monitoramento`: **668✓ / 5 vermelhos pré-existentes** (confirmados com as
+mudanças no stash). Renderização conferida nos dois estados com o lote real #585.
