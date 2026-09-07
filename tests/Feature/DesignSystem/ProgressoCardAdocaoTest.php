@@ -38,3 +38,14 @@ it('as duas telas de detalhe de importacao usam o cartao unico', function () {
         expect($view)->not->toContain('partials.progresso-tempo');
     }
 });
+
+it('a tela de upload de XML usa o cartao unico, sem ids globais', function () {
+    $view = file_get_contents(resource_path('views/autenticado/importacao/xml.blade.php'));
+
+    expect($view)->toContain('<x-progresso-card');
+    // Ids sem prefixo são a razão de esta tela ter divergido mais que as outras: `barra-progresso`
+    // é global, e `progresso-mensagem` era dividido com consulta/nova.blade.php.
+    expect($view)->not->toContain('id="barra-progresso"');
+    expect($view)->not->toContain('id="progresso-icon"');
+    expect($view)->not->toContain('id="progresso-mensagem"');
+});

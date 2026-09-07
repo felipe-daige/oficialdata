@@ -277,101 +277,74 @@
 
         {{-- Secao de Progresso (inicialmente oculta) --}}
         <div id="importacao-progresso" class="hidden">
-            <div id="progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-base font-semibold text-gray-900">Processamento</span>
+            {{-- Era o único destino com desenho PRÓPRIO e ids SEM prefixo (`barra-progresso`,
+                 `progresso-icon`, `progresso-mensagem` — este último dividido com
+                 `consulta/nova.blade.php`, que é a colisão que id global garante). A caixa de
+                 ícone de 36 px, o par título/subtítulo e a barra `h-2` saíram em 2026-09-07 para o
+                 cartão do design system. Os três blocos abaixo (stats, nota da vez e erro) eram
+                 filhos do card antigo e viraram irmãos do cartão — cada um já tem borda própria.
+                 Spec: docs/plataforma/design-system/progresso-card.md --}}
+            <x-progresso-card
+                prefixo="xml-upload"
+                titulo="Processando XMLs…"
+                detalhe="Aguarde enquanto os arquivos são lidos e gravados."
+            />
+
+            <div id="progresso-stats" class="grid grid-cols-5 divide-x divide-gray-200 border border-gray-200 rounded mb-4 hidden">
+                <div class="text-center px-2 py-3">
+                    <p class="text-lg font-bold text-gray-900" id="stat-xmls-processados">0</p>
+                    <p class="text-sm font-semibold text-gray-600">Processados</p>
                 </div>
-                <div class="p-4">
-                    {{-- Header --}}
-                    <div class="flex items-start gap-3 mb-4">
-                        <div id="progresso-icon" class="w-9 h-9 rounded border border-gray-300 bg-gray-50 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-4 h-4 text-gray-700 animate-spin" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                            </svg>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <h3 id="progresso-titulo" class="text-sm font-bold text-gray-900 truncate">
-                                Processando XMLs...
-                            </h3>
-                            <p id="progresso-subtitulo" class="text-sm text-gray-500">
-                                Aguarde enquanto os arquivos são processados.
-                            </p>
-                        </div>
-                    </div>
+                <div class="text-center px-2 py-3">
+                    <p class="text-lg font-bold text-gray-900" id="stat-notas-novas">0</p>
+                    <p class="text-sm font-semibold text-gray-600">Novas</p>
+                </div>
+                <div class="text-center px-2 py-3">
+                    <p class="text-lg font-bold text-gray-900" id="stat-notas-duplicadas">0</p>
+                    <p class="text-sm font-semibold text-gray-600">Duplicadas</p>
+                </div>
+                <div class="text-center px-2 py-3">
+                    <p class="text-lg font-bold text-gray-900" id="stat-participantes-novos">0</p>
+                    <p class="text-sm font-semibold text-gray-600">Part. Novos</p>
+                </div>
+                <div class="text-center px-2 py-3">
+                    <p class="text-lg font-bold text-gray-900" id="stat-erros">0</p>
+                    <p class="text-sm font-semibold text-gray-600">Erros</p>
+                </div>
+            </div>
 
-                    {{-- Barra de progresso --}}
-                    <div class="mb-4">
-                        <div class="flex justify-between text-sm mb-1">
-                            <span id="progresso-mensagem" class="text-gray-600">Iniciando...</span>
-                            <span id="progresso-porcentagem" class="font-semibold text-gray-900">0%</span>
-                        </div>
-                        <div class="bg-gray-200 rounded h-2 overflow-hidden">
-                            <div id="barra-progresso" class="bg-gray-800 h-full transition-all duration-500 ease-out" style="width: 0%"></div>
-                        </div>
-                        @include('autenticado.partials.progresso-tempo', ['prefixo' => 'xml-progresso', 'dica' => 'lendo e gravando as notas — pode levar alguns instantes em lotes grandes.'])
-                    </div>
+            <div id="progresso-nota-atual" class="hidden mb-4 bg-white border border-gray-300 border-l-4 border-l-gray-400 p-3">
+                <div class="flex items-center gap-2 text-sm">
+                    <svg class="w-3.5 h-3.5 text-gray-500 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span class="text-gray-700 font-medium" id="nota-atual-info">-</span>
+                </div>
+            </div>
 
-                    {{-- Stats em tempo real --}}
-                    <div id="progresso-stats" class="grid grid-cols-5 divide-x divide-gray-200 border border-gray-200 rounded mb-4 hidden">
-                        <div class="text-center px-2 py-3">
-                            <p class="text-lg font-bold text-gray-900" id="stat-xmls-processados">0</p>
-                            <p class="text-sm font-semibold text-gray-600">Processados</p>
-                        </div>
-                        <div class="text-center px-2 py-3">
-                            <p class="text-lg font-bold text-gray-900" id="stat-notas-novas">0</p>
-                            <p class="text-sm font-semibold text-gray-600">Novas</p>
-                        </div>
-                        <div class="text-center px-2 py-3">
-                            <p class="text-lg font-bold text-gray-900" id="stat-notas-duplicadas">0</p>
-                            <p class="text-sm font-semibold text-gray-600">Duplicadas</p>
-                        </div>
-                        <div class="text-center px-2 py-3">
-                            <p class="text-lg font-bold text-gray-900" id="stat-participantes-novos">0</p>
-                            <p class="text-sm font-semibold text-gray-600">Part. Novos</p>
-                        </div>
-                        <div class="text-center px-2 py-3">
-                            <p class="text-lg font-bold text-gray-900" id="stat-erros">0</p>
-                            <p class="text-sm font-semibold text-gray-600">Erros</p>
-                        </div>
-                    </div>
-
-                    {{-- Nota atual sendo processada --}}
-                    <div id="progresso-nota-atual" class="hidden mb-4 bg-white border border-gray-300 border-l-4 border-l-gray-400 p-3">
-                        <div class="flex items-center gap-2 text-sm">
-                            <svg class="w-3.5 h-3.5 text-gray-500 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                            </svg>
-                            <span class="text-gray-700 font-medium" id="nota-atual-info">-</span>
-                        </div>
-                    </div>
-
-                    {{-- Secao de Erro --}}
-                    <div id="progresso-erro" class="hidden pt-3 border-t border-gray-200">
-                        <div class="bg-white border border-gray-300 border-l-4 border-l-red-500 p-3 mb-3">
-                            <p id="progresso-erro-msg" class="text-sm text-gray-700">
-                                Ocorreu um erro durante o processamento.
-                            </p>
-                        </div>
-                        <div class="flex gap-3">
-                            <button type="button"
-                                    id="btn-tentar-novamente"
-                                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-600 text-sm font-medium hover:bg-gray-50 transition">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                                </svg>
-                                Tentar Novamente
-                            </button>
-                            <a href="{{ config('support.whatsapp_url') }}"
-                               id="btn-suporte-processamento"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                               class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded text-white text-sm font-medium"
-                               style="background-color: #1f2937;">
-                                {{ config('support.contact_label') }}
-                            </a>
-                        </div>
-                    </div>
+            <div id="progresso-erro" class="hidden">
+                <div class="bg-white border border-gray-300 border-l-4 border-l-red-500 p-3 mb-3">
+                    <p id="progresso-erro-msg" class="text-sm text-gray-700">
+                        Ocorreu um erro durante o processamento.
+                    </p>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button"
+                            id="btn-tentar-novamente"
+                            class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-600 text-sm font-medium hover:bg-gray-50 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Tentar Novamente
+                    </button>
+                    <a href="{{ config('support.whatsapp_url') }}"
+                       id="btn-suporte-processamento"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded text-white text-sm font-medium"
+                       style="background-color: #1f2937;">
+                        {{ config('support.contact_label') }}
+                    </a>
                 </div>
             </div>
 
@@ -1262,22 +1235,10 @@
             clearAllBtn.addEventListener('click', clearFiles);
         }
 
-        // Elementos de progresso
-        const barraProgresso = document.getElementById('barra-progresso');
-        const progressoPorcentagem = document.getElementById('progresso-porcentagem');
-        const progressoMensagem = document.getElementById('progresso-mensagem');
-
-        // Cronômetro + shimmer + microcopy honestos (mesmo padrão de Consulta/Clearance/EFD).
-        // A largura da barra segue o % real; o módulo só dá a "sensação de vivo".
-        const progAuto = window.ProgressoAutomacao
-            ? window.ProgressoAutomacao.criar({
-                bar: barraProgresso,
-                tempoValor: document.getElementById('xml-progresso-tempo-valor'),
-                dica: document.getElementById('xml-progresso-dica'),
-            })
-            : { iniciar() {}, parar() {}, trabalhando() {}, destruir() {} };
-        const progressoTitulo = document.getElementById('progresso-titulo');
-        const progressoIcon = document.getElementById('progresso-icon');
+        // A espera é o cartão único do design system (prefixo `xml-upload`). Os ids globais
+        // `barra-progresso`/`progresso-icon`/`progresso-mensagem` saíram junto com o desenho.
+        // Spec: docs/plataforma/design-system/progresso-card.md
+        const cartao = window.ProgressoCard ? window.ProgressoCard.ligar('xml-upload-card') : null;
         const progressoStats = document.getElementById('progresso-stats');
         const progressoErro = document.getElementById('progresso-erro');
         const progressoErroMsg = document.getElementById('progresso-erro-msg');
@@ -1289,36 +1250,36 @@
             return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white' + classes + '" style="background-color: ' + hexColor + '">' + label + '</span>';
         }
 
-        // Atualizar icone de status
-        function atualizarIconeStatus(status) {
-            const card = document.getElementById('progresso-card');
-            if (!progressoIcon || !card) return;
+        /**
+         * Traduz um tique para o cartão. `undefined` PRESERVA o encaixe anterior — o tique que não
+         * traz `total_xmls` não pode apagar o contador que o anterior escreveu.
+         */
+        function pintarCartao(status, progresso, mensagem, dados) {
+            if (!cartao) return;
 
-            card.className = 'bg-white rounded border border-gray-300 overflow-hidden';
+            const fracao = Math.max(0, Math.min(100, progresso)) / 100;
+            const total = Number(dados && dados.total_xmls);
+            const feitos = Number(dados && (dados.xml_atual !== undefined ? dados.xml_atual : dados.xmls_processados));
+            // `total < 2` não conta: "1 de 1" ao lado da tarja é ruído, não posição.
+            const contador = Number.isFinite(total) && total > 1 && Number.isFinite(feitos)
+                ? { feitos: feitos, total: total, unidade: 'arquivos', decorrido: 0 }
+                : undefined;
 
-            switch (status) {
-                case 'concluido':
-                    progressoIcon.className = 'w-9 h-9 rounded border border-gray-300 bg-gray-50 flex items-center justify-center flex-shrink-0';
-                    progressoIcon.innerHTML = '<svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
-                    if (barraProgresso) barraProgresso.className = 'h-full transition-all duration-500 ease-out';
-                    if (barraProgresso) barraProgresso.style.backgroundColor = '#047857';
-                    if (progressoErro) progressoErro.classList.add('hidden');
-                    break;
-                case 'erro':
-                case 'timeout':
-                    progressoIcon.className = 'w-9 h-9 rounded border border-gray-300 bg-gray-50 flex items-center justify-center flex-shrink-0';
-                    progressoIcon.innerHTML = '<svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
-                    if (barraProgresso) barraProgresso.className = 'h-full transition-all duration-500 ease-out';
-                    if (barraProgresso) barraProgresso.style.backgroundColor = '#dc2626';
-                    if (progressoErro) progressoErro.classList.remove('hidden');
-                    break;
-                default:
-                    progressoIcon.className = 'w-9 h-9 rounded border border-gray-300 bg-gray-50 flex items-center justify-center flex-shrink-0';
-                    progressoIcon.innerHTML = '<svg class="w-4 h-4 text-gray-700 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>';
-                    if (barraProgresso) barraProgresso.className = 'h-full transition-all duration-500 ease-out';
-                    if (barraProgresso) barraProgresso.style.backgroundColor = '#374151';
-                    if (progressoErro) progressoErro.classList.add('hidden');
+            if (status === 'concluido') {
+                cartao.concluir({ frase: mensagem, detalhe: 'Resultado abaixo.' });
+
+                return;
             }
+
+            if (status === 'erro' || status === 'timeout') {
+                // Detalhe fica de fora: a mensagem real do erro é escrita logo abaixo, no bloco
+                // `#progresso-erro`, que tem o link de suporte junto.
+                cartao.falhar({ frase: mensagem, fracao: fracao });
+
+                return;
+            }
+
+            cartao.atualizar({ frase: mensagem, fracao: fracao, contador: contador });
         }
 
         // Atualizar progresso
@@ -1328,9 +1289,7 @@
             const status = payload.status || 'processando';
             const mensagem = payload.mensagem || 'Processando...';
 
-            if (barraProgresso) barraProgresso.style.width = progresso + '%';
-            if (progressoPorcentagem) progressoPorcentagem.textContent = progresso + '%';
-            if (progressoMensagem) progressoMensagem.textContent = mensagem;
+            pintarCartao(status, progresso, mensagem, dados);
 
             // Stats em tempo real durante processamento
             if (dados.total_xmls !== undefined || dados.xml_atual !== undefined) {
@@ -1367,13 +1326,8 @@
                 notaAtualContainer.classList.add('hidden');
             }
 
-            atualizarIconeStatus(status);
-
-            // Espelha o estado no módulo de progresso (cronômetro/shimmer).
-            if (status === 'concluido' || status === 'erro' || status === 'timeout') {
-                progAuto.parar();
-            } else {
-                progAuto.trabalhando(true);
+            if (progressoErro) {
+                progressoErro.classList.toggle('hidden', status !== 'erro' && status !== 'timeout');
             }
 
             if (status === 'erro' && progressoErroMsg) {
@@ -1403,8 +1357,6 @@
         function mostrarProgresso() {
             if (progressoContainer) progressoContainer.classList.remove('hidden');
             if (uploadSection) uploadSection.classList.add('hidden');
-            progAuto.iniciar();
-            progAuto.trabalhando(true);
         }
 
         // Ocultar progresso e voltar ao upload
@@ -1412,19 +1364,23 @@
             if (progressoContainer) progressoContainer.classList.add('hidden');
             if (uploadSection) uploadSection.classList.remove('hidden');
             if (resultadoContainer) resultadoContainer.classList.add('hidden');
-            progAuto.parar();
         }
 
         // Resetar progresso
         function resetarProgresso() {
-            if (barraProgresso) {
-                barraProgresso.style.width = '0%';
-                barraProgresso.className = 'h-full transition-all duration-500 ease-out';
-                barraProgresso.style.backgroundColor = '#374151';
+            // Volta o cartão ao estado de partida: tarja âmbar, spinner girando, barra
+            // indeterminada e contador apagado. `fracao: null` é o indeterminado; `contador: null`
+            // apaga (aqui é apagar mesmo, não preservar — é uma importação nova).
+            if (cartao) {
+                cartao.atualizar({
+                    estado: 'Em andamento',
+                    frase: 'Processando XMLs…',
+                    detalhe: 'Aguarde enquanto os arquivos são lidos e gravados.',
+                    fracao: null,
+                    contador: null,
+                    linhas: null,
+                });
             }
-            if (progressoPorcentagem) progressoPorcentagem.textContent = '0%';
-            if (progressoMensagem) progressoMensagem.textContent = 'Iniciando...';
-            if (progressoTitulo) progressoTitulo.textContent = 'Processando XMLs...';
             if (progressoStats) progressoStats.classList.add('hidden');
             if (progressoErro) progressoErro.classList.add('hidden');
             if (resultadoContainer) resultadoContainer.classList.add('hidden');
@@ -1471,7 +1427,6 @@
             dadosParticipantes = [];
             dadosNotasFiscais = [];
 
-            atualizarIconeStatus('processando');
         }
 
         // Formatar valor em BRL
