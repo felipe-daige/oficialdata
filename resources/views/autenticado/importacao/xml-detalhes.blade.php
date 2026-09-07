@@ -150,22 +150,16 @@
                  data-tab-id="{{ $tabIdQuery }}"
                  data-importacao-id="{{ $importacao->id }}"
                  data-iniciado-em="{{ optional($importacao->created_at)->timestamp }}">
-                <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <span class="text-base font-semibold text-gray-900">Andamento da Importação</span>
-                        <span id="xml-progresso-percent" class="text-sm text-gray-500 font-mono">0%</span>
-                    </div>
-                    <div class="p-4">
-                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--ui-surface-strong)">
-                            <div id="xml-progresso-bar" class="h-full" style="background-color: #1f2937; width: 0%; transition: width 350ms ease-out"></div>
-                        </div>
-                        <p id="xml-progresso-etapa" class="text-sm text-gray-600 mt-3">Preparando importação...</p>
-                        @include('autenticado.partials.progresso-tempo', [
-                            'prefixo' => 'xml-progresso',
-                            'dica' => 'lendo e gravando as notas — pode levar alguns instantes em lotes grandes.',
-                        ])
-                    </div>
-                </div>
+                {{-- A espera é o cartão único do design system desde 2026-09-07. SEM chips aqui: a
+                     unidade da importação XML é o ARQUIVO, e nome de arquivo não cabe numa sigla —
+                     300 chips não são mapa, são ruído. Quem responde "onde estamos" é o contador,
+                     alimentado por `arquivos_feitos`/`total_arquivos`.
+                     Spec: docs/plataforma/design-system/progresso-card.md --}}
+                <x-progresso-card
+                    prefixo="xml-progresso"
+                    titulo="Preparando importação…"
+                    detalhe="Lendo e gravando as notas — pode levar alguns instantes em lotes grandes."
+                />
             </div>
 
             <div class="bg-white rounded border border-gray-300 p-6 text-center">

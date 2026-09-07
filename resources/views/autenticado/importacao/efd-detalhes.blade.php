@@ -29,61 +29,46 @@
         @include('autenticado.importacao.efd-detalhes._info-card')
 
         @if($emProcessamento)
+            @php
+                // Fonte ÚNICA dos blocos que esta importação percorre — a lista depende do tipo de
+                // SPED. Sai daqui por `data-blocos` e o JS monta as unidades do cartão a partir
+                // dela; antes a mesma lista vivia aqui E no `getBlocosPermitidos()` do JS, e duas
+                // cópias divergem na primeira mudança.
+                $blocosEfd = $tipoEfdJs === 'fiscal'
+                    ? [
+                        ['key' => 'participantes', 'label' => 'Participantes'],
+                        ['key' => 'notas_mercadorias', 'label' => 'NF-e Mercadorias'],
+                        ['key' => 'notas_transportes', 'label' => 'CT-e'],
+                        ['key' => 'catalogo', 'label' => 'Catálogo'],
+                        ['key' => 'apuracao_icms', 'label' => 'Apuração ICMS'],
+                    ]
+                    : [
+                        ['key' => 'participantes', 'label' => 'Participantes'],
+                        ['key' => 'notas_servicos', 'label' => 'Notas Serviço'],
+                        ['key' => 'notas_mercadorias', 'label' => 'NF-e Mercadorias'],
+                        ['key' => 'catalogo', 'label' => 'Catálogo'],
+                        ['key' => 'apuracao_pis_cofins', 'label' => 'Apuração PIS/COFINS'],
+                        ['key' => 'retencoes_fonte', 'label' => 'Retenções'],
+                    ];
+            @endphp
             <div id="efd-progresso-root"
                  class="mb-4"
                  data-tab-id="{{ $tabIdQuery }}"
                  data-tipo="{{ $tipoEfdJs }}"
                  data-importacao-id="{{ $importacao->id }}"
+                 data-blocos='@json($blocosEfd)'
                  data-iniciado-em="{{ optional($importacao->created_at)->timestamp }}">
 
-                <div id="efd-progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <span class="text-base font-semibold text-gray-900">Andamento da Importação</span>
-                        <span id="efd-progresso-percent" class="text-sm text-gray-500 font-mono">0%</span>
-                    </div>
-                    <div class="p-4">
-                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--ui-surface-strong)">
-                            <div id="efd-progresso-bar" class="h-full" style="background-color: #1f2937; width: 0%; transition: width 350ms ease-out"></div>
-                        </div>
-                        <p id="efd-progresso-etapa" class="text-sm text-gray-600 mt-3">Preparando importação...</p>
-                        <p id="efd-progresso-meta" class="text-sm text-gray-500 mt-1 hidden"></p>
-                        @include('autenticado.partials.progresso-tempo', [
-                            'prefixo' => 'efd-progresso',
-                            'dica' => 'processamos o arquivo SPED no servidor — pode levar alguns minutos.',
-                        ])
-                        <div id="efd-progresso-steps" class="mt-3 flex flex-wrap gap-2">
-                            @php
-                                $etapas = $tipoEfdJs === 'fiscal'
-                                    ? [
-                                        ['key' => 'participantes', 'label' => 'Participantes'],
-                                        ['key' => 'notas_mercadorias', 'label' => 'NF-e Mercadorias'],
-                                        ['key' => 'notas_transportes', 'label' => 'CT-e'],
-                                        ['key' => 'catalogo', 'label' => 'Catálogo'],
-                                        ['key' => 'apuracao_icms', 'label' => 'Apuração ICMS'],
-                                    ]
-                                    : [
-                                        ['key' => 'participantes', 'label' => 'Participantes'],
-                                        ['key' => 'notas_servicos', 'label' => 'Notas Serviço'],
-                                        ['key' => 'notas_mercadorias', 'label' => 'NF-e Mercadorias'],
-                                        ['key' => 'catalogo', 'label' => 'Catálogo'],
-                                        ['key' => 'apuracao_pis_cofins', 'label' => 'Apuração PIS/COFINS'],
-                                        ['key' => 'retencoes_fonte', 'label' => 'Retenções'],
-                                    ];
-                            @endphp
-
-                            @foreach($etapas as $etapa)
-                                <div class="etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-500" data-etapa="{{ $etapa['key'] }}">
-                                    <span class="etapa-icon flex items-center justify-center w-3.5 h-3.5">
-                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
-                                        </svg>
-                                    </span>
-                                    <span>{{ $etapa['label'] }}</span>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
+                {{-- A espera é o cartão único do design system desde 2026-09-07. Os BLOCOS do SPED
+                     são as UNIDADES: o cartão não distingue bloco de tribunal ou de etapa — conta
+                     unidades e mostra o rótulo. O percentual é POR BLOCO (o motor reinicia a cada
+                     um), e é por isso que a barra volta a zero quando o bloco troca — comportamento
+                     preservado do card antigo. Spec: docs/plataforma/design-system/progresso-card.md --}}
+                <x-progresso-card
+                    prefixo="efd-progresso"
+                    titulo="Preparando importação…"
+                    detalhe="Lendo e gravando o arquivo — SPED de PIS/COFINS costuma levar alguns minutos."
+                />
             </div>
 
             <div class="bg-white rounded border border-gray-300 p-6 text-center">

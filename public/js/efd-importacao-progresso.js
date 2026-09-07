@@ -18,87 +18,70 @@
         const MAX_RECONEXOES = 3;
         const DELAY_RECONEXAO_BASE = 3000;
 
-        const barra = document.getElementById('efd-progresso-bar');
-        const porcentagem = document.getElementById('efd-progresso-percent');
-        const etapaAtual = document.getElementById('efd-progresso-etapa');
-        const metaEtapa = document.getElementById('efd-progresso-meta');
+        // A espera é o <x-progresso-card> do design system (`prefixo="efd-progresso"`): este
+        // arquivo não desenha mais barra, percentual, cronômetro nem chips — só traduz o payload
+        // do SSE para a API do handle. Spec: docs/plataforma/design-system/progresso-card.md
+        const cartao = window.ProgressoCard ? window.ProgressoCard.ligar('efd-progresso-card') : null;
 
-        // Cronômetro + shimmer + microcopy via o módulo reutilizável (padrão de toda automação).
-        // SPED leva minutos — o relógio é especialmente útil aqui pra mostrar que está vivo.
-        const progAuto = window.ProgressoAutomacao
-            ? window.ProgressoAutomacao.criar({
-                bar: barra,
-                tempoValor: document.getElementById('efd-progresso-tempo-valor'),
-                dica: document.getElementById('efd-progresso-dica'),
-                iniciadoEm: container.dataset.iniciadoEm,
-            })
-            : { iniciar: function () {}, parar: function () {}, trabalhando: function () {}, destruir: function () {} };
+        // Epoch (segundos) do início da importação — base do "restam Xs" do contador.
+        const iniciadoEm = parseInt(container.dataset.iniciadoEm, 10);
+
+        // Blocos que ESTA importação percorre, com rótulo, vindos do blade (`data-blocos`). Antes
+        // a lista vivia duas vezes: os chips no blade e as chaves no `getBlocosPermitidos()` daqui.
+        const blocosDefinidos = (function () {
+            try {
+                const parsed = JSON.parse(container.dataset.blocos || '[]');
+
+                return Array.isArray(parsed) ? parsed.filter(function (b) { return b && b.key; }) : [];
+            } catch (e) {
+                return [];
+            }
+        })();
 
         let eventSource = null;
         let reconnectAttempts = 0;
         let reconnectTimer = null;
         let finalizado = false;
-        let blocoAtual = null;
-
-        let currentProgress = 0;
-        let targetProgress = 0;
-        let animFrameId = null;
-
-        function animar() {
-            if (currentProgress < targetProgress) {
-                currentProgress = Math.min(currentProgress + 0.4, targetProgress);
-                const pct = Math.round(currentProgress);
-                if (barra) barra.style.width = pct + '%';
-                if (porcentagem) porcentagem.textContent = pct + '%';
-                animFrameId = requestAnimationFrame(animar);
-            } else if (currentProgress > targetProgress) {
-                currentProgress = targetProgress;
-                const pct = Math.round(currentProgress);
-                if (barra) barra.style.width = pct + '%';
-                if (porcentagem) porcentagem.textContent = pct + '%';
-                animFrameId = null;
-            } else {
-                animFrameId = null;
-            }
-        }
 
         function getBlocosPermitidos() {
-            if (tipoEfd === 'fiscal') return ['participantes', 'notas_mercadorias', 'notas_transportes', 'catalogo', 'apuracao_icms'];
-            if (tipoEfd === 'contrib') return ['participantes', 'notas_servicos', 'notas_mercadorias', 'catalogo', 'apuracao_pis_cofins', 'retencoes_fonte'];
-            return ['participantes', 'notas_servicos', 'notas_mercadorias', 'notas_transportes', 'catalogo', 'apuracao_icms', 'retencoes_fonte', 'apuracao_pis_cofins'];
+            return blocosDefinidos.map(function (b) { return b.key; });
         }
 
-        function renderEtapa(etapa, status) {
-            const item = document.querySelector('.etapa-item[data-etapa="' + etapa + '"]');
-            if (!item) return;
+        function rotuloDoBloco(chave) {
+            for (let i = 0; i < blocosDefinidos.length; i++) {
+                if (blocosDefinidos[i].key === chave) return blocosDefinidos[i].label || chave;
+            }
 
-            const visual = (status === 'processando' || status === 'inicio')
-                ? 'loading'
-                : (status || 'pendente');
-
-            if (item.dataset.renderedStatus === visual) return;
-
-            const iconEl = item.querySelector('.etapa-icon');
-            const svgSpinner = '<svg class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>';
-            const svgCheck = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>';
-            const svgDash = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>';
-
-            const estados = {
-                pendente: { pill: 'bg-gray-100 text-gray-400', icon: svgDash, style: '' },
-                loading: { pill: 'bg-gray-200 text-gray-700', icon: svgSpinner, style: '' },
-                concluido: { pill: 'text-white', icon: svgCheck, style: 'background-color: #047857' },
-                erro: { pill: 'text-white', icon: '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>', style: 'background-color: #b91c1c' },
-                skip: { pill: 'bg-gray-100 text-gray-400', icon: svgDash, style: '' },
-            };
-
-            const estado = estados[visual] || estados.pendente;
-            item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium ' + estado.pill;
-            item.style.cssText = estado.style;
-            if (iconEl) iconEl.innerHTML = estado.icon;
-            item.dataset.renderedStatus = visual;
+            return chave;
         }
 
-        function atualizarEtapas(payload) {
+        /**
+         * Estado do bloco → estado de chip do cartão. O design system tem TRÊS
+         * (`pronto`/`agora`/`espera`) e o motor emite cinco.
+         *
+         * `erro` não vira chip vermelho porque o cartão não tem essa cor: o bloco que quebrou é o
+         * que estava rodando, fica em `agora`, e quem anuncia a falha é a tarja do cartão mais a
+         * linha do `falhar()` — que é onde o design system reservou espaço pra isso.
+         * `skip` (bloco ausente do arquivo) fica em `espera`: nunca rodou, e pintá-lo de pronto
+         * diria que processamos algo que não existia.
+         */
+        function estadoDeChip(status) {
+            if (status === 'concluido') return 'pronto';
+            if (status === 'processando' || status === 'inicio' || status === 'erro') return 'agora';
+
+            return 'espera';
+        }
+
+        /**
+         * Estado de CADA bloco a partir do payload. Porta, sem mudar uma regra, o que o antigo
+         * `atualizarEtapas()` fazia direto no DOM:
+         *  - as chaves cruas do SPED (`0`, `0200`, `A`, `C`, `D`) são apelidos das descritivas;
+         *  - `participantes` ausente com outro bloco já presente significa que ele PASSOU (o motor
+         *    não emite bloco vazio), e sozinho significa que está rodando agora;
+         *  - status final `concluido` fecha todos, menos os `skip`;
+         *  - status final de erro marca o bloco corrente como o que quebrou.
+         */
+        function statusPorBloco(payload) {
             const blocos = Object.assign({}, payload.notas_blocos || {});
             if (blocos['0'] && !blocos.participantes) blocos.participantes = blocos['0'];
             if (blocos['0200'] && !blocos.catalogo) blocos.catalogo = blocos['0200'];
@@ -108,89 +91,143 @@
 
             const isFinalConcluido = payload.status === 'concluido';
             const isFinalErro = payload.status === 'erro' || payload.status === 'timeout';
-            const permitidos = getBlocosPermitidos();
+            const mapa = {};
 
-            permitidos.forEach(function (b) {
+            getBlocosPermitidos().forEach(function (b) {
                 if (b === 'participantes') {
                     const bp = blocos.participantes;
                     if (bp) {
                         if (isFinalErro && (payload.bloco === 'participantes' || !payload.bloco)) {
-                            renderEtapa('participantes', 'erro');
+                            mapa[b] = 'erro';
+
                             return;
                         }
-                        const s = (bp.status === 'concluido' || parseInt(bp.progresso) === 100 || isFinalConcluido)
+                        mapa[b] = (bp.status === 'concluido' || parseInt(bp.progresso) === 100 || isFinalConcluido)
                             ? 'concluido' : bp.status;
-                        renderEtapa('participantes', s);
-                    } else {
-                        const temOutro = Object.keys(blocos).some(function (k) {
-                            return k !== 'participantes' && permitidos.indexOf(k) !== -1;
-                        });
-                        renderEtapa('participantes', temOutro ? 'concluido' : 'processando');
-                    }
-                    return;
-                }
-                if (blocos[b]) {
-                    if (isFinalErro && payload.bloco === b) {
-                        renderEtapa(b, 'erro');
+
                         return;
                     }
-                    const eff = (blocos[b].status !== 'skip' && (isFinalConcluido || blocos[b].status === 'concluido' || parseInt(blocos[b].progresso) === 100))
+
+                    const temOutro = Object.keys(blocos).some(function (k) {
+                        return k !== 'participantes' && getBlocosPermitidos().indexOf(k) !== -1;
+                    });
+                    mapa[b] = temOutro ? 'concluido' : 'processando';
+
+                    return;
+                }
+
+                if (blocos[b]) {
+                    if (isFinalErro && payload.bloco === b) {
+                        mapa[b] = 'erro';
+
+                        return;
+                    }
+                    mapa[b] = (blocos[b].status !== 'skip' && (isFinalConcluido || blocos[b].status === 'concluido' || parseInt(blocos[b].progresso) === 100))
                         ? 'concluido'
                         : blocos[b].status;
-                    renderEtapa(b, eff);
-                } else if (isFinalConcluido) {
-                    renderEtapa(b, 'concluido');
+
+                    return;
                 }
+
+                mapa[b] = isFinalConcluido ? 'concluido' : 'pendente';
+            });
+
+            return mapa;
+        }
+
+        function computeUnidades(payload) {
+            if (blocosDefinidos.length < 2) return null;
+
+            const mapa = statusPorBloco(payload);
+
+            return blocosDefinidos.map(function (b) {
+                return {
+                    sigla: b.label || b.key,
+                    nome: b.label || b.key,
+                    estado: estadoDeChip(mapa[b.key]),
+                };
             });
         }
 
-        function aplicar(payload) {
-            const progresso = parseInt(payload.progresso) || 0;
-            const status = payload.status || 'processando';
-            const msg = payload.mensagem || 'Processando...';
+        /**
+         * `3 de 6 blocos`. Diferente do clearance e do XML, aqui NÃO vem do payload: o motor emite
+         * o estado de cada bloco (`notas_blocos`), e a posição é quantos deles já fecharam. Contar
+         * `skip` como feito seria mentira pequena e diária — o bloco não existia no arquivo.
+         *
+         * Sem `decorrido`: o percentual do EFD reinicia a cada bloco e os blocos têm custo muito
+         * desigual (o C de um SPED grande leva minutos, o de retenções leva segundos), então
+         * "restam" pela média seria um número que erra por ordens de grandeza. Contador sem
+         * estimativa é honesto; com estimativa inventada, não.
+         */
+        function computeContador(payload) {
+            if (blocosDefinidos.length < 2) return undefined;
+
+            const mapa = statusPorBloco(payload);
+            let feitos = 0;
+            blocosDefinidos.forEach(function (b) {
+                if (mapa[b.key] === 'concluido') feitos++;
+            });
+
+            return { feitos: feitos, total: blocosDefinidos.length, unidade: 'blocos', decorrido: 0 };
+        }
+
+        /** Empresa • tipo • período: o que o payload sabe do arquivo, quando sabe. */
+        function detalheDoArquivo(payload) {
             const dados = payload.dados || {};
+            const periodo = dados.data_inicial_do_documento && dados.data_final_do_documento
+                ? dados.data_inicial_do_documento + ' - ' + dados.data_final_do_documento
+                : '';
+            const texto = [dados.nome_empresa || '', dados.tipo_documento || '', periodo]
+                .filter(Boolean).join(' • ');
 
-            const bloco = payload.bloco || null;
-            if (bloco !== blocoAtual) {
-                blocoAtual = bloco;
-                if (animFrameId !== null) {
-                    cancelAnimationFrame(animFrameId);
-                    animFrameId = null;
-                }
-                currentProgress = 0;
-                if (barra) barra.style.width = '0%';
-                if (porcentagem) porcentagem.textContent = '0%';
+            // `undefined` preserva o detalhe que já está no cartão — um tique sem os dados do
+            // arquivo não pode apagar a linha que um tique anterior escreveu.
+            return texto || undefined;
+        }
+
+        function aplicar(payload) {
+            if (!cartao) return;
+
+            const status = payload.status || 'processando';
+            const pct = parseInt(payload.progresso);
+            const fracao = Number.isNaN(pct) ? null : Math.max(0, Math.min(100, pct)) / 100;
+
+            if (status === 'erro' || status === 'timeout') {
+                cartao.falhar({
+                    frase: payload.mensagem || 'Falha ao processar o arquivo.',
+                    detalhe: 'A página vai atualizar automaticamente.',
+                    fracao: fracao,
+                    unidades: computeUnidades(payload),
+                    linhas: payload.bloco ? ['Interrompido em: ' + rotuloDoBloco(payload.bloco)] : [],
+                });
+
+                return;
             }
 
-            targetProgress = progresso;
-            if (animFrameId === null) animFrameId = requestAnimationFrame(animar);
+            if (status === 'concluido') {
+                cartao.concluir({
+                    frase: payload.mensagem || 'Importação concluída.',
+                    detalhe: 'Carregando o resultado…',
+                    unidades: computeUnidades(payload),
+                });
 
-            if (etapaAtual) {
-                etapaAtual.textContent = msg;
+                return;
             }
 
-            if (metaEtapa) {
-                const tipo = dados.tipo_documento || '';
-                const periodo = dados.data_inicial_do_documento && dados.data_final_do_documento
-                    ? dados.data_inicial_do_documento + ' - ' + dados.data_final_do_documento
-                    : '';
-                const empresa = dados.nome_empresa || '';
-                const texto = [empresa, tipo, periodo].filter(Boolean).join(' • ');
-                metaEtapa.textContent = texto;
-                metaEtapa.classList.toggle('hidden', !texto);
-            }
-
-            if (barra) {
-                barra.style.backgroundColor = (status === 'erro' || status === 'timeout') ? '#b91c1c' : '#1f2937';
-            }
-
-            atualizarEtapas(payload);
+            cartao.atualizar({
+                frase: payload.mensagem,
+                detalhe: detalheDoArquivo(payload),
+                // O percentual é POR BLOCO — o motor reinicia a contagem a cada um. A barra volta a
+                // zero quando o bloco troca, como no card antigo (que zerava explicitamente).
+                fracao: fracao,
+                contador: computeContador(payload),
+                unidades: computeUnidades(payload),
+            });
         }
 
         function finalizar() {
             if (finalizado) return;
             finalizado = true;
-            progAuto.parar();
             if (eventSource) {
                 eventSource.close();
                 eventSource = null;
@@ -246,12 +283,15 @@
                         if (!finalizado) conectar();
                     }, delay);
                 } else {
-                    progAuto.parar();
-                    if (etapaAtual) {
-                        etapaAtual.textContent = 'Conexão perdida. Atualize a página para recarregar o progresso.';
-                    }
-                    if (barra) {
-                        barra.style.backgroundColor = '#b91c1c';
+                    // Desfecho de CONEXÃO, não da importação: o motor continua lendo o SPED no
+                    // servidor. Tarja âmbar e spinner parado dizem exatamente isso; barra vermelha
+                    // diria que a importação falhou, o que não sabemos.
+                    if (cartao) {
+                        cartao.falhar({
+                            estado: 'Sem conexão',
+                            frase: 'Conexão perdida com o servidor.',
+                            detalhe: 'A importação continua rodando — atualize a página para ver o progresso.',
+                        });
                     }
                 }
             };
@@ -278,15 +318,28 @@
                 clearTimeout(reconnectTimer);
                 reconnectTimer = null;
             }
-            if (animFrameId !== null) {
-                cancelAnimationFrame(animFrameId);
-                animFrameId = null;
-            }
-            progAuto.destruir();
+            // Para o cronômetro interno do cartão: o SPA troca só o #app e o intervalo
+            // sobreviveria à navegação, escrevendo num nó que já saiu da página.
+            if (cartao) cartao.desligar();
             container.dataset.initialized = '0';
         };
 
-        progAuto.iniciar();
+        // Chips já no load, todos em espera. O card antigo imprimia a lista de blocos no HTML
+        // (os `.etapa-item` vinham do blade), então ela existia antes do primeiro tique; com as
+        // unidades vindas do JS, sem esta linha a pessoa abriria a tela num cartão sem mapa
+        // nenhum até o SSE falar — e o mapa do que vai ser processado é metade do que o cartão
+        // responde.
+        // Todos em ESPERA, sem passar pela inferência: com payload vazio ela deduz que
+        // `participantes` está rodando (nenhum outro bloco apareceu ainda), e o cartão anunciaria
+        // trabalho antes do primeiro tique. O blade antigo pintava a lista inteira de cinza.
+        if (cartao && blocosDefinidos.length > 1) {
+            cartao.atualizar({
+                unidades: blocosDefinidos.map(function (b) {
+                    return { sigla: b.label || b.key, nome: b.label || b.key, estado: 'espera' };
+                }),
+            });
+        }
+
         conectar();
     }
 

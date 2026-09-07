@@ -188,3 +188,24 @@ it('âncora: âncora + nota de empresa não cadastrada → header honra o escolh
     expect($imp->refresh()->cliente_id)->toBe($cliente->id);
     expect(XmlNota::where('importacao_xml_id', $imp->id)->whereNull('cliente_id')->count())->toBe(1);
 });
+
+it('publica a posição do lote (arquivos) no progresso, não só dentro da frase', function () {
+    // Mesmo motivo do clearance: o contador do cartão de espera precisa dos NÚMEROS. Eles existiam
+    // só interpolados em "Processando 3 de 10...", onde o cartão não tem como lê-los, e o encaixe
+    // nascia morto sem nada ficar vermelho. Spec: docs/plataforma/design-system/progresso-card.md
+    Storage::fake('local');
+    $user = User::factory()->create();
+    $imp = XmlImportacao::create([
+        'user_id' => $user->id, 'tipo_documento' => 'NFE', 'modo_envio' => 'zip',
+        'status' => 'processando', 'iniciado_em' => now(),
+    ]);
+    $dir = semearXmls($imp->id);
+
+    (new ProcessarXmlImportacaoJob($imp->id, $user->id, 'tab-1', '97551165000193', $dir))
+        ->handle(app(NfeXmlParser::class), app(XmlNotaImporter::class));
+
+    $cache = Cache::get("progresso:{$user->id}:tab-1");
+
+    expect($cache['total_arquivos'])->toBe(10)
+        ->and($cache['arquivos_feitos'])->toBe(10);
+});

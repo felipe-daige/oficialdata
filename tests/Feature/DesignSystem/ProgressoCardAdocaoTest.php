@@ -27,3 +27,14 @@ it('as duas telas de resultado do clearance usam o cartao unico', function () {
         expect($view)->not->toContain('partials.progresso-tempo');
     }
 });
+
+it('as duas telas de detalhe de importacao usam o cartao unico', function () {
+    foreach ([['efd-detalhes', 'efd-progresso'], ['xml-detalhes', 'xml-progresso']] as [$tela, $prefixo]) {
+        $view = file_get_contents(resource_path('views/autenticado/importacao/'.$tela.'.blade.php'));
+
+        expect($view)->toContain('<x-progresso-card');
+        expect($view)->toContain('prefixo="'.$prefixo.'"');
+        expect($view)->not->toContain('id="'.$prefixo.'-bar"');
+        expect($view)->not->toContain('partials.progresso-tempo');
+    }
+});

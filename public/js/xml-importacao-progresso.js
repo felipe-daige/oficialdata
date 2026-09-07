@@ -1,8 +1,9 @@
 /**
  * Acompanhamento (throttle) da importação de XML NF-e na própria view de detalhe/histórico.
- * Espelha o padrão do EFD (efd-importacao-progresso.js): barra real + cronômetro/shimmer
- * honestos (ProgressoAutomacao), e ao concluir/errar RECARREGA a página — o resultado
- * consolidado é renderizado pelo servidor a partir do banco.
+ * Espelha o padrão do EFD (efd-importacao-progresso.js): a espera é o <x-progresso-card> do
+ * design system — este arquivo só traduz o payload do SSE para a API do handle — e ao
+ * concluir/errar RECARREGA a página, com o resultado consolidado renderizado pelo servidor
+ * a partir do banco. Spec: docs/plataforma/design-system/progresso-card.md
  *
  * SSE: /app/importacao/xml/progresso/stream?tab_id=... (cache progresso:{user}:{tab}).
  * Sem tab_id (revisita pelo histórico durante o processamento) → re-check periódico.
@@ -17,19 +18,13 @@
 
         const tabId = container.dataset.tabId || '';
 
-        const barra = document.getElementById('xml-progresso-bar');
-        const porcentagem = document.getElementById('xml-progresso-percent');
-        const etapaAtual = document.getElementById('xml-progresso-etapa');
+        // A espera é o <x-progresso-card> do design system (`prefixo="xml-progresso"`): este
+        // arquivo não desenha mais barra, percentual nem cronômetro, e não conhece os ids.
+        // Spec: docs/plataforma/design-system/progresso-card.md
+        const cartao = window.ProgressoCard ? window.ProgressoCard.ligar('xml-progresso-card') : null;
 
-        // Cronômetro + shimmer + microcopy via o módulo reutilizável (padrão de toda automação).
-        const progAuto = window.ProgressoAutomacao
-            ? window.ProgressoAutomacao.criar({
-                bar: barra,
-                tempoValor: document.getElementById('xml-progresso-tempo-valor'),
-                dica: document.getElementById('xml-progresso-dica'),
-                iniciadoEm: container.dataset.iniciadoEm,
-            })
-            : { iniciar: function () {}, parar: function () {}, trabalhando: function () {}, destruir: function () {} };
+        // Epoch (segundos) do início da importação — base do "restam Xs" do contador.
+        const iniciadoEm = parseInt(container.dataset.iniciadoEm, 10);
 
         const MAX_RECONEXOES = 3;
         const DELAY_RECONEXAO_BASE = 3000;
@@ -39,35 +34,66 @@
         let reconnectTimer = null;
         let finalizado = false;
 
-        let currentProgress = 0;
-        let targetProgress = 0;
-        let animFrameId = null;
-
-        function animar() {
-            if (currentProgress < targetProgress) {
-                currentProgress = Math.min(currentProgress + 0.6, targetProgress);
-            } else {
-                currentProgress = targetProgress;
-            }
-            const pct = Math.round(currentProgress);
-            if (barra) barra.style.width = pct + '%';
-            if (porcentagem) porcentagem.textContent = pct + '%';
-            animFrameId = currentProgress !== targetProgress ? requestAnimationFrame(animar) : null;
-        }
-
         function aplicar(payload) {
-            targetProgress = parseInt(payload.progresso) || 0;
-            if (animFrameId === null) animFrameId = requestAnimationFrame(animar);
+            if (!cartao) return;
 
             const status = payload.status || 'processando';
-            if (etapaAtual && payload.mensagem) etapaAtual.textContent = payload.mensagem;
-            if (barra) barra.style.backgroundColor = (status === 'erro' || status === 'timeout') ? '#b91c1c' : '#1f2937';
+            const pct = parseInt(payload.progresso);
+            const fracao = Number.isNaN(pct) ? null : Math.max(0, Math.min(100, pct)) / 100;
+
+            if (status === 'erro' || status === 'timeout') {
+                cartao.falhar({
+                    frase: payload.mensagem || 'Falha ao importar os arquivos.',
+                    detalhe: 'A página vai atualizar automaticamente.',
+                    fracao: fracao,
+                });
+
+                return;
+            }
+
+            if (status === 'concluido') {
+                cartao.concluir({
+                    frase: payload.mensagem || 'Importação concluída.',
+                    detalhe: 'Carregando o resultado…',
+                });
+
+                return;
+            }
+
+            cartao.atualizar({
+                frase: payload.mensagem,
+                fracao: fracao,
+                contador: computeContador(payload),
+            });
+        }
+
+        /**
+         * `3 de 10 arquivos · restam 12s`. Os números vêm de `arquivos_feitos`/`total_arquivos`,
+         * publicados pelo ProcessarXmlImportacaoJob — antes existiam só interpolados na frase
+         * ("Processando 3 de 10..."), onde o cartão não tinha como lê-los.
+         *
+         * `undefined` PRESERVA o contador anterior; um tique sem os campos não pode apagá-lo.
+         */
+        function computeContador(payload) {
+            const total = Number(payload && payload.total_arquivos);
+            if (!Number.isFinite(total) || total < 2) return undefined;
+
+            const feitos = Number(payload && payload.arquivos_feitos);
+            if (!Number.isFinite(feitos)) return undefined;
+
+            return {
+                feitos: feitos,
+                total: total,
+                unidade: 'arquivos',
+                decorrido: Number.isFinite(iniciadoEm) && iniciadoEm > 0
+                    ? Math.max(0, Math.floor(Date.now() / 1000) - iniciadoEm)
+                    : 0,
+            };
         }
 
         function finalizar() {
             if (finalizado) return;
             finalizado = true;
-            progAuto.parar();
             if (eventSource) {
                 eventSource.close();
                 eventSource = null;
@@ -117,18 +143,19 @@
                         if (!finalizado) conectar();
                     }, DELAY_RECONEXAO_BASE * Math.pow(2, tentativa));
                 } else {
-                    progAuto.parar();
-                    if (etapaAtual) {
-                        etapaAtual.textContent = 'Conexão perdida. Atualize a página para ver o resultado.';
-                    }
-                    if (barra) {
-                        barra.style.backgroundColor = '#b91c1c';
+                    // Desfecho de CONEXÃO, não da importação: ela continua no servidor. Por isso
+                    // `falhar()` (tarja âmbar, spinner parado) e não uma barra vermelha — o cartão
+                    // congela onde parou e a linha diz o que fazer.
+                    if (cartao) {
+                        cartao.falhar({
+                            estado: 'Sem conexão',
+                            frase: 'Conexão perdida com o servidor.',
+                            detalhe: 'A importação continua rodando — atualize a página para ver o resultado.',
+                        });
                     }
                 }
             };
         }
-
-        progAuto.iniciar();
 
         function onVisibilityChange() {
             if (document.hidden || finalizado) return;
@@ -145,7 +172,7 @@
             // Revisita pelo histórico sem tab_id: não há stream ao vivo desta sessão.
             // Faz um re-check periódico — quando o servidor marcar concluído/erro, esta
             // mesma view deixa de renderizar o bloco de progresso e mostra o resultado.
-            if (etapaAtual) etapaAtual.textContent = 'Processando no servidor…';
+            if (cartao) cartao.atualizar({ frase: 'Processando no servidor…' });
             reconnectTimer = setTimeout(function () { window.location.reload(); }, 8000);
         }
 
@@ -161,11 +188,9 @@
                 clearTimeout(reconnectTimer);
                 reconnectTimer = null;
             }
-            if (animFrameId !== null) {
-                cancelAnimationFrame(animFrameId);
-                animFrameId = null;
-            }
-            progAuto.destruir();
+            // Para o cronômetro interno do cartão: o SPA troca só o #app e o intervalo
+            // sobreviveria à navegação, escrevendo num nó que já saiu da página.
+            if (cartao) cartao.desligar();
             container.dataset.initialized = '0';
         };
     }

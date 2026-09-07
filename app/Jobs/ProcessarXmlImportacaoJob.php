@@ -70,8 +70,11 @@ class ProcessarXmlImportacaoJob implements ShouldQueue
                 Log::warning('XML import: erro em arquivo', ['arquivo' => $path, 'erro' => $e->getMessage()]);
             }
 
+            // Os números vão como CAMPOS, não só interpolados na frase: é deles que o contador do
+            // cartão de espera monta "3 de 10 arquivos · restam 12s".
+            // Spec: docs/plataforma/design-system/progresso-card.md
             $this->progresso($cacheKey, 'processando', (int) round($i / max($total, 1) * 100),
-                "Processando {$i} de {$total}...");
+                "Processando {$i} de {$total}...", ['arquivos_feitos' => $i, 'total_arquivos' => $total]);
         }
 
         $participanteIds = XmlNota::where('importacao_xml_id', $imp->id)
@@ -121,6 +124,8 @@ class ProcessarXmlImportacaoJob implements ShouldQueue
             "Concluído: {$novos} novas, {$dups} duplicadas, {$erros} com erro.", [
                 'importacao_id' => $imp->id,
                 'sem_dono' => $semDono,
+                'arquivos_feitos' => $total,
+                'total_arquivos' => $total,
             ]);
 
         Storage::disk('local')->deleteDirectory($this->storageDir);
