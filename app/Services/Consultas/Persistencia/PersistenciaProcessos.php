@@ -196,8 +196,18 @@ class PersistenciaProcessos
         ?int $participanteId,
         ?int $clienteId,
     ): array {
-        $processo = Processo::firstOrNew(['user_id' => $userId, 'numero_cnj' => $numero]);
+        // 🔴 `comArquivados()` é OBRIGATÓRIO aqui. O scope global esconde o processo dormente, e
+        // sem ele o `firstOrNew` não acharia a linha existente: tentaria INSERT e bateria na
+        // unique `(user_id, numero_cnj)`. O sintoma seria a varredura estourando em processo que
+        // o usuário nem vê.
+        $processo = Processo::comArquivados()->firstOrNew(['user_id' => $userId, 'numero_cnj' => $numero]);
         $novo = ! $processo->exists;
+
+        // Reencontrado por uma busca viva = deixou de ser dormente. Arquivar é dormência, não
+        // lápide: se a origem devolve o processo para um alvo que o usuário consultou agora, ele
+        // volta ao acervo com a linha do tempo que já tinha — que é o motivo inteiro de não
+        // apagá-lo quando o cadastro dono foi excluído.
+        $processo->arquivado_em = null;
 
         // Movimentações conhecidas ANTES de gravar as novas — é a âncora do diff e da lacuna.
         $conhecidos = $novo

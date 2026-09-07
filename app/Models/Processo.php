@@ -29,6 +29,7 @@ class Processo extends Model
         'possivel_lacuna', 'lacuna_de', 'lacuna_ate', 'ativo', 'eproc_chave',
         'monitorado', 'monitorado_desde', 'monitorado_ate', 'frequencia_dias', 'frequencia_escolhida',
         'proxima_varredura_em', 'cobrado_ate', 'monitoramento_pausado_motivo',
+        'arquivado_em',
     ];
 
     protected $casts = [
@@ -58,7 +59,57 @@ class Processo extends Model
         'frequencia_escolhida' => 'integer',
         'proxima_varredura_em' => 'datetime',
         'cobrado_ate' => 'datetime',
+        'arquivado_em' => 'datetime',
     ];
+
+    /**
+     * 🔴 Processo ARQUIVADO some de toda leitura por padrão.
+     *
+     * Arquivar é o que acontece quando o cadastro dono (cliente/participante) é excluído: o
+     * processo perde a pasta em que era lido, mas NÃO é apagado. O scope global é o que faz a
+     * dormência valer nos ~15 pontos que consultam o acervo sem que cada um repita a regra —
+     * incluindo, de graça, os dois que importam mais: a fila da varredura e a da cobrança, que
+     * param de gastar dinheiro do cliente num processo que ninguém mais lê.
+     *
+     * Quem precisa enxergar o arquivado pede explicitamente com `comArquivados()`: a tela de
+     * detalhe (link antigo não pode virar 404) e a persistência da varredura, que tem de
+     * ENCONTRAR a linha dormente para ressuscitá-la em vez de colidir na unique
+     * `(user_id, numero_cnj)` — ver `PersistenciaProcessos::gravarUm`.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('arquivado', function ($query) {
+            $query->whereNull($query->getModel()->qualifyColumn('arquivado_em'));
+        });
+    }
+
+    /** Inclui os dormentes (detalhe, varredura, filtro explícito do acervo). */
+    public function scopeComArquivados($query)
+    {
+        return $query->withoutGlobalScope('arquivado');
+    }
+
+    /** Só os dormentes — o filtro "arquivados" do acervo. */
+    public function scopeSomenteArquivados($query)
+    {
+        return $query->withoutGlobalScope('arquivado')->whereNotNull($this->qualifyColumn('arquivado_em'));
+    }
+
+    /**
+     * Adormece o processo: sai do acervo, sai da fila de varredura e PARA DE COBRAR.
+     *
+     * `monitorado = false` é parte do ato, não um efeito colateral: sem isso o scheduler
+     * continuaria varrendo (e debitando) um processo que o usuário não vê mais em lugar nenhum —
+     * cobrança sem tela é a pior forma de cobrar.
+     */
+    public function arquivar(): void
+    {
+        $this->forceFill([
+            'arquivado_em' => now(),
+            'monitorado' => false,
+            'proxima_varredura_em' => null,
+        ])->save();
+    }
 
     /**
      * Teto da cadência adaptativa, em dias.

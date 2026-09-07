@@ -23,6 +23,8 @@ class ConsultaResultado extends Model
         'consulta_lote_id',
         'participante_id',
         'cliente_id',
+        'alvo_tipo',
+        'alvo_documento',
         'resultado_dados',
         'status',
         'error_message',
@@ -33,6 +35,16 @@ class ConsultaResultado extends Model
         'resultado_dados' => 'array',
         'consultado_em' => 'datetime',
     ];
+
+    /**
+     * Resultados cujo cadastro de origem foi excluído — a FK virou NULL e só `alvo_documento`
+     * diz de quem eram. A entrega paga sobrevive à exclusão (nullOnDelete desde 2026-09-07);
+     * sem este recorte ela sobreviveria inalcançável.
+     */
+    public function scopeOrfaos($query)
+    {
+        return $query->whereNull('participante_id')->whereNull('cliente_id');
+    }
 
     /**
      * Lote ao qual este resultado pertence.

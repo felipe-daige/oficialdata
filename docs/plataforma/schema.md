@@ -30,7 +30,7 @@ tags: [plataforma, schema, banco, referencia]
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `consulta_lotes` | 89 | `ConsultaLote` | Um lote por execução de consulta. `origem` (2026-08-31) = `api` quando veio de `POST /v1/consultas/{slug}`, NULL quando veio da tela — é o que decide se o webhook de conclusão dispara |
-| `consulta_resultados` | 789 | `ConsultaResultado` | Uma linha por (alvo × fonte) |
+| `consulta_resultados` | 253 | `ConsultaResultado` | Uma linha por (alvo × fonte). ⚠️ **Sobrevive à exclusão do cadastro** (`nullOnDelete` desde 2026-09-07 — era `cascadeOnDelete`): a consulta foi paga e o débito continua no ledger. Quem diz de quem era é `alvo_tipo`/`alvo_documento`, gravados por valor como em `certidoes`/`bens_encontrados` |
 | `consulta_lote_participantes` | 750 | *(sem model)* | ⚠️ Pivô lote↔participante. Acessada por query, não por Eloquent |
 | `consulta_kits` | 12 | `ConsultaKit` | Kits do catálogo à la carte |
 | `consulta_kit_usuarios` | 0 | *(sem model)* | ⚠️ Pivô de kit personalizado. Nunca preenchida |
@@ -134,7 +134,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `processos` | 82 | `Processo` | |
+| `processos` | 1.268 | `Processo` | ⚠️ `arquivado_em` (2026-09-07) = DORMÊNCIA, não lixeira: marcado quando o cadastro dono é excluído. Scope **global** esconde de toda leitura — quem precisa ver pede `comArquivados()` |
 | `processo_movimentacoes` | 429 | `ProcessoMovimentacao` | |
 | `processo_vinculos` | 37 | `ProcessoVinculo` | Apensos e processos ligados |
 | `processo_alteracoes` | 1 | `ProcessoAlteracao` | |

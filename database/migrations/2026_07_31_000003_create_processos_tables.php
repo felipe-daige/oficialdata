@@ -113,6 +113,18 @@ return new class extends Migration
             $table->timestamp('cobrado_ate')->nullable();
             $table->string('monitoramento_pausado_motivo', 20)->nullable(); // saldo | manual | cobertura
 
+            // 🔴 DORMÊNCIA, não lixeira. Marcado quando o cadastro DONO (cliente ou participante)
+            // é excluído e o processo perde a pasta em que era lido. O acervo o esconde, a
+            // varredura o ignora (logo, PARA DE COBRAR) e reencontrá-lo numa busca nova o
+            // ressuscita — ver `PersistenciaProcessos::gravarUm`.
+            //
+            // Não é `delete` por dois motivos medidos em 2026-09-07: (1) `processo_movimentacoes`
+            // cascateia daqui, e são 7.287 movimentações que o cliente pagou varredura a varredura
+            // para acumular — `firstOrNew` recriaria o processo VAZIO e cobraria de novo; (2) o
+            // vínculo com a parte é `??=` (quem achou primeiro), então o mesmo CNJ pode interessar
+            // a DOIS cadastros e apagar pelo dono nominal levaria junto o do outro.
+            $table->timestamp('arquivado_em')->nullable();
+
             $table->boolean('ativo')->default(true);
             $table->timestamps();
 
@@ -121,6 +133,8 @@ return new class extends Migration
             $table->index(['user_id', 'participante_id']);
             // Filtro por área dentro do acervo do usuário.
             $table->index(['user_id', 'area']);
+            // Acervo esconde arquivado por padrão (ArquivadoScope) — o filtro é do usuário.
+            $table->index(['user_id', 'arquivado_em']);
             // Fila da varredura: o scheduler pega só o que venceu.
             $table->index(['monitorado', 'proxima_varredura_em']);
             // Fila da cobrança mensal.

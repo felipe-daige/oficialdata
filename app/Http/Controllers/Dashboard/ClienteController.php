@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Actions\Monitoramento\ArquivarProcessosDoAlvo;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Concerns\SetsDownloadToken;
 use App\Http\Controllers\Controller;
@@ -482,18 +483,26 @@ class ClienteController extends Controller
 
             // Reatribuir e apagar são UM ato: se o delete estourar (a FK é `restrict`), os
             // participantes não podem ficar com o dono trocado enquanto o cliente continua vivo.
-            $excluiu = DB::transaction(function () use ($cliente, $user) {
-                // Devolve false ANTES de escrever qualquer coisa — não há o que desfazer aqui.
+            // 🔴 `null` = recusou; array = excluiu. A contagem NÃO pode ser o próprio veredito:
+            // cliente sem processo nenhum devolveria 0, e `! 0` mandaria a recusa DEPOIS do
+            // commit — 422 na tela sobre um cliente que já tinha sido apagado.
+            $desfecho = DB::transaction(function () use ($cliente, $user) {
+                // Devolve null ANTES de escrever qualquer coisa — não há o que desfazer aqui.
                 if (! $this->reatribuirParticipantes($cliente, $user)) {
-                    return false;
+                    return null;
                 }
+
+                // ANTES do delete: `processos.cliente_id` é `nullOnDelete`, então depois não há
+                // mais como saber quais processos eram desta pasta. Adormecem em vez de morrer —
+                // ver ArquivarProcessosDoAlvo.
+                $processosArquivados = (new ArquivarProcessosDoAlvo)->execute('cliente', $cliente->id);
 
                 $cliente->delete();
 
-                return true;
+                return ['processos_arquivados' => $processosArquivados];
             });
 
-            if (! $excluiu) {
+            if ($desfecho === null) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Este cliente tem participantes e não há empresa própria para acolhê-los. Complete o cadastro da sua empresa antes de excluir.',
@@ -504,11 +513,13 @@ class ClienteController extends Controller
                 'user_id' => $user->id,
                 'cliente_id' => $id,
                 'documento' => $documento,
+                'processos_arquivados' => $desfecho['processos_arquivados'],
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Cliente excluido com sucesso.',
+                'processos_arquivados' => $desfecho['processos_arquivados'],
             ]);
         } catch (\Exception $e) {
             Log::error('Erro ao excluir cliente', [

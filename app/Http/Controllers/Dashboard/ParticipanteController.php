@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Actions\Monitoramento\ArquivarProcessosDoAlvo;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Concerns\SetsDownloadToken;
 use App\Http\Controllers\Controller;
@@ -1181,15 +1182,27 @@ class ParticipanteController extends Controller
             $razaoSocial = $participante->razao_social;
             $cnpj = $participante->documento;
 
-            // DB cascades handle: assinaturas, consultas, scores, pivot grupos, consulta_lote_resultados
-            // xml_notas/efd_notas: SET NULL on participante_id
-            $participante->delete();
+            // DB cascades handle: assinaturas, consultas, scores, pivot grupos
+            // xml_notas/efd_notas e consulta_resultados: SET NULL on participante_id
+            //
+            // Arquivar e apagar são UM ato: `processos.participante_id` é `nullOnDelete`, então
+            // se o delete estourar depois do arquivamento o acervo teria adormecido sozinho, sem
+            // vínculo nenhum para desfazer a operação.
+            $processosArquivados = DB::transaction(function () use ($participante) {
+                // ANTES do delete — depois o vínculo já é NULL e não há como reencontrá-los.
+                $arquivados = (new ArquivarProcessosDoAlvo)->execute('participante', $participante->id);
+
+                $participante->delete();
+
+                return $arquivados;
+            });
 
             Log::info('Participante excluído', [
                 'user_id' => $userId,
                 'participante_id' => $id,
                 'cnpj' => $cnpj,
-                'deletados' => compact('assinaturas', 'consultas', 'scores', 'consultaLoteResultados'),
+                'deletados' => compact('assinaturas', 'consultas', 'scores'),
+                'processos_arquivados' => $processosArquivados,
             ]);
 
             return response()->json([
@@ -1199,9 +1212,12 @@ class ParticipanteController extends Controller
                     'assinaturas' => $assinaturas,
                     'consultas' => $consultas,
                     'scores' => $scores,
-                    'consulta_lote_resultados' => $consultaLoteResultados,
                     'notas_desvinculadas' => $notasXml,
+                    // Já não são apagados: a consulta foi paga e a linha sobrevive órfã, legível
+                    // por `alvo_documento`. Ver a migration de consulta_resultados.
+                    'consulta_resultados_desvinculados' => $consultaLoteResultados,
                 ],
+                'processos_arquivados' => $processosArquivados,
             ]);
         } catch (\Exception $e) {
             Log::error('Erro ao excluir participante', [
@@ -1252,20 +1268,38 @@ class ParticipanteController extends Controller
         }
 
         try {
-            $count = Participante::where('user_id', $userId)
-                ->whereIn('id', $validated['ids'])
-                ->delete();
+            [$count, $processosArquivados] = DB::transaction(function () use ($userId, $validated) {
+                // Só os IDS DESTE usuário: o delete abaixo já filtra por `user_id`, e arquivar
+                // pela lista crua adormeceria processo de outra conta com um id chutado no POST.
+                $ids = Participante::where('user_id', $userId)
+                    ->whereIn('id', $validated['ids'])
+                    ->pluck('id');
+
+                // ANTES do delete — `processos.participante_id` é `nullOnDelete`.
+                $arquivados = 0;
+                foreach ($ids as $participanteId) {
+                    $arquivados += (new ArquivarProcessosDoAlvo)->execute('participante', (int) $participanteId);
+                }
+
+                $apagados = Participante::where('user_id', $userId)
+                    ->whereIn('id', $ids)
+                    ->delete();
+
+                return [$apagados, $arquivados];
+            });
 
             Log::info('Participantes excluidos em lote', [
                 'user_id' => $userId,
                 'count' => $count,
                 'ids' => $validated['ids'],
+                'processos_arquivados' => $processosArquivados,
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => $count.' participante(s) excluido(s) com sucesso.',
                 'count' => $count,
+                'processos_arquivados' => $processosArquivados,
             ]);
         } catch (\Exception $e) {
             Log::error('Erro ao excluir participantes em lote', [

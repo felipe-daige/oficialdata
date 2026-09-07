@@ -509,6 +509,13 @@ class ProcessosController extends Controller
             $query->where('area', $area);
         }
 
+        // Arquivados: escondidos por padrão pelo scope global de `Processo`. `?arquivados=1` é o
+        // único caminho até eles, e mostra SÓ eles — misturá-los ao acervo desfaria o motivo de
+        // arquivar. É o que responde "cadê os processos do cliente que eu excluí".
+        if ($request->boolean('arquivados')) {
+            $query->somenteArquivados();
+        }
+
         /*
          * Recorte por TRIBUNAL e GRAU (2026-09-06). Nasceu para a vigilância, que é uma assinatura
          * de parte × tribunal × grau: sem estes dois, um link vindo de lá cairia no acervo inteiro
@@ -976,7 +983,11 @@ class ProcessosController extends Controller
         // `movimentacoes` com TETO: um feito antigo tem milhares, e o eager load sem limite
         // hidratava todas em memória a cada render (o smoke do TRT mediu 178 num processo só).
         // O teto vale para a trilha; a contagem honesta do rodapé vem de `withCount`.
-        $processo = Processo::where('user_id', Auth::id())
+        // `comArquivados()`: o processo dormente some do ACERVO, não do endereço dele. Link
+        // antigo (e-mail de movimentação, PDF, histórico) não pode virar 404 porque o cadastro
+        // dono foi excluído.
+        $processo = Processo::comArquivados()
+            ->where('user_id', Auth::id())
             ->with([
                 'participante', 'cliente', 'alteracoes', 'vinculos.ligado',
                 'movimentacoes' => fn ($q) => $q->limit(self::MOVIMENTACOES_MAX),
@@ -1165,7 +1176,11 @@ class ProcessosController extends Controller
             return redirect()->route('login');
         }
 
-        $processo = Processo::where('user_id', Auth::id())
+        // `comArquivados()`: o processo dormente some do ACERVO, não do endereço dele. Link
+        // antigo (e-mail de movimentação, PDF, histórico) não pode virar 404 porque o cadastro
+        // dono foi excluído.
+        $processo = Processo::comArquivados()
+            ->where('user_id', Auth::id())
             ->with([
                 'participante', 'cliente', 'alteracoes', 'vinculos.ligado',
                 'movimentacoes' => fn ($q) => $q->limit(self::MOVIMENTACOES_MAX),

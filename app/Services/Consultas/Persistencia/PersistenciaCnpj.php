@@ -2,12 +2,53 @@
 
 namespace App\Services\Consultas\Persistencia;
 
+use App\Models\Cliente;
 use App\Models\ConsultaResultado;
+use App\Models\Participante;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Services\Consultas\Dto\ResultadoFonte;
+use App\Support\Documento;
 
 class PersistenciaCnpj
 {
+    /**
+     * A linha de resultado do alvo no lote — e a IDENTIDADE dele gravada por valor.
+     *
+     * 🔴 `alvo_tipo`/`alvo_documento` não são redundância da FK. Desde 2026-09-07 excluir um
+     * cadastro deixa `participante_id`/`cliente_id` em NULL em vez de apagar o resultado (a
+     * consulta foi PAGA e o débito continua no ledger). Sem estas duas colunas, o que sobrevivia
+     * era ilegível: nada dizia de quem tinha sido. Mesmo par de `certidoes`, `certidao_pedidos` e
+     * `bens_encontrados`, que nascem do mesmo lote e já faziam assim.
+     *
+     * Só resolve o documento quando ainda não há um: é 1 SELECT por alvo/lote, não por fonte.
+     *
+     * @param  string  $alvoTipo  'participante' | 'cliente'
+     */
+    private function linhaDoAlvo(int $loteId, string $alvoTipo, int $alvoId): ConsultaResultado
+    {
+        $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
+
+        $linha = ConsultaResultado::firstOrNew([
+            'consulta_lote_id' => $loteId,
+            $chaveEscopo => $alvoId,
+        ]);
+
+        if ($linha->alvo_documento === null) {
+            $documento = $alvoTipo === 'cliente'
+                ? Cliente::whereKey($alvoId)->value('documento')
+                : Participante::whereKey($alvoId)->value('documento');
+
+            $normalizado = Documento::normalizar($documento === null ? null : (string) $documento);
+
+            $linha->alvo_tipo = $alvoTipo;
+            // Cadastro sem documento (alvo só por nome) deixa a coluna NULA em vez de '' — string
+            // vazia casaria com toda outra linha sem documento numa busca por alvo.
+            $linha->alvo_documento = $normalizado === '' ? null : $normalizado;
+        }
+
+        return $linha;
+    }
+
     /**
      * Persiste o mínimo necessário para uma reconsulta reproduzir os parâmetros complementares
      * originais. Fica no próprio resultado agnóstico ao documento; não cria cadastro paralelo.
@@ -21,11 +62,7 @@ class PersistenciaCnpj
      */
     public function gravarContextoAlvo(int $loteId, string $alvoTipo, int $alvoId, array $alvo): void
     {
-        $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
-        $linha = ConsultaResultado::firstOrNew([
-            'consulta_lote_id' => $loteId,
-            $chaveEscopo => $alvoId,
-        ]);
+        $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
         $dados = $linha->resultado_dados ?? [];
         $campos = [
             'documento', 'tipo_pessoa', 'nome', 'birthdate', 'nome_mae', 'nome_pai',
@@ -107,11 +144,7 @@ class PersistenciaCnpj
             return;
         }
 
-        $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
-        $linha = ConsultaResultado::firstOrNew([
-            'consulta_lote_id' => $loteId,
-            $chaveEscopo => $alvoId,
-        ]);
+        $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
         $dados = $linha->resultado_dados ?? [];
         if ($linha->exists && ($dados['_fontes_excluidas'] ?? null) == $exclusoes) {
@@ -147,12 +180,7 @@ class PersistenciaCnpj
      */
     public function gravar(int $loteId, string $alvoTipo, int $alvoId, ResultadoFonte $resultado): void
     {
-        $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
-
-        $linha = ConsultaResultado::firstOrNew([
-            'consulta_lote_id' => $loteId,
-            $chaveEscopo => $alvoId,
-        ]);
+        $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
         $dados = $linha->resultado_dados ?? [];
 
@@ -270,12 +298,7 @@ class PersistenciaCnpj
         ?int $codigo = null,
         bool $reconciliado = false,
     ): void {
-        $chaveEscopo = $alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id';
-
-        $linha = ConsultaResultado::firstOrNew([
-            'consulta_lote_id' => $loteId,
-            $chaveEscopo => $alvoId,
-        ]);
+        $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
         $dados = $linha->resultado_dados ?? [];
         $erros = $this->normalizarFontesErro($dados['_fontes_erro'] ?? []);

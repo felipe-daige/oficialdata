@@ -223,3 +223,7 @@ tags: [backlog]
 - [InfoSimples — contrato](provedores/infosimples/README.md) · [catálogo](provedores/infosimples/catalogo.md) · [smokes](provedores/infosimples/smokes.md)
 - [Direct Data — contrato](provedores/directdata/README.md) · [catálogo](provedores/directdata/catalogo.md) · [smokes](provedores/directdata/smokes.md)
 - ~~**Certidões de distribuição do TJSP (5 documentos)**~~ ✅ **NO AR 2026-08-30** — família `pedido-certidao` → `obter-certidao`, sem GOV.BR; as 5 provadas ponta a ponta (PDF conferido) e a `certidao_tjsp` quebrada saiu da vitrine: [`verticais/advocacia/certidoes-distribuicao-tjsp.md`](verticais/advocacia/certidoes-distribuicao-tjsp.md)
+
+- [x] 2026-09-07 — Excluir cadastro deixou de destruir entrega paga: processo **adormece** (`processos.arquivado_em`, scope global, para de cobrar) em vez de sumir com as 7.287 movimentações, e `consulta_resultados` virou `nullOnDelete` com identidade do alvo por valor. Regra e medições em [`produtos/monitoramento-processos/exclusao-do-cadastro.md`](produtos/monitoramento-processos/exclusao-do-cadastro.md).
+
+- [ ] 2026-09-07 — `efd_importacoes`/`xml_importacoes` seguirem as notas na exclusão do cliente: hoje a importação sobrevive (`nullOnDelete`) declarando no `resumo_final` notas que o CASCADE de `efd_notas` já apagou. Contexto em [`produtos/monitoramento-processos/exclusao-do-cadastro.md`](produtos/monitoramento-processos/exclusao-do-cadastro.md).

@@ -20,8 +20,20 @@ return new class extends Migration
             $table->foreignId('consulta_lote_id')->constrained('consulta_lotes')->cascadeOnDelete();
             // Consulta serve DOIS escopos: participante (contraparte) OU cliente (empresa
             // gerida, incl. empresa própria). Exatamente um dos dois é preenchido.
-            $table->foreignId('participante_id')->nullable()->constrained('participantes')->cascadeOnDelete();
-            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->cascadeOnDelete();
+            //
+            // 🔴 `nullOnDelete`, não `cascadeOnDelete` (2026-09-07). Estas linhas são a ENTREGA de
+            // uma consulta PAGA: apagá-las junto com o cadastro destruía a contrapartida de uma
+            // cobrança que continua no ledger (`saldo_transacoes`/`provedor_custos`). Era também o
+            // único artefato pago que morria — `certidoes`, `certidao_pedidos` e `bens_encontrados`,
+            // nascidos do MESMO lote, já eram `nullOnDelete`.
+            $table->foreignId('participante_id')->nullable()->constrained('participantes')->nullOnDelete();
+            $table->foreignId('cliente_id')->nullable()->constrained('clientes')->nullOnDelete();
+            // Identidade do alvo POR VALOR, como nas três tabelas irmãs. Sem ela, sobreviver à
+            // exclusão do cadastro seria sobreviver ILEGÍVEL: a FK vira NULL e não restaria nada
+            // dizendo de quem era o resultado. Nullable (e não NOT NULL como nas irmãs) porque a
+            // tabela é de 2026-01 e tem linhas anteriores a esta coluna.
+            $table->string('alvo_tipo', 20)->nullable();      // participante | cliente
+            $table->string('alvo_documento', 14)->nullable(); // CPF ou CNPJ, só dígitos
             $table->jsonb('resultado_dados')->nullable(); // All consultation data unified
             $table->string('status', 20)->default('pendente'); // pendente, sucesso, erro, timeout
             $table->text('error_message')->nullable();
@@ -30,6 +42,8 @@ return new class extends Migration
 
             // Index for filtering by status within a lote
             $table->index(['consulta_lote_id', 'status']);
+            // Resultado órfão (cadastro excluído) só é alcançável por aqui.
+            $table->index(['alvo_documento']);
         });
 
         // Unicidade por escopo (parcial): cada participante/cliente uma vez por lote.
