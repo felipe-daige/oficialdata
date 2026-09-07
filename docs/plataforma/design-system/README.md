@@ -89,6 +89,7 @@ inflaria este arquivo. **Todos são normativos** — não são histórico.
 | **Controles autenticados** | [`controles-autenticados.md`](controles-autenticados.md) | Botões, inputs e ações padronizados na área logada |
 | **Filtros em mobile** | [`filtros-mobile.md`](filtros-mobile.md) | Comportamento responsivo do bloco de filtros |
 | **Movimento** | [`movimento.md`](movimento.md) | Esqueleto, carregamento adiado, entrada/saída e progresso. Portão de frequência, tokens de duração e curva, e o que deliberadamente NÃO anima |
+| **Cartão de espera** de job assíncrono | [`progresso-card.md`](progresso-card.md) | Componente único da pergunta "já chegou?": tarja de estado, contador de unidades, barra, chips do que está rodando, achados e ações do desfecho. Serve consulta, clearance, importação EFD/XML, canvas, drawer e vigilância — e a fronteira com `<x-status-carregando>`, `<x-progresso>` e a trilha de etapas |
 | **Previews de histórico** | [`previews-de-historico.md`](previews-de-historico.md) | A linha fechada de um histórico é um preview reconhecível, não um identificador técnico. Vale para Consulta CNPJ, Importações, Clearance em lote e Busca avulsa |
 
 > Decisões visuais **da sidebar** não ficam aqui — vivem em
