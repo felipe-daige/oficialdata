@@ -216,16 +216,24 @@
             if (d.contador !== undefined) escreverContador(n, d.contador, parado);
             if (d.unidades !== undefined) escreverChips(n, d.unidades);
 
-            if (d.fracao !== undefined && n.barra && window.Motion && window.Motion.barra) {
-                // `null` = indeterminado. Barra que anda sozinha até 90% e trava é pior que assumir
-                // a incerteza: a pessoa aprende em dois usos que o número mente.
-                window.Motion.barra(n.barra, d.fracao);
-            }
+            // `fracao` omitido não mexe nem na barra nem no pct: duas chamadas diferentes escrevem
+            // no mesmo cartão (uma manda frase/detalhe sem saber a fração, outra manda
+            // fracao/unidades sem saber a frase) e quem não sabe a fração não pode apagar o que a
+            // outra acabou de desenhar — senão o % some enquanto a barra continua andando.
+            if (d.fracao !== undefined) {
+                if (n.barra && window.Motion && window.Motion.barra) {
+                    // `null` = indeterminado. Barra que anda sozinha até 90% e trava é pior que
+                    // assumir a incerteza: a pessoa aprende em dois usos que o número mente.
+                    window.Motion.barra(n.barra, d.fracao);
+                }
 
-            if (n.pct) {
-                var temPct = !parado && d.fracao !== null && d.fracao !== undefined;
-                n.pct.textContent = temPct ? Math.round(d.fracao * 100) + '%' : '';
-                n.pct.style.display = temPct ? '' : 'none';
+                if (n.pct) {
+                    // Desfecho não tem posição: mesma razão do contador acima, `parado` apaga o
+                    // pct mesmo quando um número válido foi passado.
+                    var temPct = !parado && d.fracao !== null;
+                    n.pct.textContent = temPct ? Math.round(d.fracao * 100) + '%' : '';
+                    n.pct.style.display = temPct ? '' : 'none';
+                }
             }
 
             if (d.linhas !== undefined && n.linhas) {
