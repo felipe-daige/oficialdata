@@ -61,3 +61,19 @@ it('aceita titulo e detalhe iniciais vindos do servidor', function () {
     expect($html)->toContain('Buscando processos…');
     expect($html)->toContain('A relação aparece aqui.');
 });
+
+it('o molde renderiza o cartao dentro de um template inerte', function () {
+    $html = Blade::render('<x-progresso-card-molde />');
+
+    expect($html)->toContain('<template');
+    expect($html)->toContain('data-progresso-molde');
+    expect($html)->toContain('data-progresso-card');
+});
+
+it('o layout autenticado carrega o modulo do cartao', function () {
+    $layout = file_get_contents(resource_path('views/autenticado/layouts/app.blade.php'));
+
+    // Carregado pelo LAYOUT, não pela view: o SPA anexa <script src> como tag async e a ordem
+    // entre dois scripts de view não é determinística.
+    expect($layout)->toContain('js/progresso-card.js');
+});

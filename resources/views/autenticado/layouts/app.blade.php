@@ -58,6 +58,11 @@
          Mora aqui pelo mesmo motivo do progresso-automacao: no SPA o script inline da
          view roda antes de um <script src> da própria view carregar. --}}
     <script src="{{ asset('js/status-carregando.js') }}?v={{ filemtime(public_path('js/status-carregando.js')) }}"></script>
+    {{-- Cartão de espera único (`<x-progresso-card>`): o comportamento dos 10 destinos assíncronos.
+         No LAYOUT pelo mesmo motivo do `status-carregando.js` acima — é dependência de script de
+         view, e a navegação SPA anexa `<script src>` como tag async.
+         Spec: docs/plataforma/design-system/progresso-card.md --}}
+    <script src="{{ asset('js/progresso-card.js') }}?v={{ filemtime(public_path('js/progresso-card.js')) }}"></script>
     {{-- Registro único dos parâmetros que uma fonte pode exigir (rótulo, tipo, máscara, janela
          das datas). Consumido pela etapa 2 de `/app/consultas` e pela fase 2 do drawer do canvas
          de investigação — por isso mora no layout, antes dos dois scripts de view. --}}
