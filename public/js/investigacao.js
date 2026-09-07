@@ -10267,8 +10267,8 @@
         //
         // O dado já existia e era jogado fora: `GET /app/consulta/lote/{id}/status` publica
         // `progresso`, `etapa_label` e `mensagem` — o MESMO snapshot que a barra de
-        // `/app/consultas` consome. Aqui ele vira uma barra compacta, com cronômetro e shimmer do
-        // `ProgressoAutomacao` (o módulo padrão das automações), num formato que cabe no drawer.
+        // `/app/consultas` consome. Aqui ele vira o cartão de espera do design system em modo
+        // denso, que é o formato que cabe no drawer de 320 px.
 
         /**
          * O painel de execução: título da seção + o cartão de espera do design system + a dica.

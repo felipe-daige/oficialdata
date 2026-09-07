@@ -48,15 +48,9 @@
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}"></script>
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
-    {{-- Cronômetro/shimmer das automações. Mora AQUI (não na view) porque no SPA o
-         `executarScripts` anexa <script src> como tag async e executa o <script> inline
-         logo abaixo de forma síncrona: o inline sempre lia `window.ProgressoAutomacao`
-         antes do arquivo carregar e caía no stub noop. No layout ele já está em
-         `_scriptsCarregados` no boot, então a ordem é determinística nas duas rotas. --}}
-    <script src="{{ asset('js/progresso-automacao.js') }}?v={{ filemtime(public_path('js/progresso-automacao.js')) }}"></script>
     {{-- Spinner + dim padrão das telas que recarregam via AJAX (componente status-carregando).
-         Mora aqui pelo mesmo motivo do progresso-automacao: no SPA o script inline da
-         view roda antes de um <script src> da própria view carregar. --}}
+         Mora aqui porque no SPA o script inline da view roda antes de um <script src> da própria
+         view carregar — a mesma razão do `progresso-card.js` logo abaixo. --}}
     <script src="{{ asset('js/status-carregando.js') }}?v={{ filemtime(public_path('js/status-carregando.js')) }}"></script>
     {{-- Cartão de espera único (`<x-progresso-card>`): o comportamento dos 10 destinos assíncronos.
          No LAYOUT pelo mesmo motivo do `status-carregando.js` acima — é dependência de script de

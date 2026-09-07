@@ -75,3 +75,24 @@ it('a vigilancia mostra a espera em vez de recarregar em silencio', function () 
     // O reload cego era o que fazia o usuário cair numa lista de acervos vazios sem explicação.
     expect($view)->not->toContain('window.location.reload();');
 });
+
+it('as duas tentativas anteriores de unificar espera nao existem mais', function () {
+    expect(file_exists(resource_path('views/autenticado/partials/progresso-tempo.blade.php')))->toBeFalse()
+        ->and(file_exists(public_path('js/progresso-automacao.js')))->toBeFalse();
+
+    $layout = file_get_contents(resource_path('views/autenticado/layouts/app.blade.php'));
+    expect($layout)->not->toContain('progresso-automacao.js');
+});
+
+it('nenhuma view ainda inclui a partial do cronometro', function () {
+    $achados = [];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(resource_path('views')));
+    foreach ($it as $arquivo) {
+        if ($arquivo->isFile() && str_ends_with($arquivo->getFilename(), '.blade.php')
+            && str_contains(file_get_contents($arquivo->getPathname()), 'partials.progresso-tempo')) {
+            $achados[] = $arquivo->getPathname();
+        }
+    }
+
+    expect($achados)->toBe([]);
+});
