@@ -341,11 +341,25 @@ $fontesPesquisaProcessual = [
      * ⛔ `tjsp_primeiro_grau` sai da prateleira e segue REGISTRADA como queda: se o portal do TJSP
      * cair, ela volta por configuração, sem código.
      *
-     * 🔴 O 2º GRAU **NÃO** é trocado, e é medição, não esquecimento: `tjsp_esaj_segundo_grau` tem
-     * `aceitaBuscaPorDocumento() === false` — o `cposg` do TJSP não indexa por CPF/CNPJ, e esta
-     * vitrine vende por documento. O card da gratuita voltaria SEMPRE VAZIO. Por isso
-     * `tjsp_segundo_grau` (paga) continua aqui: é a única porta que entrega 2ª instância de SP por
-     * documento. É a mesma razão que mantém `trt_processos` fora desta lista.
+     * 🔴 E o 2º GRAU foi TROCADO em 2026-09-06, desfazendo a exceção que este comentário abria.
+     *
+     * A exceção dizia que `tjsp_esaj_segundo_grau` tinha `aceitaBuscaPorDocumento() === false`
+     * porque o `cposg` não indexa por CPF/CNPJ. **A origem indexa** — o que não lia era o nosso
+     * `ProcessoParser`. A medição de 2026-09-01 usou o `02558157000162`, que tem 1.000 processos
+     * no 1º grau e nenhum em 2ª instância; um alvo negativo virou uma afirmação sobre o índice.
+     *
+     * Refeito em 2026-09-06 com o `29979036000140` — alvo que a fonte PAGA já havia encontrado
+     * (lote 585): o `cposg` declara **493 processos**, contra os 125 (5 páginas) que a paga vê.
+     * Mesma troca do 1º grau e pelo mesmo motivo: o card fica com quem entrega mais, por menos.
+     *
+     * | | `tjsp_segundo_grau` (InfoSimples) | `tjsp_esaj_segundo_grau` (nosso) |
+     * |---|---|---|
+     * | processos vistos | 125 | **493** |
+     * | custo NOSSO por página | R$ 0,20 | **R$ 0,00** |
+     * | latência | ~3,5 s, e trava em `609` por alvo | **~0,1 s** |
+     *
+     * ⛔ `tjsp_segundo_grau` sai da prateleira e segue REGISTRADA como queda, igual à do 1º grau.
+     * `trt_processos` continua fora desta lista, por motivo próprio — não por este.
      *
      * ✅ DENTRO: TJAL, TJCE, TJAC e TJAM. Nenhum existe no catálogo da InfoSimples, então não há
      * card pago que os cubra. Fora daqui eles estariam no ar para o monitoramento e INVISÍVEIS
@@ -356,16 +370,16 @@ $fontesPesquisaProcessual = [
      * sai de `MetadadosFonte`, que pergunta à própria fonte. Antes de 2026-09-02 as e-SAJ caíam
      * em `cadastrais` por ausência em `consultas.fonte_etapa` — inclusive as que ficam fora daqui.
      */
-    'tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau',
+    'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
     'tjal_esaj_primeiro_grau',
     'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjam_esaj_primeiro_grau',
     /*
      * ✅ E o 2º GRAU dos mesmos quatro, mais o TJMS (2026-09-02). Entram pelo MESMO critério: são
      * acervo que não existe no catálogo pago, e aceitam busca por documento — a chave da vitrine.
      *
-     * 🔴 O motivo que mantém `tjsp_esaj_segundo_grau` fora NÃO se aplica aqui. Lá o card voltaria
-     * sempre vazio porque o `cposg` do TJSP não indexa por documento; nos portais SAJ6 ele indexa
-     * (1.857 · 783 · 456 · 431 · 10 processos num só CNPJ).
+     * ℹ️ Até 2026-09-06 este comentário abria uma exceção para o TJSP, que ficava fora porque o
+     * `cposg` "não indexaria por documento". Ele indexa (493 num só CNPJ) e entrou junto — os
+     * números dos SAJ6 seguem valendo: 1.857 · 783 · 456 · 431 · 10 processos num só CNPJ.
      *
      * ⚠️ O card do TJCE deve dizer TURMA RECURSAL: o acervo de lá é "Fórum das Turmas Recursais",
      * não as Câmaras. Vender como "2ª instância do TJ" prometeria o recurso de vara cível comum,
@@ -4025,7 +4039,7 @@ return [
 
         // Processual — quem procura digita "processo".
         'tjsp_primeiro_grau' => 'processo judicial esaj acao tribunal de justica sao paulo',
-        'tjsp_segundo_grau' => 'processo judicial recurso apelacao esaj sao paulo segunda instancia',
+        'tjsp_esaj_segundo_grau' => 'processo judicial recurso apelacao esaj sao paulo segunda instancia',
         'tjmg_processos' => 'processo judicial acao tribunal de justica minas gerais',
         'tjmg_pje_processos' => 'processo judicial acao tribunal de justica minas gerais',
         'tjrj_processos' => 'processo judicial acao tribunal de justica rio de janeiro',
@@ -4061,7 +4075,7 @@ return [
         'certidao_tjsp_inventarios' => 'sp sao paulo inventario espolio heranca',
         'certidao_tjsp_execucao_penal' => 'sp sao paulo execucao penal pena crime',
         'tjsp_primeiro_grau' => 'sp sao paulo processo judicial esaj acao tribunal de justica',
-        'tjsp_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
+        'tjsp_esaj_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
         'certidao_tjrj' => 'rj rio de janeiro processo civel certidao',
         'tjrj_processos' => 'rj rio de janeiro processo judicial acao',
         'tjrj_eproc_processos' => 'rj rio de janeiro processo judicial eproc acao',

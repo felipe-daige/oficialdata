@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-01
+atualizado: 2026-09-06
 owner: Felipe
 tags: [verticais, advocacia, feats, vigilancia-da-parte]
 ---
@@ -298,6 +298,10 @@ Em `tests/Feature/Monitoramento/PartesEVigilanciaTest.php` — 55 testes com os 
 - [x] Assinar duas vezes não duplica a cobrança; cancelar tira da fila; vigilância alheia dá 404.
 - [x] A tela exibe os tribunais cobertos **antes** do preço e declara a amostragem.
 - [x] Teto de páginas respeitado mesmo com o config pedindo 99; rodízio dá a volta.
+- [x] Parte com DV inválido não vira chamada paga: o provider não é tocado e a vigilância pausa
+      com `pausada_motivo = 'documento'`.
+- [x] Ciclo vencido de vigilância com DV inválido não debita o cliente nem despausa a linha
+      (`SEM_DOCUMENTO`) — o gate está antes do `liberarVigilancia()`.
 - [x] Processo novo na relação gera alerta **alto**, com a amostragem declarada no próprio texto.
 - [x] Segunda varredura sem processo novo **não** alerta de novo (a fronteira por `id` cobre).
 - [x] Assinatura pausada por saldo não varre nem cobra — e **pausa, não cancela**.
@@ -350,6 +354,25 @@ Em `tests/Feature/Monitoramento/PartesEVigilanciaTest.php` — 55 testes com os 
   rápida no rodízio ou cobrança POR PÁGINA — nunca teto maior em silêncio.
 
 ## Log de progresso
+
+- 2026-09-06 — **Fechado o `607` anotado em 2026-09-01: era CNPJ de DV inválido, não instabilidade
+  da origem.** O `tribunal/tjsp/segundo-grau` valida dígito verificador e devolve `607`
+  **billable**; quem o alimentava era a vigilância do usuário de demonstração (`demo.video@`)
+  sobre o `98765432000110` — o `$cnpjBoreal` do `VideoDemoSeeder`, vivo em produção. Treze
+  chamadas de 23/08 a 04/09, R$ 2,60, uma por dia; a hora deslizava +1 h/dia porque o
+  reagendamento é `now + frequência` e o tick do scheduler é horário. ⚠️ O 1º grau **não** valida
+  DV: as mesmas partes voltavam `612`, igualmente billable — mesma queima, sem sintoma nenhum.
+  **Guard:** `Documento::valido()` (novo; compõe `Cpf::valido`/`Cnpj::valido`) + gate em
+  `VigilanciaPartes::varrerUma()` ANTES da chamada e em `CobrancaMonitoramento::cobrarVigilancia()`
+  antes do débito. **Os dois são necessários**: `liberarVigilancia()` zera o `pausada_motivo`, então
+  só o gate da varredura deixaria a mensalidade devolver a vigilância à fila todo mês.
+  `normalizar()` **continua** tolerando DV quebrado — classificar e validar são perguntas
+  diferentes, e há CNPJ de importação velha gravado que sempre classificou como CNPJ.
+  PAUSA (`pausada_motivo = 'documento'`) em vez de adiar: o `VarrerVigilanciasParteCommand` só
+  seleciona `null` ou `'cobertura'`, e nenhuma espera conserta um dígito verificador.
+  Vigilâncias #29, #30 e #31 canceladas em produção (decisão do usuário). ⚠️ **Sobrou a #32** —
+  mesmo usuário demo, `47283610000192`, também DV inválido, 12 varreduras já cobradas: fica ativa
+  por ora, e o guard a neutraliza sem cancelar.
 
 - 2026-09-01 — **O plano Corporativo passou a pagar o CUSTO na diária: R$ 4,50.** Pedido do usuário
   ("quero dar pros meus usuários que pagam o plano Corporativo o preço de custo ou o mais

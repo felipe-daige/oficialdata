@@ -108,13 +108,30 @@
         // Onde a parte é vigiada, à vista, sem abrir o bloco: "TJSP 1º · TJRJ 2º" responde a
         // pergunta do usuário ("o que estou vigiando do fulano?") no próprio cabeçalho. Contar
         // "2 tribunais/graus" diz o tamanho da conta, não o alcance — e alcance é o produto.
+        //
+        // Desde 2026-09-06 o chip é também a PORTA para o acervo daquele tribunal e grau — esta
+        // tela não tinha um único link para processo nenhum, e o cliente pagava a mensalidade sem
+        // ter onde ver o que foi encontrado. O recorte é o da própria assinatura (parte × tribunal
+        // × grau): mandar para o acervo inteiro da parte devolveria a lista indistinguível que o
+        // filtro veio resolver (medido no INSS: 1.246 processos, 1.106 do 1º grau).
         $chips = array_map(fn ($v) => [
             'ordem' => \App\Support\Monitoramento\TribunalCnj::sigla($v->tribunal).' '.$v->grau,
             'rotulo' => \App\Support\Monitoramento\TribunalCnj::sigla($v->tribunal).' '.$v->grau.'º',
             'pausada' => $v->pausada_motivo !== null,
+            'achados' => (int) ($achadosPorVigilancia[$v->chaveParte().'|'.$v->tribunal.'|'.$v->grau] ?? 0),
+            'url' => route('app.processos.acervo', [
+                'alvo' => $v->chaveParte(),
+                'tribunal' => $v->tribunal,
+                'grau' => $v->grau,
+                'modo' => 'lista',
+            ]),
         ], array_values($grupo['itens']));
         usort($chips, fn ($a, $b) => strcmp($a['ordem'], $b['ordem']));
         $porParte[$chave]['chips'] = $chips;
+        // Total encontrado por esta PARTE, somando as assinaturas dela. Zero é resposta legítima e
+        // precisa aparecer: vigilância que dá certo fica calada, e sem o número "ainda não achou"
+        // e "está quebrada" ficam indistinguíveis na tela.
+        $porParte[$chave]['achados'] = array_sum(array_column($chips, 'achados'));
 
         // A varredura mais recente da parte. Vigilância se manifesta pelo SILÊNCIO: sem esta
         // data, "nunca me avisaram" e "nunca rodou" ficam indistinguíveis na tela.
@@ -315,14 +332,28 @@
                                              Sigla e não o segmento CNJ: "8.26 · 8.19" não diz nada. --}}
                                         <span data-parte-chips class="flex flex-wrap items-center gap-1.5 mt-2">
                                             @foreach($grupo['chips'] as $chip)
-                                                <span class="px-2 py-1 rounded text-sm font-semibold"
-                                                      @if($chip['pausada'])
-                                                          style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)"
-                                                      @else
-                                                          style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-action)"
-                                                      @endif>
-                                                    {{ $chip['rotulo'] }}
-                                                </span>
+                                                {{-- Com achados o chip é LINK para o acervo daquele
+                                                     tribunal e grau; sem achados continua sendo um
+                                                     rótulo, porque clicar levaria a uma tela vazia
+                                                     sem explicação — que lê como defeito. --}}
+                                                @php
+                                                    $estiloChip = $chip['pausada']
+                                                        ? 'background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)'
+                                                        : 'background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-action)';
+                                                @endphp
+                                                @if($chip['achados'] > 0)
+                                                    <a href="{{ $chip['url'] }}" data-link
+                                                       title="Ver no acervo os {{ $chip['achados'] }} processo(s) deste tribunal e grau"
+                                                       class="px-2 py-1 rounded text-sm font-semibold hover:opacity-80"
+                                                       style="{{ $estiloChip }}">
+                                                        {{ $chip['rotulo'] }}
+                                                        <span class="font-normal opacity-70">· {{ $chip['achados'] }}</span>
+                                                    </a>
+                                                @else
+                                                    <span class="px-2 py-1 rounded text-sm font-semibold" style="{{ $estiloChip }}">
+                                                        {{ $chip['rotulo'] }}
+                                                    </span>
+                                                @endif
                                             @endforeach
                                         </span>
 
@@ -330,6 +361,12 @@
                                              "nada apareceu" e "nunca rodou" são a mesma tela. --}}
                                         <span class="block text-sm text-gray-500 mt-2 leading-relaxed">
                                             <span data-parte-resumo>{{ count($grupo['itens']) }} {{ count($grupo['itens']) === 1 ? 'tribunal/grau' : 'tribunais/graus' }} · R$ {{ number_format($grupo['mensal'], 2, ',', '.') }}/mês</span>
+                                            <span class="text-gray-300 px-1">|</span>
+                                            @if($grupo['achados'] > 0)
+                                                {{ $grupo['achados'] }} {{ $grupo['achados'] === 1 ? 'processo encontrado' : 'processos encontrados' }}
+                                            @else
+                                                Nenhum processo encontrado ainda
+                                            @endif
                                             <span class="text-gray-300 px-1">|</span>
                                             @if($grupo['ultima'])
                                                 Última verificação em {{ $grupo['ultima']->format('d/m/Y') }} às {{ $grupo['ultima']->format('H:i') }}
@@ -877,25 +914,25 @@
      O `id` e o `fechar` são os que o JS desta tela já usa (`vigilanciaCaixa` devolve o scroll do
      corpo e desloca sobre a sidebar) — o componente só empresta o desenho. --}}
 @php
-    // Frase montada no PHP, e não com `@if` colado no texto: Blade só reconhece a diretiva
-    // precedida de espaço ou início de linha (`\B@`), então `...plano@else` vira texto cru e o
-    // `@endif` some — a view inteira quebra com "unexpected end of file".
-    $faixaPreco = $precoMax <= 0
-        ? ' — hoje grátis no seu plano.'
-        : ', de '.$rotuloPreco($precoMin).' a '.$rotuloPreco($precoMax).'/mês conforme o tribunal e a frequência.';
+    // Valor unitário da varredura por fonte e plano, sem multiplicar pela frequência mensal.
+    $coberturaComPrecos = app(\App\Services\Monitoramento\PrecoMonitoramento::class)
+        ->anotarCobertura(auth()->user(), $cobertura);
+    $planoCobertura = app(\App\Services\Entitlements\EntitlementService::class)->planFor(auth()->user())->nome;
 @endphp
 {{-- MESMA variante do painel e do acervo (`denso`): quem abre isto quer a LISTA. Os dois cards do
      topo ("O que fazemos" / "Como cobramos") diziam em quatro parágrafos o que cabe na linha de
      resumo, e empurravam a lista e o limite para baixo da dobra do modal. O denso ainda traz a
      folha no celular e o chip de contagem na faixa — é o desenho canônico das TRÊS telas.
      Sem subtítulo: no denso ele repetia a linha de resumo logo abaixo. --}}
-<x-modal-cobertura id="vigilancia-cobertura" :tribunais="$cobertura"
+<x-modal-cobertura id="vigilancia-cobertura" :tribunais="$coberturaComPrecos"
+                   :plano="$planoCobertura"
+                   unidade-preco="varredura por parte e tribunal/instância"
                    titulo="Cobertura e limites"
                    variante="denso"
                    fechar="vigilanciaCobertura(false)">
     <x-slot:resumo>
         Alertamos sobre novos processos por CPF/CNPJ.
-        <strong>Mensalidade por parte × tribunal</strong>{{ $faixaPreco }} Sem cobrança por processo encontrado.
+        Os valores abaixo são <strong>por varredura</strong>, conforme o tribunal, a instância e o seu plano. Sem cobrança por processo encontrado.
     </x-slot:resumo>
 
     <x-slot:limite>
@@ -904,7 +941,7 @@
     </x-slot:limite>
 
     <x-slot:nota>
-        Apenas tribunais com busca por CPF/CNPJ.
+        Cada varredura pesquisa uma parte no tribunal e na instância indicados.
     </x-slot:nota>
 </x-modal-cobertura>
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-03
+atualizado: 2026-09-06
 owner: OficialData
 tags: [produtos, monitoramento-processos, esaj, custo, fonte-gratuita]
 ---
@@ -952,16 +952,77 @@ num CPF e **nenhum** no outro, os dois com `status=sucesso`. Discriminado por
 | busca | 1º grau (`cpopg`) | 2º grau (`cposg`) |
 |---|---|---|
 | número CNJ | ✅ | ✅ |
-| CPF | ✅ medido | ❌ |
-| CNPJ | ✅ medido — 1.000 processos numa parte grande | ❌ |
+| CPF | ✅ medido | ✅ medido (2026-09-06) |
+| CNPJ | ✅ medido — 1.000 processos numa parte grande | ✅ medido — **493 processos** |
 
 O campo é o mesmo `DOCPARTE`, e o próprio portal declara o que aceita: *"o número completo de
 algum documento de qualquer parte do processo, por exemplo 012345678 (RG), 12345678901 (CPF)"*. A
 relação pagina de 25 em 25 e o teto de fichas lidas por página é `consultas.providers.esaj.max_fichas`.
 
-⚠️ **O 2º grau é `false` por MEDIÇÃO.** `DOCPARTE` no `cposg` devolveu "Não existem informações"
-para um CNPJ que no 1º grau tem 1.000 processos. Declarar cobertura que a origem não atende faria
-o roteador vender varredura de parte que nunca acha nada.
+### 🔴 O 2º grau era `false` por uma medição certa com conclusão errada (corrigido em 2026-09-06)
+
+Esta seção dizia que o `cposg` **não** indexa por documento, apoiada num teste real: `DOCPARTE`
+devolveu "Não existem informações" para o `02558157000162`, que no 1º grau tem 1.000 processos.
+
+O alvo é que estava errado. **Ter mil processos em 1ª instância não implica ter um recurso em 2ª.**
+Um único alvo negativo virou uma afirmação sobre o índice, e ela sobreviveu cinco dias mantendo o
+TJSP 2º grau na fonte paga.
+
+Refeito com o `29979036000140` — escolhido justamente por ser um alvo que a fonte **paga** já havia
+encontrado (lote 585, 24 registros) — o mesmo `cposg` devolveu **493 processos encontrados**.
+
+O índice sempre existiu. Quem não lia era o `ProcessoParser`, por duas divergências de marcação
+entre o SAJ5 do 2º grau e o `cpopg`:
+
+| | `cpopg` (1º grau) | `cposg` (TJSP 2º grau) |
+|---|---|---|
+| âncora da ficha | `processo.codigo` **+ `processo.foro`** | só `processo.codigo` — **2ª instância não tem foro** |
+| total da relação | `id="contadorDeProcessos"` | `class="resultadoPaginacao"` |
+
+O regex exigia os dois pedaços do endereço e casava **0 de 25** âncoras; o total caía em `null`.
+
+⚠️ **E o mesmo defeito de total já estava em produção nos SAJ6.** Nenhum 2º grau publica
+`contadorDeProcessos`, então `totalDaRelacao()` devolvia `null` para TJAL, TJCE, TJAC, TJAM e TJMS
+também — o `abrirRelacao()` caía em `count($itens)` = 25 e anunciava **1 página** sobre acervos de
+centenas (a fixture do TJCE declara 431). Corrigido junto.
+
+**Comparação no mesmo documento:**
+
+| | `tjsp_segundo_grau` (InfoSimples) | `tjsp_esaj_segundo_grau` (nosso) |
+|---|---|---|
+| processos vistos | 125 (5 páginas) | **493** (20 páginas) |
+| o que a relação entrega | números soltos | ficha com classe, assunto, relator, órgão julgador |
+| custo NOSSO por página | R$ 0,20 | **R$ 0,00** |
+| latência | ~3,5 s, e trava em `609` por alvo | ~0,1 s a busca; ~55 s abrindo as 25 fichas |
+
+⚠️ **A lição que fica no lugar da regra antiga:** *um alvo negativo não mede um índice.* Só declara
+"a origem não indexa por X" o teste cujo alvo comprovadamente TEM acervo naquele grau.
+
+### Paginação (2026-09-06) — a troca tinha custado o alcance
+
+Ao sair da fonte paga o produto ganhou acervo e **perdeu alcance**: `tjsp_segundo_grau` era
+`FontePaginada` e a nossa não era, então das 20 páginas que o `cposg` declara o cliente só
+alcançava a primeira. O card dizia a verdade (*"493 localizados na origem; 25 detalhados nesta
+consulta"*) e não havia como pedir o resto — `ExpansaoPaginasService::orcamento()` devolvia `null`.
+
+A família e-SAJ passou a implementar `FontePaginada`. **Medido em 2026-09-06** no `29979036000140`:
+páginas 1, 2 e 3 devolvem 25 processos cada, com **sobreposição zero** entre elas — `paginaConsulta`
+percorre o acervo de verdade. Pelo nosso código, a página 2 volta `pagina_atual: 2`,
+`total_paginas: 20`, `total_registros: 493`, `total_detalhados: 25`.
+
+Três decisões do contrato:
+
+- **`total_registros` não é recontado ao mesclar.** Ele é o total que a ORIGEM declara; trocá-lo
+  pela contagem do que já se coletou subdeclararia o acervo justamente na tela em que o usuário
+  decide se compra mais páginas. Quem cresce é `total_detalhados` — mesma divisão do SIGEF
+  (`total_recebidos`), e o oposto do TJSP pago, cuja relação só conta o que veio.
+- **A dedup é pelo número do processo**, porque o portal REORDENA entre chamadas: a página 2 pedida
+  depois pode repetir item da 1.
+- **`paginaMaximaConsultavel()` é `null`** — o e-SAJ não tem teto próprio como a API do SIGEF (que
+  para na 5). Quem limita é o acervo e o teto por execução (`advocacia.paginacao.max_paginas`).
+
+⚠️ **Bloco já gravado não ganha a oferta**: `total_paginas` só passa a existir nas consultas feitas
+a partir daqui. Resultado antigo devolve `orcamento() === null` e não mostra oferta quebrada.
 
 ## Como conferir uma consulta sem gastar nada
 

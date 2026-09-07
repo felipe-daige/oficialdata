@@ -6,6 +6,7 @@ use App\Models\Processo;
 use App\Models\User;
 use App\Models\VigilanciaParte;
 use App\Services\SaldoService;
+use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,6 +66,13 @@ class CobrancaMonitoramento
     public const SEM_SALDO = 'sem_saldo';
 
     public const SEM_COBERTURA = 'sem_cobertura';
+
+    /**
+     * Documento da parte com dígito verificador que não fecha. Estado SEPARADO de
+     * `SEM_COBERTURA` porque não volta sozinho: cobertura reabre por env, DV só reabre quando
+     * alguém corrige o cadastro.
+     */
+    public const SEM_DOCUMENTO = 'sem_documento';
 
     public const INATIVO = 'inativo';
 
@@ -192,6 +200,18 @@ class CobrancaMonitoramento
                 ]);
 
                 return ['estado' => self::SEM_COBERTURA];
+            }
+
+            // O par do guard de `VigilanciaPartes::varrerUma()`, e ele precisa estar AQUI e não
+            // só lá: `liberarVigilancia()` zera o `pausada_motivo` nos dois desfechos de cobrança,
+            // então sem este gate a mensalidade devolveria à varredura, todo mês, uma vigilância
+            // que a origem só sabe recusar — e ainda cobraria o cliente por ela.
+            $documento = $atual->documento();
+
+            if ($documento !== null && ! Documento::valido($documento)) {
+                $atual->update(['pausada_motivo' => 'documento']);
+
+                return ['estado' => self::SEM_DOCUMENTO];
             }
 
             if ($atual->cobrado_ate?->isFuture()) {

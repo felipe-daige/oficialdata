@@ -97,3 +97,34 @@ test('o gemeo em SQL roda no Postgres e concorda com o PHP', function () {
             ->and((bool) $linha->eh_cpf)->toBe(Documento::ehCpf($doc));
     }
 });
+
+/*
+ * `Documento::valido()` — o predicado de DÍGITO VERIFICADOR, separado de `normalizar()` de
+ * propósito. `normalizar()` classifica e tolera DV quebrado (há CNPJ de dado de teste e de
+ * importação velha gravado, e ele sempre classificou como CNPJ); `valido()` é a pergunta que se
+ * faz ANTES de gastar dinheiro com uma origem paga.
+ */
+
+test('valido separa DV que fecha de DV que nao fecha', function () {
+    expect(Documento::valido('11.222.333/0001-81'))->toBeTrue()
+        ->and(Documento::valido('123.456.789-09'))->toBeTrue()
+        // CNPJ alfanumérico continua valendo pelo mod-11 das 14 posições.
+        ->and(Documento::valido(CNPJ_ALFA_COLIDE_CPF))->toBeTrue();
+});
+
+test('valido reprova o CNPJ de demonstracao que a InfoSimples cobra como 607', function () {
+    // `$cnpjBoreal` do VideoDemoSeeder. O endpoint `tribunal/tjsp/segundo-grau` valida DV e
+    // devolve `607`, que é BILLABLE: R$ 0,20 por varredura, R$ 2,60 entre 23/08 e 04/09 de 2026.
+    expect(Documento::valido('98765432000110'))->toBeFalse()
+        ->and(Documento::valido('45678901000122'))->toBeFalse()
+        ->and(Documento::valido('12345678901'))->toBeFalse();
+});
+
+test('valido reprova o que nem chega a ser documento', function () {
+    expect(Documento::valido(''))->toBeFalse()
+        ->and(Documento::valido(null))->toBeFalse()
+        ->and(Documento::valido('123'))->toBeFalse()
+        // Repetido de 14 posições passa no mod-11 por acidente aritmético — `Cnpj::valido` já
+        // barra, e é o caso que mais aparece em campo colado às pressas.
+        ->and(Documento::valido('11111111111111'))->toBeFalse();
+});

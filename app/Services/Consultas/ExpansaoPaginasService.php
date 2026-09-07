@@ -23,6 +23,7 @@ class ExpansaoPaginasService
     public function __construct(
         private FonteRegistry $registry,
         private SaldoService $saldo,
+        private \App\Services\Advocacia\CatalogoFontesAvulsas $catalogo,
     ) {}
 
     /**
@@ -69,7 +70,7 @@ class ExpansaoPaginasService
         $quantidade = $quantidade === null ? $limite : max(1, min($quantidade, $limite));
 
         $paginas = array_slice($faltantes, 0, $quantidade);
-        $precoPagina = (float) config('advocacia.paginacao.preco_pagina_adicional', 1.00);
+        $precoPagina = $this->precoDaPagina($resultado, $chaveFonte);
 
         return [
             'paginas' => $paginas,
@@ -86,6 +87,44 @@ class ExpansaoPaginasService
             // true = sobra página além do que esta execução vai buscar.
             'limitado' => count($paginas) < $disponiveis,
         ];
+    }
+
+    /**
+     * Preço de UMA página adicional: o MESMO que a fonte cobra na página 1, no plano deste usuário.
+     *
+     * 🔴 Era um número fixo (`advocacia.paginacao.preco_pagina_adicional`), e o fixo mentia nas
+     * duas pontas: cobrava de quem tem a fonte inclusa no plano, e cobrava igual por uma origem
+     * que nos custa R$ 0,20 e por uma que nos custa R$ 0,00 (as e-SAJ próprias). Página adicional
+     * é a mesma chamada da primeira — não existe razão para ter tabela própria.
+     *
+     * O usuário sai do LOTE, não do chamador: `orcamento()` é lido pela tela (`AcervoAgrupado`),
+     * pelo endpoint de orçamento e pelo `iniciar()` que debita. Derivar aqui é o que garante que
+     * o número exibido e o número cobrado sejam o mesmo — duas contas para o mesmo débito é
+     * exatamente o que este serviço existe para não fazer.
+     *
+     * O alvo vem de `_alvo_contexto` (gravado pelo motor) e cai para a parte associada quando o
+     * bloco não o trouxer: fonte de preço dinâmico cota pelo alvo, e sem ele devolveria só a
+     * referência.
+     */
+    private function precoDaPagina(ConsultaResultado $resultado, string $chaveFonte): float
+    {
+        $userId = $resultado->lote?->user_id;
+
+        if ($userId === null) {
+            return (float) config('advocacia.paginacao.preco_pagina_adicional', 1.00);
+        }
+
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+        $contexto = (array) ($dados['_alvo_contexto'] ?? []);
+        $parte = $resultado->participante ?? $resultado->cliente;
+
+        $alvo = array_filter([
+            'documento' => $contexto['documento'] ?? $parte?->documento,
+            'tipo_pessoa' => $contexto['tipo_pessoa'] ?? $parte?->tipo_pessoa,
+            'user_id' => $userId,
+        ], fn ($v) => $v !== null && $v !== '');
+
+        return round($this->catalogo->precoDe($chaveFonte, $alvo, (int) $userId), 2);
     }
 
     /**

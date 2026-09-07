@@ -225,6 +225,15 @@
                                     <td class="px-3 py-3 align-top text-right">
                                         <x-acoes-menu trigger="kebab">
                                             <x-acoes-item href="/app/consulta/lote/{{ $lote->id }}" data-link>Abrir</x-acoes-item>
+                                            {{-- SEGUNDO destino, só para lote que trouxe pesquisa processual: os
+                                                 processos daquela consulta, com seleção múltipla para monitorar.
+                                                 Sem ele `/app/processos/busca/{lote}` era um beco — chegava-se lá
+                                                 pelo redirect do JS ou pelo botão do resultado, e nunca mais.
+                                                 A decisão vem do controller (`$lotesProcessuais`), em UMA query
+                                                 para a página inteira: perguntar por linha aqui seria N+1. --}}
+                                            @if(isset($lotesProcessuais[$lote->id]))
+                                                <x-acoes-item href="{{ route('app.processos.busca', ['loteId' => $lote->id]) }}" data-link>Ver processos</x-acoes-item>
+                                            @endif
                                             {{-- Fonte entregue é fonte baixável, mesmo em lote parcial:
                                                  o `isFinalizado()` sozinho lia a coluna `status`, que
                                                  vale CONCLUIDO até no lote que não entregou nada. --}}

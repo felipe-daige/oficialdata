@@ -344,3 +344,78 @@ it('aceita as duas formas de portal na config', function () {
         ->and($tjal->pronta())->toBeTrue()
         ->and($tjal->tribunaisAtendidos())->toBe(['8.02']);
 });
+
+// ── Paginação: as páginas 2..N do e-SAJ, que a troca da fonte paga tinha perdido ──
+
+/*
+ * 🔴 Ao trocar o TJSP pela leitura própria (1º grau em 2026-09-03, 2º em 2026-09-06), o produto
+ * ganhou acervo e PERDEU alcance: a fonte paga era `FontePaginada` e a nossa não, então das 20
+ * páginas que o `cposg` declara para um CNPJ grande o cliente só alcançava a primeira. O card
+ * dizia a verdade ("493 localizados na origem; 25 detalhados nesta consulta") e não havia como
+ * pedir o resto.
+ *
+ * Agora paginam — e cada página adicional é só mais um GET no portal, R$ 0,00 de custo nosso.
+ */
+test('a familia e-SAJ pagina, e o bloco declara em que pagina esta', function () {
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+
+    expect($fonte)->toBeInstanceOf(\App\Services\Consultas\Contracts\FontePaginada::class)
+        ->and($fonte->paginasPorChamada())->toBe(25)
+        ->and($fonte->itemPaginadoPlural())->toBe('processos')
+        // O e-SAJ não tem teto próprio de página como a API do SIGEF: quem limita é o acervo.
+        ->and($fonte->paginaMaximaConsultavel())->toBeNull();
+
+    $bloco = $fonte->normalizar(['data' => [[
+        'processos' => [['processo' => '1000001-11.2020.8.26.0100']],
+        'pagina_atual' => 3,
+        'paginas' => 20,
+        'total_encontrado' => 493,
+    ]]])[$fonte->chave()];
+
+    expect($bloco['pagina_atual'])->toBe(3)
+        ->and($bloco['total_paginas'])->toBe(20)
+        ->and($bloco['tem_mais_paginas'])->toBeTrue()
+        // ⚠️ `total_registros` continua sendo o que a ORIGEM declara, não o que coube na página.
+        ->and($bloco['total_registros'])->toBe(493);
+});
+
+test('params honra a pagina pedida pela expansao', function () {
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+
+    expect($fonte->params(['documento' => '02558157000162'])['pagina'])->toBe(1)
+        ->and($fonte->params(['documento' => '02558157000162', 'pagina' => 7])['pagina'])->toBe(7);
+});
+
+test('mesclar pagina soma sem duplicar e so fecha quando todas chegaram', function () {
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+
+    $bloco = [
+        'registros' => [['processo' => '1000001-11.2020.8.26.0100']],
+        'total_registros' => 493,
+        'pagina_atual' => 1,
+        'total_paginas' => 3,
+        'tem_mais_paginas' => true,
+    ];
+
+    // Página 2 traz um repetido (o portal reordena entre chamadas) e um inédito.
+    $merged = $fonte->mesclarPagina($bloco, ['registros' => [
+        ['processo' => '1000001-11.2020.8.26.0100'],
+        ['processo' => '2000002-22.2021.8.26.0000'],
+    ]], 2);
+
+    expect($merged['registros'])->toHaveCount(2)
+        ->and($merged['paginas_coletadas'])->toBe([1, 2])
+        // Faltando a página 3, a relação NÃO pode se declarar completa.
+        ->and($merged['tem_mais_paginas'])->toBeTrue()
+        // O total da origem não é reescrito pela contagem do que já se coletou.
+        ->and($merged['total_registros'])->toBe(493)
+        ->and($merged['total_detalhados'])->toBe(2);
+
+    $completo = $fonte->mesclarPagina($merged, ['registros' => [
+        ['processo' => '3000003-33.2022.8.26.0100'],
+    ]], 3);
+
+    expect($completo['paginas_coletadas'])->toBe([1, 2, 3])
+        ->and($completo['tem_mais_paginas'])->toBeFalse()
+        ->and($completo['total_detalhados'])->toBe(3);
+});

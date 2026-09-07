@@ -1323,11 +1323,16 @@ return [
          * apareceu cru para um cliente em 2026-08-30. O rótulo diz o ACERVO porque em São Paulo
          * convivem a fonte paga e esta, lendo o mesmo tribunal por origens diferentes.
          */
-        // ⚠️ O "(portal e-SAJ)" existia para separar da gêmea paga na prateleira. Ela saiu em
-        // 2026-09-03 e este é o único card de 1º grau do TJSP — o parêntese virou ruído. O card do
-        // 2º grau segue sendo o pago, e os dois agora leem igual na tela.
+        // ⚠️ O "(portal e-SAJ)" existia para separar da gêmea paga na prateleira. As duas saíram —
+        // o 1º grau em 2026-09-03, o 2º em 2026-09-06 — e estes são os únicos cards de TJSP na
+        // vitrine. O parêntese virou ruído, e assimétrico: o 1º grau já não o tinha, então a mesma
+        // tela mostrava dois irmãos com regras de nome diferentes.
+        //
+        // As gêmeas pagas (1385-1386) ficam com o MESMO rótulo de propósito: elas não aparecem na
+        // prateleira, mas aparecem em trilha, e-mail e badge de progresso — e ali o que importa é
+        // o acervo que foi lido, não por qual origem. Quem distingue origem é a chave, não o nome.
         'tjsp_esaj_primeiro_grau' => 'TJSP — Processos do 1º grau',
-        'tjsp_esaj_segundo_grau' => 'TJSP — Processos do 2º grau (portal e-SAJ)',
+        'tjsp_esaj_segundo_grau' => 'TJSP — Processos do 2º grau',
         'tjal_esaj_primeiro_grau' => 'TJAL — Processos do 1º grau (Alagoas)',
         'tjce_esaj_primeiro_grau' => 'TJCE — Processos do 1º grau (Ceará)',
         'tjac_esaj_primeiro_grau' => 'TJAC — Processos do 1º grau (Acre)',

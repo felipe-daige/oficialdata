@@ -29,6 +29,7 @@
     $ocultarParte = $ocultarParte ?? false;
     $compacto = $compacto ?? false;
     $mostrarArea = $mostrarArea ?? false;
+    $mostrarGrau = $mostrarGrau ?? false;
     $prazo = $prazo ?? null;
     $verificadoRef = $verificadoRef ?? null;
 
@@ -293,19 +294,31 @@
                  processual, que é o que identifica o feito, é a primeira parte da frase e continua
                  visível; o resto vive no `title` e na tela do processo. --}}
             @if($subtitulo !== '')
-                <p class="text-[13px] text-gray-600 mt-1 leading-snug line-clamp-1" title="{{ $subtitulo }}">
+                <p class="text-base text-gray-700 mt-1 leading-snug line-clamp-1" title="{{ $subtitulo }}">
                     {{ $subtitulo }}
                 </p>
             @endif
 
-            {{-- Metadados: número CNJ, área e foro/vara. Em mono e 12px porque é o que se confere,
-                 não o que se lê — e continua sendo o que o Ctrl+F do usuário acha. --}}
+            {{-- Metadados: número CNJ, área e foro/vara. O CNJ é a IDENTIDADE da linha — o que o
+                 usuário copia para o tribunal e o que o Ctrl+F acha —, então vai em 16px como a
+                 identificação em Bens; foro e vara ficam em 14px, que é apoio. (Este bloco dizia
+                 "mono e 12px": o piso de legibilidade de 14px aposentou esse número.) --}}
             {{-- O CNJ um tom mais escuro que o resto da linha: é o único item daqui que o
                  usuário COPIA para o tribunal, e em cinza-500 ele tinha o mesmo peso do nome da
                  vara, que só se lê. --}}
-            <p class="text-xs text-gray-500 mt-1 leading-snug line-clamp-1"
+            <p class="text-base text-gray-500 mt-1 leading-snug line-clamp-1"
                @if(! $compacto && $metaContexto !== '') title="{{ $metaContexto }}" @endif>
-                <span class="font-mono font-medium text-gray-700">{{ $p->numero_formatado ?: $p->numero_cnj }}</span>@if($metaContexto !== '')<span class="text-gray-300"> · </span>{{ $metaContexto }}@endif
+                {{-- GRAU antes do número, e só quando a lista mistura as duas instâncias
+                     (`$mostrarGrau`, calculado em `_lista-processos`). É a primeira coisa que o
+                     advogado precisa saber para ler o resto da linha: no 2º grau "vara" é câmara e
+                     "juiz" é relator, e sem esta marca as duas instâncias do mesmo tribunal viram
+                     uma lista indistinguível — os dois são `8.26`.
+
+                     Cinza, não colorido: o vermelho e o âmbar desta linha são de PRAZO, e um selo
+                     de cor competindo com eles roubaria a atenção do que é urgente. --}}
+                @if($mostrarGrau && $p->grau)
+                    <span class="inline-block px-1.5 py-0.5 rounded text-sm font-semibold align-middle"
+                          style="background-color: #f3f4f6; color: #4b5563">{{ (int) $p->grau }}º grau</span><span class="text-gray-300"> · </span>@endif<span class="text-base font-mono font-medium text-gray-900">{{ $p->numero_formatado ?: $p->numero_cnj }}</span>@if($metaContexto !== '')<span class="text-gray-300"> · </span>{{ $metaContexto }}@endif
                 {{-- ⚠️ VALOR DA CAUSA no FIM da linha, não no começo.
                      Ele é o que dimensiona o caso — separa a execução de R$ 1.000 do inventário de
                      R$ 10.000 sem abrir nada —, mas quem identifica o processo é o número, e quem

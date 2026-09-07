@@ -174,10 +174,18 @@ class ProcessoParser
 
     public function itensDaRelacao(string $html): array
     {
-        // Uma âncora por processo. O href carrega os dois pedaços do endereço, e é o único lugar
-        // da página onde eles aparecem juntos.
+        // Uma âncora por processo. O href carrega o endereço da ficha, e é o único lugar da
+        // página onde os pedaços aparecem juntos.
+        //
+        // 🔴 `processo.foro` é OPCIONAL, e a ausência dele não é dado faltando: **2ª instância
+        // não tem foro**. O `cposg` do TJSP (SAJ5) endereça só por `processo.codigo`, e enquanto
+        // o foro era obrigatório neste regex a relação casava 0 de 25 âncoras — a página vinha
+        // certa, com 493 processos declarados, e nós líamos vazio. Foi essa leitura que virou
+        // "o cposg não indexa por documento" em 2026-09-01 e manteve o TJSP 2º grau na fonte
+        // paga por mais cinco dias. Os SAJ6 (`cposg5`/`cposgcr`) MANDAM o foro e continuam
+        // casando pelo mesmo caminho — medido: TJCE 25 âncoras com foro, TJSP 25 sem.
         preg_match_all(
-            '/href="[^"]*?processo\.codigo=([A-Z0-9]+)[^"]*?processo\.foro=(\d+)[^"]*"/i',
+            '/href="[^"]*?processo\.codigo=([A-Z0-9]+)[^"]*"/i',
             $html,
             $ancoras,
             PREG_SET_ORDER,
@@ -189,7 +197,9 @@ class ProcessoParser
 
             // A mesma âncora aparece duas vezes por linha (número e resumo). Chave por código
             // porque é ele que endereça — deduplicar por número perderia processo desmembrado.
-            $itens[$codigo] ??= ['codigo' => $codigo, 'foro' => $ancora[2], 'processo' => ''];
+            preg_match('/processo\.foro=(\d+)/i', $ancora[0], $comForo);
+
+            $itens[$codigo] ??= ['codigo' => $codigo, 'foro' => $comForo[1] ?? '', 'processo' => ''];
         }
 
         // O número CNJ mora no texto da âncora, não no href.
@@ -222,11 +232,23 @@ class ProcessoParser
         // primeira versão deste método casava o "1" de "Mostrando de 1 até 25" logo depois dela —
         // declarava 1 processo numa parte com 1.000. Erro silencioso e do pior tipo: some no teste
         // de acervo pequeno, onde 1 página realmente é o total.
-        if (! preg_match('/id="contadorDeProcessos"[^>]*>\s*([\d.]+)/i', $html, $m)) {
-            return null;
+        if (preg_match('/id="contadorDeProcessos"[^>]*>\s*([\d.]+)/i', $html, $m)) {
+            return (int) str_replace('.', '', $m[1]);
         }
 
-        return (int) str_replace('.', '', $m[1]);
+        // 🔴 O 2º GRAU não tem `contadorDeProcessos` — nem o SAJ5 do TJSP nem os SAJ6. Ele
+        // declara o total em `class="resultadoPaginacao"`, e sem esta segunda leitura o
+        // `abrirRelacao()` caía em `count($itens)` = 25 e anunciava **1 página** sobre acervo de
+        // centenas. Não era hipótese: as 5 fontes SAJ6 de 2º grau já vendiam assim — medido em
+        // 2026-09-06 na fixture do TJCE, que declara 431 e era lida como 25.
+        //
+        // Ancorado na CLASSE + a palavra "Processos", pelo mesmo motivo do contador acima: solto,
+        // o número casaria o "1" de "Mostrando de 1 até 25", que vem logo depois na mesma caixa.
+        if (preg_match('/resultadoPaginacao[^>]*>\s*([\d.]+)\s*Processos/i', $html, $m)) {
+            return (int) str_replace('.', '', $m[1]);
+        }
+
+        return null;
     }
 
     /**

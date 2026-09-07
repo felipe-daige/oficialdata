@@ -160,21 +160,21 @@ it('respeita a quantidade escolhida pelo usuario e nunca cobra alem do que falta
     $this->actingAs($user)
         ->getJson("/app/consulta/resultado/{$resultado->id}/paginas/tjsp_primeiro_grau?paginas=3")
         ->assertOk()
-        ->assertJson(['paginas_restantes' => 3, 'preco' => 1.5, 'paginas_disponiveis' => 39]);
+        ->assertJson(['paginas_restantes' => 3, 'preco' => 3.0, 'paginas_disponiveis' => 39]);
 
     // Pedido absurdo é reduzido ao que existe — o número da tela é pedido, não autoridade.
     $this->actingAs($user)
         ->getJson("/app/consulta/resultado/{$resultado->id}/paginas/tjsp_primeiro_grau?paginas=9999")
         ->assertOk()
-        ->assertJson(['paginas_restantes' => 39, 'preco' => 19.5]);
+        ->assertJson(['paginas_restantes' => 39, 'preco' => 39.0]);
 
     $this->actingAs($user)
         ->postJson("/app/consulta/resultado/{$resultado->id}/paginas/tjsp_primeiro_grau", ['paginas' => 2])
         ->assertOk()
-        ->assertJson(['success' => true, 'creditos_cobrados' => 1.0, 'paginas' => 2]);
+        ->assertJson(['success' => true, 'creditos_cobrados' => 2.0, 'paginas' => 2]);
 
     // Recarrega do banco: o débito ocorreu noutra instância do User (a da request).
-    expect(app(App\Services\SaldoService::class)->getBalance(User::find($user->id)))->toBe(49.0);
+    expect(app(App\Services\SaldoService::class)->getBalance(User::find($user->id)))->toBe(48.0);
 });
 
 it('nao mostra o botao quando a relacao ja esta completa', function () {
@@ -193,7 +193,7 @@ it('orcamento nao cobra e expandir exige saldo', function () {
     $this->actingAs($user)
         ->getJson("/app/consulta/resultado/{$resultado->id}/paginas/tjsp_primeiro_grau")
         ->assertOk()
-        ->assertJson(['success' => true, 'paginas_restantes' => 39, 'preco' => 19.5]);
+        ->assertJson(['success' => true, 'paginas_restantes' => 39, 'preco' => 39.0]);
 
     // Sem saldo não roda nada — nenhuma chamada externa é feita.
     $this->actingAs($user)

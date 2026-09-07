@@ -69,16 +69,29 @@ class TjspEsajSegundoGrauFonte extends EsajProcessosFonteBase
     }
 
     /**
-     * 🔴 `false`, e é MEDIÇÃO — não conservadorismo.
+     * ✅ `true` desde 2026-09-06 — **correção de uma medição, não mudança de contrato da origem**.
      *
-     * O `cposg` respondeu "Não existem informações disponíveis" a `cbPesquisa=DOCPARTE` com o CNPJ
-     * `02558157000162`, que no `cpopg` devolve 1.000 processos. Sem índice por documento, a
-     * varredura por parte no 2º grau não existe nesta origem; declarar que existe faria o
-     * `TribunalRouter` escolher esta fonte para uma busca que sempre volta vazia, e "nada consta"
-     * falso é a pior resposta possível num produto de prazo.
+     * Esta função devolvia `false` porque em 2026-09-01 o `cposg` respondeu "Não existem
+     * informações disponíveis" a `cbPesquisa=DOCPARTE` com o CNPJ `02558157000162`. A medição
+     * estava certa e a CONCLUSÃO estava errada: aquele CNPJ tem 1.000 processos no `cpopg` e
+     * nenhum em 2ª instância — ter muita coisa no 1º grau não implica ter recurso. Um único alvo
+     * negativo virou "a origem não indexa por documento".
+     *
+     * Refeito em 2026-09-06 com o `29979036000140`, escolhido justamente por ser um alvo que a
+     * fonte PAGA já havia encontrado (lote 585, 24 registros): o `cposg` devolveu **493 processos
+     * encontrados** e 25 âncoras na página 1. O índice sempre existiu — quem não lia era o nosso
+     * `ProcessoParser`, que exigia `processo.foro` na âncora (2ª instância não tem foro) e
+     * procurava o total num `id` que só o 1º grau publica.
+     *
+     * Comparação com a paga no mesmo documento: 493 processos contra 125 (5 páginas × 25),
+     * R$ 0,00 contra R$ 0,20 por página, ~0,1 s contra ~3,5 s — e sem o `609` que trava por alvo.
+     *
+     * ⚠️ A lição que fica no lugar da regra antiga: **negativo em um alvo não mede um índice.**
+     * Para declarar que uma origem não indexa por documento, o alvo do teste precisa ser um que
+     * comprovadamente TEM acervo naquele grau.
      */
     public function aceitaBuscaPorDocumento(): bool
     {
-        return false;
+        return true;
     }
 }

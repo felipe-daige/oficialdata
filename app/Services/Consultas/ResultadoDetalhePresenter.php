@@ -2351,10 +2351,29 @@ class ResultadoDetalhePresenter
      * Fonte de pesquisa processual (relação de processos por parte). Deriva do GRUPO da vitrine —
      * `advocacia.grupos.processual` — em vez de uma segunda lista aqui: as duas divergiriam, e a
      * vitrine já é a autoridade sobre o que é pesquisa e o que é certidão.
+     *
+     * 🔴 Mas a vitrine é a autoridade sobre o que se VENDE HOJE, e este presenter também desenha
+     * resultado ANTIGO. Fonte aposentada por troca de origem (paga → robô próprio) sai da vitrine
+     * e continua registrada; sem a segunda leitura abaixo, todo resultado já gravado por ela
+     * passava a ser desenhado com o vocabulário de CERTIDÃO — o lote 585, com 24 processos no
+     * `tjsp_segundo_grau`, virava "Irregular". Foi o que aconteceu de forma silenciosa com
+     * `tjsp_primeiro_grau` e `tjmg_processos` na troca de 2026-09-03, e o que a troca do 2º grau
+     * do TJSP (2026-09-06) teria repetido.
+     *
+     * Quem responde é a PRÓPRIA FONTE, pelo `grupoDaVitrine()` — a mesma peça que o
+     * `CatalogoFontesAvulsas` já usa para o chip "Não é certidão". A lista continua valendo
+     * primeiro porque é barata e cobre a fonte que nem está mais registrada.
      */
-    private function ehPesquisaProcessual(string $chave): bool
+    public function ehPesquisaProcessual(string $chave): bool
     {
-        return in_array($chave, (array) config('advocacia.grupos.processual.fontes', []), true);
+        if (in_array($chave, (array) config('advocacia.grupos.processual.fontes', []), true)) {
+            return true;
+        }
+
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+
+        return $fonte instanceof \App\Services\Consultas\Contracts\FonteAutoDescrita
+            && $fonte->grupoDaVitrine() === 'processual';
     }
 
     /**

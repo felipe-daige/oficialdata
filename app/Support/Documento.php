@@ -77,6 +77,32 @@ final class Documento
     }
 
     /**
+     * O dígito verificador fecha? Pergunta SEPARADA de `normalizar()`/`ehCnpj()` de propósito.
+     *
+     * Classificar e validar são coisas diferentes aqui: `normalizar()` tolera DV quebrado porque
+     * há CNPJ de dado de teste e de importação velha gravado no banco, e ele sempre classificou
+     * como CNPJ. Quem não pode tolerar é **quem vai gastar dinheiro**: origem paga cobra o erro
+     * de parâmetro. Na InfoSimples, `606` (param ausente) e `607` (param inválido) são
+     * **billable** — o documento errado não devolve nada e ainda assim custa.
+     *
+     * 🔴 Medido: a vigilância de parte do usuário de demonstração varria o `98765432000110` do
+     * `VideoDemoSeeder` (DV que não fecha) em `tribunal/tjsp/segundo-grau`, que valida DV e
+     * devolve `607`. R$ 0,20 por varredura, 13 varreduras entre 23/08 e 04/09 de 2026, zero
+     * resultado possível. Nenhuma espera conserta um dígito verificador — por isso o gate é
+     * "não chame", e não "tente de novo mais tarde".
+     */
+    public static function valido(?string $doc): bool
+    {
+        $chave = self::normalizar($doc);
+
+        return match (strlen($chave)) {
+            11 => Cpf::valido($chave),
+            14 => Cnpj::valido($chave),
+            default => false,
+        };
+    }
+
+    /**
      * O GÊMEO EM SQL de `normalizar()`, para as comparações que rodam dentro do Postgres.
      *
      * 🔴 Mudou a regra num lado, mude no outro — é o mesmo pacto do `topbar.js` com o

@@ -309,11 +309,10 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          * eletrônico)" e as duas fontes liam o MESMO portal —
          * `pje.tjmg.jus.br/pje/ConsultaPublica` redireciona para `pje-consulta-publica.tjmg.jus.br`.
          */
-        // 🔴 O 2º grau do TJSP CONTINUA fora, e é medição, não simetria esquecida:
-        // `aceitaBuscaPorDocumento()` é false — o `cposg` não indexa por CPF/CNPJ, e esta vitrine
-        // vende por documento. O card voltaria SEMPRE vazio. `tjsp_segundo_grau` (paga) segue
-        // sendo a única porta de 2ª instância de SP por documento.
-        'tjsp_esaj_segundo_grau',
+        // ℹ️ O 2º grau do TJSP saiu desta lista em 2026-09-06 e ENTROU na vitrine: a medição que
+        // o mantinha fora ("o `cposg` não indexa por CPF/CNPJ") usou um alvo sem acervo em 2ª
+        // instância. Refeita com um alvo que a fonte paga já achava, a origem devolveu 493
+        // processos — ver `TjspEsajSegundoGrauFonte::aceitaBuscaPorDocumento()`.
         // Complemento por número, sem busca por parte — a vitrine vende por CPF/CNPJ.
         'datajud_historico',
         /*

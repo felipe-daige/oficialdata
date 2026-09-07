@@ -429,7 +429,12 @@ test('o grupo oferece as paginas restantes quando a origem avisou que ha mais', 
         ->assertOk()
         ->assertSee('3</strong> página(s) de processos desta parte', false)
         // Preço exato, e o aceite continua sendo o do fluxo pago de sempre.
-        ->assertSee('R$ 1,50')
+        //
+        // ⚠️ R$ 3,00 e não R$ 1,50 desde 2026-09-06: a página adicional deixou de ter tabela
+        // própria (`paginacao.preco_pagina_adicional`, que este teste ainda seta acima e que hoje
+        // só vale como fallback) e passou a custar o MESMO que a página 1 no plano do usuário —
+        // é a mesma chamada. 3 páginas × R$ 1,00 do plano padrão.
+        ->assertSee('R$ 3,00')
         ->assertSee('/resultado/'.$lote->resultados()->first()->id.'/paginas/tjsp_primeiro_grau', false);
 });
 

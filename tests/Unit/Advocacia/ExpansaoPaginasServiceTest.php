@@ -10,6 +10,10 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
+    // ⚠️ Desde 2026-09-06 este config NÃO decide mais o preço da página adicional — ele sobrou
+    // como fallback para quando o resultado não tem lote (logo, não tem usuário). O preço real
+    // sai de `CatalogoFontesAvulsas::precoDe` no plano do usuário; os valores abaixo são os do
+    // plano padrão de um usuário de fábrica. Ver o teste da regra no fim do arquivo.
     config()->set('advocacia.paginacao.preco_pagina_adicional', 0.50);
     config()->set('advocacia.paginacao.max_paginas', 40);
 });
@@ -44,8 +48,8 @@ test('orcamento cobra so as paginas que faltam, ao preco configurado', function 
     $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
 
     expect($o['paginas_restantes'])->toBe(39)
-        ->and($o['preco'])->toBe(19.5)
-        ->and($o['preco_pagina'])->toBe(0.50)
+        ->and($o['preco'])->toBe(39.0)
+        ->and($o['preco_pagina'])->toBe(1.00)
         ->and($o['paginas'][0])->toBe(2)
         ->and($o['limitado'])->toBeFalse();
 });
@@ -60,7 +64,7 @@ test('paginas ja coletadas nao sao recobradas', function () {
     $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
 
     expect($o['paginas'])->toBe([5, 6, 7, 8, 9, 10])
-        ->and($o['preco'])->toBe(3.0);
+        ->and($o['preco'])->toBe(6.0);
 });
 
 test('usuario escolhe quantas paginas quer e o preco acompanha', function () {
@@ -69,7 +73,7 @@ test('usuario escolhe quantas paginas quer e o preco acompanha', function () {
 
     $tres = $svc->orcamento($r, 'tjsp_primeiro_grau', 3);
     expect($tres['paginas'])->toBe([2, 3, 4])
-        ->and($tres['preco'])->toBe(1.5)
+        ->and($tres['preco'])->toBe(3.0)
         // Quanto AINDA falta não muda com a escolha — é o que a tela mostra como contexto.
         ->and($tres['paginas_disponiveis'])->toBe(39)
         ->and($tres['limitado'])->toBeTrue();
@@ -77,7 +81,7 @@ test('usuario escolhe quantas paginas quer e o preco acompanha', function () {
     // Pedido maior que o disponível/teto é reduzido; pedido inválido vira 1. Nunca cobra além.
     expect($svc->orcamento($r, 'tjsp_primeiro_grau', 999)['paginas_restantes'])->toBe(39)
         ->and($svc->orcamento($r, 'tjsp_primeiro_grau', 0)['paginas_restantes'])->toBe(1)
-        ->and($svc->orcamento($r, 'tjsp_primeiro_grau', -5)['preco'])->toBe(0.5)
+        ->and($svc->orcamento($r, 'tjsp_primeiro_grau', -5)['preco'])->toBe(1.0)
         // Sem escolha = tudo o que cabe no teto (comportamento anterior preservado).
         ->and($svc->orcamento($r, 'tjsp_primeiro_grau')['paginas_restantes'])->toBe(39);
 });
@@ -91,9 +95,9 @@ test('iniciar cobra so a quantidade escolhida', function () {
 
     $lote = app(ExpansaoPaginasService::class)->iniciar($user, $r, 'tjsp_primeiro_grau', 4);
 
-    expect((float) $lote->creditos_cobrados)->toBe(2.0)
+    expect((float) $lote->creditos_cobrados)->toBe(4.0)
         ->and($lote->resultado_resumo['paginas'])->toBe([2, 3, 4, 5])
-        ->and(app(App\Services\SaldoService::class)->getBalance($user->refresh()))->toBe(48.0);
+        ->and(app(App\Services\SaldoService::class)->getBalance($user->refresh()))->toBe(46.0);
 });
 
 test('teto de paginas limita o gasto de uma expansao', function () {
@@ -103,7 +107,7 @@ test('teto de paginas limita o gasto de uma expansao', function () {
     $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
 
     expect($o['paginas_restantes'])->toBe(5)
-        ->and($o['preco'])->toBe(2.5)
+        ->and($o['preco'])->toBe(5.0)
         ->and($o['limitado'])->toBeTrue();
 });
 
@@ -122,7 +126,7 @@ test('SIGEF cobra somente as paginas 2 a 5 que a API oficial permite', function 
         ->and($orcamento['total_paginas'])->toBe(10)
         ->and($orcamento['total_paginas_consultaveis'])->toBe(5)
         ->and($orcamento['paginas_fora_limite'])->toBe(5)
-        ->and($orcamento['preco'])->toBe(2.0);
+        ->and($orcamento['preco'])->toBe(4.0);
 
     $r->resultado_dados = [
         'sigef_parcelas' => [
@@ -160,11 +164,11 @@ test('iniciar debita o valor exato, cria o lote de expansao e trava a segunda ch
 
     $lote = $svc->iniciar($user, $r, 'tjsp_primeiro_grau');
 
-    expect((float) $lote->creditos_cobrados)->toBe(1.5)
+    expect((float) $lote->creditos_cobrados)->toBe(3.0)
         ->and($lote->resultado_resumo['modo'])->toBe('expansao_paginas')
         ->and($lote->resultado_resumo['paginas'])->toBe([2, 3, 4])
         ->and($lote->resultado_resumo['resultado_origem_id'])->toBe($r->id)
-        ->and(app(App\Services\SaldoService::class)->getBalance($user))->toBe(48.5);
+        ->and(app(App\Services\SaldoService::class)->getBalance($user))->toBe(47.0);
 
     Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\ExpandirPaginasJob::class);
 
@@ -185,4 +189,36 @@ test('saldo insuficiente nao debita nem enfileira', function () {
 
     expect(app(App\Services\SaldoService::class)->getBalance($user))->toBe(1.0);
     Illuminate\Support\Facades\Queue::assertNothingPushed();
+});
+
+// ── O preço da página adicional segue o PLANO, não uma tabela própria ────────────
+
+/*
+ * 🔴 Página adicional é a MESMA chamada da página 1. Enquanto o preço vinha de
+ * `advocacia.paginacao.preco_pagina_adicional`, ele mentia nas duas pontas: cobrava de quem tem
+ * a fonte inclusa no plano, e cobrava igual por uma origem que nos custa R$ 0,20 e por uma que
+ * nos custa R$ 0,00 (as e-SAJ próprias, desde 2026-09-06).
+ *
+ * Este teste crava a REGRA, não um número: o preço da página é o que `precoDe` devolve para
+ * aquele usuário. O `beforeEach` deixa o config antigo em 0,50 justamente para que um valor
+ * diferente prove que ele deixou de ser a fonte da verdade.
+ */
+test('o preco da pagina e o preco da fonte no plano do usuario, nao o config fixo', function () {
+    $user = User::factory()->create();
+    $r = resultadoComBloco([
+        'total_paginas' => 3, 'pagina_atual' => 1, 'tem_mais_paginas' => true, 'registros' => [],
+    ], $user);
+
+    $esperado = app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe(
+        'tjsp_primeiro_grau',
+        ['documento' => '02558157000162', 'tipo_pessoa' => 'PJ', 'user_id' => $user->id],
+        $user->id,
+    );
+
+    $o = app(ExpansaoPaginasService::class)->orcamento($r, 'tjsp_primeiro_grau');
+
+    expect($o['preco_pagina'])->toBe(round($esperado, 2))
+        ->and($o['preco'])->toBe(round(2 * $esperado, 2))
+        // A trava do teste: o número fixo do config NÃO decide mais.
+        ->and($o['preco_pagina'])->not->toBe(0.50);
 });

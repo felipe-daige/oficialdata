@@ -241,3 +241,131 @@ test('o modal de cobertura lista os tribunais atendidos e nao promete o que nao 
         // apagada. O que o teste guarda é a PROMESSA: a tela diz o que não cobre.
         ->assertSee('Cobertura em expansão');
 });
+
+// ── Grau na linha: só aparece quando o acervo tem as DUAS instâncias ─────────────
+
+/** Processo do acervo, com o grau explícito. */
+function processoNoGrau(User $user, int $grau, string $cnj, string $formatado, string $classe): Processo
+{
+    return Processo::create([
+        'user_id' => $user->id,
+        'numero_cnj' => $cnj,
+        'numero_formatado' => $formatado,
+        'tribunal' => '8.26',
+        'grau' => $grau,
+        'classe' => $classe,
+    ]);
+}
+
+/*
+ * 🔴 Regra desta view, escrita no cabeçalho dela: "rótulo só se paga quando o valor varia".
+ * Foi por isso que a faixa de 6 colunas caiu em 2026-08-06 — `tribunal` tinha UM valor distinto
+ * em 82 processos.
+ *
+ * O grau era um desses: enquanto o acervo do TJSP vinha só do 1º grau, imprimir "1º grau" em toda
+ * linha seria a mesma coluna morta de volta. Desde 2026-09-06 o 2º grau entrou (25 recursos ao
+ * lado de 30 processos de origem, no MESMO cliente) e o usuário não tinha como saber qual era
+ * qual — os dois são "8.26" e a classe nem sempre denuncia.
+ */
+test('o grau aparece na linha quando o acervo tem as duas instancias', function () {
+    processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
+    processoNoGrau($this->user, 2, '20000022220218260000', '2000002-22.2021.8.26.0000', 'Apelação Cível');
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
+        ->assertOk()
+        ->assertSee('1º grau')
+        ->assertSee('2º grau');
+});
+
+test('acervo de um grau so NAO imprime o selo — seria coluna morta', function () {
+    processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
+    processoNoGrau($this->user, 1, '10000033320208260100', '1000003-33.2020.8.26.0100', 'Execução Fiscal');
+
+    // Todo mundo no mesmo grau: o selo não distingue nada e só rouba altura da linha.
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
+        ->assertOk()
+        ->assertDontSee('1º grau');
+});
+
+/*
+ * Dentro do GRUPO de um cliente as instâncias ganham subtítulo. Só ali, e a distinção importa:
+ *
+ *  - a lista plana é FILA DE TRABALHO, ordenada por urgência (`ORDEM_PADRAO = utilidade`).
+ *    Agrupar por grau nela enterraria um prazo de amanhã do 2º grau embaixo de trinta processos
+ *    sem prazo do 1º — quebraria a promessa central do produto para ganhar arrumação;
+ *  - o grupo do cliente é CARTEIRA. Ali "o que ele tem em cada instância" é a leitura natural,
+ *    e a ordenação por urgência continua valendo DENTRO de cada bloco.
+ */
+test('o grupo do cliente separa as instancias em blocos', function () {
+    $cliente = App\Models\Cliente::create([
+        'user_id' => $this->user->id,
+        'tipo_pessoa' => 'PJ',
+        'documento' => '29979036000140',
+        'nome' => 'INSS',
+    ]);
+
+    foreach ([[1, '10000011120208260100', '1000001-11.2020.8.26.0100'], [2, '20000022220218260000', '2000002-22.2021.8.26.0000']] as [$grau, $cnj, $fmt]) {
+        processoNoGrau($this->user, $grau, $cnj, $fmt, 'Classe '.$grau)
+            ->update(['cliente_id' => $cliente->id]);
+    }
+
+    $this->actingAs($this->user)
+        ->get('/app/processos/grupo?alvo=cliente:'.$cliente->id)
+        ->assertOk()
+        ->assertSee('1º grau')
+        ->assertSee('2º grau')
+        // O subtítulo diz QUANTOS, senão o bloco não informa nada que o selo já não dissesse.
+        ->assertSee('1 processo');
+});
+
+// ── Filtro por tribunal e grau: o recorte de que a vigilância precisa ────────────
+
+/*
+ * A vigilância é uma assinatura de **parte × tribunal × grau** — é isso que o cliente paga. Sem
+ * estes dois filtros, um link vindo de lá cairia no acervo inteiro da parte (1.246 processos
+ * medidos no INSS, com 1.106 do 1º grau misturados aos 140 do 2º) e não mostraria o que aquela
+ * assinatura de fato vigia.
+ *
+ * ⚠️ O recorte é do LINK, não do acervo: quem entra por `/app/processos/acervo` continua vendo
+ * tudo. Filtro ausente não filtra.
+ */
+test('o acervo recorta por grau quando pedido', function () {
+    processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
+    processoNoGrau($this->user, 2, '20000022220218260000', '2000002-22.2021.8.26.0000', 'Apelação Cível');
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&grau=2')
+        ->assertOk()
+        ->assertSee('2000002-22.2021.8.26.0000')
+        ->assertDontSee('1000001-11.2020.8.26.0100');
+});
+
+test('o acervo recorta por tribunal quando pedido', function () {
+    processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
+    $outro = processoNoGrau($this->user, 1, '10000044420208130024', '1000004-44.2020.8.13.0024', 'Execução');
+    $outro->update(['tribunal' => '8.13']);
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&tribunal=8.13')
+        ->assertOk()
+        ->assertSee('1000004-44.2020.8.13.0024')
+        ->assertDontSee('1000001-11.2020.8.26.0100');
+});
+
+test('sem filtro o acervo continua mostrando TUDO', function () {
+    processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
+    processoNoGrau($this->user, 2, '20000022220218260000', '2000002-22.2021.8.26.0000', 'Apelação Cível');
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
+        ->assertOk()
+        ->assertSee('1000001-11.2020.8.26.0100')
+        ->assertSee('2000002-22.2021.8.26.0000');
+});
+
+test('grau invalido e ignorado, nao zera a lista', function () {
+    processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
+
+    // Só 1 e 2 existem. Valor fora disso não pode virar `where grau = 9` e devolver vazio — o
+    // usuário leria "não tenho processos" sobre um acervo cheio.
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&grau=9')
+        ->assertOk()
+        ->assertSee('1000001-11.2020.8.26.0100');
+});

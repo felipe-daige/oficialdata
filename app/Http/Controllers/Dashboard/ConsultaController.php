@@ -4417,6 +4417,26 @@ class ConsultaController extends Controller
                 ),
             ]);
 
+        /*
+         * Quais lotes desta página trouxeram PESQUISA PROCESSUAL — os únicos que ganham o atalho
+         * para `/app/processos/busca/{lote}`.
+         *
+         * 🔴 Aquela tela era um beco: chegava-se nela pelo redirect do JS logo após buscar por
+         * CPF/CNPJ, ou pelo botão do resultado, e não havia volta. Fechada a aba, o recorte do que
+         * aquela consulta trouxe só era alcançável colando a URL. Ela nasceu como PASSO de um
+         * fluxo, mas guarda o que nenhuma outra tela mostra, e isso não expira.
+         *
+         * UMA query para a página inteira (`whereIn`), não uma por linha: o histórico é paginado e
+         * um `->resultados` dentro do laço da view é o N+1 clássico desta tela.
+         */
+        $lotesProcessuais = ConsultaResultado::query()
+            ->whereIn('consulta_lote_id', $lotes->getCollection()->pluck('id')->all())
+            ->get(['consulta_lote_id', 'resultado_dados'])
+            ->filter(fn (ConsultaResultado $r) => $this->temPesquisaProcessual($r))
+            ->pluck('consulta_lote_id')
+            ->unique()
+            ->flip();
+
         $planosFiltro = MonitoramentoPlano::ativos()
             ->sortBy('nome')
             ->values();
@@ -4432,6 +4452,7 @@ class ConsultaController extends Controller
         $data = [
             'lotes' => $lotes,
             'previewsLotes' => $previewsLotes,
+            'lotesProcessuais' => $lotesProcessuais,
             'filtros' => $filtros,
             'filtrosAtivos' => count(array_filter($filtros, fn ($value) => $value !== null && $value !== '')),
             'planosFiltro' => $planosFiltro,
@@ -4562,6 +4583,7 @@ class ConsultaController extends Controller
             'com_parecer' => 0,
         ];
         $analise = null;
+        $temProcessual = false;
         $resultadoResumoTela = null;
         $valorEstornadoLote = 0.0;
 
@@ -4583,6 +4605,7 @@ class ConsultaController extends Controller
 
             if ($temResultadosNoLote) {
                 $analise = app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->analiseLote($resultadosDetalhe);
+                $temProcessual = $this->loteTemPesquisaProcessual($resultadosDetalhe);
                 $resultadoResumoTela = $this->resumoPublicoDoLote($resultadosDetalhe, $valorEstornadoLote);
                 $resultados = $this->paginateConsultaLoteResultados($resultadosDetalhe, $perPageResultados, $request);
             }
@@ -4672,6 +4695,7 @@ class ConsultaController extends Controller
             'retryPendentes' => $retryPendentes,
             'resultadoResumoTela' => $resultadoResumoTela,
             'valorEstornadoLote' => $valorEstornadoLote,
+            'temProcessual' => $temProcessual,
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -4683,6 +4707,55 @@ class ConsultaController extends Controller
         return view(self::AUTH_LAYOUT_VIEW, array_merge([
             'initialView' => $loteView,
         ], $data));
+    }
+
+    /**
+     * Este resultado tem bloco de PESQUISA PROCESSUAL?
+     *
+     * Lê as chaves do `resultado_dados` direto, sem montar a fita de certidões: aqui a pergunta é
+     * binária e roda sobre a página inteira do histórico. Quem responde continua sendo o
+     * `ResultadoDetalhePresenter` — a mesma autoridade do card e do botão do resultado, para as
+     * três telas nunca discordarem sobre o que é pesquisa e o que é certidão.
+     */
+    private function temPesquisaProcessual(ConsultaResultado $resultado): bool
+    {
+        $presenter = app(\App\Services\Consultas\ResultadoDetalhePresenter::class);
+        $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+
+        foreach (array_keys($dados) as $chave) {
+            if (! str_starts_with((string) $chave, '_') && $presenter->ehPesquisaProcessual((string) $chave)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * O lote trouxe PESQUISA PROCESSUAL? É o que decide se a ponte para `/app/processos` aparece.
+     *
+     * Lê a fita de certidões que o `buildConsultaLoteResultadosDetalhe` já montou — nenhuma
+     * consulta nova ao banco e nenhuma segunda lista de "quais fontes são processuais": quem
+     * responde é o `ResultadoDetalhePresenter`, o mesmo que decide o vocabulário "N processos"
+     * dentro do card.
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $resultadosDetalhe
+     */
+    private function loteTemPesquisaProcessual($resultadosDetalhe): bool
+    {
+        $presenter = app(\App\Services\Consultas\ResultadoDetalhePresenter::class);
+
+        foreach ($resultadosDetalhe as $linha) {
+            foreach ((array) ($linha['certidoes'] ?? []) as $chip) {
+                $chave = (string) ($chip['chave'] ?? '');
+
+                if ($chave !== '' && $presenter->ehPesquisaProcessual($chave)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -54,7 +54,32 @@ class VigilanciaController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        /*
+         * Quantos processos do acervo cada assinatura vigia — contado por (parte, tribunal, grau),
+         * que é exatamente o que ela É. Até 2026-09-06 esta tela não tinha link para processo
+         * nenhum: o cliente pagava a mensalidade e, para ver o que foi encontrado, saía daqui e
+         * filtrava o acervo na mão.
+         *
+         * UMA query agregada para a tela inteira, não uma por linha: são poucas assinaturas hoje,
+         * mas `count()` dentro do laço da view é o N+1 que nasce inocente e cresce com a venda.
+         *
+         * Zero é resposta legítima e precisa aparecer: vigilância se manifesta pelo SILÊNCIO, e
+         * sem o contador "ainda não achou nada" e "está quebrada" ficam indistinguíveis.
+         */
+        $achados = \App\Models\Processo::query()
+            ->where('user_id', Auth::id())
+            ->whereNotNull('tribunal')
+            ->whereNotNull('grau')
+            ->selectRaw('participante_id, cliente_id, tribunal, grau, count(*) as total')
+            ->groupBy('participante_id', 'cliente_id', 'tribunal', 'grau')
+            ->get()
+            ->mapWithKeys(fn ($l) => [
+                ($l->participante_id ? 'participante:'.$l->participante_id : 'cliente:'.$l->cliente_id)
+                    .'|'.$l->tribunal.'|'.$l->grau => (int) $l->total,
+            ]);
+
         $data = [
+            'achadosPorVigilancia' => $achados,
             'habilitada' => $this->vigilancias->habilitada(),
             // O preço é o da CADÊNCIA, e a tela mostra a tabela inteira: quem contrata escolhe o
             // ritmo, e é o ritmo que define a mensalidade. Sem desconto de plano em nenhum ponto

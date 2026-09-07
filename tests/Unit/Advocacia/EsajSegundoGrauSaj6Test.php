@@ -131,9 +131,9 @@ it('abre as fichas quando UM número devolve mais de um recurso, em vez de dizer
 
 // ------------------------------------------------------------------ contrato das fontes
 
-it('declara busca por documento no 2º grau — o inverso do TJSP, e é medição', function () {
-    // `TjspEsajSegundoGrauFonte` devolve `false` porque o `cposg` de lá respondeu "Não existem
-    // informações" a um CNPJ com 1.000 processos no 1º grau. Aquilo é o TJSP, não a família.
+it('declara busca por documento no 2º grau, a família inteira', function () {
+    // Desde 2026-09-06 o TJSP também: a medição que o mantinha fora usou um alvo sem acervo em
+    // 2ª instância. A família toda indexa por documento — ver `TjspEsajSegundoGrauFonte`.
     expect((new TjceEsajSegundoGrauFonte)->aceitaBuscaPorDocumento())->toBeTrue()
         ->and((new TjacEsajSegundoGrauFonte)->aceitaBuscaPorDocumento())->toBeTrue()
         ->and((new TjamEsajSegundoGrauFonte)->aceitaBuscaPorDocumento())->toBeTrue()
@@ -156,4 +156,60 @@ it('mantém o 1º grau do TJMS desligado mesmo com a família liberada', functio
     config()->set('consultas.providers.esaj.portais.tjms.captcha_pronto', true);
 
     expect((new TjmsEsajPrimeiroGrauFonte)->pronta())->toBeTrue();
+});
+
+// ── O 2º grau do TJSP (SAJ5) indexa por documento — e o parser é que não lia ─────
+
+/*
+ * 🔴 Corrige a medição de 2026-09-01 que gerou `aceitaBuscaPorDocumento() === false` no TJSP.
+ * O `cposg` SEMPRE aceitou `DOCPARTE`: o CNPJ testado à época simplesmente não tinha processo
+ * em 2ª instância. Medido em 2026-09-06 com o `29979036000140`, que a fonte PAGA já havia
+ * encontrado: o portal declara **493 processos** e devolve 25 âncoras na página 1.
+ *
+ * As duas divergências de marcação do SAJ5 contra o `cpopg`, que faziam a relação voltar vazia:
+ *  1. a âncora do 2º grau tem `processo.codigo` e **não tem `processo.foro`** — 2ª instância não
+ *     tem foro, e o regex exigia os dois pedaços, casando 0 de 25;
+ *  2. o total não vem em `id="contadorDeProcessos"` e sim em `class="resultadoPaginacao"`.
+ */
+test('a relacao do cposg do TJSP e lida mesmo sem processo.foro na ancora', function () {
+    $parser = app(App\Services\Consultas\Esaj\ProcessoParser::class);
+    $html = file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cposg_relacao_documento.html'));
+
+    $itens = $parser->itensDaRelacao($html);
+
+    expect($itens)->toHaveCount(25)
+        ->and($itens[0]['codigo'])->not->toBe('')
+        // Sem foro, e isso é o normal do 2º grau — não um dado faltando.
+        ->and($itens[0]['foro'])->toBe('')
+        ->and($itens[0]['processo'])->toMatch('/^\d{7}-\d{2}\.\d{4}\.8\.26\.\d{4}$/');
+});
+
+test('o total do 2o grau vem da paginacao, nao do contador do 1o grau', function () {
+    $parser = app(App\Services\Consultas\Esaj\ProcessoParser::class);
+
+    // TJSP (SAJ5): 493 declarados pelo portal — 20 páginas, não 1.
+    expect($parser->totalDaRelacao(
+        file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cposg_relacao_documento.html'))
+    ))->toBe(493);
+
+    // 🔴 E o mesmo defeito já estava EM PRODUÇÃO nos SAJ6: sem esta leitura o `abrirRelacao`
+    // caía em `count($itens)` = 25 e anunciava "1 página" sobre um acervo de 431.
+    expect($parser->totalDaRelacao(
+        file_get_contents(base_path('tests/Fixtures/Esaj/tjce_cposg5_relacao_documento.html'))
+    ))->toBe(431);
+});
+
+test('o 1o grau continua lendo o contador dele — o novo caminho e fallback', function () {
+    $parser = app(App\Services\Consultas\Esaj\ProcessoParser::class);
+    $html = file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cpopg_relacao.html'));
+
+    expect($parser->totalDaRelacao($html))->toBe(1000)
+        ->and($parser->itensDaRelacao($html))->toHaveCount(25)
+        // No 1º grau o foro EXISTE e endereça a ficha; não pode virar vazio na mudança.
+        ->and($parser->itensDaRelacao($html)[0]['foro'])->not->toBe('');
+});
+
+test('o TJSP 2o grau passa a aceitar busca por documento', function () {
+    expect(app(App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte::class)
+        ->aceitaBuscaPorDocumento())->toBeTrue();
 });

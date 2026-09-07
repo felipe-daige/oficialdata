@@ -271,14 +271,23 @@ it('para de paginar quando a origem não devolve mais cursor', function () {
 });
 
 /**
- * ⚠️ MEDIDO, não conservadorismo: `cbPesquisa=DOCPARTE` no `cposg` devolveu "Não existem
- * informações" para um CNPJ que tem 1.000 processos no 1º grau. Declarar cobertura que a origem
- * não atende faria o roteador escolher esta fonte para uma busca que sempre volta vazia.
+ * 🔴 Este teste cravava `toBeFalse()` até 2026-09-06, apoiado numa medição real e numa conclusão
+ * errada: `cbPesquisa=DOCPARTE` devolveu "Não existem informações" para o `02558157000162`, que
+ * tem 1.000 processos no 1º grau — e daí se concluiu que o `cposg` não indexa por documento.
+ *
+ * O alvo é que estava errado. Ter mil processos em 1ª instância não implica ter um único recurso
+ * em 2ª. Refeito com o `29979036000140` — escolhido por ser um alvo que a fonte PAGA já havia
+ * encontrado — o mesmo `cposg` devolveu **493 processos encontrados**. O índice sempre existiu;
+ * quem não lia era o `ProcessoParser`, que exigia `processo.foro` na âncora (2ª instância não tem
+ * foro) e buscava o total num `id` que só o 1º grau publica.
+ *
+ * ⚠️ Fica a regra no lugar da antiga: **um alvo negativo não mede um índice.** Só declara "a
+ * origem não indexa por X" o teste cujo alvo comprovadamente tem acervo naquele grau.
  */
-it('não declara busca por documento no 2º grau, que a origem não indexa', function () {
+it('declara busca por documento no 2º grau — o cposg indexa, e foi medido de novo', function () {
     $fonte = new TjspEsajSegundoGrauFonte;
 
-    expect($fonte->aceitaBuscaPorDocumento())->toBeFalse()
+    expect($fonte->aceitaBuscaPorDocumento())->toBeTrue()
         ->and($fonte->aceitaNumeroProcesso())->toBeTrue()
         ->and($fonte->grausAtendidos())->toBe([2])
         ->and($fonte->slug())->toBe('esaj/tjsp/segundo-grau')

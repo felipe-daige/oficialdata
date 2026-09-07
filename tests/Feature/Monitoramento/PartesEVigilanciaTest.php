@@ -1502,12 +1502,22 @@ test('tribunal de robo proprio tem tabela propria e o pago segue na de sempre', 
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
     ligarFontesProcessuais();
 
+    // ⚠️ O destino PAGO desta comparação é o TJRJ desde 2026-09-06. Era o TJSP 2º grau, que saiu
+    // da InfoSimples para o robô próprio: os DOIS graus do TJSP custam R$ 0,00 hoje e o tribunal
+    // deixou de ter um lado caro para contrastar. O TJRJ não está entre as fontes liberadas por
+    // padrão, então entra aqui.
+    config(['advocacia.fontes_publicas_liberadas' => array_unique(array_merge(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['tjrj_processos'],
+    ))]);
+
     $vigilancias = app(VigilanciaPartes::class);
 
-    // No TJSP o 1º grau é o e-SAJ que lemos direto (custo R$ 0,00) e o 2º cai na InfoSimples
-    // (R$ 0,20 por chamada) — o mesmo tribunal com dois custos e, agora, dois preços.
+    // No TJSP os dois graus são o e-SAJ que lemos direto (custo R$ 0,00) e dividem a tabela do
+    // robô próprio; o TJRJ sai pela InfoSimples (R$ 0,24 por chamada) e fica na tabela paga.
     expect($vigilancias->precos(null, '8.26', 1))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50])
-        ->and($vigilancias->precos(null, '8.26', 2))->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00])
+        ->and($vigilancias->precos(null, '8.26', 2))->toBe([1 => 3.00, 3 => 1.50, 7 => 1.00, 30 => 0.50])
+        ->and($vigilancias->precos(null, '8.19', 1))->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00])
         // Sem destino a tabela é a PAGA: default barato precificaria de graça o tribunal caro.
         ->and($vigilancias->precos())->toBe([1 => 7.00, 3 => 3.00, 7 => 2.00, 30 => 1.00]);
 });
@@ -1526,25 +1536,33 @@ test('no Corporativo a vigilancia sai AO CUSTO da fonte, nao de graca', function
         'ciclo' => 'mensal',
     ]);
 
+    // ⚠️ O lado PAGO é o TJRJ desde 2026-09-06, e não mais o TJSP 2º grau: ele saiu da InfoSimples
+    // para o robô próprio, então os dois graus do TJSP custam R$ 0,00 e nenhum deles serve de
+    // contraste com o grátis. O TJRJ não vem liberado por padrão.
+    config(['advocacia.fontes_publicas_liberadas' => array_unique(array_merge(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        ['tjrj_processos'],
+    ))]);
+
     $parte = parteVigiavel($this->user->id);
 
     $roboProprio = app(VigilanciaPartes::class)
         ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1);
     $pago = app(VigilanciaPartes::class)
-        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 2);
+        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.19', 1);
 
-    // Grátis SÓ onde o custo é zero. No 2º grau a consulta sai pela InfoSimples a R$ 0,20 por
-    // chamada, e o topo da escada paga esse repasse — vigiar de graça ali custaria R$ 4,20/mês do
+    // Grátis SÓ onde o custo é zero. No TJRJ a consulta sai pela InfoSimples a R$ 0,24 por
+    // chamada, e o topo da escada paga esse repasse — vigiar de graça ali custaria R$ 5,04/mês do
     // nosso caixa por parte, e contradiria a tela de processos, que cobra a mesma fonte.
     // As verificações vêm do helper, não de um 21 cravado: dias úteis mudam de mês para mês e o
     // teste tem de acompanhar o mesmo número que a tela promete.
     $mes = app(VigilanciaPartes::class)->verificacoesNoMes(1);
 
     expect((float) $roboProprio->preco_mensal)->toBe(0.00)
-        ->and((float) $pago->preco_mensal)->toBe(round(0.20 * $mes, 2))
+        ->and((float) $pago->preco_mensal)->toBe(round(0.24 * $mes, 2))
         // Converge com a varredura: a mesma fonte, o mesmo plano, o mesmo número por consulta.
         ->and(app(App\Services\Monitoramento\PrecoMonitoramento::class)
-            ->porVarreduraDaFonte($this->user->fresh(), 'tjsp_segundo_grau'))->toBe(0.20);
+            ->porVarreduraDaFonte($this->user->fresh(), 'tjrj_processos'))->toBe(0.24);
 });
 
 test('custo nao mapeado nao vira consulta de graca no Corporativo', function () {
@@ -1656,4 +1674,104 @@ test('nenhuma fonte do catalogo fica ACIMA do preco fixo no plano ao custo', fun
         expect($catalogo->precoDe($chave, [], $this->user->id))->toBe((float) $custo, $chave)
             ->and((float) $custo)->toBeGreaterThan($fixo);
     }
+});
+
+// ── Guard de dígito verificador: documento quebrado nunca vira chamada paga ──────
+
+test('parte com DV invalido nao vira chamada paga — a vigilancia pausa', function () {
+    config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
+    ligarFontesProcessuais();
+    $fake = fakeProviderVigilancia();
+
+    // O `$cnpjBoreal` do VideoDemoSeeder, vivo em produção com vigilância ATIVA. O endpoint do
+    // TJSP 2º grau valida DV e devolve `607` — BILLABLE, R$ 0,20 por varredura. Foram 13 delas
+    // entre 23/08 e 04/09 de 2026, uma por dia, sem nenhum resultado possível.
+    $parte = parteVigiavel($this->user->id, '98765432000110');
+    $vigilancia = app(VigilanciaPartes::class)
+        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1);
+
+    $r = app(VigilanciaPartes::class)->executar(collect([$vigilancia->fresh()]));
+
+    expect($fake->chamadas)->toBe([])
+        ->and($r['chamadas'])->toBe(0);
+
+    // PAUSA e não adia: nenhuma espera conserta um dígito verificador, e `pausada_motivo`
+    // fora de (null, 'cobertura') tira a vigilância da seleção do comando de varredura.
+    expect($vigilancia->fresh()->pausada_motivo)->toBe('documento');
+});
+
+test('vigilancia com DV invalido nao cobra o cliente nem se despausa sozinha', function () {
+    config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
+    ligarFontesProcessuais();
+    fakeProviderVigilancia();
+
+    $parte = parteVigiavel($this->user->id, '98765432000110');
+    $vigilancia = app(VigilanciaPartes::class)
+        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 1);
+
+    // Ciclo vencido: é aqui que `cobrarVigilancia` debitaria a mensalidade e, via
+    // `liberarVigilancia`, zeraria o `pausada_motivo` — devolvendo a vigilância à varredura.
+    $vigilancia->forceFill(['cobrado_ate' => now()->subDay(), 'pausada_motivo' => 'documento'])->saveQuietly();
+    $saldoAntes = $this->user->fresh()->credits;
+
+    $estado = app(CobrancaMonitoramento::class)->cobrarVigilancia($vigilancia->fresh());
+
+    expect($estado)->toBe(CobrancaMonitoramento::SEM_DOCUMENTO)
+        ->and($this->user->fresh()->credits)->toEqual($saldoAntes)
+        ->and($vigilancia->fresh()->pausada_motivo)->toBe('documento');
+});
+
+// ── A ponte da vigilância para o acervo que ela vigia ────────────────────────────
+
+/*
+ * 🔴 Até 2026-09-06 a tela `/app/vigilancia` não tinha UM link para processo nenhum: o cliente
+ * pagava a mensalidade para ser avisado e, para ver o que foi encontrado, precisava sair, ir ao
+ * acervo e filtrar na mão.
+ *
+ * O link recorta pelo que a assinatura É — parte × tribunal × grau —, e não pela parte inteira:
+ * no INSS medido são 1.246 processos, 1.106 do 1º grau misturados aos 140 do 2º. Mandar o usuário
+ * para tudo seria devolver o problema que o filtro veio resolver. O acervo, por sua vez, continua
+ * mostrando tudo para quem entra por ele: o recorte é do link.
+ */
+test('a vigilancia leva ao acervo daquele tribunal e grau, com o contador', function () {
+    config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
+    ligarFontesProcessuais();
+
+    $parte = parteVigiavel($this->user->id);
+    app(VigilanciaPartes::class)
+        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 2);
+
+    // Dois processos da parte: um no acervo que a vigilância cobre, outro fora dele.
+    App\Models\Processo::create([
+        'user_id' => $this->user->id, 'participante_id' => $parte->id,
+        'numero_cnj' => '20000022220218260000', 'numero_formatado' => '2000002-22.2021.8.26.0000',
+        'tribunal' => '8.26', 'grau' => 2, 'classe' => 'Apelação',
+    ]);
+    App\Models\Processo::create([
+        'user_id' => $this->user->id, 'participante_id' => $parte->id,
+        'numero_cnj' => '10000011120208260100', 'numero_formatado' => '1000001-11.2020.8.26.0100',
+        'tribunal' => '8.26', 'grau' => 1, 'classe' => 'Comum',
+    ]);
+
+    $this->actingAs($this->user)->get('/app/vigilancia')
+        ->assertOk()
+        ->assertSee('alvo=participante%3A'.$parte->id.'&amp;tribunal=8.26&amp;grau=2', false)
+        // Conta só o que ESTA assinatura vigia — 1 de 2.
+        ->assertSee('1 processo encontrado');
+});
+
+test('vigilancia sem nenhum achado nao vira link para tela vazia', function () {
+    config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
+    ligarFontesProcessuais();
+
+    $parte = parteVigiavel($this->user->id);
+    app(VigilanciaPartes::class)
+        ->assinar($this->user, ['tipo' => 'participante', 'id' => $parte->id], '8.26', 2);
+
+    // Nada encontrado ainda: clicar levaria a uma tela vazia sem explicação, que lê como defeito.
+    // O estado é dito em texto, e ele também responde "a vigilância está produzindo?".
+    $this->actingAs($this->user)->get('/app/vigilancia')
+        ->assertOk()
+        ->assertSee('Nenhum processo encontrado ainda')
+        ->assertDontSee('tribunal=8.26&amp;grau=2', false);
 });

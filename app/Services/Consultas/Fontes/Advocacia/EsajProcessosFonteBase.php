@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteAutoDescrita;
+use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
@@ -50,7 +51,7 @@ use App\Support\Documento;
  * decide entre duas prontas. Registrar esta ANTES da paga é o que faz a varredura sair de graça;
  * deixar a paga registrada atrás é a rede de segurança.
  */
-abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteProcessual, FonteSemComprovanteDaOrigem
+abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, FontePaginada, FonteProcessual, FonteSemComprovanteDaOrigem
 {
     use ProcessosDeRelacaoSimples {
         dadosProcessoDe as private dadosProcessoDeRelacaoSimples;
@@ -383,10 +384,123 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'total_registros' => $total,
             'registros' => array_map(fn (array $r) => $this->linha($r), $registros),
             'tem_mais_paginas' => (int) ($data['paginas'] ?? 1) > (int) ($data['pagina_atual'] ?? 1),
+            // Sem estes dois o `ExpansaoPaginasService` não consegue orçar: ele precisa saber
+            // onde a relação parou e quantas páginas existem. Ficaram de fora até 2026-09-06 e o
+            // efeito era mudo — o card dizia "493 na origem, 25 aqui" e não havia como pedir o
+            // resto, porque `orcamento()` devolvia null.
+            'pagina_atual' => max(1, (int) ($data['pagina_atual'] ?? 1)),
+            'total_paginas' => max(1, (int) ($data['paginas'] ?? 1)),
+            // Quantos processos já foram DETALHADOS (ficha aberta). Separado de `total_registros`,
+            // que é o que a origem declara — a mesma divisão que o SIGEF faz com `total_recebidos`.
+            'total_detalhados' => count($registros),
             'fichas_truncadas' => $truncadas,
             'mensagem' => $this->mensagem($total, count($registros), $truncadas),
             'consultado_em' => now()->toIso8601String(),
         ]);
+    }
+
+    /** O e-SAJ entrega 25 por página, no `cpopg` e no `cposg`. */
+    public function paginasPorChamada(): int
+    {
+        return 25;
+    }
+
+    public function itemPaginadoSingular(): string
+    {
+        return 'processo';
+    }
+
+    public function itemPaginadoPlural(): string
+    {
+        return 'processos';
+    }
+
+    /**
+     * `null`: o e-SAJ não tem teto próprio como a API do SIGEF (que para na página 5). Quem
+     * limita aqui é o tamanho do acervo e o teto por execução do `ExpansaoPaginasService`.
+     */
+    public function paginaMaximaConsultavel(): ?int
+    {
+        return null;
+    }
+
+    /**
+     * Mescla uma página nova no bloco já persistido.
+     *
+     * 🔴 `total_registros` NÃO é recontado: ele é o total que a ORIGEM declara (493 num CNPJ
+     * grande), e sobrescrevê-lo com o que já se coletou subdeclararia o acervo justamente na
+     * tela em que o usuário decide se compra mais páginas. Quem cresce é `total_detalhados`.
+     * É a mesma divisão do SIGEF (`total_recebidos`), e o oposto do TJSP pago, cuja relação só
+     * conta o que veio.
+     *
+     * A deduplicação é pelo número do processo porque o portal REORDENA entre chamadas — a
+     * página 2 pedida depois pode repetir um item que já veio na 1.
+     *
+     * @param  array<string,mixed>  $bloco
+     * @param  array<string,mixed>  $novo
+     * @return array<string,mixed>
+     */
+    public function mesclarPagina(array $bloco, array $novo, int $pagina): array
+    {
+        $registros = (array) ($bloco['registros'] ?? []);
+
+        $indice = [];
+        foreach ($registros as $registro) {
+            if (($id = $this->identidadeDaLinha((array) $registro)) !== '') {
+                $indice[$id] = true;
+            }
+        }
+
+        foreach ((array) ($novo['registros'] ?? []) as $registro) {
+            $id = $this->identidadeDaLinha((array) $registro);
+
+            if ($id !== '' && isset($indice[$id])) {
+                continue;
+            }
+
+            if ($id !== '') {
+                $indice[$id] = true;
+            }
+
+            $registros[] = $registro;
+        }
+
+        $coletadas = array_values(array_unique(array_merge(
+            array_map('intval', (array) ($bloco['paginas_coletadas'] ?? [])),
+            [(int) ($bloco['pagina_atual'] ?? 1), $pagina],
+        )));
+        sort($coletadas);
+
+        $totalPaginas = max(1, (int) ($bloco['total_paginas'] ?? 1));
+        $detalhados = count($registros);
+        $totalOrigem = max((int) ($bloco['total_registros'] ?? 0), $detalhados);
+        $completa = count($coletadas) >= $totalPaginas;
+
+        $bloco['registros'] = $registros;
+        $bloco['total_registros'] = $totalOrigem;
+        $bloco['total_detalhados'] = $detalhados;
+        $bloco['paginas_coletadas'] = $coletadas;
+        $bloco['pagina_atual'] = $pagina;
+        $bloco['tem_mais_paginas'] = ! $completa;
+        $bloco['status'] = $detalhados === 0 ? 'Negativa' : 'Positiva';
+        $bloco['nada_consta'] = $detalhados === 0;
+        $bloco['mensagem'] = $this->mensagem($totalOrigem, $detalhados, (int) ($bloco['fichas_truncadas'] ?? 0));
+
+        return $bloco;
+    }
+
+    /** Número do processo, só dígitos — a chave de dedup entre páginas. */
+    private function identidadeDaLinha(array $registro): string
+    {
+        foreach (['processo', 'numero_processo'] as $campo) {
+            $valor = trim((string) ($registro[$campo] ?? ''));
+
+            if ($valor !== '') {
+                return preg_replace('/\D/', '', $valor) ?: $valor;
+            }
+        }
+
+        return '';
     }
 
     /**
