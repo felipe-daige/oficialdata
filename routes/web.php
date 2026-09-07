@@ -964,6 +964,10 @@ Route::middleware([
     // uma carteira de 20 clientes, e ninguém confere 280 vezes o que compra.
     Route::post('app/vigilancia/lote', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'assinarLote'])
         ->name('app.vigilancia.assinar-lote');
+    // Status da varredura de linha de base — a espera que o cartão único deu a esta tela.
+    // docs/plataforma/design-system/progresso-card.md
+    Route::get('app/vigilancia/status', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'status'])
+        ->name('app.vigilancia.status');
     // Trocar de cadência é rota PRÓPRIA, não cancelar+reassinar: reassinar cobraria um ciclo novo
     // na hora e perderia a linha de base do acervo — quem quer pagar menos pagaria mais.
     Route::patch('app/vigilancia/{id}/cadencia', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'cadencia'])

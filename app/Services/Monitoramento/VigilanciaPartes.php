@@ -300,7 +300,7 @@ class VigilanciaPartes
      *
      * @throws \RuntimeException quando o lote passa do teto
      */
-    public function assinarEmLote(User $user, array $alvos, array $destinos, ?int $frequenciaDias = null): array
+    public function assinarEmLote(User $user, array $alvos, array $destinos, ?int $frequenciaDias = null, ?string $tabId = null): array
     {
         if (! $this->habilitada()) {
             throw new \RuntimeException('A vigilância de partes ainda não está disponível.');
@@ -361,8 +361,12 @@ class VigilanciaPartes
         // Um job para a matriz inteira: contratar 200 combinações não pode criar 200 jobs
         // concorrendo com o scheduler e entre si.
         if ($criadasIds !== []) {
-            VarrerVigilanciasParteJob::dispatch($criadasIds);
+            VarrerVigilanciasParteJob::dispatch($criadasIds, $user->id, $tabId);
         }
+
+        // O `tab_id` só existe quando há varredura para acompanhar. Lote 100% recusado devolve
+        // `null` e a tela não abre cartão de espera — espera sem nada rodando é pior que nenhuma.
+        $resultado['tab_id'] = $criadasIds !== [] ? $tabId : null;
 
         return $resultado;
     }
@@ -519,19 +523,32 @@ class VigilanciaPartes
      * @param  Collection<int, VigilanciaParte>  $vigilancias
      * @return array{chamadas:int,processos:int,novos:int,alertas:int}
      */
-    public function executar(Collection $vigilancias): array
+    /**
+     * @param  (callable(int, VigilanciaParte, array{chamadas:int,processos:int,novos:int,alertas:int}): void)|null  $aoVarrer
+     *                                                                                                                          Chamado DEPOIS de cada parte varrida, com quantas já fecharam. É por aqui que o
+     *                                                                                                                          `VarrerVigilanciasParteJob` publica progresso — o scheduler horário passa `null` e nada
+     *                                                                                                                          muda para ele. Spec: docs/plataforma/design-system/progresso-card.md
+     */
+    public function executar(Collection $vigilancias, ?callable $aoVarrer = null): array
     {
         $total = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
+        $feitos = 0;
 
         // Agrupa por usuário pelo mesmo motivo da varredura de processos: N partes vigiadas do
         // mesmo usuário num dia não podem virar N e-mails.
         foreach ($vigilancias->groupBy('user_id') as $userId => $doUsuario) {
-            $r = $this->alertas->agruparEnvios((int) $userId, function () use ($doUsuario) {
+            $r = $this->alertas->agruparEnvios((int) $userId, function () use ($doUsuario, $aoVarrer, &$feitos) {
                 $parcial = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
 
                 foreach ($doUsuario as $vigilancia) {
-                    foreach ($this->varrerUma($vigilancia) as $k => $v) {
+                    $desta = $this->varrerUma($vigilancia);
+                    foreach ($desta as $k => $v) {
                         $parcial[$k] += $v;
+                    }
+
+                    $feitos++;
+                    if ($aoVarrer !== null) {
+                        $aoVarrer($feitos, $vigilancia, $desta);
                     }
                 }
 

@@ -14,6 +14,8 @@ use App\Services\SaldoService;
 use App\Support\Documento;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -206,17 +208,63 @@ class VigilanciaController extends Controller
         }, $validado['destinos']);
 
         try {
+            // A aba que vai acompanhar a varredura. Gerada AQUI (e não no cliente) porque é a
+            // chave do cache de progresso, e chave de espera vinda do navegador seria endereço
+            // escolhido por quem lê. Spec: docs/plataforma/design-system/progresso-card.md
+            $tabId = 'vig-'.Str::random(16);
+
             $r = $this->vigilancias->assinarEmLote(
                 Auth::user(),
                 $alvos,
                 $destinos,
                 isset($validado['frequencia_dias']) ? (int) $validado['frequencia_dias'] : null,
+                $tabId,
             );
         } catch (\RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
 
         return response()->json($r + ['saldo' => (float) $this->saldo->getBalance(Auth::user())]);
+    }
+
+    /**
+     * Estado da varredura de linha de base, para o cartão de espera da tela.
+     *
+     * O escopo é a PRÓPRIA chave do cache, montada com o id de quem pede: um `tab` de outra pessoa
+     * simplesmente não resolve nada, em vez de resolver e depender de um `abort` depois.
+     *
+     * Spec: docs/plataforma/design-system/progresso-card.md
+     */
+    public function status(Request $request)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $tab = (string) $request->query('tab', '');
+        $p = $tab === '' ? null : Cache::get('progresso:'.Auth::id().':'.$tab);
+
+        if (! is_array($p)) {
+            // TTL de 600 s vencido, ou aba que nunca existiu. A tela trata os dois igual: não há
+            // espera para mostrar. Devolver 404 faria o JS pintar erro onde só houve o tempo passar.
+            return response()->json(['estado' => 'ausente']);
+        }
+
+        $total = (int) ($p['total_vigilancias'] ?? 0);
+        $feitos = (int) ($p['vigilancias_feitas'] ?? 0);
+
+        return response()->json([
+            'estado' => (string) ($p['status'] ?? 'processando'),
+            'feitos' => $feitos,
+            'total' => $total,
+            'unidade' => 'partes',
+            'mensagem' => (string) ($p['mensagem'] ?? ''),
+            'progresso' => (int) ($p['progresso'] ?? 0),
+            'achados' => (int) ($p['achados'] ?? 0),
+            // Medido no SERVIDOR: é o que permite ao contador estimar o que falta em vez de só
+            // contar. Relógio de navegador erra por fuso e por máquina atrasada.
+            'decorrido' => max(0, now()->timestamp - (int) ($p['iniciado_em'] ?? now()->timestamp)),
+        ]);
     }
 
     /**
