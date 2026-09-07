@@ -12,9 +12,9 @@
 // Uso:
 //   var p = window.ProgressoCard.ligar('processos-card');       // o cartão já está na página
 //   var p = window.ProgressoCard.montar(alvo, { denso: true }); // clona o molde dentro de `alvo`
-//   p.atualizar({ estado, contador, frase, detalhe, fracao, unidades, achados, linhas });
-//   p.concluir({ estado: 'Concluído', acoes: [{ rotulo, href }] });
-//   p.falhar({ estado: 'Falhou', linhas: ['2 tribunais não responderam'] });
+//   p.atualizar({ estado, contador, frase, detalhe, fracao, unidades, achados, linhas }); // Tasks 3-4
+//   p.concluir({ estado: 'Concluído', acoes: [{ rotulo, href }] });                        // Tasks 3-4
+//   p.falhar({ estado: 'Falhou', linhas: ['2 tribunais não responderam'] });                // Tasks 3-4
 //   p.desligar();
 //
 // `ligar()` devolve `null` quando não acha cartão nenhum — quem chama decide o que fazer (ex.:
@@ -28,7 +28,17 @@
     function resolver(ref) {
         if (!ref) return document.querySelector('[data-progresso-card]');
         if (typeof ref === 'string') {
-            return document.getElementById(ref) || document.querySelector(ref);
+            var porId = document.getElementById(ref);
+            if (porId) return porId;
+            try {
+                // Seletor malformado (id digitado errado, começa com dígito, `:`/`.` solto) tem
+                // que degradar para "não achei" — nunca para exceção. Quem chama encadeia
+                // `ligar(a) || ligar(b)` (Task 9); um `throw` aqui quebraria o encadeamento em vez
+                // de cair pro segundo operando.
+                return document.querySelector(ref);
+            } catch (e) {
+                return null;
+            }
         }
         return ref;
     }
