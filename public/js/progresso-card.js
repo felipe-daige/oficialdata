@@ -13,8 +13,8 @@
 //   var p = window.ProgressoCard.ligar('processos-card');       // o cartão já está na página
 //   var p = window.ProgressoCard.montar(alvo, { denso: true }); // clona o molde dentro de `alvo`
 //   p.atualizar({ estado, contador, frase, detalhe, fracao, unidades, achados, linhas });
-//   p.concluir({ estado: 'Concluído', acoes: [{ rotulo, href }] });                        // Task 4
-//   p.falhar({ estado: 'Falhou', linhas: ['2 tribunais não responderam'] });                // Task 4
+//   p.concluir({ estado: 'Concluído', acoes: [{ rotulo, href }] });
+//   p.falhar({ estado: 'Falhou', linhas: ['2 tribunais não responderam'] });
 //   p.desligar();
 //
 // `ligar()` devolve `null` quando não acha cartão nenhum — quem chama decide o que fazer (ex.:
@@ -96,8 +96,6 @@
         return criarHandle(nos(card));
     }
 
-    // `concluir` e `falhar` entram na Task 4 — a fábrica já guarda `timer` para os pollers delas,
-    // e `nos` fica exposto no handle para as duas escreverem nos elementos.
     var CORES_CHIP = {
         pronto: ['#ecfdf5', '#047857', '✓'],
         agora:  ['#fffbeb', '#b45309', '•'],
@@ -128,7 +126,12 @@
         var lista = unidades;
         var resto = 0;
         if (n.denso && unidades.length > 3) {
-            var iAgora = unidades.findIndex(function (u) { return u.estado === 'agora'; });
+            // ES5: sem Array.prototype.findIndex (ES2015). Este arquivo não tem build step, então
+            // o que roda no browser é exatamente isto — ver `trilha-etapas.js` como padrão.
+            var iAgora = -1;
+            for (var i = 0; i < unidades.length; i++) {
+                if (unidades[i].estado === 'agora') { iAgora = i; break; }
+            }
             var corte = Math.max(0, Math.min(iAgora, unidades.length - 3));
             lista = unidades.slice(corte, corte + 3);
             resto = unidades.length - lista.length;
@@ -261,9 +264,79 @@
             return this;
         }
 
+        function escreverAcoes(acoes) {
+            if (!n.acoes) return;
+            n.acoes.innerHTML = '';
+
+            (acoes || []).forEach(function (acao) {
+                var el = document.createElement(acao.href ? 'a' : 'button');
+                el.className = 'text-sm text-gray-600 hover:text-gray-900 hover:underline';
+                el.textContent = acao.rotulo;
+
+                if (acao.href) {
+                    el.href = acao.href;
+                    // 🔴 `data-link` NUNCA em link de download: o SPA injetaria o binário no #app.
+                    // Quem entrega arquivo passa `spa: false`.
+                    if (acao.spa !== false) el.setAttribute('data-link', '');
+                } else {
+                    el.type = 'button';
+                    el.addEventListener('click', acao.onClick);
+                }
+                n.acoes.appendChild(el);
+            });
+        }
+
+        /**
+         * Desfecho bom: tarja verde, spinner parado, barra cheia, posição apagada.
+         *
+         * Comprovante e retry entram como AÇÃO (link para /app/consulta/lote/{id}), nunca como
+         * código portado — o que a tela de lote tem de exclusivo não se porta.
+         */
+        function concluir(d) {
+            d = d || {};
+            escreverAcoes(d.acoes);
+            atualizar.call(this, {
+                estado: d.estado || 'Concluído',
+                frase: d.frase,
+                detalhe: d.detalhe,
+                achados: d.achados,
+                contador: null,
+                fracao: 1,
+            }, { parado: true });
+            this.desligar();
+
+            return this;
+        }
+
+        /**
+         * Desfecho ruim. Tarja fica ÂMBAR, não verde: "acabou sem resposta" pede atenção, e verde
+         * ao lado de "A consulta falhou" leria como sucesso.
+         *
+         * As linhas dizem o que ficou de fora. Num alert() isso fechava sem rastro — e sair da tela
+         * achando que tudo entrou é pior que a própria falha.
+         */
+        function falhar(d) {
+            d = d || {};
+            escreverAcoes(d.acoes);
+            atualizar.call(this, {
+                estado: d.estado || 'Falhou',
+                frase: d.frase,
+                detalhe: d.detalhe,
+                linhas: d.linhas || [],
+                contador: null,
+                unidades: d.unidades,
+                fracao: d.fracao === undefined ? null : d.fracao,
+            }, { parado: true, tom: 'atencao' });
+            this.desligar();
+
+            return this;
+        }
+
         return {
             nos: n,
             atualizar: atualizar,
+            concluir: concluir,
+            falhar: falhar,
             desligar: function () {
                 if (timer) { window.clearInterval(timer); timer = null; }
 
@@ -275,11 +348,17 @@
 
     /** Nada quebra se o módulo não achou molde/alvo: todo método existe e não faz nada. */
     function shim() {
-        var vazio = function () { return vazio; };
+        // Superfície idêntica ao handle real (`criarHandle`) — que hoje expõe `_iniciadoEm`, não
+        // mais `_timer`/`_lerTimer`. Chamador não pode distinguir shim de cartão de verdade.
+        var vazio = function () { return this; };
 
         return {
-            nos: null, atualizar: vazio, concluir: vazio, falhar: vazio, desligar: vazio,
-            _timer: vazio, _lerTimer: function () { return null; },
+            nos: null,
+            atualizar: vazio,
+            concluir: vazio,
+            falhar: vazio,
+            desligar: vazio,
+            _iniciadoEm: function () { return null; },
         };
     }
 

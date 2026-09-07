@@ -91,3 +91,11 @@ it('o cartao expoe os ganchos que atualizar() escreve', function () {
     expect($html)->toMatch('/id="p-chips"[^>]*>\s*<\/div>/');
     expect($html)->toMatch('/id="p-linhas"[^>]*>\s*<\/ul>/');
 });
+
+it('o cartao tem onde pendurar as acoes do desfecho', function () {
+    $html = Blade::render('<x-progresso-card prefixo="p" />');
+
+    // Ações nascem vazias e o rodapé apagado: cartão em curso não mostra "Comprovante".
+    expect($html)->toMatch('/id="p-acoes"[^>]*>\s*<\/div>/');
+    expect($html)->toMatch('/id="p-rodape"[^>]*style="display: none/');
+});
