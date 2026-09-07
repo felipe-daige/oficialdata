@@ -48,13 +48,13 @@ class ProcessarClearanceJob implements ShouldQueue
         // Progresso ANTES da chamada lenta (a consulta SEFAZ leva dezenas de segundos e pode
         // retentar): a barra mostra o documento em andamento em vez de ficar parada.
         $this->progresso(
-            $this->pct($this->indice - 1),
+            $this->indice - 1,
             "Consultando documento {$resumo} ({$this->indice} de {$this->total})"
         );
 
         // Idempotência: chave já persistida neste lote → não re-consultar nem re-cobrar.
         if ($this->jaPersistida()) {
-            $this->progresso($this->pct($this->indice), "Documento {$resumo} já consultado ({$this->indice} de {$this->total})");
+            $this->progresso($this->indice, "Documento {$resumo} já consultado ({$this->indice} de {$this->total})");
 
             return;
         }
@@ -85,7 +85,7 @@ class ProcessarClearanceJob implements ShouldQueue
         // Fecha ESTE documento na barra. Sem isto, um lote de 1 nota emitia só o 0% inicial e a
         // barra ficava parada em zero a consulta inteira (bug relatado em 2026-07-13).
         $this->progresso(
-            $this->pct($this->indice),
+            $this->indice,
             "Documento {$resumo} verificado ({$this->indice} de {$this->total})"
         );
     }
@@ -106,7 +106,12 @@ class ProcessarClearanceJob implements ShouldQueue
             ->exists();
     }
 
-    private function progresso(int $pct, string $mensagem): void
+    /**
+     * Publica a posição do lote. Recebe QUANTOS documentos já fecharam, nunca o percentual pronto:
+     * o `%` da barra e o `N de M` do contador passam a sair do MESMO número e não têm como
+     * discordar na mesma tela.
+     */
+    private function progresso(int $concluidos, string $mensagem): void
     {
         Cache::put("progresso:{$this->userId}:{$this->tabId}", [
             'tab_id' => $this->tabId,
@@ -117,8 +122,14 @@ class ProcessarClearanceJob implements ShouldQueue
             'total_etapas' => $this->totalEtapas,
             'etapa_label' => 'Consultando SEFAZ',
             'status' => 'processando',
-            'progresso' => $pct,
+            'progresso' => $this->pct($concluidos),
             'mensagem' => $mensagem,
+            // Os números do contador do cartão de espera ("3 de 17 documentos · restam 40s").
+            // Viviam só interpolados na frase acima, onde o cartão não tinha como lê-los — e o
+            // encaixe do contador nascia morto sem nada ficar vermelho.
+            // Spec: docs/plataforma/design-system/progresso-card.md
+            'documentos_feitos' => $concluidos,
+            'total_documentos' => $this->total,
         ], 600);
     }
 }

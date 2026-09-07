@@ -183,24 +183,18 @@
         @endif
 
         @if(in_array($statusLote, ['pendente', 'processando'], true))
-            <div id="clearance-resultado-progresso" class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <span class="text-base font-semibold text-gray-900">Andamento</span>
-                    <span id="clearance-resultado-percent" class="text-sm text-gray-500 font-mono">0%</span>
-                </div>
-                <div class="p-4">
-                    <p id="clearance-resultado-mensagem" class="text-sm text-gray-600 mb-1">Iniciando clearance...</p>
-                    <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--ui-surface-strong)">
-                        <div id="clearance-resultado-bar" class="h-full" style="background-color: #1f2937; width: 8%; transition: width 350ms ease-out"></div>
-                    </div>
-                    @include('autenticado.partials.progresso-tempo', [
-                        'prefixo' => 'clearance-resultado',
-                        'dica' => 'consultamos a SEFAZ em tempo real — cada documento pode levar alguns segundos.',
-                    ])
-                    <p id="clearance-resultado-etapa-label" class="text-sm text-gray-500 mt-2 hidden"></p>
-                    <div id="clearance-resultado-steps" class="hidden mt-3 flex flex-wrap gap-2"></div>
-                </div>
-            </div>
+            {{-- A espera é o cartão único do design system desde 2026-09-07. As etapas do lote
+                 (`ClearanceEtapas`: 2 no básico, 5 no completo — conhecidas por completo já no load,
+                 via `data-etapas`) viram as UNIDADES do cartão, o mesmo mapeamento de
+                 /app/consulta/lote. Spec: docs/plataforma/design-system/progresso-card.md --}}
+            {{-- Aqui o contador existe e é o encaixe que mais importa: com 17 documentos em fila,
+                 "3 de 17 · restam 40s" é a diferença entre esperar e fechar a aba. Os números vêm
+                 de `documentos_feitos`/`total_documentos` no payload de progresso. --}}
+            <x-progresso-card
+                prefixo="clearance-resultado"
+                titulo="Verificando os documentos…"
+                detalhe="Cada documento é uma consulta à origem — o resultado aparece aqui sozinho."
+            />
         @endif
 
         @if($statusLote === 'erro')

@@ -16,3 +16,14 @@ it('consulta/lote usa o cartao unico e nao um card proprio', function () {
     // Barra à mão é o defeito que a spec veio matar.
     expect($view)->not->toContain('background-color: #1f2937; width:');
 });
+
+it('as duas telas de resultado do clearance usam o cartao unico', function () {
+    foreach (['buscar-resultado', 'notas-resultado'] as $tela) {
+        $view = file_get_contents(resource_path('views/autenticado/clearance/'.$tela.'.blade.php'));
+
+        expect($view)->toContain('<x-progresso-card');
+        expect($view)->not->toContain('id="clearance-resultado-progresso"');
+        // O cronômetro é do cartão agora — a partial velha sai de cena.
+        expect($view)->not->toContain('partials.progresso-tempo');
+    }
+});

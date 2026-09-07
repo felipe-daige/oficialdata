@@ -90,3 +90,25 @@ it('herda cliente_id da nota no snapshot', function () {
 
     expect(NfeConsulta::where('user_id', $user->id)->where('chave_acesso', $chave)->value('cliente_id'))->toBe($clienteId);
 });
+
+it('publica a posição do lote (feitos/total) no progresso, não só dentro da frase', function () {
+    // O cartão de espera do design system precisa dos NÚMEROS para escrever "3 de 17 documentos ·
+    // restam 40s". Antes eles só existiam interpolados no texto da mensagem, e o encaixe do
+    // contador nascia morto — em silêncio, que é como a divergência anterior voltou.
+    // Spec: docs/plataforma/design-system/progresso-card.md
+    $user = User::factory()->create();
+    $lote = loteParaClearance($user->id);
+    $chave = chaveNfeJob();
+    Http::fake(['api.infosimples.com/*' => Http::response(json_decode(file_get_contents(base_path('tests/Fixtures/Clearance/nfe_200_autorizada.json')), true), 200)]);
+
+    ProcessarClearanceJob::dispatchSync(
+        loteId: $lote->id, chave: $chave, tipoDocumento: 'nfe', userId: $user->id, tabId: 'tab-c',
+        clienteId: null, custoCreditos: 3, indice: 3, total: 17,
+    );
+
+    $p = Cache::get("progresso:{$user->id}:tab-c");
+
+    // Fecha o 3º de 17: a posição publicada é a do documento CONCLUÍDO.
+    expect($p['documentos_feitos'])->toBe(3)
+        ->and($p['total_documentos'])->toBe(17);
+});

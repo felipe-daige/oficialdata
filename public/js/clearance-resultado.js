@@ -20,38 +20,32 @@ function initClearanceResultadoPagina() {
     // Etapas nomeadas do lote (ClearanceEtapas). Fonte da verdade do strip — ver getDefaultStepLabel.
     const etapasDefinidas = parseEtapasDefinidas(root.dataset.etapas || '[]');
 
-    const progressBar = document.getElementById('clearance-resultado-bar');
-    const progressPercent = document.getElementById('clearance-resultado-percent');
-    const progressMessage = document.getElementById('clearance-resultado-mensagem');
-    const progressStepLabel = document.getElementById('clearance-resultado-etapa-label');
-    const stepsContainer = document.getElementById('clearance-resultado-steps');
-    const knownStepLabels = {};
+    // A espera é o <x-progresso-card> do design system (`prefixo="clearance-resultado"`); este
+    // arquivo não conhece mais os ids dele, nem desenha barra, cronômetro ou strip próprios.
+    // `ligar()` devolve null quando o cartão não está na página (lote já finalizado no load) —
+    // todo uso abaixo é guardado. Spec: docs/plataforma/design-system/progresso-card.md
+    const cartao = window.ProgressoCard ? window.ProgressoCard.ligar('clearance-resultado-card') : null;
 
-    // Cronômetro + shimmer + microcopy via o módulo reutilizável (padrão de toda automação).
-    const progAuto = window.ProgressoAutomacao
-        ? window.ProgressoAutomacao.criar({
-            bar: progressBar,
-            tempoValor: document.getElementById('clearance-resultado-tempo-valor'),
-            dica: document.getElementById('clearance-resultado-dica'),
-            iniciadoEm: root.dataset.iniciadoEm,
-        })
-        : { iniciar() {}, parar() {}, trabalhando() {}, destruir() {} };
+    // Epoch (segundos) do início do lote — base do "restam Xs" do contador. Vindo do SERVIDOR, o
+    // decorrido continua certo se a pessoa recarregar a página no meio do processamento.
+    const iniciadoEm = parseInt(root.dataset.iniciadoEm, 10);
 
     let currentEventSource = null;
     let currentTimeoutHandle = null;
     let currentPollHandle = null;
     let reloadScheduled = false;
-    let lastProgressPercent = readCurrentProgressPercent();
-    let lastProgressMessage = progressMessage ? progressMessage.textContent : '';
-    let lastProgressStepLabel = progressStepLabel && !progressStepLabel.classList.contains('hidden')
-        ? progressStepLabel.textContent
-        : '';
+    // O cartão nasce indeterminado: 0% e sem frase própria até o primeiro tique dizer algo. Ler
+    // o texto do DOM (como antes) só fazia sentido quando o percentual morava num <span> daqui.
+    let lastProgressPercent = 0;
+    let lastProgressMessage = '';
 
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.clearanceResultado = function () {
         closeEventSource();
         stopPolling();
-        progAuto.destruir();
+        // Para o cronômetro interno do cartão: o SPA troca só o #app e o intervalo sobreviveria à
+        // navegação, escrevendo num nó que já saiu da página.
+        if (cartao) cartao.desligar();
     };
 
     function closeEventSource() {
@@ -73,35 +67,83 @@ function initClearanceResultadoPagina() {
         }
     }
 
-    function updateProgress(percent, message, stepLabel) {
+    /**
+     * Um tique de progresso no cartão. `frase` é a mensagem do payload; barra, contador e chips
+     * saem dos encaixes abaixo. Campo omitido PRESERVA o valor anterior — é por isso que os
+     * `undefined` de `computeContador` não apagam o contador no tique que não traz os números.
+     */
+    function pintar(percent, mensagem, data) {
         const value = Math.max(0, Math.min(100, Number(percent) || 0));
         lastProgressPercent = value;
+        if (mensagem) lastProgressMessage = mensagem;
 
-        if (progressBar) progressBar.style.width = value + '%';
-        if (progressPercent) progressPercent.textContent = value + '%';
-        if (message && progressMessage) {
-            progressMessage.textContent = message;
-            lastProgressMessage = message;
-        }
+        if (!cartao) return;
 
-        if (!progressStepLabel) return;
-
-        if (stepLabel) {
-            progressStepLabel.textContent = stepLabel;
-            progressStepLabel.classList.remove('hidden');
-            lastProgressStepLabel = stepLabel;
-            return;
-        }
-
-        progressStepLabel.textContent = '';
-        progressStepLabel.classList.add('hidden');
+        cartao.atualizar({
+            frase: mensagem,
+            fracao: value / 100,
+            contador: computeContador(data),
+            unidades: computeUnidades(data),
+        });
     }
 
-    function readCurrentProgressPercent() {
-        if (!progressPercent) return 0;
+    /**
+     * `3 de 17 documentos · restam 40s` — o encaixe que responde "quando acaba".
+     *
+     * Os números vêm de `documentos_feitos`/`total_documentos`, publicados por
+     * `ProcessarClearanceJob::progresso()`. Antes existiam SÓ interpolados na frase
+     * ("Documento X de Y"), onde o cartão não tinha como lê-los.
+     *
+     * Devolve `undefined` (preserva), nunca `null` (apaga): o tique de fechamento do lote não
+     * carrega os campos, e apagar ali faria o contador piscar fora bem no fim.
+     *
+     * `total < 2` não conta: na busca avulsa é UM documento, e "1 de 1" ao lado da tarja é ruído,
+     * não posição. A regra é do DADO, não da tela — as duas views usam o mesmo componente.
+     */
+    function computeContador(data) {
+        const total = Number(data && data.total_documentos);
+        if (!Number.isFinite(total) || total < 2) return undefined;
 
-        const value = parseInt(String(progressPercent.textContent || '').replace('%', ''), 10);
-        return Number.isNaN(value) ? 0 : Math.max(0, Math.min(100, value));
+        const feitos = Number(data && data.documentos_feitos);
+        if (!Number.isFinite(feitos)) return undefined;
+
+        return {
+            feitos: feitos,
+            total: total,
+            unidade: 'documentos',
+            decorrido: Number.isFinite(iniciadoEm) && iniciadoEm > 0
+                ? Math.max(0, Math.floor(Date.now() / 1000) - iniciadoEm)
+                : 0,
+        };
+    }
+
+    /**
+     * As etapas do lote (`ClearanceEtapas`, via `data-etapas`) são as UNIDADES do cartão — os
+     * chips respondem "em que fase estamos" no grão de GRUPO, e substituem o strip que este
+     * arquivo desenhava à mão.
+     *
+     * O estado sai de `etapa` + `status`, como antes: `trilha_etapas` e `etapas_puladas` são lidos
+     * do cache pelo controller mas NINGUÉM os publica no clearance (só a Consulta CNPJ emite), e
+     * `renderTrailSteps` devolvia `false` em toda execução real.
+     */
+    function computeUnidades(data) {
+        if (etapasDefinidas.length < 2) return null;
+
+        const atual = Number(data && data.etapa);
+        const terminou = Boolean(data) && (data.status === 'finalizado' || data.status === 'concluido');
+
+        return etapasDefinidas.map((etapa) => {
+            const numero = Number(etapa.numero);
+            let estado = 'espera';
+
+            if (terminou || (!Number.isNaN(atual) && numero < atual)) {
+                estado = 'pronto';
+            } else if (numero === atual) {
+                estado = 'agora';
+            }
+
+            return { sigla: etapa.label, nome: etapa.label, estado: estado };
+        });
     }
 
     // Trilha vinda do servidor (ClearanceEtapas): [{numero, chave, label}]. É a fonte da verdade
@@ -114,69 +156,6 @@ function initClearanceResultadoPagina() {
         } catch (_) {
             return [];
         }
-    }
-
-    function getLabelDaTrilha(index) {
-        const etapa = etapasDefinidas.find((e) => Number(e.numero) === Number(index));
-        return etapa ? String(etapa.label) : null;
-    }
-
-    function getDefaultStepLabel(index, totalSteps) {
-        // A trilha do servidor manda. Só cai nos defaults quando ela não veio.
-        const daTrilha = getLabelDaTrilha(index);
-        if (daTrilha) return daTrilha;
-
-        switch (Number(totalSteps)) {
-        case 4:
-            switch (Number(index)) {
-            case 1: return 'Preparando consulta';
-            case 2: return 'Consultando NF-e na Receita Federal';
-            case 3: return 'Consultando CT-e na Receita Federal';
-            case 0: return 'Preparando resultados';
-            default: return `Etapa ${index}`;
-            }
-        case 3:
-            switch (Number(index)) {
-            case 1: return 'Preparando consulta';
-            case 2: return 'Consultando NF-e na Receita Federal';
-            case 3: return 'Consultando CT-e na Receita Federal';
-            default: return `Etapa ${index}`;
-            }
-        default:
-            return `Etapa ${index}`;
-        }
-    }
-
-    function rememberStepLabel(step, label) {
-        const stepNumber = Number(step);
-        if (Number.isNaN(stepNumber) || !label) return;
-        knownStepLabels[String(stepNumber)] = String(label);
-    }
-
-    function getStepSequence(totalSteps) {
-        // Trilha do servidor: a ordem é a dela (1..N), não uma sequência adivinhada.
-        if (etapasDefinidas.length) {
-            return etapasDefinidas
-                .slice()
-                .sort((a, b) => Number(a.numero) - Number(b.numero))
-                .map((e) => Number(e.numero));
-        }
-
-        if (Number(totalSteps) === 4) {
-            return [1, 2, 3, 0];
-        }
-
-        const total = Math.max(Number(totalSteps) || 0, 0);
-
-        return Array.from({ length: total }, (_, index) => index + 1);
-    }
-
-    function getStepPosition(step, totalSteps) {
-        const sequence = getStepSequence(totalSteps);
-        const stepNumber = Number(step);
-        const index = sequence.indexOf(stepNumber);
-
-        return index === -1 ? null : index;
     }
 
     function parseProgressSnapshot(raw) {
@@ -212,170 +191,6 @@ function initClearanceResultadoPagina() {
         return lastProgressMessage || 'Processando...';
     }
 
-    function resolveProgressStepLabel(data) {
-        if (data && typeof data.etapa_label === 'string' && data.etapa_label.trim() !== '') {
-            return data.etapa_label;
-        }
-
-        return lastProgressStepLabel || '';
-    }
-
-    function getStepLabel(index, totalSteps, currentStep, currentLabel) {
-        if (index === Number(currentStep) && currentLabel) {
-            return currentLabel;
-        }
-
-        return knownStepLabels[String(index)] || getDefaultStepLabel(index, totalSteps);
-    }
-
-    function renderStepItem(item, status) {
-        if (!item) return;
-
-        const svgSpinner = '<svg class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>';
-        const svgCheck = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>';
-        const svgDash = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/></svg>';
-        const svgX = '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>';
-
-        const estados = {
-            pending: { pill: 'bg-gray-100 text-gray-400', icon: svgDash, style: '' },
-            skipped: { pill: 'bg-gray-50 text-gray-300', icon: svgDash, style: '' },
-            current: { pill: 'bg-gray-200 text-gray-700', icon: svgSpinner, style: '' },
-            done: { pill: 'text-white', icon: svgCheck, style: 'background-color: #047857' },
-            error: { pill: 'text-white', icon: svgX, style: 'background-color: #b91c1c' },
-        };
-
-        const estado = estados[status] || estados.pending;
-        if (item.dataset.renderedStatus === status) return;
-
-        item.className = `etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium ${estado.pill}`;
-        item.style.cssText = estado.style;
-
-        const iconEl = item.querySelector('.etapa-icon');
-        if (iconEl) iconEl.innerHTML = estado.icon;
-
-        item.dataset.renderedStatus = status;
-    }
-
-    function normalizeTrailSteps(trailSteps) {
-        if (!Array.isArray(trailSteps)) return [];
-
-        return trailSteps
-            .map((step) => {
-                const etapa = Number(step && step.etapa);
-                if (Number.isNaN(etapa)) return null;
-
-                return {
-                    etapa,
-                    etapa_label: String(step && step.etapa_label ? step.etapa_label : getDefaultStepLabel(etapa, 4)),
-                    status: String(step && step.status ? step.status : 'pending'),
-                };
-            })
-            .filter(Boolean)
-            // Etapa 0 é terminal ("Preparando resultados") e vai por último; o resto é crescente.
-            // A ordem antiga era a lista fixa [1,2,3,0] — com 5 etapas (clearance completo) as
-            // etapas 4 e 5 caíam em indexOf === -1 e iam parar na frente da 1.
-            .sort((a, b) => {
-                const rank = (etapa) => (etapa === 0 ? Number.MAX_SAFE_INTEGER : etapa);
-                return rank(a.etapa) - rank(b.etapa);
-            });
-    }
-
-    function renderTrailSteps(trailSteps) {
-        if (!stepsContainer) return false;
-
-        const normalized = normalizeTrailSteps(trailSteps);
-        if (normalized.length < 2) return false;
-
-        stepsContainer.classList.remove('hidden');
-        stepsContainer.innerHTML = '';
-
-        normalized.forEach((step) => {
-            const chip = document.createElement('div');
-            chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-400';
-            chip.dataset.etapa = String(step.etapa);
-
-            const icon = document.createElement('span');
-            icon.className = 'etapa-icon flex items-center justify-center w-3.5 h-3.5';
-
-            const text = document.createElement('span');
-            text.textContent = step.etapa_label;
-
-            chip.appendChild(icon);
-            chip.appendChild(text);
-            renderStepItem(chip, step.status);
-
-            stepsContainer.appendChild(chip);
-        });
-
-        return true;
-    }
-
-    function resolveStepState(index, currentStep, progress, status, skippedSteps, totalSteps) {
-        const skippedSet = skippedSteps instanceof Set ? skippedSteps : new Set();
-        const stepPosition = getStepPosition(index, totalSteps);
-        const currentPosition = getStepPosition(currentStep, totalSteps);
-
-        switch (status) {
-        case 'finalizado':
-            return skippedSet.has(index) ? 'skipped' : 'done';
-        case 'erro':
-            if (skippedSet.has(index)) return 'skipped';
-            if (currentPosition !== null && stepPosition !== null && stepPosition < currentPosition) return 'done';
-            if (index === currentStep) return 'error';
-            return 'pending';
-        case 'concluido':
-            if (skippedSet.has(index)) return 'skipped';
-            if (currentPosition !== null && stepPosition !== null && stepPosition < currentPosition) return 'done';
-            if (currentPosition !== null && stepPosition !== null && stepPosition > currentPosition) return 'pending';
-            return 'done';
-        default:
-            if (skippedSet.has(index)) return 'skipped';
-            if (currentPosition !== null && stepPosition !== null && stepPosition < currentPosition) return 'done';
-            if (currentPosition !== null && stepPosition !== null && stepPosition > currentPosition) return 'pending';
-            return progress >= 100 ? 'done' : 'current';
-        }
-    }
-
-    function renderSteps(currentStep, totalSteps, currentLabel, progress, status, skippedSteps = []) {
-        if (!stepsContainer) return;
-
-        const sequence = getStepSequence(totalSteps);
-        if (sequence.length < 2) {
-            stepsContainer.classList.add('hidden');
-            stepsContainer.innerHTML = '';
-            return;
-        }
-
-        stepsContainer.classList.remove('hidden');
-        stepsContainer.innerHTML = '';
-        const skippedSet = new Set(
-            Array.isArray(skippedSteps)
-                ? skippedSteps.map((step) => Number(step)).filter((step) => !Number.isNaN(step))
-                : []
-        );
-
-        for (const index of sequence) {
-            const chip = document.createElement('div');
-            const state = resolveStepState(index, Number(currentStep), Number(progress) || 0, status, skippedSet, totalSteps);
-            const label = getStepLabel(index, totalSteps, Number(currentStep), currentLabel);
-
-            chip.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-400';
-            chip.dataset.etapa = String(index);
-
-            const icon = document.createElement('span');
-            icon.className = 'etapa-icon flex items-center justify-center w-3.5 h-3.5';
-
-            const text = document.createElement('span');
-            text.textContent = label;
-
-            chip.appendChild(icon);
-            chip.appendChild(text);
-            renderStepItem(chip, state);
-
-            stepsContainer.appendChild(chip);
-        }
-    }
-
     function scheduleReload(delayMs) {
         if (reloadScheduled) return;
         reloadScheduled = true;
@@ -390,36 +205,15 @@ function initClearanceResultadoPagina() {
 
         const status = String(data.status || 'processando');
         const percent = resolveProgressPercent(data);
-        const currentStep = Number(data.etapa || 0);
-        const totalSteps = Number(data.total_etapas || 0);
-        const currentMessage = resolveProgressMessage(data);
-        const currentStepLabel = resolveProgressStepLabel(data);
-        const skippedSteps = Array.isArray(data.etapas_puladas) ? data.etapas_puladas : [];
-        const trailSteps = Array.isArray(data.trilha_etapas) ? data.trilha_etapas : null;
-        rememberStepLabel(currentStep, data.etapa_label || null);
-
-        if (status === 'processando') {
-            updateProgress(percent, currentMessage, currentStepLabel);
-            progAuto.trabalhando(true);
-            if (!renderTrailSteps(trailSteps)) {
-                renderSteps(currentStep, totalSteps, currentStepLabel || null, percent, status, skippedSteps);
-            }
-            return;
-        }
-
-        if (status === 'concluido') {
-            updateProgress(percent, currentMessage, currentStepLabel);
-            if (!renderTrailSteps(trailSteps)) {
-                renderSteps(currentStep, totalSteps, currentStepLabel || null, 100, status, skippedSteps);
-            }
-            return;
-        }
+        const mensagem = resolveProgressMessage(data);
 
         if (status === 'finalizado') {
-            updateProgress(100, currentMessage || 'Resultados prontos', currentStepLabel);
-            progAuto.parar();
-            if (!renderTrailSteps(trailSteps)) {
-                renderSteps(currentStep, totalSteps || currentStep, currentStepLabel || null, 100, status, skippedSteps);
+            if (cartao) {
+                cartao.concluir({
+                    frase: mensagem || 'Resultados prontos.',
+                    detalhe: 'Carregando o resultado consolidado…',
+                    unidades: computeUnidades(data),
+                });
             }
             closeEventSource();
 
@@ -433,14 +227,26 @@ function initClearanceResultadoPagina() {
         }
 
         if (status === 'erro' || status === 'timeout') {
-            updateProgress(percent, currentMessage, currentStepLabel);
-            progAuto.parar();
-            if (!renderTrailSteps(trailSteps)) {
-                renderSteps(currentStep, totalSteps, currentStepLabel || null, percent, status, skippedSteps);
+            if (cartao) {
+                // Tarja ÂMBAR e o progresso congelado onde parou: o que já foi verificado antes da
+                // falha continua sendo verdade, e é chamada PAGA — apagar a medida esconderia o
+                // que o lote entregou até ali.
+                cartao.falhar({
+                    frase: mensagem || 'Falha no processamento.',
+                    detalhe: 'A página vai atualizar automaticamente.',
+                    fracao: percent / 100,
+                    unidades: computeUnidades(data),
+                });
             }
             closeEventSource();
             scheduleReload(500);
+            return;
         }
+
+        // `processando` e `concluido` seguem EM ANDAMENTO na tela. `concluido` é o fim do
+        // processamento; o fim da persistência é o `finalizado`, e é ele que fecha o cartão —
+        // dar tarja verde no `concluido` anunciaria pronto enquanto o resultado ainda é montado.
+        pintar(percent, mensagem, data);
     }
 
     async function pollResultReadiness() {
@@ -498,7 +304,9 @@ function initClearanceResultadoPagina() {
     }
 
     if (statusInicial === 'processando' || statusInicial === 'pendente') {
-        progAuto.iniciar();
+        // Chips já no load. Sem isto a fase só apareceria no primeiro tique do SSE — e a abertura
+        // da tela é justamente quando a pessoa decide se espera ou fecha a aba.
+        if (cartao) cartao.atualizar({ unidades: computeUnidades({ status: statusInicial, etapa: null }) });
         handleProgressSnapshot(initialProgressSnapshot);
         openProgressStream();
         if (pollResult && jsonUrl) {

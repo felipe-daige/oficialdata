@@ -2805,6 +2805,13 @@ class ClearanceController extends Controller
             'etapa_label' => $cached['etapa_label'] ?? null,
             'etapas_puladas' => $cached['etapas_puladas'] ?? [],
             'trilha_etapas' => $cached['trilha_etapas'] ?? null,
+            // Posição do lote, para o contador do cartão de espera já no PRIMEIRO paint. O SSE
+            // ecoa o cache cru e traria os dois campos de qualquer jeito, mas só no tique
+            // seguinte — e um documento leva dezenas de segundos, então quem recarregasse a
+            // página no meio ficaria sem o "3 de 17" justamente durante a espera mais longa.
+            // Spec: docs/plataforma/design-system/progresso-card.md
+            'documentos_feitos' => $cached['documentos_feitos'] ?? null,
+            'total_documentos' => $cached['total_documentos'] ?? null,
             'ultima_etapa_concluida' => $cached['ultima_etapa_concluida'] ?? null,
             'consulta_lote_id' => $cached['consulta_lote_id'] ?? $lote->id,
             'updated_at' => $cached['updated_at'] ?? null,

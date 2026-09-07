@@ -149,6 +149,11 @@ class ClearanceLoteService
                     'status' => 'processando',
                     'progresso' => 0,
                     'mensagem' => "Preparando {$total} documento(s)…",
+                    // O tamanho do lote JÁ no primeiro tique: sem isto o contador do cartão de
+                    // espera só apareceria quando o 1º documento fechasse, e é justamente na
+                    // abertura que a pessoa decide se espera ou fecha a aba.
+                    'documentos_feitos' => 0,
+                    'total_documentos' => $total,
                 ], 600);
             }
 
