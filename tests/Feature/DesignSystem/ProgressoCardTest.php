@@ -154,3 +154,19 @@ it('o raiz nunca emite dois atributos class — o navegador so le o primeiro', f
     preg_match('/class="([^"]*)"/', $tagRaiz, $classe);
     expect($classe[1] ?? '')->toContain('hidden')->toContain('border');
 });
+
+it('a .motion-barra fica DENTRO do elemento que carrega o id da barra', function () {
+    // Estrutura de que o JS depende: `<x-progresso id="p-barra">` põe o id no wrapper e a
+    // `.motion-barra` é FILHA dele. `Motion.barra()` tira o `data-motion-indeterminado` do
+    // elemento que recebe — se o cartão lhe entregar o wrapper, a flag fica na `.motion-barra`,
+    // o CSS continua mandando e a barra varre pra sempre ignorando a fração (o número diz 43%
+    // e a barra diz "não sei"). Por isso `nos()` desce até a `.motion-barra` via `barraDe()`.
+    $html = Blade::render('<x-progresso-card prefixo="p" />');
+
+    $i = strpos($html, 'id="p-barra"');
+    expect($i)->not->toBeFalse();
+
+    $depois = substr($html, $i, 400);
+    expect($depois)->toContain('class="motion-barra"')
+        ->and($depois)->toContain('data-motion-indeterminado');
+});

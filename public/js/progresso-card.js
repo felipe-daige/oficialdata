@@ -44,6 +44,29 @@
         return ref;
     }
 
+    /**
+     * A `.motion-barra` de verdade, de dentro do wrapper que carrega o id.
+     *
+     * 🔴 `<x-progresso id="x">` põe o id no ELEMENTO EXTERNO, e a `.motion-barra` é filha dele.
+     * `Motion.barra()` acha o preenchimento por `querySelector` (então o `--motion-progresso`
+     * chegava certo), mas tira o `data-motion-indeterminado` do elemento que recebeu — o wrapper,
+     * onde ele nunca esteve. A flag ficava na `.motion-barra`, o CSS
+     * `.motion-barra[data-motion-indeterminado='1'] .motion-barra__preenchimento` continuava
+     * mandando, e a barra varria pra sempre IGNORANDO a fração: o número dizia 43% e a barra
+     * dizia "não sei". Falha muda — nada quebra, nada fica vermelho, e o defeito é justamente o
+     * que a spec desta peça diz não fazer.
+     *
+     * Corrigido aqui e não em `resources/js/motion.js` (a raiz, onde o docblock do
+     * `<x-progresso>` documenta passar o elemento do id) porque motion.js é fonte do Vite e
+     * mexer nele exige rebuildar o bundle de produção. Fica a dívida anotada.
+     */
+    function barraDe(wrapper) {
+        if (!wrapper || !wrapper.querySelector) return wrapper;
+        if (wrapper.classList && wrapper.classList.contains('motion-barra')) return wrapper;
+
+        return wrapper.querySelector('.motion-barra') || wrapper;
+    }
+
     function nos(card) {
         var p = card.getAttribute('data-prefixo') || 'progresso';
         var id = function (sufixo) { return document.getElementById(p + '-' + sufixo); };
@@ -53,7 +76,7 @@
             denso: card.getAttribute('data-denso') === '1',
             tarja: id('tarja'), estado: id('estado'), contador: id('contador'),
             spinner: id('spinner'), titulo: id('titulo'), detalhe: id('detalhe'),
-            pct: id('pct'), linhas: id('linhas'), barra: id('barra'), medida: id('medida'),
+            pct: id('pct'), linhas: id('linhas'), barra: barraDe(id('barra')), medida: id('medida'),
             chips: id('chips'), rodape: id('rodape'), achados: id('achados'), acoes: id('acoes'),
         };
     }
