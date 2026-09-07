@@ -317,6 +317,12 @@
 
         </div>
 
+        {{-- Molde do cartão de espera: o painel de execução CLONA daqui em vez de montar markup
+             em JS (markup em duas fontes divergiria, e o primeiro a divergir seria um id de que o
+             módulo depende). `<template>` é inerte — não pinta, não custa layout.
+             Spec: docs/plataforma/design-system/progresso-card.md --}}
+        <x-progresso-card-molde />
+
         {{-- Painel do nó. Sobrepõe o canto direito do canvas: como o quadro é espacial, abrir uma
              ação não pode encolher a área e deslocar toda a rede. No mobile vira folha inferior. --}}
         <aside class="inv-drawer" id="inv-drawer" role="region"
@@ -1675,100 +1681,6 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 @keyframes inv-girar { to { transform: rotate(360deg); } }
 
-/* ── Painel de consulta em curso ─────────────────────────────────────── */
-.inv-progresso {
-    position: relative; overflow: hidden; padding: 12px 13px 11px; margin-bottom: 4px;
-    border: 1px solid var(--ui-border-soft); border-radius: 8px;
-    background: linear-gradient(180deg, var(--ui-surface-muted) 0%, var(--ui-surface-muted) 100%);
-    box-shadow: inset 0 1px 0 var(--ui-border-strong), 0 1px 2px rgba(15,23,42,.05);
-}
-/* Fio de luz varrendo o topo do cartão: diz "vivo" sem competir com a barra, que é o dado. */
-.inv-progresso::before {
-    content: ''; position: absolute; left: 0; top: 0; width: 42%; height: 2px;
-    background: linear-gradient(90deg, transparent, var(--ui-surface-strong), transparent);
-    animation: inv-varrer 2.1s ease-in-out infinite;
-}
-@keyframes inv-varrer {
-    0% { transform: translateX(-110%); }
-    100% { transform: translateX(340%); }
-}
-
-/* Fim da consulta: o cartão troca de cor com a barra e o fio de luz para. Deixar o fio varrendo
-   sobre uma barra 100% verde é o cartão dizendo "ainda trabalhando" e "pronto" ao mesmo tempo. */
-.inv-progresso.is-completo {
-    border-color: var(--ui-tint-green-border); background: linear-gradient(180deg, var(--ui-surface-muted) 0%, var(--ui-surface-muted) 100%);
-}
-.inv-progresso.is-completo::before { display: none; }
-.inv-progresso.is-completo .inv-progresso-pct { color: var(--ui-tint-green-text); }
-.inv-progresso.is-completo .inv-progresso-passo.is-feito { background: var(--ui-surface-strong); }
-
-.inv-progresso-topo { display: flex; align-items: center; gap: 8px; }
-.inv-progresso-etapa {
-    flex: 1 1 auto; min-width: 0; color: var(--ui-text); font-size: 14px; font-weight: 700; line-height: 1.3;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.inv-progresso-tempo {
-    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
-    color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 999px;
-    font-size: 14px; font-weight: 700; line-height: 1.4;
-}
-
-.inv-progresso-trilho {
-    position: relative; height: 7px; margin-top: 10px; overflow: hidden;
-    background: var(--ui-tint-action-bg); border-radius: 999px; box-shadow: inset 0 1px 2px rgba(15,23,42,.1);
-}
-.inv-progresso-barra {
-    position: relative; height: 100%; min-width: 8px; overflow: hidden;
-    background: linear-gradient(90deg, var(--ui-action) 0%, var(--ui-surface-strong) 100%); border-radius: 999px;
-    /* A largura anda com folga: a origem publica saltos de 10 em 10 e um corte seco lê como
-       recarga de tela. O `cubic-bezier` desacelera na chegada de cada degrau. */
-    transition: width 460ms cubic-bezier(.22,.61,.36,1), background-color 220ms ease;
-}
-/* Listras andando DENTRO da barra: o percentual pode ficar parado minutos numa origem lenta —
-   é este movimento que separa "a fonte está demorando" de "a tela travou". */
-.inv-progresso-barra::before {
-    content: ''; position: absolute; inset: 0;
-    background-image: repeating-linear-gradient(120deg,
-        rgba(255,255,255,.22) 0 7px, rgba(255,255,255,0) 7px 16px);
-    background-size: 32px 100%;
-    animation: inv-listras 900ms linear infinite;
-}
-@keyframes inv-listras { to { background-position: 32px 0; } }
-/* Fim: a barra fecha em verde e para de andar. */
-.inv-progresso-barra.is-completo { background: linear-gradient(90deg, var(--ui-surface-strong) 0%, var(--ui-surface-strong) 100%); }
-.inv-progresso-barra.is-completo::before { animation: none; opacity: 0; }
-
-.inv-progresso-rodape {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px;
-}
-.inv-progresso-rodape > span:first-child {
-    min-width: 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.4;
-}
-.inv-progresso-pct { flex: 0 0 auto; color: var(--ui-action); font-size: 14px; font-weight: 750; line-height: 1.2; }
-
-.inv-progresso .inv-dica[data-inv-progresso-lento] {
-    margin: 9px 0 0; padding: 7px 9px; color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg);
-    border: 1px solid var(--ui-tint-amber-border); border-radius: 5px; font-size: 14px;
-}
-.inv-progresso .inv-dica[hidden] { display: none; }
-
-/* Etapa N de M, quando a origem publica o par. É o único lugar do painel que diz quanto falta em
-   unidade discreta — em PONTOS, não em segunda régua: uma fita segmentada logo abaixo do trilho
-   lia como duas barras de progresso discordando entre si. */
-.inv-progresso-passos { display: flex; align-items: center; gap: 5px; margin-top: 9px; }
-.inv-progresso-passo {
-    flex: 0 0 auto; width: 5px; height: 5px; background: var(--ui-tint-action-bg); border-radius: 50%;
-    transition: background-color 300ms ease;
-}
-.inv-progresso-passo.is-feito { background: var(--ui-action); }
-.inv-progresso-passo.is-atual {
-    width: 7px; height: 7px; background: var(--ui-surface-strong);
-    animation: inv-passo-pulsa 1.3s ease-in-out infinite;
-}
-.inv-progresso-passos-label {
-    margin-left: 3px; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; letter-spacing: .01em;
-}
-@keyframes inv-passo-pulsa { 0%,100% { opacity: 1; } 50% { opacity: .42; } }
 
 /* ── Documento pago que chega depois ─────────────────────────────────── */
 .inv-espera {
@@ -1799,8 +1711,21 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     letter-spacing: -.015em;
 }
 .inv-espera-nota { margin: 0 0 9px; color: var(--ui-text-muted); font-size: 14px; line-height: 1.5; }
-.inv-espera .inv-progresso-trilho { background: var(--ui-surface-muted); }
-.inv-progresso-barra.is-espera { background: linear-gradient(90deg, var(--ui-surface-strong) 0%, var(--ui-surface-strong) 100%); }
+/* Barra da espera LONGA (horas/dias): tinha as regras emprestadas do painel de consulta em
+   curso, que virou o cartão do design system em 2026-09-07 e levou o CSS junto. Fica com nome
+   próprio (escrever a TAG do componente aqui quebraria o compile: o Blade compila tag de
+   componente até dentro de comentário, e uma tag sem fechamento deixa um `if` aberto) —
+   é outro objeto: aqui não há percentual de trabalho, e sim quanto já se esperou. */
+.inv-espera-trilho {
+    position: relative; height: 7px; margin-top: 10px; overflow: hidden;
+    background: var(--ui-surface-muted); border-radius: 999px;
+    box-shadow: inset 0 1px 2px rgba(15,23,42,.1);
+}
+.inv-espera-barra {
+    position: relative; height: 100%; min-width: 8px; overflow: hidden; border-radius: 999px;
+    background: linear-gradient(90deg, var(--ui-surface-strong) 0%, var(--ui-surface-strong) 100%);
+    transition: width 460ms cubic-bezier(.22,.61,.36,1), background-color 220ms ease;
+}
 
 .inv-espera-expediente { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.45; }
 .inv-espera-expediente strong { color: var(--ui-tint-amber-text); font-weight: 750; }
@@ -1914,13 +1839,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 
 @media (prefers-reduced-motion: reduce) {
     .inv-spinner { animation: none; border-top-color: rgba(30,70,121,.55); }
-    .inv-progresso::before,
-    .inv-progresso-barra::before,
-    .inv-progresso-passo.is-atual,
     .inv-espera-pulso { animation: none; }
     .inv-esqueleto-marca::after,
     .inv-esqueleto-linha::after { animation: none; opacity: 0; }
-    .inv-progresso-barra { transition: none; }
+    .inv-espera-barra { transition: none; }
     .inv-carregando { transition: none; }
 }
 </style>

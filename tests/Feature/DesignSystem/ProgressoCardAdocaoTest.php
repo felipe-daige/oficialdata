@@ -49,3 +49,20 @@ it('a tela de upload de XML usa o cartao unico, sem ids globais', function () {
     expect($view)->not->toContain('id="progresso-icon"');
     expect($view)->not->toContain('id="progresso-mensagem"');
 });
+
+it('o canvas da investigacao nao tem mais CSS de progresso proprio', function () {
+    $view = file_get_contents(resource_path('views/autenticado/investigacao/canvas.blade.php'));
+
+    // O molde tem de estar na página: é dele que o painel de execução clona o cartão.
+    expect($view)->toContain('<x-progresso-card-molde');
+    // ~87 linhas de CSS próprio para o mesmo objeto que o design system já resolve.
+    expect($view)->not->toContain('.inv-progresso');
+});
+
+it('o investigacao.js nao monta markup de progresso por concatenacao', function () {
+    $js = file_get_contents(public_path('js/investigacao.js'));
+
+    expect($js)->toContain('ProgressoCard.montar');
+    // Markup em duas fontes divergiria, e o primeiro a divergir seria um id de que o módulo depende.
+    expect($js)->not->toContain('<div class="inv-progresso');
+});

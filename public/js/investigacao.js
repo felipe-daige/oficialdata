@@ -10270,102 +10270,36 @@
         // `/app/consultas` consome. Aqui ele vira uma barra compacta, com cronômetro e shimmer do
         // `ProgressoAutomacao` (o módulo padrão das automações), num formato que cabe no drawer.
 
-        /** Segundos → `MM:SS`. Espelho do formato do `ProgressoAutomacao`, para quando ele faltar. */
-        function relogioCurto(segundos) {
-            if (window.ProgressoAutomacao && window.ProgressoAutomacao.formatarTempo) {
-                return window.ProgressoAutomacao.formatarTempo(segundos);
-            }
-            var s = Math.max(0, Math.floor(segundos));
-            var m = Math.floor(s / 60);
-
-            return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-        }
-
         /**
-         * Strip "etapa N de M". Só existe quando a origem publica o par: inventar total de etapas
-         * para preencher a régua faria a barra mentir, que é o oposto do que este painel serve.
+         * O painel de execução: título da seção + o cartão de espera do design system + a dica.
+         *
+         * Montava ~25 linhas de markup por concatenação e ~80 de CSS próprio na blade, para o
+         * mesmo objeto que o design system resolve. Desde 2026-09-07 CLONA o molde — markup em
+         * duas fontes divergiria, e o primeiro a divergir seria um id de que o módulo depende.
+         *
+         * Denso porque o drawer tem 320 px: os chips colapsam num `+N` e o contador perde o
+         * `restam`. Spec: docs/plataforma/design-system/progresso-card.md
          */
-        function passosProgresso(exec) {
-            var total = Number(exec && exec.progresso && exec.progresso.totalEtapas) || 0;
-            var atual = Number(exec && exec.progresso && exec.progresso.etapaAtual) || 0;
-            if (total < 2) { return ''; }
-
-            var html = '<div class="inv-progresso-passos" data-inv-progresso-passos>';
-            for (var n = 1; n <= total; n++) {
-                var classe = n < atual ? ' is-feito' : (n === atual ? ' is-atual' : '');
-                html += '<span class="inv-progresso-passo' + classe + '" aria-hidden="true"></span>';
-            }
-
-            return html + '<span class="inv-progresso-passos-label" data-inv-progresso-passos-label>'
-                + 'etapa ' + atual + ' de ' + total + '</span></div>';
-        }
-
-        function painelExecucao(no) {
+        function montarPainelExecucao(no, caixa) {
             var exec = st.execucoes[no.id] || {};
-            var progresso = exec.progresso || {};
-            // Piso de 4%: barra em 0% parece quebrada, e este painel existe justamente para não
-            // parecer que travou. O número segue sendo o real — só a barra tem piso.
-            var largura = Math.max(4, Math.min(100, Number(progresso.percentual || 0)));
 
-            return '<div class="inv-secao-titulo">' + esc(exec.titulo || 'Consulta em andamento') + '</div>'
-                + '<div class="inv-progresso" data-inv-progresso>'
-                + '<div class="inv-progresso-topo">'
-                + '<span class="inv-spinner" aria-hidden="true"></span>'
-                + '<span class="inv-progresso-etapa" data-inv-progresso-etapa>'
-                + esc(progresso.etapa || 'Iniciando…') + '</span>'
-                + '<span class="inv-progresso-tempo tabular" data-inv-progresso-tempo>00:00</span>'
-                + '</div>'
-                + '<div class="inv-progresso-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="100" '
-                + 'aria-valuenow="' + Math.round(largura) + '" data-inv-progresso-trilho>'
-                + '<div class="inv-progresso-barra" data-inv-progresso-barra style="width:' + largura + '%"></div>'
-                + '</div>'
-                + passosProgresso(exec)
-                + '<div class="inv-progresso-rodape">'
-                + '<span data-inv-progresso-msg>' + esc(progresso.mensagem || 'Falando com a origem…') + '</span>'
-                + '<span class="inv-progresso-pct tabular" data-inv-progresso-pct>'
-                + Math.round(Number(progresso.percentual || 0)) + '%</span>'
-                + '</div>'
-                + '<p class="inv-dica" data-inv-progresso-lento hidden>A origem está demorando mais que o '
-                + 'normal. Pode fechar o quadro — a consulta continua e o resultado entra sozinho.</p>'
-                + '</div>'
-                + '<p class="inv-dica">A rede se atualiza sozinha quando terminar.</p>';
-        }
+            caixa.innerHTML = '<div class="inv-secao-titulo">'
+                + esc(exec.titulo || 'Consulta em andamento') + '</div>';
 
-        /** Liga cronômetro e shimmer do módulo padrão de automação a esta barra. */
-        function ligarProgresso(no, caixa) {
-            var exec = st.execucoes[no.id];
-            if (!exec) { return; }
+            var cartao = window.ProgressoCard
+                ? window.ProgressoCard.montar(caixa, { denso: true, prefixo: 'inv-progresso' })
+                : null;
 
-            var barra = caixa.querySelector('[data-inv-progresso-barra]');
-            var tempo = caixa.querySelector('[data-inv-progresso-tempo]');
-            if (!barra || !tempo) { return; }
+            caixa.insertAdjacentHTML('beforeend',
+                '<p class="inv-dica">A rede se atualiza sozinha quando terminar.</p>');
 
             // Onde ESTE painel mora. O nó de pessoa pinta em `#inv-acoes`; a oferta em linha do bem
-            // pinta dentro do drawer. Guardar o elemento é o que deixa `aplicarProgresso` alimentar
-            // os dois sem saber de qual tela veio.
+            // pinta dentro do drawer. Guardar o elemento e o handle é o que deixa
+            // `aplicarProgresso` alimentar os dois sem saber de qual tela veio.
             exec.caixa = caixa;
+            exec.cartao = cartao;
 
-            if (exec.cronometro) { exec.cronometro.destruir(); }
-
-            if (window.ProgressoAutomacao) {
-                exec.cronometro = window.ProgressoAutomacao.criar({
-                    bar: barra,
-                    tempoValor: tempo,
-                    iniciadoEm: Math.floor((exec.iniciadoEm || Date.now()) / 1000),
-                });
-                exec.cronometro.iniciar();
-                return;
-            }
-
-            // Sem o módulo (cache velho do layout) a barra ainda conta o tempo: a informação que
-            // impede a leitura de "travou" é o relógio andando, não o brilho.
-            var handle = window.setInterval(function () {
-                tempo.textContent = relogioCurto((Date.now() - (exec.iniciadoEm || Date.now())) / 1000);
-            }, 1000);
-            exec.cronometro = {
-                destruir: function () { window.clearInterval(handle); },
-                parar: function () { window.clearInterval(handle); },
-            };
+            return cartao;
         }
 
         /**
@@ -10400,108 +10334,57 @@
             var caixa = (exec.caixa && exec.caixa.isConnected)
                 ? exec.caixa
                 : ((st.selecionado === no.id) ? document.getElementById('inv-acoes') : null);
-            if (!caixa) { return; }
+            if (!caixa || !exec.cartao) { return; }
 
-            var barra = caixa.querySelector('[data-inv-progresso-barra]');
-            var trilho = caixa.querySelector('[data-inv-progresso-trilho]');
-            var etapa = caixa.querySelector('[data-inv-progresso-etapa]');
-            var msg = caixa.querySelector('[data-inv-progresso-msg]');
-            var pctEl = caixa.querySelector('[data-inv-progresso-pct]');
-            var lento = caixa.querySelector('[data-inv-progresso-lento]');
-
-            if (barra) { barra.style.width = Math.max(4, exec.progresso.percentual) + '%'; }
-            if (trilho) { trilho.setAttribute('aria-valuenow', String(Math.round(exec.progresso.percentual))); }
-            if (etapa) { etapa.textContent = exec.progresso.etapa; }
-            if (msg) { msg.textContent = exec.progresso.mensagem || 'Falando com a origem…'; }
-            if (pctEl) { pctEl.textContent = Math.round(exec.progresso.percentual) + '%'; }
-            pintarPassos(caixa, exec);
             // O aviso de lentidão é por TEMPO, não por percentual: uma fonte pode ficar em 20% por
-            // quatro minutos e a barra sozinha não diz se aquilo é normal.
-            if (lento) { lento.hidden = (Date.now() - (exec.iniciadoEm || Date.now())) < 30000; }
-        }
+            // quatro minutos e a barra sozinha não diz se aquilo é normal. Vira o DETALHE do
+            // cartão — antes era um <p> próprio abaixo da barra.
+            var lento = (Date.now() - (exec.iniciadoEm || Date.now())) >= 30000;
 
-        /**
-         * Repinta (ou cria) o strip de etapas sem redesenhar o painel.
-         *
-         * O par `etapa`/`total_etapas` só aparece no PRIMEIRO tique do status — o painel nasce
-         * antes dele. Criar a régua aqui é o que evita ter de redesenhar o bloco inteiro (e com
-         * ele matar cronômetro e transição da barra) só para ganhar três tracinhos.
-         */
-        function pintarPassos(caixa, exec) {
-            var total = Number(exec.progresso && exec.progresso.totalEtapas) || 0;
-            var atual = Number(exec.progresso && exec.progresso.etapaAtual) || 0;
-            var strip = caixa.querySelector('[data-inv-progresso-passos]');
-
-            if (total < 2) {
-                if (strip) { strip.remove(); }
-                return;
-            }
-
-            var pontos = strip ? strip.querySelectorAll('.inv-progresso-passo') : [];
-
-            if (!strip || pontos.length !== total) {
-                var trilho = caixa.querySelector('[data-inv-progresso-trilho]');
-                if (!trilho) { return; }
-                if (strip) { strip.remove(); }
-                trilho.insertAdjacentHTML('afterend', passosProgresso(exec));
-                strip = caixa.querySelector('[data-inv-progresso-passos]');
-                if (!strip) { return; }
-                pontos = strip.querySelectorAll('.inv-progresso-passo');
-            }
-
-            Array.prototype.forEach.call(pontos, function (passo, i) {
-                var n = i + 1;
-                passo.classList.toggle('is-feito', n < atual);
-                passo.classList.toggle('is-atual', n === atual);
+            exec.cartao.atualizar({
+                frase: exec.progresso.etapa,
+                detalhe: lento
+                    ? 'A origem está demorando mais que o normal. Pode fechar o quadro — a consulta '
+                        + 'continua e o resultado entra sozinho.'
+                    : (exec.progresso.mensagem || 'Falando com a origem…'),
+                // Piso de 4%: barra em 0% parece quebrada, e este painel existe justamente para
+                // não parecer que travou. O percentual ao lado segue sendo o real.
+                fracao: Math.max(4, exec.progresso.percentual) / 100,
+                // A régua de etapas ("etapa 2 de 5") vira o CONTADOR. Sem o par publicado pela
+                // origem não há régua — inventar total faria a barra mentir, que é o oposto do que
+                // este painel serve. `undefined` preserva; `null` apagaria o que já foi escrito.
+                contador: exec.progresso.totalEtapas > 1
+                    ? {
+                        feitos: exec.progresso.etapaAtual,
+                        total: exec.progresso.totalEtapas,
+                        unidade: 'etapas',
+                        decorrido: Math.max(0, Math.floor((Date.now() - (exec.iniciadoEm || Date.now())) / 1000)),
+                    }
+                    : undefined,
             });
-
-            var rotulo = strip.querySelector('[data-inv-progresso-passos-label]');
-            if (rotulo) { rotulo.textContent = 'etapa ' + atual + ' de ' + total; }
         }
 
         /**
-         * O último quadro da consulta: barra cheia e verde, relógio parado, spinner virando ✓.
+         * O último quadro da consulta: tarja verde, barra cheia, spinner parado.
          *
          * Chamado no intervalo entre o lote fechar e a rede recarregar (~1,5 s). Sem ele o painel
          * simplesmente sumia no meio de uma barra pela metade — e barra que desaparece antes do
          * fim lê como consulta interrompida, não como consulta pronta.
          */
         function pintarConclusao(no) {
-            var caixa = document.getElementById('inv-acoes');
-            if (!caixa || st.selecionado !== no.id) { return; }
+            var exec = st.execucoes[no.id];
+            if (!exec || !exec.cartao) { return; }
 
-            var bloco = caixa.querySelector('[data-inv-progresso]');
-            if (!bloco) { return; }
+            var caixa = (exec.caixa && exec.caixa.isConnected)
+                ? exec.caixa
+                : ((st.selecionado === no.id) ? document.getElementById('inv-acoes') : null);
+            if (!caixa) { return; }
 
-            var barra = bloco.querySelector('[data-inv-progresso-barra]');
-            var etapa = bloco.querySelector('[data-inv-progresso-etapa]');
-            var msg = bloco.querySelector('[data-inv-progresso-msg]');
-            var pctEl = bloco.querySelector('[data-inv-progresso-pct]');
-            var lento = bloco.querySelector('[data-inv-progresso-lento]');
-            var spinner = bloco.querySelector('.inv-spinner');
-
-            bloco.classList.add('is-completo');
-            if (barra) {
-                barra.classList.remove('progresso-automacao-shimmer');
-                barra.classList.add('is-completo');
-                barra.style.width = '100%';
-            }
-            if (etapa) { etapa.textContent = 'Consulta concluída'; }
-            if (msg) { msg.textContent = 'Atualizando a rede com o que chegou…'; }
-            if (pctEl) { pctEl.textContent = '100%'; }
-            if (lento) { lento.hidden = true; }
-            if (spinner) {
-                spinner.className = 'inv-espera-marca-ok';
-                spinner.textContent = '✓';
-            }
-
-            var strip = bloco.querySelector('[data-inv-progresso-passos]');
-            if (strip) {
-                Array.prototype.forEach.call(strip.querySelectorAll('.inv-progresso-passo'), function (passo) {
-                    passo.classList.remove('is-atual');
-                    passo.classList.add('is-feito');
-                });
-            }
+            exec.cartao.concluir({
+                estado: 'Concluída',
+                frase: 'Consulta concluída',
+                detalhe: 'Atualizando a rede com o que chegou…',
+            });
         }
 
         // ── Acompanhamento: o documento que só chega depois ──────────────────
@@ -10570,8 +10453,8 @@
                 + esc(a.contador_inicial || '—') + '</p>'
                 + '<p class="inv-espera-nota" data-inv-espera-nota>'
                 + esc((eventos[0] && eventos[0].nota) || '') + '</p>'
-                + '<div class="inv-progresso-trilho">'
-                + '<div class="inv-progresso-barra is-espera" data-inv-espera-barra '
+                + '<div class="inv-espera-trilho">'
+                + '<div class="inv-espera-barra" data-inv-espera-barra '
                 + 'style="width:' + Math.max(3, Number(a.barra_inicial || 3)) + '%"></div>'
                 + '</div>'
                 + '<p class="inv-espera-expediente">'
@@ -10767,8 +10650,7 @@
             var emCurso = st.execucoes[no.id];
 
             if (emCurso) {
-                caixa.innerHTML = painelExecucao(no);
-                ligarProgresso(no, caixa);
+                montarPainelExecucao(no, caixa);
                 aplicarProgresso(no, null);
                 return;
             }
@@ -12027,7 +11909,7 @@
 
             var sufixo = String(no.id).replace(/[^A-Za-z0-9_-]/g, '-');
             var temLink = false;
-            // 🔴 O painel de PROCESSAMENTO é o mesmo das outras fontes (`painelExecucao`), e nasce
+            // 🔴 O painel de PROCESSAMENTO é o mesmo das outras fontes (`montarPainelExecucao`), e nasce
             // aqui vazio. Enquanto a oferta em linha só trocava o texto do botão para
             // "Aguardando a origem…", a consulta do veículo era a única do produto que rodava sem
             // barra, spinner nem cronômetro — e tela parada em espera longa lê como travada:
@@ -12257,7 +12139,7 @@
                             + (dados.valor_cobrado_reais > 0 ? ' · ' + dinheiro(dados.valor_cobrado_reais) : ' · Incluso'));
 
                         // Daqui para baixo quem fala é o painel padrão de processamento — o mesmo
-                        // `painelExecucao` do nó de pessoa, com barra, spinner, etapa, cronômetro e
+                        // `montarPainelExecucao` do nó de pessoa, com barra, spinner, etapa, cronômetro e
                         // o aviso de origem lenta. A lista de ofertas sai do caminho enquanto roda:
                         // deixar o botão "Consultar por R$ 1,00" ao lado da barra convida ao
                         // segundo clique, que é o segundo débito.
@@ -12297,8 +12179,7 @@
             if (!caixa) { return; }
 
             caixa.hidden = false;
-            caixa.innerHTML = painelExecucao(no);
-            ligarProgresso(no, caixa);
+            montarPainelExecucao(no, caixa);
         }
 
         function esconderExecucaoDaOferta(quadro) {

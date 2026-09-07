@@ -1046,8 +1046,11 @@ it('roda a confirmação por placa no MESMO painel de processamento das outras f
         // travada, e quem conclui isso pede de novo — segundo pedido, segundo débito.
         ->toContain('marcarRodando(no, dados.consulta_lote_id, oferta);')
         ->toContain('mostrarExecucaoDaOferta(no, quadro);')
-        ->toContain('caixa.innerHTML = painelExecucao(no);')
-        ->toContain('ligarProgresso(no, caixa);')
+        // Desde 2026-09-07 o painel é o <x-progresso-card> do design system, montado por clone do
+        // molde: `painelExecucao` (string) + `ligarProgresso` (cronômetro próprio) viraram uma
+        // chamada só. A trava continua sendo a mesma — a oferta em linha usa o MESMO painel das
+        // outras fontes, não um estado de botão.
+        ->toContain('montarPainelExecucao(no, caixa);')
         // O snapshot de cada tique é o mesmo que alimenta a barra de `/app/consultas`.
         ->toContain('function esperarLote(loteId, aoTique)')
         ->toContain('if (typeof aoTique === \'function\') { aoTique(dados); }')
