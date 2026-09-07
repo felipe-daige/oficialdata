@@ -5,10 +5,10 @@
         {{-- Page Header --}}
         <div class="mb-4 sm:mb-6 flex items-center justify-between gap-3">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Importação de XMLs</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Importe NF-e, vincule o cliente dono das notas e revise os participantes da contraparte.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Importação de XMLs</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Importe NF-e, vincule o cliente dono das notas e revise os participantes da contraparte.</p>
             </div>
-            <a href="/app/dashboard" data-link class="inline-flex items-center gap-2 text-xs text-gray-600 hover:text-gray-900 hover:underline">
+            <a href="/app/dashboard" data-link class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 hover:underline">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
                 </svg>
@@ -24,80 +24,80 @@
                 <div class="lg:col-span-2">
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Upload dos Arquivos</span>
+                            <span class="text-base font-semibold text-gray-900">Upload dos Arquivos</span>
                         </div>
                         <div class="p-4 sm:p-5">
                             <div class="mb-4">
-                                <label for="xml-cliente" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Cliente (dono das notas) <span style="color: var(--ui-tint-red-text)">*</span></label>
-                                <select id="xml-cliente" required class="text-[13px] py-2.5 px-3 border border-gray-300 rounded w-full bg-white">
+                                <label for="xml-cliente" class="block text-sm font-semibold text-gray-600 mb-2">Cliente (dono das notas) <span style="color: var(--ui-tint-red-text)">*</span></label>
+                                <select id="xml-cliente" required class="text-sm py-2.5 px-3 border border-gray-300 rounded w-full bg-white">
                                     <option value="" disabled selected>Selecione o cliente…</option>
                                     @foreach (($clientes ?? collect()) as $c)
                                         <option value="{{ $c->id }}">{{ $c->razao_social }}{{ $c->is_empresa_propria ? ' (própria)' : '' }}</option>
                                     @endforeach
                                 </select>
-                                <p class="text-[11px] text-gray-400 mt-1">Escolha de quem são estas notas — define a perspectiva (entrada/saída) e passa a aparecer no histórico. <a href="/app/clientes" data-link class="text-gray-600 hover:text-gray-900 underline">Cadastrar novo cliente</a>.</p>
+                                <p class="text-sm text-gray-500 mt-1">Escolha de quem são estas notas — define a perspectiva (entrada/saída) e passa a aparecer no histórico. <a href="/app/clientes" data-link class="text-gray-600 hover:text-gray-900 underline">Cadastrar novo cliente</a>.</p>
 
                                 <div class="mt-3">
                                     <label class="flex items-start gap-2 cursor-pointer">
                                         <input type="checkbox" id="xml-criar-cliente" class="mt-0.5">
-                                        <span class="text-[11px] text-gray-600">O cliente ainda não está cadastrado — <strong>criar automaticamente</strong> a partir das notas.</span>
+                                        <span class="text-sm text-gray-600">O cliente ainda não está cadastrado — <strong>criar automaticamente</strong> a partir das notas.</span>
                                     </label>
                                     <div id="xml-criar-cliente-lado" class="hidden mt-2 pl-6">
-                                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Confirme: o cliente é o…</p>
+                                        <p class="text-sm font-semibold text-gray-600 mb-1">Confirme: o cliente é o…</p>
                                         <div class="flex flex-wrap gap-4">
-                                            <label class="flex items-center gap-1.5 text-[13px] text-gray-700 cursor-pointer">
-                                                <input type="radio" name="xml-cliente-lado" value="emit"> Emitente <span class="text-gray-400">(estas são saídas)</span>
+                                            <label class="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
+                                                <input type="radio" name="xml-cliente-lado" value="emit"> Emitente <span class="text-gray-500">(estas são saídas)</span>
                                             </label>
-                                            <label class="flex items-center gap-1.5 text-[13px] text-gray-700 cursor-pointer">
-                                                <input type="radio" name="xml-cliente-lado" value="dest"> Destinatário <span class="text-gray-400">(estas são entradas)</span>
+                                            <label class="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
+                                                <input type="radio" name="xml-cliente-lado" value="dest"> Destinatário <span class="text-gray-500">(estas são entradas)</span>
                                             </label>
                                         </div>
                                     </div>
                                     <label class="flex items-start gap-2 cursor-pointer mt-2">
                                         <input type="checkbox" id="xml-decidir-depois" class="mt-0.5">
-                                        <span class="text-[11px] text-gray-600"><strong>Decidir depois</strong> — importar sem definir o cliente e escolher no resultado, vendo nome/razão/CNPJ de cada lado.</span>
+                                        <span class="text-sm text-gray-600"><strong>Decidir depois</strong> — importar sem definir o cliente e escolher no resultado, vendo nome/razão/CNPJ de cada lado.</span>
                                     </label>
                                 </div>
                             </div>
                             <div class="mb-4">
-                                <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Tipo de Documento</label>
+                                <label class="block text-sm font-semibold text-gray-600 mb-2">Tipo de Documento</label>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <label class="flex flex-col items-start gap-1 p-3 border border-gray-300 rounded cursor-pointer transition tipo-doc-label has-[:checked]:border-gray-700 has-[:checked]:bg-gray-50 hover:border-gray-400" data-tipo="NFE">
                                         <input type="radio" name="tipo-documento" value="NFE" class="sr-only" checked>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #0f766e">NF-e</span>
-                                        <span class="text-[11px] text-gray-500 leading-tight">Nota Fiscal Eletrônica</span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #0f766e">NF-e</span>
+                                        <span class="text-sm text-gray-500 leading-tight">Nota Fiscal Eletrônica</span>
                                     </label>
                                     <label class="flex flex-col items-start gap-1 p-3 border border-gray-200 rounded cursor-not-allowed opacity-50 tipo-doc-label" data-tipo="NFSE">
                                         <input type="radio" name="tipo-documento" value="NFSE" class="sr-only" disabled>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">NFS-e</span>
-                                        <span class="text-[11px] text-gray-500 leading-tight">Nota Fiscal de Serviços <em>(não disponível)</em></span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">NFS-e</span>
+                                        <span class="text-sm text-gray-500 leading-tight">Nota Fiscal de Serviços <em>(não disponível)</em></span>
                                     </label>
                                     <label class="flex flex-col items-start gap-1 p-3 border border-gray-200 rounded cursor-not-allowed opacity-50 tipo-doc-label" data-tipo="CTE">
                                         <input type="radio" name="tipo-documento" value="CTE" class="sr-only" disabled>
-                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">CT-e</span>
-                                        <span class="text-[11px] text-gray-500 leading-tight">Conhecimento de Transporte <em>(não disponível)</em></span>
+                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">CT-e</span>
+                                        <span class="text-sm text-gray-500 leading-tight">Conhecimento de Transporte <em>(não disponível)</em></span>
                                     </label>
                                 </div>
                             </div>
 
                             <div class="mb-4">
-                                <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Modo de Envio</label>
+                                <label class="block text-sm font-semibold text-gray-600 mb-2">Modo de Envio</label>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <label class="flex flex-col items-start gap-1 p-3 border border-gray-300 rounded cursor-pointer transition modo-envio-label has-[:checked]:border-gray-700 has-[:checked]:bg-gray-50 hover:border-gray-400" data-modo="zip">
                                         <input type="radio" name="modo-envio" value="zip" class="sr-only">
                                         <div class="flex items-center gap-2">
                                             <span class="text-sm font-semibold text-gray-900">Arquivo ZIP</span>
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">50 MB</span>
+                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">50 MB</span>
                                         </div>
-                                        <span class="text-[11px] text-gray-500 leading-tight">Até 5.000 XMLs em um ZIP</span>
+                                        <span class="text-sm text-gray-500 leading-tight">Até 5.000 XMLs em um ZIP</span>
                                     </label>
                                     <label class="flex flex-col items-start gap-1 p-3 border border-gray-300 rounded cursor-pointer transition modo-envio-label has-[:checked]:border-gray-700 has-[:checked]:bg-gray-50 hover:border-gray-400" data-modo="xml">
                                         <input type="radio" name="modo-envio" value="xml" class="sr-only">
                                         <div class="flex items-center gap-2">
                                             <span class="text-sm font-semibold text-gray-900">XMLs Avulsos</span>
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">100 arq</span>
+                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">100 arq</span>
                                         </div>
-                                        <span class="text-[11px] text-gray-500 leading-tight">Até 100 arquivos por lote</span>
+                                        <span class="text-sm text-gray-500 leading-tight">Até 100 arquivos por lote</span>
                                     </label>
                                 </div>
                             </div>
@@ -111,7 +111,7 @@
                                     </div>
                                     <div class="space-y-1 text-center">
                                         <p class="text-sm font-medium text-gray-600" id="xml-dropzone-main-text">Selecione o tipo e modo de envio</p>
-                                        <p class="text-[11px] text-gray-400" id="xml-dropzone-sub-text">Escolha as opções acima para habilitar o envio</p>
+                                        <p class="text-sm text-gray-500" id="xml-dropzone-sub-text">Escolha as opções acima para habilitar o envio</p>
                                     </div>
                                     <input
                                         type="file"
@@ -127,11 +127,11 @@
 
                             <div id="xml-files-list" class="mb-4 hidden">
                                 <div class="flex items-center justify-between mb-2">
-                                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Arquivos selecionados</span>
-                                    <button type="button" id="xml-clear-all" class="text-[11px] text-gray-500 hover:text-gray-700 hover:underline">Limpar todos</button>
+                                    <span class="text-sm font-semibold text-gray-600">Arquivos selecionados</span>
+                                    <button type="button" id="xml-clear-all" class="text-sm text-gray-500 hover:text-gray-700 hover:underline">Limpar todos</button>
                                 </div>
                                 <div id="xml-files-container" class="space-y-1 max-h-[200px] overflow-y-auto"></div>
-                                <div class="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between text-[11px] text-gray-500">
+                                <div class="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between text-sm text-gray-500">
                                     <span id="xml-files-count">0 arquivos</span>
                                     <span id="xml-files-size">0 MB</span>
                                 </div>
@@ -139,7 +139,7 @@
 
                             <div id="xml-error-message" class="mb-4 hidden">
                                 <div class="bg-white border border-gray-300 border-l-4 border-l-red-500 p-3">
-                                    <p class="text-xs text-gray-700" id="xml-error-text"></p>
+                                    <p class="text-sm text-gray-700" id="xml-error-text"></p>
                                 </div>
                             </div>
 
@@ -163,56 +163,56 @@
                 <div class="lg:col-span-1 lg:w-full lg:max-w-sm lg:justify-self-start">
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Fluxo de Processamento</span>
+                            <span class="text-base font-semibold text-gray-900">Fluxo de Processamento</span>
                         </div>
                         <div class="p-3 sm:p-4 grid grid-cols-1 gap-2.5">
                             <div class="rounded border border-gray-200 bg-gray-50 p-3">
                                 <div class="flex items-start gap-2.5">
-                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">1</span>
+                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #1f2937">1</span>
                                     <div>
-                                        <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Seleção</p>
-                                        <p class="text-xs font-semibold text-gray-900">Escolha o cliente dono</p>
-                                        <p class="text-xs text-gray-700 mt-0.5">Defina quem é o titular das notas, ou marque para criar/decidir depois.</p>
+                                        <p class="text-sm font-semibold text-gray-600 mb-0.5">Seleção</p>
+                                        <p class="text-sm font-semibold text-gray-900">Escolha o cliente dono</p>
+                                        <p class="text-sm text-gray-700 mt-0.5">Defina quem é o titular das notas, ou marque para criar/decidir depois.</p>
                                     </div>
                                 </div>
                             </div>
                             <div class="rounded border border-gray-200 bg-gray-50 p-3">
                                 <div class="flex items-start gap-2.5">
-                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">2</span>
+                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #1f2937">2</span>
                                     <div>
-                                        <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Configuração</p>
-                                        <p class="text-xs font-semibold text-gray-900">Ajuste o vínculo de cadastro</p>
-                                        <p class="text-xs text-gray-700 mt-0.5">Reutilize o cliente existente ou crie o cadastro a partir do emitente/destinatário.</p>
+                                        <p class="text-sm font-semibold text-gray-600 mb-0.5">Configuração</p>
+                                        <p class="text-sm font-semibold text-gray-900">Ajuste o vínculo de cadastro</p>
+                                        <p class="text-sm text-gray-700 mt-0.5">Reutilize o cliente existente ou crie o cadastro a partir do emitente/destinatário.</p>
                                     </div>
                                 </div>
                             </div>
                             <div class="rounded border border-gray-200 bg-gray-50 p-3">
                                 <div class="flex items-start gap-2.5">
-                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">3</span>
+                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #1f2937">3</span>
                                     <div>
-                                        <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Envio</p>
-                                        <p class="text-xs font-semibold text-gray-900">Anexe XMLs ou ZIP</p>
-                                        <p class="text-xs text-gray-700 mt-0.5">Selecione o modo de envio e carregue os arquivos do lote.</p>
+                                        <p class="text-sm font-semibold text-gray-600 mb-0.5">Envio</p>
+                                        <p class="text-sm font-semibold text-gray-900">Anexe XMLs ou ZIP</p>
+                                        <p class="text-sm text-gray-700 mt-0.5">Selecione o modo de envio e carregue os arquivos do lote.</p>
                                     </div>
                                 </div>
                             </div>
                             <div class="rounded border border-gray-200 bg-gray-50 p-3">
                                 <div class="flex items-start gap-2.5">
-                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #1f2937">4</span>
+                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #1f2937">4</span>
                                     <div>
-                                        <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Extração</p>
-                                        <p class="text-xs font-semibold text-gray-900">O sistema processa o XML</p>
-                                        <p class="text-xs text-gray-700 mt-0.5">Participantes, contraparte e notas são vinculados automaticamente.</p>
+                                        <p class="text-sm font-semibold text-gray-600 mb-0.5">Extração</p>
+                                        <p class="text-sm font-semibold text-gray-900">O sistema processa o XML</p>
+                                        <p class="text-sm text-gray-700 mt-0.5">Participantes, contraparte e notas são vinculados automaticamente.</p>
                                     </div>
                                 </div>
                             </div>
                             <div class="rounded border border-gray-200 bg-gray-50 p-3">
                                 <div class="flex items-start gap-2.5">
-                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-[11px] font-bold text-white flex-shrink-0" style="background-color: #047857">5</span>
+                                    <span class="inline-flex h-6 w-6 items-center justify-center rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #047857">5</span>
                                     <div>
-                                        <p class="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Revisão</p>
-                                        <p class="text-xs font-semibold text-gray-900">Confira o resultado final</p>
-                                        <p class="text-xs text-gray-700 mt-0.5">Abra a importação concluída para revisar os participantes e os documentos.</p>
+                                        <p class="text-sm font-semibold text-gray-600 mb-0.5">Revisão</p>
+                                        <p class="text-sm font-semibold text-gray-900">Confira o resultado final</p>
+                                        <p class="text-sm text-gray-700 mt-0.5">Abra a importação concluída para revisar os participantes e os documentos.</p>
                                     </div>
                                 </div>
                             </div>
@@ -224,15 +224,15 @@
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Últimas Importações</span>
-                        <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ min(($importacoes ?? collect())->count(), 4) }}</span>
+                        <span class="text-base font-semibold text-gray-900">Últimas Importações</span>
+                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ min(($importacoes ?? collect())->count(), 4) }}</span>
                     </div>
-                    <a href="/app/importacao/historico" data-link class="text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:underline uppercase tracking-wide">Abrir histórico</a>
+                    <a href="/app/importacao/historico" data-link class="text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">Abrir histórico</a>
                 </div>
                 @if(($importacoes ?? collect())->isEmpty())
                     <div class="p-4 sm:p-5">
                         <p class="text-sm text-gray-700">Nenhuma importação registrada ainda.</p>
-                        <p class="text-xs text-gray-500 mt-1">As próximas operações concluídas aparecerão aqui.</p>
+                        <p class="text-sm text-gray-500 mt-1">As próximas operações concluídas aparecerão aqui.</p>
                     </div>
                 @else
                     <div class="divide-y divide-gray-100">
@@ -255,18 +255,18 @@
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $recentTipoBadge['hex'] }}">{{ $recentTipoBadge['label'] }}</span>
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $recentStatus['hex'] }}">{{ $recentStatus['label'] }}</span>
+                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $recentTipoBadge['hex'] }}">{{ $recentTipoBadge['label'] }}</span>
+                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $recentStatus['hex'] }}">{{ $recentStatus['label'] }}</span>
                                         </div>
                                         <p class="text-sm text-gray-900 mt-2 truncate">{{ $recentImp->filename ?? ('Importação #' . $recentImp->id) }}</p>
-                                        <p class="text-[11px] text-gray-500 mt-1">
+                                        <p class="text-sm text-gray-500 mt-1">
                                             {{ optional($recentImp->created_at)->format('d/m/Y H:i') }}
                                             @if(!empty($recentImp->total_xmls))
                                                 · {{ number_format($recentImp->total_xmls, 0, ',', '.') }} XMLs
                                             @endif
                                         </p>
                                     </div>
-                                    <span class="text-[10px] text-gray-500 uppercase tracking-wide whitespace-nowrap">{{ $recentImp->created_at?->locale('pt_BR')->diffForHumans() }}</span>
+                                    <span class="text-sm text-gray-500 whitespace-nowrap">{{ $recentImp->created_at?->locale('pt_BR')->diffForHumans() }}</span>
                                 </div>
                             </a>
                         @endforeach
@@ -279,7 +279,7 @@
         <div id="importacao-progresso" class="hidden">
             <div id="progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Processamento</span>
+                    <span class="text-base font-semibold text-gray-900">Processamento</span>
                 </div>
                 <div class="p-4">
                     {{-- Header --}}
@@ -291,10 +291,10 @@
                             </svg>
                         </div>
                         <div class="flex-1 min-w-0">
-                            <h3 id="progresso-titulo" class="text-sm font-bold text-gray-900 uppercase tracking-wide truncate">
+                            <h3 id="progresso-titulo" class="text-sm font-bold text-gray-900 truncate">
                                 Processando XMLs...
                             </h3>
-                            <p id="progresso-subtitulo" class="text-[11px] text-gray-500">
+                            <p id="progresso-subtitulo" class="text-sm text-gray-500">
                                 Aguarde enquanto os arquivos são processados.
                             </p>
                         </div>
@@ -302,7 +302,7 @@
 
                     {{-- Barra de progresso --}}
                     <div class="mb-4">
-                        <div class="flex justify-between text-[11px] mb-1">
+                        <div class="flex justify-between text-sm mb-1">
                             <span id="progresso-mensagem" class="text-gray-600">Iniciando...</span>
                             <span id="progresso-porcentagem" class="font-semibold text-gray-900">0%</span>
                         </div>
@@ -316,29 +316,29 @@
                     <div id="progresso-stats" class="grid grid-cols-5 divide-x divide-gray-200 border border-gray-200 rounded mb-4 hidden">
                         <div class="text-center px-2 py-3">
                             <p class="text-lg font-bold text-gray-900" id="stat-xmls-processados">0</p>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Processados</p>
+                            <p class="text-sm font-semibold text-gray-600">Processados</p>
                         </div>
                         <div class="text-center px-2 py-3">
                             <p class="text-lg font-bold text-gray-900" id="stat-notas-novas">0</p>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Novas</p>
+                            <p class="text-sm font-semibold text-gray-600">Novas</p>
                         </div>
                         <div class="text-center px-2 py-3">
                             <p class="text-lg font-bold text-gray-900" id="stat-notas-duplicadas">0</p>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Duplicadas</p>
+                            <p class="text-sm font-semibold text-gray-600">Duplicadas</p>
                         </div>
                         <div class="text-center px-2 py-3">
                             <p class="text-lg font-bold text-gray-900" id="stat-participantes-novos">0</p>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Part. Novos</p>
+                            <p class="text-sm font-semibold text-gray-600">Part. Novos</p>
                         </div>
                         <div class="text-center px-2 py-3">
                             <p class="text-lg font-bold text-gray-900" id="stat-erros">0</p>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Erros</p>
+                            <p class="text-sm font-semibold text-gray-600">Erros</p>
                         </div>
                     </div>
 
                     {{-- Nota atual sendo processada --}}
                     <div id="progresso-nota-atual" class="hidden mb-4 bg-white border border-gray-300 border-l-4 border-l-gray-400 p-3">
-                        <div class="flex items-center gap-2 text-xs">
+                        <div class="flex items-center gap-2 text-sm">
                             <svg class="w-3.5 h-3.5 text-gray-500 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
@@ -349,14 +349,14 @@
                     {{-- Secao de Erro --}}
                     <div id="progresso-erro" class="hidden pt-3 border-t border-gray-200">
                         <div class="bg-white border border-gray-300 border-l-4 border-l-red-500 p-3 mb-3">
-                            <p id="progresso-erro-msg" class="text-xs text-gray-700">
+                            <p id="progresso-erro-msg" class="text-sm text-gray-700">
                                 Ocorreu um erro durante o processamento.
                             </p>
                         </div>
                         <div class="flex gap-3">
                             <button type="button"
                                     id="btn-tentar-novamente"
-                                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-600 text-xs font-medium hover:bg-gray-50 transition">
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-600 text-sm font-medium hover:bg-gray-50 transition">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                 </svg>
@@ -366,7 +366,7 @@
                                id="btn-suporte-processamento"
                                target="_blank"
                                rel="noopener noreferrer"
-                               class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded text-white text-xs font-medium"
+                               class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded text-white text-sm font-medium"
                                style="background-color: #1f2937;">
                                 {{ config('support.contact_label') }}
                             </a>
@@ -381,13 +381,13 @@
                     {{-- Header dos Resultados --}}
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Importação Concluída</span>
-                            <span class="text-[10px] text-gray-400" id="resultado-resumo"></span>
+                            <span class="text-base font-semibold text-gray-900">Importação Concluída</span>
+                            <span class="text-sm text-gray-500" id="resultado-resumo"></span>
                         </div>
                         <button
                             type="button"
                             id="btn-nova-importacao"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-medium bg-gray-800 text-white hover:bg-gray-700 transition"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-sm font-medium bg-gray-800 text-white hover:bg-gray-700 transition"
                         >
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
@@ -399,23 +399,23 @@
                     {{-- Metricas Principais --}}
                     <div class="grid grid-cols-2 sm:grid-cols-5 divide-x divide-y sm:divide-y-0 divide-gray-200 border-b border-gray-200">
                         <div class="px-4 py-3 text-center">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">XMLs Proc.</p>
+                            <p class="text-sm font-semibold text-gray-600">XMLs Proc.</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5" id="resultado-xmls">0</p>
                         </div>
                         <div class="px-4 py-3 text-center">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas Novas</p>
+                            <p class="text-sm font-semibold text-gray-600">Notas Novas</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5" id="resultado-notas-novas">0</p>
                         </div>
                         <div class="px-4 py-3 text-center">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Duplicadas</p>
+                            <p class="text-sm font-semibold text-gray-600">Duplicadas</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5" id="resultado-notas-duplicadas">0</p>
                         </div>
                         <div class="px-4 py-3 text-center">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participantes</p>
+                            <p class="text-sm font-semibold text-gray-600">Participantes</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5" id="resultado-total-participantes">0</p>
                         </div>
                         <div class="px-4 py-3 text-center col-span-2 sm:col-span-1">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Com Erro</p>
+                            <p class="text-sm font-semibold text-gray-600">Com Erro</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5" id="resultado-xmls-erro">0</p>
                         </div>
                     </div>
@@ -424,15 +424,15 @@
                     <div id="resultado-cnpjs-novos-container" class="hidden px-4 py-4 border-b border-gray-200">
                         <div class="flex items-center justify-between mb-3 gap-3">
                             <div class="flex items-center gap-2">
-                                <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CNPJs Novos Encontrados</h4>
-                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b45309" id="cnpjs-novos-count-badge">0</span>
+                                <h4 class="text-sm font-semibold text-gray-600">CNPJs Novos Encontrados</h4>
+                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309" id="cnpjs-novos-count-badge">0</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <button type="button" id="btn-selecionar-todos-cnpjs" class="text-[11px] text-gray-600 hover:text-gray-900 hover:underline font-medium">
+                                <button type="button" id="btn-selecionar-todos-cnpjs" class="text-sm text-gray-600 hover:text-gray-900 hover:underline font-medium">
                                     Selecionar todos
                                 </button>
                                 <button type="button" id="btn-salvar-cnpjs-selecionados"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-[11px] font-medium bg-gray-800 text-white hover:bg-gray-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded text-sm font-medium bg-gray-800 text-white hover:bg-gray-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                                     disabled>
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
@@ -441,55 +441,55 @@
                                 </button>
                             </div>
                         </div>
-                        <p class="text-xs text-gray-500 mb-3">
+                        <p class="text-sm text-gray-500 mb-3">
                             Estes CNPJs não existiam no sistema. Selecione quais deseja salvar como participante ou cliente.
                         </p>
                         <div id="cnpjs-novos-lista" class="overflow-x-auto max-h-[280px] overflow-y-auto border border-gray-200 rounded">
-                            <table class="min-w-full text-xs">
+                            <table class="min-w-full text-sm">
                                 <thead class="sticky top-0">
                                     <tr class="border-b border-gray-300">
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 w-8">
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 w-8">
                                             <input type="checkbox" id="cnpjs-novos-check-all" class="w-3.5 h-3.5 text-gray-700 rounded border-gray-300">
                                         </th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CNPJ</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Razão Social</th>
-                                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">UF</th>
-                                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Polo</th>
-                                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Notas</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Salvar como</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Razão Social</th>
+                                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">UF</th>
+                                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Polo</th>
+                                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Notas</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Salvar como</th>
                                     </tr>
                                 </thead>
                                 <tbody id="cnpjs-novos-tabela-body" class="divide-y divide-gray-100"></tbody>
                             </table>
                         </div>
-                        <div id="cnpjs-novos-truncated-msg" class="hidden mt-2 text-[11px] text-gray-500">
+                        <div id="cnpjs-novos-truncated-msg" class="hidden mt-2 text-sm text-gray-500">
                             Exibindo 500 de <span id="cnpjs-novos-total-count">0</span> CNPJs novos.
                         </div>
                         <div id="cnpjs-novos-salvos-msg" class="hidden mt-3 bg-white border border-gray-300 border-l-4 border-l-gray-400 p-3">
-                            <p class="text-xs text-gray-700" id="cnpjs-novos-salvos-text">CNPJs salvos com sucesso!</p>
+                            <p class="text-sm text-gray-700" id="cnpjs-novos-salvos-text">CNPJs salvos com sucesso!</p>
                         </div>
                     </div>
 
                     {{-- Duplicadas Detectadas --}}
                     <div id="resultado-duplicadas-container" class="hidden px-4 py-4 border-b border-gray-200">
                         <div class="flex items-center justify-between mb-3 gap-3">
-                            <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas Duplicadas Ignoradas</h4>
-                            <button type="button" id="btn-toggle-duplicadas" class="text-[11px] text-gray-600 hover:text-gray-900 hover:underline font-medium">
+                            <h4 class="text-sm font-semibold text-gray-600">Notas Duplicadas Ignoradas</h4>
+                            <button type="button" id="btn-toggle-duplicadas" class="text-sm text-gray-600 hover:text-gray-900 hover:underline font-medium">
                                 Ver detalhes
                             </button>
                         </div>
-                        <p class="text-xs text-gray-600 mb-2">
+                        <p class="text-sm text-gray-600 mb-2">
                             <span id="duplicadas-count" class="font-bold text-gray-900">0</span> notas já existiam no sistema e foram ignoradas.
                         </p>
                         <div id="duplicadas-lista" class="hidden overflow-x-auto max-h-[180px] overflow-y-auto border border-gray-200 rounded">
-                            <table class="min-w-full text-xs">
+                            <table class="min-w-full text-sm">
                                 <thead class="sticky top-0">
                                     <tr class="border-b border-gray-300">
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">N/Série</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Emitente</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Importada em</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">N/Série</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Emitente</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Importada em</th>
                                     </tr>
                                 </thead>
                                 <tbody id="duplicadas-tabela-body" class="divide-y divide-gray-100"></tbody>
@@ -499,31 +499,31 @@
 
                     {{-- Resumo Financeiro --}}
                     <div id="resultado-financeiro" class="hidden px-4 py-4 border-b border-gray-200">
-                        <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-3">Resumo Financeiro</h4>
+                        <h4 class="text-sm font-semibold text-gray-600 mb-3">Resumo Financeiro</h4>
                         <div class="grid grid-cols-2 sm:grid-cols-5 divide-x divide-y sm:divide-y-0 divide-gray-200 border border-gray-200 rounded mb-3">
                             <div class="px-4 py-3 text-center">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor Total</p>
+                                <p class="text-sm font-semibold text-gray-600">Valor Total</p>
                                 <p class="text-sm font-bold text-gray-900 font-mono mt-0.5" id="resultado-valor-total">R$ 0,00</p>
                             </div>
                             <div class="px-4 py-3 text-center">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Entradas</p>
+                                <p class="text-sm font-semibold text-gray-600">Entradas</p>
                                 <p class="text-sm font-bold text-gray-900 font-mono mt-0.5" id="resultado-qtd-entradas">0</p>
                             </div>
                             <div class="px-4 py-3 text-center">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saídas</p>
+                                <p class="text-sm font-semibold text-gray-600">Saídas</p>
                                 <p class="text-sm font-bold text-gray-900 font-mono mt-0.5" id="resultado-qtd-saidas">0</p>
                             </div>
                             <div class="px-4 py-3 text-center">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Devoluções</p>
+                                <p class="text-sm font-semibold text-gray-600">Devoluções</p>
                                 <p class="text-sm font-bold text-gray-900 font-mono mt-0.5" id="resultado-qtd-devolucoes">0</p>
                             </div>
                             <div class="px-4 py-3 text-center col-span-2 sm:col-span-1">
-                                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Ticket Médio</p>
+                                <p class="text-sm font-semibold text-gray-600">Ticket Médio</p>
                                 <p class="text-sm font-bold text-gray-900 font-mono mt-0.5" id="resultado-ticket-medio">R$ 0,00</p>
                             </div>
                         </div>
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded px-4 py-2">
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tributos</span>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded px-4 py-2">
+                            <span class="text-sm font-semibold text-gray-600">Tributos</span>
                             <span>ICMS <span class="font-mono font-semibold text-gray-900" id="resultado-icms-total">R$ 0</span></span>
                             <span class="text-gray-300">|</span>
                             <span>PIS/COFINS <span class="font-mono font-semibold text-gray-900" id="resultado-pis-cofins">R$ 0</span></span>
@@ -537,75 +537,75 @@
                     {{-- Notas Fiscais --}}
                     <div id="resultado-notas-container" class="hidden px-4 py-4 border-b border-gray-200">
                         <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
-                            <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas Fiscais</h4>
+                            <h4 class="text-sm font-semibold text-gray-600">Notas Fiscais</h4>
                             <div class="mobile-filter-scroll flex gap-0 border border-gray-300 rounded" id="notas-filtros">
-                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-[11px] bg-gray-800 text-white font-medium" data-filtro="todas">
+                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-sm bg-gray-800 text-white font-medium" data-filtro="todas">
                                     Todas <span id="notas-count-todas">0</span>
                                 </button>
-                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-[11px] bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="entradas">
+                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-sm bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="entradas">
                                     Entrada <span id="notas-count-entradas">0</span>
                                 </button>
-                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-[11px] bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="saidas">
+                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-sm bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="saidas">
                                     Saída <span id="notas-count-saidas">0</span>
                                 </button>
-                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-[11px] bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="devolucoes">
+                                <button type="button" class="notas-filtro-btn px-2.5 py-1 text-sm bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="devolucoes">
                                     Dev <span id="notas-count-devolucoes">0</span>
                                 </button>
                             </div>
                         </div>
                         <div class="overflow-x-auto max-h-[220px] overflow-y-auto border border-gray-200 rounded">
-                            <table class="min-w-full text-xs">
+                            <table class="min-w-full text-sm">
                                 <thead class="sticky top-0">
                                     <tr class="border-b border-gray-300">
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">N/Série</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Emissão</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Emitente</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">ICMS</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">PIS</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">COFINS</th>
-                                        <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">IPI</th>
-                                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">N/Série</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Emissão</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Emitente</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">ICMS</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">PIS</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">COFINS</th>
+                                        <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">IPI</th>
+                                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
                                     </tr>
                                 </thead>
                                 <tbody id="notas-tabela-body" class="divide-y divide-gray-100"></tbody>
                             </table>
                         </div>
-                        <p id="notas-empty" class="hidden text-center text-gray-400 text-xs py-4">Nenhuma nota fiscal encontrada.</p>
+                        <p id="notas-empty" class="hidden text-center text-gray-500 text-sm py-4">Nenhuma nota fiscal encontrada.</p>
                     </div>
 
                     {{-- Participantes Importados --}}
                     <div id="resultado-participantes-container" class="hidden px-4 py-4 border-b border-gray-200">
                         <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
-                            <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participantes</h4>
+                            <h4 class="text-sm font-semibold text-gray-600">Participantes</h4>
                             <div class="mobile-filter-scroll flex gap-0 border border-gray-300 rounded" id="participantes-filtros">
-                                <button type="button" class="part-filtro-btn px-2.5 py-1 text-[11px] bg-gray-800 text-white font-medium" data-filtro="todos">
+                                <button type="button" class="part-filtro-btn px-2.5 py-1 text-sm bg-gray-800 text-white font-medium" data-filtro="todos">
                                     Todos <span id="part-count-todos">0</span>
                                 </button>
-                                <button type="button" class="part-filtro-btn px-2.5 py-1 text-[11px] bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="novos">
+                                <button type="button" class="part-filtro-btn px-2.5 py-1 text-sm bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="novos">
                                     Novos <span id="part-count-novos">0</span>
                                 </button>
-                                <button type="button" class="part-filtro-btn px-2.5 py-1 text-[11px] bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="atualizados">
+                                <button type="button" class="part-filtro-btn px-2.5 py-1 text-sm bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-300" data-filtro="atualizados">
                                     Já Reg. <span id="part-count-atualizados">0</span>
                                 </button>
                             </div>
                         </div>
                         <div class="overflow-x-auto max-h-[220px] overflow-y-auto border border-gray-200 rounded">
-                            <table class="min-w-full text-xs">
+                            <table class="min-w-full text-sm">
                                 <thead class="sticky top-0">
                                     <tr class="border-b border-gray-300">
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Razão Social</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CNPJ</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Endereço</th>
-                                        <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">IE</th>
-                                        <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Status</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Razão Social</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Endereço</th>
+                                        <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">IE</th>
+                                        <th class="px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody id="participantes-tabela-body" class="divide-y divide-gray-100"></tbody>
                             </table>
                         </div>
-                        <p id="participantes-empty" class="hidden text-center text-gray-400 text-xs py-4">Nenhum participante encontrado.</p>
-                        <p id="participantes-loading" class="hidden text-center text-gray-400 text-xs py-4">
+                        <p id="participantes-empty" class="hidden text-center text-gray-500 text-sm py-4">Nenhum participante encontrado.</p>
+                        <p id="participantes-loading" class="hidden text-center text-gray-500 text-sm py-4">
                             <svg class="inline w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
@@ -616,8 +616,8 @@
 
                     {{-- Erros detalhados --}}
                     <div id="resultado-erros-container" class="hidden px-4 py-4 border-b border-gray-200">
-                        <h4 class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Erros</h4>
-                        <div id="resultado-erros-lista" class="max-h-[120px] overflow-y-auto space-y-1 text-xs text-gray-700 bg-white border border-gray-300 border-l-4 border-l-red-500 p-3"></div>
+                        <h4 class="text-sm font-semibold text-gray-600 mb-2">Erros</h4>
+                        <div id="resultado-erros-lista" class="max-h-[120px] overflow-y-auto space-y-1 text-sm text-gray-700 bg-white border border-gray-300 border-l-4 border-l-red-500 p-3"></div>
                     </div>
 
                     {{-- Acoes --}}
@@ -1002,7 +1002,7 @@
                 div.className = 'flex items-center justify-between p-2 rounded border ' +
                     (isError ? 'bg-white border-gray-300 border-l-4 border-l-red-500' : 'bg-white border-gray-200');
 
-                const badgeBase = 'whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white flex-shrink-0';
+                const badgeBase = 'whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white flex-shrink-0';
 
                 // Build status indicator HTML
                 let statusHtml = '';
@@ -1033,9 +1033,9 @@
                 } else if (fileObj.status === 'error') {
                     let errorDisplay = fileObj.error || 'Erro';
                     if (fileObj.hint) {
-                        errorDisplay += `<span class="block text-[11px] text-gray-500 font-normal mt-0.5">Dica: ${fileObj.hint}</span>`;
+                        errorDisplay += `<span class="block text-sm text-gray-500 font-normal mt-0.5">Dica: ${fileObj.hint}</span>`;
                     }
-                    statusHtml = `<span class="text-xs text-gray-700 font-medium flex-shrink-0">${errorDisplay}</span>`;
+                    statusHtml = `<span class="text-sm text-gray-700 font-medium flex-shrink-0">${errorDisplay}</span>`;
                 }
 
                 const fileIconHtml = `<svg class="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1047,13 +1047,13 @@
                         ${fileIconHtml}
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-medium text-gray-800 truncate">${file.name}</span>
+                                <span class="text-sm font-medium text-gray-800 truncate">${file.name}</span>
                                 ${statusHtml}
                             </div>
-                            <div class="text-[11px] text-gray-500">${formatSize(file.size)}</div>
+                            <div class="text-sm text-gray-500">${formatSize(file.size)}</div>
                         </div>
                     </div>
-                    <button type="button" class="remove-file text-gray-400 hover:text-gray-700 p-1 flex-shrink-0" data-index="${index}">
+                    <button type="button" class="remove-file text-gray-500 hover:text-gray-700 p-1 flex-shrink-0" data-index="${index}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -1286,7 +1286,7 @@
 
         function buildBadgeHtml(label, hexColor, extraClasses) {
             const classes = extraClasses ? ' ' + extraClasses : '';
-            return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white' + classes + '" style="background-color: ' + hexColor + '">' + label + '</span>';
+            return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white' + classes + '" style="background-color: ' + hexColor + '">' + label + '</span>';
         }
 
         // Atualizar icone de status
@@ -1532,7 +1532,7 @@
                             '</td>' +
                             '<td class="px-3 py-2 text-gray-600 whitespace-nowrap">' + (dup.data_emissao || '-') + '</td>' +
                             '<td class="px-3 py-2 text-right text-gray-900 whitespace-nowrap">' + formatarBRL(dup.valor) + '</td>' +
-                            '<td class="px-3 py-2 text-gray-500 whitespace-nowrap text-xs">' +
+                            '<td class="px-3 py-2 text-gray-500 whitespace-nowrap text-sm">' +
                                 (dup.existente_importado_em ? dup.existente_importado_em.substring(0, 10) : '-') +
                             '</td>' +
                         '</tr>';
@@ -1540,7 +1540,7 @@
 
                     // Adicionar aviso se houver mais de 100
                     if (dados.duplicadas_detectadas.length > 100) {
-                        duplicadasBody.innerHTML += '<tr><td colspan="5" class="px-3 py-2 text-center text-xs text-gray-500">... e mais ' + (dados.duplicadas_detectadas.length - 100) + ' duplicadas</td></tr>';
+                        duplicadasBody.innerHTML += '<tr><td colspan="5" class="px-3 py-2 text-center text-sm text-gray-500">... e mais ' + (dados.duplicadas_detectadas.length - 100) + ' duplicadas</td></tr>';
                     }
                 }
 
@@ -1563,7 +1563,7 @@
                     '<div class="bg-white border border-gray-300 border-l-4 border-l-red-500 rounded px-3 py-2">' +
                     '<span class="font-medium text-gray-900">' + (e.arquivo || 'XML') + ':</span> ' +
                     '<span class="text-gray-700"> ' + (e.erro || e.motivo || 'Erro desconhecido') + '</span>' +
-                    (e.detalhe ? '<span class="block text-xs text-gray-500 mt-0.5">' + e.detalhe + '</span>' : '') +
+                    (e.detalhe ? '<span class="block text-sm text-gray-500 mt-0.5">' + e.detalhe + '</span>' : '') +
                     '</div>'
                 ).join('');
             } else if (errosContainer) {
@@ -1636,7 +1636,7 @@
                     '<td class="px-3 py-2 text-center">' + polos + '</td>' +
                     '<td class="px-3 py-2 text-center text-gray-600">' + (cnpj.contagem_notas || 0) + '</td>' +
                     '<td class="px-3 py-2">' +
-                        '<select class="cnpj-novo-tipo text-xs border border-gray-300 rounded px-1.5 py-1" data-idx="' + idx + '">' +
+                        '<select class="cnpj-novo-tipo text-sm border border-gray-300 rounded px-1.5 py-1" data-idx="' + idx + '">' +
                             '<option value="participante">Participante</option>' +
                             '<option value="cliente">Cliente</option>' +
                         '</select>' +
@@ -2042,7 +2042,7 @@
 
                 return '<tr class="hover:bg-gray-50" data-novo="' + (p.is_novo ? '1' : '0') + '">' +
                     '<td class="px-3 py-2 text-gray-900 max-w-[200px] truncate" title="' + (p.razao_social || '') + '">' + (p.razao_social || '-') + '</td>' +
-                    '<td class="px-3 py-2 text-gray-900 whitespace-nowrap font-mono text-xs">' + (p.cnpj_formatado || p.cnpj || '-') + '</td>' +
+                    '<td class="px-3 py-2 text-gray-900 whitespace-nowrap font-mono text-sm">' + (p.cnpj_formatado || p.cnpj || '-') + '</td>' +
                     '<td class="px-3 py-2 text-gray-600 max-w-[180px] truncate" title="' + (p.endereco || '') + '">' + (p.endereco || '-') + '</td>' +
                     '<td class="px-3 py-2 text-gray-600 whitespace-nowrap">' + (p.inscricao_estadual || '-') + '</td>' +
                     '<td class="px-3 py-2 text-center">' +
@@ -2150,7 +2150,7 @@
 
                 if (!importacaoEmAndamento) return;
 
-                if (tentativas < MAX_RECONEXOES) {
+                if (tentativas <MAX_RECONEXOES) {
                     reconnectAttempts++;
                     const delay = DELAY_RECONEXAO_BASE * Math.pow(2, tentativas);
                     console.warn('[XML] SSE desconectado, tentativa ' + reconnectAttempts + '/' + MAX_RECONEXOES + ' em ' + delay + 'ms');

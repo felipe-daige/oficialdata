@@ -165,11 +165,11 @@
         <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-3"
              style="background-color: var(--ui-action)">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-white uppercase tracking-wide">Vigilância de partes</h1>
+                <h1 class="text-lg sm:text-xl font-bold text-white">Vigilância de partes</h1>
                 {{-- 12px é o subtítulo canônico (README §Página) e o que mantém a faixa nos 70px
                      de `processos/index`. O motivo de ela ter sido 14px — "em cinza claro lia como
                      legenda de rodapé" — some sobre o navy: aqui o contraste é da faixa. --}}
-                <p class="text-xs max-w-3xl mt-0.5" style="color: #bfd4ec">
+                <p class="text-sm max-w-3xl mt-0.5" style="color: #bfd4ec">
                     Descobre processo <strong class="text-white">novo</strong> contra seus clientes &mdash; o
                     que o monitoramento de processo, por definição, não vê.
                 </p>
@@ -212,8 +212,8 @@
             {{-- ═══ Assinaturas ativas ═══ --}}
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Partes vigiadas</span>
-                    <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ count($porParte) }}</span>
+                    <span class="text-base font-semibold text-gray-900">Partes vigiadas</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ count($porParte) }}</span>
                 </div>
                 @if(empty($porParte))
                     {{-- Estado vazio com a AÇÃO junto: "Nenhuma parte vigiada." sozinho é um beco —
@@ -258,7 +258,7 @@
                                 pagos nos últimos 30 dias
                             </span>
                             @if($carteiraPausadas > 0)
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                       style="background-color: #b45309">
                                     {{ $carteiraPausadas }} pausada{{ $carteiraPausadas === 1 ? '' : 's' }}
                                 </span>
@@ -300,14 +300,14 @@
                                         <span class="flex items-center flex-wrap gap-x-2 gap-y-1">
                                             <span class="text-sm font-semibold text-gray-900 leading-snug break-words">{{ $grupo['nome'] }}</span>
                                             @if($grupo['pausadas'] > 0)
-                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                                <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                                       style="background-color: #b45309">
                                                     {{ $grupo['pausadas'] }} pausada{{ $grupo['pausadas'] === 1 ? '' : 's' }}
                                                 </span>
                                             @endif
                                         </span>
                                         @if($grupo['documento'])
-                                            <span class="block text-xs text-gray-500 font-mono mt-0.5">{{ $grupo['documento'] }}</span>
+                                            <span class="block text-sm text-gray-500 font-mono mt-0.5">{{ $grupo['documento'] }}</span>
                                         @endif
 
                                         {{-- ONDE se vigia, à vista. Contar "2 tribunais/graus" diz o
@@ -315,7 +315,7 @@
                                              Sigla e não o segmento CNJ: "8.26 · 8.19" não diz nada. --}}
                                         <span data-parte-chips class="flex flex-wrap items-center gap-1.5 mt-2">
                                             @foreach($grupo['chips'] as $chip)
-                                                <span class="px-2 py-1 rounded text-xs font-semibold"
+                                                <span class="px-2 py-1 rounded text-sm font-semibold"
                                                       @if($chip['pausada'])
                                                           style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)"
                                                       @else
@@ -328,7 +328,7 @@
 
                                         {{-- Vigilância que dá certo fica CALADA: sem esta data,
                                              "nada apareceu" e "nunca rodou" são a mesma tela. --}}
-                                        <span class="block text-xs text-gray-500 mt-2 leading-relaxed">
+                                        <span class="block text-sm text-gray-500 mt-2 leading-relaxed">
                                             <span data-parte-resumo>{{ count($grupo['itens']) }} {{ count($grupo['itens']) === 1 ? 'tribunal/grau' : 'tribunais/graus' }} · R$ {{ number_format($grupo['mensal'], 2, ',', '.') }}/mês</span>
                                             <span class="text-gray-300 px-1">|</span>
                                             @if($grupo['ultima'])
@@ -342,7 +342,7 @@
                                     {{-- Ação TEXTUAL, não seta solta: o chevron sozinho não diz o que
                                          há atrás dele (design system, "colapsado precisa de
                                          affordance"). --}}
-                                    <span data-parte-seta class="shrink-0 mt-0.5 text-xs font-medium whitespace-nowrap"
+                                    <span data-parte-seta class="shrink-0 mt-0.5 text-sm font-medium whitespace-nowrap"
                                           style="color: var(--ui-action)">Ver tribunais ▾</span>
                                 </button>
 
@@ -350,7 +350,7 @@
                                      manutenção da assinatura que já existe, não uma nova compra em
                                      lote. Cada caixa é uma assinatura mensal — por isso confirma. --}}
                                 <div data-parte-painel class="hidden px-4 pb-4">
-                                    <p class="text-xs text-gray-500 mb-2 leading-relaxed">
+                                    <p class="text-sm text-gray-500 mb-2 leading-relaxed">
                                         {{-- A faixa é dos DESTINOS, não só das cadências: o mesmo "todo dia útil"
                                              custa R$ 7,00 no tribunal lido pela InfoSimples e nada no de robô
                                              próprio quando o plano cobre. Citar só a cadência escondia metade
@@ -375,7 +375,7 @@
                                                        class="shrink-0 rounded border-gray-300">
                                                 <span class="min-w-0 flex-1">
                                                     <span class="block text-sm text-gray-900 font-medium leading-snug">{{ $linha['rotulo'] }}</span>
-                                                    <span data-item-estado class="block text-xs text-gray-500 leading-snug mt-0.5">
+                                                    <span data-item-estado class="block text-sm text-gray-500 leading-snug mt-0.5">
                                                         @if($assinatura)
                                                             R$ {{ number_format($precoDaAssinatura($assinatura), 2, ',', '.') }}/mês · {{ $rotuloCadencia($assinatura->frequencia_dias) }}
                                                             @if($assinatura->pausada_motivo === 'saldo')
@@ -396,7 +396,7 @@
                                                      "pausada por saldo" perdido no meio do texto de
                                                      preço passa batido — e é exatamente o estado em
                                                      que o usuário acha que está sendo vigiado. --}}
-                                                <span data-item-selo class="shrink-0 px-2 py-1 rounded text-xs font-semibold"
+                                                <span data-item-selo class="shrink-0 px-2 py-1 rounded text-sm font-semibold"
                                                       @if(! $assinatura)
                                                           style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); color: var(--ui-text-muted)"
                                                       @elseif($assinatura->pausada_motivo)
@@ -431,7 +431,7 @@
                                                             onchange="vigilanciaTrocarCadencia(this)"
                                                             @disabled(! $habilitada)
                                                             aria-label="Frequência de verificação de {{ $linha['rotulo'] }}"
-                                                            class="shrink-0 text-xs border border-gray-300 rounded py-1 pl-2 pr-6 bg-white text-gray-700">
+                                                            class="shrink-0 text-sm border border-gray-300 rounded py-1 pl-2 pr-6 bg-white text-gray-700">
                                                         {{-- Preço do DESTINO desta assinatura, não da tabela geral: trocar
                                                              a cadência de um TJSP (robô próprio) e de um TJRJ (InfoSimples)
                                                              leva a mensalidades diferentes, e o select é onde o usuário
@@ -464,20 +464,20 @@
         <aside class="lg:col-span-1 space-y-4">
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Vigiar partes em lote</span>
+                    <span class="text-base font-semibold text-gray-900">Vigiar partes em lote</span>
                 </div>
                 <div class="px-4 py-4 space-y-4">
                     {{-- O preço é a CADÊNCIA. Mostrar a tabela inteira aqui (e não só o valor
                          escolhido) é o que permite ao usuário entender por que custa o que custa:
                          cada linha é uma quantidade de verificações no mês. --}}
                     <div>
-                        <p class="text-xs text-gray-500 mb-2 leading-relaxed">
+                        <p class="text-sm text-gray-500 mb-2 leading-relaxed">
                             Preço por parte, em cada tribunal e grau
                             {{-- Duas coisas mexem no preço e as duas precisam estar escritas aqui: o
                                  PLANO (degrau R$ 7 · 6 · 5, e zero no Corporativo) e o TRIBUNAL (robô
                                  próprio não custa chamada). Sem a segunda, este card imprimia a tabela
                                  paga como se fosse a conta de todo mundo. --}}
-                            <span class="text-gray-400">· no seu plano, varia por tribunal</span>
+                            <span class="text-gray-500">· no seu plano, varia por tribunal</span>
                         </p>
                         {{-- A linha escolhida usa o par navy do design system (borda #1e4679 +
                              fundo #f5f9fd), não um cinza a mais: numa tabela de 4 preços quase
@@ -493,9 +493,9 @@
                                     <span class="text-sm text-gray-900 font-bold shrink-0 whitespace-nowrap">
                                         @if($liMin === $liMax)
                                             {{-- "grátis/mês" é ruído: de graça não tem periodicidade. --}}
-                                            {{ $rotuloPreco($liMax) }}@if($liMax > 0)<span class="text-xs font-normal text-gray-500">/mês</span>@endif
+                                            {{ $rotuloPreco($liMax) }}@if($liMax > 0)<span class="text-sm font-normal text-gray-500">/mês</span>@endif
                                         @else
-                                            {{ $rotuloPreco($liMin) }}<span class="text-xs font-normal text-gray-500"> a </span>{{ $rotuloPreco($liMax) }}<span class="text-xs font-normal text-gray-500">/mês</span>
+                                            {{ $rotuloPreco($liMin) }}<span class="text-sm font-normal text-gray-500"> a </span>{{ $rotuloPreco($liMax) }}<span class="text-sm font-normal text-gray-500">/mês</span>
                                         @endif
                                     </span>
                                 </li>
@@ -505,7 +505,7 @@
                              não é tabela, é repasse. Quem paga R$ 3.000/mês precisa ver isso na hora
                              de contratar, não descobrir num comparativo de planos. --}}
                         @if(($aoCusto ?? false))
-                            <p class="text-xs mt-2 leading-relaxed px-3 py-2 rounded"
+                            <p class="text-sm mt-2 leading-relaxed px-3 py-2 rounded"
                                style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-text)">
                                 <strong>No seu plano a vigilância é repasse.</strong> Você paga o que a consulta
                                 custa e nada além: <strong>nada</strong> nos tribunais que lemos direto do portal,
@@ -517,13 +517,13 @@
                              procurar a pegadinha. Só aparece quando há faixa — e nunca junto da frase
                              do repasse acima, que já explica por que os números diferem. --}}
                         @if($precoMin !== $precoMax && ! ($aoCusto ?? false))
-                            <p class="text-xs text-gray-500 mt-2 leading-relaxed">
+                            <p class="text-sm text-gray-500 mt-2 leading-relaxed">
                                 O tribunal decide: onde lemos o acervo com robô próprio a verificação não
                                 tem custo de consulta, e a vigilância sai {{ $precoMin <= 0 ? 'de graça' : 'mais barata' }} no seu plano.
                                 O valor exato de cada tribunal aparece na linha dele ao escolher.
                             </p>
                         @endif
-                        <p class="text-xs text-gray-500 mt-2 leading-relaxed">
+                        <p class="text-sm text-gray-500 mt-2 leading-relaxed">
                             Escolhida: <strong id="vigilancia-cadencia-eco" class="text-gray-800">{{ $rotuloCadencia($cadenciaPadrao) }}</strong>
                             · Seu saldo: <strong class="text-gray-800">R$ {{ number_format((float) $saldo, 2, ',', '.') }}</strong>
                         </p>
@@ -540,7 +540,7 @@
                          empurravam a página inteira para baixo e a conta do lote — a informação que
                          decide a compra — saía do campo de visão. --}}
                     <button type="button" onclick="vigilanciaModal(true)" @disabled(! $habilitada)
-                            class="auth-control w-full inline-flex items-center justify-center rounded font-medium border transition-colors {{ $habilitada ? 'border-gray-300 text-gray-700 hover:bg-gray-50' : 'border-gray-200 text-gray-400 cursor-not-allowed' }}">
+                            class="auth-control w-full inline-flex items-center justify-center rounded font-medium border transition-colors {{ $habilitada ? 'border-gray-300 text-gray-700 hover:bg-gray-50' : 'border-gray-200 text-gray-500 cursor-not-allowed' }}">
                         Escolher partes e tribunais
                     </button>
 
@@ -564,7 +564,7 @@
                 </div>
             </div>
 
-            <p class="text-xs text-gray-500 leading-relaxed">
+            <p class="text-sm text-gray-500 leading-relaxed">
                 Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de Justiça
                 nem ao sistema do tribunal, e não constitui aviso oficial de citação ou prazo.
             </p>
@@ -645,12 +645,12 @@
                  vista de uma vez — é a tabela de preços, não uma preferência. --}}
             <div class="px-5 pt-4 pb-4 border-b border-gray-200" style="background-color: var(--ui-surface)">
                 <div class="flex items-baseline justify-between gap-3 mb-2.5">
-                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                    <span class="text-sm font-semibold text-gray-500">
                         <span class="sm:hidden">Frequência</span>
                         <span class="hidden sm:inline">Com que frequência verificamos</span>
                     </span>
-                    <span class="text-xs text-gray-400 hidden sm:inline">por parte, em cada tribunal e grau</span>
-                    <span class="text-xs text-gray-400 sm:hidden">valores por mês</span>
+                    <span class="text-sm text-gray-500 hidden sm:inline">por parte, em cada tribunal e grau</span>
+                    <span class="text-sm text-gray-500 sm:hidden">valores por mês</span>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     @foreach($cadencias as $cadencia)
@@ -675,19 +675,19 @@
                                  `vigilanciaCadenciaRotulo()` e o eco do painel leem
                                  `[data-cadencia-opcao="N"] span`. Por isso o selo abaixo é <svg>, não
                                  <span> — um <span> antes daqui faria as duas funções lerem o texto errado. --}}
-                            <span class="block text-xs text-gray-600 leading-tight">{{ $cadencia['rotulo'] }}</span>
+                            <span class="block text-sm text-gray-600 leading-tight">{{ $cadencia['rotulo'] }}</span>
                             {{-- Faixa em UMA linha (`whitespace-nowrap` + corpo menor): em 20px o
                                  "R$ 2,00 a R$ 5,00" quebrava no meio do segundo valor e o cartão
                                  passava a mostrar dois preços empilhados sem hierarquia. --}}
                             <span class="block font-bold text-gray-900 leading-none mt-1.5 whitespace-nowrap {{ $cadMin === $cadMax ? 'text-lg sm:text-xl' : 'text-sm sm:text-base' }}">
                                 @if($cadMin === $cadMax)
                                     {{-- "grátis/mês" é ruído: de graça não tem periodicidade. --}}
-                                    {{ $rotuloPreco($cadMax) }}@if($cadMax > 0)<span class="text-xs font-normal text-gray-400 hidden sm:inline">/mês</span>@endif
+                                    {{ $rotuloPreco($cadMax) }}@if($cadMax > 0)<span class="text-sm font-normal text-gray-500 hidden sm:inline">/mês</span>@endif
                                 @else
-                                    {{ $rotuloPreco($cadMin) }}<span class="text-xs font-normal text-gray-400"> a </span>{{ $rotuloPreco($cadMax) }}<span class="text-xs font-normal text-gray-400 hidden sm:inline">/mês</span>
+                                    {{ $rotuloPreco($cadMin) }}<span class="text-sm font-normal text-gray-500"> a </span>{{ $rotuloPreco($cadMax) }}<span class="text-sm font-normal text-gray-500 hidden sm:inline">/mês</span>
                                 @endif
                             </span>
-                            <span class="hidden sm:block text-[11px] text-gray-500 leading-tight mt-2 pt-2 border-t border-gray-100">
+                            <span class="hidden sm:block text-sm text-gray-500 leading-tight mt-2 pt-2 border-t border-gray-100">
                                 {{ $cadencia['varreduras'] }} {{ $cadencia['varreduras'] === 1 ? 'verificação' : 'verificações' }}
                                 <span class="block font-semibold text-gray-600">
                                     @if($cadMax > 0)
@@ -711,7 +711,7 @@
                 </div>
                 {{-- O limite do serviço fica ao lado do preço, não em rodapé: "todo dia útil"
                      precisa dizer o que exclui. --}}
-                <p class="text-xs text-gray-500 mt-2.5 leading-relaxed flex items-start gap-1.5">
+                <p class="text-sm text-gray-500 mt-2.5 leading-relaxed flex items-start gap-1.5">
                     <svg class="w-3.5 h-3.5 shrink-0 mt-0.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 16v-4m0-4h.01"/>
                     </svg>
@@ -733,12 +733,12 @@
                      aria-label="O que escolher">
                     <button type="button" data-vig-aba="partes" aria-pressed="true"
                             onclick="vigilanciaAba('partes')"
-                            class="flex-1 px-3 py-2 text-xs font-medium text-gray-600 bg-white transition-colors">
+                            class="flex-1 px-3 py-2 text-sm font-medium text-gray-600 bg-white transition-colors">
                         Partes
                     </button>
                     <button type="button" data-vig-aba="destinos" aria-pressed="false"
                             onclick="vigilanciaAba('destinos')"
-                            class="flex-1 px-3 py-2 text-xs font-medium text-gray-600 bg-white border-l border-gray-300 transition-colors">
+                            class="flex-1 px-3 py-2 text-sm font-medium text-gray-600 bg-white border-l border-gray-300 transition-colors">
                         Onde vigiar
                     </button>
                 </div>
@@ -746,11 +746,11 @@
                 {{-- ── Partes: várias de uma vez ── --}}
                 <div data-vig-painel="partes" class="min-w-0 border border-gray-200 rounded-lg overflow-hidden flex flex-col">
                     <div class="px-3 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                            Partes <span id="vigilancia-conta-partes" class="font-normal normal-case tracking-normal text-gray-400">(0 de {{ count($partes) }})</span>
+                        <label class="block text-sm font-semibold text-gray-600">
+                            Partes <span id="vigilancia-conta-partes" class="font-normal normal-case tracking-normal text-gray-500">(0 de {{ count($partes) }})</span>
                         </label>
                         <button type="button" onclick="vigilanciaMarcarTodas('parte', this)" @disabled(! $habilitada)
-                                class="text-xs font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed shrink-0" style="color: var(--ui-action)">
+                                class="text-sm font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed shrink-0" style="color: var(--ui-action)">
                             Marcar todas
                         </button>
                     </div>
@@ -780,7 +780,7 @@
                                            class="shrink-0 rounded border-gray-300">
                                     <span class="min-w-0">
                                         <span class="vig-linha-nome block text-sm text-gray-900 leading-snug truncate">{{ $parte['nome'] }}</span>
-                                        <span class="block text-xs text-gray-500 font-mono leading-snug">{{ $parte['documento'] }}</span>
+                                        <span class="block text-sm text-gray-500 font-mono leading-snug">{{ $parte['documento'] }}</span>
                                     </span>
                                 </label>
                             @endforeach
@@ -794,11 +794,11 @@
                 {{-- ── Destinos: vários tribunais/graus de uma vez ── --}}
                 <div data-vig-painel="destinos" class="min-w-0 border border-gray-200 rounded-lg overflow-hidden flex flex-col">
                     <div class="px-3 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                            Onde vigiar <span id="vigilancia-conta-destinos" class="font-normal normal-case tracking-normal text-gray-400">(0 de {{ count($destinos) }})</span>
+                        <label class="block text-sm font-semibold text-gray-600">
+                            Onde vigiar <span id="vigilancia-conta-destinos" class="font-normal normal-case tracking-normal text-gray-500">(0 de {{ count($destinos) }})</span>
                         </label>
                         <button type="button" onclick="vigilanciaMarcarTodas('destino', this)" @disabled(! $habilitada)
-                                class="text-xs font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed shrink-0" style="color: var(--ui-action)">
+                                class="text-sm font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed shrink-0" style="color: var(--ui-action)">
                             Marcar todos
                         </button>
                     </div>
@@ -811,14 +811,14 @@
                                        class="shrink-0 rounded border-gray-300">
                                 <span class="min-w-0 flex-1">
                                     <span class="vig-linha-nome block text-sm text-gray-900 leading-snug">{{ $destino['rotulo'] }}</span>
-                                    <span class="block text-xs text-gray-500 leading-snug truncate">{{ $destino['descricao'] }}</span>
+                                    <span class="block text-sm text-gray-500 leading-snug truncate">{{ $destino['descricao'] }}</span>
                                 </span>
                                 {{-- O preço fica NA LINHA do tribunal porque é dele que depende: com a
                                      tabela por fonte, marcar TJSP e TJRJ no mesmo lote soma valores
                                      diferentes, e sem isto o usuário só descobriria no total. O texto é
                                      reescrito por `vigilanciaPrecosDestinos()` quando a cadência muda. --}}
                                 <span data-destino-preco="{{ $destino['chave'] }}"
-                                      class="shrink-0 text-xs font-semibold text-gray-600 whitespace-nowrap">
+                                      class="shrink-0 text-sm font-semibold text-gray-600 whitespace-nowrap">
                                     @php $precoLinha = $precoDoDestino($destino['chave'], $cadenciaPadrao); @endphp
                                     {{ $rotuloPreco($precoLinha) }}@if($precoLinha > 0)/mês @endif
                                 </span>
@@ -827,7 +827,7 @@
                     </div>
                     {{-- Cada tribunal+grau é uma CHAMADA e uma assinatura. Deixar isso implícito
                          numa tela de lote seria vender multiplicação em silêncio. --}}
-                    <p class="px-3 py-2 text-xs text-gray-500 leading-relaxed border-t border-gray-200 bg-gray-50">
+                    <p class="px-3 py-2 text-sm text-gray-500 leading-relaxed border-t border-gray-200 bg-gray-50">
                         Cada tribunal e grau é uma assinatura separada — são acervos diferentes,
                         com consulta e cobrança próprias.
                     </p>
@@ -894,35 +894,17 @@
                    variante="denso"
                    fechar="vigilanciaCobertura(false)">
     <x-slot:resumo>
-        Procuramos processo <strong class="text-gray-700">novo</strong> pelo CPF/CNPJ da parte, nos
-        tribunais abaixo — apareceu um fora do seu acervo, você recebe alerta de risco alto na hora.
-        <strong class="text-gray-700">Assinatura mensal por parte × tribunal</strong>{{ $faixaPreco }}
-        Processo encontrado não custa nada: o que se paga é a vigilância.
+        Alertamos sobre novos processos por CPF/CNPJ.
+        <strong>Mensalidade por parte × tribunal</strong>{{ $faixaPreco }} Sem cobrança por processo encontrado.
     </x-slot:resumo>
 
     <x-slot:limite>
-        {{-- A limitação tem o mesmo peso do benefício: é o que separa "vigilância parcial
-             explicada" (produto) de "vigilância total" que não é total (processo perdido).
-             O limite também vive na FAIXA da página, visível sem clique: escondê-lo só aqui
-             transformaria limite conhecido em prejuízo do cliente numa feature que se manifesta
-             pelo silêncio. --}}
-        <p>
-            <strong>Ação fora desta lista não será detectada.</strong>
-            São {{ count($cobertura) }} de 27 tribunais estaduais. Quando a cobertura crescer, quem
-            já assina passa a ter o alcance novo sem recontratar.
-        </p>
-        <p>
-            <strong>É amostragem, não garantia de completude.</strong>
-            O tribunal devolve a relação em páginas de 25, a ordem <em>não</em> é por movimentação e
-            a paginação é instável — medimos o mesmo processo aparecendo em duas páginas diferentes.
-            Lemos uma página por varredura, em rodízio. Para uma parte com centenas de processos,
-            isso significa que um processo novo pode demorar a ser visto, ou não ser visto.
-        </p>
+        <p><strong>Fora da lista, não detectamos.</strong> Cobertura: {{ count($cobertura) }} de 27 tribunais estaduais, ampliada sem recontratar.</p>
+        <p><strong>A busca é por amostragem:</strong> uma página por varredura. Processos podem demorar a aparecer ou não ser encontrados.</p>
     </x-slot:limite>
 
     <x-slot:nota>
-        Só vigiamos tribunal que aceita busca por CPF/CNPJ. Onde o acervo só responde por número de
-        processo, a vigilância não encontraria nada — e por isso ele não é vendido aqui.
+        Apenas tribunais com busca por CPF/CNPJ.
     </x-slot:nota>
 </x-modal-cobertura>
 
@@ -1403,7 +1385,7 @@
 
                 '<span class="block px-3 py-2 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft)">' +
                 'Total: <strong>R$ ' + window.vigilanciaBrl(s.total) + '/mês</strong>' +
-                '<span class="block text-xs text-gray-500">cobrado do seu saldo a cada ciclo, enquanto estiver ligada</span>' +
+                '<span class="block text-sm text-gray-500">cobrado do seu saldo a cada ciclo, enquanto estiver ligada</span>' +
                 '</span>',
 
                 s.jaVigiadas > 0
@@ -1415,7 +1397,7 @@
                       ' — o que não couber no ciclo fica <strong>pausado</strong> até você recarregar.</span>'
                     : null,
 
-                '<span class="text-xs text-gray-500">Cancelar a qualquer momento nesta tela.</span>',
+                '<span class="text-sm text-gray-500">Cancelar a qualquer momento nesta tela.</span>',
             ].filter(Boolean),
         });
 
@@ -1523,7 +1505,7 @@
 
             // Mesmo desenho do chip renderizado pelo Blade — divergir aqui faria o cabeçalho
             // trocar de aparência ao ligar um tribunal.
-            return '<span class="px-2 py-1 rounded text-xs font-semibold" ' +
+            return '<span class="px-2 py-1 rounded text-sm font-semibold" ' +
                 'style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-action)">' +
                 sigla + ' ' + grau + '</span>';
         }).join('');
@@ -1602,7 +1584,7 @@
                 'Esta vigilância passa a ser verificada <strong>' + window.vigilanciaEscapar(rotulo) + '</strong>.',
                 '<span class="block px-3 py-2 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft)">' +
                 'Nova mensalidade: <strong>R$ ' + window.vigilanciaBrl(preco) + '/mês</strong>' +
-                '<span class="block text-xs text-gray-500">o ciclo já pago não é refeito — o valor novo vale da próxima cobrança</span></span>',
+                '<span class="block text-sm text-gray-500">o ciclo já pago não é refeito — o valor novo vale da próxima cobrança</span></span>',
                 dias > 1
                     ? '<span style="color: var(--ui-tint-amber-text)">Verificando com menos frequência, um processo novo pode demorar mais para aparecer.</span>'
                     : null,
@@ -1684,9 +1666,9 @@
                     '<strong>' + nomeHtml + '</strong> passa a ser vigiada em <strong>' + rotuloHtml + '</strong>.',
                     '<span class="block px-3 py-2 rounded" style="background-color: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft)">' +
                     'Custo: <strong>R$ ' + window.vigilanciaBrl(window.vigilanciaPrecoAtual()) + '/mês</strong>' +
-                    '<span class="block text-xs text-gray-500">verificação ' + window.vigilanciaCadenciaRotulo() +
+                    '<span class="block text-sm text-gray-500">verificação ' + window.vigilanciaCadenciaRotulo() +
                     ', cobrada do seu saldo a cada ciclo</span></span>',
-                    '<span class="text-xs text-gray-500">Desligar a qualquer momento nesta tela.</span>',
+                    '<span class="text-sm text-gray-500">Desligar a qualquer momento nesta tela.</span>',
                 ],
             })
             : await window.vigilanciaConfirmar({

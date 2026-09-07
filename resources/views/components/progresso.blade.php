@@ -26,7 +26,7 @@
 @endphp
 <div {{ $attributes->merge(['class' => 'space-y-1.5']) }}>
     @if ($rotulo !== '')
-        <div class="flex items-center justify-between text-xs text-gray-600">
+        <div class="flex items-center justify-between text-sm text-gray-600">
             <span>{{ $rotulo }}</span>
             @unless ($indeterminado)
                 <span class="tabular-nums font-medium">{{ round($fracao * 100) }}%</span>

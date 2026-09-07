@@ -92,7 +92,7 @@
             };
 
             const estado = estados[visual] || estados.pendente;
-            item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ' + estado.pill;
+            item.className = 'etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-medium ' + estado.pill;
             item.style.cssText = estado.style;
             if (iconEl) iconEl.innerHTML = estado.icon;
             item.dataset.renderedStatus = visual;

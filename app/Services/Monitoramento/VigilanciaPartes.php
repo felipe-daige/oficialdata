@@ -577,6 +577,24 @@ class VigilanciaPartes
             return $resultado;
         }
 
+        // 🔴 GUARD DE DÍGITO VERIFICADOR — a fronteira entre "não temos o dado" e "vamos PAGAR
+        // para descobrir que não temos". Origem paga cobra o erro de parâmetro: a InfoSimples
+        // devolve `607` **billable** (R$ 0,20 aqui) quando o DV não fecha, e nenhuma retentativa
+        // conserta um dígito verificador.
+        //
+        // Medido: o `98765432000110` do `VideoDemoSeeder` tinha vigilância ATIVA em produção e
+        // varria `tribunal/tjsp/segundo-grau` — que valida DV — uma vez por dia, de 23/08 a
+        // 04/09 de 2026. Treze chamadas, R$ 2,60, zero resultado possível.
+        //
+        // PAUSA em vez de adiar: `pausada_motivo` fora de (null, 'cobertura') tira a vigilância
+        // da seleção do `VarrerVigilanciasParteCommand`, então ela para de vez até alguém
+        // corrigir o cadastro da parte — a única coisa capaz de destravá-la.
+        if (! Documento::valido($documento)) {
+            $vigilancia->update(['pausada_motivo' => 'documento']);
+
+            return $resultado;
+        }
+
         // Fronteira ANTES da chamada: é o que distingue "processo novo para a vigilância" de
         // "processo que já estava no acervo por outro caminho".
         //

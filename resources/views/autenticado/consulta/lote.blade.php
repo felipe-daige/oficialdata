@@ -35,7 +35,7 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-                <a href="/app/consulta/historico" data-link class="inline-flex items-center gap-2 text-xs text-gray-600 hover:text-gray-900 hover:underline mb-3">
+                <a href="/app/consulta/historico" data-link class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 hover:underline mb-3">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                     </svg>
@@ -62,7 +62,7 @@
                      repetia o que a própria página já mostra (resultados + Exportar). Nos estados
                      Pendente/Processando/Erro é a única indicação no topo — não remover. --}}
                 @if($statusLote !== 'finalizado')
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusMeta['hex'] }}">
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">
                         {{ $statusMeta['label'] }}
                     </span>
                 @endif
@@ -82,15 +82,15 @@
              docs/plataforma/camada-consultas/aplicabilidade-por-alvo.md --}}
         @if(!empty($fontesNaoAplicadas))
             <div class="rounded border border-gray-200 mb-4 px-4 py-3" style="background-color:var(--ui-surface-muted)">
-                <p class="text-[12px] font-semibold text-gray-700">Não se aplicaram a todos os alvos — e não foram cobradas</p>
+                <p class="text-sm font-semibold text-gray-700">Não se aplicaram a todos os alvos — e não foram cobradas</p>
                 <ul class="mt-1.5 space-y-1">
                     @foreach($fontesNaoAplicadas as $naoAplicada)
-                        <li class="text-[11px] leading-snug text-gray-600">
+                        <li class="text-sm leading-snug text-gray-600">
                             <strong class="text-gray-800">{{ $naoAplicada['nome'] }}</strong>
-                            <span class="text-gray-400">·</span>
+                            <span class="text-gray-500">·</span>
                             {{ $naoAplicada['alvos'] }} {{ $naoAplicada['alvos'] === 1 ? 'alvo' : 'alvos' }}
                             @if($naoAplicada['detalhe'])
-                                <span class="text-gray-400">·</span> {{ $naoAplicada['detalhe'] }}
+                                <span class="text-gray-500">·</span> {{ $naoAplicada['detalhe'] }}
                             @endif
                         </li>
                     @endforeach
@@ -112,7 +112,7 @@
                                     ? 'Uma consulta ainda está sendo obtida'
                                     : $penduradas->count().' consultas ainda estão sendo obtidas' }}
                             </p>
-                            <p class="text-xs text-gray-700 mt-1">
+                            <p class="text-sm text-gray-700 mt-1">
                                 O órgão oficial não respondeu na hora da consulta. <strong>Você não precisa
                                 fazer nada:</strong> vamos tentar de novo automaticamente e avisar por e-mail
                                 assim que o resultado estiver aqui. O valor ficou reservado e será
@@ -121,14 +121,14 @@
 
                             <div class="mt-3 space-y-1.5">
                                 @foreach($penduradas as $p)
-                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                                         <span class="font-medium text-gray-900">
                                             {{ config("consultas.fonte_nome.{$p->fonte}", $p->fonte) }}
                                         </span>
                                         @if($p->alvo_documento)
                                             <span class="font-mono text-gray-500">{{ $p->alvo_documento }}</span>
                                         @endif
-                                        <span class="text-[10px] font-semibold text-white px-2 py-0.5 rounded"
+                                        <span class="text-sm font-semibold text-white px-2 py-0.5 rounded"
                                               style="background-color:#b45309">Nova tentativa</span>
                                         @if($p->proximo_reteste_em)
                                             <span class="text-gray-500">
@@ -137,7 +137,7 @@
                                                     : $p->proximo_reteste_em->locale('pt_BR')->diffForHumans() }}
                                             </span>
                                         @endif
-                                        <span class="text-gray-400">·</span>
+                                        <span class="text-gray-500">·</span>
                                         <span class="text-gray-500">
                                             tentativa {{ $p->tentativas + 1 }} de {{ count((array) config('consultas.saude.backoff_minutos', [])) }}
                                         </span>
@@ -159,8 +159,8 @@
         @if(in_array($statusLote, ['pendente', 'processando'], true) || $temRetryPossivel)
             <div id="consulta-lote-progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden mb-4{{ $temRetryPossivel ? ' hidden' : '' }}">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Andamento da Consulta</span>
-                    <span id="consulta-lote-percent" class="text-[10px] text-gray-500 font-mono">0%</span>
+                    <span class="text-base font-semibold text-gray-900">Andamento da Consulta</span>
+                    <span id="consulta-lote-percent" class="text-sm text-gray-500 font-mono">0%</span>
                 </div>
                 <div class="p-4">
                     <div class="flex items-center justify-between gap-3 mb-2">
@@ -173,13 +173,13 @@
                         'prefixo' => 'consulta-lote',
                         'dica' => 'consultamos as fontes oficiais em tempo real — alguns órgãos podem levar alguns segundos.',
                     ])
-                    <p id="consulta-lote-etapa" class="text-xs text-gray-600 mt-3 hidden"></p>
+                    <p id="consulta-lote-etapa" class="text-sm text-gray-600 mt-3 hidden"></p>
                     {{-- Aviso de origem lenta: preenchido pelo JS quando a fonte em consulta é
                          marcada em consultas.fontes_lentas. Some sozinho na próxima fonte rápida. --}}
-                    <p id="consulta-lote-lento" class="hidden text-xs mt-2 rounded px-2 py-1.5 leading-snug" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
+                    <p id="consulta-lote-lento" class="hidden text-sm mt-2 rounded px-2 py-1.5 leading-snug" style="background-color:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);"></p>
                     <div id="consulta-lote-steps" class="mt-3 flex flex-wrap gap-2">
                         @foreach(($etapas ?? []) as $etapa)
-                            <div class="etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400" data-etapa="{{ $etapa['numero'] ?? '' }}">
+                            <div class="etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-500" data-etapa="{{ $etapa['numero'] ?? '' }}">
                                 <span class="etapa-icon flex items-center justify-center w-3.5 h-3.5">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
@@ -199,7 +199,7 @@
             @unless($temRetryPossivel)
                 <div class="bg-white rounded border border-gray-300 p-6 text-center">
                     <p class="text-sm text-gray-500">O resultado consolidado aparecerá aqui assim que o processamento terminar.</p>
-                    <p class="text-xs text-gray-400 mt-1">Você pode fechar esta aba e voltar depois pelo histórico sem perder o lote.</p>
+                    <p class="text-sm text-gray-500 mt-1">Você pode fechar esta aba e voltar depois pelo histórico sem perder o lote.</p>
                 </div>
             @endunless
         @endif
@@ -210,7 +210,7 @@
 
         @if($statusLote === 'finalizado' && $aguardaPersistencia)
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4 border-l-blue-500">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Aguardando resultado final</p>
+                <p class="text-sm font-semibold text-gray-600">Aguardando resultado final</p>
                 <p class="mt-2 text-sm text-gray-700">A consulta já foi concluída pelo provedor, mas o resultado consolidado ainda não ficou disponível. Esta página continuará verificando automaticamente.</p>
             </div>
         @endif
@@ -303,6 +303,32 @@
                             </a>
                         @endif
 
+                        {{-- Ponte para o produto PROCESSUAL. Vizinha do "Monitorar estas consultas" e
+                             deliberadamente com outro rótulo: aquele contrata monitoramento de CNPJ
+                             (regularidade, certidões); este leva aos PROCESSOS que esta consulta
+                             acabou de trazer para o acervo.
+
+                             🔴 É um LINK para `/app/processos/busca/{lote}`, não uma segunda seleção
+                             múltipla dentro do card. Aquela tela já sabe recortar exatamente o que
+                             ESTE lote trouxe (janela `ultima_vez_visto_em` × `processado_em`) e já tem
+                             o "Monitorar selecionados". Duplicar o controle aqui criaria dois lugares
+                             para ligar a mesma assinatura — o defeito que já custou a troca de visão
+                             da sidebar e o sino de alertas. --}}
+                        @if($temProcessual)
+                            <a href="{{ route('app.processos.busca', ['loteId' => $lote->id]) }}" data-link
+                               title="Abre os processos que esta consulta trouxe, com seleção múltipla para monitorar."
+                               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border bg-white font-medium transition-colors hover:bg-gray-50 xl:w-auto"
+                               style="border-color: var(--ui-tint-action-border); color: var(--ui-action)">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 3v18" />
+                                    <path d="M5 7h14" />
+                                    <path d="M5 7 2 13h6L5 7Z" />
+                                    <path d="M19 7l-3 6h6l-3-6Z" />
+                                </svg>
+                                <span>Monitorar processos encontrados</span>
+                            </a>
+                        @endif
+
                         {{-- Export — padrão canônico x-export-menu (mesmo das telas de BI/Clearance). --}}
                         <x-export-menu id="modal-export-lote" titulo="Exportar consulta"
                                        descricao="Resultado deste lote de consultas — mesmo conteúdo da tela."
@@ -314,8 +340,8 @@
                                  EFD some fora de "contador"), mas todo formato já carrega o `preset` na
                                  querystring — modelo novo que precise mudar coluna de planilha não reabre
                                  esta view. --}}
-                            <label class="block text-[11px] text-gray-500 mb-1">Modelo</label>
-                            <select id="export-preset-lote" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded mb-3">
+                            <label class="block text-sm text-gray-500 mb-1">Modelo</label>
+                            <select id="export-preset-lote" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded mb-3">
                                 @foreach(\App\Support\Reports\RelatorioPresetRegistry::todos() as $presetOpcao)
                                     <option value="{{ $presetOpcao->slug }}" @selected($presetOpcao->slug === \App\Support\Reports\RelatorioPresetRegistry::padraoParaUsuario(auth()->user()))>
                                         {{ $presetOpcao->label }}{{ $presetOpcao->comFiscal ? '' : ' (sem movimentação EFD)' }}
@@ -365,7 +391,7 @@
                                 <button type="button"
                                     id="btn-abrir-retry-{{ $lote->id }}"
                                     onclick="modalPainel('modal-retry-{{ $lote->id }}', true)"
-                                    class="cursor-pointer text-[11px] font-semibold px-3 py-1.5 rounded text-white"
+                                    class="cursor-pointer text-sm font-semibold px-3 py-1.5 rounded text-white"
                                     style="background-color: #b45309">
                                     @if($retryPorFonte)
                                         ↻ Reconsultar {{ count($retryElegiveis) }} {{ count($retryElegiveis) === 1 ? 'fonte' : 'fontes' }} com falha — {{ $retryDescontoPct }}% off
@@ -383,7 +409,7 @@
                             @if(!empty($retryPendentes['suporte']))
                                 <a href="{{ route('app.suporte.index', ['contexto' => $retryPendentes['suporte']['contexto'], 'mensagem' => $retryPendentes['suporte']['mensagem'], 'url' => route('app.consulta.lote.show', ['id' => $lote->id])]) }}"
                                     data-link
-                                    class="text-[11px] font-semibold px-3 py-1.5 rounded text-white"
+                                    class="text-sm font-semibold px-3 py-1.5 rounded text-white"
                                     style="background-color: #1f2937">
                                     Comunicar com o suporte
                                 </a>
@@ -403,24 +429,24 @@
                                     {{-- "preço atual da fonte", não "o que você pagou": o unitário é
                                          recalculado no clique (preço/kit vigentes), então prometer o
                                          valor histórico seria falso se o admin mexer na tabela. --}}
-                                    <p class="text-[11px] text-gray-500">Reconsulta <strong>só as fontes que falharam</strong> por instabilidade, cada uma com {{ $retryDescontoPct }}% de desconto sobre o preço atual da fonte. As fontes que já vieram não são cobradas de novo.</p>
+                                    <p class="text-sm text-gray-500">Reconsulta <strong>só as fontes que falharam</strong> por instabilidade, cada uma com {{ $retryDescontoPct }}% de desconto sobre o preço atual da fonte. As fontes que já vieram não são cobradas de novo.</p>
                                 @else
-                                    <p class="text-[11px] text-gray-500">Reconsulta os CNPJs com fontes que falharam por instabilidade, no plano <strong>{{ $lote->plano?->nome ?? 'da consulta' }}</strong> com {{ $retryDescontoPct }}% de desconto. Reconsultamos apenas as fontes que falharam de cada CNPJ.</p>
+                                    <p class="text-sm text-gray-500">Reconsulta os CNPJs com fontes que falharam por instabilidade, no plano <strong>{{ $lote->plano?->nome ?? 'da consulta' }}</strong> com {{ $retryDescontoPct }}% de desconto. Reconsultamos apenas as fontes que falharam de cada CNPJ.</p>
                                 @endif
                                 @foreach($retryPendentes['alvos'] ?? [] as $a)
-                                    <div class="flex items-start justify-between gap-2 text-xs border border-gray-100 rounded p-2">
+                                    <div class="flex items-start justify-between gap-2 text-sm border border-gray-100 rounded p-2">
                                         <div class="text-gray-700">
                                             <strong>{{ $a['cnpj'] }}</strong> <span class="text-gray-500">({{ $a['razao'] }})</span>
                                             {{-- Preço por fonte na linha: no lote à la carte o total do CNPJ é
                                                  uma soma, e sem o detalhe o usuário não confere de onde veio. --}}
                                             @if($retryPorFonte && !empty($a['fontes_detalhe']))
-                                                <span class="block text-[11px] text-gray-400 mt-0.5">
+                                                <span class="block text-sm text-gray-500 mt-0.5">
                                                     @foreach($a['fontes_detalhe'] as $fd)
                                                         {{ $fd['titulo'] }} ({{ \App\Support\Dinheiro::brl($fd['preco_creditos']) }}){{ $loop->last ? '' : ' · ' }}
                                                     @endforeach
                                                 </span>
                                             @else
-                                                <span class="block text-[11px] text-gray-400 mt-0.5">Reconsultaremos: {{ implode(', ', $a['fontes']) }}</span>
+                                                <span class="block text-sm text-gray-500 mt-0.5">Reconsultaremos: {{ implode(', ', $a['fontes']) }}</span>
                                             @endif
                                         </div>
                                         <span class="text-amber-700 font-medium whitespace-nowrap">{{ \App\Support\Dinheiro::brl($a['valor_reais']) }}</span>
@@ -430,16 +456,16 @@
                                     {{-- Pendurada ≠ "tente mais tarde": o valor já está retido e o reteste
                                          automático está rodando. Cobrar de novo seria pagar 2× pelo mesmo dado. --}}
                                     @if(($i['motivo'] ?? null) === 'pendurada')
-                                        <div class="flex items-start gap-2 text-xs" style="color: var(--ui-tint-amber-text)">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-[10px] shrink-0" style="background-color: #b45309">Retestando sozinho</span>
-                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }} <span class="text-gray-400">· sem custo, o valor está retido até entregar</span></span>
+                                        <div class="flex items-start gap-2 text-sm" style="color: var(--ui-tint-amber-text)">
+                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #b45309">Retestando sozinho</span>
+                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }} <span class="text-gray-500">· sem custo, o valor está retido até entregar</span></span>
                                         </div>
                                     {{-- Repetir GASTARIA na origem (emolumento de cartório). Aqui o texto
                                          vem da própria fonte: tem que dizer que o dinheiro voltou e que
                                          não ficou pedido pela metade, senão o cliente refaz por fora. --}}
                                     @elseif(($i['motivo'] ?? null) === 'nao_idempotente')
-                                        <div class="flex items-start gap-2 text-xs" style="color: var(--ui-tint-amber-text)">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-[10px] shrink-0" style="background-color: #b45309">Não repetimos sozinho</span>
+                                        <div class="flex items-start gap-2 text-sm" style="color: var(--ui-tint-amber-text)">
+                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #b45309">Não repetimos sozinho</span>
                                             <span>
                                                 {{ $i['titulo'] }} — {{ $i['cnpj'] }}@if(!empty($i['motivo_detalhe'])) <span class="text-gray-500">· {{ $i['motivo_detalhe'] }}</span>@endif
                                                 {{-- "Não repetimos SOZINHO" nunca quis dizer "você não pode
@@ -466,13 +492,13 @@
                                     {{-- "Tente mais tarde" é falso nestes dois: esperar nunca resolve.
                                          Sem o texto certo o usuário reabre o modal em looping. --}}
                                     @elseif(in_array($i['motivo'] ?? null, ['sem_entrada', 'reconsulta_inutil'], true))
-                                        <div class="flex items-start gap-2 text-xs text-gray-500">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-[10px] shrink-0" style="background-color: #6b7280">Não adianta repetir</span>
-                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }} <span class="text-gray-400">· {{ ($i['motivo'] ?? null) === 'sem_entrada' ? 'precisa de dados extras — refaça pela tela de consulta' : 'a origem devolveria o mesmo resultado' }}</span></span>
+                                        <div class="flex items-start gap-2 text-sm text-gray-500">
+                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #6b7280">Não adianta repetir</span>
+                                            <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }} <span class="text-gray-500">· {{ ($i['motivo'] ?? null) === 'sem_entrada' ? 'precisa de dados extras — refaça pela tela de consulta' : 'a origem devolveria o mesmo resultado' }}</span></span>
                                         </div>
                                     @else
-                                        <div class="flex items-start gap-2 text-xs text-gray-400">
-                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-[10px] shrink-0" style="background-color: #9ca3af">Tente mais tarde</span>
+                                        <div class="flex items-start gap-2 text-sm text-gray-500">
+                                            <span class="inline-flex px-1.5 py-0.5 rounded text-white text-sm shrink-0" style="background-color: #9ca3af">Tente mais tarde</span>
                                             <span>{{ $i['titulo'] }} — {{ $i['cnpj'] }}</span>
                                         </div>
                                     @endif
@@ -498,8 +524,8 @@
                                 <x-acoes-modal fechar="modalPainel('modal-retry-{{ $lote->id }}', false)"
                                                rotulo-cancelar="Fechar" class="justify-end" />
                             @else
-                                <div class="text-xs text-gray-600 mb-2">
-                                    Custo: <strong>{{ \App\Support\Dinheiro::brl($valorRetryReais) }}</strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }} <span class="text-gray-400">→</span> <strong style="color: {{ $saldoAposReais < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ \App\Support\Dinheiro::brl($saldoAposReais) }}</strong>
+                                <div class="text-sm text-gray-600 mb-2">
+                                    Custo: <strong>{{ \App\Support\Dinheiro::brl($valorRetryReais) }}</strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }} <span class="text-gray-500">→</span> <strong style="color: {{ $saldoAposReais < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ \App\Support\Dinheiro::brl($saldoAposReais) }}</strong>
                                 </div>
                                 <x-acoes-modal fechar="modalPainel('modal-retry-{{ $lote->id }}', false)">
                                     <x-botao-modal tipo="submit" form="form-retry-{{ $lote->id }}"
@@ -584,8 +610,8 @@
                                 @if(($reconsultaTudo['modo'] ?? 'plano') === 'fontes')
                                     {{-- À la carte: refaz a MESMA seleção. Sem <select> de plano — oferecer a
                                          escada aqui fazia o lote de fontes cair no 1º item (Gratuito, R$ 0,00). --}}
-                                    <p class="text-[11px] text-gray-500">Refaz <strong>as mesmas {{ count($reconsultaTudo['fontes']) }} {{ count($reconsultaTudo['fontes']) === 1 ? 'fonte' : 'fontes' }}</strong> deste lote em <strong>{{ $reconsultaTudo['total_alvos'] }} {{ $reconsultaTudo['total_alvos'] === 1 ? 'alvo' : 'alvos' }}</strong>, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
-                                    <div class="text-[11px] text-gray-600 border border-gray-100 rounded p-2 leading-relaxed">
+                                    <p class="text-sm text-gray-500">Refaz <strong>as mesmas {{ count($reconsultaTudo['fontes']) }} {{ count($reconsultaTudo['fontes']) === 1 ? 'fonte' : 'fontes' }}</strong> deste lote em <strong>{{ $reconsultaTudo['total_alvos'] }} {{ $reconsultaTudo['total_alvos'] === 1 ? 'alvo' : 'alvos' }}</strong>, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
+                                    <div class="text-sm text-gray-600 border border-gray-100 rounded p-2 leading-relaxed">
                                         {{ implode(' · ', $reconsultaTudo['fontes_nomes']) }}
                                     </div>
                                     {{-- CONSULTADO COM — o mesmo bloco do card de resultado, pela mesma
@@ -600,23 +626,23 @@
                                          consulta só pelo CPF/CNPJ): caixa vazia não informa nada. --}}
                                     @if(!empty($reconsultaTudo['parametros']))
                                         <div class="border border-gray-100 rounded p-2">
-                                            <p class="text-[9px] uppercase tracking-wider text-gray-400">Consultado com</p>
+                                            <p class="text-sm text-gray-500">Consultado com</p>
                                             <dl class="mt-1 grid grid-cols-2 gap-x-4 gap-y-1.5">
                                                 @foreach($reconsultaTudo['parametros'] as $par)
                                                     <div class="min-w-0">
-                                                        <dt class="text-[9px] text-gray-400 uppercase tracking-wider">{{ $par['label'] }}</dt>
+                                                        <dt class="text-sm text-gray-500">{{ $par['label'] }}</dt>
                                                         {{-- Valor que DIVERGE entre alvos não vira número na tela:
                                                              escrever um deles como se valesse para o lote inteiro
                                                              mentiria sobre os outros. Fica em itálico cinza, que é
                                                              como o resto do sistema marca "isto não é um dado". --}}
-                                                        <dd @class(['text-[12px] font-medium break-words mt-0.5', 'font-mono tabular-nums text-gray-800' => !$par['varia'], 'text-gray-500 italic' => $par['varia']])>{{ $par['valor'] }}</dd>
+                                                        <dd @class(['text-sm font-medium break-words mt-0.5', 'font-mono tabular-nums text-gray-800' => !$par['varia'], 'text-gray-500 italic' => $par['varia']])>{{ $par['valor'] }}</dd>
                                                     </div>
                                                 @endforeach
                                             </dl>
                                         </div>
                                     @endif
                                     @if(!empty($reconsultaTudo['fontes_removidas']))
-                                        <div class="text-[11px] rounded px-3 py-2 leading-snug" style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
+                                        <div class="text-sm rounded px-3 py-2 leading-snug" style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
                                             Fora desta reconsulta:
                                             @foreach($reconsultaTudo['fontes_removidas'] as $fr)
                                                 {{-- Vocabulário da matriz de aplicabilidade
@@ -640,13 +666,13 @@
                                         {{-- Consulta nova = declaração nova (LGPD art. 11). A anterior entra só
                                              como sugestão editável; herdar aceite não é aceite. --}}
                                         <div>
-                                            <label class="text-[11px] text-gray-500 block mb-1">Finalidade da consulta a dado sensível (mín. {{ $reconsultaTudo['finalidade_min'] }} caracteres)</label>
-                                            <textarea id="finalidade-reconsulta-{{ $lote->id }}" rows="2" class="w-full text-[13px] py-2 px-3 border border-gray-300 rounded" placeholder="Ex.: instrução de defesa no processo nº ...">{{ $reconsultaTudo['finalidade_anterior'] }}</textarea>
+                                            <label class="text-sm text-gray-500 block mb-1">Finalidade da consulta a dado sensível (mín. {{ $reconsultaTudo['finalidade_min'] }} caracteres)</label>
+                                            <textarea id="finalidade-reconsulta-{{ $lote->id }}" rows="2" class="w-full text-sm py-2 px-3 border border-gray-300 rounded" placeholder="Ex.: instrução de defesa no processo nº ...">{{ $reconsultaTudo['finalidade_anterior'] }}</textarea>
                                         </div>
                                     @endif
-                                    <div class="border-t border-gray-200 pt-3 text-xs text-gray-600">
+                                    <div class="border-t border-gray-200 pt-3 text-sm text-gray-600">
                                         @if($reconsultaTudo['desconto_por_alvo_reais'] > 0)
-                                            <div class="text-[11px] text-gray-500 mb-1">
+                                            <div class="text-sm text-gray-500 mb-1">
                                                 {{ \App\Support\Dinheiro::brl($reconsultaTudo['preco_bruto_por_alvo_reais']) }}/alvo
                                                 @php
                                                     // A economia pode vir do kit, do desconto do plano de assinatura,
@@ -668,10 +694,10 @@
                                         Custo: <strong>@if($reconsultaTudo['preco_uniforme']){{ $reconsultaTudo['total_alvos'] }} × {{ \App\Support\Dinheiro::brl($reconsultaTudo['preco_por_alvo_reais']) }} = @endif{{ \App\Support\Dinheiro::brl($reconsultaTudo['custo_total_reais']) }}</strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }}
                                     </div>
                                 @else
-                                    <p class="text-[11px] text-gray-500">Refaz a consulta dos <strong>{{ $reconsultaTudo['total_alvos'] }} CNPJ(s)</strong> deste lote no plano escolhido, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
+                                    <p class="text-sm text-gray-500">Refaz a consulta dos <strong>{{ $reconsultaTudo['total_alvos'] }} CNPJ(s)</strong> deste lote no plano escolhido, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
                                     <div>
-                                        <label class="text-[11px] text-gray-500 block mb-1">Plano</label>
-                                        <select id="select-reconsulta-plano-{{ $lote->id }}" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded">
+                                        <label class="text-sm text-gray-500 block mb-1">Plano</label>
+                                        <select id="select-reconsulta-plano-{{ $lote->id }}" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                                             @foreach($reconsultaTudo['planos'] as $pl)
                                                 <option value="{{ $pl['id'] }}"{{ $pl['id'] === (int) $lote->plano_id ? ' selected' : '' }} data-valor="{{ $pl['valor_unitario_reais'] }}" data-rotulo="{{ $pl['rotulo_preco'] }}">
                                                     {{ $pl['nome'] }} — {{ $pl['rotulo_preco'] }}/CNPJ
@@ -679,7 +705,7 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="border-t border-gray-200 pt-3 text-xs text-gray-600">
+                                    <div class="border-t border-gray-200 pt-3 text-sm text-gray-600">
                                         Custo: <strong id="custo-reconsulta-{{ $lote->id }}"></strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }}
                                     </div>
                                 @endif
@@ -807,13 +833,13 @@
                                 </span>
                                 <div class="min-w-0">
                                     <p class="text-sm font-semibold text-gray-900">{{ $resultadoResumoTela['titulo'] }}</p>
-                                    <p class="mt-1 text-xs leading-relaxed text-gray-700">{{ $resultadoResumoTela['texto'] }}</p>
+                                    <p class="mt-1 text-sm leading-relaxed text-gray-700">{{ $resultadoResumoTela['texto'] }}</p>
                                     @if($valorEstornadoResumo > 0)
-                                        <p class="mt-2 text-xs font-semibold" style="color: var(--ui-tint-green-text)">
+                                        <p class="mt-2 text-sm font-semibold" style="color: var(--ui-tint-green-text)">
                                             {{ \App\Support\Dinheiro::brl($valorEstornadoResumo) }} foi devolvido ao seu saldo.
                                         </p>
                                     @elseif($resumoEhFalha)
-                                        <p class="mt-2 text-xs text-gray-600">Confira o detalhe abaixo ou comunique o suporte se o valor não aparecer no saldo.</p>
+                                        <p class="mt-2 text-sm text-gray-600">Confira o detalhe abaixo ou comunique o suporte se o valor não aparecer no saldo.</p>
                                     @endif
                                 </div>
                             </div>
@@ -822,9 +848,9 @@
                     <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-sm font-semibold text-gray-900">{{ $rotulosAlvo['plural'] }} consultados</span>
-                            <span class="text-xs font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color:var(--ui-surface-strong)">{{ number_format((int) $resultados->total(), 0, ',', '.') }}</span>
+                            <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color:var(--ui-surface-strong)">{{ number_format((int) $resultados->total(), 0, ',', '.') }}</span>
                             @if($resultadoUnico)
-                                <span class="whitespace-nowrap rounded px-2.5 py-1 text-xs font-semibold text-white"
+                                <span class="whitespace-nowrap rounded px-2.5 py-1 text-sm font-semibold text-white"
                                       style="background-color: {{ $resultadoUnico['status_hex'] }}"
                                       data-status-resultado-secao>
                                     {{ $resultadoUnico['status_label'] }}
@@ -833,7 +859,7 @@
                             {{-- Herdado do "Com Sinalização" que era tile no topo: o número descreve
                                  LINHAS desta tabela, então mora no cabeçalho dela. --}}
                             @if((int) ($resumo['com_parecer'] ?? 0) > 0)
-                                <span class="text-xs font-semibold text-white px-2 py-1 rounded" style="background-color:#b45309" title="Documentos com sinalização">
+                                <span class="text-sm font-semibold text-white px-2 py-1 rounded" style="background-color:#b45309" title="Documentos com sinalização">
                                     {{ number_format((int) $resumo['com_parecer'], 0, ',', '.') }} com sinalização
                                 </span>
                             @endif
@@ -851,29 +877,29 @@
                         @endforeach
                     </div>
                     <div class="border-t border-gray-300 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-                        <span class="text-xs text-gray-600">
+                        <span class="text-sm text-gray-600">
                             Mostrando {{ $resultados->firstItem() }}–{{ $resultados->lastItem() }} de {{ $resultados->total() }} {{ mb_strtolower($resultados->total() === 1 ? $rotulosAlvo['singular'] : $rotulosAlvo['plural']) }}
                         </span>
                         <div class="flex items-center gap-2">
                             @if($resultados->onFirstPage())
-                                <span class="inline-flex min-h-10 items-center px-3 text-xs text-gray-400 bg-gray-100 border border-gray-200 rounded">Anterior</span>
+                                <span class="inline-flex min-h-10 items-center px-3 text-sm text-gray-500 bg-gray-100 border border-gray-200 rounded">Anterior</span>
                             @else
-                                <a href="{{ $resultados->previousPageUrl() }}" data-link data-consulta-lote-pagination class="inline-flex min-h-10 items-center px-3 text-xs text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Anterior</a>
+                                <a href="{{ $resultados->previousPageUrl() }}" data-link data-consulta-lote-pagination class="inline-flex min-h-10 items-center px-3 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Anterior</a>
                             @endif
 
-                            <span class="text-xs text-gray-600">Página {{ $resultados->currentPage() }} de {{ $resultados->lastPage() }}</span>
+                            <span class="text-sm text-gray-600">Página {{ $resultados->currentPage() }} de {{ $resultados->lastPage() }}</span>
 
                             @if($resultados->hasMorePages())
-                                <a href="{{ $resultados->nextPageUrl() }}" data-link data-consulta-lote-pagination class="inline-flex min-h-10 items-center px-3 text-xs text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Próxima</a>
+                                <a href="{{ $resultados->nextPageUrl() }}" data-link data-consulta-lote-pagination class="inline-flex min-h-10 items-center px-3 text-sm text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Próxima</a>
                             @else
-                                <span class="inline-flex min-h-10 items-center px-3 text-xs text-gray-400 bg-gray-100 border border-gray-200 rounded">Próxima</span>
+                                <span class="inline-flex min-h-10 items-center px-3 text-sm text-gray-500 bg-gray-100 border border-gray-200 rounded">Próxima</span>
                             @endif
                         </div>
                     </div>
                 </div>
             @else
                 <div class="bg-white rounded border border-gray-300 p-4 border-l-4 border-l-blue-500">
-                    <p class="text-xs font-semibold text-gray-500">Sem resultados individuais</p>
+                    <p class="text-sm font-semibold text-gray-500">Sem resultados individuais</p>
                     <p class="mt-2 text-sm text-gray-700">O lote foi finalizado, mas ainda não há linhas individuais disponíveis para exibição.</p>
                 </div>
             @endif
@@ -949,7 +975,7 @@
             var alturaJanela = window.innerHeight || document.documentElement.clientHeight;
 
             // Já dá para ver o começo da tabela: fica quieto.
-            if (caixa.top < alturaJanela - 120) { return; }
+            if (caixa.top <alturaJanela - 120) { return; }
 
             alvo.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' });
         });

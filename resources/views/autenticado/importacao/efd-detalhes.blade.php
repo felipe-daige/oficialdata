@@ -38,15 +38,15 @@
 
                 <div id="efd-progresso-card" class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Andamento da Importação</span>
-                        <span id="efd-progresso-percent" class="text-[10px] text-gray-500 font-mono">0%</span>
+                        <span class="text-base font-semibold text-gray-900">Andamento da Importação</span>
+                        <span id="efd-progresso-percent" class="text-sm text-gray-500 font-mono">0%</span>
                     </div>
                     <div class="p-4">
                         <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--ui-surface-strong)">
                             <div id="efd-progresso-bar" class="h-full" style="background-color: #1f2937; width: 0%; transition: width 350ms ease-out"></div>
                         </div>
-                        <p id="efd-progresso-etapa" class="text-xs text-gray-600 mt-3">Preparando importação...</p>
-                        <p id="efd-progresso-meta" class="text-[11px] text-gray-500 mt-1 hidden"></p>
+                        <p id="efd-progresso-etapa" class="text-sm text-gray-600 mt-3">Preparando importação...</p>
+                        <p id="efd-progresso-meta" class="text-sm text-gray-500 mt-1 hidden"></p>
                         @include('autenticado.partials.progresso-tempo', [
                             'prefixo' => 'efd-progresso',
                             'dica' => 'processamos o arquivo SPED no servidor — pode levar alguns minutos.',
@@ -72,7 +72,7 @@
                             @endphp
 
                             @foreach($etapas as $etapa)
-                                <div class="etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-xs font-medium text-gray-400" data-etapa="{{ $etapa['key'] }}">
+                                <div class="etapa-item inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gray-100 text-sm font-medium text-gray-500" data-etapa="{{ $etapa['key'] }}">
                                     <span class="etapa-icon flex items-center justify-center w-3.5 h-3.5">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
@@ -88,7 +88,7 @@
 
             <div class="bg-white rounded border border-gray-300 p-6 text-center">
                 <p class="text-sm text-gray-500">Os dados da importação aparecerão aqui assim que o processamento terminar.</p>
-                <p class="text-xs text-gray-400 mt-1">Você pode fechar esta aba e voltar depois pelo histórico.</p>
+                <p class="text-sm text-gray-500 mt-1">Você pode fechar esta aba e voltar depois pelo histórico.</p>
             </div>
         @endif
 
@@ -142,15 +142,15 @@
         class="flex items-center justify-between rounded border px-3 py-2.5 hover:opacity-90"
         style="border-color: var(--ui-tint-action-border); background-color: var(--ui-tint-action-bg)">
         <span class="text-sm font-semibold" style="color: var(--ui-tint-action-text)">Tudo (ZIP de CSVs)</span>
-        <span class="text-[11px] font-medium" style="color: #2563eb">.zip</span>
+        <span class="text-sm font-medium" style="color: #2563eb">.zip</span>
     </a>
-    <p class="mt-4 mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Ou um único CSV</p>
+    <p class="mt-4 mb-1.5 text-sm font-semibold text-gray-600">Ou um único CSV</p>
     <div class="space-y-1">
         @foreach(\App\Services\Efd\EfdPlanilhaExportService::DATASETS as $key => $label)
             <a href="/app/importacao/efd/{{ $importacao->id }}/exportar?dataset={{ $key }}" data-exportar-opcao
                 class="flex items-center justify-between rounded border border-gray-200 px-3 py-2 hover:bg-gray-50">
                 <span class="text-sm text-gray-700">{{ $label }}</span>
-                <span class="text-[11px] text-gray-400">.csv</span>
+                <span class="text-sm text-gray-500">.csv</span>
             </a>
         @endforeach
     </div>
@@ -211,19 +211,19 @@ function _efdRenderNotas(contentDiv, notas, biHtml, cache, pid) {
     cache[pid] = notas;
     var notasHtml = '';
     if (notas && notas.length > 0) {
-        notasHtml = '<div class="overflow-x-auto mt-2"><table class="w-full text-xs border border-gray-300 rounded">' +
+        notasHtml = '<div class="overflow-x-auto mt-2"><table class="w-full text-sm border border-gray-300 rounded">' +
             '<thead class="bg-gray-50"><tr>' +
-            '<th class="px-2 py-1 text-left text-gray-500 uppercase tracking-wide">Nº Doc</th>' +
-            '<th class="px-2 py-1 text-left text-gray-500 uppercase tracking-wide">Série</th>' +
-            '<th class="px-2 py-1 text-left text-gray-500 uppercase tracking-wide">Modelo</th>' +
-            '<th class="px-2 py-1 text-left text-gray-500 uppercase tracking-wide">Emissão</th>' +
-            '<th class="px-2 py-1 text-center text-gray-500 uppercase tracking-wide">Tipo</th>' +
-            '<th class="px-2 py-1 text-right text-gray-500 uppercase tracking-wide">Valor</th>' +
+            '<th class="px-2 py-1 text-left text-gray-500">Nº Doc</th>' +
+            '<th class="px-2 py-1 text-left text-gray-500">Série</th>' +
+            '<th class="px-2 py-1 text-left text-gray-500">Modelo</th>' +
+            '<th class="px-2 py-1 text-left text-gray-500">Emissão</th>' +
+            '<th class="px-2 py-1 text-center text-gray-500">Tipo</th>' +
+            '<th class="px-2 py-1 text-right text-gray-500">Valor</th>' +
             '</tr></thead><tbody class="divide-y divide-gray-200">' +
             notas.slice(0, 50).map(function(n) {
                 var tipoHtml = n.tipo_operacao === 'entrada'
-                    ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Entrada</span>'
-                    : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b45309">Saída</span>';
+                    ? '<span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Entrada</span>'
+                    : '<span class="px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b45309">Saída</span>';
                 return '<tr class="hover:bg-gray-50 cursor-pointer" onclick="window.location=\'/app/notas/efd/' + n.id + '\'">' +
                     '<td class="px-2 py-1 font-mono text-gray-900">' + (n.numero || '-') + '</td>' +
                     '<td class="px-2 py-1 text-gray-700">' + (n.serie || '-') + '</td>' +
@@ -234,10 +234,10 @@ function _efdRenderNotas(contentDiv, notas, biHtml, cache, pid) {
                     '</tr>';
             }).join('') +
             '</tbody></table>' +
-            (notas.length > 50 ? '<p class="text-xs text-gray-400 mt-1">Mostrando 50 de ' + notas.length + ' notas.</p>' : '') +
+            (notas.length > 50 ? '<p class="text-sm text-gray-500 mt-1">Mostrando 50 de ' + notas.length + ' notas.</p>' : '') +
             '</div>';
     } else {
-        notasHtml = '<p class="text-xs text-gray-400 mt-2">Nenhuma nota disponível.</p>';
+        notasHtml = '<p class="text-sm text-gray-500 mt-2">Nenhuma nota disponível.</p>';
     }
     contentDiv.innerHTML = biHtml + notasHtml;
 }
@@ -463,7 +463,7 @@ window.initImportacao = function() {
 
             var expandTr = document.createElement('tr');
             expandTr.className = 'expand-notas-row-detalhes bg-gray-50';
-            expandTr.innerHTML = '<td colspan="6" class="px-4 py-3"><div class="expand-content text-sm"><div class="text-gray-500 text-xs">Carregando notas...</div></div></td>';
+            expandTr.innerHTML = '<td colspan="6" class="px-4 py-3"><div class="expand-content text-sm"><div class="text-gray-500 text-sm">Carregando notas...</div></div></td>';
             parentTr.after(expandTr);
             var contentDiv = expandTr.querySelector('.expand-content');
 
@@ -471,7 +471,7 @@ window.initImportacao = function() {
             if (bi && Object.keys(bi).length > 0) {
                 biHtml = '<div class="flex flex-wrap gap-4 mb-2">' +
                     Object.entries(bi).map(function(kv) {
-                        return '<span class="text-xs text-gray-600"><span class="font-medium text-gray-700">' + kv[0].replace(/_/g, ' ') + ':</span> ' + kv[1] + '</span>';
+                        return '<span class="text-sm text-gray-600"><span class="font-medium text-gray-700">' + kv[0].replace(/_/g, ' ') + ':</span> ' + kv[1] + '</span>';
                     }).join('') + '</div>';
             }
 

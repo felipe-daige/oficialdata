@@ -566,6 +566,12 @@ Route::middleware([
         Route::post('/assinatura', [MonitoramentoController::class, 'criarAssinatura'])->name('assinatura.criar');
         Route::post('/assinatura/{id}/pausar', [MonitoramentoController::class, 'pausarAssinatura'])->name('assinatura.pausar');
         Route::post('/assinatura/{id}/reativar', [MonitoramentoController::class, 'reativarAssinatura'])->name('assinatura.reativar');
+        // Trocar a cadência de um monitoramento já contratado. Ação própria em vez de
+        // "cancele e contrate de novo": recontratar cobraria um ciclo inteiro na hora e
+        // apagaria a linha de base do diff — quem quer pagar MENOS pagaria mais para chegar lá,
+        // e voltaria a receber alerta de mudança que já conhecia. Mesmo desenho do
+        // `PATCH app/vigilancia/{id}/cadencia`.
+        Route::patch('/assinatura/{id}/frequencia', [MonitoramentoController::class, 'alterarFrequencia'])->name('assinatura.frequencia');
         Route::delete('/assinatura/{id}', [MonitoramentoController::class, 'cancelarAssinatura'])->name('assinatura.cancelar');
 
         // Grupos de participantes — a gestão migrou pro painel (2026-07-03). GET antigo
@@ -768,8 +774,16 @@ Route::middleware([
     Route::post('app/processos/monitorar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorar'])
         ->name('app.processos.monitorar');
     // Busca por documento: a consulta em si roda no motor à la carte (mesma cobrança de sempre);
-    // estas duas rotas são só a espera e o desfecho — ligar em massa o que ela trouxe.
-    Route::get('app/processos/busca/{loteId}', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'statusBusca'])
+    // estas rotas são só a espera, a tela de resultado e o desfecho — ligar em massa o que ela
+    // trouxe.
+    //
+    // 🔴 A TELA vem antes do status na ordem de leitura, mas as duas URIs não colidem: `/status` é
+    // sufixo. A separação existe desde 2026-09-06 — antes a mesma URI devolvia JSON, e não havia
+    // onde a busca aterrissar. Negociar por `Accept` no mesmo endereço seria pior: o SPA busca
+    // página com `X-Requested-With: XMLHttpRequest`, igual ao poll.
+    Route::get('app/processos/busca/{loteId}', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'busca'])
+        ->whereNumber('loteId')->name('app.processos.busca');
+    Route::get('app/processos/busca/{loteId}/status', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'statusBusca'])
         ->whereNumber('loteId')->name('app.processos.busca-status');
     Route::post('app/processos/monitorar-lote', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorarLote'])
         ->name('app.processos.monitorar-lote');
@@ -1070,6 +1084,7 @@ Route::middleware([
 
             // Pendências/notas operacionais do operador OficialData
             Route::get('/pendencias', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'index'])->name('pendencias.index');
+            Route::patch('/pendencias/{pendencia}', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'update'])->name('pendencias.update')->where('pendencia', '[0-9]+');
             Route::post('/pendencias', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'store'])->name('pendencias.store');
             Route::post('/pendencias/{pendencia}/resolver', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'resolver'])->name('pendencias.resolver')->where('pendencia', '[0-9]+');
             Route::post('/pendencias/{pendencia}/reabrir', [\App\Http\Controllers\Dashboard\AdminPendenciaController::class, 'reabrir'])->name('pendencias.reabrir')->where('pendencia', '[0-9]+');
@@ -1326,8 +1341,11 @@ Route::middleware([
         // Atalho do mesmo modal: CNPJ consulta gratuitamente a ficha pública; CPF só relê o
         // perfil privado. A ida paga ao `/cpf3` fica numa rota separada para nunca nascer de um
         // carregamento automático.
-        Route::post('/nova/alvo/prefill', [ConsultaController::class, 'prefillAlvo'])->name('nova.alvo.prefill');
+        Route::post('/nova/alvo/prefill', [ConsultaController::class, 'prefillAlvo'])
+            ->middleware('throttle:30,1,alvo-prefill')
+            ->name('nova.alvo.prefill');
         Route::post('/nova/alvo/descobrir-cpf', [ConsultaController::class, 'descobrirCpfAlvo'])
+            ->middleware('throttle:5,1,alvo-descobrir-cpf')
             ->name('nova.alvo.descobrir-cpf');
         // Entrada em massa: cola uma lista de CPF/CNPJ e casa SÓ contra a base já cadastrada
         // (participantes/clientes do usuário). Não cria entidade — respeita a associação obrigatória
@@ -1337,6 +1355,13 @@ Route::middleware([
         // filiação/título que uma consulta anterior já resolveu. docs/plataforma/camada-consultas/criar-alvo-avulso.md
         Route::get('/nova/perfil-pf', [ConsultaController::class, 'perfilPf'])->name('nova.perfil-pf');
         Route::post('/nova/perfil-pf', [ConsultaController::class, 'perfilPfSalvar'])->name('nova.perfil-pf.salvar');
+        // Guardar no cadastro um documento que a consulta DESCOBRIU (CPF de candidato da busca por
+        // nome). Não consulta e não cobra — cria a ficha. A finalidade de LGPD vem do lote, nunca
+        // do payload; o documento tem de ter sido nomeado por aquele resultado.
+        Route::post('/resultado/{resultado}/guardar-documento', [ConsultaController::class, 'guardarDocumentoDoResultado'])
+            ->middleware('throttle:30,1,resultado-guardar-documento')
+            ->name('resultado.guardar-documento')
+            ->whereNumber('resultado');
         // Correção explícita do CPF recém-criado. Só passa antes do primeiro histórico e nunca
         // move resultados/comprovantes entre pessoas.
         Route::post('/nova/alvo/corrigir-cpf', [ConsultaController::class, 'corrigirDocumentoAlvoPf'])

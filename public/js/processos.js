@@ -682,7 +682,7 @@
                     // Volta ao estado "não carregado" para o próximo clique tentar de novo: erro
                     // que trava o grupo para sempre é pior que erro que pede um segundo clique.
                     corpo.dataset.carregado = '';
-                    slot.innerHTML = '<div class="py-2 text-[11px]" style="color:#b45309">'
+                    slot.innerHTML = '<div class="py-2 text-sm" style="color:#b45309">'
                         + 'Não foi possível carregar os processos desta parte. Clique de novo para tentar.</div>';
                 });
         });
@@ -724,6 +724,10 @@
             linhas: document.getElementById('banner-progresso-linhas'),
             tarja: document.getElementById('banner-progresso-tarja'),
             estado: document.getElementById('banner-progresso-estado'),
+            contador: document.getElementById('banner-progresso-contador'),
+            pct: document.getElementById('banner-progresso-pct'),
+            rodape: document.getElementById('banner-progresso-rodape'),
+            achados: document.getElementById('banner-progresso-achados'),
         } : null;
     }
 
@@ -806,7 +810,27 @@
             n.estado.style.color = ok ? 'var(--ui-tint-green-text)' : 'var(--ui-tint-amber-text)';
         }
 
+        // Contador e percentual descrevem uma espera EM CURSO. Quem termina não tem posição
+        // ("6 de 17" ao lado de "Concluído" seria a mesma mentira do spinner que não para), então
+        // o desfecho sempre os apaga; quem os acende é a strip, que é quem sabe o número.
+        if (opcoes.parado) {
+            if (n.contador) n.contador.style.display = 'none';
+            if (n.pct) n.pct.style.display = 'none';
+        }
+
+        // A tarja é âmbar enquanto roda e verde no desfecho bom — o contador dentro dela tem de
+        // acompanhar, senão fica tinta âmbar sobre fundo verde.
+        if (n.contador) {
+            n.contador.style.color = opcoes.parado && opcoes.tom !== 'atencao'
+                ? 'var(--ui-tint-green-text)'
+                : 'var(--ui-tint-amber-text)';
+        }
+
         if (n.acoes) n.acoes.innerHTML = '';
+
+        // "+3 processos encontrados até agora": o sinal de que a espera está PRODUZINDO. Sem ele,
+        // uma dúzia de tribunais em fila são chips trocando de cor e mais nada.
+        if (n.achados) n.achados.textContent = opcoes.achados || '';
 
         if (n.linhas) {
             n.linhas.innerHTML = '';
@@ -814,7 +838,7 @@
 
             (opcoes.linhas || []).forEach(function (texto) {
                 var li = document.createElement('li');
-                li.className = 'text-[11px] text-gray-500';
+                li.className = 'text-sm text-gray-500';
                 li.textContent = '• ' + texto;
                 n.linhas.appendChild(li);
             });
@@ -822,7 +846,7 @@
 
         (opcoes.acoes || []).forEach(function (acao) {
             var a = document.createElement(acao.href ? 'a' : 'button');
-            a.className = 'text-xs text-gray-600 hover:text-gray-900 hover:underline';
+            a.className = 'text-sm text-gray-600 hover:text-gray-900 hover:underline';
             a.textContent = acao.rotulo;
 
             if (acao.href) {
@@ -834,6 +858,14 @@
             }
             n.acoes.appendChild(a);
         });
+
+        // O rodapé só existe quando tem o que dizer: linha divisória sobre espaço vazio lê como
+        // defeito de render. `style.display` e não `hidden` — a caixa é `flex`, e no CSS compilado
+        // `.hidden` vem antes dos utilitários de display e perde por ordem.
+        if (n.rodape) {
+            var temRodape = !!(opcoes.achados) || (opcoes.acoes || []).length > 0;
+            n.rodape.style.display = temRodape ? 'flex' : 'none';
+        }
     }
 
     function pedirJson(url) {
@@ -843,32 +875,60 @@
     }
 
     /**
-     * Desenha a strip de progresso: um badge por passo, com o estado de cada um.
+     * Tira o `(6 de 17)` da frase do job.
+     *
+     * A posição agora mora na tarja, e o job continua emitindo a mensagem com ela no fim —
+     * "Consultando TJAM — Processos do 1º grau (Amazonas) (6 de 17)" com "6 de 17" repetido duas
+     * linhas acima lê como defeito de render. A contagem sai da FRASE, não do job: quem emite o
+     * progresso também alimenta a tela de consulta, que não tem tarja onde pôr o número.
+     */
+    function semContagem(texto) {
+        return String(texto || '').replace(/\s*\(\d+\s+de\s+\d+\)\s*$/, '');
+    }
+
+    /** `~40s` / `~3 min`. Arredondado: precisão de segundo numa estimativa é promessa falsa. */
+    function tempoCurto(segundos) {
+        if (segundos < 90) return '~' + Math.max(5, Math.round(segundos / 5) * 5) + 's';
+
+        return '~' + Math.round(segundos / 60) + ' min';
+    }
+
+    /**
+     * Desenha a strip de progresso: contador, barra rotulada e um chip por passo.
      *
      * Existe porque spinner sozinho não distingue "no 2º de 3" de "travado" — o usuário fica
      * olhando uma animação sem saber se algo acontece, e cada passo pode levar dezenas de segundos.
      * Estado por posição: o que já passou está pronto, o da vez está em curso, o resto espera.
      *
-     * Uma função para as DUAS esperas: na busca cada badge é um tribunal cobrado (`fonte_indice`
-     * do job); na linha de base é uma etapa da varredura (`etapa` do `ProgressoVarredura`). O
-     * índice vem sempre do backend — nunca é adivinhado aqui.
+     * Uma função para as DUAS esperas: na busca cada chip é um tribunal cobrado (`fonte_indice` do
+     * job); na linha de base é uma etapa da varredura (`etapa` do `ProgressoVarredura`). O índice
+     * vem sempre do backend — nunca é adivinhado aqui.
      *
-     * @param  {Array}   itens  [{nome}] na ordem
+     * 🔴 **O chip mostra a SIGLA, não o nome por extenso.** O lote #585 marcou 17 tribunais e a
+     * versão anterior desenhava "TJAL — Processos do 2º grau (Alagoas)" dezessete vezes: seis
+     * fileiras de texto quase idêntico, mais altas que o resto do card, com o tribunal da vez
+     * indistinguível dos outros. O nome completo continua no `title`/`aria-label`.
+     *
+     * @param  {Array}   itens  [{nome, curto?}] na ordem
      * @param  {number}  atual  posição 1-based em curso (0 = nada começou)
      * @param  {number}  pct    barra; null cai na fração de itens concluídos
+     * @param  {Object}  opcoes `decorrido` (segundos, medidos no SERVIDOR) para estimar o que falta
      */
-    function renderStrip(itens, atual, pct) {
+    function renderStrip(itens, atual, pct, opcoes) {
+        var n = bannerNos();
         var caixa = document.getElementById('banner-progresso-etapas');
         var badges = document.getElementById('banner-progresso-badges');
         var barra = document.getElementById('banner-progresso-barra');
         if (!caixa || !badges) return;
 
+        opcoes = opcoes || {};
+
         if (!itens || !itens.length) {
-            caixa.classList.add('hidden');
+            caixa.style.display = 'none';
             return;
         }
 
-        caixa.classList.remove('hidden');
+        caixa.style.display = '';
         atual = parseInt(atual || 0, 10);
         badges.innerHTML = '';
 
@@ -877,14 +937,22 @@
             var estado = atual === 0 ? 'espera' : (pos < atual ? 'pronto' : (pos === atual ? 'agora' : 'espera'));
             // Hex inline: badge com classe Tailwind de cor não renderiza em todo browser (a v4
             // compila para oklch()) — regra dura do design system.
-            var cor = { pronto: ['#ecfdf5', '#047857'], agora: ['#fffbeb', '#b45309'], espera: ['#f9fafb', '#9ca3af'] }[estado];
+            // O cinza de espera era `#9ca3af` sobre `#f9fafb` — 2,3:1, abaixo do mínimo legível.
+            // Chip que ninguém consegue ler não é "discreto", é ruído com espaço reservado.
+            var cor = { pronto: ['#ecfdf5', '#047857'], agora: ['#fffbeb', '#b45309'], espera: ['#f3f4f6', '#6b7280'] }[estado];
             var marca = { pronto: '✓', agora: '•', espera: '' }[estado];
 
             var el = document.createElement('span');
-            el.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium';
+            el.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold';
             el.style.backgroundColor = cor[0];
             el.style.color = cor[1];
-            el.textContent = (marca ? marca + ' ' : '') + f.nome;
+            // Só o da vez ganha contorno. Entre 17 chips do mesmo tamanho, cor sozinha não fixa o
+            // olho — e é justamente "quem está rodando agora" que a espera precisa responder.
+            el.style.border = '1px solid ' + (estado === 'agora' ? '#b45309' : 'transparent');
+            // O nome por extenso não some: vai para o hover e para o leitor de tela.
+            el.title = f.nome;
+            el.setAttribute('aria-label', f.nome);
+            el.textContent = (marca ? marca + ' ' : '') + (f.curto || f.nome);
             badges.appendChild(el);
         });
 
@@ -894,18 +962,50 @@
             ? parseInt(pct, 10)
             : Math.round((Math.max(0, atual - 1) / itens.length) * 100);
 
+        largura = Math.max(0, Math.min(100, largura));
+
         if (barra) {
-            barra.style.width = Math.max(0, Math.min(100, largura)) + '%';
+            barra.style.width = largura + '%';
             // Verde só quando TODOS os passos ficaram para trás: barra cheia e âmbar num desfecho
             // que parou no meio leria como "terminou bem".
             barra.style.backgroundColor = atual > itens.length ? '#047857' : '#b45309';
         }
+
+        if (n && n.pct) {
+            n.pct.textContent = largura + '%';
+            n.pct.style.display = '';
+        }
+
+        // `6 de 17 · ~40s`, na tarja. Saber a POSIÇÃO sem saber o RITMO ainda deixa o usuário sem
+        // noção de quando acaba — com 17 tribunais em fila é a diferença entre esperar e fechar a
+        // aba. A estimativa só aparece com 2 itens concluídos: com um só, a primeira origem lenta
+        // faria a tela prometer meia hora.
+        if (n && n.contador) {
+            var emCurso = atual >= 1 && atual <= itens.length;
+            var concluidos = Math.max(0, atual - 1);
+            var decorrido = parseInt(opcoes.decorrido || 0, 10);
+            var texto = emCurso ? atual + ' de ' + itens.length : '';
+
+            // "restam": o número sozinho não diz se é o tempo já gasto ou o que falta, e as duas
+            // leituras levam a decisões opostas sobre fechar ou não a aba.
+            if (texto && concluidos >= 2 && decorrido > 0) {
+                texto += ' · restam ' + tempoCurto((decorrido / concluidos) * (itens.length - concluidos));
+            }
+
+            n.contador.textContent = texto;
+            n.contador.style.display = texto ? '' : 'none';
+        }
     }
 
-    /** Badges da busca: um por tribunal cobrado, com o índice que o job emitiu. */
-    function renderEtapasBusca(fontes, p) {
+    /** Chips da busca: um por tribunal cobrado, com o índice que o job emitiu. */
+    function renderEtapasBusca(fontes, p, decorrido) {
         p = p || {};
-        renderStrip(fontes, p.fonte_indice, p.pct === null || p.pct === undefined ? null : p.pct);
+        renderStrip(
+            fontes,
+            p.fonte_indice,
+            p.pct === null || p.pct === undefined ? null : p.pct,
+            { decorrido: decorrido },
+        );
     }
 
     /**
@@ -925,24 +1025,51 @@
 
     /** Espera da busca por documento: o lote roda na fila e a listagem recarrega quando fecha. */
     function acompanharBusca(loteId, alvo, tab) {
+        // Quanto o acervo desta parte JÁ tinha quando a espera começou. `encontrados` é a contagem
+        // total, não o que a busca trouxe: anunciar "1219 processos até agora" enquanto o primeiro
+        // tribunal responde seria creditar à consulta um acervo que já estava lá. O que se mostra
+        // é a DIFERENÇA, e só quando ela existe.
+        var acervoNoInicio = null;
+
+        function achadosAgora(d) {
+            var total = parseInt(d.encontrados || 0, 10);
+
+            if (acervoNoInicio === null) {
+                acervoNoInicio = total;
+                return '';
+            }
+
+            var novos = total - acervoNoInicio;
+
+            return novos > 0
+                ? '+' + novos + (novos === 1 ? ' processo encontrado' : ' processos encontrados') + ' até agora'
+                : '';
+        }
+
         var qs = [];
         if (alvo) qs.push('alvo=' + encodeURIComponent(alvo));
         if (tab) qs.push('tab=' + encodeURIComponent(tab));
-        var url = '/app/processos/busca/' + loteId + (qs.length ? '?' + qs.join('&') : '');
+        // `/status` explícito: a URI raiz (`/app/processos/busca/{lote}`) é a TELA desde
+        // 2026-09-06. Negociar por `Accept` no mesmo endereço não serviria — o SPA busca página
+        // com `X-Requested-With: XMLHttpRequest`, exatamente como este poll.
+        var url = '/app/processos/busca/' + loteId + '/status' + (qs.length ? '?' + qs.join('&') : '');
 
         function tick() {
             pedirJson(url)
                 .then(function (d) {
                     if (!d.concluido) {
-                        renderEtapasBusca(d.fontes, d.progresso);
+                        var achados = achadosAgora(d);
+
+                        renderEtapasBusca(d.fontes, d.progresso, d.decorrido_segundos);
 
                         // A frase da vez vem do job ("Consultando TJSP 1º Grau (1 de 2)"), e o
                         // aviso de origem lenta junto: dizer que a demora é do órgão é o que evita
                         // o usuário fechar a página achando que travou.
                         if (d.progresso && d.progresso.mensagem) {
                             banner(
-                                d.progresso.mensagem,
+                                semContagem(d.progresso.mensagem),
                                 d.progresso.aviso_lento || 'Pode deixar esta página aberta — ela se atualiza sozinha.',
+                                { achados: achados },
                             );
                         }
 
@@ -950,11 +1077,19 @@
                         return;
                     }
 
-                    // Fechou: todos os tribunais viram "pronto" antes de sumir. Deixar a strip no
-                    // penúltimo estado sugeriria que a última chamada não terminou.
-                    renderEtapasBusca(d.fontes, { fonte_indice: (d.fontes || []).length + 1, pct: 100 });
-
                     if (d.erro) {
+                        // 🔴 A strip NÃO vira tudo-✓ aqui. Até 2026-09-05 o "todos prontos" era
+                        // pintado antes deste ramo, e o desfecho fatal saía com os 17 tribunais
+                        // verdes e a barra cheia logo abaixo de "A consulta ao tribunal falhou" —
+                        // a mesma mentira do spinner que não parava, e ainda por cima sobre
+                        // chamada PAGA. Ela para onde parou; sem progresso no cache, some.
+                        if (d.progresso && d.progresso.fonte_indice) {
+                            renderEtapasBusca(d.fontes, d.progresso, d.decorrido_segundos);
+                        } else {
+                            var caixaErro = document.getElementById('banner-progresso-etapas');
+                            if (caixaErro) caixaErro.style.display = 'none';
+                        }
+
                         banner(
                             'A consulta ao tribunal falhou.',
                             'Nada foi cobrado por esta tentativa. Você pode buscar de novo.',
@@ -968,6 +1103,10 @@
                         return;
                     }
 
+                    // Fechou BEM: todos os tribunais viram "pronto" antes de sumir. Deixar a strip
+                    // no penúltimo estado sugeriria que a última chamada não terminou.
+                    renderEtapasBusca(d.fontes, { fonte_indice: (d.fontes || []).length + 1, pct: 100 }, null);
+
                     // A tabela foi renderizada ANTES de o job persistir a relação, então uma
                     // recarga é inevitável. Uma só: a marca no sessionStorage é o que impede o
                     // poll de recarregar de novo a cada passada depois que o lote fechou.
@@ -980,7 +1119,10 @@
                     }
 
                     // Consulta encerrada: a strip descrevia a espera e não tem mais o que dizer.
-                    document.getElementById('banner-progresso-etapas')?.classList.add('hidden');
+                    // `style.display`, não `hidden`: a caixa é mostrada por `style` na strip, e a
+                    // classe perderia para o valor inline.
+                    var caixaEtapas = document.getElementById('banner-progresso-etapas');
+                    if (caixaEtapas) caixaEtapas.style.display = 'none';
 
                     // `tem_mais_paginas` é o aviso que mais vale: carteira com mais de 25
                     // processos no mesmo tribunal é justamente a que o escritório quer inteira, e
@@ -1053,7 +1195,10 @@
 
                     if (p) {
                         semSinal = 0;
-                        renderStrip(etapas, p.etapa, p.pct);
+                        // `idade_segundos` é o decorrido medido no SERVIDOR — o mesmo número que
+                        // decide se a varredura emperrou. Serve de ritmo para a estimativa sem
+                        // precisar de um segundo relógio.
+                        renderStrip(etapas, p.etapa, p.pct, { decorrido: p.idade_segundos });
                     }
 
                     // Movimentação no banco é o melhor desfecho possível: a tela precisa reaparecer
@@ -1393,10 +1538,76 @@
         var inputNome = document.getElementById('input-nome-busca');
         var blocoFinalidade = document.getElementById('bloco-finalidade-busca');
         var inputFinalidade = document.getElementById('input-finalidade-busca');
+        var statusNomeEl = document.getElementById('status-nome-busca');
+        var checkTodas = document.getElementById('check-todas-fontes');
+        var contagem = document.getElementById('contagem-fontes');
+        var resumoFontes = document.getElementById('resumo-fontes-busca');
+        var caixaFontes = document.getElementById('caixa-fontes-busca');
+        var listaFontes = caixaFontes && caixaFontes.querySelector('.odf-fontes-lista');
+        var cardIdent = document.getElementById('identidade-busca');
+        var identMarca = document.getElementById('identidade-marca');
+        var identNome = document.getElementById('identidade-nome');
+        var identOrigem = document.getElementById('identidade-origem');
+        var identSelo = document.getElementById('identidade-selo');
 
         // Enquanto false, a seleção padrão (todos os tribunais) se reimpõe a cada filtro por tipo
-        // de pessoa. Vira true no primeiro clique em checkbox de fonte.
+        // de pessoa. Vira true no primeiro clique em checkbox de fonte (ou no "todos"), e também
+        // ao restaurar uma escolha guardada — restaurar É a escolha do usuário.
         var fontesTocadas = false;
+
+        // Enquanto a busca está em voo o rótulo do botão é "Buscando…"; `atualizar()` não pode
+        // sobrescrevê-lo (a identificação em voo chama `atualizar` depois do clique).
+        var enviando = false;
+        var rotuloConfirmar = 'Buscar processos';
+
+        /**
+         * Onde a escolha de tribunais sobrevive entre aberturas do modal.
+         *
+         * 🔴 Guarda as EXCLUSÕES, não a seleção. O padrão do produto é o acervo INTEIRO da parte
+         * (uma relação parcial que parece completa é o pior desfecho de uma busca), então tribunal
+         * novo no catálogo tem de entrar marcado — com a lista de marcados ele ficaria de fora em
+         * silêncio por não constar de uma escolha antiga.
+         *
+         * Existe porque o reset a cada abertura custou dinheiro: no lote #591 (2026-09-06) o
+         * usuário desmarcou 15 tribunais numa abertura, navegou pelo SPA, reabriu o modal e a
+         * seleção voltou aos 17 sem aviso — a busca saiu nos 17. A lista rola (272px de caixa para
+         * 765px de conteúdo, 3 linhas visíveis com o bloco de associação aberto), então o que foi
+         * remarcado embaixo da dobra não está na tela na hora do clique.
+         */
+        var TRIBUNAIS_FORA = 'processos:busca:tribunais-fora';
+
+        function exclusoesGuardadas() {
+            try {
+                var cru = JSON.parse(localStorage.getItem(TRIBUNAIS_FORA) || 'null');
+
+                return Array.isArray(cru) ? cru.filter(function (c) { return typeof c === 'string'; }) : null;
+            } catch (e) {
+                // Modo privado, storage bloqueado ou lixo gravado: a escolha só não sobrevive à
+                // reabertura. Nunca derruba o modal.
+                return null;
+            }
+        }
+
+        /** Grava as exclusões atuais. Só o que está VISÍVEL conta — linha escondida foi desmarcada
+         *  pelo filtro de tipo de pessoa, não pelo usuário, e guardá-la excluiria um tribunal que
+         *  ele nunca recusou. */
+        function guardarExclusoes() {
+            try {
+                localStorage.setItem(TRIBUNAIS_FORA, JSON.stringify(
+                    linhasDeFonte()
+                        .filter(function (l) { return !l.classList.contains('hidden'); })
+                        .filter(function (l) { return !l.querySelector('[data-fonte-busca]').checked; })
+                        .map(function (l) { return l.dataset.fonteLinha; })
+                ));
+            } catch (e) { /* idem: guardar é conveniência, não pode quebrar a busca */ }
+        }
+
+        // Identificação da parte enquanto se digita. `identSeq` invalida resposta em voo — o
+        // documento muda a cada tecla e a resposta do 13º dígito chega depois da do 14º.
+        var identSeq = 0;
+        var identTimer = null;
+        var identDoc = null;
+        var identEstado = null;
 
         function digitos() {
             return campo.value.replace(/\D/g, '');
@@ -1443,6 +1654,57 @@
             });
         }
 
+        // Tons da ficha da parte. Cor por VALOR de token, nunca por classe Tailwind de cor: o
+        // v4 compila cor de classe em `oklch()` e ela não pinta em todo browser (regra dura do
+        // design system).
+        var TONS_FICHA = {
+            carregando: { bg: 'var(--ui-surface-muted)', borda: 'var(--ui-border-soft)', marca: 'var(--ui-text-faint)', texto: 'var(--ui-text-muted)' },
+            existente: { bg: 'var(--ui-tint-green-bg)', borda: 'var(--ui-tint-green-border)', marca: 'var(--ui-tint-green-text)', texto: 'var(--ui-text)' },
+            novo: { bg: 'var(--ui-tint-action-bg)', borda: 'var(--ui-tint-action-border)', marca: 'var(--ui-action)', texto: 'var(--ui-text)' },
+            aviso: { bg: 'var(--ui-tint-amber-bg)', borda: 'var(--ui-tint-amber-border)', marca: 'var(--ui-tint-amber-text)', texto: 'var(--ui-tint-amber-text)' },
+        };
+
+        /** Pinta a ficha da parte. `estado` nulo esconde a caixa inteira. */
+        function ficha(estado, nome, origem, selo) {
+            if (!cardIdent) return;
+
+            identEstado = estado;
+
+            if (!estado) {
+                cardIdent.classList.add('hidden');
+                return;
+            }
+
+            var t = TONS_FICHA[estado] || TONS_FICHA.carregando;
+
+            cardIdent.classList.remove('hidden');
+            cardIdent.style.border = '1px solid ' + t.borda;
+            cardIdent.style.backgroundColor = t.bg;
+            identMarca.style.backgroundColor = t.marca;
+            identNome.textContent = nome || '';
+            identNome.style.color = t.texto;
+            identOrigem.textContent = origem || '';
+            identOrigem.classList.toggle('hidden', !origem);
+            identSelo.textContent = selo || '';
+            identSelo.classList.toggle('hidden', !selo);
+
+            if (selo) {
+                identSelo.style.backgroundColor = 'var(--ui-surface)';
+                identSelo.style.border = '1px solid ' + t.borda;
+                identSelo.style.color = t.marca;
+            }
+        }
+
+        /** Linha de estado do campo de nome, dentro do bloco de arquivamento. */
+        function statusNome(texto, tom) {
+            if (!statusNomeEl) return;
+
+            statusNomeEl.textContent = texto || '';
+            statusNomeEl.style.color = tom === 'ok' ? 'var(--ui-tint-green-text)'
+                : (tom === 'aviso' ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)');
+            statusNomeEl.classList.toggle('hidden', !texto);
+        }
+
         function atualizar() {
             filtrarPorTipoPessoa();
 
@@ -1452,6 +1714,40 @@
 
             custo.textContent = brl(total);
             confirmar.disabled = !documentoCompleto() || marcadas.length === 0;
+
+            // O botão diz o COMPROMISSO, não a categoria: "Buscar processos" saía idêntico com 2 e
+            // com 17 tribunais marcados. Como a lista rola e o rodapé fica abaixo da dobra em
+            // modal alto (documento novo abre o bloco de associação), o número no próprio botão é
+            // a última chance de ver o tamanho do que se está comprando.
+            rotuloConfirmar = marcadas.length
+                ? 'Buscar em ' + marcadas.length + (marcadas.length === 1 ? ' tribunal' : ' tribunais')
+                    + (total > 0 ? ' · ' + brl(total) : '')
+                : 'Buscar processos';
+
+            if (! enviando) confirmar.textContent = rotuloConfirmar;
+
+            // O "todos" é ESPELHO da lista, nunca um estado próprio: quem desmarca o último
+            // tribunal na mão precisa ver o mestre desmarcar junto, senão clicar nele não faz
+            // nada visível (ele já estava "marcado") e a lista fica sem volta.
+            if (checkTodas) {
+                checkTodas.checked = servem.length > 0 && marcadas.length === servem.length;
+                checkTodas.indeterminate = marcadas.length > 0 && marcadas.length < servem.length;
+                checkTodas.disabled = servem.length === 0;
+            }
+
+            if (contagem) {
+                contagem.textContent = servem.length
+                    ? marcadas.length + ' de ' + servem.length
+                    : 'nenhum disponível';
+            }
+
+            // No rodapé o número acompanha o dinheiro: "R$ 2,00" sozinho não diz se são dois
+            // tribunais a R$ 1,00 ou um a R$ 2,00.
+            if (resumoFontes) {
+                resumoFontes.textContent = marcadas.length
+                    ? ' · ' + marcadas.length + (marcadas.length === 1 ? ' tribunal' : ' tribunais')
+                    : '';
+            }
 
             // Estado sempre visível: sem isto, o botão desabilitado não explica o que falta.
             if (!digitos().length) {
@@ -1472,13 +1768,161 @@
             } else if (!marcadas.length) {
                 feedback.textContent = 'Escolha ao menos um tribunal onde procurar.';
                 feedback.style.color = 'var(--ui-tint-amber-text)';
+            } else if (identDoc === digitos() && (identEstado === 'existente' || identEstado === 'novo')) {
+                // A ficha logo acima já mostra o NOME da parte; repetir "CNPJ válido para busca"
+                // embaixo dela é dizer duas vezes a mesma coisa, e a segunda diz menos.
+                feedback.textContent = '';
+                feedback.style.color = 'var(--ui-text-muted)';
             } else {
                 feedback.textContent = digitos().length === 11 ? 'CPF válido para busca.' : 'CNPJ válido para busca.';
                 feedback.style.color = 'var(--ui-tint-green-text)';
             }
 
+            // Faixa de esmaecimento só quando a lista TRANSBORDA de fato — em plano com poucas
+            // fontes ela anunciaria conteúdo que não existe.
+            if (caixaFontes && listaFontes) {
+                caixaFontes.classList.toggle(
+                    'odf-fontes--rola',
+                    listaFontes.scrollHeight - listaFontes.clientHeight > 4
+                );
+            }
+
             // Finalidade só é exigida ao CRIAR cadastro de pessoa física (LGPD art. 11, II, d).
             blocoFinalidade.classList.toggle('hidden', digitos().length !== 11);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────────────
+        // Identificar a parte ENQUANTO se digita (mesmo prefill de /app/consultas).
+        //
+        // São duas perguntas, e as duas eram respondidas tarde demais:
+        //
+        //  1. **De quem é este documento?** A busca é chamada PAGA ao tribunal, e saía sabendo
+        //     apenas 14 dígitos. Um dígito trocado só aparecia na tela de resultado vazia — com o
+        //     dinheiro já gasto num CNPJ que o usuário nem queria.
+        //  2. **Ele já está na base?** Descobrir que não exigia clicar em "Buscar", tomar o erro
+        //     "escolha onde arquivar e busque de novo" e clicar outra vez.
+        //
+        // As duas chamadas são de LEITURA e não custam nada: `resolverAlvo` sem `associacao` é
+        // peek (o servidor devolve `requer_associacao` e não cria nada — comentário no
+        // `ConsultaController`), e o prefill de PJ lê a razão social de graça pela Minha Receita.
+        // Para PF ele só devolve o que a conta JÁ conhece; a descoberta paga de CPF não é
+        // oferecida aqui — quem quer aquilo passa pelo painel de consulta, que cobra explicitamente.
+        // ─────────────────────────────────────────────────────────────────────────────────────
+
+        /** Traz o nome de graça e joga no campo de cadastro (sem sobrescrever o que foi digitado). */
+        function preencherNome(doc, seq) {
+            var ehPf = doc.length === 11;
+
+            // Sem nome, a ficha não pode ficar em "Buscando a razão social…" para sempre — esse
+            // título é estado de espera, e espera que não termina lê como travamento.
+            function semNome() {
+                ficha('novo', 'Documento ainda não cadastrado',
+                    'Ainda não está na sua base — diga abaixo onde arquivar.', 'Novo');
+            }
+
+            statusNome(ehPf
+                ? 'Verificando dados já conhecidos nesta conta…'
+                : 'Buscando a razão social gratuitamente…');
+
+            post('/app/consulta/nova/alvo/prefill', { documento: doc })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (seq !== identSeq) return;
+
+                    if (!res.ok || !res.d.success) {
+                        semNome();
+                        statusNome('Não foi possível preencher agora. Informe o nome manualmente.', 'aviso');
+                        return;
+                    }
+
+                    if (res.d.status === 'preenchido' && res.d.nome) {
+                        // Nunca sobrescreve o que o usuário já digitou: o nome fantasia que ele
+                        // escolheu vale mais que a razão social da Receita.
+                        if (!inputNome.value.trim()) inputNome.value = res.d.nome;
+                        statusNome(res.d.origem || 'Nome preenchido automaticamente.', 'ok');
+                        ficha('novo', res.d.nome, 'Ainda não está na sua base — diga abaixo onde arquivar.', 'Novo');
+                        return;
+                    }
+
+                    semNome();
+                    statusNome(ehPf
+                        ? 'Nome ainda não conhecido nesta conta. Informe manualmente.'
+                        : 'Razão social não localizada agora. Informe manualmente.', 'aviso');
+                })
+                .catch(function () {
+                    if (seq !== identSeq) return;
+                    semNome();
+                    statusNome('Não foi possível preencher agora. Informe o nome manualmente.', 'aviso');
+                });
+        }
+
+        function identificar(doc) {
+            var seq = ++identSeq;
+
+            ficha('carregando', 'Identificando a parte…', 'Consulta gratuita — nada é cobrado até você clicar em buscar.');
+
+            post('/app/consulta/nova/alvo/resolver', { documento: doc })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (seq !== identSeq) return;
+                    identDoc = doc;
+
+                    if (!res.ok || !res.d.success) {
+                        // Identificar é conveniência: falha aqui não pode travar a busca, que é o
+                        // que o usuário veio fazer. O servidor recusa de novo na hora do clique.
+                        ficha('aviso', 'Não foi possível identificar agora.',
+                            res.d.error || 'Você pode buscar assim mesmo.');
+                        return;
+                    }
+
+                    if (res.d.status === 'existente') {
+                        blocoAssoc.classList.add('hidden');
+                        statusNome('');
+                        ficha('existente', res.d.nome || mascaraDocumento(doc),
+                            res.d.tipo === 'cliente'
+                                ? 'Cliente da sua carteira.'
+                                : 'Participante já cadastrado nesta conta.',
+                            'Na sua base');
+                        atualizar();
+                        return;
+                    }
+
+                    blocoAssoc.classList.remove('hidden');
+                    // O documento já está no campo logo acima: repeti-lo aqui não informa nada. O
+                    // título é o ESTADO enquanto o nome não chega, e vira o nome quando chega.
+                    ficha('novo', doc.length === 14 ? 'Buscando a razão social…' : 'Documento ainda não cadastrado',
+                        'Ainda não está na sua base — diga abaixo onde arquivar.', 'Novo');
+                    atualizar();
+                    preencherNome(doc, seq);
+                })
+                .catch(function () {
+                    if (seq !== identSeq) return;
+                    ficha('aviso', 'Não foi possível identificar agora.', 'Você pode buscar assim mesmo.');
+                });
+        }
+
+        /** Agenda a identificação do que está no campo. Debounce porque o campo é digitado. */
+        function agendarIdentificacao() {
+            clearTimeout(identTimer);
+
+            var doc = digitos();
+
+            // Documento diferente do que a ficha descreve: o que foi resolvido antes (inclusive o
+            // nome já preenchido) pertence a OUTRA parte e não pode sobreviver à troca.
+            if (doc !== identDoc) {
+                identSeq++;
+                identDoc = null;
+                blocoAssoc.classList.add('hidden');
+                inputNome.value = '';
+                statusNome('');
+            }
+
+            if (!documentoCompleto()) {
+                ficha(null);
+                return;
+            }
+
+            identTimer = setTimeout(function () { identificar(doc); }, 350);
         }
 
         function abrirModal() {
@@ -1488,9 +1932,28 @@
             selCliente.classList.add('hidden');
             inputNome.value = '';
             inputFinalidade.value = '';
-            confirmar.textContent = 'Buscar processos';
-            // Modal reaberto volta ao padrão: o desmarque da busca anterior não é escolha desta.
-            fontesTocadas = false;
+            enviando = false;
+
+            // Modal reaberto RESTAURA a última escolha de tribunais (§ `TRIBUNAIS_FORA`). Até
+            // 2026-09-06 ele voltava ao padrão "todos" a cada abertura, com o argumento de que o
+            // desmarque da busca anterior não era escolha desta — mas o efeito medido foi o
+            // contrário: a escolha sumia em silêncio e a busca paga saía no máximo. Quem nunca
+            // desmarcou nada (`null`, não `[]`) continua abrindo com tudo marcado.
+            var fora = exclusoesGuardadas();
+
+            fontesTocadas = fora !== null;
+
+            if (fora !== null) {
+                linhasDeFonte().forEach(function (linha) {
+                    linha.querySelector('[data-fonte-busca]').checked = fora.indexOf(linha.dataset.fonteLinha) === -1;
+                });
+            }
+            // A parte da busca anterior não é a desta: ficha, nome e resposta em voo saem juntos.
+            clearTimeout(identTimer);
+            identSeq++;
+            identDoc = null;
+            ficha(null);
+            statusNome('');
             atualizar();
             campo.focus();
         }
@@ -1508,12 +1971,30 @@
         campo.addEventListener('input', function () {
             aplicarMascara(campo, mascaraDocumento);
             atualizar();
+            agendarIdentificacao();
         });
 
         modal.addEventListener('change', function (e) {
             if (e.target.matches('[data-fonte-busca]')) {
                 fontesTocadas = true;
                 atualizar();
+                guardarExclusoes();
+            }
+            // Marcar/desmarcar todos age só sobre o que está VISÍVEL: linha escondida é fonte que
+            // não atende o tipo de pessoa digitado, e marcá-la faria o rodapé cobrar um tribunal
+            // que nunca seria consultado.
+            if (e.target === checkTodas) {
+                fontesTocadas = true;
+                var ligar = checkTodas.checked;
+
+                linhasDeFonte().forEach(function (linha) {
+                    if (linha.classList.contains('hidden')) return;
+                    var cb = linha.querySelector('[data-fonte-busca]');
+                    if (cb) cb.checked = ligar;
+                });
+
+                atualizar();
+                guardarExclusoes();
             }
             if (e.target === selAssoc) selCliente.classList.toggle('hidden', selAssoc.value !== 'cliente');
         });
@@ -1522,7 +2003,10 @@
             feedback.textContent = mensagem;
             feedback.style.color = 'var(--ui-tint-amber-text)';
             confirmar.disabled = false;
-            confirmar.textContent = 'Buscar processos';
+            enviando = false;
+            // Volta ao rótulo com o NÚMERO, não ao genérico: quem vai clicar de novo precisa
+            // reler quantos tribunais estão em jogo.
+            confirmar.textContent = rotuloConfirmar;
         }
 
         /** Resolve o documento em alvo (participante/cliente), pedindo a associação se for novo. */
@@ -1562,6 +2046,7 @@
                 return;
             }
 
+            enviando = true;
             confirmar.disabled = true;
             confirmar.textContent = 'Buscando…';
             feedback.textContent = 'Identificando a parte…';
@@ -1608,15 +2093,15 @@
                         return;
                     }
 
-                    // O modal decidiu e sai de cena. A espera vira estado da listagem recortada:
-                    // com o lote na URL ela sobrevive a reload, ao voltar do SPA e à aba fechada —
-                    // e a página continua utilizável enquanto o tribunal responde.
-                    // Aterrissa no ACERVO, não no painel: o que o usuário acabou de comprar é uma
-                    // relação de processos, e o painel não lista processo nenhum.
+                    // O modal decidiu e sai de cena. A espera vira estado da TELA DA BUSCA, que
+                    // é o destino reservado dela desde 2026-09-06: com o lote no endereço ela
+                    // sobrevive a reload, ao voltar do SPA e à aba fechada, e o processamento roda
+                    // em cima do próprio resultado — como em toda outra consulta paga do produto.
+                    // Aterrissar no ACERVO espremia a espera entre a oferta de monitoramento e uma
+                    // lista que já tinha centenas de linhas antes de o usuário clicar em nada.
                     fecharModal();
-                    window.location.href = '/app/processos/acervo?alvo='
-                        + encodeURIComponent(res.alvo.tipo + ':' + res.alvo.id)
-                        + '&lote=' + res.d.consulta_lote_id
+                    window.location.href = '/app/processos/busca/' + res.d.consulta_lote_id
+                        + '?alvo=' + encodeURIComponent(res.alvo.tipo + ':' + res.alvo.id)
                         + '&tab=' + encodeURIComponent(tabId);
                 })
                 .catch(function () {
