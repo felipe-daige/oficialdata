@@ -77,3 +77,17 @@ it('o layout autenticado carrega o modulo do cartao', function () {
     // entre dois scripts de view não é determinística.
     expect($layout)->toContain('js/progresso-card.js');
 });
+
+it('o cartao expoe os ganchos que atualizar() escreve', function () {
+    $html = Blade::render('<x-progresso-card prefixo="p" />');
+
+    // tabular-nums no contador e no pct: número que muda a cada segundo pulando de largura
+    // faz a tarja tremer.
+    expect($html)->toMatch('/id="p-contador"[^>]*tabular-nums/');
+    expect($html)->toMatch('/id="p-pct"[^>]*tabular-nums/');
+    // A barra tem de ser alcançável por id para o Motion.barra receber o elemento certo.
+    expect($html)->toContain('id="p-barra"');
+    // Chips e linhas são preenchidos por innerHTML: precisam nascer vazios.
+    expect($html)->toMatch('/id="p-chips"[^>]*>\s*<\/div>/');
+    expect($html)->toMatch('/id="p-linhas"[^>]*>\s*<\/ul>/');
+});
