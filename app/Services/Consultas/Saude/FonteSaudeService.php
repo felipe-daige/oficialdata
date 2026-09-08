@@ -25,6 +25,13 @@ use Illuminate\Support\Facades\Log;
 class FonteSaudeService
 {
     /**
+     * Prefixo do motivo escrito pelo canário. É o que permite à corrida verde reabrir só o que ela
+     * mesma derrubou — sem isto não há como distinguir "forma quebrada" de "origem recusando
+     * chamada paga", e as duas moram na mesma coluna.
+     */
+    public const MOTIVO_CANARIO = 'Canário: ';
+
+    /**
      * Mapa chave => ['status','origem'] memoizado NO PROCESSO, por cima do cache de 30 s.
      *
      * Estático de propósito: `FonteRegistry::indisponivel()` resolve o serviço com `app()` a cada
@@ -442,6 +449,45 @@ class FonteSaudeService
      * A fonte está disponível para VENDER/consultar agora? Lida pelo gate de seleção e pelo job.
      * `degradado` continua vendendo (com aviso) — só `fora`/`manutencao` bloqueiam.
      */
+    /**
+     * O canário reprovou a FORMA da origem: a fonte sai da venda na PRIMEIRA, sem esperar consulta
+     * paga descobrir.
+     *
+     * 🔴 Entra por aqui, e não por um disjuntor próprio do alvo, porque este é o breaker que
+     * {@see \App\Services\Consultas\FonteRegistry::indisponivel()} consulta — o ponto único por
+     * onde TODA fonte passa, inclusive as que ainda não existem. Um disjuntor por alvo teria de ser
+     * ligado à mão em cada fonte nova, e foi exatamente esse fio faltando que deixou a Pesquisa
+     * Prévia vendendo com o portal do ONR quebrado até 2026-09-08.
+     *
+     * Difere do voto normal em dois pontos, e os dois são de propósito: abre na primeira (a forma
+     * não melhora sozinha, e uma checagem reprovada já é prova — não precisa de diversidade de
+     * alvos) e não custou nada (o canário é R$ 0).
+     */
+    public function marcarFormaQuebrada(string $fonte, string $motivo): void
+    {
+        $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_CANARIO.$motivo);
+    }
+
+    /**
+     * Corrida verde do canário: reabre APENAS o que o canário derrubou.
+     *
+     * 🔴 A checagem do motivo é a peça inteira. O canário mede FORMA, não entrega: reabrir uma
+     * fonte que está `fora` por falha PAGA real (3 alvos distintos com `billable=false`) devolveria
+     * à venda uma origem que está recusando chamada — e quem descobriria seria o cliente, pagando.
+     */
+    public function reabrirSeDerrubadaPeloCanario(string $fonte): void
+    {
+        $linha = IntegracaoStatus::where('chave', $fonte)->first();
+
+        if ($linha === null
+            || $linha->status !== IntegracaoStatus::STATUS_FORA
+            || ! str_starts_with((string) $linha->motivo_auto, self::MOTIVO_CANARIO)) {
+            return;
+        }
+
+        $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'A forma da origem voltou a conferir.');
+    }
+
     public function disponivel(string $fonte): bool
     {
         if (! (bool) config('consultas.saude.ativo', true)) {

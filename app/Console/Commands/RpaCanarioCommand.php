@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Models\AdminPendencia;
 use App\Notifications\RpaCanarioQuebrouAdmin;
 use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Saude\FonteSaudeService;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
@@ -39,15 +41,25 @@ class RpaCanarioCommand extends Command
     protected $description = 'Valida a FORMA dos portais do RPA (ONR, CNDT). Não loga, não protocola, não emite. R$ 0';
 
     /**
-     * alvo => rótulo humano.
+     * alvo => rótulo humano + as CHAVES DE FONTE que aquele portal serve.
      *
      * ⚠️ Os dois alvos falam com origens diferentes desde 2026-09-05: o `onr` passa pelo contêiner
      * de RPA, o `cndt` vai por HTTP direto ({@see CndtOrigem}) porque o TST virou API JSON. Quem
-     * roteia é {@see self::correr()} — não presumir `RpaClient` para todo alvo.
+     * roteia é o `handle()` — não presumir `RpaClient` para todo alvo.
+     *
+     * 🔴 **`fontes` não é decoração: é o que tira a fonte da venda quando a forma quebra.** Alvo
+     * novo que esquecer de declará-las vende com o portal quebrado em silêncio — foi o que
+     * aconteceu com a Pesquisa Prévia até 2026-09-08. Quem cobra a declaração é
+     * `tests/Feature/Rpa/CanarioDisjuntorFormaTest.php`, que também confere se a chave existe no
+     * `FonteRegistry`.
+     *
+     * ⚠️ O ONR serve SÓ a `pesquisa_previa_bens`. `registradores_matricula` e
+     * `registradores_certidao` são do RI Digital mas vão pela InfoSimples, não pelo contêiner —
+     * derrubá-las por causa da tela de login do ONR seria tirar da venda o que não depende dela.
      */
     private const ALVOS = [
-        'onr' => 'ONR / RI Digital',
-        'cndt' => 'CNDT / TST',
+        'onr' => ['rotulo' => 'ONR / RI Digital', 'fontes' => ['pesquisa_previa_bens']],
+        'cndt' => ['rotulo' => 'CNDT / TST', 'fontes' => ['cndt']],
     ];
 
     public function handle(RpaClient $rpa): int
@@ -70,7 +82,7 @@ class RpaCanarioCommand extends Command
         $pior = self::SUCCESS;
 
         foreach ($alvos as $alvo) {
-            $rotulo = self::ALVOS[$alvo];
+            $rotulo = self::ALVOS[$alvo]['rotulo'];
             $this->line("── {$rotulo} ──");
 
             // O canário do ONR precisa do contêiner e do token; o da CNDT não — barrar os dois por
@@ -103,6 +115,12 @@ class RpaCanarioCommand extends Command
                     (new CndtDisponibilidade)->registrarSucesso();
                 }
 
+                // Só o que o CANÁRIO derrubou. Fonte `fora` por falha paga real não volta por uma
+                // corrida verde: o canário mede forma, não entrega.
+                foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
+                    app(FonteSaudeService::class)->reabrirSeDerrubadaPeloCanario($chave);
+                }
+
                 $this->info("Forma OK — seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0.");
 
                 continue;
@@ -130,6 +148,16 @@ class RpaCanarioCommand extends Command
             // com o portal intacto. Acesso vai para o STREAK (`RPA_CNDT_FALHAS_PARA_ABRIR`), que é
             // o mesmo tratamento que o provider já dava à mesma falha vinda de uma consulta real.
             $avisar = true;
+
+            // 🔴 O disjuntor por FORMA, genérico. Vale para todo alvo — o `FonteSaudeService` é o
+            // breaker que o `FonteRegistry::indisponivel()` consulta, e é por ele que TODA fonte
+            // passa, inclusive as que ainda não existem. Abre na primeira: forma quebrada não
+            // melhora sozinha, e a próxima consulta sairia errada ou vazia, paga.
+            if (RpaCanarioQuebrouAdmin::codigoDeForma($codigo)) {
+                foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
+                    app(FonteSaudeService::class)->marcarFormaQuebrada($chave, $codigo.($quebradas === [] ? '' : ' — '.implode(', ', $quebradas)));
+                }
+            }
 
             if ($alvo === 'cndt') {
                 $disjuntor = new CndtDisponibilidade;
@@ -181,6 +209,17 @@ class RpaCanarioCommand extends Command
      */
     private function foraDoCatalogo(string $alvo): bool
     {
+        // O gate genérico primeiro: é o que responde "esta fonte está à venda?" para o produto
+        // inteiro, e é onde a quebra de forma passou a ser publicada.
+        foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
+            if (app(FonteRegistry::class)->indisponivel($chave)) {
+                return true;
+            }
+        }
+
+        // Depois os disjuntores PRÓPRIOS do alvo, que gateiam pelo `pronta()` da fonte e não pelo
+        // registry — cada alvo tem o seu (reusar um para o outro faria um sucesso da CNDT fechar o
+        // disjuntor do ONR).
         return $alvo === 'cndt'
             ? (new CndtDisponibilidade)->degradada()
             : ! app(RpaDisponibilidade::class)->disponivel();

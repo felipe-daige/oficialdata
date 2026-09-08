@@ -570,6 +570,28 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
 
 ## 11. Log de progresso
 
+- **2026-09-08 (o disjuntor por FORMA virou genérico — vale para todo alvo, inclusive os futuros)** —
+  a CNDT tinha desde 2026-09-03 o que o ONR não tinha: forma quebrada tirando a fonte da venda na
+  primeira. A Pesquisa Prévia vendia com o portal do ONR quebrado, porque
+  `PesquisaPreviaBensFonte::pronta()` só olha `rpa.ativo` + token, e o `RpaDisponibilidade` que
+  existia não é consultado por ela. Em vez de um terceiro disjuntor, o canário passou a **votar no
+  breaker que já existe** (`FonteSaudeService`, lido por `FonteRegistry::indisponivel()`) — o ponto
+  único por onde toda fonte passa, presente ou futura, independente de herança. Detalhe e tabela
+  de comparação com o voto por consulta paga:
+  [`../camada-consultas/saude-fontes.md`](../camada-consultas/saude-fontes.md).
+  - **Só FORMA vota.** Acesso caído (`TIMEOUT`, `ORIGEM_INALCANCAVEL`) não tira ninguém da venda:
+    pode ser o nosso IP ou um nó ruim, e é o que o streak dos disjuntores de alvo já trata.
+  - **A corrida verde só reabre o que o canário derrubou** (`MOTIVO_CANARIO` prefixa o
+    `motivo_auto`). Sem isso, um canário verde devolveria à venda uma fonte que está `fora` por
+    falha PAGA real — e quem descobriria seria o cliente.
+  - **O mapa alvo→fontes vive no `ALVOS`** do comando, e um teste falha se um alvo novo não
+    declarar as fontes que vigia, ou declarar chave que não existe no `FonteRegistry`. É essa a
+    garantia para os alvos futuros — não a boa vontade de quem adicionar.
+  - ⚠️ O ONR serve **só** `pesquisa_previa_bens`: `registradores_matricula` e
+    `registradores_certidao` são do RI Digital mas vão pela InfoSimples, não pelo contêiner.
+  - Testes: `CanarioDisjuntorFormaTest` (7, novo). Regressão: `Feature/Consultas` 667,
+    `Feature/Rpa`+`Unit/Rpa`+`Unit/Consultas` 541 — todos verdes.
+
 - **2026-09-08 (a saída do catálogo vira pendência no kanban)** — o e-mail é empurrado e some na
   caixa de entrada, e o que ele anuncia é uma fonte que PAROU DE VENDER. Agora o `rpa:canario`
   também abre uma linha em `/app/admin/pendencias` — **só na transição** (vendia, parou), medida
