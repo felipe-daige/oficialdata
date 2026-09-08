@@ -209,10 +209,14 @@ class RpaCanarioCommand extends Command
                 return;
             }
 
-            $titulo = "Canário: {$rotulo} saiu do catálogo ({$codigo})";
+            // 🔴 O código fica na NOTA, nunca no título. Com ele no título a chave de deduplicação
+            // vira (alvo, código): a mesma fonte saindo hoje por `ORIGEM_INDISPONIVEL` e amanhã por
+            // `FORMA_INESPERADA` abriria DUAS linhas para uma fonte só parada — que é exatamente o
+            // acúmulo que esta dedup existe para impedir.
+            $titulo = "Canário: {$rotulo} saiu do catálogo";
 
             $nota = implode("\n", array_filter([
-                'Detectado pelo `rpa:canario` em '.HoraBr::agora().'. A fonte parou de vender.',
+                'Detectado pelo `rpa:canario` em '.HoraBr::agora().". Código: {$codigo}. A fonte parou de vender.",
                 $quebradas === [] ? null : 'Checagens quebradas: '.implode(', ', $quebradas).'.',
                 RpaCanarioQuebrouAdmin::acaoPara($rotulo, $codigo, curta: true),
                 // Só a degradação transitória volta sozinha. Contrato quebrado espera mão humana —

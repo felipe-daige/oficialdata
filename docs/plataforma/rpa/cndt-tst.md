@@ -583,6 +583,14 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
   `FORMA_INESPERADA`, que é justamente o que NÃO volta sem mão humana. A tabela de causa→ação virou
   `RpaCanarioQuebrouAdmin::acaoPara($alvo, $codigo, curta:)` — fonte única, curta no kanban (fila) e
   longa no e-mail (documento). Testes: `CndtCanarioComandoTest` 4 → 8.
+  🔴 A revisão do mesmo dia achou mais dois, e os dois eram de LEITURA do texto, não de execução:
+  o código estava no TÍTULO da pendência, o que fazia a chave de dedup ser (alvo, código) — a mesma
+  fonte parada por duas causas abriria duas linhas, o oposto do que a feature promete; e o ramo de
+  acesso tratava manutenção DECLARADA (`FONTE_EM_MANUTENCAO`, aviso do órgão) igual a portal mudo
+  (`TIMEOUT`), mandando procurar aviso de manutenção diante de um simples timeout. O código foi para
+  a nota, e a ação passou a distinguir as duas. A lista de códigos de forma, que estava copiada duas
+  vezes na notificação, passou a ser lida de `CndtDisponibilidade::CODIGOS_LAYOUT` — a mesma que abre
+  o disjuntor, porque responde à mesma pergunta.
 
 - **2026-09-07 (o canário passou a saber POR QUE reprovou)** — a cadência de 10 min da §4.5 expôs que
   o canário rotulava toda falha como `FORMA_INESPERADA`: nó ruim de proxy tirava a CNDT do catálogo

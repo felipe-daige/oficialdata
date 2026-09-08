@@ -157,7 +157,7 @@ it('a EMISSÃO nunca repete — POST que pode ter emitido não se repete às ceg
  * O e-mail é o documento com a CAUSA e o passo a passo. Mandar a causa errada custa a manhã de
  * quem lê — e foi exatamente o que chegou ao operador enquanto o portal estava intacto.
  */
-it('o aviso de acesso não afirma que a forma mudou nem manda mexer em seletor', function (string $codigo) {
+it('o aviso de acesso não afirma que a forma mudou nem manda mexer em seletor', function (string $codigo, string $acao) {
     $aviso = new RpaCanarioQuebrouAdmin('CNDT / TST', $codigo, [], '?');
 
     $email = implode(' ', array_map(fn ($l) => (string) $l, $aviso->toMail(new stdClass)->introLines));
@@ -168,11 +168,19 @@ it('o aviso de acesso não afirma que a forma mudou nem manda mexer em seletor',
             ->and($texto)->not->toContain('forma** do portal mudou')
             ->and($texto)->not->toContain('forma do portal mudou')
             ->and($texto)->not->toContain('seletores.json')
-            ->and($texto)->toContain('IP');
+            // 🔴 A ação é POR CAUSA, e não uma só para o ramo inteiro: manutenção DECLARADA se lê
+            // no aviso do órgão; portal mudo se mede na conexão. O texto único mandava procurar
+            // aviso de manutenção diante de um simples TIMEOUT.
+            ->and($texto)->toContain($acao);
     }
 
     expect($aviso->toMail(new stdClass)->subject)->toContain('não respondeu');
-})->with(['ORIGEM_INALCANCAVEL', 'ORIGEM_INDISPONIVEL', 'TIMEOUT', 'FONTE_EM_MANUTENCAO']);
+})->with([
+    ['ORIGEM_INALCANCAVEL', 'por qual IP estamos saindo'],
+    ['ORIGEM_INDISPONIVEL', 'por qual IP estamos saindo'],
+    ['TIMEOUT', 'por qual IP estamos saindo'],
+    ['FONTE_EM_MANUTENCAO', 'declarou manutenção'],
+]);
 
 it('forma alterada na CNDT aponta o contrato HTTP, não o seletores.json que ela não tem mais', function () {
     $aviso = new RpaCanarioQuebrouAdmin('CNDT / TST', 'FORMA_INESPERADA', ['api.captcha'], '?');

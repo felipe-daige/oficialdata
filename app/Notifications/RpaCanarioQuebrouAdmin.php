@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\TelegramChannel;
 use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\RpaDisponibilidade;
 use App\Support\Mail\Blocos;
 use App\Support\Telegram\Mensagem;
@@ -68,10 +69,23 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
         );
     }
 
-    /** Forma/contrato alterado — o único ramo em que há artefato NOSSO a corrigir. */
+    /**
+     * Forma/contrato alterado — o único ramo em que há artefato NOSSO a corrigir.
+     *
+     * 🔴 A lista é a MESMA que abre o disjuntor na primeira falha, e por isso é lida de lá em vez
+     * de copiada: as duas respondem à mesma pergunta ("isto é conserto de mão humana?"), e uma
+     * cópia divergiria no primeiro código novo — degradando a fonte sem dizer ao operador o que
+     * consertar, ou o contrário.
+     */
     private function formaMudou(): bool
     {
-        return in_array($this->codigo, ['FORMA_INESPERADA', 'SELETOR_AUSENTE', 'CLASSE_ILEGIVEL'], true);
+        return self::codigoDeForma($this->codigo);
+    }
+
+    /** {@see self::formaMudou()} sem instância. */
+    public static function codigoDeForma(string $codigo): bool
+    {
+        return in_array($codigo, CndtDisponibilidade::CODIGOS_LAYOUT, true);
     }
 
     /**
@@ -101,6 +115,14 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
         $cndt = str_contains($alvo, 'CNDT');
 
         [$acao, $porque] = match (true) {
+            // 🔴 Manutenção DECLARADA e portal mudo não são a mesma coisa, e pedem conferências
+            // diferentes: uma se lê no aviso do órgão, a outra se mede na conexão. O texto único
+            // mandava procurar aviso de manutenção diante de um simples `TIMEOUT`.
+            in_array($codigo, RpaDisponibilidade::CODIGOS_INDISPONIVEL, true) => [
+                'A origem declarou manutenção. Conferir o aviso do órgão e esperar.',
+                'É declaração deles, não medição nossa — não há artefato nosso a corrigir.',
+            ],
+
             self::codigoDeAcesso($codigo) => $cndt
                 ? [
                     'Conferir se a origem está no ar e por qual IP estamos saindo.',
@@ -109,9 +131,9 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
                         .'caído, e não a forma.',
                 ]
                 : [
-                    'Conferir se o órgão anunciou manutenção.',
-                    'A página de manutenção é declaração deles — não há seletor nosso a corrigir. '
-                        .'Quando voltar, rodar `rpa:canario` para provar que só a disponibilidade tinha caído.',
+                    'Conferir se o portal está no ar — ele não respondeu.',
+                    'Não há seletor nosso a corrigir. Quando voltar, rodar `rpa:canario` para provar '
+                        .'que só a disponibilidade tinha caído, e não a forma.',
                 ],
 
             $codigo === 'CAPTCHA_VISIVEL' => [
@@ -119,7 +141,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
                 'Resolver captcha não é o nosso caminho: é decisão de produto, não conserto.',
             ],
 
-            in_array($codigo, ['FORMA_INESPERADA', 'SELETOR_AUSENTE', 'CLASSE_ILEGIVEL'], true) => $cndt
+            self::codigoDeForma($codigo) => $cndt
                 ? [
                     'Comparar a resposta da origem com o contrato e corrigir `app/Services/Consultas/Cndt/CndtOrigem.php`.',
                     'O contrato medido está em `docs/plataforma/rpa/cndt-tst.md` §4. A CNDT não tem '

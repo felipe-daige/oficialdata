@@ -120,7 +120,10 @@ it('abre pendência no kanban quando a fonte sai do catálogo', function () {
     $this->artisan('rpa:canario --alvo=cndt');  // 3ª: o disjuntor abre
 
     $p = AdminPendencia::sole();
-    expect($p->titulo)->toContain('CNDT / TST')->toContain('ORIGEM_INDISPONIVEL')
+    // O código vive na NOTA, não no título: no título ele viraria chave de dedup e a mesma fonte
+    // parada por duas causas abriria duas linhas.
+    expect($p->titulo)->toContain('CNDT / TST')->not->toContain('ORIGEM_INDISPONIVEL')
+        ->and($p->nota)->toContain('ORIGEM_INDISPONIVEL')
         ->and($p->status)->toBe(AdminPendencia::STATUS_ABERTA)
         ->and($p->esta_vencida)->toBeTrue()
         // Curto: a causa e a ação, sem a história — essa vive no e-mail.
@@ -168,4 +171,32 @@ it('--sem-aviso não escreve no kanban', function () {
     $this->artisan('rpa:canario --alvo=cndt --sem-aviso');
 
     expect(AdminPendencia::count())->toBe(0);
+});
+
+it('a mesma fonte saindo por OUTRA causa não abre uma segunda linha no kanban', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    config(['rpa.cndt.falhas_para_abrir' => 1]);
+
+    // 🔴 Um `Http::fake` só, com estado: chamar `fake()` de novo NÃO substitui o stub anterior —
+    // os dois casam a mesma URL e o primeiro registrado vence. Dois `fake()` fariam a 2ª corrida
+    // repetir a causa da 1ª, e o teste passaria sem exercitar nada.
+    $forma = false;
+    // `use (&$forma)`, não arrow fn: `fn ()` captura por VALOR e o estado nunca mudaria.
+    Http::fake(function () use (&$forma) {
+        return $forma
+            ? Http::response('<a href="/gerarCertidao">x</a>')   // 200, mas o formulário perdeu os campos
+            : Http::response('', 503);                           // a origem não responde
+    });
+
+    $this->artisan('rpa:canario --alvo=cndt');
+
+    (new CndtDisponibilidade)->fechar();
+
+    // 2ª saída, por OUTRA causa. É a MESMA fonte parada — uma linha, não duas.
+    $forma = true;
+    $this->artisan('rpa:canario --alvo=cndt');
+
+    expect(AdminPendencia::count())->toBe(1)
+        ->and(AdminPendencia::sole()->nota)->toContain('FORMA_INESPERADA');
 });
