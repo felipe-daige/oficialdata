@@ -3,6 +3,7 @@
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
@@ -285,10 +286,24 @@ it('cobra a escada do plano: a API paga o mesmo preço da tela', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     expect($catalogo->precificar(['cnd_federal'], $semPlano->id)['total'])->toBe(1.00);
-    // Desde 2026-09-02 o Corporativo paga AO CUSTO: R$ 0,30 medidos na `cnd_federal`, não os
-    // R$ 0,40 de piso. O que a linha continua guardando é a igualdade tela × API.
-    expect($catalogo->precificar(['cnd_federal'], $corporativo->id)['total'])
-        ->toBe((float) config('advocacia.custo_provedor.cnd_federal'));
+
+    // 🔴 O Corporativo tem DUAS regras de preço, e a ordem entre elas é o que este bloco tranca:
+    // na cascata do `precoDe()`, `inclusaNoPlano()` (R$ 0) vem ANTES de `precoAoCustoPara()`.
+    //
+    // A linha de baixo já mediu as duas com a MESMA fonte, e apodreceu em silêncio: escrita em
+    // 2026-09-02 contra a `cnd_federal` "ao custo", ela passou a falhar em 2026-09-04, quando a
+    // fonte entrou nas inclusas do Corporativo (robô próprio — o seeder guarda o cálculo dos ~2
+    // em 10 que ainda caem no fallback pago). Uma fonte por regra, e a premissa afirmada.
+    $inclusas = SubscriptionPlan::where('codigo', 'enterprise')->first()->capabilities['fontes_inclusas'] ?? [];
+    expect($inclusas)->toContain('cnd_federal')->not->toContain('cade_processos');
+
+    // 1) INCLUSA no plano → R$ 0. "Assinatura paga a fatura de quem é nosso" (decisão 2026-09-04).
+    expect($catalogo->precificar(['cnd_federal'], $corporativo->id)['total'])->toBe(0.0);
+
+    // 2) AO CUSTO (2026-09-02) → o repasse medido, na fonte que NÃO é inclusa. Sem esta linha a
+    //    regra do plano ao custo ficaria sem teste nenhum.
+    expect($catalogo->precificar(['cade_processos'], $corporativo->id)['total'])
+        ->toBe((float) config('advocacia.custo_provedor.cade_processos'));
 });
 
 /*
