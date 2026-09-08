@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Notifications\RpaCanarioQuebrouAdmin;
+use App\Services\Consultas\Cndt\CndtOrigem;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
@@ -34,22 +35,22 @@ class RpaCanarioCommand extends Command
 
     protected $description = 'Valida a FORMA dos portais do RPA (ONR, CNDT). Não loga, não protocola, não emite. R$ 0';
 
-    /** alvo => [rótulo humano, método do RpaClient]. */
+    /**
+     * alvo => rótulo humano.
+     *
+     * ⚠️ Os dois alvos falam com origens diferentes desde 2026-09-05: o `onr` passa pelo contêiner
+     * de RPA, o `cndt` vai por HTTP direto ({@see CndtOrigem}) porque o TST virou API JSON. Quem
+     * roteia é {@see self::correr()} — não presumir `RpaClient` para todo alvo.
+     */
     private const ALVOS = [
-        'onr' => ['ONR / RI Digital', 'canario'],
-        'cndt' => ['CNDT / TST', 'cndtCanario'],
+        'onr' => 'ONR / RI Digital',
+        'cndt' => 'CNDT / TST',
     ];
 
     public function handle(RpaClient $rpa): int
     {
         if (! config('rpa.canario.ativo', true)) {
             $this->comment('Canário desligado em config("rpa.canario.ativo").');
-
-            return self::SUCCESS;
-        }
-
-        if (! $rpa->configurado()) {
-            $this->warn('RPA_TOKEN ausente — canário não roda. Isto não é falha do portal.');
 
             return self::SUCCESS;
         }
@@ -66,10 +67,18 @@ class RpaCanarioCommand extends Command
         $pior = self::SUCCESS;
 
         foreach ($alvos as $alvo) {
-            [$rotulo, $metodo] = self::ALVOS[$alvo];
+            $rotulo = self::ALVOS[$alvo];
             $this->line("── {$rotulo} ──");
 
-            $resultado = $rpa->{$metodo}();
+            // O canário do ONR precisa do contêiner e do token; o da CNDT não — barrar os dois por
+            // falta de `RPA_TOKEN` deixaria a origem que mais muda sem vigilância nenhuma.
+            if ($alvo === 'onr' && ! $rpa->configurado()) {
+                $this->warn('RPA_TOKEN ausente — canário do ONR não roda. Isto não é falha do portal.');
+
+                continue;
+            }
+
+            $resultado = $alvo === 'cndt' ? (new CndtOrigem)->canario() : $rpa->canario();
             $estado = EstadoLeitura::de($resultado['estado'] ?? null);
 
             if ($this->option('json')) {
@@ -79,6 +88,14 @@ class RpaCanarioCommand extends Command
             }
 
             if ($estado === EstadoLeitura::SUCESSO) {
+                // 🔴 Corrida verde REAPROVA a fonte, e não só imprime bonito. O disjuntor vence em
+                // 10 min mas o streak dura 180: sem zerar aqui, a fonte voltava ao catálogo com 3
+                // falhas já contadas e a primeira intercorrência seguinte a derrubava de novo. A
+                // corrida é uma ida real à origem, custo R$ 0 — é prova de que ela responde.
+                if ($alvo === 'cndt') {
+                    (new CndtDisponibilidade)->registrarSucesso();
+                }
+
                 $this->info("Forma OK — seletores {$this->valor($resultado, 'versaoSeletores')}, custo R$ 0.");
 
                 continue;
@@ -96,16 +113,38 @@ class RpaCanarioCommand extends Command
 
             $this->error("Canário FALHOU ({$codigo}): ".(implode(', ', $quebradas) ?: ($resultado['mensagem'] ?? 'sem detalhe')));
 
-            // 🔴 CNDT: a forma da tela pública reprovou (ramo reCAPTCHA, seletor sumiu) → degrada a
-            // fonte JÁ, sem esperar 3 consultas pagas baterem no mesmo layout quebrado. Volta sozinha
-            // quando a janela do disjuntor vence e a próxima consulta/canário reaprova. Sem fallback
-            // automático para a revenda (decisão: custa ~16× no pico).
+            // 🔴 CNDT: a FORMA reprovou (contrato da origem mudou, reCAPTCHA no lugar do desafio) →
+            // degrada a fonte JÁ, sem esperar 3 consultas pagas baterem no mesmo contrato quebrado.
+            // Volta sozinha quando a janela do disjuntor vence e a próxima consulta/canário reaprova.
+            // Sem fallback automático para a revenda (decisão: custa ~16× no pico).
+            //
+            // 🔴 Falha de ACESSO NÃO abre na primeira, e esta distinção é a correção de 2026-09-07:
+            // rodando de 10 em 10 min, cada nó ruim do proxy tirava a CNDT do catálogo por 10 min
+            // com o portal intacto. Acesso vai para o STREAK (`RPA_CNDT_FALHAS_PARA_ABRIR`), que é
+            // o mesmo tratamento que o provider já dava à mesma falha vinda de uma consulta real.
+            $avisar = true;
+
             if ($alvo === 'cndt') {
-                (new CndtDisponibilidade)->registrarCanarioReprovado($codigo);
-                $this->comment('Disjuntor da CNDT ABERTO — a fonte sai do catálogo até reaprovar.');
+                $disjuntor = new CndtDisponibilidade;
+
+                $forma = in_array($codigo, CndtDisponibilidade::CODIGOS_LAYOUT, true);
+
+                $abriu = $forma
+                    ? $disjuntor->registrarCanarioReprovado($codigo)
+                    : $disjuntor->registrarFalha($codigo);
+
+                $this->comment($abriu
+                    ? 'Disjuntor da CNDT ABERTO — a fonte sai do catálogo até reaprovar.'
+                    : 'Disjuntor da CNDT segue fechado — falha transitória conta para o streak ('
+                        .$disjuntor->falhasSeguidas().' de '.config('rpa.cndt.falhas_para_abrir', 3).').');
+
+                // Enquanto a fonte continua vendendo, não há o que o operador faça — e o canário
+                // roda de 10 em 10 min. O log e o exit code guardam a trilha; o e-mail fica para
+                // quando a fonte SAI do catálogo, que é quando existe decisão humana.
+                $avisar = $abriu;
             }
 
-            if (! $this->option('sem-aviso')) {
+            if ($avisar && ! $this->option('sem-aviso')) {
                 $this->avisar($alvo, $rotulo, $codigo, $quebradas, $resultado);
             }
 
@@ -129,7 +168,9 @@ class RpaCanarioCommand extends Command
         }
 
         if ($linhas === []) {
-            $this->warn('O container não devolveu checagem nenhuma: '.($resultado['mensagem'] ?? 'sem mensagem'));
+            // "container" não serve para os dois: a CNDT fala HTTP direto com o TST desde 2026-09-05,
+            // e é justamente ela que cai aqui quando a origem não responde e não há forma a medir.
+            $this->warn('Nenhuma checagem foi medida: '.($resultado['mensagem'] ?? 'sem mensagem'));
 
             return;
         }

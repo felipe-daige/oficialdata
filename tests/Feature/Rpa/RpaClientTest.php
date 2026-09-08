@@ -134,8 +134,21 @@ describe('rpa:canario', function () {
 
         // Sem token o canário não tem o que medir; devolver FAILURE aqui viraria alerta diário de
         // uma feature que simplesmente não está ligada.
-        $this->artisan('rpa:canario')->assertExitCode(0);
+        //
+        // 🔴 Pinado ao ONR desde 2026-09-05: o `RPA_TOKEN` é a credencial do CONTÊINER, e a CNDT
+        // deixou de passar por ele (o TST virou API JSON e ela vai por HTTP direto). Barrar os dois
+        // por falta de token deixaria justamente a origem que mais muda sem vigilância nenhuma.
+        $this->artisan('rpa:canario --alvo=onr')->assertExitCode(0);
         Http::assertNothingSent();
+    });
+
+    it('a CNDT é vigiada mesmo sem RPA_TOKEN — ela não passa mais pelo contêiner', function () {
+        config()->set('rpa.token', null);
+        Http::fake(['cndt-certidao.tst.jus.br/*' => Http::response('<a href="/gerarCertidao">x</a>')]);
+
+        $this->artisan('rpa:canario --alvo=cndt')->assertExitCode(1);
+
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'cndt-certidao.tst.jus.br'));
     });
 
     it('respeita o desligamento por config', function () {

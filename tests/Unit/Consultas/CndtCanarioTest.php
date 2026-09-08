@@ -1,0 +1,204 @@
+<?php
+
+use App\Notifications\RpaCanarioQuebrouAdmin;
+use App\Services\Consultas\Cndt\CndtOrigem;
+use App\Services\Rpa\EstadoLeitura;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * O canário da CNDT sabendo separar ACESSO de FORMA.
+ *
+ * 🔴 A confusão custou dois dias de alarme falso (2026-09-06/07): um timeout do proxy virava
+ * `FORMA_INESPERADA`, o disjuntor abria na PRIMEIRA — tirando a fonte do catálogo por 10 min a cada
+ * corrida azarada, de 10 em 10 min — e o e-mail afirmava ao operador que "a forma do portal mudou",
+ * mandando caçar diff num portal que ninguém tinha tocado. As duas causas pedem ações opostas:
+ * forma alterada é código nosso; acesso caído é conectividade e IP de saída.
+ */
+beforeEach(function () {
+    Http::preventStrayRequests();
+    config([
+        'rpa.cndt.tentativas_transporte' => 3,
+        'rpa.cndt.via_proxy_residencial' => false,
+    ]);
+});
+
+/** A origem inteira de pé: landing com o link, formulário com os 4 campos, desafio com JPEG. */
+function origemCndtDePe(string $url): mixed
+{
+    return Http::response(match (parse_url($url, PHP_URL_PATH)) {
+        '/gerarCertidao' => '<input id="cpfCnpj"><input id="captcha-resposta">'
+            .'<input id="captcha-token"><button id="botao-emitir">',
+        '/api/captcha' => ['token' => 'tok', 'imagem' => base64_encode("\xFF\xD8\xFFjpeg")],
+        default => '<a href="/gerarCertidao">Emitir certidão</a>',
+    });
+}
+
+function caminhoCndt(mixed $request): string
+{
+    return (string) parse_url($request->url(), PHP_URL_PATH);
+}
+
+it('o transporte cai numa volta e o canário passa na seguinte, sem acusar quebra', function (string $caminho) {
+    $caiu = false;
+    Http::fake(function ($request) use ($caminho, &$caiu) {
+        if (caminhoCndt($request) === $caminho && ! $caiu) {
+            $caiu = true;
+            throw new ConnectionException('504 do proxy');
+        }
+
+        return origemCndtDePe($request->url());
+    });
+
+    $resultado = (new CndtOrigem)->canario();
+
+    expect($resultado['estado'])->toBe(EstadoLeitura::SUCESSO->value)
+        ->and($resultado['quebradas'])->toBe([]);
+})->with(['/', '/gerarCertidao', '/api/captcha']);
+
+it('HTTP de erro na origem é ORIGEM_INDISPONIVEL, e não quebra de forma', function (string $caminho) {
+    Http::fake(fn ($request) => caminhoCndt($request) === $caminho
+        ? Http::response('indisponível', 503)
+        : origemCndtDePe($request->url()));
+
+    $resultado = (new CndtOrigem)->canario();
+
+    expect($resultado['estado'])->toBe(EstadoLeitura::FALHA->value)
+        ->and($resultado['codigo'])->toBe('ORIGEM_INDISPONIVEL')
+        ->and($resultado['http'])->toBe(503)
+        // Nenhuma checagem é dada como reprovada: o que não respondeu não tem forma a conferir.
+        ->and($resultado['quebradas'])->toBe([]);
+})->with(['/', '/gerarCertidao', '/api/captcha']);
+
+it('transporte que cai em TODAS as voltas é ORIGEM_INALCANCAVEL, sem reprovar api.captcha', function () {
+    $voltas = 0;
+    Http::fake(function ($request) use (&$voltas) {
+        if (caminhoCndt($request) === '/api/captcha') {
+            $voltas++;
+            throw new ConnectionException('proxy fora');
+        }
+
+        return origemCndtDePe($request->url());
+    });
+
+    $resultado = (new CndtOrigem)->canario();
+
+    expect($resultado['codigo'])->toBe('ORIGEM_INALCANCAVEL')
+        ->and($voltas)->toBe(3)
+        ->and($resultado['quebradas'])->toBe([]);
+});
+
+it('continua acusando FORMA_INESPERADA quando a origem responde 200 e o contrato mudou', function (string $caminho) {
+    Http::fake(fn ($request) => caminhoCndt($request) === $caminho
+        ? Http::response('a origem respondeu, mas sem o que o fluxo depende')
+        : origemCndtDePe($request->url()));
+
+    $resultado = (new CndtOrigem)->canario();
+
+    expect($resultado['codigo'])->toBe('FORMA_INESPERADA')
+        ->and($resultado['quebradas'])->not->toBe([]);
+})->with(['/', '/gerarCertidao', '/api/captcha']);
+
+it('o desafio classifica HTTP de erro como ORIGEM_INDISPONIVEL — o TST nunca declarou manutenção', function () {
+    Http::fake(['*' => Http::response('', 502)]);
+
+    expect((new CndtOrigem)->desafio())
+        ->codigo->toBe('ORIGEM_INDISPONIVEL')
+        ->http->toBe(502);
+});
+
+it('sem saída residencial o GET não repete: seria bater três vezes no tribunal pela mesma resposta', function () {
+    Http::fake(['*' => Http::response('', 503)]);
+
+    (new CndtOrigem)->desafio();
+
+    Http::assertSentCount(1);
+});
+
+it('com saída residencial o GET repete trocando de nó — 504 do proxy é do NÓ, não da origem', function () {
+    config([
+        'rpa.cndt.via_proxy_residencial' => true,
+        'rpa.proxy_residencial' => [
+            'ativo' => true, 'host' => 'geo.iproyal.com', 'porta' => 12321,
+            'usuario' => 'usuario', 'senha' => 'segredo', 'tipo' => 'http',
+            'pais' => 'country-br', 'sessao_ttl' => 'lifetime-30m',
+        ],
+    ]);
+
+    Http::fake(['*' => Http::sequence()
+        ->push('', 504)
+        ->push(['token' => 'tok', 'imagem' => 'jpeg'], 200)]);
+
+    expect((new CndtOrigem)->desafio()['estado'])->toBe(EstadoLeitura::SUCESSO->value);
+
+    Http::assertSentCount(2);
+});
+
+it('a EMISSÃO nunca repete — POST que pode ter emitido não se repete às cegas', function (bool $transporte) {
+    config(['rpa.cndt.via_proxy_residencial' => true]);
+
+    $voltas = 0;
+    Http::fake(function () use (&$voltas, $transporte) {
+        $voltas++;
+
+        if ($transporte) {
+            throw new ConnectionException('caiu');
+        }
+
+        return Http::response('', 503);
+    });
+
+    expect((new CndtOrigem)->emitir('19131243000197', 'tok', 'abc')['estado'])
+        ->toBe(EstadoLeitura::FALHA->value)
+        ->and($voltas)->toBe(1);
+})->with([true, false]);
+
+/**
+ * O e-mail é o documento com a CAUSA e o passo a passo. Mandar a causa errada custa a manhã de
+ * quem lê — e foi exatamente o que chegou ao operador enquanto o portal estava intacto.
+ */
+it('o aviso de acesso não afirma que a forma mudou nem manda mexer em seletor', function (string $codigo) {
+    $aviso = new RpaCanarioQuebrouAdmin('CNDT / TST', $codigo, [], '?');
+
+    $email = implode(' ', array_map(fn ($l) => (string) $l, $aviso->toMail(new stdClass)->introLines));
+    $telegram = (string) $aviso->toTelegram(new stdClass);
+
+    foreach ([$email, $telegram] as $texto) {
+        expect($texto)->toContain('não respondeu')
+            ->and($texto)->not->toContain('forma** do portal mudou')
+            ->and($texto)->not->toContain('forma do portal mudou')
+            ->and($texto)->not->toContain('seletores.json')
+            ->and($texto)->toContain('IP');
+    }
+
+    expect($aviso->toMail(new stdClass)->subject)->toContain('não respondeu');
+})->with(['ORIGEM_INALCANCAVEL', 'ORIGEM_INDISPONIVEL', 'TIMEOUT', 'FONTE_EM_MANUTENCAO']);
+
+it('forma alterada na CNDT aponta o contrato HTTP, não o seletores.json que ela não tem mais', function () {
+    $aviso = new RpaCanarioQuebrouAdmin('CNDT / TST', 'FORMA_INESPERADA', ['api.captcha'], '?');
+
+    $email = implode(' ', array_map(fn ($l) => (string) $l, $aviso->toMail(new stdClass)->introLines));
+
+    expect($email)->toContain('CndtOrigem.php')
+        ->and($email)->not->toContain('seletores.json')
+        ->and((string) $aviso->toTelegram(new stdClass))->toContain('CndtOrigem.php');
+});
+
+it('forma alterada no ONR continua mandando corrigir o seletores.json', function () {
+    $aviso = new RpaCanarioQuebrouAdmin('ONR / RI Digital', 'FORMA_INESPERADA', ['seletor.login.senha'], '2026-08-18.1');
+
+    $email = implode(' ', array_map(fn ($l) => (string) $l, $aviso->toMail(new stdClass)->introLines));
+
+    expect($email)->toContain('seletores.json')
+        ->and($email)->not->toContain('CndtOrigem.php');
+});
+
+it('código que não é captcha, acesso nem forma não inventa diagnóstico', function () {
+    $aviso = new RpaCanarioQuebrouAdmin('CNDT / TST', 'DESCONHECIDO', [], '?');
+
+    $email = implode(' ', array_map(fn ($l) => (string) $l, $aviso->toMail(new stdClass)->introLines));
+
+    expect($email)->toContain('conferir o código')
+        ->and($email)->not->toContain('forma do portal mudou')
+        ->and($email)->not->toContain('não respondeu');
+});

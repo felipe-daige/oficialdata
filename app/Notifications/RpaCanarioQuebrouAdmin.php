@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Channels\TelegramChannel;
+use App\Services\Consultas\Cndt\CndtOrigem;
 use App\Services\Rpa\RpaDisponibilidade;
 use App\Support\Mail\Blocos;
 use App\Support\Telegram\Mensagem;
@@ -12,11 +13,13 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Avisa o OPERADOR que o canário da camada RPA acusou mudança de forma no portal.
+ * Avisa o OPERADOR que o canário da camada RPA reprovou um portal — e QUAL das três causas foi.
  *
- * O ponto do aviso é o que a máquina NÃO decide: ler o comprovante arquivado, comparar com a
- * medição anterior e atualizar `docker/rpa/seletores.json`. Enquanto isso não acontece, a fonte não
- * deve vender — quebra de layout descoberta pelo cliente custa emolumento gasto e resultado errado.
+ * O ponto do aviso é o que a máquina NÃO decide. Só que a ação depende da causa, e mandar a errada
+ * custa a manhã de quem lê: forma alterada é diff de seletor (ou de contrato, na CNDT); acesso
+ * caído é conferir conectividade e IP de saída; captcha é decisão de produto. Enquanto a forma não
+ * é corrigida, a fonte não deve vender — quebra de layout descoberta pelo cliente custa emolumento
+ * gasto e resultado errado.
  */
 class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
 {
@@ -39,14 +42,60 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
         return ['mail', TelegramChannel::class];
     }
 
-    /** Códigos em que quem caiu foi a ORIGEM: não há seletor nosso a corrigir. */
+    /**
+     * Códigos em que a origem NÃO respondeu: não há seletor nosso a corrigir.
+     *
+     * 🔴 Os da CNDT entraram em 2026-09-07. Sem eles, `ORIGEM_INALCANCAVEL` — um timeout de proxy —
+     * caía no ramo `default` e o e-mail AFIRMAVA "a forma do portal mudou", com o TST intacto. O
+     * operador recebeu isso por dois dias.
+     */
     private function origemFora(): bool
     {
         return in_array(
             $this->codigo,
-            [...RpaDisponibilidade::CODIGOS_INDISPONIVEL, ...RpaDisponibilidade::CODIGOS_SEM_RESPOSTA],
+            [
+                ...RpaDisponibilidade::CODIGOS_INDISPONIVEL,
+                ...RpaDisponibilidade::CODIGOS_SEM_RESPOSTA,
+                ...CndtOrigem::CODIGOS_ACESSO,
+            ],
             true,
         );
+    }
+
+    /** Forma/contrato alterado — o único ramo em que há artefato NOSSO a corrigir. */
+    private function formaMudou(): bool
+    {
+        return in_array($this->codigo, ['FORMA_INESPERADA', 'SELETOR_AUSENTE', 'CLASSE_ILEGIVEL'], true);
+    }
+
+    /**
+     * O passo a passo, que é o motivo de o e-mail existir.
+     *
+     * 🔴 A CNDT deixou de ter seletor em 2026-09-05: o TST virou API JSON e o fluxo é HTTP puro em
+     * `CndtOrigem`. Mandar procurar `docker/rpa/seletores.json` ali é mandar abrir um arquivo que
+     * não descreve mais a fonte.
+     */
+    private function oQueFazer(): string
+    {
+        if ($this->origemFora()) {
+            return 'O que fazer: conferir se a origem está no ar, e por qual IP estamos saindo — '
+                .'`RPA_CNDT_VIA_PROXY_RESIDENCIAL` liga e desliga a saída residencial sem deploy. '
+                .'Passando de algumas horas, conferir manutenção anunciada do órgão. Quando voltar, '
+                .'rodar `rpa:canario` para provar que só a disponibilidade tinha caído, e não a forma.';
+        }
+
+        if (! $this->formaMudou()) {
+            return 'O que fazer: abrir o log do canário e conferir o código antes de mexer na '
+                .'integração — este desfecho não diz por si qual das causas foi.';
+        }
+
+        return str_contains($this->alvo, 'CNDT')
+            ? 'O que fazer: comparar a resposta da origem com o contrato medido em '
+                .'`docs/plataforma/rpa/cndt-tst.md` §4 e corrigir `app/Services/Consultas/Cndt/CndtOrigem.php`. '
+                .'A CNDT não tem seletor desde 2026-09-05 — é API JSON, não navegador.'
+            : 'O que fazer: abrir o comprovante arquivado, comparar com a medição anterior e '
+                .'atualizar `docker/rpa/seletores.json` — os seletores vivem num arquivo só justamente '
+                .'para esta correção ser um diff de dados, não uma caça a string no código.';
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -65,35 +114,31 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
 
         $etiqueta = match (true) {
             $captcha => 'Ação necessária',
-            $origemFora => 'Origem fora do ar',
+            $origemFora => 'Origem sem resposta',
             default => 'Canário do RPA',
         };
 
         $assunto = match (true) {
             $captcha => "[AÇÃO] Canário do RPA acusou {$this->alvo}",
-            $origemFora => "[OficialData] {$this->alvo} fora do ar",
+            $origemFora => "[OficialData] {$this->alvo} não respondeu",
             default => "[OficialData] Canário do RPA acusou {$this->alvo}",
         };
 
         $abertura = match (true) {
             $captcha => 'O portal está **exibindo o reCAPTCHA**. O robô detectou, avisou e parou — resolver '
                 .'captcha não é o nosso caminho. Enquanto durar, nenhum pedido sai por aqui.',
-            $origemFora => 'O portal **não respondeu**. Não é a forma dele que mudou, e não há nada em '
-                .'`seletores.json` para corrigir: a origem está fora. O disjuntor tira a fonte da venda '
-                .'sozinho e volta a liberá-la assim que uma chamada passar — não é preciso mexer em nada '
-                .'para ela voltar.',
-            default => 'A **forma** do portal mudou: um campo de que o fluxo depende sumiu ou mudou de '
-                .'atributo. O canário valida forma, não valor — então isto NÃO significa que uma '
+            $origemFora => 'O portal **não respondeu**. Não é a forma dele que mudou, e não há artefato '
+                .'nosso a corrigir: ou a origem está fora, ou ela não está falando com o nosso IP de '
+                .'saída. O disjuntor tira a fonte da venda sozinho e volta a liberá-la assim que uma '
+                .'chamada passar — não é preciso mexer em nada para ela voltar.',
+            $this->formaMudou() => 'A **forma** do portal mudou: um campo de que o fluxo depende sumiu ou '
+                .'mudou de atributo. O canário valida forma, não valor — então isto NÃO significa que uma '
                 .'consulta deu resultado errado; significa que a próxima daria.',
+            default => 'O canário reprovou por um código que não é captcha, nem origem fora, nem forma '
+                .'alterada. O que ele mediu está na ficha abaixo — ler antes de mexer em qualquer coisa.',
         };
 
-        $oQueFazer = $origemFora
-            ? 'O que fazer: nada agora. Se passar de algumas horas, conferir se é manutenção anunciada '
-                .'do ONR e avisar o suporte deles — e, quando voltar, rodar `rpa:canario` para provar '
-                .'que só a disponibilidade tinha caído, e não a forma.'
-            : 'O que fazer: abrir o comprovante arquivado, comparar com a medição anterior e '
-                .'atualizar `docker/rpa/seletores.json` — os seletores vivem num arquivo só justamente '
-                .'para esta correção ser um diff de dados, não uma caça a string no código.';
+        $oQueFazer = $this->oQueFazer();
 
         $mail = Blocos::comEtiqueta(new MailMessage, $etiqueta, $cor);
 
@@ -123,18 +168,19 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
 
         $etiqueta = match (true) {
             $captcha => '🔴 Ação necessária',
-            $origemFora => '🟡 Origem fora do ar',
+            $origemFora => '🟡 Origem sem resposta',
             default => '🔵 Canário do RPA',
         };
 
         $abertura = match (true) {
             $captcha => 'O portal está exibindo reCAPTCHA. O robô parou. Enquanto durar, nenhum pedido sai por aqui.',
-            $origemFora => 'O portal não respondeu — a origem está fora, não há seletor a corrigir. O disjuntor tira a fonte da venda e a devolve sozinho.',
-            default => 'A forma do portal mudou: um campo do fluxo sumiu ou trocou de atributo. Nenhuma consulta saiu errada ainda — a próxima sairia.',
+            $origemFora => 'O portal não respondeu — origem fora ou saída bloqueada, não há artefato nosso a corrigir. O disjuntor tira a fonte da venda e a devolve sozinho.',
+            $this->formaMudou() => 'A forma do portal mudou: um campo do fluxo sumiu ou trocou de atributo. Nenhuma consulta saiu errada ainda — a próxima sairia.',
+            default => 'O canário reprovou por um código que não é captcha, origem fora nem forma alterada. Ler a ficha antes de mexer.',
         };
 
         $msg = Mensagem::make(
-            $origemFora ? "{$this->alvo} fora do ar" : "Canário acusou {$this->alvo}",
+            $origemFora ? "{$this->alvo} não respondeu" : "Canário acusou {$this->alvo}",
             $etiqueta,
         );
 
@@ -145,8 +191,7 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
             'Comprovante' => $this->comprovante === '' ? null : $this->comprovante,
         ]);
 
-        return $msg->linha($origemFora
-            ? 'Nada a fazer agora. Passando de algumas horas, conferir manutenção anunciada do ONR.'
-            : 'Abrir o comprovante arquivado, comparar com a medição anterior e atualizar docker/rpa/seletores.json.');
+        // O Telegram é o cutucão: manda a MESMA ação do e-mail, sem a marcação de markdown.
+        return $msg->linha(str_replace(['`', 'O que fazer: '], '', $this->oQueFazer()));
     }
 }

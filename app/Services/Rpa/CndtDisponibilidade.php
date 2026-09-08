@@ -2,6 +2,7 @@
 
 namespace App\Services\Rpa;
 
+use App\Services\Consultas\Cndt\CndtOrigem;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -46,9 +47,16 @@ class CndtDisponibilidade
      * Degradação que pode ser transitória: origem em contingência de reCAPTCHA, TST fora do ar,
      * contêiner inalcançável, OCR esgotado. Uma pode ser azar; {@see self::falhasParaAbrir()}
      * seguidas é a fonte fora.
+     *
+     * 🔴 `CODIGOS_ACESSO` entra AQUI, e não em {@see self::CODIGOS_LAYOUT}: o desafio já repete
+     * trocando de nó antes de desistir, e o que sobra ainda pode ser um azar da volta. Enquanto
+     * `ORIGEM_INALCANCAVEL` não constava de lista nenhuma, ele não contava streak — mas o canário
+     * chamava `registrarCanarioReprovado()` e abria o disjuntor na PRIMEIRA, tirando a fonte do
+     * catálogo por 10 min a cada nó ruim do proxy (2026-09-06).
      */
     public const CODIGOS_TRANSITORIOS = [
         'CAPTCHA_VISIVEL', 'FONTE_EM_MANUTENCAO', 'RPA_INALCANCAVEL', 'RPA_NAO_CONFIGURADO', 'OCR_ESGOTADO',
+        ...CndtOrigem::CODIGOS_ACESSO,
     ];
 
     /**
