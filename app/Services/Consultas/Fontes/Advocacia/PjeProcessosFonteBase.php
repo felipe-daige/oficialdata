@@ -28,10 +28,27 @@ use App\Support\DataBr;
  * TJMG: 30 processos para o CNPJ da Telefônica, ficha com 3 no polo ativo, **23 no polo passivo**
  * (três páginas do Datascroller, percorridas) e 15 movimentos.
  *
- * ⚠️ **Cobertura é por TRIBUNAL, e o smoke é por tribunal.** Dos 8 portais que tinham os campos na
- * tela, só DOIS passaram na busca real: TJBA, TRF1 e TRF6 têm reCAPTCHA LIGADO; TJRR e TRF5 estão
- * numa versão de PJe sem `executarReCaptcha()`. "O campo existe no HTML" não é smoke — foi o erro
- * que fez a contagem inicial dizer 8.
+ * ⚠️ **Cobertura é por TRIBUNAL, e o smoke é por tribunal.** "O campo existe no HTML" não é smoke —
+ * foi o erro que fez a contagem inicial dizer 8 portais aptos, dos 8 que tinham a tela.
+ *
+ * 🔴 **CORRIGIDO em 2026-09-08.** Este bloco dizia que "TJBA, TRF1 e TRF6 têm reCAPTCHA LIGADO" e
+ * que "só DOIS passaram na busca real" — e a auditoria do lote 570 mostrou que isso já era falso
+ * quando foi escrito. O captcha do PJe vem SEMPRE embutido e quem decide é o `if`; em todos os
+ * portais medidos ele está DESLIGADO. O que houve foi um defeito do NOSSO guard: ele comparava o
+ * literal `if (false) { grecaptcha` e esses três usam a família `hcaptcha`, então três tribunais
+ * gratuitos foram reprovados com `CAPTCHA_VISIVEL` e anotados aqui como se a origem os tivesse
+ * fechado. O guard passou a comparar por regex e aceita as três famílias
+ * (`src/pje/consulta.js::conferirCaptcha` no `oficialdata-rpa-1`). Fora de verdade seguem só TJRR
+ * e TRF5, numa versão de PJe sem `executarReCaptcha()`.
+ *
+ * Quem entrega hoje, cada um com smoke próprio na classe: TJMG, TJMA, TJPE, TRF1 e TRF6.
+ *
+ * ⚠️ **A ausência de comprovante da ORIGEM é o limite conhecido desta família** (daí
+ * `FonteSemComprovanteDaOrigem`): diferente do e-SAJ, que arquiva a página do tribunal com URL,
+ * params e sha256, aqui o "nada consta" sai num PDF sintético NOSSO. As guardas do container
+ * (captcha conferido a cada consulta, documento relido no campo antes de submeter, página de
+ * manutenção reconhecida) existem porque, sem a página arquivada, uma leitura que falhou em
+ * silêncio seria indistinguível de um acervo vazio.
  */
 abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteProcessual, FonteSemComprovanteDaOrigem
 {
@@ -223,7 +240,7 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
     /**
      * Registro cru → bloco do resultado. Espelha a base do e-SAJ, com os campos que o PJe tem.
      *
-     * @param array<string, mixed> $raw
+     * @param  array<string, mixed>  $raw
      * @return array<string, mixed>
      */
     public function normalizar(array $raw, string $status = 'sucesso'): array
@@ -270,7 +287,7 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
     /**
      * Uma linha do comprovante.
      *
-     * @param array<string, mixed> $registro
+     * @param  array<string, mixed>  $registro
      * @return array<string, string>
      */
     private function linha(array $registro): array
@@ -308,7 +325,7 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
     /**
      * `15` quando a trilha veio inteira, `15 de 43` quando a origem cortou.
      *
-     * @param array<string, mixed> $registro
+     * @param  array<string, mixed>  $registro
      */
     private function totalMovimentacoes(array $registro, int $capturados): string
     {

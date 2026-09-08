@@ -1,15 +1,35 @@
 ---
-status: medido-nao-construido
-atualizado: 2026-09-02
+status: concluido
+atualizado: 2026-09-08
 owner: OficialData
 tags: [rpa, pje, tribunais, consulta-processual, monitoramento]
 ---
 
 # PJe — consulta pública por CPF/CNPJ da parte
 
-> **Estado: MEDIDO E PROVADO, NÃO CONSTRUÍDO.** Busca por documento da parte e ficha completa
-> reproduzidas com puppeteer no `oficialdata-rpa-1` em 2026-09-02. Nenhuma linha de produção
-> escrita. Este doc é o contrato para construir.
+> **Estado: CONSTRUÍDO E NO AR.** O contrato abaixo foi medido em 2026-09-02 e implementado logo
+> depois: `src/pje/consulta.js` no `oficialdata-rpa-1` e a família
+> `App\Services\Consultas\Fontes\Advocacia\PjeProcessosFonteBase` no Laravel, com uma classe por
+> tribunal — **TJMG, TJMA, TJPE, TRF1 e TRF6**, cada uma com o smoke que a autoriza no próprio
+> docblock. O texto seguia dizendo "não construído" e foi corrigido em 2026-09-08, na auditoria do
+> lote 570.
+
+## O captcha: o guard errou, não a origem
+
+🔴 **Nenhum dos portais medidos tem o reCAPTCHA ligado** — o `if` que decide é literalmente
+`if (false)` em todos. A primeira versão do guard comparava o literal `if (false) { grecaptcha` e
+reprovava com `CAPTCHA_VISIVEL` os portais da família `hcaptcha` (TJBA, TRF1, TRF6): três tribunais
+GRATUITOS declarados como fechados por defeito nosso. Hoje a comparação é regex e aceita as três
+famílias. Fora mesmo seguem TJRR e TRF5, que rodam uma versão de PJe sem `executarReCaptcha()`.
+
+## O limite conhecido: não há comprovante da ORIGEM
+
+⚠️ As fontes desta família implementam `FonteSemComprovanteDaOrigem`. Diferente do e-SAJ — que
+arquiva a página do tribunal com URL, params, HTTP, tamanho e `sha256` —, aqui o "nada consta" sai
+num PDF **sintético**, escrito por nós. É por isso que as guardas do container não são opcionais:
+captcha conferido a cada consulta, documento relido no campo antes de submeter e página de
+manutenção reconhecida. Sem página arquivada, leitura que falhou em silêncio é indistinguível de
+acervo vazio.
 
 ## Por que navegador, e não HTTP direto
 

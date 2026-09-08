@@ -26,11 +26,22 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *    seguinte. Ficha com 0 atos, 4 páginas, 19 atos no processo medido. Parar na primeira página
  *    devolveria exatamente a janela de 5 da fonte paga. Tratado em
  *    `EsajProvider::comMovimentacoesDoSegundoGrau`.
- * 3. ⚠️ **A busca por DOCUMENTO da parte não indexa.** `cbPesquisa=DOCPARTE` com CNPJ (formatado
- *    ou não) devolveu "Não existem informações disponíveis" num CNPJ que tem 1.000 processos no 1º
- *    grau. Por isso `aceitaBuscaPorDocumento()` é `false` aqui: declarar cobertura que a origem
- *    não atende faria o roteador vender varredura de parte que nunca acha nada — que é o defeito
- *    exato que a fonte paga do 2º grau já tinha ("relação como lista de escalares").
+ * 3. 🔴 **A origem INDEXA por documento — quem não lia era o nosso parser.** Este item dizia o
+ *    contrário e mantinha `aceitaBuscaPorDocumento()` em `false`; corrigido em 2026-09-06, e o
+ *    docblock só alcançou o código em 2026-09-08 (auditoria do lote 570). A medição de 2026-09-01
+ *    usou o `02558157000162`, que tem 1.000 processos no 1º grau e **nenhum** em 2ª instância: um
+ *    alvo negativo virou uma afirmação sobre o índice. O defeito real era o regex de
+ *    `ProcessoParser::itensDaRelacao` exigindo `processo.foro`, que a 2ª instância não tem — a
+ *    página chegava certa, com 493 processos declarados, e casávamos 0 de 25 âncoras.
+ *
+ *    Refeito com o `29979036000140` (alvo que a fonte PAGA já achara, lote 585): o `cposg` declara
+ *    **493 processos** contra os 125 da paga, a R$ 0,00 e ~0,1 s. Por isso `tjsp_segundo_grau`
+ *    saiu da prateleira e este card é o do 2º grau — ver `$fontesPesquisaProcessual` em
+ *    `config/advocacia.php`.
+ *
+ *    ⚠️ Conferido de novo em 2026-09-08 com o CPF `89795237853`: `200` em 1 s, **1 processo**
+ *    (Agravo de Instrumento `2149311-60.2025.8.26.0000`) — o mesmo alvo em que a fonte paga gastou
+ *    18 tentativas e estornou sem entregar nada.
  *
  * O nome do campo muda, o resto não: o mesmo `ProcessoParser` lê a ficha, porque `relator` e
  * `órgão julgador` entram como candidatos de `juiz` e `vara`.
