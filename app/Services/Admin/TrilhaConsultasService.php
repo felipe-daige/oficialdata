@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * A trilha de consultas de TODOS os usuários, uma linha por FONTE (`/app/admin/consultas`).
+ * A trilha de consultas de TODOS os usuários (`/app/admin/consultas`): uma linha por LOTE, com
+ * as fontes daquele pedido dentro dela.
  *
  * Existe porque o operador não entra na conta do cliente: quando alguém liga dizendo "minha
  * consulta não veio", a única evidência disponível era o log de aplicação — que não sabe quem
@@ -31,19 +32,90 @@ class TrilhaConsultasService
     /** Lotes que ainda não fecharam — o que já saiu do saldo e ainda não virou linha. */
     private const STATUS_EM_VOO = ['pendente', 'processando'];
 
+    /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
+    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'indeterminado', 'erro_participante', 'retry', 'fatal'];
+
     public function __construct(private FonteRegistry $registry) {}
 
     /**
+     * Uma linha por LOTE — o que a tela pagina. As fontes ficam dentro, em `linhasDosLotes()`.
+     *
+     * 🔴 A página conta PEDIDO, não fonte. Paginando por linha, um lote de 60 fontes ocupava duas
+     * páginas inteiras e o pedido seguinte sumia da primeira; o operador não conseguia dizer de
+     * quantos pedidos a tela estava falando.
+     *
+     * 🔴 O filtro continua sendo de LINHA: ele decide quais lotes aparecem E o que sobra dentro
+     * deles. Por isso `fontes` sai de `count(*)` sobre a base filtrada, e não do lote inteiro —
+     * um cabeçalho dizendo "10 fontes" sob o filtro de uma só mentiria sobre o que a expansão
+     * mostra.
+     *
      * @param  array<string, mixed>  $filtros  user, lote, fonte, status, codigo, de, ate, q
      */
-    public function linhas(array $filtros, int $porPagina = 50, ?int $pagina = null): LengthAwarePaginator
+    public function lotes(array $filtros, int $porPagina = 25, ?int $pagina = null): LengthAwarePaginator
     {
         [$base, $bind] = $this->montarBase($filtros);
 
-        $total = (int) (DB::selectOne("SELECT count(*) AS t {$base}", $bind)->t ?? 0);
+        $total = (int) (DB::selectOne("SELECT count(DISTINCT l.id) AS t {$base}", $bind)->t ?? 0);
 
         $pagina = $pagina ?: LengthAwarePaginator::resolveCurrentPage();
         $offset = ($pagina - 1) * $porPagina;
+
+        $registros = DB::select("
+            SELECT
+                l.id,
+                l.user_id,
+                l.status,
+                l.origem,
+                l.creditos_cobrados,
+                u.name AS user_nome,
+                u.email AS user_email,
+                count(*) AS fontes,
+                count(DISTINCT r.id) AS alvos,
+                min(x.alvo_nome) AS alvo_nome,
+                min(x.alvo_documento) AS alvo_documento,
+                bool_or(x.meta->>'billable' = 'true') AS teve_billable,
+                max(r.consultado_em) AS ultima
+            {$base}
+            GROUP BY l.id, l.user_id, l.status, l.origem, l.creditos_cobrados, u.name, u.email
+            ORDER BY max(r.consultado_em) DESC NULLS LAST, l.id DESC
+            LIMIT {$porPagina} OFFSET {$offset}", $bind);
+
+        $loteIds = array_map(fn ($r) => (int) $r->id, $registros);
+        $desfechos = $this->desfechosPorLote($filtros, $loteIds);
+        $custos = $this->custoDoProvedor($loteIds);
+        $estornos = $this->estornosPorLote($loteIds);
+
+        $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
+            $r,
+            $desfechos[(int) $r->id] ?? [],
+            $custos[(int) $r->id] ?? null,
+            (float) ($estornos[(int) $r->id] ?? 0),
+        ));
+
+        return new LengthAwarePaginator($itens, $total, $porPagina, $pagina, [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+        ]);
+    }
+
+    /**
+     * As linhas de fonte, uma por fonte de cada alvo — o miolo que abre dentro do lote.
+     *
+     * 🔴 `$loteIds` não é opcional na prática: a tela SEMPRE passa os lotes da página. Sem ele a
+     * consulta varre o histórico inteiro, que é exatamente o custo que a paginação por lote
+     * existe para evitar. O parâmetro nulo serve à leitura de teste e a comandos pontuais.
+     *
+     * @param  array<string, mixed>  $filtros  user, lote, fonte, status, codigo, de, ate, q
+     * @param  list<int>|null  $loteIds
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public function linhasDosLotes(array $filtros, ?array $loteIds = null): \Illuminate\Support\Collection
+    {
+        if ($loteIds !== null && $loteIds === []) {
+            return collect();
+        }
+
+        [$base, $bind] = $this->montarBase($filtros);
+        $recorte = $loteIds === null ? '' : ' AND l.id IN ('.implode(',', array_map('intval', $loteIds)).')';
 
         $registros = DB::select("
             SELECT
@@ -61,27 +133,159 @@ class TrilhaConsultasService
                 x.alvo_documento,
                 x.alvo_nome,
                 x.meta->>'billable' AS billable,
-                (x.meta->>'custo')::numeric AS custo,
+                x.meta->>'em' AS fonte_em,
+                (x.erro IS NOT NULL) AS tem_erro,
                 x.erro->>'origem' AS erro_origem,
                 (x.erro->>'tentativas')::int AS tentativas
-            {$base}
-            ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave
-            LIMIT {$porPagina} OFFSET {$offset}", $bind);
+            {$base}{$recorte}
+            ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave", $bind);
 
         $linhas = collect($registros)->map(fn ($r) => $this->montarLinha($r));
 
-        return new LengthAwarePaginator($linhas, $total, $porPagina, $pagina, [
-            'path' => LengthAwarePaginator::resolveCurrentPath(),
-        ]);
+        return $this->atribuirCusto($linhas);
+    }
+
+    /**
+     * Põe em cada linha o que o FORNECEDOR faturou por aquela fonte, quando dá para atribuir.
+     *
+     * 🔴 `provedor_custos` não guarda o alvo — a chave que existe é (lote, fonte). Num lote de um
+     * alvo isso é exato; num lote de vários, a mesma fonte gerou N chamadas e não há como dizer
+     * qual linha levou qual real. Aí a linha fica em `null` (a tela mostra "—") e o número honesto
+     * aparece no cabeçalho do lote, que soma tudo. Ratear por igual inventaria precisão que o
+     * ledger não tem, e é exatamente o tipo de número que alguém levaria para uma conversa com o
+     * provedor.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $linhas
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function atribuirCusto(\Illuminate\Support\Collection $linhas): \Illuminate\Support\Collection
+    {
+        $custos = $this->custoDoProvedor($linhas->pluck('lote_id')->unique()->values()->all());
+
+        // Quantas linhas disputam o mesmo par (lote, fonte). Uma só → atribuição exata.
+        $disputa = $linhas->countBy(fn ($l) => $l->lote_id.'|'.$l->fonte_chave);
+
+        foreach ($linhas as $linha) {
+            $doPar = $custos[$linha->lote_id]['por_fonte'][$linha->fonte_chave] ?? null;
+
+            $linha->custo = $doPar !== null && $disputa[$linha->lote_id.'|'.$linha->fonte_chave] === 1
+                ? round($doPar['soma'], 2)
+                : null;
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Quantas fontes de cada desfecho em cada lote da página — a quebra que o cabeçalho mostra
+     * fechado ("7 sucesso · 2 nada consta · 1 falha").
+     *
+     * Consulta própria em vez de `count(*) FILTER` no agregado do lote porque o vocabulário de
+     * status é aberto: fonte nova que devolva desfecho ainda não previsto aparece aqui sozinha,
+     * em vez de sumir numa coluna que ninguém lembrou de somar.
+     *
+     * @param  list<int>  $loteIds
+     * @return array<int, array<string, int>>
+     */
+    private function desfechosPorLote(array $filtros, array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        [$base, $bind] = $this->montarBase($filtros);
+        $lista = implode(',', array_map('intval', $loteIds));
+
+        // `coalesce(..., 'sucesso')` repete a inferência de `montarLinha()`: o histórico anterior
+        // ao `_fontes_meta` não gravou status, e um resultado persistido só existe porque a
+        // origem respondeu. Sem isto o cabeçalho contaria essas fontes como desfecho vazio.
+        $registros = DB::select("
+            SELECT l.id AS lote_id, coalesce(x.status, 'sucesso') AS status, count(*) AS n
+            {$base} AND l.id IN ({$lista})
+            GROUP BY l.id, coalesce(x.status, 'sucesso')", $bind);
+
+        $porLote = [];
+        foreach ($registros as $r) {
+            $porLote[(int) $r->lote_id][(string) $r->status] = (int) $r->n;
+        }
+
+        foreach ($porLote as $lote => $contagem) {
+            uksort($contagem, fn ($a, $b) => $this->pesoDesfecho($a) <=> $this->pesoDesfecho($b));
+            $porLote[$lote] = $contagem;
+        }
+
+        return $porLote;
+    }
+
+    /** Ordem de leitura do cabeçalho: o que deu certo primeiro, a falha nossa por último. */
+    private function pesoDesfecho(string $status): int
+    {
+        $posicao = array_search($status, self::ORDEM_DESFECHO, true);
+
+        return $posicao === false ? count(self::ORDEM_DESFECHO) : $posicao;
+    }
+
+    /**
+     * @param  array{total: float, por_fonte: array<string, array{soma: float, chamadas: int}>}|null  $custos
+     *                                                                                                         linhas de `provedor_custos` deste lote; `null` = nenhuma
+     * @param  float  $estornado  o que voltou para o cliente (`credit_transactions`)
+     */
+    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado): object
+    {
+        $alvos = (int) $r->alvos;
+
+        // 🔴 `creditos_cobrados` é o BRUTO da abertura do lote: não desconta o estorno por fonte
+        // que não entregou. A regra é a mesma do `ExtratoConsumoService`, que já lê o ledger em vez
+        // desta coluna justamente por isso. No lote 570 o bruto dizia R$ 0,44 sobre R$ 0,24 que o
+        // cliente de fato pagou — e a margem saía R$ 0,20 acima da verdade.
+        $cobrado = round((float) $r->creditos_cobrados - $estornado, 2);
+
+        // 🔴 Custo ZERO não é custo BARATO — quase sempre é custo AINDA NÃO MEDIDO (mesma regra do
+        // `MargemFonteService`). Publicar zero aqui inverteria o defeito que esta correção existe
+        // para consertar: em vez de margem falsamente negativa, margem falsamente cheia. O lote só
+        // é medido quando tem linha no ledger, OU quando nenhuma fonte dele foi faturada pela
+        // origem — aí o zero é real, e é o caso do pedido só de fontes gratuitas.
+        $medido = $custos !== null || ! (bool) $r->teve_billable;
+        $custo = $custos !== null ? round($custos['total'], 2) : 0.0;
+
+        return (object) [
+            'id' => (int) $r->id,
+            'user_id' => (int) $r->user_id,
+            'user_nome' => $r->user_nome,
+            'user_email' => $r->user_email,
+            'status' => $r->status,
+            'origem' => $r->origem,
+            'alvos' => $alvos,
+            // O alvo só identifica o pedido quando ele tem UM: com dois, o `min()` devolveria o
+            // primeiro em ordem alfabética passando por "o alvo do lote", que é mentira.
+            'alvo_nome' => $alvos === 1 ? $r->alvo_nome : null,
+            'alvo_documento' => $alvos === 1 ? $r->alvo_documento : null,
+            'fontes' => (int) $r->fontes,
+            'desfechos' => $desfechos,
+            'custo' => $medido ? $custo : null,
+            'custo_medido' => $medido,
+            'cobrado' => $cobrado,
+            'estornado' => $estornado,
+            'margem' => $medido ? round($cobrado - $custo, 2) : null,
+            'ultima' => $r->ultima ? \Illuminate\Support\Carbon::parse($r->ultima) : null,
+        ];
     }
 
     /**
      * O dinheiro dos dois lados do mesmo recorte: o que a OficialData PAGOU aos provedores
-     * (soma de `_fontes_meta.custo`, linha a linha) e o que o cliente foi COBRADO.
+     * (`provedor_custos`, o ledger do que o fornecedor faturou) e o que o cliente pagou de fato.
+     *
+     * 🔴 **O custo NÃO sai de `_fontes_meta.custo`.** Aquele campo é `Fonte::custoCreditos()` — o
+     * preço de TABELA da fonte, escrito por `PersistenciaCnpj` para a trilha ter o desfecho por
+     * fonte. Lê-lo como custo de provedor punha preço de venda na coluna "custo provedor": o lote
+     * 570 anunciava R$ 2,00 (2 × R$ 1,00 de tabela) contra R$ 0,24 que a InfoSimples faturou, e a
+     * margem saía −R$ 1,56 sobre uma operação de margem zero. Custo de provedor tem UM lugar, e é
+     * o ledger — a mesma fonte que `MargemFonteService` já usava.
      *
      * 🔴 O cobrado é por LOTE, não por linha: o débito acontece uma vez, no pedido inteiro. Com
      * filtro de fonte aberto o número segue sendo o do lote inteiro — por isso a tela diz
-     * "cobrado nos N lote(s)", e não "cobrado nestas linhas".
+     * "cobrado nos N lote(s)", e não "cobrado nestas linhas". E é LÍQUIDO: o estorno por fonte que
+     * não entregou volta para o cliente e não pode continuar contado como receita.
      */
     public function resumo(array $filtros): object
     {
@@ -89,26 +293,120 @@ class TrilhaConsultasService
 
         $agregado = DB::selectOne("
             SELECT
-                coalesce(sum((x.meta->>'custo')::numeric), 0) AS custo,
                 count(DISTINCT l.id) AS lotes,
                 count(DISTINCT r.id) AS alvos
             {$base}", $bind);
+
+        $ids = array_map(
+            fn ($r) => (int) $r->id,
+            DB::select("SELECT DISTINCT l.id {$base}", $bind),
+        );
 
         $cobrado = DB::selectOne("
             SELECT coalesce(sum(creditos_cobrados), 0) AS cobrado
             FROM consulta_lotes
             WHERE id IN (SELECT DISTINCT l.id {$base})", $bind);
 
-        $custoTotal = (float) ($agregado->custo ?? 0);
-        $cobradoTotal = (float) ($cobrado->cobrado ?? 0);
+        $custos = $this->custoDoProvedor($ids);
+        $custoTotal = round(array_sum(array_column($custos, 'total')), 2);
+        $cobradoTotal = round((float) ($cobrado->cobrado ?? 0) - array_sum($this->estornosPorLote($ids)), 2);
+
+        // Quantos lotes do recorte queimaram chamada faturada e não têm linha no ledger. Enquanto
+        // for > 0 o custo está SUBESTIMADO, e a tela precisa dizer isso — margem cheia por falta de
+        // medição é a mentira mais convincente que uma tela de dinheiro pode contar.
+        $semCusto = $ids === [] ? 0 : (int) (DB::selectOne('
+            SELECT count(*) AS n FROM (
+                SELECT r.consulta_lote_id AS lote
+                FROM consulta_resultados r
+                CROSS JOIN LATERAL jsonb_each(
+                    CASE WHEN jsonb_typeof(r.resultado_dados->\'_fontes_meta\') = \'object\'
+                         THEN r.resultado_dados->\'_fontes_meta\' ELSE \'{}\'::jsonb END) AS m(chave, meta)
+                WHERE r.consulta_lote_id IN ('.implode(',', $ids).')
+                  AND meta->>\'billable\' = \'true\'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM provedor_custos pc WHERE pc.consulta_lote_id = r.consulta_lote_id
+                  )
+                GROUP BY r.consulta_lote_id
+            ) faturados')->n ?? 0);
 
         return (object) [
             'custo' => $custoTotal,
+            'custo_medido' => $semCusto === 0,
+            'lotes_sem_custo' => $semCusto,
             'cobrado' => $cobradoTotal,
             'margem' => $cobradoTotal - $custoTotal,
             'lotes' => (int) ($agregado->lotes ?? 0),
             'alvos' => (int) ($agregado->alvos ?? 0),
         ];
+    }
+
+    /**
+     * O que os fornecedores faturaram em cada lote, do ledger `provedor_custos`.
+     *
+     * ⚠️ **`consulta_lote_id` só passou a ser preenchido em 2026-09-08** (`ProcessarConsultaJob`
+     * marca o contexto no `RegistroCustoProvedor`). Lote anterior a isso não tem linha aqui e volta
+     * ausente — quem chama distingue "custou zero" de "não medido" e a tela DIZ qual dos dois é.
+     *
+     * @param  list<int>  $loteIds
+     * @return array<int, array{total: float, por_fonte: array<string, array{soma: float, chamadas: int}>}>
+     */
+    private function custoDoProvedor(array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        $linhas = DB::table('provedor_custos')
+            ->selectRaw('consulta_lote_id, fonte_chave, SUM(custo_reais) AS soma, COUNT(*) AS chamadas')
+            ->whereIn('consulta_lote_id', $loteIds)
+            ->groupBy('consulta_lote_id', 'fonte_chave')
+            ->get();
+
+        $out = [];
+        foreach ($linhas as $linha) {
+            $lote = (int) $linha->consulta_lote_id;
+            $out[$lote]['total'] = ($out[$lote]['total'] ?? 0) + (float) $linha->soma;
+
+            // Chamada de slug fora do catálogo (probe de descoberta) entra no total do lote e não
+            // tem fonte para atribuir. Some do rateio por fonte, nunca do dinheiro.
+            if ($linha->fonte_chave !== null) {
+                $out[$lote]['por_fonte'][(string) $linha->fonte_chave] = [
+                    'soma' => (float) $linha->soma,
+                    'chamadas' => (int) $linha->chamadas,
+                ];
+            }
+        }
+
+        foreach ($out as $lote => $dados) {
+            $out[$lote] = ['total' => $dados['total'], 'por_fonte' => $dados['por_fonte'] ?? []];
+        }
+
+        return $out;
+    }
+
+    /**
+     * O que voltou para o cliente em cada lote. O débito de abertura NÃO preenche `source_id`
+     * (por isso a receita continua saindo de `consulta_lotes`), mas o estorno preenche — é o único
+     * jeito exato de descontar a fonte que cobrou e não entregou.
+     *
+     * @param  list<int>  $loteIds
+     * @return array<int, float>
+     */
+    private function estornosPorLote(array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        return DB::table('credit_transactions')
+            ->selectRaw('source_id, SUM(amount) AS total')
+            ->where('source_type', \App\Models\ConsultaLote::class)
+            ->where('type', 'consulta_refund')
+            ->whereIn('source_id', $loteIds)
+            ->groupBy('source_id')
+            ->pluck('total', 'source_id')
+            ->map(fn ($v) => (float) $v)
+            ->all();
     }
 
     /**
@@ -341,10 +639,18 @@ class TrilhaConsultasService
         $status = $r->status ?: ($derivado ? 'sucesso' : null);
         $codigo = $r->codigo !== null ? (int) $r->codigo : ($status === 'sucesso' ? 200 : null);
 
+        // 🔴 A hora é da FONTE (`_fontes_meta.em`), não da linha. `consultado_em` é do RESULTADO
+        // inteiro e anda a cada retentativa: no lote 570, uma reconsulta do TJSP 2º grau em
+        // 07/09 09:28 carimbou essa hora nas 17 fontes, inclusive nas 15 que tinham rodado em
+        // 04/09 entre 17:38 e 17:41. O operador lia 17 chamadas simultâneas onde houve duas
+        // sessões com três dias de distância. `consultado_em` fica de reserva para o histórico
+        // anterior ao `_fontes_meta`.
+        $em = $r->fonte_em ?: $r->consultado_em;
+
         return (object) [
             'resultado_id' => (int) $r->resultado_id,
             'lote_id' => (int) $r->lote_id,
-            'consultado_em' => $r->consultado_em ? \Illuminate\Support\Carbon::parse($r->consultado_em) : null,
+            'consultado_em' => $em ? \Illuminate\Support\Carbon::parse($em) : null,
             'user_id' => (int) $r->user_id,
             'user_nome' => $r->user_nome,
             'user_email' => $r->user_email,
@@ -356,12 +662,21 @@ class TrilhaConsultasService
             'alvo_documento' => $r->alvo_documento,
             'alvo_nome' => $r->alvo_nome,
             'billable' => $r->billable === null ? null : $r->billable === 'true',
-            'custo' => $r->custo === null ? null : (float) $r->custo,
+            // Preenchido por `atribuirCusto()`: o ledger é por lote, não por linha.
+            'custo' => null,
             'erro_origem' => $r->erro_origem,
             'tentativas' => $r->tentativas === null ? null : (int) $r->tentativas,
-            // A mensagem é da LINHA (o alvo), não da fonte: só faz sentido ao lado da fonte que
-            // não entregou bloco. Numa fonte que deu certo seria o erro de outra.
-            'error_message' => $status === 'sucesso' ? null : Str::limit((string) $r->error_message, 140),
+            // 🔴 `error_message` é UMA coluna do RESULTADO (o alvo), não uma por fonte — quem a
+            // escreve é a última fonte que não entregou bloco. Só pode aparecer ao lado da fonte
+            // que de fato falhou, e quem sabe disso é `_fontes_erro`, que só nasce na falha e é
+            // apagado quando a fonte volta a entregar.
+            //
+            // O guard antigo era `status !== 'sucesso'`, e isso incluía `nao_encontrado`: no lote
+            // 570 as 15 fontes que responderam "nada consta" — todas com bloco, comprovante e a
+            // página do tribunal arquivada — exibiram "Um erro inesperado ocorreu e será
+            // analisado", que era o `600` do TJSP 2º grau, a ÚNICA fonte que falhou. A dona da
+            // consulta concluiu, com razão, que não podia confiar em nenhuma das 17 linhas.
+            'error_message' => $r->tem_erro ? Str::limit((string) $r->error_message, 140) : null,
         ];
     }
 }

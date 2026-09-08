@@ -22,14 +22,23 @@
         'retry' => 'falha temporária',
         'fatal' => 'falha permanente',
     ];
+
+    // Filtrar por 620 e receber lotes FECHADOS esconde justamente a linha procurada: o cabeçalho
+    // não diz qual das dez fontes bateu no filtro. Filtro só de usuário ou de data mantém tudo
+    // fechado — ali o operador está varrendo pedidos, não caçando uma fonte.
+    $_expandir = filled($filtros['fonte'] ?? null)
+        || filled($filtros['status'] ?? null)
+        || filled($filtros['codigo'] ?? null)
+        || filled($filtros['q'] ?? null)
+        || filled($filtros['lote'] ?? null);
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Admin — Trilha de consultas</h1>
-            <p class="text-xs text-gray-500 mt-0.5">
-                Uma linha por fonte consultada, de todos os usuários, com o código que o provedor
-                devolveu. Leitura apenas — nada aqui reexecuta ou cobra consulta.
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Trilha de consultas</h1>
+            <p class="text-sm text-gray-500 mt-0.5">
+                Um pedido por linha, de todos os usuários; abrir mostra as fontes daquele lote com
+                o código que o provedor devolveu. Leitura apenas — nada aqui reexecuta ou cobra consulta.
             </p>
         </div>
 
@@ -37,16 +46,16 @@
 
         @if(filled($filtros['lote'] ?? null))
             <div class="mb-3 flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-[11px] font-mono" style="color:var(--ui-tint-action-text);background-color:var(--ui-tint-action-bg)">lote #{{ $filtros['lote'] }}</span>
-                <a href="{{ route('app.admin.consultas', array_filter(array_merge($filtros, ['lote' => null]))) }}" class="text-[11px] text-gray-500 hover:text-gray-900">soltar o lote</a>
+                <span class="px-2 py-0.5 rounded text-sm font-mono" style="color:var(--ui-tint-action-text);background-color:var(--ui-tint-action-bg)">lote #{{ $filtros['lote'] }}</span>
+                <a href="{{ route('app.admin.consultas', array_filter(array_merge($filtros, ['lote' => null]))) }}" class="text-sm text-gray-500 hover:text-gray-900">soltar o lote</a>
             </div>
         @endif
 
-        <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4">
+        <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
             <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}">
             <label class="block" style="flex:1 1 16rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Usuário</span>
-                <select name="user" style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm">
+                <span class="text-sm font-semibold text-gray-600">Usuário</span>
+                    <select name="user" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todos</option>
                     @foreach($usuarios as $u)
                         <option value="{{ $u->id }}" @selected((string) ($filtros['user'] ?? '') === (string) $u->id)>
@@ -56,8 +65,8 @@
                 </select>
             </label>
             <label class="block" style="flex:1 1 14rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Fonte</span>
-                <select name="fonte" style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm">
+                <span class="text-sm font-semibold text-gray-600">Fonte</span>
+                    <select name="fonte" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todas</option>
                     @foreach($fontes as $chave => $nome)
                         <option value="{{ $chave }}" @selected(($filtros['fonte'] ?? '') === $chave)>{{ $nome }}</option>
@@ -65,8 +74,8 @@
                 </select>
             </label>
             <label class="block" style="flex:0 0 10rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Resultado</span>
-                <select name="status" style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm">
+                <span class="text-sm font-semibold text-gray-600">Resultado</span>
+                    <select name="status" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todos</option>
                     @foreach($_rotulo as $valor => $rotulo)
                         <option value="{{ $valor }}" @selected(($filtros['status'] ?? '') === $valor)>{{ $rotulo }}</option>
@@ -74,40 +83,40 @@
                 </select>
             </label>
             <label class="block" style="flex:0 0 6rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Código</span>
+                <span class="text-sm font-semibold text-gray-600">Código</span>
                 <input type="text" name="codigo" value="{{ $filtros['codigo'] ?? '' }}" placeholder="620"
-                       style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm px-2">
+                       style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
             <label class="block" style="flex:0 0 9rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">De</span>
+                <span class="text-sm font-semibold text-gray-600">De</span>
                 <input type="date" name="de" value="{{ $filtros['de'] ?? '' }}"
-                       style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm px-2">
+                       style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
             <label class="block" style="flex:0 0 9rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Até</span>
+                <span class="text-sm font-semibold text-gray-600">Até</span>
                 <input type="date" name="ate" value="{{ $filtros['ate'] ?? '' }}"
-                       style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm px-2">
+                       style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
             <label class="block" style="flex:1 1 14rem">
-                <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Alvo ou e-mail</span>
+                <span class="text-sm font-semibold text-gray-600">Alvo ou e-mail</span>
                 <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="CNPJ, razão social ou e-mail"
-                       style="height:2.25rem;border:1px solid var(--ui-border)" class="mt-1 w-full rounded text-sm px-2">
+                       style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
-            <button type="submit" style="height:2.25rem" class="px-4 rounded bg-gray-900 text-white text-sm font-semibold">Filtrar</button>
-            <a href="{{ route('app.admin.consultas') }}" style="height:2.25rem;line-height:2.25rem" class="px-3 text-sm text-gray-500 hover:text-gray-900">Limpar</a>
+            <button type="submit" class="auth-control px-4 rounded text-white text-sm font-semibold hover:opacity-90" style="background-color:#1e4679">Filtrar</button>
+            <a href="{{ route('app.admin.consultas') }}" class="auth-control inline-flex items-center px-3 text-sm text-gray-500 hover:text-gray-900">Limpar</a>
         </form>
 
         @if($emAndamento->isNotEmpty())
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Em andamento — crédito já debitado, linhas ainda nascendo</span>
-                    <div class="text-[11px] text-gray-400 mt-0.5">
+                    <span class="text-lg font-semibold text-gray-900">Em andamento — crédito já debitado, linhas ainda nascendo</span>
+                    <div class="text-sm text-gray-500 mt-0.5">
                         O saldo sai no pedido; cada linha da trilha só aparece quando o alvo termina. Um lote de 15 alvos leva minutos com a tabela de baixo vazia.
                     </div>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">
-                    <thead class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-400">
+                    <thead class="bg-gray-50 text-sm text-gray-500">
                         <tr>
                             <th class="px-3 py-2.5 text-left">Pedido</th>
                             <th class="px-3 py-2.5 text-left">Usuário</th>
@@ -121,26 +130,26 @@
                     @foreach($emAndamento as $voo)
                         @php($_lento = $voo->minutos >= 30)
                         <tr>
-                            <td class="px-3 py-2 font-mono text-[12px]" data-label="Pedido">
+                            <td class="px-3 py-2 font-mono text-sm" data-label="Pedido">
                                 <a href="{{ route('app.admin.consultas', ['lote' => $voo->id]) }}" class="text-gray-900 hover:underline">#{{ $voo->id }}</a>
-                                <div class="text-[10px] text-gray-400">{{ $voo->status }}</div>
+                                <div class="text-sm text-gray-500">{{ $voo->status }}</div>
                             </td>
                             <td class="px-3 py-2" data-label="Usuário">
                                 <a href="{{ route('app.admin.consultas', ['user' => $voo->user_id]) }}" class="text-gray-900 hover:underline">{{ $voo->user_nome }}</a>
-                                <div class="text-[11px] text-gray-400">{{ $voo->user_email }}</div>
+                                <div class="text-sm text-gray-500">{{ $voo->user_email }}</div>
                             </td>
-                            <td class="px-3 py-2 text-[12px] text-gray-700" data-label="Alvos prontos">
+                            <td class="px-3 py-2 text-sm text-gray-700" data-label="Alvos prontos">
                                 {{ $voo->concluidos }} de {{ $voo->total }}
                                 <div style="height:4px;width:7rem;background-color:var(--ui-surface-strong);border-radius:9999px;margin-top:4px">
                                     <div style="height:4px;width:{{ $voo->percentual }}%;background-color:{{ $_lento ? '#b45309' : '#047857' }};border-radius:9999px"></div>
                                 </div>
                             </td>
-                            <td class="px-3 py-2 text-[12px] text-gray-600" data-label="Fontes">{{ $voo->fontes }}</td>
-                            <td class="px-3 py-2 text-right text-[12px] text-gray-900 whitespace-nowrap" data-label="Cobrado">{{ Dinheiro::brl($voo->cobrado) }}</td>
-                            <td class="px-3 py-2 text-[12px] whitespace-nowrap" data-label="Pedido há"
+                            <td class="px-3 py-2 text-sm text-gray-600" data-label="Fontes">{{ $voo->fontes }}</td>
+                            <td class="px-3 py-2 text-right text-sm text-gray-900 whitespace-nowrap" data-label="Cobrado">{{ Dinheiro::brl($voo->cobrado) }}</td>
+                            <td class="px-3 py-2 text-sm whitespace-nowrap" data-label="Pedido há"
                                 style="color:{{ $_lento ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)' }}">
                                 {{ $voo->minutos }} min
-                                <div class="text-[11px] text-gray-400">{{ $voo->criado_em->format('d/m H:i') }}</div>
+                                <div class="text-sm text-gray-500">{{ $voo->criado_em->format('d/m H:i') }}</div>
                             </td>
                         </tr>
                     @endforeach
@@ -152,89 +161,196 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
-                    {{ number_format($linhas->total(), 0, ',', '.') }} consulta(s) de fonte ·
+                <span class="text-base font-semibold text-gray-900">
+                    {{ number_format($lotes->total(), 0, ',', '.') }} pedido(s) ·
                     {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s)
                 </span>
-                {{-- Os dois lados do dinheiro na mesma faixa: o cobrado é do LOTE inteiro, o custo é
-                     das linhas filtradas. Filtro de fonte aberto encolhe o custo e não o cobrado. --}}
-                <span class="text-[11px] text-gray-500"
-                      title="Custo: só das linhas com _fontes_meta (a partir de 30/08/2026) — histórico anterior entra como zero e infla a margem. Cobrado: o débito do lote inteiro, não das linhas filtradas.">
+                {{-- Os dois lados do dinheiro na mesma faixa: o custo vem do ledger `provedor_custos`
+                     (o que o fornecedor faturou), o cobrado é do LOTE inteiro e já LÍQUIDO de estorno. --}}
+                <span class="text-sm text-gray-500"
+                      title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado.">
                     custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo) }}</strong>
                     · cobrado nos lotes <strong class="text-gray-900">{{ Dinheiro::brl($resumo->cobrado) }}</strong>
                     · margem <strong style="color:{{ $resumo->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($resumo->margem) }}</strong>
+                    {{-- Margem cheia por falta de medição é a mentira mais convincente que uma tela
+                         de dinheiro conta. Enquanto houver lote faturado sem linha no ledger, a
+                         faixa DIZ que o custo está subestimado. --}}
+                    @if(! $resumo->custo_medido)
+                        <span class="ml-1 px-1.5 py-0.5 rounded font-semibold"
+                              style="color:#b45309;background-color:#fef3c7"
+                              title="Estes lotes têm chamada faturada pela origem e nenhuma linha em provedor_custos — o custo real é MAIOR que o exibido, e a margem, menor.">
+                            {{ $resumo->lotes_sem_custo }} lote(s) sem custo medido
+                        </span>
+                    @endif
                 </span>
             </div>
             <div class="overflow-x-auto">
-            <table class="w-full text-sm tabela-cards">
-                <thead class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-400">
+            {{-- `trilha-lotes`: no celular o <tr> do lote vira card em grid próprio, como o
+                 `.admin-users-table`. O `tabela-cards` genérico rotula célula a célula e o
+                 cabeçalho fechado media 284px — 25 lotes davam 8 telas de rolagem. --}}
+            <table class="w-full text-sm tabela-cards trilha-lotes">
+                <thead class="bg-gray-50 text-sm text-gray-500">
                     <tr>
-                        <th class="px-3 py-2.5 text-left">Data</th>
+                        <th class="px-3 py-2.5 text-left">Pedido</th>
                         <th class="px-3 py-2.5 text-left">Usuário</th>
                         <th class="px-3 py-2.5 text-left">Alvo</th>
-                        <th class="px-3 py-2.5 text-left">Fonte</th>
-                        <th class="px-3 py-2.5 text-left">Resultado</th>
-                        <th class="px-3 py-2.5 text-left">Código</th>
-                        <th class="px-3 py-2.5 text-right" title="O que a OficialData pagou ao provedor nesta chamada — não é o que o cliente foi cobrado.">Custo provedor</th>
-                        <th class="px-3 py-2.5 text-left">Lote</th>
+                        <th class="px-3 py-2.5 text-left">Fontes</th>
+                        <th class="px-3 py-2.5 text-right" title="Custo: o que a OficialData pagou aos provedores nas fontes deste pedido. Cobrado: o débito do lote inteiro.">Dinheiro</th>
+                        <th class="px-3 py-2.5 text-left">Última fonte</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
-                @forelse($linhas as $linha)
-                    @php([$_cor, $_fundo] = $_tom($linha->status))
-                    <tr>
-                        <td class="px-3 py-2 text-[12px] text-gray-500 whitespace-nowrap" data-label="Data">
-                            {{ optional($linha->consultado_em)->format('d/m/Y H:i') ?: '—' }}
-                        </td>
-                        <td class="px-3 py-2" data-label="Usuário">
-                            <a href="{{ route('app.admin.consultas', ['user' => $linha->user_id]) }}" class="text-gray-900 hover:underline">{{ $linha->user_nome }}</a>
-                            <div class="text-[11px] text-gray-400">{{ $linha->user_email }}</div>
-                        </td>
-                        <td class="px-3 py-2" data-label="Alvo">
-                            <div class="text-gray-900">{{ $linha->alvo_nome ?: '—' }}</div>
-                            <div class="text-[11px] text-gray-400 font-mono">{{ $linha->alvo_documento ? Documento::formatar($linha->alvo_documento) : '' }}</div>
-                        </td>
-                        <td class="px-3 py-2 text-gray-700" data-label="Fonte">
-                            {{ $linha->fonte_nome }}
-                            <div class="text-[11px] text-gray-400 font-mono">{{ $linha->fonte_chave }}</div>
-                        </td>
-                        <td class="px-3 py-2" data-label="Resultado">
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide"
-                                  style="color:{{ $_cor }};background-color:{{ $_fundo }}">
-                                {{ $_rotulo[$linha->status] ?? ($linha->status ?: 'sem registro') }}
-                            </span>
-                            @if($linha->error_message)
-                                <div class="text-[11px] text-gray-500 mt-0.5">{{ $linha->error_message }}</div>
-                            @endif
-                            @if($linha->tentativas)
-                                <div class="text-[11px] text-gray-400 mt-0.5">{{ $linha->tentativas }} tentativa(s)</div>
-                            @endif
-                        </td>
-                        <td class="px-3 py-2 font-mono text-[12px]" data-label="Código">
-                            <span style="color:{{ $_cor }}">{{ $linha->codigo ?? '—' }}</span>
-                            {{-- Um número inferido citado à InfoSimples como se tivesse sido lido é
-                                 uma discussão perdida: a linha diz quando não viu o código. --}}
-                            @if($linha->codigo_derivado)
-                                <div class="text-[10px] text-gray-400" title="Resultado anterior ao registro do código; inferido do desfecho.">derivado</div>
-                            @elseif($linha->billable === false)
-                                <div class="text-[10px] text-gray-400" title="A origem não faturou esta chamada.">não faturada</div>
-                            @endif
-                        </td>
-                        <td class="px-3 py-2 text-right text-[12px] text-gray-600 whitespace-nowrap" data-label="Custo provedor">
-                            {{ $linha->custo === null ? '—' : Dinheiro::brl($linha->custo) }}
-                        </td>
-                        <td class="px-3 py-2 text-[12px] font-mono" data-label="Lote">
-                            <a href="{{ route('app.admin.consultas', ['lote' => $linha->lote_id]) }}" class="text-gray-400 hover:text-gray-900 hover:underline">#{{ $linha->lote_id }}</a>
-                        </td>
-                    </tr>
+                @forelse($lotes as $lote)
+                    @php($_linhas = $linhasPorLote[$lote->id] ?? collect())
+                    <tbody class="border-t border-gray-200" data-aberto="{{ $_expandir ? '1' : '0' }}">
+                        {{-- O card inteiro abre: mirar num chevron de 44px com o polegar é o que
+                             faz uma tela "ter mobile" no papel e não no uso. O handler mora aqui e
+                             NÃO no botão — nos dois, o clique no chevron borbulharia e o lote
+                             abriria e fecharia no mesmo toque. O `closest('a')` deixa os links
+                             (usuário) navegarem sem abrir um lote que a navegação vai descartar. --}}
+                        <tr class="trilha-lote-cab" style="cursor:pointer"
+                            onclick="if(event.target.closest('a'))return;var g=this.closest('tbody'),b=this.querySelector('button[aria-expanded]'),f=g.dataset.aberto==='1';g.dataset.aberto=f?'0':'1';g.querySelector('.trilha-fontes').hidden=f;b.setAttribute('aria-expanded',f?'false':'true');b.firstElementChild.textContent=f?'▸':'▾';">
+                            <td class="px-3 py-2 align-top trilha-cel--pedido" data-label="Pedido">
+                                {{-- O botão fica pelo teclado e pelo leitor de tela: Enter nele
+                                     dispara o mesmo click, que sobe para a linha. --}}
+                                <button type="button" aria-expanded="{{ $_expandir ? 'true' : 'false' }}"
+                                        class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
+                                    <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
+                                </button>
+                                <div class="text-sm text-gray-500">{{ $lote->status }}@if($lote->origem) · {{ $lote->origem }}@endif</div>
+                            </td>
+                            <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
+                                <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
+                                <div class="text-sm text-gray-500">{{ $lote->user_email }}</div>
+                            </td>
+                            <td class="px-3 py-2 align-top trilha-cel--alvo" data-label="Alvo">
+                                <div>
+                                    @if($lote->alvos === 1)
+                                        <div class="text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
+                                        <div class="text-sm text-gray-500 font-mono">{{ $lote->alvo_documento ? Documento::formatar($lote->alvo_documento) : '' }}</div>
+                                    @else
+                                        <div class="text-gray-900">{{ $lote->alvos }} alvos</div>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top trilha-cel--fontes" data-label="Fontes">
+                                <div class="text-gray-900">{{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }}</div>
+                                {{-- A quebra por desfecho é o que faz o cabeçalho valer sozinho: sem
+                                     ela o operador teria de abrir todos os lotes para achar a falha. --}}
+                                <div class="flex flex-wrap gap-1 mt-0.5">
+                                    @foreach($lote->desfechos as $_status => $_quantas)
+                                        @php([$_cor, $_fundo] = $_tom($_status))
+                                        <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold"
+                                              style="color:{{ $_cor }};background-color:{{ $_fundo }}">
+                                            {{ $_quantas }} {{ $_rotulo[$_status] ?? $_status }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top text-right text-sm whitespace-nowrap trilha-cel--dinheiro" data-label="Dinheiro">
+                                {{-- Wrapper único: no card do celular a célula é flex e três divs
+                                     irmãs entrariam na mesma linha, colando "cobrado" no valor. --}}
+                                <div>
+                                    @if($lote->custo_medido)
+                                        <div class="text-gray-600">{{ Dinheiro::brl($lote->custo) }} <span class="text-gray-500">custo</span></div>
+                                    @else
+                                        <div class="text-gray-500" title="Este pedido queimou chamada faturada pela origem e não tem linha em provedor_custos (vínculo gravado só a partir de 08/09/2026). Zero aqui seria invenção.">— <span>custo não medido</span></div>
+                                    @endif
+                                    <div class="text-gray-900">{{ Dinheiro::brl($lote->cobrado) }}
+                                        <span class="text-gray-500">cobrado</span>
+                                        @if($lote->estornado > 0)
+                                            <span class="text-gray-500" title="Bruto de {{ Dinheiro::brl($lote->cobrado + $lote->estornado) }} menos {{ Dinheiro::brl($lote->estornado) }} estornados por fonte que não entregou.">(líq.)</span>
+                                        @endif
+                                    </div>
+                                    @if($lote->custo_medido)
+                                        <div style="color:{{ $lote->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($lote->margem) }} <span class="text-gray-500">margem</span></div>
+                                    @else
+                                        <div class="text-gray-500">— <span>margem</span></div>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top text-sm text-gray-500 whitespace-nowrap trilha-cel--data" data-label="Última fonte">
+                                {{ optional($lote->ultima)->format('d/m/Y H:i') ?: '—' }}
+                            </td>
+                        </tr>
+                        <tr class="trilha-fontes" @if(! $_expandir) hidden @endif>
+                            <td colspan="6" class="px-3 pb-3 pt-0" style="background-color:#f9fafb">
+                                <table class="w-full text-sm tabela-cards trilha-fontes-tabela">
+                                    <thead class="text-sm text-gray-500">
+                                        <tr>
+                                            <th class="px-2 py-1.5 text-left">Data</th>
+                                            @if($lote->alvos > 1)<th class="px-2 py-1.5 text-left">Alvo</th>@endif
+                                            <th class="px-2 py-1.5 text-left">Fonte</th>
+                                            <th class="px-2 py-1.5 text-left">Resultado</th>
+                                            <th class="px-2 py-1.5 text-left">Código</th>
+                                            <th class="px-2 py-1.5 text-right">Custo provedor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200">
+                                    @foreach($_linhas as $linha)
+                                        @php([$_cor, $_fundo] = $_tom($linha->status))
+                                        <tr>
+                                            <td class="px-2 py-1.5 text-sm text-gray-500 whitespace-nowrap trilha-fcel--data" data-label="Data">
+                                                {{ optional($linha->consultado_em)->format('d/m/Y H:i') ?: '—' }}
+                                            </td>
+                                            @if($lote->alvos > 1)
+                                                <td class="px-2 py-1.5 text-sm trilha-fcel--alvo" data-label="Alvo">
+                                                    <div>
+                                                        <div class="text-gray-900">{{ $linha->alvo_nome ?: '—' }}</div>
+                                                        <div class="text-sm text-gray-500 font-mono">{{ $linha->alvo_documento ? Documento::formatar($linha->alvo_documento) : '' }}</div>
+                                                    </div>
+                                                </td>
+                                            @endif
+                                            <td class="px-2 py-1.5 text-gray-700 trilha-fcel--fonte" data-label="Fonte">
+                                                <div>
+                                                    <div>{{ $linha->fonte_nome }}</div>
+                                                    <div class="text-sm text-gray-500 font-mono">{{ $linha->fonte_chave }}</div>
+                                                </div>
+                                            </td>
+                                            <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
+                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold"
+                                                      style="color:{{ $_cor }};background-color:{{ $_fundo }}">
+                                                    {{ $_rotulo[$linha->status] ?? ($linha->status ?: 'sem registro') }}
+                                                </span>
+                                                @if($linha->error_message)
+                                                    <div class="text-sm text-gray-500 mt-0.5">{{ $linha->error_message }}</div>
+                                                @endif
+                                                @if($linha->tentativas)
+                                                    <div class="text-sm text-gray-500 mt-0.5">{{ $linha->tentativas }} tentativa(s)</div>
+                                                @endif
+                                            </td>
+                                            <td class="px-2 py-1.5 font-mono text-sm trilha-fcel--codigo" data-label="Código">
+                                                <span style="color:{{ $_cor }}">{{ $linha->codigo ?? '—' }}</span>
+                                                {{-- Um número inferido citado à InfoSimples como se tivesse sido lido é
+                                                     uma discussão perdida: a linha diz quando não viu o código. --}}
+                                                @if($linha->codigo_derivado)
+                                                    <div class="text-sm text-gray-500" title="Resultado anterior ao registro do código; inferido do desfecho.">derivado</div>
+                                                @elseif($linha->billable === false)
+                                                    <div class="text-sm text-gray-500" title="A origem não faturou esta chamada.">não faturada</div>
+                                                @endif
+                                            </td>
+                                            {{-- O ledger tem a chave (lote, fonte), não o alvo: num lote de
+                                                 vários alvos a mesma fonte gerou N chamadas e a linha fica
+                                                 em "—". O total honesto está no cabeçalho do pedido. --}}
+                                            <td class="px-2 py-1.5 text-right text-sm text-gray-600 whitespace-nowrap trilha-fcel--custo" data-label="Custo provedor"
+                                                @if($linha->custo === null) title="Sem custo atribuível a esta linha: ou a origem não faturou, ou o lote tem vários alvos e o ledger não guarda qual chamada foi de qual." @endif>
+                                                {{ $linha->custo === null ? '—' : Dinheiro::brl($linha->custo) }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </tbody>
                 @empty
-                    <tr><td colspan="8" class="px-3 py-6 text-center text-gray-400 text-sm">Nenhuma consulta com esses filtros.</td></tr>
+                    <tbody>
+                        <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma consulta com esses filtros.</td></tr>
+                    </tbody>
                 @endforelse
-                </tbody>
             </table>
             </div>
         </div>
 
-        <div class="mt-4">{{ $linhas->links() }}</div>
+        <div class="mt-4">{{ $lotes->links() }}</div>
     </div>
 </div>

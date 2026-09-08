@@ -16,6 +16,19 @@ uses(RefreshDatabase::class);
  * não veio", a única evidência era o log de aplicação. Aqui a fonte e o código do provedor ficam
  * na mesma linha do usuário que pagou por ela.
  */
+/**
+ * Uma chamada faturada pelo fornecedor, no ledger, amarrada ao lote — o que `ProcessarConsultaJob`
+ * passou a gravar em 08/09/2026 marcando o contexto no `RegistroCustoProvedor`.
+ */
+function lancarCustoProvedor(int $loteId, string $fonte, float $reais): void
+{
+    DB::table('provedor_custos')->insert([
+        'provedor' => 'infosimples', 'slug' => 'x/'.$fonte, 'fonte_chave' => $fonte,
+        'custo_reais' => $reais, 'billable' => true, 'code' => 200, 'status' => 'sucesso',
+        'consulta_lote_id' => $loteId, 'origem' => 'consulta', 'created_at' => now(),
+    ]);
+}
+
 beforeEach(function () {
     $this->admin = User::factory()->create(['is_admin' => true]);
     [$this->loteId, $this->participanteId, $this->clienteUserId] = montarLoteParticipante();
@@ -46,15 +59,15 @@ it('nega a tela a quem não é operador', function () {
 });
 
 it('expande a fonte que só existe em _fontes_erro', function () {
-    $linhas = app(TrilhaConsultasService::class)->linhas([]);
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([]);
 
-    expect(collect($linhas->items())->pluck('fonte_chave')->all())
+    expect($linhas->pluck('fonte_chave')->all())
         ->toContain('cnd_federal')
         ->toContain('cnd_estadual');
 });
 
 it('lê o código do sucesso em _fontes_meta e o da falha em _fontes_erro', function () {
-    $linhas = collect(app(TrilhaConsultasService::class)->linhas([])->items())->keyBy('fonte_chave');
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([])->keyBy('fonte_chave');
 
     expect($linhas['cnd_federal']->codigo)->toBe(200)
         ->and($linhas['cnd_federal']->status)->toBe('sucesso')
@@ -71,7 +84,7 @@ it('deriva 200 para o histórico gravado antes do _fontes_meta', function () {
         ]),
     ]);
 
-    $linha = collect(app(TrilhaConsultasService::class)->linhas([])->items())->firstWhere('fonte_chave', 'cndt');
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([])->firstWhere('fonte_chave', 'cndt');
 
     expect($linha->codigo)->toBe(200)
         ->and($linha->codigo_derivado)->toBeTrue()
@@ -84,26 +97,26 @@ it('filtra por usuário', function () {
         chave: 'cndt', dados: ['cndt' => ['status' => 'REGULAR']], status: 'sucesso', codigo: 200,
     ));
 
-    $linhas = app(TrilhaConsultasService::class)->linhas(['user' => $this->clienteUserId]);
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes(['user' => $this->clienteUserId]);
 
-    expect(collect($linhas->items())->pluck('user_id')->unique()->all())->toBe([$this->clienteUserId])
-        ->and(collect($linhas->items())->pluck('fonte_chave')->all())->not->toContain('cndt');
+    expect($linhas->pluck('user_id')->unique()->all())->toBe([$this->clienteUserId])
+        ->and($linhas->pluck('fonte_chave')->all())->not->toContain('cndt');
 });
 
 it('filtra por código do provedor', function () {
-    $linhas = app(TrilhaConsultasService::class)->linhas(['codigo' => 620]);
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes(['codigo' => 620]);
 
-    expect(collect($linhas->items())->pluck('fonte_chave')->all())->toBe(['cnd_estadual']);
+    expect($linhas->pluck('fonte_chave')->all())->toBe(['cnd_estadual']);
 });
 
 it('filtra por fonte', function () {
-    $linhas = app(TrilhaConsultasService::class)->linhas(['fonte' => 'cnd_federal']);
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes(['fonte' => 'cnd_federal']);
 
-    expect(collect($linhas->items())->pluck('fonte_chave')->all())->toBe(['cnd_federal']);
+    expect($linhas->pluck('fonte_chave')->all())->toBe(['cnd_federal']);
 });
 
 it('leva o documento do alvo para a linha', function () {
-    $linha = collect(app(TrilhaConsultasService::class)->linhas([])->items())->first();
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([])->first();
 
     expect($linha->alvo_documento)->toBe('19131243000197')
         ->and($linha->alvo_nome)->toBe('PART')
@@ -137,7 +150,7 @@ it('não confunde campo nem item do cadastro com fonte consultada', function () 
         ]),
     ]);
 
-    $chaves = collect(app(TrilhaConsultasService::class)->linhas([])->items())->pluck('fonte_chave');
+    $chaves = app(TrilhaConsultasService::class)->linhasDosLotes([])->pluck('fonte_chave');
 
     expect($chaves->all())->toBe(['cadastro'])
         ->and($chaves)->not->toContain('cnaes')
@@ -166,7 +179,7 @@ it('mantém na trilha a fonte que saiu do catálogo', function () {
         ]),
     ]);
 
-    $chaves = collect(app(TrilhaConsultasService::class)->linhas([])->items())->pluck('fonte_chave');
+    $chaves = app(TrilhaConsultasService::class)->linhasDosLotes([])->pluck('fonte_chave');
 
     expect($chaves->all())->toBe(['fonte_descontinuada']);
 });
@@ -203,15 +216,81 @@ it('conta os alvos que já saíram do lote em voo', function () {
     expect($voo->concluidos)->toBe(1)->and($voo->percentual)->toBe(100);
 });
 
-it('soma o custo das linhas e o cobrado do lote', function () {
+/**
+ * 🔴 O custo vem do LEDGER (`provedor_custos`), nunca de `_fontes_meta.custo`. Aquele campo é
+ * `Fonte::custoCreditos()` — preço de TABELA. Lê-lo como custo de provedor punha preço de venda na
+ * coluna "custo provedor": no lote 570 dava R$ 2,00 de custo sobre R$ 0,24 faturados, e margem
+ * negativa numa operação de margem zero.
+ */
+it('soma o custo do ledger do provedor, não o preço de tabela da fonte', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
 
     $resumo = app(TrilhaConsultasService::class)->resumo([]);
 
-    expect($resumo->custo)->toBe(0.40)
+    expect($resumo->custo)->toBe(0.26)
+        ->and($resumo->custo_medido)->toBeTrue()
         ->and($resumo->cobrado)->toBe(11.0)
-        ->and($resumo->margem)->toBe(10.6)
+        ->and($resumo->margem)->toBe(10.74)
         ->and($resumo->lotes)->toBe(1);
+});
+
+/**
+ * Custo ZERO não é custo BARATO — quase sempre é custo ainda não medido. `consulta_lote_id` só
+ * passou a ser gravado em 08/09/2026; publicar zero no histórico inverteria o defeito, trocando
+ * margem falsamente negativa por margem falsamente cheia.
+ */
+it('não inventa custo zero para lote com chamada faturada e sem linha no ledger', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+
+    $resumo = app(TrilhaConsultasService::class)->resumo([]);
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    expect($resumo->custo_medido)->toBeFalse()
+        ->and($resumo->lotes_sem_custo)->toBe(1)
+        ->and($lote->custo_medido)->toBeFalse()
+        ->and($lote->custo)->toBeNull()
+        ->and($lote->margem)->toBeNull();
+});
+
+/**
+ * Pedido só de fonte gratuita tem custo zero DE VERDADE — não pode cair no aviso de "não medido",
+ * senão o aviso vira ruído e ninguém mais lê o caso em que ele importa.
+ */
+it('trata como medido o lote em que a origem não faturou nada', function () {
+    [$lote, $participante] = montarLoteParticipante();
+    (new PersistenciaCnpj)->gravar($lote, 'participante', $participante, new ResultadoFonte(
+        chave: 'tjsp_esaj_primeiro_grau',
+        dados: ['tjsp_esaj_primeiro_grau' => ['status' => 'Negativa']],
+        status: 'nao_encontrado', custoCreditos: 0, billable: false, codigo: 200,
+    ));
+
+    $cabecalho = collect(app(TrilhaConsultasService::class)->lotes(['lote' => $lote])->items())->first();
+
+    expect($cabecalho->custo_medido)->toBeTrue()->and($cabecalho->custo)->toBe(0.0);
+});
+
+/**
+ * `creditos_cobrados` é o BRUTO da abertura do lote. A fonte que cobrou e não entregou é estornada
+ * e o dinheiro volta — continuar contando isso como receita inflava a margem para cima. Mesma regra
+ * que o `ExtratoConsumoService` já aplicava ao ler o ledger em vez desta coluna.
+ */
+it('desconta o estorno do cobrado', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+    DB::table('credit_transactions')->insert([
+        'user_id' => $this->clienteUserId, 'amount' => 4, 'balance_after' => 0,
+        'type' => 'consulta_refund', 'source_type' => \App\Models\ConsultaLote::class,
+        'source_id' => $this->loteId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $resumo = app(TrilhaConsultasService::class)->resumo([]);
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    expect($resumo->cobrado)->toBe(7.0)
+        ->and($resumo->margem)->toBe(6.74)
+        ->and($lote->cobrado)->toBe(7.0)
+        ->and($lote->estornado)->toBe(4.0);
 });
 
 /**
@@ -231,6 +310,235 @@ it('filtra por lote', function () {
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    expect(app(TrilhaConsultasService::class)->linhas(['lote' => $this->loteId])->total())->toBe(2)
-        ->and(app(TrilhaConsultasService::class)->linhas(['lote' => $outro])->total())->toBe(0);
+    expect(app(TrilhaConsultasService::class)->linhasDosLotes(['lote' => $this->loteId])->count())->toBe(2)
+        ->and(app(TrilhaConsultasService::class)->linhasDosLotes(['lote' => $outro])->count())->toBe(0);
+});
+
+/**
+ * O agrupamento por lote. A trilha nasceu jogando cada fonte como linha solta: um pedido de 10
+ * fontes ocupava 10 das 50 linhas da página, e cinco pedidos enchiam a tela sem que o operador
+ * conseguisse ver de quantos PEDIDOS estava falando. Agora a página conta lote; a fonte vive
+ * dentro dele.
+ */
+it('agrupa a trilha por lote, uma linha por pedido', function () {
+    $lotes = app(TrilhaConsultasService::class)->lotes([]);
+    $lote = collect($lotes->items())->first();
+
+    expect($lotes->total())->toBe(1)
+        ->and($lote->id)->toBe($this->loteId)
+        ->and($lote->fontes)->toBe(2)
+        ->and($lote->alvos)->toBe(1)
+        ->and($lote->alvo_documento)->toBe('19131243000197')
+        ->and($lote->alvo_nome)->toBe('PART')
+        ->and($lote->user_id)->toBe($this->clienteUserId);
+});
+
+it('quebra o desfecho das fontes no cabeçalho do lote', function () {
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    expect($lote->desfechos)->toBe(['sucesso' => 1, 'erro_participante' => 1]);
+});
+
+it('soma o custo do provedor e o cobrado no cabeçalho do lote', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    expect($lote->custo)->toBe(0.26)
+        ->and($lote->cobrado)->toBe(11.0)
+        ->and($lote->margem)->toBe(10.74);
+});
+
+/**
+ * O custo por LINHA só existe quando dá para atribuir: o ledger tem a chave (lote, fonte) e não
+ * guarda o alvo. Lote de um alvo é exato.
+ */
+it('leva o custo do provedor para a linha da fonte quando o lote tem um alvo só', function () {
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes(['lote' => $this->loteId])->keyBy('fonte_chave');
+
+    expect($linhas['cnd_federal']->custo)->toBe(0.26)
+        ->and($linhas['cnd_estadual']->custo)->toBeNull();
+});
+
+/**
+ * A página conta PEDIDO. Paginar por fonte fazia um único lote de 60 fontes ocupar duas páginas
+ * inteiras e o pedido seguinte sumir da primeira.
+ */
+it('pagina por lote, não por fonte', function () {
+    [$outroLote, $outroParticipante] = montarLoteParticipante();
+    (new PersistenciaCnpj)->gravar($outroLote, 'participante', $outroParticipante, new ResultadoFonte(
+        chave: 'cndt', dados: ['cndt' => ['status' => 'REGULAR']], status: 'sucesso', codigo: 200,
+    ));
+
+    $pagina = app(TrilhaConsultasService::class)->lotes([], porPagina: 1);
+
+    expect($pagina->total())->toBe(2)->and(count($pagina->items()))->toBe(1);
+});
+
+it('conta os alvos quando o lote tem mais de um', function () {
+    $clienteId = DB::table('consulta_lotes')->where('id', $this->loteId)->value('cliente_id');
+    $segundo = DB::table('participantes')->insertGetId([
+        'user_id' => $this->clienteUserId, 'cliente_id' => $clienteId,
+        'documento' => '11222333000181', 'razao_social' => 'OUTRO',
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    (new PersistenciaCnpj)->gravar($this->loteId, 'participante', $segundo, new ResultadoFonte(
+        chave: 'cndt', dados: ['cndt' => ['status' => 'REGULAR']], status: 'sucesso', codigo: 200,
+    ));
+
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    expect($lote->alvos)->toBe(2)
+        ->and($lote->fontes)->toBe(3)
+        ->and($lote->alvo_documento)->toBeNull();
+});
+
+/**
+ * O filtro continua sendo de LINHA. Ele decide quais lotes aparecem e o que abre dentro deles —
+ * um cabeçalho que dissesse "10 fontes" sob o filtro de uma só mentiria sobre o que a expansão
+ * vai mostrar.
+ */
+it('o filtro por fonte encolhe o cabeçalho e derruba o lote sem aquela fonte', function () {
+    [$outroLote, $outroParticipante] = montarLoteParticipante();
+    (new PersistenciaCnpj)->gravar($outroLote, 'participante', $outroParticipante, new ResultadoFonte(
+        chave: 'cndt', dados: ['cndt' => ['status' => 'REGULAR']], status: 'sucesso', codigo: 200,
+    ));
+
+    $lotes = collect(app(TrilhaConsultasService::class)->lotes(['fonte' => 'cnd_federal'])->items());
+
+    expect($lotes->pluck('id')->all())->toBe([$this->loteId])
+        ->and($lotes->first()->fontes)->toBe(1);
+});
+
+it('traz as linhas só dos lotes pedidos', function () {
+    [$outroLote, $outroParticipante] = montarLoteParticipante();
+    (new PersistenciaCnpj)->gravar($outroLote, 'participante', $outroParticipante, new ResultadoFonte(
+        chave: 'cndt', dados: ['cndt' => ['status' => 'REGULAR']], status: 'sucesso', codigo: 200,
+    ));
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([], [$outroLote]);
+
+    expect($linhas->pluck('lote_id')->unique()->all())->toBe([$outroLote])
+        ->and($linhas->pluck('fonte_chave')->all())->toBe(['cndt']);
+});
+
+it('mostra o pedido fechado com as fontes dentro', function () {
+    $this->actingAs($this->admin)->get('/app/admin/consultas')
+        ->assertOk()
+        ->assertSee('#'.$this->loteId)
+        ->assertSee('2 fontes')
+        ->assertSee('CND Federal (Receita/PGFN)')
+        ->assertSee('CND Estadual (SEFAZ)')
+        ->assertSee('data-aberto="0"', false);
+});
+
+/**
+ * Filtrar por código e receber lotes FECHADOS esconderia justamente a linha procurada: o operador
+ * digita 620 e vê um cabeçalho que não diz onde o 620 está.
+ */
+it('abre o lote já expandido quando o filtro é de linha', function () {
+    $this->actingAs($this->admin)->get('/app/admin/consultas?codigo=620')
+        ->assertOk()
+        ->assertSee('data-aberto="1"', false)
+        ->assertDontSee('data-aberto="0"', false);
+});
+
+it('não escreve "1 fontes" no pedido de fonte única', function () {
+    $this->actingAs($this->admin)->get('/app/admin/consultas?fonte=cnd_federal')
+        ->assertOk()
+        ->assertSee('1 fonte')
+        ->assertDontSee('1 fontes');
+});
+
+/**
+ * No celular a linha do lote é um CARD, e card se abre tocando em qualquer lugar — mirar num
+ * chevron de 44px com o polegar é o que faz uma tela "ter mobile" no papel e não no uso.
+ *
+ * O handler mora no <tr>, não no botão: se morasse nos dois, o clique no chevron borbulharia e
+ * a expansão abriria e fecharia no mesmo toque.
+ */
+it('abre o lote clicando em qualquer lugar da linha, não só no chevron', function () {
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+
+    expect($html)->toContain('trilha-lote-cab')
+        ->and($html)->toMatch('/<tr class="[^"]*trilha-lote-cab[^"]*"[^>]*onclick=/')
+        ->and($html)->not->toMatch('/<button[^>]*aria-expanded[^>]*onclick=/');
+});
+
+/**
+ * Os links dentro do cabeçalho (usuário) levam para a trilha já filtrada. Se o clique neles
+ * também expandisse, o operador abriria um lote que a navegação vai descartar no mesmo instante.
+ */
+it('deixa o link do usuário navegar sem expandir o lote', function () {
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+
+    expect($html)->toContain("closest('a')");
+});
+
+/**
+ * O `tabela-cards` genérico rotula célula a célula: no 390px o cabeçalho fechado media 284px
+ * (25 lotes = 8 telas de rolagem) e cada fonte virava um card de 219px — um lote de 17 fontes
+ * ocupava 4,9 telas. O card da trilha tem grid próprio, como o `.admin-users-table`.
+ */
+it('marca as células do card com as classes do grid do celular', function () {
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
+
+    foreach (['trilha-lotes', 'trilha-cel--pedido', 'trilha-cel--usuario', 'trilha-cel--alvo',
+        'trilha-cel--fontes', 'trilha-cel--dinheiro', 'trilha-cel--data'] as $classe) {
+        expect($html)->toContain($classe);
+    }
+});
+
+/**
+ * 🔴 REGRESSÃO DO LOTE 570 (07/09/2026). `error_message` é UMA coluna do RESULTADO, escrita pela
+ * última fonte que não entregou bloco. O guard antigo era `status !== 'sucesso'`, e `nao_encontrado`
+ * não é `sucesso`: as 15 fontes que responderam "nada consta" — com bloco, comprovante e a página
+ * do tribunal arquivada — exibiram o "Um erro inesperado ocorreu e será analisado" do 600 do TJSP
+ * 2º grau, a única fonte que falhou. A dona da consulta concluiu que não podia confiar em nenhuma
+ * das 17 linhas, e estava certa em duvidar da TELA.
+ */
+it('não repete o erro de uma fonte nas linhas que responderam nada consta', function () {
+    [$lote, $participante] = montarLoteParticipante();
+    $p = new PersistenciaCnpj;
+
+    $p->gravar($lote, 'participante', $participante, new ResultadoFonte(
+        chave: 'tjac_esaj_primeiro_grau',
+        dados: ['tjac_esaj_primeiro_grau' => ['status' => 'Negativa', 'nada_consta' => true]],
+        status: 'nao_encontrado', custoCreditos: 0, billable: false, codigo: 200,
+    ));
+    $p->marcarErroFonte($lote, 'participante', $participante, 'tjsp_segundo_grau', 'integracao', 'retry', 600);
+    DB::table('consulta_resultados')->where('consulta_lote_id', $lote)
+        ->update(['error_message' => 'Um erro inesperado ocorreu e será analisado.']);
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes(['lote' => $lote])->keyBy('fonte_chave');
+
+    expect($linhas['tjac_esaj_primeiro_grau']->status)->toBe('nao_encontrado')
+        ->and($linhas['tjac_esaj_primeiro_grau']->error_message)->toBeNull()
+        ->and($linhas['tjsp_segundo_grau']->error_message)->toBe('Um erro inesperado ocorreu e será analisado.');
+});
+
+/**
+ * A hora é da FONTE (`_fontes_meta.em`), não da linha. `consultado_em` é do resultado inteiro e
+ * anda a cada retentativa: no lote 570 uma reconsulta três dias depois carimbou a mesma hora nas 17
+ * fontes, e a trilha mostrava 17 chamadas simultâneas onde houve duas sessões.
+ */
+it('mostra a hora da fonte, não a da última mexida na linha', function () {
+    [$lote, $participante] = montarLoteParticipante();
+    (new PersistenciaCnpj)->gravar($lote, 'participante', $participante, new ResultadoFonte(
+        chave: 'cnd_federal', dados: ['cnd_federal' => ['status' => 'REGULAR']],
+        status: 'sucesso', custoCreditos: 0.40, billable: true, codigo: 200,
+    ));
+
+    // A fonte rodou quando gravou; a LINHA é tocada depois, pela retentativa de outra fonte.
+    $em = DB::table('consulta_resultados')->where('consulta_lote_id', $lote)
+        ->value(DB::raw("resultado_dados->'_fontes_meta'->'cnd_federal'->>'em'"));
+    DB::table('consulta_resultados')->where('consulta_lote_id', $lote)
+        ->update(['consultado_em' => now()->addDays(3)]);
+
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes(['lote' => $lote])->firstWhere('fonte_chave', 'cnd_federal');
+
+    expect($linha->consultado_em->equalTo(\Illuminate\Support\Carbon::parse($em)))->toBeTrue();
 });

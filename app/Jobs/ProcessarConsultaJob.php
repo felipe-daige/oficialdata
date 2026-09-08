@@ -118,6 +118,38 @@ class ProcessarConsultaJob implements ShouldQueue
         return max(60, min($orcamento, $teto));
     }
 
+    /**
+     * Amarra o ledger de custo do provedor a ESTE lote.
+     *
+     * 🔴 `RegistroCustoProvedor::contexto()` existia desde que o ledger nasceu e NINGUÉM o
+     * chamava: em 2026-09-08 as 920 linhas de `provedor_custos` em produção tinham
+     * `consulta_lote_id` nulo — 100%. A falha era muda, do jeito mais caro: a trilha do operador
+     * não conseguia dizer o que UM pedido custou e, para ter algum número, mostrava
+     * `Fonte::custoCreditos()` (preço de TABELA) na coluna "custo provedor". No lote 570 isso
+     * anunciava R$ 2,00 de custo sobre R$ 0,24 realmente faturados pela InfoSimples, e uma margem
+     * de −R$ 1,56 onde a real era zero.
+     *
+     * 🔴 Middleware, e não uma linha no `handle()`, por causa do `finally`. O registro é
+     * **singleton** (`AppServiceProvider`) num worker de processo longo: sem limpar o contexto o
+     * lote seguinte herdaria o id deste, e um job que estoura no meio deixaria a marca colada em
+     * tudo que viesse depois. Errar aqui é pior que não marcar — atribui gasto ao pedido errado.
+     */
+    public function middleware(): array
+    {
+        return [
+            function (self $job, \Closure $next) {
+                $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+                $custo->contexto('consulta', $job->loteId);
+
+                try {
+                    return $next($job);
+                } finally {
+                    $custo->esquecerContexto();
+                }
+            },
+        ];
+    }
+
     public function handle(
         FonteRegistry $registry,
         ThrottleProvider $throttle,
