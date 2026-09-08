@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-04
+atualizado: 2026-09-07
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -524,7 +524,8 @@ F1–F3 são o que separa "funciona no meu teste" de "pode cobrar" — e as trê
 | Onde | Cobre |
 |---|---|
 | `tests/Feature/Rpa/ContratoRpaTest.php` (20) | três estados (incluindo página sem marcador = `FALHA` e a contradição = `FALHA`), `QtdeOcorrencias` 1/0/-1/null, `null` nunca vira `0`, total não somado quando falta parcela, grafia exata do contrato oficial |
-| `tests/Feature/Rpa/RpaClientTest.php` (29) | token em toda chamada, `exige_humano` nos 4 códigos que não se retentam, container fora do ar vira falha declarada, resposta sem estado cai em `FALHA`, canário avisa/não repete/respeita desligamento, **disjuntor** (timeout solitário não abre, 2º abre, manutenção abre na 1ª, resposta boa fecha e zera, falha nossa é ignorada) e a **copy do e-mail** por causa (origem fora ≠ forma mudou) |
+| `tests/Feature/Rpa/RpaClientTest.php` (30) | token em toda chamada, `exige_humano` nos 4 códigos que não se retentam, container fora do ar vira falha declarada, resposta sem estado cai em `FALHA`, canário avisa/não repete/respeita desligamento, **disjuntor** (timeout solitário não abre, 2º abre, manutenção abre na 1ª, resposta boa fecha e zera, falha nossa é ignorada) e a **copy do e-mail** por causa (origem fora ≠ forma mudou). ⚠️ O gate de `RPA_TOKEN` é pinado a `--alvo=onr`: o token é credencial do CONTÊINER, e a CNDT não passa mais por ele |
+| `tests/Unit/Consultas/CndtCanarioTest.php` (22) · `tests/Feature/Rpa/CndtCanarioComandoTest.php` (4) | 🔴 **acesso ≠ forma** no canário da CNDT: GET repete trocando de nó (só com saída residencial — sem nó a trocar, repetir é bater no tribunal pela mesma resposta), HTTP de erro é `ORIGEM_INDISPONIVEL` e não reprova checagem nenhuma, POST de emissão nunca repete, disjuntor abre na 1ª só por FORMA, corrida verde zera o streak, e o e-mail manda a ação certa por alvo |
 | `docker/rpa/testes/fundacao.test.js` (10) | serialização real da fila, mutex que sobrevive a tarefa que explode, renovação proativa aos 70 % do TTL, redação de senha e de credencial em query string |
 | `docker/rpa/testes/preenchimento.test.js` (3) | 🔴 contra chromium de verdade: `page.type()` trunca no `maxlength`, atribuição de `value` não trunca, e o `FormData` do formulário carrega os 14 caracteres. Existe porque a primeira versão concluiu o contrário |
 
