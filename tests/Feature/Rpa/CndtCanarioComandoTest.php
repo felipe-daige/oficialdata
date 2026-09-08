@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AdminPendencia;
 use App\Models\User;
 use App\Notifications\RpaCanarioQuebrouAdmin;
 use App\Services\Rpa\CndtDisponibilidade;
@@ -98,4 +99,73 @@ it('corrida verde reaprova a fonte: fecha o disjuntor e zera o streak', function
         ->and((new CndtDisponibilidade)->falhasSeguidas())->toBe(0);
 
     Notification::assertNothingSent();
+});
+
+/**
+ * A pendência no kanban do operador (`/app/admin/pendencias`).
+ *
+ * 🔴 A regra é "saiu do catálogo", não "reprovou" — decisão do Felipe em 2026-09-08. O canário roda
+ * de dez em dez minutos: registrar toda reprovação transformaria o kanban no mesmo ruído que a
+ * janela de 6 h do e-mail existe para evitar.
+ */
+it('abre pendência no kanban quando a fonte sai do catálogo', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    Http::fake(['cndt-certidao.tst.jus.br/*' => Http::response('', 503)]);
+
+    $this->artisan('rpa:canario --alvo=cndt');
+    $this->artisan('rpa:canario --alvo=cndt');
+    expect(AdminPendencia::count())->toBe(0);   // ainda vendendo: nada no kanban
+
+    $this->artisan('rpa:canario --alvo=cndt');  // 3ª: o disjuntor abre
+
+    $p = AdminPendencia::sole();
+    expect($p->titulo)->toContain('CNDT / TST')->toContain('ORIGEM_INDISPONIVEL')
+        ->and($p->status)->toBe(AdminPendencia::STATUS_ABERTA)
+        ->and($p->esta_vencida)->toBeTrue()
+        // Curto: a causa e a ação, sem a história — essa vive no e-mail.
+        ->and(mb_strlen((string) $p->nota))->toBeLessThan(500)
+        ->and($p->nota)->toContain('parou de vender')
+        ->and($p->nota)->toContain('IP')
+        ->and($p->nota)->not->toContain('seletores.json');
+});
+
+it('não duplica: a fonte que sai de novo atualiza a pendência que já está aberta', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    Http::fake(['cndt-certidao.tst.jus.br/*' => Http::response('', 503)]);
+
+    // Layout abre na 1ª — dois ciclos de saída, com a janela do disjuntor vencendo entre eles.
+    config(['rpa.cndt.falhas_para_abrir' => 1]);
+    $this->artisan('rpa:canario --alvo=cndt');
+    (new CndtDisponibilidade)->fechar();
+    $this->artisan('rpa:canario --alvo=cndt');
+
+    expect(AdminPendencia::count())->toBe(1);
+});
+
+it('a pendência do ONR manda corrigir o seletor, não o CndtOrigem', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    config(['rpa.base_url' => 'http://rpa:3000', 'rpa.token' => 'tok']);
+    Http::fake(['rpa:3000/*' => Http::response([
+        'estado' => 'FALHA', 'codigo' => 'FONTE_EM_MANUTENCAO', 'quebradas' => [], 'checagens' => [],
+    ], 200)]);
+
+    $this->artisan('rpa:canario --alvo=onr');
+
+    $p = AdminPendencia::sole();
+    expect($p->titulo)->toContain('ONR / RI Digital')
+        ->and($p->nota)->not->toContain('CndtOrigem.php');
+});
+
+it('--sem-aviso não escreve no kanban', function () {
+    Notification::fake();
+    User::factory()->create(['is_admin' => true]);
+    config(['rpa.cndt.falhas_para_abrir' => 1]);
+    Http::fake(['cndt-certidao.tst.jus.br/*' => Http::response('', 503)]);
+
+    $this->artisan('rpa:canario --alvo=cndt --sem-aviso');
+
+    expect(AdminPendencia::count())->toBe(0);
 });

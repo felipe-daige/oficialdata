@@ -51,8 +51,14 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
      */
     private function origemFora(): bool
     {
+        return self::codigoDeAcesso($this->codigo);
+    }
+
+    /** {@see self::origemFora()} sem instância, para quem só tem o código na mão. */
+    public static function codigoDeAcesso(string $codigo): bool
+    {
         return in_array(
-            $this->codigo,
+            $codigo,
             [
                 ...RpaDisponibilidade::CODIGOS_INDISPONIVEL,
                 ...RpaDisponibilidade::CODIGOS_SEM_RESPOSTA,
@@ -77,25 +83,62 @@ class RpaCanarioQuebrouAdmin extends Notification implements ShouldQueue
      */
     private function oQueFazer(): string
     {
-        if ($this->origemFora()) {
-            return 'O que fazer: conferir se a origem está no ar, e por qual IP estamos saindo — '
-                .'`RPA_CNDT_VIA_PROXY_RESIDENCIAL` liga e desliga a saída residencial sem deploy. '
-                .'Passando de algumas horas, conferir manutenção anunciada do órgão. Quando voltar, '
-                .'rodar `rpa:canario` para provar que só a disponibilidade tinha caído, e não a forma.';
-        }
+        return self::acaoPara($this->alvo, $this->codigo);
+    }
 
-        if (! $this->formaMudou()) {
-            return 'O que fazer: abrir o log do canário e conferir o código antes de mexer na '
-                .'integração — este desfecho não diz por si qual das causas foi.';
-        }
+    /**
+     * O passo a passo por (alvo, código), sem instância.
+     *
+     * 🔴 Público porque o `rpa:canario` abre uma PENDÊNCIA no kanban do admin com a mesma causa que
+     * mandou por e-mail (2026-09-08). Uma segunda tabela de "código → o que fazer" divergiria da
+     * primeira no primeiro código novo, e as duas estariam mandando o operador a lugares diferentes.
+     */
+    public static function acaoPara(string $alvo, string $codigo, bool $curta = false): string
+    {
+        // 🔴 O alvo importa TAMBÉM no ramo de acesso. Enquanto não importava, a pendência do ONR
+        // mandava conferir `RPA_CNDT_VIA_PROXY_RESIDENCIAL` — env de outra fonte, que não muda nada
+        // no ONR. Só apareceu quando o texto foi renderizado e lido (2026-09-08).
+        $cndt = str_contains($alvo, 'CNDT');
 
-        return str_contains($this->alvo, 'CNDT')
-            ? 'O que fazer: comparar a resposta da origem com o contrato medido em '
-                .'`docs/plataforma/rpa/cndt-tst.md` §4 e corrigir `app/Services/Consultas/Cndt/CndtOrigem.php`. '
-                .'A CNDT não tem seletor desde 2026-09-05 — é API JSON, não navegador.'
-            : 'O que fazer: abrir o comprovante arquivado, comparar com a medição anterior e '
-                .'atualizar `docker/rpa/seletores.json` — os seletores vivem num arquivo só justamente '
-                .'para esta correção ser um diff de dados, não uma caça a string no código.';
+        [$acao, $porque] = match (true) {
+            self::codigoDeAcesso($codigo) => $cndt
+                ? [
+                    'Conferir se a origem está no ar e por qual IP estamos saindo.',
+                    '`RPA_CNDT_VIA_PROXY_RESIDENCIAL` liga e desliga a saída residencial sem deploy. '
+                        .'Quando voltar, rodar `rpa:canario` para provar que só a disponibilidade tinha '
+                        .'caído, e não a forma.',
+                ]
+                : [
+                    'Conferir se o órgão anunciou manutenção.',
+                    'A página de manutenção é declaração deles — não há seletor nosso a corrigir. '
+                        .'Quando voltar, rodar `rpa:canario` para provar que só a disponibilidade tinha caído.',
+                ],
+
+            $codigo === 'CAPTCHA_VISIVEL' => [
+                'A origem passou a exibir captcha e a fonte parou de propósito.',
+                'Resolver captcha não é o nosso caminho: é decisão de produto, não conserto.',
+            ],
+
+            in_array($codigo, ['FORMA_INESPERADA', 'SELETOR_AUSENTE', 'CLASSE_ILEGIVEL'], true) => $cndt
+                ? [
+                    'Comparar a resposta da origem com o contrato e corrigir `app/Services/Consultas/Cndt/CndtOrigem.php`.',
+                    'O contrato medido está em `docs/plataforma/rpa/cndt-tst.md` §4. A CNDT não tem '
+                        .'seletor desde 2026-09-05 — é API JSON, não navegador.',
+                ]
+                : [
+                    'Abrir o comprovante arquivado, comparar com a medição anterior e atualizar `docker/rpa/seletores.json`.',
+                    'Os seletores vivem num arquivo só justamente para esta correção ser um diff de '
+                        .'dados, não uma caça a string no código.',
+                ],
+
+            default => [
+                'Conferir o código no log do canário antes de mexer na integração.',
+                'Este desfecho não diz por si qual das causas foi.',
+            ],
+        };
+
+        // A curta vai para o kanban, que é fila; a longa para o e-mail, que é documento.
+        return $curta ? $acao : 'O que fazer: '.$acao.' '.$porque;
     }
 
     public function toMail(object $notifiable): MailMessage

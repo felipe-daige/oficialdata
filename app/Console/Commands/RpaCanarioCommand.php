@@ -2,11 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AdminPendencia;
 use App\Notifications\RpaCanarioQuebrouAdmin;
 use App\Services\Consultas\Cndt\CndtOrigem;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
+use App\Services\Rpa\RpaDisponibilidade;
+use App\Support\HoraBr;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -78,6 +81,10 @@ class RpaCanarioCommand extends Command
                 continue;
             }
 
+            // Medido ANTES da corrida: a pendência é da TRANSIÇÃO (vendia, parou), não do estado.
+            // Sem isto, uma fonte que já estava fora abriria pendência a cada dez minutos.
+            $vendiaAntes = ! $this->foraDoCatalogo($alvo);
+
             $resultado = $alvo === 'cndt' ? (new CndtOrigem)->canario() : $rpa->canario();
             $estado = EstadoLeitura::de($resultado['estado'] ?? null);
 
@@ -144,14 +151,100 @@ class RpaCanarioCommand extends Command
                 $avisar = $abriu;
             }
 
-            if ($avisar && ! $this->option('sem-aviso')) {
-                $this->avisar($alvo, $rotulo, $codigo, $quebradas, $resultado);
+            if (! $this->option('sem-aviso')) {
+                // 🔴 A pendência é do que PAROU DE VENDER — decisão do Felipe, 2026-09-08. O e-mail
+                // é empurrado e some na caixa de entrada; o kanban é onde o que precisa de mão
+                // humana fica visível até alguém encostar. Fora do gate do e-mail de propósito: a
+                // janela anti-repetição de 6 h pode calar o e-mail, e a fonte ter saído do catálogo
+                // mesmo assim.
+                if ($vendiaAntes && $this->foraDoCatalogo($alvo)) {
+                    $this->abrirPendencia($rotulo, $codigo, $quebradas);
+                }
+
+                if ($avisar) {
+                    $this->avisar($alvo, $rotulo, $codigo, $quebradas, $resultado);
+                }
             }
 
             $pior = self::FAILURE;
         }
 
         return $pior;
+    }
+
+    /**
+     * A fonte deste alvo está fora do catálogo agora?
+     *
+     * Cada alvo tem o SEU disjuntor: `cndt` o próprio ({@see CndtDisponibilidade}), `onr` o do
+     * contêiner ({@see RpaDisponibilidade}, que só o fluxo da Pesquisa Prévia observa). Reusar um
+     * para o outro faria um sucesso da CNDT fechar o disjuntor do ONR.
+     */
+    private function foraDoCatalogo(string $alvo): bool
+    {
+        return $alvo === 'cndt'
+            ? (new CndtDisponibilidade)->degradada()
+            : ! app(RpaDisponibilidade::class)->disponivel();
+    }
+
+    /**
+     * Uma linha no kanban do operador quando a fonte sai do catálogo.
+     *
+     * 🔴 UMA pendência aberta por alvo, atualizada em vez de duplicada: o canário da CNDT roda de
+     * dez em dez minutos e a janela do disjuntor é de dez — uma linha por saída encheria o kanban
+     * do mesmo ruído que a janela de 6 h do e-mail existe para evitar.
+     *
+     * O texto é curto de propósito: título com o alvo e a causa, três linhas de nota. Quem quiser a
+     * história abre o e-mail, que é o documento.
+     *
+     * @param  list<string>  $quebradas
+     */
+    private function abrirPendencia(string $rotulo, string $codigo, array $quebradas): void
+    {
+        try {
+            // `criado_por` é NOT NULL: a pendência nasce no nome do primeiro admin, o mesmo grupo
+            // que recebe o e-mail. Não há usuário de máquina neste schema.
+            $admin = \App\Models\User::where('is_admin', true)->orderBy('id')->first();
+
+            if ($admin === null) {
+                return;
+            }
+
+            $titulo = "Canário: {$rotulo} saiu do catálogo ({$codigo})";
+
+            $nota = implode("\n", array_filter([
+                'Detectado pelo `rpa:canario` em '.HoraBr::agora().'. A fonte parou de vender.',
+                $quebradas === [] ? null : 'Checagens quebradas: '.implode(', ', $quebradas).'.',
+                RpaCanarioQuebrouAdmin::acaoPara($rotulo, $codigo, curta: true),
+                // Só a degradação transitória volta sozinha. Contrato quebrado espera mão humana —
+                // prometer o contrário faria o operador deixar a fonte parada esperando por nada.
+                in_array($codigo, CndtDisponibilidade::CODIGOS_LAYOUT, true)
+                    ? 'Não volta sozinha: o disjuntor reabre a fonte em minutos, e ela quebra de novo até o conserto.'
+                    : 'Volta sozinha quando uma corrida do canário ou uma consulta passar.',
+            ]));
+
+            $aberta = AdminPendencia::abertas()->where('titulo', $titulo)->first();
+
+            if ($aberta !== null) {
+                $aberta->update(['nota' => $nota, 'lembrar_em' => now()]);
+                $this->comment('Pendência do admin atualizada (já havia uma aberta para este alvo).');
+
+                return;
+            }
+
+            AdminPendencia::create([
+                'titulo' => $titulo,
+                'nota' => $nota,
+                // Fonte fora do catálogo é de hoje: nasce vencida, no topo da fila do operador.
+                'lembrar_em' => now(),
+                'status' => AdminPendencia::STATUS_ABERTA,
+                'criado_por' => $admin->id,
+            ]);
+
+            $this->comment('Pendência aberta em /app/admin/pendencias.');
+        } catch (\Throwable $e) {
+            // Mesma regra do aviso: registrar a pendência nunca pode derrubar o canário.
+            Log::warning('Falha ao abrir pendência do canário', ['erro' => $e->getMessage()]);
+        }
     }
 
     /** @param array<string, mixed> $resultado */

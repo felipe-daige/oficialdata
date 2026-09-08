@@ -198,7 +198,7 @@ it('código que não é captcha, acesso nem forma não inventa diagnóstico', fu
 
     $email = implode(' ', array_map(fn ($l) => (string) $l, $aviso->toMail(new stdClass)->introLines));
 
-    expect($email)->toContain('conferir o código')
+    expect($email)->toContain('Conferir o código')
         ->and($email)->not->toContain('forma do portal mudou')
         ->and($email)->not->toContain('não respondeu');
 });

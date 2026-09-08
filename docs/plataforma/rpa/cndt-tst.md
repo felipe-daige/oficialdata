@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-07
+atualizado: 2026-09-08
 owner: OficialData
 tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 ---
@@ -237,6 +237,7 @@ do ar e o operador mandado ao arquivo errado. Foi o que chegou à caixa de entra
 | Corrida verde só imprimia | Corrida verde chama `registrarSucesso()` — o disjuntor vence em 10 min mas o streak dura 180, e a fonte voltava ao catálogo com 3 falhas já contadas |
 | E-mail: uma copy para "origem fora", outra para "forma" | Três ramos de causa, e o **passo a passo por alvo**: na CNDT ele aponta `CndtOrigem.php` + §4 deste doc; no ONR segue apontando `seletores.json` |
 | Toda reprovação manda e-mail | Falha de acesso só avisa quando **tira a fonte do catálogo**. Enquanto ela vende, não há decisão humana a tomar — o log e o exit code guardam a trilha |
+| O aviso morria na caixa de entrada | A saída do catálogo também vira **linha no kanban** (`/app/admin/pendencias`), com a mesma causa e a ação curta. UMA aberta por alvo, atualizada em vez de duplicada |
 
 🔴 **A regra que fica: repetição de GET é do TRANSPORTE, e trocar de nó só resolve o que é do nó.**
 Sem saída residencial não há nó para trocar — repetir seria bater três vezes num tribunal para
@@ -568,6 +569,20 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
    (amostra 1) → `RPA_CNDT_OCR_PROVIDER=2captcha`. Áudio (WAV) fica de contingência, não entra agora.
 
 ## 11. Log de progresso
+
+- **2026-09-08 (a saída do catálogo vira pendência no kanban)** — o e-mail é empurrado e some na
+  caixa de entrada, e o que ele anuncia é uma fonte que PAROU DE VENDER. Agora o `rpa:canario`
+  também abre uma linha em `/app/admin/pendencias` — **só na transição** (vendia, parou), medida
+  antes e depois da corrida por alvo, cada um no SEU disjuntor. Uma pendência aberta por alvo,
+  atualizada em vez de duplicada (o canário roda de 10 em 10 min e a janela do disjuntor é de 10).
+  Fica FORA do gate do e-mail de propósito: a janela anti-repetição de 6 h pode calar o e-mail com
+  a fonte saindo do catálogo mesmo assim.
+  🔴 Dois defeitos que só apareceram ao RENDERIZAR o texto e lê-lo: a ação do ramo de acesso era a
+  mesma para os dois alvos, então a pendência do ONR mandava conferir `RPA_CNDT_VIA_PROXY_RESIDENCIAL`
+  — env de outra fonte, que não muda nada lá; e o rodapé prometia "volta sozinha" também para
+  `FORMA_INESPERADA`, que é justamente o que NÃO volta sem mão humana. A tabela de causa→ação virou
+  `RpaCanarioQuebrouAdmin::acaoPara($alvo, $codigo, curta:)` — fonte única, curta no kanban (fila) e
+  longa no e-mail (documento). Testes: `CndtCanarioComandoTest` 4 → 8.
 
 - **2026-09-07 (o canário passou a saber POR QUE reprovou)** — a cadência de 10 min da §4.5 expôs que
   o canário rotulava toda falha como `FORMA_INESPERADA`: nó ruim de proxy tirava a CNDT do catálogo
