@@ -23,7 +23,7 @@
 ## Modelo comercial
 
 - **Saldo pré-pago em reais**, sem mensalidade obrigatória: paga-se por consulta executada.
-- Conta nova recebe **R$ {{ $trialSaldo }} de saldo grátis, válido por {{ $trialDias }} dias**, sem cartão.
+- Conta nova recebe **R$ {{ $trialSaldo }} de saldo grátis, válido por {{ $trialDias }} dias**, sem cartão. O saldo é creditado quando o e-mail do cadastro é confirmado.
 - Consulta que a origem não conseguiu responder não é cobrada — o valor volta para o saldo.
 
 ## Três operações na mesma plataforma

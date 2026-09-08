@@ -177,6 +177,13 @@ Route::get('/criar-conta', function (\Illuminate\Http\Request $request) {
 Route::post('/cadastro/validar-etapa', [AuthController::class, 'validarEtapaSignup'])
     ->middleware('throttle:20,10,signup-validar-etapa')
     ->name('signup.validar-etapa');
+// Ficha pública do CNPJ digitado no cadastro (razão social + situação). Grátis: mesma origem
+// do `/consulta/{cnpj}` aberto. Balde de throttle PRÓPRIO pelo mesmo motivo das rotas acima —
+// se dividisse com o POST /cadastro, digitar o documento gastaria as tentativas de cadastrar.
+Route::post('/cadastro/consultar-documento', [AuthController::class, 'consultarDocumentoSignup'])
+    ->middleware('throttle:20,10,cadastro-documento')
+    ->name('signup.consultar-documento');
+
 // Funil do cadastro: contador agregado de quem alcançou cada etapa (sem identificador nenhum —
 // ver App\Models\SignupFunilDia). Limite mais folgado que o da validação porque é uma batida por
 // etapa por carga de página, e responde 204 mesmo quando ignora.

@@ -553,8 +553,11 @@
                 </div>
 
                 <div class="pricing-balance-card">
+                    {{-- "Entra no cadastro" era verdade até 2026-09-08. Hoje o saldo é creditado
+                         na confirmação do e-mail (`SaldoService::liberarTrialPendente`), e a
+                         vitrine de preço é o pior lugar para uma promessa que não se cumpre. --}}
                     <div class="pricing-balance-head">
-                        <small>Entra no cadastro</small>
+                        <small>Liberado ao confirmar seu e-mail</small>
                         <span class="pricing-balance-chip">{{ $trialDays }} dias</span>
                     </div>
                     <div class="pricing-balance-value">@brl($trialBalance)</div>

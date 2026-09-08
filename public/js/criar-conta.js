@@ -865,6 +865,123 @@ function initCriarConta() {
     });
 
     /*
+     * ─────────────────── Ficha pública do documento (grátis, nunca barra) ───────────────────
+     *
+     * Ao sair do campo CPF/CNPJ, busca a razão social na Receita (mesma origem aberta do
+     * /consulta, cache de 12h, custo zero) e devolve três coisas: preenche `empresa`, avisa
+     * sobre situação cadastral e confirma se o CPF do responsável consta no quadro societário.
+     *
+     * 🔴 Três invariantes, todas já pagas em outro lugar do produto:
+     *   1. NUNCA sobrescreve o que a pessoa digitou — só preenche `empresa` vazio.
+     *   2. NUNCA bloqueia. Falha, timeout, 429 e origem fora do ar saem em silêncio; o
+     *      formulário segue como se o campo nunca tivesse sido consultado. Quem barra é o
+     *      dígito verificador, no servidor.
+     *   3. NUNCA repete a mesma chamada — `ultimoConsultado` guarda o que já foi perguntado,
+     *      senão sair e voltar do campo consulta a origem de terceiro de novo.
+     */
+    const urlDocumento = form.dataset.urlDocumento || '';
+    const slotDoc = form.querySelector('[data-doc-info]');
+    let ultimoConsultado = '';
+
+    function mostrarInfoDoc(texto, tom) {
+        if (!slotDoc) return;
+        slotDoc.textContent = texto || '';
+        if (tom) {
+            slotDoc.setAttribute('data-tom', tom);
+        } else {
+            slotDoc.removeAttribute('data-tom');
+        }
+    }
+
+    async function consultarDocumento() {
+        if (!urlDocumento) return;
+
+        const bruto = valor('documento');
+        const digitos = bruto.replace(/\D/g, '');
+
+        // Só CPF e CNPJ completos. Documento pela metade não é erro ainda — é alguém digitando.
+        if (digitos.length !== 11 && digitos.length !== 14) {
+            ultimoConsultado = '';
+            mostrarInfoDoc('');
+            return;
+        }
+
+        if (digitos === ultimoConsultado) return;
+        ultimoConsultado = digitos;
+
+        if (digitos.length === 11) {
+            mostrarInfoDoc('');
+            return;
+        }
+
+        const dados = new FormData();
+        dados.append('documento', bruto);
+        const cpfResponsavel = valor('cpf');
+        if (cpfResponsavel) dados.append('cpf', cpfResponsavel);
+
+        mostrarInfoDoc('Consultando a Receita Federal…');
+
+        try {
+            const resposta = await fetch(urlDocumento, {
+                method: 'POST',
+                body: dados,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': token(),
+                    Accept: 'application/json',
+                },
+            });
+
+            // 422 aqui é DV quebrado, e quem diz isso é a validação do campo no submit da
+            // etapa — repetir a bronca em dois lugares dá duas mensagens para um erro só.
+            if (!resposta.ok) {
+                mostrarInfoDoc('');
+                return;
+            }
+
+            const json = await resposta.json();
+            const campoEmpresa = campo('empresa');
+            const vazio = campoEmpresa && !campoEmpresa.value.trim();
+            let preencheu = false;
+
+            if (json.razao_social && vazio) {
+                campoEmpresa.value = json.razao_social;
+                limparErro('empresa');
+                preencheu = true;
+            }
+
+            if (json.aviso) {
+                mostrarInfoDoc(json.aviso, 'aviso');
+                return;
+            }
+
+            if (json.razao_social) {
+                // Quando o campo Empresa acabou de ser preenchido, repetir a razão social aqui
+                // seria imprimir duas vezes o mesmo texto em duas linhas coladas. O que a pessoa
+                // não sabe é DE ONDE veio — e que dá para trocar. Quando ela já tinha digitado
+                // um nome, aí sim o que interessa é ver o nome oficial ao lado do dela.
+                const partes = [preencheu ? 'Preenchido pela Receita Federal' : 'Na Receita: ' + json.razao_social];
+                if (json.local) partes.push(json.local);
+                if (json.socio_confere) partes.push('CPF do responsável consta no quadro societário');
+                mostrarInfoDoc(partes.join(' · '), 'ok');
+                return;
+            }
+
+            mostrarInfoDoc('');
+        } catch (e) {
+            // Origem de terceiro caiu, rede do visitante oscilou, adblock comeu o fetch: o
+            // cadastro não depende disto para funcionar.
+            mostrarInfoDoc('');
+        }
+    }
+
+    const campoDocumento = campo('documento');
+    if (campoDocumento) {
+        campoDocumento.addEventListener('change', consultarDocumento);
+        campoDocumento.addEventListener('blur', consultarDocumento);
+    }
+
+    /*
      * Ordem importa. Máscara é enfeite; persona e fase são o funcionamento da tela.
      *
      * Com `aplicarMascaras()` na frente, uma falha dela derrubava o init inteiro antes de

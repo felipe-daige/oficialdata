@@ -34,11 +34,14 @@ class BoasVindasNotification extends Notification implements ShouldQueue
         return $mail
             ->subject('Sua conta OficialData está pronta')
             ->greeting('Bem-vindo, '.$notifiable->name.'.')
-            ->line('Sua conta está no ar. Para você testar com dado real, já creditamos um saldo de boas-vindas — **sem cartão e sem cobrança automática** no fim do período.')
+            // 🔴 O saldo NÃO existe quando este e-mail sai (2026-09-08): ele é creditado ao
+            // confirmar o e-mail. Prometer no passado manda a pessoa abrir o painel esperando o
+            // valor e encontrar R$ 0,00 — e este é justamente o e-mail que traz o link.
+            ->line('Sua conta está no ar. Reservamos um saldo de boas-vindas para você testar com dado real — **sem cartão e sem cobrança automática** no fim do período. Falta só confirmar seu e-mail no botão abaixo para ele entrar na conta.')
             ->line(Blocos::hero(
                 Blocos::brl($this->saldoTrial),
-                'Saldo de boas-vindas',
-                'Válido por '.$this->validadeDias.' dias · vale para qualquer consulta'
+                'Saldo de boas-vindas · aguardando confirmação',
+                'Válido por '.$this->validadeDias.' dias a partir da confirmação · vale para qualquer consulta'
             ))
             ->line('## Por onde começar')
             ->line(Blocos::passos([

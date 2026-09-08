@@ -42,6 +42,38 @@
         <x-abas-pagina familia="financeiro" atual="saldo"
             descricao="Escolha o valor, pague por cartão ou Pix e o saldo entra na conta assim que o pagamento é confirmado." />
 
+        {{-- Trial retido até a confirmação do e-mail (2026-09-08).
+
+             Saldo R$ 0,00 sem explicação é indistinguível de "acabou": quem não entende por que
+             está zerado não procura o link no e-mail, some. Por isso o valor prometido aparece
+             por extenso e o reenvio fica a um clique.
+
+             `trial_used` é a trava e cobre as contas anteriores à mudança, que receberam o saldo
+             na porta e nunca confirmaram — prometer de novo a elas seria mentira. Só o DONO vê:
+             é o e-mail dele e o saldo é da conta dele, não do colaborador que está olhando. --}}
+        {{-- ⚠️ Condição inline, sem `@php(...)`: o `storePhpBlocks` do Blade casa `@php … @endphp`
+             por regex ANTES de compilar diretiva, então um `@php()` curto aqui emparelha com o
+             `@endphp` da trilha lá embaixo e engole a tela inteira num bloco PHP cru. --}}
+        @if((! isset($accountContext) || $accountContext->isOwner()) && ! auth()->user()->hasVerifiedEmail() && ! auth()->user()->trial_used)
+            <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: #b45309;">
+                <p class="text-sm font-semibold text-gray-600">Saldo grátis aguardando liberação</p>
+                <p class="mt-2 text-sm text-gray-700">
+                    Seus <strong>@brl((float) config('trial.saldo_reais'))</strong> de saldo grátis por
+                    {{ (int) config('trial.validade_dias') }} dias estão aguardando a confirmação do seu e-mail.
+                    Abra o link que enviamos para <strong>{{ auth()->user()->email }}</strong> e o valor entra na hora —
+                    os {{ (int) config('trial.validade_dias') }} dias começam a contar só a partir daí.
+                </p>
+                <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
+                    @csrf
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 rounded px-3 py-2 text-sm font-semibold text-white cursor-pointer"
+                            style="background-color: #b45309;">
+                        Reenviar o e-mail de confirmação
+                    </button>
+                </form>
+            </div>
+        @endif
+
         @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4 {{ ($trialResumo['is_active'] ?? false) ? 'border-l-blue-500' : 'border-l-amber-500' }}">
                 <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Status do trial</p>

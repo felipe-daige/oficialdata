@@ -776,7 +776,7 @@
                 <article class="od-price-step od-reveal">
                     <span class="od-price-step__number">Experimente</span>
                     <h3>Conta gratuita</h3>
-                    <p>Entre sem cartão, conheça a operação e use o saldo de boas-vindas em consultas e recursos elegíveis.</p>
+                    <p>Entre sem cartão, confirme seu e-mail para liberar o saldo de boas-vindas e use em consultas e recursos elegíveis.</p>
                     <strong>@brl($trialSaldo) por {{ $trialDias }} dias</strong>
                 </article>
                 <article class="od-price-step od-price-step--accent od-reveal">

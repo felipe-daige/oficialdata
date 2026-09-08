@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\ConfirmarTrocaEmailNotification;
+use App\Services\SaldoService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,10 +19,17 @@ use Illuminate\Validation\Rule;
  * Troca de e-mail: confirmação SEMPRE no e-mail NOVO antes de aplicar (protege
  * contra digitar o e-mail de terceiro). Até confirmar, o e-mail antigo continua
  * válido pra login. Sem tabela de token — link assinado + `users.pending_email`.
+ *
+ * 🔴 Desde 2026-09-08 é AQUI que o trial de signup é creditado. A verificação continua soft
+ * (não existe middleware `verified`): quem não confirma navega o app inteiro, só não ganha
+ * saldo. O gate é o dinheiro, não a porta — e por isso os dois caminhos que carimbam
+ * `email_verified_at` chamam `SaldoService::liberarTrialPendente()`.
  */
 class EmailVerificationController extends Controller
 {
     use RespondeAjax;
+
+    public function __construct(private readonly SaldoService $saldo) {}
 
     /** Reenvia o link de verificação pro e-mail atual da conta. */
     public function reenviar(Request $request)
@@ -56,7 +64,11 @@ class EmailVerificationController extends Controller
         $user->markEmailAsVerified();
         event(new Verified($user));
 
-        return $this->redirectConfirmacao('success', 'E-mail verificado com sucesso.');
+        $liberado = $this->saldo->liberarTrialPendente($user);
+
+        return $this->redirectConfirmacao('success', $liberado > 0
+            ? 'E-mail verificado. '.\App\Support\Dinheiro::brl($liberado).' de saldo grátis liberados na sua conta.'
+            : 'E-mail verificado com sucesso.');
     }
 
     /**
@@ -132,7 +144,10 @@ class EmailVerificationController extends Controller
         $alvo->email_verified_at = now();
         $alvo->save();
 
-        return $this->redirectConfirmacao('success', 'E-mail de acesso atualizado para '.$alvo->email.'.');
+        $liberado = $this->saldo->liberarTrialPendente($alvo);
+
+        return $this->redirectConfirmacao('success', 'E-mail de acesso atualizado para '.$alvo->email.'.'
+            .($liberado > 0 ? ' '.\App\Support\Dinheiro::brl($liberado).' de saldo grátis liberados.' : ''));
     }
 
     /**

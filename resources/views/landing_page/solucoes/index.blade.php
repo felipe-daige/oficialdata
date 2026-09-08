@@ -212,6 +212,6 @@
     @include('landing_page.solucoes._cta-final', [
         'kicker' => 'A plataforma cresce com a sua operação',
         'titulo' => 'Comece pelo documento que já está na sua mesa.',
-        'texto' => 'Crie a conta com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo grátis por '.$trialDays.' dias. Importe uma escrituração, consulte um CNPJ ou busque os processos de uma parte — e veja o resto da plataforma reagir a isso.',
+        'texto' => 'Crie a conta com '.\App\Support\TrialOferta::comCondicao().'. Importe uma escrituração, consulte um CNPJ ou busque os processos de uma parte — e veja o resto da plataforma reagir a isso.',
     ])
 </div>

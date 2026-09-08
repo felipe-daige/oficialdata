@@ -209,6 +209,41 @@ class SaldoService
             && now()->lt($user->trial_expires_at);
     }
 
+    /**
+     * Libera o trial de signup de quem acabou de PROVAR o e-mail. Devolve o valor creditado
+     * (0.00 quando não havia nada a liberar).
+     *
+     * O crédito saiu do `createTrialAccount` em 2026-09-08: o saldo é a única coisa que um
+     * e-mail descartável vem buscar, e até então 14 das 32 contas tinham os R$ 20 sem nunca
+     * ter confirmado nada. Aqui é o único ponto de liberação porque são DOIS os caminhos que
+     * carimbam `email_verified_at` — `EmailVerificationController::verificar` (link do
+     * cadastro) e `::confirmarTroca` (troca do endereço de acesso). Quem provar por qualquer
+     * um dos dois recebe; quem já recebeu não recebe de novo.
+     *
+     * `trial_used` é a trava: abrir o link duas vezes, ou trocar de e-mail depois de já ter
+     * usado o trial, não credita nada. Ela cobre também as contas anteriores à mudança, que
+     * já estão com o saldo e ainda não confirmaram o e-mail.
+     *
+     * Os dias de validade contam DAQUI, não do cadastro — quem confirma uma semana depois
+     * não perde uma semana de trial.
+     */
+    public function liberarTrialPendente(User $user): float
+    {
+        if ($user->trial_used || ! $user->hasVerifiedEmail()) {
+            return 0.0;
+        }
+
+        $valor = round((float) config('trial.saldo_reais'), 2);
+
+        if ($valor <= 0) {
+            return 0.0;
+        }
+
+        $this->grantTrial($user, $valor, now()->addDays((int) config('trial.validade_dias')));
+
+        return $valor;
+    }
+
     public function grantTrial(User $user, float $amount, CarbonInterface $expiresAt, string $source = 'landing_signup'): void
     {
         $amount = round($amount, 2);

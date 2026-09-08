@@ -311,6 +311,6 @@
         'persona' => 'advogado',
         'kicker' => 'Comece pela parte que mais te preocupa',
         'titulo' => 'Uma busca por CPF ou CNPJ já mostra o que o escritório não estava vendo.',
-        'texto' => 'Crie a conta com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo grátis por '.$trialDays.' dias, busque uma parte real e decida o que colocar sob monitoramento depois de ver a relação.',
+        'texto' => 'Crie a conta com '.\App\Support\TrialOferta::comCondicao().'. Busque uma parte real e decida o que colocar sob monitoramento depois de ver a relação.',
     ])
 </div>

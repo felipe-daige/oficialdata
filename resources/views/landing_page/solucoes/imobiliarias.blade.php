@@ -285,6 +285,6 @@
         'persona' => 'imobiliaria',
         'kicker' => 'Comece pelo negócio que está na mesa hoje',
         'titulo' => 'Um dossiê de vendedor custa menos que o cafezinho da assinatura.',
-        'texto' => 'Crie a conta com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo grátis por '.$trialDays.' dias e levante o dossiê de um vendedor real antes de fechar a próxima proposta.',
+        'texto' => 'Crie a conta com '.\App\Support\TrialOferta::comCondicao().'. Levante o dossiê de um vendedor real antes de fechar a próxima proposta.',
     ])
 </div>

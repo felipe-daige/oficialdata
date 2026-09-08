@@ -10,7 +10,9 @@
 @php
     $titulo = $titulo ?? 'Consulte uma vez.<br><span style="color: #0b1f3a">Acompanhe o que muda.</span>';
     $texto = $texto ?? 'Certidões, processos, dívida ativa e matrícula de imóvel em fontes oficiais — com registro do que foi consultado e alerta quando o cenário muda.';
-    $selo = $selo ?? (\App\Support\Dinheiro::brl(config('trial.saldo_reais')).' de saldo grátis por '.config('trial.validade_dias').' dias');
+    // Selo curto: cabe o valor e o prazo, não a condição. Quem explica a condição é a frase
+    // da etapa 1 do cadastro, a dois palmos daqui — repetir aqui estouraria a pílula.
+    $selo = $selo ?? \App\Support\TrialOferta::valorEPrazo();
 @endphp
     <aside class="auth-aside hidden lg:flex flex-col items-center justify-center px-12 py-12">
         <div class="auth-aside-inner w-full max-w-md text-center">

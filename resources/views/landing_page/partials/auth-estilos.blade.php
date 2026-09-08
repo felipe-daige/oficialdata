@@ -70,8 +70,15 @@
         }
         .campo[data-invalid] { border-color: #dc2626; }
         select.campo { appearance: none; background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2364748b' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .875rem center; background-size: 1.15rem; padding-right: 2.75rem; }
-        .ajuda { margin-top: .375rem; font-size: .75rem; color: var(--auth-suave); }
-        .erro { margin-top: .375rem; font-size: .75rem; color: #dc2626; }
+        .ajuda { margin-top: .375rem; font-size: 0.875rem; color: var(--auth-suave); }
+        .erro { margin-top: .375rem; font-size: 0.875rem; color: #dc2626; }
+
+        /* Retorno da ficha pública do CNPJ no cadastro. NÃO é erro: nada aqui barra o envio.
+           O âmbar é o token de atenção do produto (#b45309) — o mesmo do resto da plataforma;
+           vermelho aqui faria "empresa baixada" parecer "formulário inválido". */
+        .ajuda-doc { margin-top: .375rem; font-size: 0.875rem; line-height: 1.35; color: var(--auth-suave); }
+        .ajuda-doc[data-tom="ok"] { color: #047857; }
+        .ajuda-doc[data-tom="aviso"] { color: #b45309; }
 
         .btn-principal {
             display: inline-flex;

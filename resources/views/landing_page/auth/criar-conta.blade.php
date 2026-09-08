@@ -82,7 +82,8 @@
                   class="mt-7"
                   data-total-fases="{{ $totalEtapas }}"
                   data-url-validar="{{ route('signup.validar-etapa') }}"
-                  data-url-etapa="{{ route('signup.etapa') }}">
+                  data-url-etapa="{{ route('signup.etapa') }}"
+                  data-url-documento="{{ route('signup.consultar-documento') }}">
                 @csrf
 
                 {{-- ───── Etapa 1 — perfil ───── --}}
@@ -91,7 +92,7 @@
                         Bem-vindo à <span style="color: #0b1f3a">{{ $marca }}</span>!
                     </h1>
                     <p class="mt-2 text-[15px] text-gray-500">
-                        Configure sua conta e comece com @brl(config('trial.saldo_reais')) de saldo grátis.
+                        Configure sua conta e comece com {{ \App\Support\TrialOferta::comCondicao() }}.
                     </p>
 
                     <p class="mt-7 mb-3 text-[15px] font-semibold text-slate-900">Você está cadastrando…</p>
@@ -224,6 +225,11 @@
                                  largura do campo em tela de 390px e ficava cortado no meio. --}}
                             <input type="text" id="documento" name="documento" value="{{ old('documento') }}" inputmode="numeric" aria-required="true" class="campo" placeholder="000.000.000-00">
                             <p id="documento-ajuda" class="ajuda">CPF ou CNPJ da sua empresa.</p>
+                            {{-- Retorno da ficha pública da Receita (grátis, ver PrefillCadastroService).
+                                 NUNCA barra: `--aviso` é amarelo e informativo, `--ok` é confirmação.
+                                 Vazio e escondido por padrão — `empty:hidden` some sozinho quando o JS
+                                 limpa o texto, sem precisar mexer em classe. --}}
+                            <p class="ajuda-doc empty:hidden" data-doc-info role="status" aria-live="polite"></p>
                             <p class="field-error empty:hidden erro" data-error="documento">@error('documento'){{ $message }}@enderror</p>
                         </div>
                         <div>

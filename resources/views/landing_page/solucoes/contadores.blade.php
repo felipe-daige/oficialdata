@@ -509,6 +509,6 @@
         'persona' => 'contador',
         'kicker' => 'A plataforma cresce com a sua operação',
         'titulo' => 'Seu próximo diagnóstico pode começar com um arquivo que você já tem.',
-        'texto' => 'Crie a conta com '.\App\Support\Dinheiro::brl($trialBalance).' de saldo grátis por '.$trialDays.' dias, importe uma escrituração real e veja como documentos, CNPJs, crédito tributário e risco passam a conversar.',
+        'texto' => 'Crie a conta com '.\App\Support\TrialOferta::comCondicao().'. Importe uma escrituração real e veja como documentos, CNPJs, crédito tributário e risco passam a conversar.',
     ])
 </div>

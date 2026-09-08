@@ -309,7 +309,11 @@ class AuthController extends Controller
                 // Cargo deixou de bloquear em 2026-08-16: texto livre que só o admin lê não vale
                 // travar uma fase do cadastro.
                 'cargo' => 'nullable|string|max:255',
-                'documento' => 'required|string|max:18',
+                // DV conferido aqui (e não por strlen mais abaixo, como até 2026-09-08): o
+                // dígito é a única parte da checagem que não depende de origem externa, então
+                // é a única que pode barrar. Entrou na produção o cliente #497 com
+                // `27845163000104` porque contar 14 dígitos não é validar.
+                'documento' => ['required', 'string', 'max:18', new \App\Rules\DocumentoValido],
                 // Vale para as cinco personas e é o único campo do cadastro que prevê recarga.
                 'volume_consultas_mes' => ['required', 'string', Rule::in(array_keys($this->opcoes->volumes()))],
                 // O que o titular quer fazer primeiro. Dirige o destino pós-cadastro por
@@ -342,12 +346,6 @@ class AuthController extends Controller
 
             $validated['telefone'] = $this->normalizePhone($validated['telefone']);
             $validated['documento'] = $this->normalizeDocument($validated['documento']);
-
-            if (! in_array(strlen($validated['documento']), [11, 14], true)) {
-                throw ValidationException::withMessages([
-                    'documento' => 'Informe um CPF ou CNPJ válido.',
-                ]);
-            }
 
             $conflictMessage = $this->detectSignupConflict($validated);
             if ($conflictMessage) {
@@ -436,7 +434,7 @@ class AuthController extends Controller
             'empresa' => [
                 'empresa' => 'required|string|max:255',
                 'cargo' => 'nullable|string|max:255',
-                'documento' => 'required|string|max:18',
+                'documento' => ['required', 'string', 'max:18', new \App\Rules\DocumentoValido],
                 'cpf' => ['nullable', 'string', 'max:14', Rule::requiredIf($persona === 'advogado'), new \App\Rules\CpfValido],
                 'volume_consultas_mes' => ['required', 'string', Rule::in(array_keys($this->opcoes->volumes()))],
             ],
@@ -462,15 +460,6 @@ class AuthController extends Controller
         $validator = validator($request->all(), $regras, $mensagens);
         $erros = $validator->errors()->toArray();
 
-        // Documento só é checado depois de passar pelas regras de formato: sem isso um campo
-        // vazio produziria duas mensagens contraditórias no mesmo lugar.
-        if ($etapa === 'empresa' && ! isset($erros['documento'])) {
-            $documento = $this->normalizeDocument((string) $request->input('documento'));
-            if (! in_array(strlen($documento), [11, 14], true)) {
-                $erros['documento'] = ['Informe um CPF ou CNPJ válido.'];
-            }
-        }
-
         if ($etapa === 'dados' && ! isset($erros['email'])) {
             $conflito = $this->detectSignupConflict(['email' => (string) $request->input('email')]);
             if ($conflito) {
@@ -482,6 +471,27 @@ class AuthController extends Controller
             'ok' => $erros === [],
             'errors' => array_map(fn ($mensagens) => $mensagens[0] ?? '', $erros),
         ], $erros === [] ? 200 : 422);
+    }
+
+    /**
+     * Ficha pública do CNPJ digitado no cadastro: preenche a razão social e avisa sobre a
+     * situação cadastral, sem custo e sem barrar nada. Ver `PrefillCadastroService`.
+     *
+     * Público de propósito (quem cadastra ainda não tem sessão) e com balde de throttle
+     * PRÓPRIO: `/cadastro` e `/cadastro/validar-etapa` já dividiram um balde por IP uma vez, e
+     * o visitante estourava o cadastro só de navegar (429 na primeira tentativa real, visto em
+     * prod em 2026-08-18). Ver o comentário do grupo em `routes/web.php`.
+     */
+    public function consultarDocumentoSignup(Request $request, \App\Services\Publico\PrefillCadastroService $prefill): JsonResponse
+    {
+        $validated = $request->validate([
+            'documento' => 'required|string|max:20',
+            'cpf' => 'nullable|string|max:14',
+        ]);
+
+        $resposta = $prefill->execute($validated['documento'], $validated['cpf'] ?? null);
+
+        return response()->json($resposta, $resposta['ok'] ? 200 : 422);
     }
 
     public function agendar(Request $request)
@@ -575,12 +585,13 @@ class AuthController extends Controller
                 'is_empresa_propria' => true,
             ]);
 
-            $this->saldoService->grantTrial(
-                $user,
-                (float) config('trial.saldo_reais'),
-                now()->addDays((int) config('trial.validade_dias'))
-            );
-
+            // O trial NÃO é creditado aqui (2026-09-08). O saldo é a única coisa que um e-mail
+            // descartável vem buscar, então ele passou a ser consequência da confirmação, não
+            // prêmio de porta — quem libera é `SaldoService::liberarTrialPendente()`, chamado
+            // pelos DOIS caminhos que provam um e-mail (`verificar` e `confirmarTroca`).
+            // Efeito desejado: os dias de validade contam da confirmação, não do cadastro.
+            // Medido antes da mudança: 14 das 32 contas tinham o trial creditado sem nunca
+            // terem confirmado o e-mail.
             Auth::login($user);
 
             LandingLead::markConvertedByEmail($validated['email']);
@@ -590,7 +601,7 @@ class AuthController extends Controller
             $saldoTrial = (float) config('trial.saldo_reais');
             $validadeDias = (int) config('trial.validade_dias');
             $bonusReais = \App\Support\Dinheiro::brl($saldoTrial);
-            $message = "Conta criada com sucesso. Você recebeu {$bonusReais} de saldo grátis por {$validadeDias} dias.";
+            $message = "Conta criada com sucesso. Confirme seu e-mail para liberar {$bonusReais} de saldo grátis por {$validadeDias} dias.";
 
             // Boas-vindas + verificação de e-mail só depois do commit (o envio não pode
             // vazar de uma transação que pode dar rollback). try/catch PRÓPRIO: uma falha
