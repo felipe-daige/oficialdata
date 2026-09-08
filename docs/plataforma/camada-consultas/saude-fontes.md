@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-23
+atualizado: 2026-09-08
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -114,6 +114,37 @@ A fonte não pula de saudável pra morta: **piora conforme a evidência melhora*
 Contagem **deduplicada por `(fonte, alvo)`** dentro da janela: o mesmo CNPJ tentando 20 vezes vale
 **1 voto**. Spam não abre `fora` — no máximo chega a `degradado`, que é o correto (3× `615` no mesmo
 alvo é sinal, mas não prova queda global). O que promove é a **diversidade de alvos**, não o volume.
+
+### O canário também vota — mas só por FORMA (2026-09-08)
+
+O breaker acima é alimentado por consulta PAGA: alguém compra, a origem falha, o voto entra. Isso
+deixa uma janela em que a origem já quebrou e ainda estamos vendendo — quem descobre é o cliente,
+pagando. O `rpa:canario` fecha essa janela pelo mesmo breaker, sem custo:
+
+| | Voto por consulta | Voto do canário |
+|---|---|---|
+| Custo | a chamada paga que falhou | **R$ 0** — o canário não emite nem protocola |
+| Evidência | 3 alvos distintos com `billable=false` em 10 min | **1 checagem de forma reprovada** |
+| Abre em | 3 votos | **na primeira** |
+| Fecha com | primeiro `200` | corrida verde do canário |
+
+🔴 **Só forma vota, nunca acesso.** Origem que não respondeu (`TIMEOUT`, `ORIGEM_INALCANCAVEL`) NÃO
+tira a fonte da venda por aqui: pode ser o nosso IP, o nó do proxy, um azar da volta — e essa é a
+falha transitória que o streak dos disjuntores de alvo já trata. Só `FORMA_INESPERADA`,
+`SELETOR_AUSENTE` e `CLASSE_ILEGIVEL` provam defeito NOSSO, e esses não melhoram sozinhos.
+
+🔴 **A corrida verde só reabre o que o canário derrubou.** `FonteSaudeService::MOTIVO_CANARIO`
+prefixa o `motivo_auto`, e `reabrirSeDerrubadaPeloCanario()` confere o prefixo antes de reabrir. Sem
+essa checagem, um canário verde devolveria à venda uma fonte que está `fora` por falha PAGA real —
+o canário mede forma, não entrega, e quem descobriria seria o cliente.
+
+**Por que aqui e não num disjuntor por alvo:** `FonteRegistry::indisponivel()` é o ponto único por
+onde toda fonte passa — o docblock dele já dizia por que não mora numa classe base ("faria toda
+fonte fora daquela hierarquia escapar do kill-switch em silêncio"). Um disjuntor por alvo teria de
+ser religado à mão em cada fonte nova, e foi esse fio faltando que deixou a Pesquisa Prévia vendendo
+com o portal do ONR quebrado. O mapa alvo→fontes vive no `ALVOS` do comando (o mesmo lugar que já é
+obrigatório editar para um alvo existir), e `CanarioDisjuntorFormaTest` falha se um alvo novo não
+declarar as fontes que vigia ou declarar chave inexistente.
 
 ### Cooldown por alvo (independente do breaker)
 
