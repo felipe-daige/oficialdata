@@ -69,7 +69,8 @@ de trocar a instância e a fonte paga atende como sempre. Perde-se a economia, n
 
 O nó separado deixa de ser necessário: apagar `RPA_CND_FEDERAL_BASE_URL` do `.env`, parar
 `rpa-cnd-tunel.service`, e adicionar o `.deb` do Google ao `docker/rpa/Dockerfile` (o
-`Dockerfile.amd64` some junto). `RPA_CHROMIUM` já é env — nenhuma linha de código do navegador muda.
+`Dockerfile.amd64` some junto). **Feito em 2026-09-06:** o `Dockerfile` absorveu a receita e o
+`.amd64` foi APAGADO — não procure o arquivo, ele não existe mais. `RPA_CHROMIUM` já é env — nenhuma linha de código do navegador muda.
 
 🔴 **E subir `RPA_CND_FEDERAL_TETO` de `3` para `6`.** O teto de hoje é baixo porque cada volta custa
 ~70 s de espera do cliente na `E2.1.Micro` burstável, e a partir da 4ª isso passa a custar mais do
@@ -1450,7 +1451,7 @@ alcançado por **túnel SSH**. Some no dia em que a VPS migrar — é ponte, nã
 
 | Peça | Onde | O que faz |
 |---|---|---|
-| `docker/rpa/Dockerfile.amd64` | repo | mesma imagem do RPA, com o `.deb` do Google no lugar do chromium; `RPA_CHROMIUM=/usr/bin/google-chrome` |
+| `docker/rpa/Dockerfile` | repo | o `.deb` do Google no lugar do chromium; `RPA_CHROMIUM=/usr/bin/google-chrome`. Era o `Dockerfile.amd64`, absorvido e apagado em 2026-09-06 com a migração para amd64 |
 | `RpaClient::baseUrlDe()` | Laravel | roteia **por rota**: `/cnd-federal/*` vai ao nó próprio, o resto continua no principal |
 | `rpa.cnd_federal.base_url` | `config/rpa.php` | vazio por padrão → cai no endereço normal |
 | túnel SSH | VPS → nó | `ssh -L 3001:127.0.0.1:3000`, mantido por systemd |
@@ -1498,7 +1499,8 @@ PJ e PF emitiram PDFs reais, o contrato está mapeado e a integração roteia. O
 
 **Dimensionamento para o piloto:** 2 GB de RAM e CPU não-burstável. Lightsail `sa-east-1` 2 GB
 (~US$ 10/mês) ou VPS BR equivalente (~R$ 30/mês). Trocar de instância é mudar o IP no
-`rpa-cnd-tunel.service` e rodar o mesmo `docker build -f Dockerfile.amd64` — nada mais.
+`rpa-cnd-tunel.service` e rodar o mesmo `docker build` — nada mais. (Histórico: era
+`-f Dockerfile.amd64`, arquivo apagado em 2026-09-06 ao virar o `Dockerfile` único.)
 
 ⚠️ **Uma consulta por vez, em qualquer caso.** O nó roda Chrome headful e a fonte é serial por
 natureza — a retentativa já espaça de 40 a 160 s. Não serve a volume, e a capacidade cai mais quando
@@ -1988,6 +1990,26 @@ Correção: o processo sobe `detached: true` (o que cria um GRUPO) e o `finally`
 ⚠️ **Vale para qualquer alvo que lance navegador fora do `navegador.js` compartilhado.** Ali o
 puppeteer gerencia o ciclo de vida; aqui o processo é nosso, e limpar é nossa responsabilidade.
 
+#### A porta fixa fazia o órfão SEQUESTRAR a volta seguinte (2026-09-04)
+
+Matar o grupo fechou a torneira; faltava o outro lado. A porta de depuração era **fixa (9333)**, e
+porta fixa não falha alto — falha calada e no alvo errado:
+
+1. um chrome órfão (medição manual, volta que escapou do `finally`, contêiner reiniciado no meio)
+   continua ouvindo em 9333;
+2. o chrome novo não consegue ligar na porta ocupada e **morre**;
+3. o laço de espera recebe `200` — do ÓRFÃO — e `puppeteer.connect` liga nele: outro perfil, outra
+   sessão, e um `processo.pid` que não é o dono do browser;
+4. o `kill` do `finally` mata a casca e **deixa o órfão vivo** para envenenar a volta seguinte.
+
+Foi assim que sondas manuais derrubaram jobs reais de `cnd_federal` rodando ao lado. Hoje a porta é
+**efêmera** (`--remote-debugging-port=0`) e sai do `DevToolsActivePort` de dentro do
+`--user-data-dir` daquela volta — conectar no browser de outra pessoa deixa de ser possível por
+construção, sem depender de limpeza nenhuma ter dado certo.
+
+Junto: o perfil descartável é **apagado** no `finally`. Ninguém apagava, e cada volta deixa ~30–60 MB
+em `/tmp`; num teto de 40 tentativas são ~2 GB por consulta numa instância de 956 MB de RAM.
+
 ### 🔴 O veredito ignorava a certidão vinda do fallback
 
 Lote 562 (2026-09-04): a CND do BANCO BRADESCO chegou pelo fallback pago com número
@@ -2219,6 +2241,41 @@ oficialdata-app-1`.
 4. **Enquanto nada disso fecha**, a decisão é comercial: a `CndFederalFonte` pela InfoSimples entrega
    hoje (medido `price: 0.30`, não 0,26), e o "de graça para o cliente" vira desconto, não robô.
 
+## 🟢 A MESMA SPA emite CERTIDÃO DE OBRA (CNO) — recon de 2026-09-09, R$ 0
+
+**A rota `#/home/cno` do MESMO endereço já vencido pelo robô entrega a "Certidão de Regularidade
+Fiscal de Obra"** — é a linha **A52** do Anexo I da vertical imobiliária
+([`../../verticais/imobiliaria/anexo-imovel-sp.md`](../../verticais/imobiliaria/anexo-imovel-sp.md)),
+hoje ❌ por "sem camada". Não é alvo novo: é o mesmo host, o mesmo hCaptcha e o mesmo fluxo de duas
+etapas que este doc descreve.
+
+**Medido no bundle e na tela renderizada:**
+
+| Peça | Na CND de PJ/PF (o que já temos) | Na Certidão de Obra |
+|---|---|---|
+| Rota da SPA | `#/home/cnpj` · `#/home/cpf` | **`#/home/cno`** |
+| Campo do documento | `input[name=niContribuinte]` | **`input[name=niContribuinte]`** — idêntico |
+| Campo extra | `dataNascimento` (só PF) | **`input[name=afericao]`**, 3 dígitos (`placeholder="000"`) |
+| `tipoContribuinte` | `PJ` / `PF` | **`OBRA`** (no bundle: `{descricao:"Obra", sigla:"OBRA", tipoNI:"cno"}`) |
+| Botões | Consultar Certidão · Emitir Certidão | **os mesmos dois** |
+| hCaptcha | sim | **sim, o mesmo** |
+| Cobertura da 2ª via | desde 01/09/2005 | **desde 01/06/2021** |
+
+Erros próprios já vistos no bundle: `CnoNaoInformado` ("CNO não informado."), `CnoInvalido` ("A
+aferição de obra informada está incorreta.").
+
+🔴 **O que muda no `emissao.js` é pequeno**, e por isso esta é a linha mais barata que sobrou do
+Anexo I: rota, o valor `OBRA` em `tipoContribuinte` e o campo `afericao`. Captcha, sessão, ordem
+consultar-antes-de-emitir, download do PDF em base64 e o tratamento de `SemDireitoCertidao` já estão
+pagos e não se tocam.
+
+⚠️ **A entrada é o número do CNO, e nós NÃO o derivamos.** Não sai do SQL do GeoSampa nem da
+matrícula — quem tem é o cliente, como o `Sql` no portal do IPTU. Confirmar com o escritório antes de
+construir: sem o número, a linha entrega menos do que aparenta.
+
+⚠️ Vale a regra de sempre deste alvo: **`SemDireitoCertidao` é INDETERMINADO, jamais irregular**, e
+o preço é do PRODUTO, não do caminho.
+
 ## Log de progresso
 
 - **2026-09-04 (29ª sessão — fallback REMOVIDO, e o card passa a aparecer)** — a pedido do Felipe, o
@@ -2330,7 +2387,8 @@ oficialdata-app-1`.
   para o Brasil, a CND Federal passa a sair por um nó separado em amd64 (instância Oracle Cloud SP,
   R$ 0), alcançado por **túnel SSH** — nunca porta exposta, porque o `RPA_TOKEN` em HTTP claro entre
   continentes daria a quem o capturasse o poder de emitir certidão em nome da nossa infra.
-  Construído: `docker/rpa/Dockerfile.amd64` (mesma escada anti-detecção, `.deb` do Google no lugar
+  Construído: `docker/rpa/Dockerfile.amd64` — hoje simplesmente `docker/rpa/Dockerfile`, que o
+  absorveu em 2026-09-06 (mesma escada anti-detecção, `.deb` do Google no lugar
   do chromium — `RPA_CHROMIUM` já era env, então **zero linha de código do navegador mudou**);
   `RpaClient::baseUrlDe()` roteando **por rota**, com 2 testes protegendo que ONR/JUCER/TJMG NÃO vão
   junto (eles dependem do `rpa_estado` e do A1 no nó principal); `rpa.cnd_federal.base_url` vazio
@@ -2576,3 +2634,26 @@ o caminho que não custa nada para nós. Adicionada a chave. Conferido com `prec
 ⚠️ **Ao religar o robô, conferir as DUAS chaves.** Inclusão de plano é por chave, e o cliente não
 escolhe (nem sabe) por qual caminho a certidão saiu — se as duas não estiverem na lista, a mesma
 compra custa preços diferentes conforme o robô tenha passado ou não.
+
+## 🔴 Um produto, um card — e uma pendência só (2026-09-04, lote 573)
+
+O par `cnd_federal` (provedor) × `cnd_federal_direta` (robô) vazou para o cliente em três lugares no
+mesmo lote. Os três eram a mesma omissão: **o pareamento só era lido numa direção**.
+
+1. **Dois cards na tela.** O `ResultadoDetalhePresenter` colapsava apenas *direta entregou → esconde
+   a vendida*. Como a direta grava bloco também quando NÃO emite (INDETERMINADO, para não sumir da
+   tela — lote 564), o lote 573 exibiu "Sem emissão online" ao lado de "Positiva com efeitos de
+   negativa", com o mesmo nome. Fix: `suplantadaPelaVendida()`, o sentido inverso, aplicado ao laço
+   dos cards e ao da fita de chips. Bloco da vendida existindo significa sempre "o robô não entregou
+   e a paga entrou no lugar" — o resolver troca a instância ANTES da execução.
+2. **Duas pendências.** `PendenciaService::pendurar()` é idempotente por (lote, alvo, FONTE), e a
+   fonte era a que EXECUTOU: a #21 (`cnd_federal`) entregou e encerrou, a #23 (`cnd_federal_direta`)
+   ficou viva retestando no nó de RPA uma certidão já entregue. Hoje a chave gravada é a VENDIDA
+   (`EntregaPendencia::chaveDoProduto()`), e `entregou()` lê o PAR.
+3. **E-mail sem o resultado.** A entrega diferida virou um convite para voltar ao sistema. Hoje ela
+   leva o veredito na ficha e o PDF no ZIP, pelas mesmas peças do lote síncrono
+   (`App\Support\Mail\KitDocumentos` e `VereditoFonte`).
+
+⚠️ **Caminho direto novo (municipal, estadual MG, federal…) herda os três automaticamente** — todos
+leem o mapa do `CaminhoDiretoResolver::CAMINHOS_DIRETOS`, que é a fonte única do pareamento. Não
+copiar o mapa em lugar nenhum: já foi copiado três vezes, e cada cópia envelheceu torta.
