@@ -84,20 +84,25 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
      * TRTs cujo CEAT aceita **UM SÓ** identificador entre `nome`, `cpf` e `cnpj`. Mandar `nome`
      * junto com o documento não devolve certidão: devolve `607` BILLABLE.
      *
-     * 🔴 MEDIDO DUAS VEZES, mesma frase exata da origem, R$ 0,24 cada:
+     * 🔴 MEDIDO TRÊS VEZES, mesma frase exata da origem, R$ 0,24 cada:
      *   2026-08-18 13:00:45 · `tribunal/trt23/ceat` · CNPJ 01725820000103
      *   2026-08-31 19:46:27 · `tribunal/trt23/ceat` · CNPJ 31827187000125 (lote 478, cliente pagante)
+     *   2026-09-10 13:34:38 · `tribunal/trt12/ceat` · CPF final 9943, Palhoça/SC (lote 622, idem)
      *   errors: ["Apenas um dos parâmetros deve ser informado: 'nome', 'cpf' ou 'cnpj'."]
-     *   code_message: "Parâmetro(s) inválido(s).: cnpj, nome."
+     *   code_message: "Parâmetro(s) inválido(s).: cnpj, nome." (no TRT12, "cpf, nome.")
      *
-     * Não é a CEAT que está quebrada — é ESTE TRT. No mesmo período o TRT2 (2026-07-22,
+     * Não é a CEAT que está quebrada — são ESTES TRTs. No mesmo período o TRT2 (2026-07-22,
      * 2026-08-20) e o TRT24 (2026-07-22) responderam `200` recebendo `cnpj` + `nome` juntos. Por
      * isso a exceção é uma LISTA MEDIDA e não uma mudança global: retirar `nome` de todo mundo
      * trocaria este `607` por um `606` nos TRTs que o exigem, e os dois são cobrados.
      *
+     * ⚠️ **A exclusividade é do ENDPOINT, não do tipo de documento**: o TRT23 recusou `cnpj`+`nome`
+     * e o TRT12 recusou `cpf`+`nome`. Não existe regra "PF nunca manda nome" — se existisse, o
+     * TRT23 não teria recusado um alvo PJ. Por isso a entrada é por TRT, valendo para PF e PJ.
+     *
      * Só entra TRT com a recusa observada no log de produção. Não inferir por parentesco.
      */
-    private const TRT_IDENTIFICADOR_EXCLUSIVO = [23];
+    private const TRT_IDENTIFICADOR_EXCLUSIVO = [12, 23];
 
     public function chave(): string
     {

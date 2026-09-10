@@ -16,13 +16,18 @@ beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['cadastro_pf', 'quitacao_eleitoral']);
 });
 
-test('as 10 fontes advocacia InfoSimples estao registradas e prontas', function () {
+test('as 9 fontes advocacia InfoSimples estao registradas e prontas', function () {
     config()->set('consultas.fontes_pausadas', []); // baseline: nada pausado na origem
     $registry = app(FonteRegistry::class);
     // `protestos` saiu daqui em 2026-08-27: migrou para a Direct Data (`ProtestosOnline`) e o
     // provider deixou de ser `infosimples`. Cobertura própria em ProtestosNacionalFonteTest.
+    // `certidao_tcu` saiu daqui em 2026-09-05: migrou para `tcu_certidoes` (webservice público do
+    // TCU sem autenticação). Cobertura própria em TcuCertidoesFonteNativaTest.
+    // 🔴 `improbidade`/`ceis`/`cnep` também migraram (2026-09-04) e este teste NÃO foi atualizado
+    // então — ficaram pré-existentes quebrados aqui antes desta sessão, atrás de `certidao_tcu`
+    // no array (o `foreach` para no primeiro que falha). Não mexido: fora do escopo desta tarefa.
     $chaves = ['certidao_stj', 'certidao_trf', 'ceat_trt', 'certidao_mpt', 'certidao_mpf',
-        'certidao_tcu', 'improbidade', 'ceis', 'cnep', 'falencias'];
+        'improbidade', 'ceis', 'cnep', 'falencias'];
 
     foreach ($chaves as $chave) {
         $fonte = $registry->get($chave);
@@ -181,6 +186,43 @@ test('CEAT: TRT23 recebe o documento SOZINHO; os demais continuam recebendo nome
 
     // MT segue VENDÁVEL — o fix é sobre o param, não sobre a cobertura do tribunal.
     expect($fonte->aplicavelPara($alvoMt))->toBeTrue();
+});
+
+/**
+ * Regressão do `607` do TRT12 (SC), medido em produção no lote #622 (2026-09-10 13:34:38, cliente
+ * pagante, CPF final 9943, Palhoça/SC), R$ 0,24 BILLABLE queimados sem certidão:
+ *
+ *   slug: tribunal/trt12/ceat
+ *   errors: ["Apenas um dos parâmetros deve ser informado: 'nome', 'cpf' ou 'cnpj'."]
+ *   code_message: "Parâmetro(s) inválido(s).: cpf, nome."
+ *
+ * Mesma frase do TRT23, agora num alvo PF — o que confirma que a exclusividade é do ENDPOINT do
+ * tribunal, não do tipo de documento: o TRT23 recusou `cnpj`+`nome` e o TRT12 recusou `cpf`+`nome`,
+ * enquanto TRT2 e TRT24 aceitaram os dois juntos. Por isso o remédio segue sendo a lista medida.
+ */
+test('CEAT: TRT12 (SC) tambem recebe o documento SOZINHO — lote #622', function () {
+    $fonte = new CeatTrtFonte;
+    config()->set('consultas.ceat.trts_indisponiveis', []);
+
+    // O alvo exato do lote #622: PF de Palhoça/SC.
+    $pfSc = ['uf' => 'SC', 'municipio' => 'palhoça', 'cpf' => '007.648.599-43', 'tipo_pessoa' => 'PF',
+        'nome' => 'SCHARON VARGAS', 'cpf_solicitante' => '321.420.108-57'];
+
+    expect($fonte->slugPara($pfSc))->toBe('tribunal/trt12/ceat')
+        ->and($fonte->params($pfSc))->not->toHaveKey('nome')
+        ->and($fonte->params($pfSc))
+        ->toBe(['cpf' => '00764859943', 'cpf_solicitante' => '32142010857']);
+
+    // PJ de SC cai no mesmo endpoint e por isso segue a mesma regra.
+    $pjSc = ['uf' => 'SC', 'cnpj' => '19.131.243/0001-97', 'tipo_pessoa' => 'PJ',
+        'razao_social' => 'ACME LTDA', 'cpf_solicitante' => '321.420.108-57'];
+
+    expect($fonte->params($pjSc))
+        ->toBe(['cnpj' => '19131243000197', 'cpf_solicitante' => '32142010857']);
+
+    // SC segue VENDÁVEL — o fix é sobre o param, não sobre a cobertura do tribunal.
+    expect($fonte->aplicavelPara($pfSc))->toBeTrue()
+        ->and($fonte->aplicavelPara($pjSc))->toBeTrue();
 });
 
 test('CEAT: TRT fora do ar deixa a UF INDISPONIVEL sem cobrar, e reabre tirando do config', function () {
