@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-09-10
 owner: Claude
 tags: [infosimples, provedor, smoke, pago, ledger]
 ---
@@ -13,7 +13,7 @@ tags: [infosimples, provedor, smoke, pago, ledger]
 > **Antes de rodar um smoke:** salve a saída em arquivo (`comando > smoke.txt 2>&1`). Reler é
 > grátis; repetir cobra outra chamada.
 >
-> **Total declarado até 2026-08-30: R$ 13,16** em 13 rodadas com custo registrado (soma da coluna
+> **Total declarado até 2026-09-10: R$ 18,72** em 20 rodadas com custo registrado (soma da coluna
 > Gasto). Não é o extrato — rodadas com `—` e chamadas não billable não entram.
 
 
@@ -36,6 +36,19 @@ Só respostas com `header.billable=true` entram. A conciliação definitiva é o
 | 2026-08-15 | **SIGEF: cadeia descoberta → detalhe** (`incra/sigef/parcelas` + `incra/sigef/detalhes-parcela`) | Alvo rural REAL do acervo (RIO CORRENTE AGRICOLA S/A, `14972350000124`). Parcelas: `200`, **94 parcelas**, 10 na pág. 1 de 10. Detalhe por UUID: `200`, cartório+município+UF+matrícula+situação. Ver conclusões abaixo | R$ 0,60 |
 | 2026-08-15 | `inpi/marcas-titular` (alvo com acervo grande) | Petrobras `33000167000101`: `200`, **1.022 marcas**, 20 na pág. 1 de 52. Provou o caminho POSITIVO do `PatrimonioService` (o negativo já tinha dado de produção) | R$ 0,20 |
 | 2026-08-21 | `registradores/matric/lista` — reconciliação do lote #354 | `200` em 2,07 s. **A lista vem ANINHADA em `data[0].pedidos[]`**, ao lado de `informacoes_conta` (que traz `normalizado_creditos: 152.26` — saldo do portal pelo mesmo preço do `info-conta`). Só 2 pedidos na conta, ambos de 11/08 em Taquaritinga-SP: **o pedido do lote #354 (Dourados/MS, 21/08) NÃO foi protocolado** — o `605` de timeout não gastou emolumento e o estorno de R$ 43,00 estava certo. Forma do item: `protocolo`, `data` (d/m/Y), `matricula`, `cartorio` (rótulo `01º - TAQUARITINGA - SP`), `valor_total` + `normalizado_valor_total`. **Não cobre `certid/*`** (reconfirmado). | R$ 0,20 |
+
+| 2026-09-08 | **Lista Padrão Antecessor(es) SP** — 4 fontes para fechar um checklist de due diligence de cliente | `certidao_trf_criminal` (`tipo=2`): `615` **não billable**, depois `200` R$ 0,24 — certidão CRIMINAL emitida na hora, natureza conferida ABRINDO o PDF. `sefaz_sp_cadin`: `612` R$ 0,20, nada consta com comprovante. `jucesp_simplificada`: `200` R$ 0,28, PDF com 31 filiais e 49 participantes — e derrubou a 1ª implementação, que herdava o `mapearFicha()` e entregava sem capital/objeto/autenticidade. `jucesp_documentos`: **`606` billable R$ 0,28 desperdiçado** por chamar com CNPJ (a origem exige NIRE), depois `200` R$ 0,28 com 1.826 atos — e a chave é `resultados`, não `documentos`; um 3º `200` (R$ 0,28) validou o normalizer corrigido **e** rendeu o `registro` para o próximo. `jucesp_documento`: **outro `606` billable R$ 0,28** — o param é `registro`, NÃO `protocolo` —, depois `200` R$ 0,28 com o ato em PDF de 9 páginas (uma imagem por página, produtor `e2doc`: é escaneado, sem texto). 🔴 **R$ 0,56 dos R$ 2,12 foram os dois `606` de descoberta de nome de param** — é o preço de catálogo que localiza slug mas não publica contrato. **PF da criminal federal fechada no mesmo dia** (CPF do dono da conta, `200` R$ 0,24, certidão 4255613/2026): 5 regiões responderam, todas "NÃO CONSTAM", zero ocorrência de "CÍVEIS" no PDF | R$ 2,36 |
+| 2026-09-10 | `tribunal/trt12/ceat` — **reentrega do lote #622 depois do fix do `607`** | 1 chamada, `200` R$ 0,24, **CEAT do TRT12 emitida** (código de verificação `31.926.003.113`, "NÃO CONSTAM ações trabalhistas", CPF `007.648.599-43`). Rodada por `consultas:backfill-fonte ceat_trt --lote=622`, custo ZERO para o cliente — ele já havia sido estornado quando a mesma chamada, com `nome` junto do `cpf`, voltou `607` billable às 13:34 do mesmo dia. **Prova o contrato do TRT12: documento SOZINHO.** Shape é da **família PJe**, por duas evidências independentes do negativo — comprovante `.html` na origem (o arquivador converte para PDF) e ausência de `processos_encontrados_cpf_cnpj` (`processos_cnpj_quantidade` saiu `null`, não `0`). ⚠️ O ramo POSITIVO do TRT12 segue sem rodar | R$ 0,24 |
+
+| 2026-09-09 | **CEAT digital — PF** (`tribunal/trt2/ceat-digital`) | CPF do dono da conta, `200` billable **R$ 0,24**: certidão **NEGATIVA 193.576.842.641** emitida na hora, `nada_consta: true`, `grupos_processos` vazio, comprovante `.html`. 🔴 **A origem não só aceitou o param — ela tratou como PF**: a mensagem diz *"ajuizadas em face da pessoa física identificada pelos dados fornecidos"*, contra *"pessoa jurídica"* na do CNPJ. O recount da fonte preservou o zero (o guard `> 0` existe para isso: zerar aqui viraria nada-consta legítimo em "0 processos" inventado). Liberou PF nos DOIS interruptores | R$ 0,24 |
+| 2026-09-09 | **CEAT digital do TRT2** (`tribunal/trt2/ceat-digital`) — acervo ELETRÔNICO, fecha A64/A130 do Anexo III | Itaú Unibanco Holding `60872504000123`, alvo escolhido por ser certo POSITIVO (a negativa não exercita o agrupamento). `200` billable, **76 ações em 57 varas**, comprovante `.html`. Derrubou **3** declarações do doc: (1) 💰 **`price: "0.24"`, não os R$ 0,04 do painel** — mesmo padrão do `tjsp/obter-cert-1grau` na linha abaixo, o painel lista uma cifra e a chamada cobra outra; (2) 📐 o agrupamento vem em **`grupos_processos` na RAIZ**, não em `processos_encontrados_cpf_cnpj.lista_processos` — ou seja, é o shape PJe que a mãe já lia, e o código de adaptação que eu tinha escrito nunca disparou; (3) 🔴 **`total_processos` conta VARAS**: a origem mandou `57` em DOIS campos sobre **76 números distintos**. Aceitar o número dela poria "57 processos" ao lado de uma tabela com 76 e subdeclararia risco trabalhista. A fonte reconta pelo que a certidão lista, deduplicando ação redistribuída | R$ 0,24 |
+
+| 2026-09-08 | `tjsp/obter-cert-1grau` — a etapa 2 voltou? | 1 chamada com `numero_pedido` inexistente (protocola NADA): **`608`** *"Não existe pedido com esse número"* = erro de NEGÓCIO ⇒ a origem VOLTOU (estava `615` desde 2026-08-01). ⚠️ preço real **R$ 0,24**, não os R$ 0,04 do painel. Destrava o `instancia=2` (2º grau cível), que é o único produto que a família antiga tem e a nova não | R$ 0,24 |
+
+| 2026-09-10 | **TJSP criminal em PJ** (`pedido-certidao` `modelo=6` + `cnpj`) — A115 do Anexo III | Etapa 1 com o CNPJ da nossa própria empresa (`63112970000107`), para o ato jurídico no tribunal sair em nome próprio. `200` billable **R$ 0,24** → pedido **100242980**, `CertidaoPedido #25` registrado (sem `--registrar-pedido` o protocolo ficaria órfão e o retry viraria `620`). 🟢 **Derruba a declaração `aceitaPessoa() = ['PF']` das duas fontes criminais**, que era PRESUNÇÃO nossa e nunca medição: a origem ecoou `pessoa: "Jurídica"`, `modelo: "CERTIDÃO DE DISTRIBUIÇÃO DE AÇÕES CRIMINAIS"` e `razao_social`, com `birthdate`/`genero`/`nome_mae`/`nome_pai`/`naturalidade` **todos nulos** — as exigências que fizeram alguém concluir "modelo 6 é PF-only" são do ramo PF, não do modelo. Params idênticos em forma aos do `modelo=4`, que já vendia em PJ. ⏳ **A etapa 2 ainda não confirmou**: `200` na etapa 1 é aceite do PEDIDO, não emissão — a vitrine só abre para PJ quando o PDF sair e disser "AÇÕES CRIMINAIS" | R$ 0,24 |
+| 2026-09-10 | **TJSP execução criminal em PJ** (`pedido-certidao` `modelo=7` + `cnpj`) — A117 do Anexo III | Mesmo alvo e mesmo desenho da linha acima. `200` billable **R$ 0,24** → pedido **100243044**, `CertidaoPedido #26`. Origem ecoou `pessoa: "Jurídica"` e `modelo: "CERTIDÃO DE EXECUÇÃO CRIMINAL"`, PF tudo nulo. 🔴 **Confirma que a abertura é da FAMÍLIA, não de um modelo**: o `modelo=7` exige `nome_mae` igual ao 6 e mesmo assim aceita CNPJ sem nenhum campo de PF — ou seja, as exigências pendem do ramo PF do formulário, nunca do modelo, e foi essa leitura invertida que produziu os dois `['PF']`. ⏳ Etapa 2 pendente | R$ 0,24 |
+| 2026-09-10 | **TJSP criminal em PJ — ETAPA 2, as duas** (`obter-certidao`) | Colhidas pelo sweep na PRIMEIRA conferência, R$ 0,20 cada. `modelo=6` → certidão **4557964**; `modelo=7` → certidão **4558014**. 🟢 **PDF ABERTO e conferido nos dois** (a etapa 2 não devolve `tipo_certidao` — foi assim que o TJMG entregou cível por criminal): *"pesquisando os registros de distribuições de **AÇÕES CRIMINAIS**"* e *"…de **EXECUÇÕES CRIMINAIS**"*, ambas *"verificou NADA CONSTAR contra F. D. D. SERVICOS LTDA, CNPJ: 63.112.970/0001-07"*, com fé pública e "Esta certidão é sem custas". Fecha A115/A117 e abriu a venda em PJ | R$ 0,40 |
+| 2026-09-08 | **TJSP 2º grau cível** (`pedido-civel` `instancia=2` → `obter-cert-1grau`) | Ponta a ponta com o CNPJ do dono (`63112970000107`, gov.br nível **Prata**): etapa 1 `200` R$ 0,28 → pedido **2488753**, comprovante dizendo *"Tipo de Certidão: Tribunal de Justiça (Segundo Grau) - Cível"*; etapa 2 `200` R$ 0,24 **na mesma hora** (não esperou os 120 min do backoff), com `instancia`, `tipo_certidao` e a frase *"...2ª Instância ... NÃO CONSTA processo em andamento"*. 🔴 **`nada_consta` veio STRING VAZIA numa certidão NEGATIVA** — o mapeamento acertava por acidente (`'' === false` é falso) e gravava `nada_consta: false` ao lado de status `Negativa`. 🔴 **E o pior só apareceu na 3ª chamada: `var_dump` mostrou `nada_consta => bool(false)` — a flag MENTE nesta origem.** O `(string)` do dump anterior escondia isso (`(string) false` é `''`). Com a flag como veredito, o sweep gravou **Positiva** numa certidão que diz NÃO CONSTA: acusaria um alvo limpo. Corrigido invertendo a precedência — **o TEXTO da certidão decide, a flag é secundária**, e `false` sozinho vira INDETERMINADO. Mesma família de erro do `mte_certidao_debitos` e do `tce_sp_apenados`, com o agravante de que aqui a flag não é omissa, é errada. Inclui a 4ª chamada de conferência e a colheita do sweep que adotou o pedido órfão | R$ 1,24 |
 
 Teto autorizado da rodada SP: R$ 10,00 — **R$ 5,08 consumidos**, saldo R$ 4,92.
 (A rodada de monitoramento processual, R$ 1,80, foi autorizada à parte.)
@@ -131,6 +144,36 @@ Custou **R$ 0,60** (2 chamadas) e derrubou quatro suposições. Preço real medi
 Confirmou também as 3 correções do mesmo dia em `SigefParcelasFonte`: `total_registros` = **94**
 (antes reportaria 10, o tamanho do corte), `tem_mais_paginas: true` com `total_paginas: 10`, e
 `nome` preenchendo a descrição (`"Fazenda Rio Corrente - GLEBA A"`).
+
+## 2026-09-05 — CND Federal: o que a revenda entrega quando o robô não entrega
+
+**Motivo:** os lotes #568/#569 (2026-09-04) tiveram a `cnd_federal` em `retry` — o nó de RPA amd64
+ficou inalcançável. Pergunta do Felipe: *"consulta na InfoSimples, vê se sai algo"* — ou seja, o
+robô falhou por acaso, ou aqueles alvos não têm certidão emitível?
+
+**Instrumento:** `consulta:smoke-fonte cnd_federal --cpf=… --birthdate=… --force --dump=…`
+(`FonteRegistry` direto, sem passar pelo `CaminhoDiretoResolver` — vai à revenda de propósito).
+
+| Alvo | CPF | code | Desfecho | Gasto |
+|---|---|---|---|---|
+| Alison Woiand (lote #568) | `086.744.419-39` | `611` | INDETERMINADO — "informações insuficientes para emitir pela Internet" | R$ 0,30 |
+| Leandro Mussi (lote #569) | `158.206.068-17` | `200` | **Positiva com efeitos de negativa** (REGULAR), certidão `8237.580D.3235.3E80`, validade 20/02/2027 | R$ 0,30 |
+
+**Total: R$ 0,60.** Nada cobrado do cliente, nada persistido.
+
+### Achados
+
+- 🔴 **A revenda NÃO é um caminho melhor — é o mesmo caminho.** No alvo do #568 ela devolve o
+  mesmo `611` que o robô traduz como `SemDireitoCertidao`: a Receita não emite pela internet para
+  aquele CPF, por caminho nenhum. O `INDETERMINADO` que o cliente viu na tela estava CERTO, e o
+  estorno também.
+- ⚠️ **Mas no #569 sairia certidão.** Ali o robô falhou por infraestrutura (nó amd64 mudo), não por
+  recusa da origem — e, **sem fallback** (decisão de 2026-09-04), o cliente ficou sem um documento
+  que existe e é obtível por R$ 0,30. É o preço concreto da independência do provedor: **1 em 2**
+  nesta amostra. Amostra pequena; serve para dimensionar, não para reverter a decisão.
+- ⚠️ **PF exige `birthdate`** — sem ele a fonte nem sai (`aplicavelPara` barra antes, sem cobrar).
+  A data mora no `_alvo_contexto` do resultado persistido.
+- ⚠️ `611` é **billable**: a origem cobra para dizer que não consegue emitir.
 
 ## 2026-08-31 (3ª rodada) — CAR provado, ONR mapa quebrado na origem, e o CAR veio do MapBiomas
 
@@ -323,3 +366,94 @@ custa R$ 0,24 por tentativa.
 2. **O worker de longa duração não conhecia as fontes novas** e falhou 4 pedidos com "Fonte de 2
    etapas indisponível". `queue:restart` resolveu — é o aviso do `CLAUDE.md`, e vale para todo
    deploy de fonte nova.
+
+---
+
+## 2026-09-10 — 4 processuais fechadas: quais dá para abrir (R$ 0,48)
+
+**Motivo:** auditoria do acervo (`processos`) achou 10 fontes processuais que rodam/rodariam sem
+implementar `FonteProcessual` — ou seja, cobram e o processo não entra no acervo. Das 5 judiciais,
+4 estavam em manutenção e o docblock delas manda o smoke pago decidir. Alvo: CNPJ do INSS
+(29.979.036/0001-40), litigante federal massivo — melhor aposta de resultado positivo.
+
+| slug | code | billable | price | o que ensinou |
+|---|---|---|---|---|
+| `cnj/seeu/processos` | **200** | sim | **0.24** | **7 processos.** Chave do número é `numero_processo`. Campos: `partes[]` (`{nome, valor}`), `data_distribuicao` (dd/mm/aaaa), `classe_processual`. 🔴 Os 7 vieram de **três tribunais** (`4.01`, `4.03`, `4.04`) na MESMA resposta |
+| `tribunal/trf2/processo-eproc` | 612 | **sim** | **0.24** | Contrato OK, params `{cnpj}` bastam. Alvo negativo → forma do registro **não** medida |
+| `tribunal/trf5/processo` | 615 | não | 0.0 | Origem fora do ar. Inconclusivo, sem cobrança |
+| `tribunal/tse/pje` | **603** | não | 0.0 | *"Consulta não habilitada para a sua conta"* — slug restrito |
+
+**Preço real das duas billable: R$ 0,24** (o painel dizia "0.24" como exemplo histórico; agora está
+medido). Gasto total do lote: **R$ 0,48**.
+
+### O que se decidiu com isso
+
+- **SEEU implementado** (`FonteProcessual` + `ProcessosDeRelacaoSimples`), com
+  `tribunaisAtendidos() = []`. É índice NACIONAL, não porta de tribunal: declarar `4.01/4.03/4.04`
+  faria o `TribunalRouter` elegê-lo para monitorar um processo do TRF1, e ele só enxerga execução
+  penal. Lista vazia alimenta o acervo sem entrar no roteamento. Ver
+  [`docs/produtos/monitoramento-processos/expansao-tribunais.md`](../../produtos/monitoramento-processos/expansao-tribunais.md).
+- **`tribunal/tse/pje` NÃO será pedido à InfoSimples** — vedado por decisão permanente
+  ([[feedback-construir-nunca-pedir-liberacao]]). Ou nasce nativo, ou sai da vitrine. **Pendente.**
+- `trf2`/`trf5` seguem fechadas, esperando um alvo com processo de verdade (trf2) e a origem voltar
+  (trf5).
+
+### ⚠️ A allowlist de teste está VAZIA em produção
+
+Os 4 smokes avisaram: *"Allowlist VAZIA: qualquer documento passa. Configure
+`CONSULTAS_INFOSIMPLES_TESTE_CNPJS` para proteger o saldo."* O gasto foi intencional aqui, mas a
+proteção contra smoke em documento errado não existe hoje.
+
+## 2026-09-10 — `certidao_tjsp` religada: o par `instancia=1` provado, e a certidão diz por que existe
+
+**R$ 0,52** — `tribunal/tjsp/pedido-civel` R$ 0,28 (`200`) + `tribunal/tjsp/obter-cert-1grau`
+R$ 0,24 (`200`). Alvo: nosso próprio CNPJ `63112970000107` (F. D. D. SERVICOS LTDA, MS/DOURADOS).
+Pedido **2502822** → **certidão 2502822 NEGATIVA**, PDF baixado e conferido. `CertidaoPedido #27`
+criado com `--registrar-pedido`, então o protocolo **não ficou órfão** no tribunal.
+
+O smoke existia para responder uma pergunta: o par ainda funciona desde que a etapa 2 voltou do
+`615`? Funciona — e o documento entregou três coisas que o payload não diz.
+
+### 🔥 A origem NOMEIA a certidão, e o nome fecha o diagnóstico
+
+`data[0].tipo_certidao` = **`"Comarcas e Turmas Recursais (Primeiro Grau) - Cível"`** — palavra por
+palavra o nome que o TJSP dá à certidão do **eproc** de 1º grau. E o corpo do PDF confirma:
+*"pesquisando os registros de distribuições de AÇÕES CÍVEIS EM GERAL **no sistema eproc**"*.
+
+Isto encerra a dúvida que manteve a fonte fora da vitrine por 6 semanas: `instancia=1` **não** é
+duplicata do modelo 4 da família `pedido-certidao` (que é SAJ). São sistemas diferentes, e o
+`tipo_certidao` da própria origem diz qual é qual.
+
+### 🔥 O PDF IMPRIME a obrigação de complementar
+
+> *"Necessário complementar com a certidão de distribuição Cível em Geral – SAJ SGC."*
+
+O tribunal escreve isso **dentro do documento que vende**. Não é leitura nossa de uma página de
+portal: é o rodapé da certidão. Quem compra só uma das duas leva meia resposta, e o papel avisa.
+Virou texto do card (`advocacia.catalogo.certidao_tjsp.especificidades`).
+
+### 🔴 A eproc de 1º grau aponta o RÉU, não o autor — e a de 2º grau aponta os dois
+
+> 1º grau (2502822): *"Esta certidão **não aponta** ordinariamente os processos em que a pessoa cujo
+> nome pesquisado **figura como autor(a)**."*
+> 2º grau (2488753): *"aponta ordinariamente os processos em que a pessoa cujo nome pesquisado figure
+> **no polo ativo ou passivo**."*
+
+Diferença material entre dois produtos que a tela mostra lado a lado. Sem dizê-la, venderíamos como
+"nada consta" um silêncio que a origem nunca prometeu preencher. Virou a especificidade
+*"Aponta o réu, não o autor"*.
+
+### O que mais o par confirmou
+
+- **`instancia` é ecoado como texto, não como número**: entra `"1"` e volta
+  `"Comarcas e Turmas Recursais (Primeiro Grau) - Cível"`. Não dá para conferir a instância pedida
+  comparando com o que entrou — só o `tipo_certidao` por extenso, ou o PDF.
+- **`uf` entra sigla e volta por extenso**: mandou `MS`, ecoou `MATO GROSSO DO SUL`.
+- **`cnpj` volta só a RAIZ** (`63112970`), como no 2º grau. A certidão é por NOME, e ela mesma diz
+  que não confere o par nome↔CNPJ.
+- **Emissão imediata**: pedido às 07:33, certidão emitida às 07:33 (mesmo minuto), `estado=baixada`
+  na primeira conferência. O 2º grau levou 32 s. "Nada consta" sai na hora, como o TJSP anuncia.
+- **O nome do titular da credencial sai impresso** — *"Solicitado por: FELIPE DEVECCHI DAIGE - CPF
+  ***.036.521-** Prata"* —, consequência da credencial de SISTEMA
+  ([[project-consultas-govbr-credencial]]). Some quando houver custódia de A1 por usuário.
+- **Autenticidade conferível por 90 dias** em `certidoes.tjsp.jus.br/download`.

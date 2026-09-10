@@ -405,7 +405,9 @@ num lado.** Medido em 2026-09-08/09:
   comprovante diz *"Tipo de Certidão: Tribunal de Justiça (Segundo Grau) - Cível"*. É a
   `certidao_tjsp_civel_2grau`, vendendo.
 - **Criminal:** `tribunal/tjsp/pedido-criminal` **não publica `instancia`** (§4.6). Não há como
-  pedir o 2º grau criminal por este caminho.
+  pedir o 2º grau criminal por este caminho — mas o **1º grau sai por ele**, e é a
+  `certidao_tjsp_criminal_eproc` (linhas A52/A118 do checklist), construída em 2026-09-10. A
+  ausência do param é justamente o que faz o 1º grau ser o ÚNICO produto deste slug.
 
 ⚠️ **O portal público também não resolve:** `esaj.tjsp.jus.br/scosg/abrirCadastro.do` (o sistema de
 2º grau, irmão do `sco` de 1º grau) oferece **UM modelo só** — "Certidão Negativa para Fins
@@ -637,6 +639,25 @@ TJRJ `numero_requerimento` · TJMS `numero_pedido`+`data_pedido`+cpf/cnpj · TRF
 > literalmente o pior caso que matou o pedido 2 do lote 267.
 
 Etapa 1 (R$ 0,06 adicional, real ~0,26). Idem `tribunal/tjsp/pedido-criminal` (sem `instancia`).
+
+**A irmã CRIMINAL — `pedido-criminal`, implementada em 2026-09-10.** Mesmos params da tabela abaixo
+**menos `instancia`**, mesma credencial, mesma etapa 2. É a `certidao_tjsp_criminal_eproc`
+(`TjspCriminalEprocFonte`), e o que ela responde no produto são as linhas **A52/A118** do
+[checklist de antecessores](../../verticais/imobiliaria/anexo-antecessores-sp.md#eproc).
+
+- 🟢 **O slug é vivo e saudável:** 100% / 43 s no snapshot de status do painel (2026-08-29), ao lado
+  do `pedido-civel` (100% / 37 s).
+- 🔴 **Mandar `instancia` aqui arrisca `607`, que é BILLABLE.** Por isso a classe declara
+  `instancia() = null` em vez de herdar o `1` da mãe.
+- ⚠️ **A etapa 2 é INFERIDA, não medida.** `obter-cert-1grau` é o único download da família do
+  portal novo (`obter-certidao` bate no `realizarDownload.do` do SAJ) e já serve o `pedido-civel`
+  nas duas instâncias — o que sugere que ele é o download do PORTAL, não do produto. Enquanto isso
+  não for exercido no criminal, sai por `advocacia.tjsp.slug_obter_criminal`.
+- ⚠️ **Não se sabe por qual ACERVO ela responde.** No cível a divisão eproc × SAJ está provada (o
+  PDF da 2502822 imprime *"Necessário complementar com a certidão de distribuição Cível em Geral –
+  SAJ SGC"*); no criminal é simetria não medida. Por isso a fonte nasce em janela de admin: se o
+  primeiro PDF repetir o acervo do SAJ, ela é duplicata da `certidao_tjsp_criminal` (`modelo=6`) e
+  o certo é apagá-la, não abri-la.
 
 **Formulário real conferido em 2026-07-31** (`certidoes.tjsp.jus.br/pedidoCertidao`, página colada,
 custo zero): `instancia` bate (1 = Comarcas/Turmas Recursais · 2 = Tribunal de Justiça);
@@ -1478,8 +1499,10 @@ emissão. `tipo=1` fixo ⇒ só cível (não cobre criminal nem eleitoral).
 - ⚠️ **a busca por nome pega homônimo** — o dado confiável para o CNPJ é
   `processos_encontrados_cpf_cnpj` (família TRT2) ou `grupos_processos` (PJe, que já é por raiz de
   CNPJ).
-- **Validado em produção:** TRT24/MS ✅ · TRT2/SP ✅ · TRT23/MT ✅ (negativo **e** positivo). Os
-  outros 21 TRTs **não validados**.
+- **Validado em produção:** TRT24/MS ✅ · TRT2/SP ✅ · TRT23/MT ✅ (negativo **e** positivo) ·
+  **TRT12/SC ✅** (2026-09-10, alvo PF, negativo — reentrega do lote #622, ver
+  [`smokes.md`](smokes.md); é da **família PJe**, pelo comprovante `.html` e pela ausência de
+  `processos_encontrados_cpf_cnpj`). Os outros **20 TRTs não validados**.
 
 ### 5.3 TJMS: a data troca de formato entre as etapas
 
@@ -1700,7 +1723,7 @@ O que efetivamente mudou de estado:
 | Slug | Status | Impacto no OficialData |
 |---|---|---|
 | `tribunal/tjrs/primeiro-grau` | 🔴 **INDISPONÍVEL** | Não temos fonte. **Tira o TJRS da fila de expansão** — era a linha 4 da prioridade |
-| `tribunal/tjsp/obter-cert-1grau` | 🟢 **NO AR** (remedido 2026-09-08) | Etapa 2 de `TjspPedidoCertidaoFonte`. A **certidão** do TJSP, não a processual que vendemos: o pedido é aceito e o download falha. `certidao_tjsp` segue fora de `fontes_publicas_liberadas` e agora aparece na vitrine **em manutenção**, com o motivo escrito (`catalogo_fontes.certidao_tjsp.motivo_manutencao`) — invisível, ela fazia o cliente comprar `tjsp_primeiro_grau` no lugar (usuário 533, lote 324) |
+| `tribunal/tjsp/obter-cert-1grau` | 🟢 **NO AR** (remedido 2026-09-08) | Etapa 2 de `TjspPedidoCertidaoFonte` **e da irmã criminal**. 🔴 **Esta célula descrevia o mundo de 2026-08-01 e ficou desatualizada:** dizia que "o pedido é aceito e o download falha" e que a `certidao_tjsp` seguia fora de `fontes_publicas_liberadas`. As duas coisas acabaram em 2026-09-10 — a fonte **voltou à venda**, com o par `instancia=1` provado pela certidão 2502822 (smoke pago R$ 0,52) |
 | `tribunal/tjsp/pedido-certidao` | 🟠 instabilidade | Etapa 1 da mesma família. `pedido-civel` e `pedido-criminal` estão **100%** (37 s e 43 s) |
 | `tribunal/tjsp/obter-certidao` | 🟢 100% / 0,9 s (reconferido 2026-08-29) | **Não é "visualização": bate em `realizarDownload.do`, e é candidata a substituir a etapa 2 quebrada** — contrato completo e as 4 armadilhas na §4.6 |
 | `tribunal/tjgo/nada-consta` | 🟢 100% / 28 s | Certidão, não processo. **Não serve ao monitoramento** |
