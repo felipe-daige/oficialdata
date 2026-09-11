@@ -1585,10 +1585,15 @@ return [
     // EMITIRAM certidão (`200`) e foram reabertos; TRT16 e TRT20 seguiram em `605`; o TRT21/RN, que
     // estava à venda, deu `605` nas três tentativas do dia e entrou. `607` não prova origem de pé — é
     // validação de parâmetro do provedor; quem reabre é o `200`.
+    // 2026-09-11, reteste do TRT18/GO com os params corrigidos (`cpf_requerente`+`nome_requerente`):
+    // passou da validação e a ORIGEM falhou — `612` BILLABLE, "Erro ao pesquisar CPF/CNPJ na Receita
+    // Federal". `612` não é falha estornável (é resposta "boa"), então o alvo de GO pagava R$ 1,00
+    // para receber `NAO_ENCONTRADA` — numa CEAT isso se lê como "não há ações". Pausado até a origem
+    // voltar; o rótulo enganoso do `612`-com-erro é pendência de admin à parte.
     'ceat' => [
         'trts_indisponiveis' => array_values(array_filter(array_map(
             'intval',
-            array_filter(array_map('trim', explode(',', (string) env('CONSULTA_CEAT_TRTS_INDISPONIVEIS', '16,20,21')))),
+            array_filter(array_map('trim', explode(',', (string) env('CONSULTA_CEAT_TRTS_INDISPONIVEIS', '16,18,20,21')))),
         ))),
     ],
 
