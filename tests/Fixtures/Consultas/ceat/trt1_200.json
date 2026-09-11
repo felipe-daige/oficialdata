@@ -1,0 +1,23 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "codigo_autenticidade": "OM5F.KU8Q",
+            "conseguiu_emitir_certidao_negativa": true,
+            "cpf_cnpj": "63.112.970/0001-07",
+            "data_expedicao": "10/09/2026",
+            "data_hora_dados_atualizados": "10/09/2026 04:32:58",
+            "data_validade": "10/10/2026",
+            "hora_expedicao": "22:16:28",
+            "normalizado_cpf_cnpj": "63112970000107",
+            "numero_certidao": "209100/2026",
+            "site_receipt": "https://exemplo.invalid/comprovante.pdf"
+        }
+    ]
+}

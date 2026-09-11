@@ -1,0 +1,25 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "codigo_validacao": "783E432C2A",
+            "conseguiu_emitir_certidao_negativa": true,
+            "cpf_cnpj": "63.112.970/0001-07",
+            "data_hora_emissao": "10/09/2026 22:37:42",
+            "data_hora_validade": "10/10/2026 22:37:42",
+            "nome": "",
+            "normalizado_cpf_cnpj": "63112970000107",
+            "numero_certidao": "46288",
+            "processos": [],
+            "quantidade_processos": 0,
+            "url_validacao": "https://servicos.trt7.jus.br/processos_fisicos/certidao-acoes-trabalhistas?hash=921bf133c336ad00134d0243587bbcfed13f393a",
+            "site_receipt": "https://exemplo.invalid/comprovante.pdf"
+        }
+    ]
+}

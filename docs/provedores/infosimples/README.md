@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-01
+atualizado: 2026-09-11
 owner: Claude
 tags: [provedor, infosimples, contrato, pago]
 ---
@@ -421,7 +421,7 @@ positiva do TJSP fecharia de uma vez os 3 itens e-PROC da lista do cliente.
 
 | `certidao_trf_criminal` | `tribunal/trf/cert-unificada` | idem, com **`tipo=2`** | ✅ **PROVADO em smoke pago 2026-09-08** (`33000167000101`, R$ 0,24, `200`). `tipo` é ESCALAR → cível e criminal são DUAS chamadas, logo duas fontes (`CertidaoTrfFonteBase` + os 2 filhos, mesmo desenho do par TRF6). `data[0]`: `conseguiu_emitir`, `detalhes_certidao`, `emitiu_pdf`, `mensagem`, `site_receipt` — **shape idêntico ao da cível**, o `mapearSucesso()` é herdado sem uma linha própria. 🔴 **A resposta NÃO diz a natureza da certidão**: só o PDF diz. Conferido abrindo o arquivo — *"CERTIDÃO JUDICIAL CRIMINAL NEGATIVA Nº 4255129/2026 · PROCESSOS de classes CRIMINAIS contra: NÃO CONSTAM"*, uma folha por região (saíram TRF1 e TRF5). Saiu **SÍNCRONA**; o assíncrono da §5.1 é um estado possível do CJF, não a regra. **PF provada no mesmo dia** (certidão 4255613/2026, 5 regiões, todas "NÃO CONSTAM") — está em `ADVOCACIA_FONTES_PF_LIBERADAS` | 0,24 |
 | `certidao_trf6` | `tribunal/trf6/certidao` | **`cpf` \| `cnpj`** + **`tipo_certidao`** (`CIVEL` · `CRIMINAL` · `ELEITORAL`) ✅; opcionais `orgao` (`MG` = Seção Judiciária de MG · `1_GRAU` · `2_GRAU` · `1_2_GRAU`, **default `1_2_GRAU`**) e `considera_filiais` (`0`/`1`, **default `1`**) | ✅ **NO AR 2026-08-24** (`certidao_trf6_civel` + `certidao_trf6_criminal`, `CertidaoTrf6FonteBase`). Cível e criminal da Justiça Federal da 6ª Região (**MG**), **SEM GOV.BR**, e aceita o documento direto (≠ `certidao_trf3`, que recusa documento junto com nome). Shape de `FonteCertidaoInfoSimples`: `data[0]` = `conseguiu_emitir_certidao_negativa`, `certidao_codigo`, `certidao_codigo_com_ano`, `codigo_validacao`, `cpf_cnpj`/`normalizado_cpf_cnpj`, `emissao_datahora` (`dd/mm/aaaa HH:MM:SS`), `nome`, `mensagem`, `site_receipt`. **Sem `data_validade`.** ⚠️ `tipo_certidao` é escalar → cível + criminal = **2 chamadas** (R$ 0,48). É o ÚNICO caminho para MG: a `certidao_trf` unificada **não cobre TRF6** — `detalhes_certidao.tribunais` só devolve `trf1..trf5`, e `CertidaoTrfFonte::coberturaPorRegiao()` já declara MG como região FORA na vitrine | 0,24 |
-| `ceat_trt` | `tribunal/trt{n}/ceat` | **`cnpj` \| `cpf`** + **`nome`** (razão social na PJ, nome da pessoa na PF — **menos** nos TRTs de identificador exclusivo) + **`cpf_solicitante`** | ⚠️ params **e shape de saída** variam por TRT — [§5.2](#52-ceat-params-variam-por-trt). 🔴 **TRT23 e TRT12 recusam `nome` junto do documento (`607` billable)** e devolve o positivo em `grupos_processos[]`. **Contratos colados 2026-08-22 (TRT1, TRT10, TRT11, TRT12): `cpf` aceito em todos** — a classe passou a declarar PF pelo gate de env. O acervo ELETRÔNICO é outro endpoint, outra cobrança e outra fonte — `ceat_trt_digital`, logo abaixo | 0,20–0,24 |
+| `ceat_trt` | `tribunal/trt{n}/ceat` | **`cnpj` \| `cpf`** + **`nome`** (razão social na PJ, nome da pessoa na PF — **menos** nos TRTs de identificador exclusivo) + **`cpf_solicitante`** | ⚠️ params **e shape de saída** variam por TRT — [§5.2](#52-ceat-params-variam-por-trt). 🔴 **14 TRTs recusam `nome` junto do documento (`607` billable) e o TRT18 pede `cpf_requerente` + `nome_requerente`** — tabela medida em §5.2 e devolve o positivo em `grupos_processos[]`. **Contratos colados 2026-08-22 (TRT1, TRT10, TRT11, TRT12): `cpf` aceito em todos** — a classe passou a declarar PF pelo gate de env. O acervo ELETRÔNICO é outro endpoint, outra cobrança e outra fonte — `ceat_trt_digital`, logo abaixo | 0,20–0,24 |
 | `certidao_mpt` | `mpt/cnf/unificada` | `cnpj` + **`uf`** ✅ (valor especial `CAMPINAS` = PRT15) | cobre PRT1–24 numa chamada. `data[0]`: `nada_consta`, `titulo`, `codigo`, `mensagem_sistema`, `procedimentos[]{ano_autuacao,classe (NF/PAJ/IC),numero,normalizado_numero,partes_polo_passivo[],situacao}`. Sem `data_validade`. `605` (timeout) é comum → auto-retry resolve | 0,24 |
 | `certidao_mpf` | `mpf/certidao-negativa` | `cnpj` | — | 0,26 |
 | `certidao_tcu` | `tcu/consolidada-pj` | `cnpj` | Certidão CONSOLIDADA: `data[0].certidoes[]` lista as **4 bases** (TCU inidôneos, CNJ/CNIA, CEIS, CNEP) com `emissor`, `descricao`, `resultado_consulta`, `observacao`, `certidao_orgao_original_url`. ⚠️ **não é fonte de lista** — [§5.8](#58-certidão-consolidada-não-é-fonte-de-lista) | 0,20 |
@@ -1452,19 +1452,29 @@ emissão. `tipo=1` fixo ⇒ só cível (não cobre criminal nem eleitoral).
 - **TRT2 (SP):** `nome`✅ (razão social) + `cpf`/`cnpj`.
 - **TRT24 (MS):** além de `nome`, exige **`cpf_solicitante`** — CPF de **quem PEDE**, não do
   consultado. Sem ele: `606 "CPF do solicitante é obrigatório"` (**billable**).
-- **TRT23 (MT) e TRT12 (SC):** 🔴 aceitam **UM SÓ** identificador entre `nome`, `cpf` e `cnpj`.
-  Mandar `nome` junto com o documento devolve `607` **billable** — *"Apenas um dos parâmetros deve
-  ser informado: 'nome', 'cpf' ou 'cnpj'."*, `code_message: "Parâmetro(s) inválido(s).: cnpj, nome."`
-  Medido três vezes, R$ 0,24 cada, 3 de 3 chamadas perdidas: TRT23 em 2026-08-18 (CNPJ
-  `01725820000103`) e 2026-08-31 (CNPJ `31827187000125`); **TRT12 em 2026-09-10 13:34:38 (lote
-  #622, cliente pagante, CPF final `9943`, Palhoça/SC)** — ali o `code_message` veio `"Parâmetro(s)
-  inválido(s).: cpf, nome."`. Corrigido em `CeatTrtFonte::TRT_IDENTIFICADOR_EXCLUSIVO`, que é
-  **lista medida**: só entra TRT com a recusa observada no log de produção, nunca por parentesco.
-  Retirar `nome` de todos trocaria este `607` por um `606` (também pago) nos TRTs que o exigem.
-  ⚠️ **A exclusividade é do ENDPOINT, não do tipo de documento** — o TRT23 recusou `cnpj`+`nome` e o
-  TRT12 recusou `cpf`+`nome`. Não há regra "PF não manda nome": se houvesse, o TRT23 (alvo PJ) teria
-  passado. **Os outros 20 TRTs seguem não medidos nesta ponta**, e cada descoberta custa uma chamada
-  paga sem certidão.
+- 🔴 **O contrato muda TRT a TRT — medido nos 23 com CEAT em 2026-09-11** (smoke pago, CNPJ da
+  empresa própria, `consulta:smoke-fonte ceat_trt --user=<dono>`; ledger em [`smokes.md`](smokes.md)).
+  O `607` traz sempre a mesma frase: *"Apenas um dos parâmetros deve ser informado: 'nome', 'cpf' ou
+  'cnpj'."*
+
+  | Contrato | TRTs | Prova |
+  |---|---|---|
+  | **documento SOZINHO** | 4 · 6 · 7 · 8 · 9 · 10 · 12 · 13 · 14 · 17 · 19 · 23 | `607` com nome junto, `200` sem ele |
+  | documento sozinho, sem o `200` final | 16 · 20 | `607` com nome junto; o remedir deu `605` (timeout, não cobrado) |
+  | **documento + `nome`** | 1 · 2 · 11 · 24 | `200` com os dois |
+  | **`cpf_requerente` + `nome_requerente`** | 18 | `606`: *"'cpf' ou 'cnpj', 'cpf_requerente' e 'nome_requerente' devem ser informado"*; o remedir com os params novos deu `609` (passou da validação, a origem não respondeu) |
+  | sem medição (origem) | 3 (`615`) · 5 (`600`) · 15 (`600`) · 21 (`605`) | nenhum cobrado |
+  | sem CEAT | 22 | — |
+
+  Em código: `CeatTrtFonte::TRT_IDENTIFICADOR_EXCLUSIVO` e `TRT_REQUERENTE` são **lista medida** —
+  só entra TRT com a resposta observada, nunca por parentesco nem pela maioria: o `nome` já foi
+  exigido com `606` (lote 260), e retirá-lo de todos trocaria `607` por `606` nos TRTs que o exigem.
+  O requerente do TRT18 é o **dono da conta** (`users.name` + `sobrenome`), injetado por
+  `App\Support\SolicitanteConta`, a mesma leitura do `cpf_solicitante` no job, no backfill e no smoke.
+  ⚠️ **`607` não prova que a origem está de pé** — é validação de parâmetro do provedor. TRT7, TRT8 e
+  TRT11, pausados em `CONSULTA_CEAT_TRTS_INDISPONIVEIS` desde 2026-07-29, só foram provados de volta
+  pelo `200`. Antes da medição, os `607` do TRT23 e do TRT12 saíram em lote de cliente pagante
+  (lotes 478 e 622).
 - **Decisão:** `cpf_solicitante` = CPF do **dono da conta** (`users.cpf`), injetado pelo
   `ProcessarConsultaJob` em todo lote e enviado **sempre** — TRTs que não exigem ignoram (validado:
   TRT2 aceitou com o param extra). Sem CPF no perfil → CEAT **INDISPONÍVEL sem cobrar**.
@@ -1492,6 +1502,15 @@ emissão. `tipo=1` fixo ⇒ só cível (não cobre criminal nem eleitoral).
   numa fonte de due diligence é pior que erro, porque parece resposta. `CeatTrtFonte::mapearSucesso`
   lê as duas famílias, e `nada_consta` é o fallback de status por ser o único campo comum.
 
+  🔴 **E não são só duas.** A medição de 2026-09-11 achou variações que perdiam campo sobre um `200`:
+  TRT1 (`data_expedicao`/`data_validade`) e TRT7 (`data_hora_emissao`/`data_hora_validade`,
+  processos em `processos[]`) perdiam emissão e **validade** — a que alimenta o alerta de vencimento;
+  TRT10 (`certidao_codigo`, `normalizado_expedicao`) perdia código e emissão; TRT17
+  (`codigo_autenticidade`) perdia o código; TRT11 aninha tudo em `detalhes_certidao`. A leitura virou
+  cadeia de chaves em `CeatTrtFonte::mapearSucesso`, com as respostas reais em
+  `tests/Fixtures/Consultas/ceat/` e `CeatTrtFormatosTest`, que falha se uma resposta trouxer código,
+  emissão, validade ou processos que o normalizador ignora.
+
   ⚠️ Não foi regressão: **o ramo positivo da CEAT nunca havia rodado**. A única bem-sucedida da base
   (res#1238, TRT2, 2026-08-20) era `nada_consta: true` com zero processos. Uma amostra de sucesso
   não é cobertura — validar TRT novo exige alvo POSITIVO real, e a extensão do comprovante
@@ -1499,10 +1518,9 @@ emissão. `tipo=1` fixo ⇒ só cível (não cobre criminal nem eleitoral).
 - ⚠️ **a busca por nome pega homônimo** — o dado confiável para o CNPJ é
   `processos_encontrados_cpf_cnpj` (família TRT2) ou `grupos_processos` (PJe, que já é por raiz de
   CNPJ).
-- **Validado em produção:** TRT24/MS ✅ · TRT2/SP ✅ · TRT23/MT ✅ (negativo **e** positivo) ·
-  **TRT12/SC ✅** (2026-09-10, alvo PF, negativo — reentrega do lote #622, ver
-  [`smokes.md`](smokes.md); é da **família PJe**, pelo comprovante `.html` e pela ausência de
-  `processos_encontrados_cpf_cnpj`). Os outros **20 TRTs não validados**.
+- **Emitido com `200`:** TRT1 · 2 · 4 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 · 17 · 19 · 23 · 24 —
+  **16 dos 23**. O ramo **POSITIVO** só foi provado no TRT23 (onze ações, 2026-09-03): todos os outros
+  `200` são negativos, e o item de uma lista de processos preenchida segue sem medição nesses formatos.
 
 ### 5.3 TJMS: a data troca de formato entre as etapas
 

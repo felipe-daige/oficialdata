@@ -1,0 +1,24 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "certidao": "Certifica-se, conforme pesquisa no Sistema de Processo Eletrônico da Justiça do Trabalho (PJe) no Tribunal Regional do Trabalho da 4ª Região, que até a presente data NÃO CONSTAM ações trabalhistas neste Tribunal Regional, em tramitação ou arquivadas provisoriamente, ajuizadas em face da pessoa jurídica, de direito público ou privado, identificada pelos dados fornecidos pelo solicitante e de sua inteira responsabilidade.Certifica-se, conforme pesquisa no Banco Nacional de Devedores Trabalhistas (BNDT), que foi emitida no Tribunal Superior do Trabalho (TST) uma certidão de débitos trabalhistas NEGATIVA, identificada pelo nº 75756094/2026 e pelo CNPJ 63.112.970/0001-07, cuja a íntegra está disponível em: http://www.tst.jus.br/certidao",
+            "codigo_verificacao": "107.721.659.951",
+            "documento": "63.112.970",
+            "grupos_processos": [],
+            "horario_emissao": "10/09/2026 22:37:00",
+            "nada_consta": true,
+            "nome": null,
+            "observacoes": "Observações:Esta certidão não contempla processos arquivados definitivamente, nem processos de classes que não estejam discriminadas a seguir.Esta certidão contempla o polo passivo somente nas seguintes ações no 1º grau: alvará judicial (Alvará), alvará judicial - lei 6858/80 (AlvJud), arresto (Arrest), atentado (Atent), ação civil coletiva (ACC), ação civil pública cível (ACPCiv), ação de cumprimento (ACum), ação de exigir contas (AEC), ação trabalhista - rito ordinário (ATOrd), ação trabalhista - rito sumaríssimo (ATSum), ação trabalhista - rito sumário (alçada) (ATAlc), busca e apreensão (BusApr), cautelar inominada (CauInom), caução (Cauçao), contraprotesto judicial (CProt), cumprimento de sentença (CumSen), cumprimento de sentença de ações coletivas (CSAC), cumprimento provisório de sentença (CumPrSe), cumprimento provisório de sentença de ações coletivas (CPSAC), exceção de impedimento (ExcImp), exceção de incompetência (ExcInc), exceção de suspeição (ExcSusp), execução de certidão de crédito judicial (ExCCJ), execução de termo de ajuste de conduta (ExTAC), execução de termo de conciliação de ccp (ExCCP), execução de título extrajudicial (ExTiEx), execução de título judicial (ExTiJu), execução fiscal (ExFis), execução provisória em autos suplementares (ExProvAS), exibição (Exibic), habeas corpus cível (HCCiv), habeas data cível (HDCiv), impugnação ao valor da causa cível (IVCCiv), incidente de desconsideração de personalidade jurídica (IDPJ), incidente de falsidade (IncFal), interdito proibitório (Interdito), interpelação (Inter), justificação (Justif), mandado de segurança coletivo (MSCol), mandado de segurança cível (MSCiv), monitória (Monito), notificação (Notif), oposição (Oposic), petição cível (PetCiv), produção antecipada da prova (PAP), protesto (Protes), protesto (Protes), reintegração / manutenção de posse (RtMtPosse), restauração de autos (ResAutCiv), tutela antecipada antecedente (TutAntAnt), tutela cautelar antecedente (TutCautAnt)Esta certidão contempla o polo passivo somente nas seguintes ações no 2º grau: ação anulatória de cláusulas convencionais (AACC), dissídio coletivo (DC), dissídio coletivo de greve (DCG), oposição (Oposic), pedido de mediação pré-processual (PMPP), protesto (Protes), protesto (Protes), suspensão de liminar ou antecipação de tutela (SLAT)Esta certidão contempla o polo ativo somente nas seguintes ações no 2º grau: ação anulatória de cláusulas convencionais (AACC), ação rescisória (AR), dissídio coletivo (DC), dissídio coletivo de greve (DCG), oposição (Oposic), pedido de mediação pré-processual (PMPP), protesto (Protes), protesto (Protes), suspensão de liminar ou antecipação de tutela (SLAT), tutela antecipada antecedente (TutAntAnt), tutela cautelar antecedente (TutCautAnt)Esta pesquisa foi realizada a partir da raiz do CNPJ informado pelo solicitante.Para verificar a autenticidade desta certidão, acesse: https://pje.trt4.jus.br/certidoes/",
+            "titulo": "Certidão Eletrônica de Ações Trabalhistas",
+            "tribunal": "Tribunal Regional do Trabalho da 4ª Região",
+            "site_receipt": "https://exemplo.invalid/comprovante.html"
+        }
+    ]
+}

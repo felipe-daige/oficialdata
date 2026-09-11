@@ -1,0 +1,25 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "conseguiu_emitir_certidao_negativa": true,
+            "detalhes_certidao": {
+                "numero_certidao": "709779",
+                "codigo_autenticacao": "NksYfuARLW",
+                "data_expedicao": "10/09/2026",
+                "hora_expedicao": "21:51",
+                "cpf_cnpj": "63.112.970/0001-07",
+                "normalizado_cpf_cnpj": "63112970000107"
+            },
+            "processos": [],
+            "total_processos": 0,
+            "site_receipt": "https://exemplo.invalid/comprovante.pdf"
+        }
+    ]
+}

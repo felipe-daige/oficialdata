@@ -1,0 +1,26 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "codigo_autenticidade": "88.282.112.048",
+            "conseguiu_emitir_certidao_negativa": true,
+            "cpf_cnpj": "63.112.970",
+            "expedicao_datahora": "10/09/2026 22:43:00",
+            "mensagem": "Certifica-se, conforme pesquisa no Sistema de Processo Eletrônico da Justiça do Trabalho (PJe) no Tribunal Regional do Trabalho da 17ª Região, que até a presente data NÃO CONSTAM ações trabalhistas neste Tribunal Regional, em tramitação ou arquivadas provisoriamente, ajuizadas em face da pessoa jurídica, de direito público ou privado, identificada pelos dados fornecidos pelo solicitante e de sua inteira responsabilidade.Certifica-se, conforme pesquisa no Banco Nacional de Devedores Trabalhistas (BNDT), que foi emitida no Tribunal Superior do Trabalho (TST) uma certidão de débitos trabalhistas NEGATIVA, identificada pelo nº 75757326/2026 e pelo CNPJ 63.112.970/0001-07, cuja a íntegra está disponível em: http://www.tst.jus.br/certidao",
+            "nada_consta": true,
+            "nome": "",
+            "normalizado_expedicao_datahora": "10/09/2026 22:43:00",
+            "processos_encontrados_cpf_cnpj": {
+                "lista_processos": []
+            },
+            "total_processos": 0,
+            "site_receipt": "https://exemplo.invalid/comprovante.html"
+        }
+    ]
+}

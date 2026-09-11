@@ -90,16 +90,17 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
      * um por vez, com o CNPJ da empresa própria e os params de sempre (documento + nome +
      * `cpf_solicitante`) — ledger em `docs/provedores/infosimples/smokes.md`:
      *
-     *   documento SOZINHO (607):  4 6 7 8 9 10 12 13 14 16 17 19 20 23
-     *   documento + nome (200):   1 2 24
-     *   contrato próprio:         18 — ver TRT_REQUERENTE
-     *   sem medição (origem):     3 (615) · 5 (600) · 11 (605) · 15 (600) · 21 (605) — nenhum cobrado
-     *   sem CEAT:                 22
+     *   documento SOZINHO (607, e 200 ao remedir): 4 6 7 8 9 10 12 13 14 17 19 23
+     *   documento SOZINHO (607; remedir deu 605):   16 20
+     *   documento + nome (200):                     1 2 11 24
+     *   contrato próprio:                           18 — ver TRT_REQUERENTE (remedir deu 609)
+     *   sem medição (origem):                       3 (615) · 5 (600) · 15 (600) · 21 (605) — nenhum cobrado
+     *   sem CEAT:                                   22
      *
-     * É a maioria, e mesmo assim a regra geral NÃO virou "documento sozinho": TRT1, TRT2 e TRT24
-     * responderam `200` com os dois juntos, e o `nome` já foi exigido com `606` (lote 260). Os cinco
-     * sem medição seguem o padrão antigo até a origem voltar e responder — inferir pela maioria é o
-     * mesmo erro de inferir por parentesco, só com mais amostras.
+     * É a maioria, e mesmo assim a regra geral NÃO virou "documento sozinho": TRT1, TRT2, TRT11 e
+     * TRT24 responderam `200` com os dois juntos, e o `nome` já foi exigido com `606` (lote 260). Os
+     * quatro sem medição seguem o padrão antigo até a origem voltar e responder — inferir pela maioria
+     * é o mesmo erro de inferir por parentesco, só com mais amostras.
      */
     private const TRT_IDENTIFICADOR_EXCLUSIVO = [4, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 19, 20, 23];
 
@@ -455,16 +456,40 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
      *
      * `nada_consta` é o único campo de veredito comum aos dois, e por isso vira o fallback de
      * status: sem ele o PJe não tem como dizer Positiva/Negativa.
+     *
+     * 🔴 E NÃO SÃO SÓ DOIS. A medição TRT a TRT de 2026-09-11 achou variações que perdiam campo de
+     * certidão sobre um `200` — daí as cadeias abaixo, cada chave com o TRT em que foi medida:
+     *
+     *   código    numero_certidao · codigo_verificacao · certidao_codigo (TRT10) ·
+     *             codigo_autenticidade (TRT17) · codigo_autenticacao (TRT11) · codigo_validacao (TRT7)
+     *   emissão   normalizado_expedicao_datahora · horario_emissao · expedicao_datahora ·
+     *             normalizado_expedicao (TRT10) · data_hora_emissao (TRT7) · data_expedicao (TRT1, TRT11)
+     *   validade  validade_data · data_validade (TRT1) · data_hora_validade (TRT7)
+     *   processos lista_processos · grupos_processos · processos (TRT7, TRT11) · acoes_trabalhistas (TRT6)
+     *   aninhado  o TRT11 põe o miolo da certidão em `detalhes_certidao`
+     *
+     * Validade perdida era o pior buraco: é ela que alimenta o alerta de vencimento. Todas as respostas
+     * medidas eram NEGATIVAS — o item de `processos`/`acoes_trabalhistas` nunca foi visto preenchido.
+     * Fixtures reais e a rede que pega formato novo: `CeatTrtFormatosTest`.
      */
     protected function mapearSucesso(array $data): array
     {
-        // Família TRT2 (doc detalhada): conseguiu_emitir_certidao_negativa/nada_consta,
-        // numero_certidao, normalizado_expedicao_datahora ("d/m/Y H:i:s"), total_processos e
-        // processos_encontrados_cpf_cnpj. A busca nominal pega homônimos — o dado confiável
-        // pro CNPJ é processos_encontrados_cpf_cnpj.
-        $expedicao = trim((string) (
-            $data['normalizado_expedicao_datahora'] ?? $data['horario_emissao'] ?? ''
-        ));
+        // O TRT11 aninha o miolo da certidão em `detalhes_certidao`. Achatar um nível, sem sobrescrever
+        // o topo, deixa o resto da leitura igual para todos os formatos.
+        if (is_array($data['detalhes_certidao'] ?? null)) {
+            $data += $data['detalhes_certidao'];
+        }
+
+        $expedicao = (string) static::primeiroPreenchido($data, [
+            'normalizado_expedicao_datahora', 'horario_emissao', 'expedicao_datahora',
+            'normalizado_expedicao', 'expedicao', 'data_hora_emissao', 'data_expedicao',
+        ]);
+        $validade = (string) static::primeiroPreenchido($data, [
+            'validade_data', 'data_validade', 'data_hora_validade', 'validade',
+        ]);
+
+        // Família TRT2: o dado confiável pro CNPJ é processos_encontrados_cpf_cnpj (a busca nominal
+        // pega homônimos).
         $doCnpj = is_array($data['processos_encontrados_cpf_cnpj'] ?? null)
             ? $data['processos_encontrados_cpf_cnpj']
             : [];
@@ -475,8 +500,17 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
             $porVara,
         ) ?: [[]]));
 
-        $numeros = (array) ($doCnpj['lista_processos'] ?? []) ?: $numerosPje;
-        $quantidade = $doCnpj['quantidade'] ?? ($porVara === [] ? null : count($numerosPje));
+        // Lista solta: `processos` (TRT7, TRT11) e `acoes_trabalhistas` (TRT6). O item só foi visto
+        // VAZIO — a leitura aceita número solto ou objeto com o número dentro, e não inventa o resto.
+        $numerosSoltos = static::numerosDeLista($data['processos'] ?? $data['acoes_trabalhistas'] ?? null);
+
+        $numeros = (array) ($doCnpj['lista_processos'] ?? []) ?: ($numerosPje ?: $numerosSoltos);
+
+        $contagemLista = match (true) {
+            $porVara !== [] => count($numerosPje),
+            $numerosSoltos !== [] => count($numerosSoltos),
+            default => null,
+        };
 
         return [
             // `nada_consta` como fallback: no PJe é o ÚNICO campo de veredito que chega.
@@ -485,18 +519,69 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
                 false => 'Positiva',
                 default => null,
             },
-            'certidao_codigo' => $data['numero_certidao'] ?? $data['codigo_verificacao'] ?? null,
+            'certidao_codigo' => static::primeiroPreenchido($data, [
+                'numero_certidao', 'codigo_verificacao', 'certidao_codigo',
+                'codigo_autenticidade', 'codigo_autenticacao', 'codigo_validacao',
+            ]),
             'emissao_data' => preg_match('#(\d{2}/\d{2}/\d{4})#', $expedicao, $m) ? $m[1] : null,
-            'data_validade' => $data['validade_data'] ?? null,
+            // Só o dia: `data_hora_validade` (TRT7) traz a hora junto, e o alerta de vencimento compara
+            // datas. Formato fora do `d/m/Y` passa como veio — melhor cru do que nulo.
+            'data_validade' => preg_match('#(\d{2}/\d{2}/\d{4})#', $validade, $v)
+                ? $v[1]
+                : ($validade !== '' ? $validade : null),
             'nada_consta' => $data['nada_consta'] ?? null,
-            'total_processos' => $data['total_processos'] ?? ($porVara === [] ? null : count($numerosPje)),
-            'processos_cnpj_quantidade' => $quantidade,
+            'total_processos' => $data['total_processos'] ?? $data['quantidade_processos'] ?? $contagemLista,
+            'processos_cnpj_quantidade' => $doCnpj['quantidade'] ?? $data['quantidade_processos'] ?? $contagemLista,
             'processos_cnpj' => array_slice($numeros, 0, 20),
             // A VARA é metade da informação num positivo: diz onde o processo corre, e o advogado
             // não tem como descobrir isso a partir do número sozinho. Só existe no shape PJe.
             'processos_por_vara' => $porVara,
             'mensagem' => $data['mensagem'] ?? null,
         ];
+    }
+
+    /** Primeiro valor escalar não vazio entre as chaves, na ordem dada. */
+    private static function primeiroPreenchido(array $data, array $chaves): ?string
+    {
+        foreach ($chaves as $chave) {
+            $valor = $data[$chave] ?? null;
+
+            if (is_scalar($valor) && trim((string) $valor) !== '') {
+                return trim((string) $valor);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Números de uma lista solta de processos. Item escalar é o próprio número; item objeto traz o
+     * número numa das chaves conhecidas. Sem número reconhecível o item fica de fora — nunca vira
+     * texto inventado, e a contagem da origem (`quantidade_processos`) continua dizendo quantos há.
+     *
+     * @return list<string>
+     */
+    private static function numerosDeLista(mixed $lista): array
+    {
+        if (! is_array($lista)) {
+            return [];
+        }
+
+        $numeros = [];
+
+        foreach ($lista as $item) {
+            $numero = match (true) {
+                is_scalar($item) => trim((string) $item),
+                is_array($item) => (string) static::primeiroPreenchido($item, ['numero_processo', 'numero', 'processo']),
+                default => '',
+            };
+
+            if ($numero !== '') {
+                $numeros[] = $numero;
+            }
+        }
+
+        return $numeros;
     }
 
     /**

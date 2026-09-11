@@ -1,0 +1,27 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "acoes_trabalhistas": [],
+            "certidao": "Certifica-se, conforme pesquisa no Sistema de Processo Eletrônico da Justiça do Trabalho (PJe) no Tribunal Regional do Trabalho da 6ª Região, que até a presente data NÃO CONSTAM ações trabalhistas neste Tribunal Regional, em tramitação ou arquivadas provisoriamente, ajuizadas em face da pessoa jurídica, de direito público ou privado, identificada pelos dados fornecidos pelo solicitante e de sua inteira responsabilidade.Certifica-se, conforme pesquisa no Banco Nacional de Devedores Trabalhistas (BNDT), que foi emitida no Tribunal Superior do Trabalho (TST) uma certidão de débitos trabalhistas NEGATIVA, identificada pelo nº 75756040/2026 e pelo CNPJ 63.112.970/0001-07, cuja a íntegra está disponível em: https://www.tst.jus.br/certidao1",
+            "codigo_verificacao": "96.331.728.226",
+            "cpf_cnpj": "63.112.970",
+            "documento": "63.112.970",
+            "grupos_processos": [],
+            "horario_emissao": "10/09/2026 22:37:00",
+            "nada_consta": true,
+            "nome": null,
+            "nomes_associados": "",
+            "observacoes": "Observações:Esta certidão não contempla processos físicos, nem processos arquivados definitivamente, nem processos de classes que não estejam discriminadas a seguir.Esta certidão contempla o polo passivo somente nas seguintes ações no 1º grau: ação civil coletiva (ACC), ação civil pública cível (ACPCiv), ação de cumprimento (ACum), ação trabalhista - rito ordinário (ATOrd), ação trabalhista - rito sumaríssimo (ATSum), ação trabalhista - rito sumário (alçada) (ATAlc), carta precatória cível (CartPrecCiv), execução de certidão de crédito judicial (ExCCJ), execução de termo de ajuste de conduta (ExTAC), execução de termo de conciliação de ccp (ExCCP), execução de título extrajudicial (ExTiEx), execução fiscal (ExFis), monitória (Monito), petição cível (PetCiv), tutela antecipada antecedente (TutAntAnt), tutela cautelar antecedente (TutCautAnt)Esta certidão contempla o polo passivo somente nas seguintes ações no 2º grau: ação rescisória (AR), cautelar inominada (CauInom), dissídio coletivo (DC), divórcio consensual (DivCon), habeas data cível (HDCiv), mandado de segurança cível (MSCiv), suspensão de liminar ou antecipação de tutela (SLAT), tutela antecipada antecedente (TutAntAnt), tutela cautelar antecedente (TutCautAnt)Esta pesquisa foi realizada a partir da raiz do CNPJ informado pelo solicitante.Para verificar a autenticidade desta certidão, acesse: https://pje.trt6.jus.br/certidoes/",
+            "titulo": "Certidão Eletrônica de Ações Trabalhistas",
+            "tribunal": "Tribunal Regional do Trabalho da 6ª Região",
+            "site_receipt": "https://exemplo.invalid/comprovante.html"
+        }
+    ]
+}

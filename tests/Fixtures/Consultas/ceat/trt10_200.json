@@ -1,0 +1,27 @@
+{
+    "code": 200,
+    "code_message": "A requisição foi processada com sucesso.",
+    "errors": [],
+    "header": {
+        "billable": true,
+        "price": "0.24"
+    },
+    "data": [
+        {
+            "certidao_codigo": "101.678.416.022",
+            "cpf_cnpj": "63.112.970",
+            "expedicao": "10/09/2026 22:37:00",
+            "mensagem": "Certifica-se, conforme pesquisa no Sistema de Processo Eletrônico da Justiça do Trabalho (PJe) no Tribunal Regional do Trabalho da 10ª Região, que até a presente data NÃO CONSTAM ações trabalhistas neste Tribunal Regional, em tramitação ou arquivadas provisoriamente, ajuizadas em face da pessoa jurídica, de direito público ou privado, identificada pelos dados fornecidos pelo solicitante e de sua inteira responsabilidade.",
+            "nada_consta": true,
+            "nome": "",
+            "normalizado_cpf_cnpj": "00000063112970",
+            "normalizado_expedicao": "10/09/2026 22:37:00",
+            "processos_encontrados_cpf_cnpj": {
+                "lista_processos": []
+            },
+            "total_processos": 0,
+            "validade": null,
+            "site_receipt": "https://exemplo.invalid/comprovante.html"
+        }
+    ]
+}

@@ -731,6 +731,7 @@ dataset('ceat_trt_medidos', [
     'TRT8 (PA) quer o documento sozinho · smoke 2026-09-11' => ['PA', null, 8, false],
     'TRT9 (PR) quer o documento sozinho · smoke 2026-09-11' => ['PR', null, 9, false],
     'TRT10 (DF) quer o documento sozinho · smoke 2026-09-11' => ['DF', null, 10, false],
+    'TRT11 (AM) aceita documento + nome · smoke 2026-09-11' => ['AM', null, 11, true],
     'TRT12 (SC) quer o documento sozinho · lote 622' => ['SC', null, 12, false],
     'TRT13 (PB) quer o documento sozinho · smoke 2026-09-11' => ['PB', null, 13, false],
     'TRT14 (RO) quer o documento sozinho · smoke 2026-09-11' => ['RO', null, 14, false],
