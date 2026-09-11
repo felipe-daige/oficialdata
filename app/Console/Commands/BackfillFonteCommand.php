@@ -73,6 +73,7 @@ class BackfillFonteCommand extends Command
         ProviderResolver $resolver,
         ComprovanteArquivador $arquivador,
         \App\Services\Consultas\CaminhoDiretoResolver $caminhoDireto,
+        \App\Services\Provedores\RegistroCustoProvedor $custoLedger,
     ): int {
         $chave = (string) $this->argument('chave');
         $statusAlvo = (string) $this->option('status');
@@ -184,6 +185,14 @@ class BackfillFonteCommand extends Command
             $efetiva = $caminhoDireto->efetiva($fonte, $alvo);
             $provider = $resolver->resolver($efetiva->provider());
 
+            // 🔴 Amarra o gasto DESTA chamada ao lote que a motivou, com a origem dizendo que foi
+            // re-execução. Sem isto a linha nascia com `consulta_lote_id` e `origem` nulos: o lote
+            // 622 (2026-09-10) queimou R$ 0,24 faturados na CEAT e a trilha mostrava "—" no custo
+            // da fonte, num pedido já estornado — justamente onde o número diria que a casa pagou
+            // duas vezes. É por LINHA, não uma vez pelo comando: a passagem cobre lotes diferentes,
+            // e um contexto de fora do loop colaria o primeiro lote em todos os gastos seguintes.
+            $custoLedger->contexto('backfill', $item['lote']);
+
             try {
                 $resposta = $provider->consultar($efetiva->slugPara($alvo), $efetiva->params($alvo));
                 $dadosNovos = $efetiva->normalizar($resposta->raw, $resposta->status);
@@ -192,6 +201,11 @@ class BackfillFonteCommand extends Command
                 $mantidos++;
 
                 continue;
+            } finally {
+                // `finally` e não uma linha no fim do loop: o `continue` do catch pularia a limpeza,
+                // e o registro é SINGLETON — o lote ficaria colado na chamada seguinte, atribuindo
+                // gasto ao pedido errado. Errar a atribuição é pior que não atribuir.
+                $custoLedger->esquecerContexto();
             }
 
             // 🔴 A chave de LEITURA é a de quem rodou, não a que foi vendida: o caminho direto

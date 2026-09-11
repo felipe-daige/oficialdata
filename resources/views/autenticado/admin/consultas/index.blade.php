@@ -54,7 +54,7 @@
         <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
             <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}">
             <label class="block" style="flex:1 1 16rem">
-                <span class="text-sm font-semibold text-gray-600">Usuário</span>
+                <span class="text-sm font-semibold text-gray-600">Usuário (dono ou executor)</span>
                     <select name="user" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todos</option>
                     @foreach($usuarios as $u)
@@ -137,6 +137,10 @@
                             <td class="px-3 py-2" data-label="Usuário">
                                 <a href="{{ route('app.admin.consultas', ['user' => $voo->user_id]) }}" class="text-gray-900 hover:underline">{{ $voo->user_nome }}</a>
                                 <div class="text-sm text-gray-500">{{ $voo->user_email }}</div>
+                                <div class="text-sm text-gray-500">Conta responsável</div>
+                                @foreach($voo->executores as $executor)
+                                    <div class="text-sm text-gray-600">Executor: <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a></div>
+                                @endforeach
                             </td>
                             <td class="px-3 py-2 text-sm text-gray-700" data-label="Alvos prontos">
                                 {{ $voo->concluidos }} de {{ $voo->total }}
@@ -221,6 +225,10 @@
                             <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
                                 <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
                                 <div class="text-sm text-gray-500">{{ $lote->user_email }}</div>
+                                <div class="text-sm text-gray-500">Conta responsável</div>
+                                @foreach($lote->executores as $executor)
+                                    <div class="text-sm text-gray-600">Executor: <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a></div>
+                                @endforeach
                             </td>
                             <td class="px-3 py-2 align-top trilha-cel--alvo" data-label="Alvo">
                                 <div>
@@ -317,6 +325,20 @@
                                                 @if($linha->tentativas)
                                                     <div class="text-sm text-gray-500 mt-0.5">{{ $linha->tentativas }} tentativa(s)</div>
                                                 @endif
+                                                {{-- 🔴 Re-execução não pode se passar por consulta normal. Sem este selo, a
+                                                     linha da CEAT do lote 622 dizia "sucesso 200 às 23:55" e escondia que a
+                                                     primeira chamada queimou R$ 0,24 num 607, o cliente foi estornado e a
+                                                     certidão saiu numa SEGUNDA chamada, paga por nós. Âmbar de atenção
+                                                     (#b45309) porque é desvio do fluxo normal, não erro atual. --}}
+                                                @if($linha->reexecutada)
+                                                    <div class="text-sm mt-0.5" style="color:#b45309"
+                                                         title="Fonte re-executada por consultas:backfill-fonte @if($linha->reexecucao_motivo)— {{ $linha->reexecucao_motivo }}@endif. O cliente não foi cobrado de novo; a chamada foi paga por nós.">
+                                                        re-executada{{ $linha->reexecucao_em ? ' em '.$linha->reexecucao_em->format('d/m/Y H:i') : '' }}
+                                                        @if($linha->reexecucao_status_anterior)
+                                                            <span class="text-gray-500">· antes: {{ $linha->reexecucao_status_anterior }}</span>
+                                                        @endif
+                                                    </div>
+                                                @endif
                                             </td>
                                             <td class="px-2 py-1.5 font-mono text-sm trilha-fcel--codigo" data-label="Código">
                                                 <span style="color:{{ $_cor }}">{{ $linha->codigo ?? '—' }}</span>
@@ -334,6 +356,14 @@
                                             <td class="px-2 py-1.5 text-right text-sm text-gray-600 whitespace-nowrap trilha-fcel--custo" data-label="Custo provedor"
                                                 @if($linha->custo === null) title="Sem custo atribuível a esta linha: ou a origem não faturou, ou o lote tem vários alvos e o ledger não guarda qual chamada foi de qual." @endif>
                                                 {{ $linha->custo === null ? '—' : Dinheiro::brl($linha->custo) }}
+                                                {{-- Duas chamadas na mesma fonte do mesmo pedido = a origem faturou duas
+                                                     vezes. Somar em silêncio esconderia metade do custo de um defeito nosso. --}}
+                                                @if(($linha->custo_chamadas ?? 0) > 1)
+                                                    <div class="text-sm" style="color:#b45309"
+                                                         title="A origem faturou {{ $linha->custo_chamadas }} chamadas desta fonte neste pedido — o valor acima é a soma.">
+                                                        {{ $linha->custo_chamadas }} chamadas
+                                                    </div>
+                                                @endif
                                             </td>
                                         </tr>
                                     @endforeach

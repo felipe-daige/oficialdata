@@ -64,8 +64,17 @@ class FonteRegistry
             return $mapa[$slug];
         }
 
+        // Slug com placeholder: o endereço real só existe em runtime (`tribunal/trt{n}/ceat` vira
+        // `tribunal/trt12/ceat`), então casa por PADRÃO. Ver `montarMapaPadrao()`.
+        foreach ($this->mapaPadrao ??= $this->montarMapaPadrao() as $regex => $chave) {
+            if (preg_match($regex, $slug) === 1) {
+                return $chave;
+            }
+        }
+
         // CND Municipal: `pref/{uf}/{cidade}/cnd` — a cobertura é por município, mas a SAÚDE é da
-        // fonte (uma prefeitura fora do ar não é um endpoint novo por cidade).
+        // fonte (uma prefeitura fora do ar não é um endpoint novo por cidade). Continua à mão
+        // porque `CndMunicipalFonte::slug()` não declara os placeholders.
         if (str_starts_with($slug, 'pref/') && str_ends_with($slug, '/cnd')) {
             return 'cnd_municipal';
         }
@@ -75,6 +84,9 @@ class FonteRegistry
 
     /** @var array<string, string>|null slug fixo => chave da fonte */
     private ?array $mapaSlug = null;
+
+    /** @var array<string, string>|null regex do slug com placeholder => chave da fonte */
+    private ?array $mapaPadrao = null;
 
     /** @return array<string, string> */
     private function montarMapaSlug(): array
@@ -88,6 +100,48 @@ class FonteRegistry
             if ($slug !== '' && ! isset($mapa[$slug])) {
                 $mapa[$slug] = $chave;
             }
+        }
+
+        return $mapa;
+    }
+
+    /**
+     * Fontes cujo `slug()` traz placeholder, como regex ancorada.
+     *
+     * 🔴 Existe porque o mapa de slug EXATO deixava essas fontes fora de tudo que pende do
+     * `ProviderObservado`, e o buraco era mudo. Medido em 2026-09-10 nas duas CEATs
+     * (`tribunal/trt{n}/ceat` e `…/ceat-digital`): as 8 chamadas pagas da base gravaram
+     * `provedor_custos.fonte_chave = NULL` — a trilha mostrava "—" no custo da linha, sobre R$ 1,92
+     * realmente faturados — e `fonte_saude_eventos` não tinha UMA linha de CEAT, então o breaker
+     * nunca soube que a fonte existe: TRT fora do ar seguiria vendendo.
+     *
+     * `{n}` casa só dígitos (é número de região) e os demais placeholders casam um segmento sem
+     * barra. A âncora de fim é obrigatória: sem ela o padrão do CEAT físico engoliria o slug do
+     * CEAT DIGITAL, que é outra fonte, outro acervo e outra cobrança.
+     *
+     * @return array<string, string>
+     */
+    private function montarMapaPadrao(): array
+    {
+        $mapa = [];
+
+        foreach ($this->fontes as $chave => $fonte) {
+            $slug = $fonte->slug();
+
+            if ($slug === '' || ! str_contains($slug, '{')) {
+                continue;
+            }
+
+            // `preg_quote` escapa as chaves do placeholder (`{n}` vira `\{n\}`) — é sobre ESSA
+            // grafia que o callback casa. Escapar primeiro é de propósito: garante que o resto do
+            // slug entre literal, e o único trecho que vira metacaractere é o placeholder.
+            $regex = preg_replace_callback(
+                '/\\\{(\w+)\\\}/',
+                fn (array $m) => $m[1] === 'n' ? '\d+' : '[^/]+',
+                preg_quote($slug, '#'),
+            );
+
+            $mapa['#^'.$regex.'$#'] = $chave;
         }
 
         return $mapa;

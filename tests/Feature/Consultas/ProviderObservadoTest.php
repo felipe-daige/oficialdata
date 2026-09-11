@@ -79,6 +79,32 @@ it('resolve a fonte pelo slug dinâmico da CND Municipal', function () {
     expect($registry->chavePorSlug('pref/rj/rio-janeiro/cnd'))->toBe('cnd_municipal');
 });
 
+/**
+ * 🔴 Regressão do CEAT, medida em 2026-09-10: as DUAS fontes de CEAT declaram slug com
+ * placeholder (`tribunal/trt{n}/ceat` e `…/ceat-digital`), e `chavePorSlug` só casava slug EXATO —
+ * com um `if` à mão para a CND Municipal e nada para o resto. As 8 chamadas pagas de CEAT da base
+ * (R$ 1,92) gravaram `provedor_custos.fonte_chave = NULL`, então a trilha não conseguia pôr o gasto
+ * na linha da fonte (mostrava "—"), e `fonte_saude_eventos` tem **zero** linha de CEAT: a fonte era
+ * invisível para o breaker, então uma queda do TRT nunca sairia da venda sozinha.
+ *
+ * O `{n}` casa só dígitos e o `$` de fim é obrigatório: sem ele `tribunal/trt{n}/ceat` engoliria
+ * `tribunal/trt2/ceat-digital`, que é OUTRA fonte, com OUTRO acervo e OUTRA cobrança.
+ */
+it('resolve a fonte pelo slug dinâmico de qualquer fonte, não só da CND Municipal', function () {
+    $registry = app(\App\Services\Consultas\FonteRegistry::class);
+
+    expect($registry->chavePorSlug('tribunal/trt12/ceat'))->toBe('ceat_trt')
+        ->and($registry->chavePorSlug('tribunal/trt23/ceat'))->toBe('ceat_trt')
+        ->and($registry->chavePorSlug('tribunal/trt2/ceat'))->toBe('ceat_trt')
+        // O digital é fonte separada — o padrão do físico não pode engoli-lo.
+        ->and($registry->chavePorSlug('tribunal/trt2/ceat-digital'))->toBe('ceat_trt_digital')
+        ->and($registry->chavePorSlug('tribunal/trt10/ceat-digital'))->toBe('ceat_trt_digital');
+
+    // Slug exótico que só PARECE CEAT não vira fonte: `{n}` é dígito, e o fim é ancorado.
+    expect($registry->chavePorSlug('tribunal/trtXX/ceat'))->toBeNull()
+        ->and($registry->chavePorSlug('tribunal/trt12/ceat/extra'))->toBeNull();
+});
+
 it('resolve o cadastro pelo provider (minhareceita não manda slug)', function () {
     $registry = app(\App\Services\Consultas\FonteRegistry::class);
 

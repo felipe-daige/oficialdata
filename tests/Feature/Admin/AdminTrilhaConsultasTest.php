@@ -9,6 +9,48 @@ use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
+it('inclui lotes executados em conta compartilhada sem duplicar contagens ou depender do vínculo atual', function () {
+    $executor = User::factory()->create(['email' => 'executor@compartilhada.test']);
+    foreach ([-3.0, 3.0] as $valor) {
+        \App\Models\SaldoTransacao::create([
+            'user_id' => $this->clienteUserId, 'actor_user_id' => $executor->id,
+            'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $this->loteId,
+            'amount' => $valor, 'balance_after' => 20, 'type' => $valor < 0 ? 'consulta_lote' : 'consulta_refund',
+        ]);
+    }
+    [$outroLote] = montarLoteParticipante();
+    $trilha = app(TrilhaConsultasService::class);
+    $filtro = ['user' => $executor->id];
+    expect($trilha->lotes($filtro)->total())->toBe(1)
+        ->and($trilha->linhasDosLotes($filtro)->pluck('lote_id')->unique()->all())->toBe([$this->loteId])
+        ->and((int) $trilha->resumo($filtro)->lotes)->toBe(1)
+        ->and($trilha->usuariosComConsulta()->firstWhere('id', $executor->id)->lotes)->toBe(1);
+    $this->actingAs($this->admin)->get('/app/admin/consultas?user='.$executor->id)
+        ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('Conta responsável')->assertSee('Executor:');
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);
+    expect($trilha->emAndamento($filtro)->pluck('id')->all())->toContain($this->loteId)->not->toContain($outroLote);
+});
+
+it('registra autoria de consultas sem débito e permite encontrá-las após sair da equipe', function () {
+    $owner = User::findOrFail($this->clienteUserId);
+    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($owner)->account;
+    $ator = User::factory()->create();
+    $membro = \App\Models\AccountMember::create([
+        'account_id' => $conta->id, 'user_id' => $ator->id, 'papel' => 'operador',
+    ]);
+    app()->instance(\App\Support\AccountContext::class, new \App\Support\AccountContext($ator, $owner, $conta, $membro));
+    $lote = \App\Models\ConsultaLote::create([
+        'user_id' => $owner->id, 'status' => 'pendente', 'fontes_selecionadas' => ['cadastro'],
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'gratis-compartilhado',
+    ]);
+    app()->forgetInstance(\App\Support\AccountContext::class);
+    $membro->delete();
+    $this->assertDatabaseHas('account_activity_logs', [
+        'actor_user_id' => $ator->id, 'subject_id' => $lote->id, 'acao' => 'consulta_criada',
+    ]);
+    expect(app(TrilhaConsultasService::class)->emAndamento(['user' => $ator->id])->pluck('id')->all())->toBe([$lote->id]);
+});
+
 /**
  * Trilha das consultas de TODOS os usuários (uma linha por fonte).
  *
@@ -222,6 +264,59 @@ it('conta os alvos que já saíram do lote em voo', function () {
  * coluna "custo provedor": no lote 570 dava R$ 2,00 de custo sobre R$ 0,24 faturados, e margem
  * negativa numa operação de margem zero.
  */
+/**
+ * 🔴 RE-EXECUÇÃO NÃO PODE SE PASSAR POR CONSULTA NORMAL. Medido no lote 622 (2026-09-10): depois do
+ * backfill da CEAT, a linha aparecia como "10/09 23:55 · ceat_trt · sucesso · 200", indistinguível
+ * de uma consulta que tivesse dado certo de primeira — quando na verdade a primeira tentativa
+ * queimou R$ 0,24 num `607`, o cliente foi estornado e a certidão só saiu numa SEGUNDA chamada,
+ * paga por nós. Quem lê a trilha para conferir dinheiro precisa ver as duas coisas: que houve
+ * conserto e o que ele custou.
+ *
+ * O sinal vem de `_fontes_meta.<fonte>.backfill`, que o `consultas:backfill-fonte` já gravava e
+ * ninguém lia.
+ */
+it('a linha diz quando a fonte foi RE-EXECUTADA, com a hora e o status que ela tinha antes', function () {
+    $dados = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->first();
+    $payload = $dados->resultado_dados;
+    $payload['_fontes_meta']['cnd_federal']['backfill'] = [
+        'em' => '2026-09-10T23:55:00+00:00',
+        'motivo' => 'defeito de leitura corrigido; consulta original já paga',
+        'status_anterior' => 'AUSENTE',
+    ];
+    $dados->update(['resultado_dados' => $payload]);
+
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])
+        ->firstWhere('fonte_chave', 'cnd_federal');
+
+    expect($linha->reexecutada)->toBeTrue()
+        ->and($linha->reexecucao_em?->toDateString())->toBe('2026-09-10')
+        ->and($linha->reexecucao_status_anterior)->toBe('AUSENTE')
+        ->and($linha->reexecucao_motivo)->toContain('consulta original já paga');
+
+    // A fonte que rodou uma vez só não ganha selo nenhum — senão o selo deixa de significar algo.
+    expect(app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])
+        ->firstWhere('fonte_chave', 'cnd_estadual')->reexecutada)->toBeFalse();
+});
+
+/**
+ * O custo da re-execução SOMA ao da tentativa original na linha da fonte: as duas chamadas foram
+ * pagas, e mostrar só uma esconde metade do prejuízo de um defeito nosso.
+ */
+it('a linha soma as duas chamadas quando houve re-execução da mesma fonte', function () {
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.24);
+    DB::table('provedor_custos')->insert([
+        'provedor' => 'infosimples', 'slug' => 'x/cnd_federal', 'fonte_chave' => 'cnd_federal',
+        'custo_reais' => 0.24, 'billable' => true, 'code' => 200, 'status' => 'sucesso',
+        'consulta_lote_id' => $this->loteId, 'origem' => 'backfill', 'created_at' => now(),
+    ]);
+
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])
+        ->firstWhere('fonte_chave', 'cnd_federal');
+
+    expect($linha->custo)->toBe(0.48)
+        ->and($linha->custo_chamadas)->toBe(2);
+});
+
 it('soma o custo do ledger do provedor, não o preço de tabela da fonte', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
     lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);

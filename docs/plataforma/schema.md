@@ -46,7 +46,7 @@ tags: [plataforma, schema, banco, referencia]
 |---|---:|---|---|
 | `integracao_statuses` | 93 | `IntegracaoStatus` | Estado por fonte. **Fonte de verdade do runtime** — não ler status de doc. `previsao_disponibilidade_em` é editorial/opcional e não libera execução |
 | `fonte_saude_eventos` | 19 | `FonteSaudeEvento` | Trilha de falhas que alimenta o breaker |
-| `admin_pendencias` | 1 | `AdminPendencia` | Fila com dinheiro retido |
+| `admin_pendencias` | 1 | `AdminPendencia` | Kanban compartilhado de tarefas administrativas; status aberta/em_desenvolvimento/em_revisao/resolvida. [Admin](../produtos/admin/README.md) |
 | `provedor_pedidos_represados` | 0 | `ProvedorPedidoRepresado` | Pedido segurado quando a origem está fora |
 
 ## Pagamentos e saldo
@@ -66,7 +66,7 @@ tags: [plataforma, schema, banco, referencia]
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `subscription_plans` | 5 | `SubscriptionPlan` | `capabilities` (jsonb) carrega os entitlements |
-| `account_subscriptions` | 3 | `AccountSubscription` | Assinatura vigente da conta |
+| `account_subscriptions` | 3 | `AccountSubscription` | Assinatura vigente da conta  Acordo individual em `acordo_personalizado` (jsonb nullable): mensalidade em centavos, duração, término, cobrança administrativa, modo de consultas, exceções por fonte, benefícios e liberação de Cenprot. |
 | `monitoramento_planos` | 6 | `MonitoramentoPlano` | ⚠️ `custo_creditos` guarda **R$**, apesar do nome |
 | `monitoramento_assinaturas` | 0 | `MonitoramentoAssinatura` | Assinatura de monitoramento recorrente de CNPJ |
 | `comercial_parametros` | 2 | *(sem model)* | ⚠️ Chave-valor editável pelo admin, lido por `ComercialParametroService`. Controla `minimum_deposit`, `arredondamento_repasse_cartorio`, `custo_api_repasse_cartorio`. **Chave ausente cai no default do serviço** — a tabela ter 2 linhas não significa que só 2 parâmetros existem. 🔴 `margem_repasse_cartorio` (margem fixa em R$) saiu daqui em 2026-08-21 — virou `margem_onr_pct`, capability por `SubscriptionPlan` (tabela `subscription_plans.capabilities`), não parâmetro global |
@@ -135,7 +135,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `processos` | 1.268 | `Processo` | ⚠️ `arquivado_em` (2026-09-07) = DORMÊNCIA, não lixeira: marcado quando o cadastro dono é excluído. Scope **global** esconde de toda leitura — quem precisa ver pede `comArquivados()` |
-| `processo_movimentacoes` | 429 | `ProcessoMovimentacao` | |
+| `processo_movimentacoes` | 7.287 (2026-09-08) | `ProcessoMovimentacao` | `historica` = primeira captura ou ampliação do histórico: permanece na trilha, fora dos badges de novidade e da trava. Detalhes em `produtos/monitoramento-processos/acervo-por-cliente.md` |
 | `processo_vinculos` | 37 | `ProcessoVinculo` | Apensos e processos ligados |
 | `processo_alteracoes` | 1 | `ProcessoAlteracao` | |
 | `movimentacao_rotulos` | 17 | `MovimentacaoRotulo` | Rótulo só converge após `movimentacao:renormalizar-rotulos --force` |
@@ -181,9 +181,9 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `users` | 7 | `User` | `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
+| `users` | 7 | `User` | `email_consulta_concluida` (boolean, default false) controla o envio opcional do kit por e-mail. `visaoNavegacao()` decide a árvore da sidebar. `persona`/`persona_outro`, `volume_consultas_mes` e `objetivo_inicial` vêm do cadastro em etapas. ⚠️ `alertas_certidao_antecedencia`/`alertas_certidao_pos_vencimento` guardam as FAIXAS em CSV e são **nullable sem default** — NULL = usa o default do config, `''` = "não lembrar depois de vencida" |
 | `accounts` · `account_members` · `account_invitations` | 5 · 6 · 1 | | Workspace, papéis e convites. `accounts.webhook_url`/`webhook_segredo` (2026-08-31) = webhook de conclusão da API pública — ⚠️ o segredo é gravado **em claro** de propósito (é com ele que NÓS assinamos; hash o tornaria inútil) e fica em `$hidden` no model. `account_members.cota_reais` (2026-08-20) é o teto de gasto do membro sobre o caixa do dono — ⚠️ **NULL = sem teto**, zero é teto de verdade; `cota_definida_em` marca o INÍCIO do regime, não a última mexida |
-| `provedor_custos` | 0 | `ProvedorCusto` | **O NOSSO dinheiro saindo para o fornecedor** — uma linha por chamada faturada, com o `header.price` REAL (não o preço de tabela). ⚠️ Não confundir com `credit_transactions`, que é o dinheiro do CLIENTE. Append-only, sem `updated_at`. Começou vazia em 2026-08-22: o custo era lido e descartado, e não há backfill possível |
+| `provedor_custos` | 0 | `ProvedorCusto` | **O NOSSO dinheiro saindo para o fornecedor** — uma linha por chamada faturada, com o `header.price` REAL (não o preço de tabela). ⚠️ Não confundir com `credit_transactions`, que é o dinheiro do CLIENTE. Append-only, sem `updated_at`. Começou vazia em 2026-08-22: o custo era lido e descartado, e não há backfill possível. 🔴 **Três colunas de atribuição, e cada uma já falhou calada:** `consulta_lote_id` (só gravado desde 2026-08-08, via `RegistroCustoProvedor::contexto()` — **e o `consultas:backfill-fonte` não o marcava até 2026-09-10**, então o gasto da re-execução do lote 622 nasceu órfão), `origem` (`consulta` \| `backfill` — é o que separa a chamada original da que consertou um defeito nosso) e `fonte_chave` (NULL legítimo só em slug fora do catálogo; ficava NULL em TODA fonte de slug com placeholder — as 8 chamadas de CEAT da base, R$ 1,92, até o `chavePorSlug` casar por padrão em 2026-09-10, e as 8 foram corrigidas retroativamente). Sem as três, a trilha mostra `—` no custo da linha e a soma do lote subestima o que o fornecedor faturou |
 | `provedor_saldos` | 2 | `ProvedorSaldo` | MARCO de saldo conferido na origem, não saldo corrente — o corrente é derivado (marco − gasto do ledger). ⚠️ O saldo do ONR é LIDO no portal por RPA; o da InfoSimples só pode ser DERIVADO, porque eles não expõem endpoint de saldo |
 | `personal_access_tokens` | 0 | `ApiToken` | Credencial da API pública (Sanctum). ⚠️ O `tokenable` é a **`Account`**, nunca o `User` — token de pessoa cairia quando ela sai da empresa. `abilities` guarda escopo por fonte (`consultas:{slug}`) e **nunca** o curinga `*`; `prefixo`/`ultimos4` são a pista de identificação (o segredo em claro só existe na criação); revogação é **DELETE**, e o registro fica em `account_activity_logs` |
 | `account_activity_logs` | 6 | `AccountActivityLog` | Trilha da conta. Desde 2026-08-20 recebe também **página aberta, download, escrita e 403** (`RegistrarAtividadeConta`), além dos eventos de equipe — cresce por navegação, e a poda diária `trilha:podar` tem duas réguas |

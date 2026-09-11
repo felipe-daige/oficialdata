@@ -92,7 +92,7 @@ class TrilhaConsultasService
             (float) ($estornos[(int) $r->id] ?? 0),
         ));
 
-        return new LengthAwarePaginator($itens, $total, $porPagina, $pagina, [
+        return new LengthAwarePaginator($this->comExecutores($itens), $total, $porPagina, $pagina, [
             'path' => LengthAwarePaginator::resolveCurrentPath(),
         ]);
     }
@@ -136,7 +136,10 @@ class TrilhaConsultasService
                 x.meta->>'em' AS fonte_em,
                 (x.erro IS NOT NULL) AS tem_erro,
                 x.erro->>'origem' AS erro_origem,
-                (x.erro->>'tentativas')::int AS tentativas
+                (x.erro->>'tentativas')::int AS tentativas,
+                x.meta->'backfill'->>'em' AS reexecucao_em,
+                x.meta->'backfill'->>'motivo' AS reexecucao_motivo,
+                x.meta->'backfill'->>'status_anterior' AS reexecucao_status_anterior
             {$base}{$recorte}
             ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave", $bind);
 
@@ -168,9 +171,10 @@ class TrilhaConsultasService
         foreach ($linhas as $linha) {
             $doPar = $custos[$linha->lote_id]['por_fonte'][$linha->fonte_chave] ?? null;
 
-            $linha->custo = $doPar !== null && $disputa[$linha->lote_id.'|'.$linha->fonte_chave] === 1
-                ? round($doPar['soma'], 2)
-                : null;
+            $exato = $doPar !== null && $disputa[$linha->lote_id.'|'.$linha->fonte_chave] === 1;
+
+            $linha->custo = $exato ? round($doPar['soma'], 2) : null;
+            $linha->custo_chamadas = $exato ? $doPar['chamadas'] : null;
         }
 
         return $linhas;
@@ -425,7 +429,7 @@ class TrilhaConsultasService
         $bind = [];
 
         if (filled($filtros['user'] ?? null)) {
-            $where[] = 'l.user_id = :user';
+            $where[] = $this->filtroUsuarioSql();
             $bind['user'] = (int) $filtros['user'];
         }
         if (filled($filtros['lote'] ?? null)) {
@@ -447,7 +451,7 @@ class TrilhaConsultasService
             ORDER BY l.created_at DESC
             LIMIT {$limite}", $bind);
 
-        return collect($registros)->map(function (object $r) {
+        return $this->comExecutores(collect($registros)->map(function (object $r) {
             $fontes = json_decode((string) $r->fontes_selecionadas, true);
             $total = max((int) $r->total_participantes, 0);
             $concluidos = (int) $r->concluidos;
@@ -467,17 +471,58 @@ class TrilhaConsultasService
                 'criado_em' => $criado,
                 'minutos' => (int) $criado->diffInMinutes(now()),
             ];
-        });
+        }));
     }
 
-    /** Usuários com pelo menos um lote — as opções do filtro, sem varrer a base de users. */
+    /** Donos e executores históricos; independe do vínculo atual na equipe. */
     public function usuariosComConsulta(): \Illuminate\Support\Collection
     {
-        return collect(DB::select('
-            SELECT u.id, u.name, u.email, count(*) AS lotes
-            FROM consulta_lotes l JOIN users u ON u.id = l.user_id
-            GROUP BY u.id, u.name, u.email
-            ORDER BY count(*) DESC, u.name'));
+        $autores = $this->autoresSql();
+
+        return collect(DB::select("SELECT u.id, u.name, u.email, count(DISTINCT v.lote_id) AS lotes
+            FROM (SELECT id AS lote_id, user_id AS actor_user_id FROM consulta_lotes
+                  UNION {$autores}) v
+            JOIN users u ON u.id = v.actor_user_id
+            GROUP BY u.id, u.name, u.email ORDER BY lotes DESC, u.name"));
+    }
+
+    private function autoresSql(): string
+    {
+        $tipo = DB::getPdo()->quote(\App\Models\ConsultaLote::class);
+
+        return "SELECT t.source_id AS lote_id, t.actor_user_id
+            FROM credit_transactions t JOIN consulta_lotes origem ON origem.id = t.source_id AND origem.user_id = t.user_id
+            WHERE t.source_type = {$tipo} AND t.actor_user_id IS NOT NULL
+            UNION
+            SELECT a.subject_id AS lote_id, a.actor_user_id
+            FROM account_activity_logs a
+            JOIN accounts conta ON conta.id = a.account_id
+            JOIN consulta_lotes origem ON origem.id = a.subject_id AND origem.user_id = conta.owner_user_id
+            WHERE a.subject_type = {$tipo} AND a.acao = 'consulta_criada' AND a.actor_user_id IS NOT NULL";
+    }
+
+    private function filtroUsuarioSql(): string
+    {
+        $autores = $this->autoresSql();
+
+        return "(l.user_id = :user OR EXISTS (SELECT 1 FROM ({$autores}) autoria
+            WHERE autoria.lote_id = l.id AND autoria.actor_user_id = :user))";
+    }
+
+    private function comExecutores(\Illuminate\Support\Collection $lotes): \Illuminate\Support\Collection
+    {
+        if ($lotes->isEmpty()) {
+            return $lotes;
+        }
+        $ids = $lotes->pluck('id')->map(fn ($id) => (int) $id)->implode(',');
+        $autores = $this->autoresSql();
+        $porLote = collect(DB::select("SELECT DISTINCT autoria.lote_id, u.id, u.name, u.email
+            FROM ({$autores}) autoria JOIN users u ON u.id = autoria.actor_user_id
+            WHERE autoria.lote_id IN ({$ids}) ORDER BY u.name"))->groupBy('lote_id');
+
+        return $lotes->each(function ($lote) use ($porLote) {
+            $lote->executores = $porLote->get($lote->id, collect());
+        });
     }
 
     /** Fontes que já apareceram em algum resultado — as opções do filtro por fonte. */
@@ -516,7 +561,7 @@ class TrilhaConsultasService
         $bind = [];
 
         if (filled($filtros['user'] ?? null)) {
-            $where[] = 'l.user_id = :user';
+            $where[] = $this->filtroUsuarioSql();
             $bind['user'] = (int) $filtros['user'];
         }
         if (filled($filtros['lote'] ?? null)) {
@@ -664,8 +709,19 @@ class TrilhaConsultasService
             'billable' => $r->billable === null ? null : $r->billable === 'true',
             // Preenchido por `atribuirCusto()`: o ledger é por lote, não por linha.
             'custo' => null,
+            // Quantas chamadas pagas o ledger tem para este par (lote, fonte) — duas significa
+            // que a fonte foi cobrada mais de uma vez, e a tela DIZ isso em vez de só somar.
+            'custo_chamadas' => null,
             'erro_origem' => $r->erro_origem,
             'tentativas' => $r->tentativas === null ? null : (int) $r->tentativas,
+            // 🔴 A fonte foi RE-EXECUTADA depois do lote fechar (`consultas:backfill-fonte`). Sem
+            // dizê-lo, a linha do lote 622 se apresentava como uma CEAT que deu certo às 23:55 —
+            // e o que houve foi um `607` pago às 13:34, estorno ao cliente, e uma SEGUNDA chamada
+            // paga por nós. Quem confere dinheiro precisa distinguir as duas histórias.
+            'reexecutada' => $r->reexecucao_em !== null,
+            'reexecucao_em' => $r->reexecucao_em ? \Illuminate\Support\Carbon::parse($r->reexecucao_em) : null,
+            'reexecucao_motivo' => $r->reexecucao_motivo,
+            'reexecucao_status_anterior' => $r->reexecucao_status_anterior,
             // 🔴 `error_message` é UMA coluna do RESULTADO (o alvo), não uma por fonte — quem a
             // escreve é a última fonte que não entregou bloco. Só pode aparecer ao lado da fonte
             // que de fato falhou, e quem sabe disso é `_fontes_erro`, que só nasce na falha e é
