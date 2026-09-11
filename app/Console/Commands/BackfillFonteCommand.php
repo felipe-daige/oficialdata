@@ -569,12 +569,8 @@ class BackfillFonteCommand extends Command
             // alvo, é a identidade de QUEM PEDE. O `ProcessarConsultaJob` o injeta do dono da conta
             // no choke point do lote, e sem espelhar isso aqui o backfill mandaria o param vazio e
             // compraria um `606` ("CPF do solicitante é obrigatório") — cobrado, e sem certidão.
-            if (! isset($contexto['cpf_solicitante']) && $userId > 0) {
-                $cpf = \App\Models\User::where('id', $userId)->value('cpf');
-                if (! empty($cpf)) {
-                    $contexto['cpf_solicitante'] = \App\Support\Cpf::digitos((string) $cpf);
-                }
-            }
+            // O mesmo vale para o NOME do solicitante, que o TRT18 exige como `nome_requerente`.
+            $contexto = \App\Support\SolicitanteConta::injetar($contexto, (int) $userId);
 
             $elegiveis[] = [
                 'id' => $resultado->getKey(),

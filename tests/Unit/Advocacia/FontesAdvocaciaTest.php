@@ -712,3 +712,73 @@ test('PF nativas nao sao vendaveis com o gate de smoke vazio (estado de producao
         ->and(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis('PF'))
         ->toBe([]);
 });
+
+/**
+ * A lista MEDIDA, TRT a TRT: cada linha é uma chamada paga que provou o contrato da CEAT — ledger
+ * em `docs/provedores/infosimples/smokes.md`. TRT novo entra aqui JUNTO da medição, nunca por
+ * parentesco: TRT1 e TRT4 foram medidos com os mesmos params em 2026-09-11, minutos de distância,
+ * e deram `200` e `607`.
+ *
+ * `true` = respondeu 200 recebendo documento + nome · `false` = devolveu o `607` billable "Apenas um
+ * dos parâmetros deve ser informado: 'nome', 'cpf' ou 'cnpj'." e passou a receber o documento só.
+ */
+dataset('ceat_trt_medidos', [
+    'TRT1 (RJ) aceita documento + nome · smoke 2026-09-11' => ['RJ', null, 1, true],
+    'TRT2 (SP capital) aceita documento + nome · produção 2026-07-22' => ['SP', 'São Paulo', 2, true],
+    'TRT4 (RS) quer o documento sozinho · smoke 2026-09-11' => ['RS', null, 4, false],
+    'TRT6 (PE) quer o documento sozinho · smoke 2026-09-11' => ['PE', null, 6, false],
+    'TRT7 (CE) quer o documento sozinho · smoke 2026-09-11' => ['CE', null, 7, false],
+    'TRT8 (PA) quer o documento sozinho · smoke 2026-09-11' => ['PA', null, 8, false],
+    'TRT9 (PR) quer o documento sozinho · smoke 2026-09-11' => ['PR', null, 9, false],
+    'TRT10 (DF) quer o documento sozinho · smoke 2026-09-11' => ['DF', null, 10, false],
+    'TRT12 (SC) quer o documento sozinho · lote 622' => ['SC', null, 12, false],
+    'TRT13 (PB) quer o documento sozinho · smoke 2026-09-11' => ['PB', null, 13, false],
+    'TRT14 (RO) quer o documento sozinho · smoke 2026-09-11' => ['RO', null, 14, false],
+    'TRT16 (MA) quer o documento sozinho · smoke 2026-09-11' => ['MA', null, 16, false],
+    'TRT17 (ES) quer o documento sozinho · smoke 2026-09-11' => ['ES', null, 17, false],
+    'TRT19 (AL) quer o documento sozinho · smoke 2026-09-11' => ['AL', null, 19, false],
+    'TRT20 (SE) quer o documento sozinho · smoke 2026-09-11' => ['SE', null, 20, false],
+    'TRT23 (MT) quer o documento sozinho · lote 478' => ['MT', null, 23, false],
+    'TRT24 (MS) aceita documento + nome · produção 2026-07-22' => ['MS', null, 24, true],
+]);
+
+test('CEAT: o nome vai junto do documento só nos TRTs que MEDIRAM aceitar', function (string $uf, ?string $municipio, int $trt, bool $aceitaNome) {
+    config()->set('consultas.ceat.trts_indisponiveis', []);
+    $fonte = new CeatTrtFonte;
+
+    $alvo = array_filter(['uf' => $uf, 'municipio' => $municipio, 'cnpj' => '19131243000197',
+        'tipo_pessoa' => 'PJ', 'razao_social' => 'ACME LTDA', 'cpf_solicitante' => '11144477735']);
+
+    expect($fonte->trtPara($alvo))->toBe($trt)
+        ->and(array_key_exists('nome', $fonte->params($alvo)))->toBe($aceitaNome)
+        // Documento sozinho é sobre o PARAM, não sobre a cobertura: o TRT segue vendável.
+        ->and($fonte->aplicavelPara($alvo))->toBeTrue();
+})->with('ceat_trt_medidos');
+
+/**
+ * 🔴 O TRT18 (GO) não chama o solicitante de `cpf_solicitante`. Medido no smoke de 2026-09-11,
+ * `606` BILLABLE (R$ 0,20): "Os parâmetros 'cpf' ou 'cnpj', 'cpf_requerente' e 'nome_requerente'
+ * devem ser informado." São dois nomes diferentes e um campo que nenhum outro TRT pediu — o NOME de
+ * quem pede. Renomear só o CPF compraria o mesmo 606.
+ *
+ * O documento vai SOZINHO, sem o `nome` do alvo: a lista de obrigatórios não o cita, e 9 dos 12 TRTs
+ * medidos até aqui recusam nome junto do documento com `607`. É a hipótese a confirmar no remedir.
+ */
+test('CEAT: TRT18 (GO) recebe o requerente com os nomes dele', function () {
+    config()->set('consultas.ceat.trts_indisponiveis', []);
+    $fonte = new CeatTrtFonte;
+    $alvo = ['uf' => 'GO', 'cnpj' => '19131243000197', 'tipo_pessoa' => 'PJ', 'razao_social' => 'ACME LTDA',
+        'cpf_solicitante' => '11144477735', 'nome_solicitante' => 'FULANO DE TAL'];
+
+    expect($fonte->slugPara($alvo))->toBe('tribunal/trt18/ceat')
+        ->and($fonte->params($alvo))->toBe([
+            'cnpj' => '19131243000197',
+            'cpf_requerente' => '11144477735',
+            'nome_requerente' => 'FULANO DE TAL',
+        ])
+        ->and($fonte->aplicavelPara($alvo))->toBeTrue();
+
+    // Sem o nome de quem pede, GO fica INDISPONÍVEL — sem chamada e sem o 606 cobrado.
+    unset($alvo['nome_solicitante']);
+    expect($fonte->aplicavelPara($alvo))->toBeFalse();
+});

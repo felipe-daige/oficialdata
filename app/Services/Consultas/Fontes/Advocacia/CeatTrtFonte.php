@@ -82,27 +82,36 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
 
     /**
      * TRTs cujo CEAT aceita **UM SÓ** identificador entre `nome`, `cpf` e `cnpj`. Mandar `nome`
-     * junto com o documento não devolve certidão: devolve `607` BILLABLE.
+     * junto com o documento não devolve certidão: devolve `607` BILLABLE — "Apenas um dos
+     * parâmetros deve ser informado: 'nome', 'cpf' ou 'cnpj'."
      *
-     * 🔴 MEDIDO TRÊS VEZES, mesma frase exata da origem, R$ 0,24 cada:
-     *   2026-08-18 13:00:45 · `tribunal/trt23/ceat` · CNPJ 01725820000103
-     *   2026-08-31 19:46:27 · `tribunal/trt23/ceat` · CNPJ 31827187000125 (lote 478, cliente pagante)
-     *   2026-09-10 13:34:38 · `tribunal/trt12/ceat` · CPF final 9943, Palhoça/SC (lote 622, idem)
-     *   errors: ["Apenas um dos parâmetros deve ser informado: 'nome', 'cpf' ou 'cnpj'."]
-     *   code_message: "Parâmetro(s) inválido(s).: cnpj, nome." (no TRT12, "cpf, nome.")
+     * 🔴 LISTA MEDIDA, TRT a TRT. Até 2026-09-10 eram só o TRT23 (lote 478) e o TRT12 (lote 622),
+     * ambos descobertos em lote de cliente pagante. Em 2026-09-11 os 19 TRTs restantes foram medidos
+     * um por vez, com o CNPJ da empresa própria e os params de sempre (documento + nome +
+     * `cpf_solicitante`) — ledger em `docs/provedores/infosimples/smokes.md`:
      *
-     * Não é a CEAT que está quebrada — são ESTES TRTs. No mesmo período o TRT2 (2026-07-22,
-     * 2026-08-20) e o TRT24 (2026-07-22) responderam `200` recebendo `cnpj` + `nome` juntos. Por
-     * isso a exceção é uma LISTA MEDIDA e não uma mudança global: retirar `nome` de todo mundo
-     * trocaria este `607` por um `606` nos TRTs que o exigem, e os dois são cobrados.
+     *   documento SOZINHO (607):  4 6 7 8 9 10 12 13 14 16 17 19 20 23
+     *   documento + nome (200):   1 2 24
+     *   contrato próprio:         18 — ver TRT_REQUERENTE
+     *   sem medição (origem):     3 (615) · 5 (600) · 11 (605) · 15 (600) · 21 (605) — nenhum cobrado
+     *   sem CEAT:                 22
      *
-     * ⚠️ **A exclusividade é do ENDPOINT, não do tipo de documento**: o TRT23 recusou `cnpj`+`nome`
-     * e o TRT12 recusou `cpf`+`nome`. Não existe regra "PF nunca manda nome" — se existisse, o
-     * TRT23 não teria recusado um alvo PJ. Por isso a entrada é por TRT, valendo para PF e PJ.
-     *
-     * Só entra TRT com a recusa observada no log de produção. Não inferir por parentesco.
+     * É a maioria, e mesmo assim a regra geral NÃO virou "documento sozinho": TRT1, TRT2 e TRT24
+     * responderam `200` com os dois juntos, e o `nome` já foi exigido com `606` (lote 260). Os cinco
+     * sem medição seguem o padrão antigo até a origem voltar e responder — inferir pela maioria é o
+     * mesmo erro de inferir por parentesco, só com mais amostras.
      */
-    private const TRT_IDENTIFICADOR_EXCLUSIVO = [12, 23];
+    private const TRT_IDENTIFICADOR_EXCLUSIVO = [4, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 19, 20, 23];
+
+    /**
+     * TRT que chama o solicitante por outro nome e exige também o NOME de quem pede.
+     *
+     * 🔴 TRT18 (GO), smoke de 2026-09-11: `606` BILLABLE (R$ 0,20) — "Os parâmetros 'cpf' ou 'cnpj',
+     * 'cpf_requerente' e 'nome_requerente' devem ser informado." Renomear só o CPF compraria o mesmo
+     * `606`: o nome é campo novo, injetado por `SolicitanteConta`. O documento vai sozinho, porque a
+     * lista de obrigatórios não cita o `nome` do alvo.
+     */
+    private const TRT_REQUERENTE = [18];
 
     public function chave(): string
     {
@@ -266,7 +275,9 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
         // cadastro da RFB sempre com razão social, então na prática esta perna não recusa ninguém.
         return $this->trtPara($alvo) !== null
             && static::nomeDoAlvo($alvo) !== ''
-            && $this->cpfSolicitante($alvo) !== '';
+            && $this->cpfSolicitante($alvo) !== ''
+            // TRT18 exige também o NOME de quem pede — sem ele, `606` cobrado (TRT_REQUERENTE).
+            && (! in_array($this->trtPara($alvo), self::TRT_REQUERENTE, true) || static::nomeSolicitante($alvo) !== '');
     }
 
     /**
@@ -326,6 +337,11 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
             return 'CEAT exige o nome/razão social do consultado — indisponível no cadastro deste CNPJ.';
         }
 
+        if ($this->cpfSolicitante($alvo) !== '' && in_array($this->trtPara($alvo), self::TRT_REQUERENTE, true)) {
+            return 'A CEAT do TRT18 (GO) exige o nome completo do solicitante — preencha nome e sobrenome no seu '
+                .'perfil para emitir esta certidão.';
+        }
+
         return 'CEAT exige o CPF do solicitante — cadastre o CPF do responsável no seu perfil para emitir esta certidão.';
     }
 
@@ -339,10 +355,19 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
         // O `parent::params()` já pôs o identificador — `cpf` em PF, `cnpj` em PJ —, que é
         // justamente o param que os TRTs de TRT_IDENTIFICADOR_EXCLUSIVO querem SOZINHO.
         $params = parent::params($alvo);
+        $trt = $this->trtPara($alvo);
 
-        // `nome` é obrigatório na maioria dos TRTs e PROIBIDO junto do documento nos da lista, que
-        // devolvem `607` billable em vez de certidão — as duas medições estão na constante.
-        if (! in_array($this->trtPara($alvo), self::TRT_IDENTIFICADOR_EXCLUSIVO, true)) {
+        // TRT18: documento sozinho, e o solicitante com os nomes dele — ver TRT_REQUERENTE.
+        if (in_array($trt, self::TRT_REQUERENTE, true)) {
+            $params['cpf_requerente'] = $this->cpfSolicitante($alvo);
+            $params['nome_requerente'] = static::nomeSolicitante($alvo);
+
+            return $params;
+        }
+
+        // `nome` vai junto do documento só nos TRTs que MEDIRAM aceitar; nos da lista ele devolve
+        // `607` billable em vez de certidão — a medição TRT a TRT está na constante.
+        if (! in_array($trt, self::TRT_IDENTIFICADOR_EXCLUSIVO, true)) {
             // Em alvo PF o cadastro guarda `nome`, não `razao_social` — sem o fallback o param
             // obrigatório sairia vazio e o TRT devolveria 606 (billable).
             $params['nome'] = static::nomeDoAlvo($alvo);
@@ -362,6 +387,12 @@ class CeatTrtFonte extends FonteCertidaoInfoSimples
     private function cpfSolicitante(array $alvo): string
     {
         return \App\Support\Cpf::digitos((string) ($alvo['cpf_solicitante'] ?? ''));
+    }
+
+    /** Nome de quem pede (o dono da conta), injetado por `SolicitanteConta`. Só o TRT18 o exige. */
+    private static function nomeSolicitante(array $alvo): string
+    {
+        return trim((string) ($alvo['nome_solicitante'] ?? ''));
     }
 
     /**

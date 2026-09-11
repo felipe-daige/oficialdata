@@ -81,3 +81,23 @@ it('sem --user a CEAT segue recusada ANTES da chamada — o smoke não compra um
     expect($fake->chamadas)->toBe([])
         ->and(Artisan::output())->toContain('CPF do solicitante');
 });
+
+it('--user também injeta o NOME do solicitante — o TRT18 exige nome_requerente', function () {
+    config()->set('consultas.ceat.trts_indisponiveis', []);
+    $fake = fakeInfoSimplesCapturando();
+    $dono = User::factory()->create(['cpf' => '11144477735', 'name' => 'Fulano', 'sobrenome' => 'de Tal']);
+
+    Artisan::call('consulta:smoke-fonte', [
+        'fonte' => 'ceat_trt',
+        '--cnpj' => '19131243000197',
+        '--nome' => 'ACME LTDA',
+        '--uf' => 'GO',
+        '--user' => $dono->id,
+        '--force' => true,
+    ]);
+
+    expect($fake->chamadas)->toHaveCount(1)
+        ->and($fake->chamadas[0]['slug'])->toBe('tribunal/trt18/ceat')
+        ->and($fake->chamadas[0]['params']['cpf_requerente'])->toBe('11144477735')
+        ->and($fake->chamadas[0]['params']['nome_requerente'])->toBe('Fulano de Tal');
+});

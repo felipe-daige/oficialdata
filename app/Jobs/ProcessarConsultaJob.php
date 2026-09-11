@@ -172,15 +172,11 @@ class ProcessarConsultaJob implements ShouldQueue
         // fontes UF-dependentes (ex: CND Estadual). O cadastro é a 1ª fonte de todo plano.
         $alvo = $this->alvo;
 
-        // CPF do SOLICITANTE (requerente) das certidões judiciais que o exigem (CEAT TRT24). É a
-        // identidade de QUEM PEDE — o dono da conta, não o alvo consultado. Injetado uma vez aqui
-        // (choke point de todo lote: plano e avulso) a partir do usuário; a Fonte lê do alvo.
-        if (empty($alvo['cpf_solicitante'])) {
-            $cpfSolicitante = \App\Models\User::where('id', $this->userId)->value('cpf');
-            if (! empty($cpfSolicitante)) {
-                $alvo['cpf_solicitante'] = \App\Support\Cpf::digitos($cpfSolicitante);
-            }
-        }
+        // SOLICITANTE (requerente) das certidões judiciais que o exigem — o CPF na CEAT, e também o
+        // NOME no TRT18. É a identidade de QUEM PEDE — o dono da conta, não o alvo consultado.
+        // Injetado uma vez aqui (choke point de todo lote: plano e avulso); a Fonte lê do alvo. A
+        // leitura mora em `SolicitanteConta`, a mesma do backfill e do smoke.
+        $alvo = \App\Support\SolicitanteConta::injetar($alvo, (int) $this->userId);
 
         // 🔴 QUEM pede e POR QUAL alvo — no mesmo choke point, e pelo mesmo motivo do bloco acima.
         // Fonte que abre pedido pago na origem (Pesquisa Prévia do ONR) precisa dos três: o usuário

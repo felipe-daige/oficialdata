@@ -165,18 +165,12 @@ class ConsultaSmokeFonteCommand extends Command
             $alvo = $this->injetarCadastro($alvo, $cnpj);
         }
 
-        // `cpf_solicitante` do mesmo lugar que o `ProcessarConsultaJob` lê: `users.cpf` do dono. A
+        // Solicitante (CPF e, no TRT18, o nome) do mesmo lugar que o `ProcessarConsultaJob` lê. A
         // CEAT o exige, e sem esta linha o smoke não tinha como recebê-lo — `aplicavelPara()`
         // recusava o alvo e nenhum TRT podia ser medido pela via oficial (trava achada em
         // 2026-09-11, antes de medir os 19 TRTs restantes). Pelo id e não por `--cpf-solicitante`:
         // CPF digitado na linha de comando fica no histórico do shell e na lista de processos.
-        if (($idSolicitante = (int) $this->option('user')) > 0 && empty($alvo['cpf_solicitante'])) {
-            $cpfSolicitante = \App\Models\User::whereKey($idSolicitante)->value('cpf');
-
-            if (! empty($cpfSolicitante)) {
-                $alvo['cpf_solicitante'] = \App\Support\Cpf::digitos((string) $cpfSolicitante);
-            }
-        }
+        $alvo = \App\Support\SolicitanteConta::injetar($alvo, (int) $this->option('user'));
 
         if (! $fonte->aplicavelPara($alvo)) {
             $this->warn('Fonte não aplicável a este alvo (não cobraria em produção): '.$fonte->motivoIndisponivel($alvo));
