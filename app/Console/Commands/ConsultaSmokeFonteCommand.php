@@ -80,7 +80,7 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--dump= : grava o JSON cru COMPLETO da resposta neste caminho — reler é grátis, repetir a'
         .' chamada custa outra consulta}'
         .' {--registrar-pedido : fontes de 2 ETAPAS — cria o CertidaoPedido da etapa 1 para o sweep colher a etapa 2 (sem isto o protocolo fica órfão no tribunal); exige --user}'
-        .' {--user= : id do usuário dono do pedido (só com --registrar-pedido)}'
+        .' {--user= : id do usuário — dono do pedido em --registrar-pedido e origem do cpf_solicitante (CEAT), como no job}'
         .' {--force : pula a confirmação interativa (execução não-interativa)}';
 
     protected $description = 'Consulta UMA fonte no InfoSimples e imprime o contrato cru — sem cobrar saldo nem persistir';
@@ -163,6 +163,19 @@ class ConsultaSmokeFonteCommand extends Command
         // (minhareceita); PF usaria o cadastro_pf pago, então só faz sentido em PJ.
         if ($this->option('com-cadastro') && $cnpj !== '') {
             $alvo = $this->injetarCadastro($alvo, $cnpj);
+        }
+
+        // `cpf_solicitante` do mesmo lugar que o `ProcessarConsultaJob` lê: `users.cpf` do dono. A
+        // CEAT o exige, e sem esta linha o smoke não tinha como recebê-lo — `aplicavelPara()`
+        // recusava o alvo e nenhum TRT podia ser medido pela via oficial (trava achada em
+        // 2026-09-11, antes de medir os 19 TRTs restantes). Pelo id e não por `--cpf-solicitante`:
+        // CPF digitado na linha de comando fica no histórico do shell e na lista de processos.
+        if (($idSolicitante = (int) $this->option('user')) > 0 && empty($alvo['cpf_solicitante'])) {
+            $cpfSolicitante = \App\Models\User::whereKey($idSolicitante)->value('cpf');
+
+            if (! empty($cpfSolicitante)) {
+                $alvo['cpf_solicitante'] = \App\Support\Cpf::digitos((string) $cpfSolicitante);
+            }
         }
 
         if (! $fonte->aplicavelPara($alvo)) {
