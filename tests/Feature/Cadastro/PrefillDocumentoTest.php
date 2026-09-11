@@ -10,7 +10,10 @@ beforeEach(function () {
     Cache::flush();
 });
 
-function respostaRfb(array $overrides = []): array
+// Nome próprio: helper de teste é função GLOBAL e `respostaRfb` já existe no
+// `Landing/ConsultaPublicaTest`. Duas declarações iguais matam a suíte no boot, antes do
+// primeiro teste — e o sintoma não aponta para nenhum dos dois arquivos.
+function respostaRfbDoPrefill(array $overrides = []): array
 {
     return array_merge([
         'cnpj' => '11222333000181',
@@ -61,7 +64,7 @@ it('não chama a origem para CPF, que não tem ficha pública gratuita', functio
 // ------------------------------------------------------------------ preenchimento
 
 it('devolve a razão social do CNPJ para preencher o campo empresa', function () {
-    Http::fake(['minhareceita.org/*' => Http::response(respostaRfb(), 200)]);
+    Http::fake(['minhareceita.org/*' => Http::response(respostaRfbDoPrefill(), 200)]);
 
     $response = pedirPrefill(['documento' => '11.222.333/0001-81']);
 
@@ -75,7 +78,7 @@ it('devolve a razão social do CNPJ para preencher o campo empresa', function ()
 });
 
 it('confere de graça se o CPF do responsável consta no quadro societário', function () {
-    Http::fake(['minhareceita.org/*' => Http::response(respostaRfb(), 200)]);
+    Http::fake(['minhareceita.org/*' => Http::response(respostaRfbDoPrefill(), 200)]);
 
     $response = pedirPrefill([
         'documento' => '11222333000181',
@@ -86,7 +89,7 @@ it('confere de graça se o CPF do responsável consta no quadro societário', fu
 });
 
 it('não afirma que o CPF é sócio quando ele não bate com o quadro', function () {
-    Http::fake(['minhareceita.org/*' => Http::response(respostaRfb(), 200)]);
+    Http::fake(['minhareceita.org/*' => Http::response(respostaRfbDoPrefill(), 200)]);
 
     $response = pedirPrefill([
         'documento' => '11222333000181',
@@ -99,7 +102,7 @@ it('não afirma que o CPF é sócio quando ele não bate com o quadro', function
 // ------------------------------------------------------------------ avisa, nunca barra
 
 it('avisa sobre situação cadastral não ativa sem bloquear o cadastro', function () {
-    Http::fake(['minhareceita.org/*' => Http::response(respostaRfb([
+    Http::fake(['minhareceita.org/*' => Http::response(respostaRfbDoPrefill([
         'descricao_situacao_cadastral' => 'BAIXADA',
         'situacao_cadastral' => 8,
     ]), 200)]);
