@@ -18,6 +18,24 @@ use App\Support\Consultas\MetadadosFonte;
  */
 class CatalogoFontesAvulsas
 {
+    private array $acordosMemo = [];
+
+    private function regraComercial(string $chave, ?int $userId): array
+    {
+        $id = $userId ?? 0;
+        if (! array_key_exists($id, $this->acordosMemo)) {
+            $this->acordosMemo[$id] = \App\Support\Consultas\AcordoComercial::para($userId);
+            if ($this->acordosMemo[$id] === null && $userId !== null) {
+                // O trial resolve enterprise como benefício, mas não cria assinatura.
+                if (\App\Support\Consultas\AcordoComercial::corporativoAssinado($userId)) {
+                    $this->acordosMemo[$id] = ['modo_consultas' => 'custo'];
+                }
+            }
+        }
+
+        return \App\Support\Consultas\AcordoComercial::regra($this->acordosMemo[$id], $chave);
+    }
+
     /** @var array<string, list<string>> Memo por tipo (TODOS|PF|PJ). */
     private array $chavesDisponiveisMemo = [];
 
@@ -153,8 +171,29 @@ class CatalogoFontesAvulsas
         return in_array($chave, self::$chavesApiMemo, true);
     }
 
+    /** @var array<int, bool> Resolução por comprador durante esta instância do catálogo. */
+    private array $consumoGratuitoMemo = [];
+
+    private function consumoGratuitoPara(?int $userId): bool
+    {
+        return $userId !== null && ($this->consumoGratuitoMemo[$userId]
+            ??= \App\Support\Consultas\ConsumoPlano::gratuito($userId));
+    }
+
     private function inclusaNoPlano(string $chave, ?int $userId): bool
     {
+        $regra = $this->regraComercial($chave, $userId);
+        if ($regra['modo'] === 'cortesia') {
+            return true;
+        }
+        if ($regra['modo'] === 'fixo') {
+            return (float) $regra['valor'] === 0.0;
+        }
+        if ($regra['modo'] === 'custo') {
+            return ! ($this->registry->get($chave) instanceof FontePrecoDinamico)
+                && \App\Support\Consultas\CustoFonte::de($chave) === 0.0;
+        }
+
         if ($userId === null) {
             return false;
         }
@@ -333,7 +372,9 @@ class CatalogoFontesAvulsas
 
                 // Pausada por env OU derrubada pelo breaker automático: a vitrine trata igual —
                 // some da seleção e aparece como indisponível, nunca vendida com a origem fora.
-                $pausada = $this->registry->indisponivel($chave);
+                $bloqueadaTrial = $chave === 'protestos'
+                    && \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::bloqueadaNoTrial($userId);
+                $pausada = $this->registry->indisponivel($chave) || $bloqueadaTrial;
                 // Manutenção comercial (`advocacia.fontes_em_manutencao`) vence o `pronta()`: é
                 // decisão nossa de não vender, e o gate de lançamento não pode revogá-la sozinho.
                 $pronta = $fonte !== null && $fonte->pronta() && ! $pausada && ! self::emManutencao($chave);
@@ -381,10 +422,26 @@ class CatalogoFontesAvulsas
                 } else {
                     $precoAnunciado = $precoCheio;
                 }
+                $precoAnunciado = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
+                    ? $this->precoDe($chave, [], $userId)
+                    : \App\Support\Consultas\AcordoComercial::piso($chave, $precoAnunciado);
                 $temDescontoPlano = ! ($fonte instanceof FontePrecoDinamico) && $precoAnunciado < $precoCheio;
+                // 🔴 R$ 0 por PREÇO AO CUSTO conta como incluso no plano (2026-09-06). O ramo
+                // `planos_ao_custo` zera a fonte cujo provedor de hoje não cobra (robô próprio,
+                // Portal da Transparência/CGU, e-SAJ de 2º grau), mas `inclusaNoPlano()` só olha
+                // `fontes_inclusas` — então o card caía no ramo "preço zero" do `$precoLabel` e
+                // exibia "Incluso" NU, sem o preço de tabela riscado nem o tooltip. O argumento do
+                // tier sumia justamente onde o desconto é de 100%, e irmãs da mesma família
+                // divergiam na tela: `ceaf` (na capability) riscava R$ 1,00, e `ceis`/`cnep`/
+                // `cepim`/`leniencia` (zeradas pelo custo) não riscavam nada.
+                //
+                // ⚠️ `$precoCheio > 0` é o que separa das duas coisas: fonte de tabela ZERO é
+                // grátis para TODO MUNDO (`cadastro`, minhareceita.org) e continua com o "Incluso"
+                // nu — ela não é benefício de plano nenhum, e riscar R$ 0,00 seria mentira.
+                $inclusoNoCard = $inclusaNoPlano || ($precoAnunciado <= 0.0 && $precoCheio > 0.0);
                 $fontes[] = [
                     'chave' => $chave,
-                    'incluso_no_plano' => $inclusaNoPlano,
+                    'incluso_no_plano' => $inclusoNoCard,
                     'nome' => \App\Support\NomeFonte::de($chave),
                     // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
                     // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine
@@ -413,7 +470,9 @@ class CatalogoFontesAvulsas
                     'em_manutencao' => ! $pronta,
                     'pausada' => $pausada,
                     'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
-                    'motivo_manutencao' => $this->motivoManutencao($chave, $fonte, $meta, $pausada),
+                    'motivo_manutencao' => $bloqueadaTrial
+                        ? \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::MOTIVO_TRIAL
+                        : $this->motivoManutencao($chave, $fonte, $meta, $pausada),
                     'descricao' => $meta['descricao'] ?? null,
                     'orgao_nome' => $marcaOrgao['nome'],
                     'orgao_logo' => $marcaOrgao['logo'],
@@ -600,6 +659,35 @@ class CatalogoFontesAvulsas
      */
     public function precoDe(string $chave, array $alvo = [], ?int $userId = null): float
     {
+        unset($alvo['_fonte_acordo']);
+        if ($userId !== null && $alvo !== []) {
+            $alvo['user_id'] = $userId;
+        }
+        $regra = $this->regraComercial($chave, $userId);
+        if ($regra['modo'] === 'cortesia') {
+            return 0.0;
+        }
+        if ($regra['modo'] === 'fixo') {
+            return (float) $regra['valor'];
+        }
+        if ($regra['modo'] === 'custo') {
+            if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
+                $alvo['_fonte_acordo'] = $chave;
+
+                return $this->precoBaseDe($chave, $alvo, $userId);
+            }
+            $custo = \App\Support\Consultas\CustoFonte::de($chave);
+            if ($custo !== null) {
+                return round($custo, 2);
+            }
+        }
+
+        return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId));
+    }
+
+    private function precoBaseDe(string $chave, array $alvo = [], ?int $userId = null): float
+    {
+
         $fonte = $this->registry->get($chave);
 
         if ($fonte instanceof FontePrecoDinamico) {
@@ -974,15 +1062,15 @@ class CatalogoFontesAvulsas
     }
 
     /** Chaves válidas para seleção avulsa (registradas + prontas). Memoizado por instância. */
-    public function chavesDisponiveis(?string $tipoPessoa = null): array
+    public function chavesDisponiveis(?string $tipoPessoa = null, ?int $userId = null): array
     {
-        $memo = $tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS';
+        $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS').'|'.($userId ?? 'publico');
         if (isset($this->chavesDisponiveisMemo[$memo])) {
             return $this->chavesDisponiveisMemo[$memo];
         }
 
         $chaves = [];
-        foreach ($this->grupos($tipoPessoa) as $grupo) {
+        foreach ($this->grupos($tipoPessoa, $userId) as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
                 if ($fonte['selecionavel']) {
                     $chaves[] = $fonte['chave'];
@@ -1332,6 +1420,34 @@ class CatalogoFontesAvulsas
      */
     public function precificar(array $chaves, int $userId, array $alvo = []): array
     {
+        if (in_array('protestos', $chaves, true)
+            && \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::bloqueadaNoTrial($userId)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'fontes' => \App\Services\Consultas\Fontes\Advocacia\ProtestosFonte::MOTIVO_TRIAL,
+            ]);
+        }
+
+        // Cortesia total zera a TABELA, nunca o repasse: emolumento de cartório é dinheiro de
+        // terceiro, não margem nossa (ver `AcordoComercial::regra`). A fonte de preço dinâmico sai
+        // pelo `precoDe()`, que já a devolve ao custo com margem 0. Sem esta exceção, o acordo de
+        // cortesia entregaria matrícula e pesquisa prévia de graça — com a fatura do cartório na
+        // nossa conta PJ, sem teto, enquanto durasse a concessão.
+        if ($this->consumoGratuitoPara($userId)) {
+            $precos = [];
+            foreach (array_unique($chaves) as $chave) {
+                $precos[$chave] = $this->registry->get($chave) instanceof FontePrecoDinamico
+                    ? $this->precoDe($chave, $alvo, $userId)
+                    : 0.0;
+            }
+            $total = round(array_sum($precos), 2);
+
+            return [
+                'precos' => $precos,
+                'bruto' => $total, 'total' => $total, 'desconto_plano_percentual' => 0.0,
+                'desconto_reais' => 0.0, 'kit' => null,
+            ];
+        }
+
         $chaves = array_values(array_unique($chaves));
 
         // Canal API: preço de tabela do canal, sem kit e sem desconto de assinatura (o bloco no
@@ -1375,6 +1491,12 @@ class CatalogoFontesAvulsas
             }
         }
 
+        // O acordo e o piso são finais: kit ou desconto não reduzem o valor negociado.
+        foreach ($precos as $chave => $preco) {
+            $precos[$chave] = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
+                ? $unitarios[$chave]
+                : \App\Support\Consultas\AcordoComercial::piso($chave, $preco);
+        }
         $total = round(array_sum($precos), 2);
 
         return [

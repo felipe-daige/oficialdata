@@ -1142,6 +1142,15 @@ Route::middleware([
             Route::post('/{id}', [\App\Http\Controllers\Dashboard\AdminPlanosController::class, 'update'])->name('update')->where('id', '[0-9]+');
         });
 
+    // Painel admin — acordos personalizados por conta (condição negociada, prazo e exceções).
+    // A ESCRITA não mora aqui: o formulário posta em `app.admin.usuarios.assinatura`, que é o
+    // único caminho que valida e registra na trilha administrativa.
+    Route::prefix('app/admin/acordos')->name('app.admin.acordos.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
+            Route::get('/', [\App\Http\Controllers\Dashboard\AdminAcordosController::class, 'index'])->name('index');
+            Route::get('/{id}/editar', [\App\Http\Controllers\Dashboard\AdminAcordosController::class, 'edit'])->name('edit')->where('id', '[0-9]+');
+        });
+
     // Painel admin — CRUD dos kits da consulta avulsa por fontes (consulta_kits, vertical advocacia)
     Route::prefix('app/admin/kits')->name('app.admin.kits.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
@@ -1171,6 +1180,9 @@ Route::middleware([
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'index'])->name('index');
             Route::post('/{pedido}/protocolar', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'protocolar'])->name('protocolar')->where('pedido', '[0-9]+');
             Route::post('/{pedido}/entregar', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'entregar'])->name('entregar')->where('pedido', '[0-9]+');
+            // Reenvia o aviso a quem a equipe escolher — o automático já saiu na compra, e este é
+            // o "cutuca quem precisa entrar em ação": quem está de plantão, quem conhece o balcão.
+            Route::post('/{pedido}/avisar', [\App\Http\Controllers\Dashboard\AdminAtendimentoAssistidoController::class, 'avisar'])->name('avisar')->where('pedido', '[0-9]+');
         });
 
     // Painel admin — console ÚNICO da fonte: preço/publicação (fonte_precos) + saúde/breaker

@@ -96,6 +96,7 @@ class PaletteRegistry
         $itens[] = ['label' => 'Admin — Comercial', 'href' => '/app/admin/comercial', 'grupo' => 'Admin', 'keywords' => ['precos', 'parametros', 'override'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Planos', 'href' => '/app/admin/planos', 'grupo' => 'Admin', 'keywords' => ['assinatura', 'subscription plans', 'capabilities', 'limites'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Preço por fonte', 'href' => '/app/admin/fontes', 'grupo' => 'Admin', 'keywords' => ['fonte precos', 'a la carte', 'consulta', 'ativar'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Acordos personalizados', 'href' => '/app/admin/acordos', 'grupo' => 'Admin', 'keywords' => ['acordo', 'cortesia', 'negociado', 'personalizado', 'concessao'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];

@@ -29,11 +29,47 @@ class EntitlementService
                 ->with('plan')
                 ->first();
 
-        if ($subscription?->status !== AccountSubscription::STATUS_ATIVA) {
+        // Trial concede o Corporativo sem criar assinatura nem saldo mensal.
+        // Acordos personalizados vigentes conservam seus benefícios próprios.
+        if ($user->hasActiveTrial()
+            && ! ($subscription?->vigente() && $subscription->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO)) {
+            return SubscriptionPlan::where('codigo', config('trial.plano_codigo', 'enterprise'))->first()
+                ?? new SubscriptionPlan(collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())
+                    ->firstWhere('codigo', config('trial.plano_codigo', 'enterprise')));
+        }
+
+        if ($subscription === null || ! $subscription->vigente()) {
             return SubscriptionPlan::free();
         }
 
-        return $subscription->plan ?? SubscriptionPlan::free();
+        $plano = $subscription->plan ?? SubscriptionPlan::free();
+        if ($plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO) {
+            $plano = clone $plano;
+            $plano->capabilities = array_replace($plano->capabilities ?? [], $subscription->acordo_personalizado['beneficios'] ?? []);
+            if (isset($subscription->acordo_personalizado['beneficios']['assentos'])) {
+                $plano->assentos_inclusos = (int) $subscription->acordo_personalizado['beneficios']['assentos'];
+            }
+            // O nome negociado do acordo no lugar de "Personalizado", em TODA tela que exibe plano
+            // — quem decide permissão lê `codigo`, que não muda. O clone é o que mantém a linha do
+            // banco intacta: dois acordos com rótulos diferentes compartilham a mesma linha.
+            $plano->nome = \App\Support\Consultas\AcordoComercial::rotulo($subscription->acordo_personalizado)
+                ?? $plano->nome;
+        }
+
+        return $plano;
+    }
+
+    /** Benefício administrativo explícito, inclusive repasse de cartório e canal API. */
+    public function consumoGratuito(User $user): bool
+    {
+        $acordo = \App\Support\Consultas\AcordoComercial::para($user);
+        if ($acordo !== null && array_key_exists('modo_consultas', $acordo)) {
+            // Cortesia total só quando nenhuma fonte tem cobrança específica.
+            return $acordo['modo_consultas'] === 'cortesia'
+                && collect($acordo['fontes'] ?? [])->every(fn ($regra) => $regra['modo'] === 'cortesia');
+        }
+
+        return $this->planFor($user)->capability('consumo_gratuito', false) === true;
     }
 
     public function can(User $user, string $cap): bool
@@ -44,17 +80,12 @@ class EntitlementService
     /**
      * Gate efetivo de acesso a um recurso pago.
      *
-     * Política (definida 2026-06-16): **trial ativo libera tudo** — durante o
-     * trial o usuário experimenta os recursos pagos consumindo o saldo promocional;
-     * quando o trial expira e ele vira Free puro, o gate volta a valer pelo plano.
+     * Trial ativo resolve o plano Corporativo em planFor(); ao vencer, volta à
+     * assinatura vigente ou ao Gratuito. Saldo promocional é concedido separadamente.
      * `export` não é booleana (é lista de formatos) → permitida se houver ≥1 formato.
      */
     public function permits(User $user, string $cap): bool
     {
-        if ($user->hasActiveTrial()) {
-            return true;
-        }
-
         if ($cap === 'export') {
             return $this->exportFormats($user) !== [];
         }
@@ -68,14 +99,10 @@ class EntitlementService
 
     /**
      * Gate fino de export por formato (`csv`, `excel`, `api`) — a lista da capability
-     * `export` do plano manda. Trial libera qualquer formato (política "trial libera tudo").
+     * `export` do plano efetivo manda, incluindo o Corporativo durante o trial.
      */
     public function permitsExportFormat(User $user, string $formato): bool
     {
-        if ($user->hasActiveTrial()) {
-            return true;
-        }
-
         return in_array($formato, $this->exportFormats($user), true);
     }
 
@@ -86,10 +113,6 @@ class EntitlementService
      */
     public function retencaoMeses(User $user): ?int
     {
-        if ($user->hasActiveTrial()) {
-            return null;
-        }
-
         $meses = $this->capability($user, 'retencao_meses', null);
 
         return $meses === null ? null : (int) $meses;
@@ -129,8 +152,7 @@ class EntitlementService
      * vigilância e do InfoSimples avulsa. `PrecoMonitoramento::porVarreduraDe` não lê mais este
      * método.
      *
-     * Trial NÃO dá desconto (diferente das capabilities booleanas): o trial libera recurso,
-     * não muda preço. Free = 0.
+     * Trial usa os preços e benefícios do Corporativo. Free = 0.
      */
     public function descontoPercentual(User $user): float
     {
@@ -217,7 +239,7 @@ class EntitlementService
         return array_values(array_filter(array_map(
             fn ($chave) => is_string($chave) ? trim($chave) : '',
             $chaves,
-        )));
+        ), fn ($chave) => \App\Support\Consultas\AcordoComercial::permiteGratuidade($chave)));
     }
 
     /**
@@ -238,6 +260,10 @@ class EntitlementService
     /** Aplica o desconto do tier a um preço em R$, já arredondado para 2 casas. */
     public function comDesconto(User $user, float $preco): float
     {
+        if ($this->consumoGratuito($user)) {
+            return 0.0;
+        }
+
         return round($preco * $this->descontoFator($user), 2);
     }
 

@@ -31,6 +31,7 @@ final class AdminNav
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/planos', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
+                'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
                 'kits' => ['Kits', '/app/admin/kits'],
                 'parametros' => ['Parâmetros', '/app/admin/comercial'],
                 'cadastro' => ['Cadastro', '/app/admin/cadastro'],

@@ -290,6 +290,10 @@ class AdminAcaoService
      */
     public function atualizarAssinatura(User $admin, User $alvo, ?SubscriptionPlan $plano, array $dados, string $motivo): AdminActionLog
     {
+        if ($alvo->accountOwner()->id !== $alvo->id) {
+            throw new \InvalidArgumentException('Gerencie o acordo na conta responsável: '.$alvo->accountOwner()->email);
+        }
+
         return DB::transaction(function () use ($admin, $alvo, $plano, $dados, $motivo) {
             $assinatura = AccountSubscription::lockForUpdate()->where('user_id', $alvo->id)->first();
             $antes = $assinatura?->toArray();
@@ -320,6 +324,57 @@ class AdminAcaoService
 
             if ($payload['status'] === AccountSubscription::STATUS_ATIVA && $payload['iniciada_em'] === null) {
                 $payload['iniciada_em'] = now();
+            }
+
+            if ($plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO) {
+                if ($assinatura?->mp_preapproval_id || ! empty($dados['mp_preapproval_id'])) {
+                    throw new \InvalidArgumentException('Encerre a cobrança recorrente existente antes de conceder o plano personalizado.');
+                }
+
+                $inicio = \Illuminate\Support\Carbon::parse($dados['iniciada_em'] ?? $assinatura?->iniciada_em ?? now());
+                // Os formulários enviam os dois campos; chamadas antigas preservam o acordo.
+                $acordo = $assinatura?->acordo_personalizado ?? [];
+                $meses = array_key_exists('duracao_meses', $dados)
+                    ? ($dados['duracao_meses'] === null ? null : (int) $dados['duracao_meses'])
+                    : ($acordo['duracao_meses'] ?? null);
+                $mensalidade = array_key_exists('mensalidade_reais', $dados)
+                    ? ($dados['mensalidade_reais'] === null ? null : (int) round((float) $dados['mensalidade_reais'] * 100))
+                    : ($acordo['mensalidade_centavos'] ?? null);
+                if (($meses !== null && ($meses < 1 || $meses > 120)) || ($mensalidade !== null && $mensalidade < 0)) {
+                    throw new \InvalidArgumentException('Informe duração de 1 a 120 meses e mensalidade não negativa.');
+                }
+                $payload['iniciada_em'] = $inicio;
+                $payload['acordo_personalizado'] = [
+                    'mensalidade_centavos' => $mensalidade,
+                    'duracao_meses' => $meses,
+                    'termina_em' => $meses === null ? null : $inicio->copy()->addMonthsNoOverflow($meses)->toIso8601String(),
+                    'cobranca' => 'administrativa',
+                ];
+                $condicoes = array_key_exists('condicoes', $dados)
+                    ? \App\Support\Consultas\AcordoComercial::validar($dados['condicoes'])
+                    : array_intersect_key($acordo, array_flip(['rotulo', 'modo_consultas', 'cenprot_liberado', 'beneficios', 'fontes']));
+                $payload['acordo_personalizado'] = array_replace($payload['acordo_personalizado'], $condicoes);
+                if ($assinatura?->plan?->codigo !== SubscriptionPlan::CODIGO_PERSONALIZADO) {
+                    $payload['acordo_personalizado']['modo_consultas'] ??= 'normal';
+                }
+                if (! empty($dados['termina_em'])) {
+                    $fim = \Illuminate\Support\Carbon::parse($dados['termina_em']);
+                    if ($fim->lte($inicio)) {
+                        throw new \InvalidArgumentException('O fim do acordo precisa ser posterior ao início.');
+                    }
+                    $payload['acordo_personalizado']['termina_em'] = $fim->toIso8601String();
+                    $payload['acordo_personalizado']['duracao_meses'] = null;
+                } elseif (! array_key_exists('termina_em', $dados) && ! array_key_exists('duracao_meses', $dados)) {
+                    $payload['acordo_personalizado']['termina_em'] = $acordo['termina_em'] ?? null;
+                }
+                $payload['ciclo'] = 'mensal';
+                $payload['renova_em'] = null;
+                $payload['proximo_grant_em'] = null;
+                $payload['ultimo_grant_em'] = null;
+                $payload['creditos_inclusos_saldo'] = 0;
+                $payload['mp_preapproval_id'] = null;
+            } else {
+                $payload['acordo_personalizado'] = null;
             }
 
             $assinatura = AccountSubscription::updateOrCreate(['user_id' => $alvo->id], $payload);
