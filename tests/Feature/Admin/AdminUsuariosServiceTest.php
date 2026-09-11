@@ -206,3 +206,60 @@ it('assento sem cota definida aparece como sem teto, nao como zero', function ()
     expect($vinculo->cotaDisponivel())->toBeNull();
     expect($vinculo->rotuloCota())->toBe('sem teto de gasto');
 });
+
+/**
+ * REGRESSÃO de 2026-09-11: a coluna Plano saía de uma subquery em `s.user_id = users.id`, e a
+ * assinatura mora no DONO da conta. Os 10 assentos de um escritório em acordo de cortesia
+ * apareciam como **Gratuito** no console — o operador concluiria que a concessão não pegou —, e o
+ * dono aparecia como "Personalizado" em vez do nome negociado do acordo.
+ */
+it('o assento exibe o plano da conta, com o nome negociado do acordo', function () {
+    $this->seed([
+        \Database\Seeders\SubscriptionPlanSeeder::class,
+        \Database\Seeders\PlanoPersonalizadoSeeder::class,
+    ]);
+
+    $dono = User::factory()->create(['email' => 'dono@escritorio.com']);
+    app(AccountService::class)->ensureForOwner($dono);
+    \App\Models\AccountSubscription::create([
+        'user_id' => $dono->id,
+        'subscription_plan_id' => \App\Models\SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
+        'status' => 'ativa',
+        'ciclo' => 'mensal',
+        'iniciada_em' => now()->subDay(),
+        'acordo_personalizado' => [
+            'rotulo' => 'Escritório Piloto',
+            'modo_consultas' => 'cortesia',
+            'termina_em' => now()->addDays(20)->toIso8601String(),
+        ],
+    ]);
+
+    $assento = User::factory()->create(['email' => 'assento@escritorio.com']);
+    AccountMember::create([
+        'account_id' => \App\Models\Account::where('owner_user_id', $dono->id)->value('id'),
+        'user_id' => $assento->id,
+        'papel' => AccountMember::PAPEL_OPERADOR,
+    ]);
+
+    $linhas = collect(app(AdminUsuariosService::class)->lista(['q' => 'escritorio.com'], 20, 1)->items())
+        ->keyBy('id');
+
+    expect($linhas[$dono->id]->plano_da_conta)->toBe('Escritório Piloto')
+        ->and($linhas[$dono->id]->plano_herdado)->toBeFalse()
+        ->and($linhas[$assento->id]->plano_da_conta)->toBe('Escritório Piloto')
+        ->and($linhas[$assento->id]->plano_herdado)->toBeTrue()
+        // A coluna crua segue existindo, e segue vazia no assento: ela alimenta o modal que
+        // edita a assinatura DELE, não a da conta.
+        ->and($linhas[$assento->id]->plano_nome)->toBeNull();
+});
+
+it('quem não tem assinatura nem conta continua caindo no Gratuito', function () {
+    $this->seed([\Database\Seeders\SubscriptionPlanSeeder::class]);
+    $sozinho = User::factory()->create(['email' => 'sozinho@x.com']);
+
+    $linha = collect(app(AdminUsuariosService::class)->lista(['q' => 'sozinho@x.com'], 20, 1)->items())->first();
+
+    expect($linha->plano_da_conta)->toBe('Gratuito')
+        ->and($linha->plano_herdado)->toBeFalse()
+        ->and($linha->plano_em_trial)->toBeFalse();
+});

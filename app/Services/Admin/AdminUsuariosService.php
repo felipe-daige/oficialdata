@@ -37,6 +37,8 @@ class AdminUsuariosService
              (select sp.nome from account_subscriptions s join subscription_plans sp on sp.id = s.subscription_plan_id
                 where s.user_id = users.id and s.status = \'ativa\' limit 1) as plano_nome,
              (select s.subscription_plan_id from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_plan_id,
+             (select s.acordo_personalizado from account_subscriptions s where s.user_id = users.id limit 1) as acordo_personalizado,
+             (select s.iniciada_em from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_iniciada_em,
              (select s.status from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_status,
              (select s.ciclo from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_ciclo,
              (select s.creditos_inclusos_saldo from account_subscriptions s where s.user_id = users.id limit 1) as assinatura_bucket,
@@ -71,7 +73,57 @@ class AdminUsuariosService
 
         $q->orderByRaw("{$coluna} desc nulls last");
 
-        return $q->paginate($perPage, ['*'], 'page', $page);
+        $pagina = $q->paginate($perPage, ['*'], 'page', $page);
+        $this->aplicarPlanoDaConta($pagina->items());
+
+        return $pagina;
+    }
+
+    /**
+     * O plano que a linha EXIBE, resolvido pelo `EntitlementService` — nunca por SQL própria.
+     *
+     * 🔴 As colunas `assinatura_*` do select são do PRÓPRIO usuário porque alimentam o modal de
+     * edição, que escreve na assinatura dele. Mas a assinatura mora no DONO da conta: derivar o
+     * plano exibido delas dizia **"Gratuito" para todo assento** — 10 advogados de uma conta em
+     * acordo de cortesia apareciam como conta grátis no console, e o operador concluiria que a
+     * concessão não pegou. Pelo mesmo motivo a coluna crua mostrava "Personalizado" no dono, em
+     * vez do nome negociado do acordo.
+     *
+     * `planFor()` já resolve dono, trial, acordo vigente e rótulo numa única regra; replicá-la em
+     * SQL criaria a segunda fonte que a tela existe para conferir. O custo é limitado à PÁGINA
+     * (20 linhas), com os donos carregados de uma vez e o plano memoizado por dono.
+     *
+     * @param  array<int, object>  $linhas
+     */
+    private function aplicarPlanoDaConta(array $linhas): void
+    {
+        if ($linhas === []) {
+            return;
+        }
+
+        $donos = User::with(['accountMembership.account.owner', 'subscription.plan'])
+            ->findMany(collect($linhas)->map(fn ($l) => (int) ($l->conta_owner_id ?? $l->id))->unique()->all())
+            ->keyBy('id');
+
+        $entitlements = app(\App\Services\Entitlements\EntitlementService::class);
+        $memo = [];
+
+        foreach ($linhas as $linha) {
+            $donoId = (int) ($linha->conta_owner_id ?? $linha->id);
+            $dono = $donos[$donoId] ?? null;
+
+            $memo[$donoId] ??= $dono === null ? null : [
+                'nome' => $entitlements->planFor($dono)->nome,
+                // Trial resolve o Corporativo em `planFor`, e o console precisa da diferença:
+                // benefício com data de morte não é assinatura contratada.
+                'trial' => $dono->hasActiveTrial() && ! ($dono->subscription?->vigente()
+                    && $dono->subscription->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO),
+            ];
+
+            $linha->plano_da_conta = $memo[$donoId]['nome'] ?? null;
+            $linha->plano_em_trial = (bool) ($memo[$donoId]['trial'] ?? false);
+            $linha->plano_herdado = $donoId !== (int) $linha->id;
+        }
     }
 
     /**
