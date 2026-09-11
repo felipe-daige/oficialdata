@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-04
+atualizado: 2026-09-11
 owner: OficialData
 tags: [plataforma, emails, disparos, verticais]
 ---
@@ -91,7 +91,7 @@ imobiliária caíam sempre no lado "tem coisa". Hoje `vazio` compara o placar da
 | 12 | **CertidaoPronta** | Certidão de 2 etapas concluída e arquivada — **PDF anexo** (teto 15 MB) | `CertidaoPedidoService` (`:920`) | `Advocacia/CertidaoPedido2EtapasTest` + `CertidaoEmailIngestorTest` |
 | 13 | **PesquisaPreviaPronta** | Pesquisa prévia do ONR respondida e entregue — desfecho no corpo + **comprovante anexo** | `RpaPesquisaPreviaEntregarCommand` (`:213`) | `Rpa/PesquisaPreviaEsperaTelaTest` |
 | 14 | **EmissaoRepresada** | Pedido pago que ficou represado por saldo do provedor | `FilaCreditoService` (`:271`) | `Advocacia/FilaCreditoProvedorTest` + `EsperaComCanalDeContatoTest` |
-| 15 | **ConsultaPendenteResolvida** | Fonte pendurada voltou — 1 e-mail por (usuário, lote) | `ReprocessarPendenciasCommand::notificar` (`:154`) | ⚠️ **sem teste de gatilho** — ver `docs/backlog.md` |
+| 15 | **ConsultaPendenteResolvida** | Fonte pendurada voltou — 1 e-mail por (usuário, lote), com o **veredito de cada fonte** e o **kit em ZIP** | `ReprocessarPendenciasCommand::notificar` (`:150`) | `Consultas/PendenciaResolvidaEmailTest` (conteúdo) — ⚠️ gatilho ainda sem teste |
 | 16 | **AddonSuspenso** | Assento extra ou espaço adicional suspenso por falta de pagamento | `AddonService` (`:144`, `:154`) | `Subscription/AddonRecorrenteTest` |
 | 17 | **CompraConfirmada** | Pagamento MP avulso `tipo=purchase` aprovado (após commit) | `ProcessarPagamentoMercadoPago::execute` (`:118`) | `MercadoPago/EmailsPagamentoTest` |
 | 18 | **RecargaAutomaticaConfirmada** | (a) Auto top-up saldo-baixo aprovado; (b) recarga por tempo aprovada | (a) `ProcessarPagamentoMercadoPago:118`; (b) `CobrarRecargaMercadoPago:99` | `MercadoPago/EmailsPagamentoTest` |
@@ -99,6 +99,7 @@ imobiliária caíam sempre no lado "tem coisa". Hoje `vazio` compara o placar da
 | 20 | **AssinaturaPagamentoFalhou** | Cobrança recorrente `rejected`/`cancelled` (dunning) | `RegistrarCobrancaAssinatura::execute` (`:87`) | `MercadoPago/EmailsPagamentoTest` |
 | 21 | **RecargaAutomaticaPausada** (Mailable) | Recarga automática interrompida: (a) cartão recusado no auto top-up; (b) cartão recusado na recarga por tempo; (c) limite diário atingido | (a) `ProcessarPagamentoMercadoPago:110`; (b) `CobrarRecargaMercadoPago:107`; (c) `ProcessarAutoTopUpJob:78` | `MercadoPago/AutoTopUpWebhookTest` · `EmailsPagamentoTest` · `ProcessarAutoTopUpJobTest` |
 | 22 | **ConsultaConcluida** 🔕 **opt-in** | Lote síncrono fechado — kit de documentos em ZIP. `users.email_consulta_concluida` nasce **`false`**: só sai para quem LIGOU em /app/configuracoes, e ainda assim só quando há **documento arquivado**. Não sai para lote de API nem para lote só com pedidos em emissão | `FecharLoteService::fechar` → `AvisoConsultaConcluidaService::avisar` | `Consultas/ConsultaConcluidaEmailTest` |
+| 23 | **ConsultaReexecutada** 🔕 **opt-in do operador** | Fonte re-executada por `consultas:backfill-fonte` depois de um defeito NOSSO — 1 e-mail por lote, com o veredito, o **kit anexo** e o estorno que continua com o cliente. Só sai com `--avisar-cliente`: re-execução é rotina de operação e não pode virar flood. ⚠️ **Não reusar a `ConsultaPendenteResolvida`**: aquela diz "o órgão estava fora do ar", que aqui é mentira — no lote 622 o TRT12 estava de pé e quem errou o parâmetro fomos nós | `BackfillFonteCommand::avisarClientes` | `Consultas/BackfillFonteLedgerTest` (gatilho **e** conteúdo) |
 
 > 🔴 **O e-mail de consulta síncrona é OPT-IN, e isso é regra de produto, não acaso** (2026-09-04).
 > A consulta síncrona termina com o cliente **olhando a tela**: avisar por e-mail que acabou o que
@@ -183,8 +184,15 @@ Ao adicionar um disparo novo:
 
 ## Cobertura (2026-08-31)
 
-21 e-mails ao usuário + 5 de plantão + 1 interno. **Um disparo sem teste de gatilho**
-(`ConsultaPendenteResolvida`, #15) — registrado no `docs/backlog.md`. Testes de e-mail:
+23 e-mails ao usuário + 5 de plantão + 1 interno. **Um disparo sem teste de gatilho**
+(`ConsultaPendenteResolvida`, #15 — o CONTEÚDO ganhou teste em 2026-09-04, o gatilho não) —
+registrado no `docs/backlog.md`.
+
+🔴 **Entrega imediata e entrega diferida prometem a mesma coisa, então compartilham as peças.** O
+ZIP dos comprovantes é o `App\Support\Mail\KitDocumentos` e a leitura do desfecho ("Positiva
+(Irregular)") é o `App\Support\Mail\VereditoFonte`, usados pelos #12/#15. Enquanto o kit morou só
+na `ConsultaConcluidaNotification`, o aviso da fonte que voltou (lote 573, 2026-09-04) saiu sem
+documento nenhum — sobre um PDF que já estava arquivado. Testes de e-mail:
 `tests/Feature/Emails/*` (123 verdes) + `tests/Feature/MercadoPago/EmailsPagamentoTest` +
 `tests/Feature/Monitoramento/DigestEAlteracoesTest` + `tests/Feature/Auth/Esqueci*` +
 `tests/Unit/Notifications/*` + `tests/Unit/Mail/*`.
