@@ -1824,24 +1824,31 @@ As três PAUSADAS e as três INDISPONÍVEIS deviam sair do mapa (ou ganhar trata
 `INDISPONIVEL` sem cobrar) — hoje viram chamada que falha. Cobrança: `615` **não é billable**, então
 o prejuízo é experiência do usuário e não dinheiro.
 
-#### C. CEAT — 5 TRTs indisponíveis derrubam 7 UFs
+#### C. CEAT — 3 TRTs indisponíveis derrubam 3 UFs
 
-`CeatTrtFonte` resolve o TRT pela UF do alvo. Estão **INDISPONÍVEIS** na origem:
+`CeatTrtFonte` resolve o TRT pela UF do alvo. Estão **INDISPONÍVEIS** na origem
+(`consultas.ceat.trts_indisponiveis`, hoje `16,20,21`):
 
-| TRT | Slug | UFs que o OficialData roteia para ele |
-|---|---|---|
-| TRT7 | `tribunal/trt7/ceat` | **CE** |
-| TRT8 | `tribunal/trt8/ceat` | **PA**, **AP** |
-| TRT11 | `tribunal/trt11/ceat` | **AM**, **RR** |
-| TRT16 | `tribunal/trt16/ceat` | **MA** |
-| TRT20 | `tribunal/trt20/ceat` | **SE** |
+| TRT | Slug | UFs | Última medição |
+|---|---|---|---|
+| TRT16 | `tribunal/trt16/ceat` | **MA** | `605` timeout (2026-09-11) |
+| TRT20 | `tribunal/trt20/ceat` | **SE** | `605` timeout (2026-09-11) |
+| TRT21 | `tribunal/trt21/ceat` | **RN** | `605` nas 3 tentativas do dia (2026-09-11) |
 
-Alvo sediado nessas 7 UFs não consegue CEAT hoje. TRT21 (**RN**) e TRT22 (**PI**) aparecem sem
-movimento na janela — não é erro, é ausência de chamadas.
+🟢 **TRT7 (CE), TRT8 (PA/AP) e TRT11 (AM/RR) foram REABERTOS em 2026-09-11**: pausados desde
+2026-07-29, os três emitiram certidão (`200`) na medição TRT a TRT. O TRT21/RN entrou no lugar — era
+vendável e falhava. Saldo: de 7 UFs sem CEAT para 3, e **23 das 27 UFs atendidas**.
 
-Funcionando bem: TRT2/SP 91,9 %, TRT15/Campinas 96,7 %, TRT24/MS 100 %, TRT3/MG 98,1 %, TRT4/RS,
-TRT5/BA, TRT9/PR, TRT12/SC, TRT13/PB, TRT14/RO-AC, TRT17/ES, TRT18/GO, TRT19/AL, TRT23/MT — todos
-100 %. **TRT6/PE** confirma o slug fora do padrão: `tribunal/trt6/certidao`, 100 %.
+⚠️ **`607` não reabre TRT.** Ele é validação de parâmetro do provedor e chega mesmo com a origem
+respondendo — o que prova que o tribunal está de pé é o `200`. TRT16 e TRT20 devolveram `607` na 1ª
+passada e `605` quando os params foram corrigidos: seguem pausados.
+
+⚠️ **A env `CONSULTA_CEAT_TRTS_INDISPONIVEIS` não está setada em produção** — o valor vivo é o
+DEFAULT em `config/consultas.php`. Mudar exige `php artisan config:cache` em **app, worker e
+scheduler** (`bootstrap/` não é montado nos serviços de prod), e `queue:restart` para o worker largar
+o `FonteRegistry` velho.
+
+TRT22 (**PI**) não publica CEAT — é ausência permanente (`SEM_CEAT`), não pausa.
 
 #### D. Fontes lentas (risco de timeout)
 
@@ -2142,6 +2149,10 @@ certificado-regularidade}`, `incra/sigef/parcelas` · ⬜ `car/imovel`(impl.), `
   que está no ar: `tribunal/tjrj/pedido-cert` PAUSADA com a fonte vendável, 19 dos 85 municípios do
   mapa de CND degradados, 5 TRTs indisponíveis afetando 7 UFs no CEAT, e `ibama/autuacoes` com
   média de 212,9 s acima do timeout do provider. Registrado em §6.
+- **2026-09-11 — CEAT medida TRT a TRT** (25 chamadas, R$ 5,88): contrato de params fechado nos 23
+  TRTs com CEAT (§5.2), 4 formatos de saída que perdiam código/emissão/validade corrigidos, e a lista
+  de pausados passou de `7,8,11,16,20` para `16,20,21` — TRT7, TRT8 e TRT11 reabertos por `200`,
+  TRT21 pausado por `605` repetido. Detalhe em §6.C.
 - **2026-07-29 — BUG corrigido no `certidao_tcu`** (fonte paga e LIGADA): tratada como lista, ela
   contava as 4 bases consultadas como apontamentos e devolvia **Positiva em toda consulta**.
   Passou a usar `Concerns\BasesConsultadas` (três estados), junto com as duas CNC; backfill

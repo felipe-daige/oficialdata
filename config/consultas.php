@@ -1575,13 +1575,20 @@ return [
     // Inicial = cidades com slug /cnd explícito no catálogo do repo; COMPLETAR/validar via InfoSimples.
     // CEAT por TRT: quais regionais NÃO atendem hoje. Diferente de `SEM_CEAT` (TRT22, que nunca
     // teve endpoint): aqui a origem existe mas está fora do ar, e isso muda sem aviso. Estado de
+    // TRTs com a CEAT fora do ar na origem. Enquanto listado, o alvo daquela UF recebe INDISPONIVEL
+    // **sem cobrar**, em vez de falhar. Reabrir = tirar do CSV, sem deploy — e o valor vive no DEFAULT
+    // abaixo, porque a env não está setada em produção: mudar exige `config:cache` em app, worker e
+    // scheduler.
+    //
     // 2026-07-29, do painel: TRT7/CE, TRT8/PA+AP, TRT11/AM+RR, TRT16/MA e TRT20/SE indisponíveis.
-    // Enquanto listado, o alvo daquela UF recebe INDISPONIVEL **sem cobrar**, em vez de falhar.
-    // Reabrir = tirar do CSV, sem deploy.
+    // 2026-09-11, medido TRT a TRT (docs/provedores/infosimples/README.md §5.2): TRT7, TRT8 e TRT11
+    // EMITIRAM certidão (`200`) e foram reabertos; TRT16 e TRT20 seguiram em `605`; o TRT21/RN, que
+    // estava à venda, deu `605` nas três tentativas do dia e entrou. `607` não prova origem de pé — é
+    // validação de parâmetro do provedor; quem reabre é o `200`.
     'ceat' => [
         'trts_indisponiveis' => array_values(array_filter(array_map(
             'intval',
-            array_filter(array_map('trim', explode(',', (string) env('CONSULTA_CEAT_TRTS_INDISPONIVEIS', '7,8,11,16,20')))),
+            array_filter(array_map('trim', explode(',', (string) env('CONSULTA_CEAT_TRTS_INDISPONIVEIS', '16,20,21')))),
         ))),
     ],
 

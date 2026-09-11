@@ -229,7 +229,10 @@ test('CEAT: TRT fora do ar deixa a UF INDISPONIVEL sem cobrar, e reabre tirando 
     $fonte = new CeatTrtFonte;
     $alvo = ['uf' => 'CE', 'razao_social' => 'ACME LTDA', 'cpf_solicitante' => '11144477735'];
 
-    // Estado de 2026-07-29: TRT7/CE, TRT8/PA+AP, TRT11/AM+RR, TRT16/MA e TRT20/SE fora do ar.
+    // Lista HISTÓRICA (2026-07-29), de propósito: o teste é sobre o MECANISMO de pausa, não sobre
+    // quem está pausado hoje (`16,20,21` desde a medição de 2026-09-11 — TRT7, TRT8 e TRT11 voltaram
+    // com `200`). Fixar a lista viva aqui faria o teste falhar a cada reabertura, que é operação de
+    // rotina e sem deploy.
     config()->set('consultas.ceat.trts_indisponiveis', [7, 8, 11, 16, 20]);
 
     expect($fonte->trtPara($alvo))->toBeNull()
