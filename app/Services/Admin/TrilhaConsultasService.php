@@ -139,7 +139,8 @@ class TrilhaConsultasService
                 (x.erro->>'tentativas')::int AS tentativas,
                 x.meta->'backfill'->>'em' AS reexecucao_em,
                 x.meta->'backfill'->>'motivo' AS reexecucao_motivo,
-                x.meta->'backfill'->>'status_anterior' AS reexecucao_status_anterior
+                x.meta->'backfill'->>'status_anterior' AS reexecucao_status_anterior,
+                (x.meta->'backfill'->>'codigo_anterior')::int AS reexecucao_codigo_anterior
             {$base}{$recorte}
             ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave", $bind);
 
@@ -175,6 +176,9 @@ class TrilhaConsultasService
 
             $linha->custo = $exato ? round($doPar['soma'], 2) : null;
             $linha->custo_chamadas = $exato ? $doPar['chamadas'] : null;
+            // A sequência só diz algo quando houve MAIS DE UMA chamada: uma só já está na coluna
+            // Código, e repeti-la ali viraria ruído em toda linha da tela.
+            $linha->codigos_chamadas = $exato && count($doPar['codigos']) > 1 ? $doPar['codigos'] : null;
         }
 
         return $linhas;
@@ -361,7 +365,10 @@ class TrilhaConsultasService
         }
 
         $linhas = DB::table('provedor_custos')
-            ->selectRaw('consulta_lote_id, fonte_chave, SUM(custo_reais) AS soma, COUNT(*) AS chamadas')
+            ->selectRaw('consulta_lote_id, fonte_chave, SUM(custo_reais) AS soma, COUNT(*) AS chamadas,'
+                // Um código por chamada, na ordem do RELÓGIO e não do id: a sequência conta a
+                // história ("607 depois 200"), e trocar a ordem inverteria o sentido dela.
+                .' array_agg(code ORDER BY created_at, id) AS codigos')
             ->whereIn('consulta_lote_id', $loteIds)
             ->groupBy('consulta_lote_id', 'fonte_chave')
             ->get();
@@ -377,6 +384,7 @@ class TrilhaConsultasService
                 $out[$lote]['por_fonte'][(string) $linha->fonte_chave] = [
                     'soma' => (float) $linha->soma,
                     'chamadas' => (int) $linha->chamadas,
+                    'codigos' => $this->codigosDoAgregado($linha->codigos ?? null),
                 ];
             }
         }
@@ -722,6 +730,12 @@ class TrilhaConsultasService
             'reexecucao_em' => $r->reexecucao_em ? \Illuminate\Support\Carbon::parse($r->reexecucao_em) : null,
             'reexecucao_motivo' => $r->reexecucao_motivo,
             'reexecucao_status_anterior' => $r->reexecucao_status_anterior,
+            'reexecucao_codigo_anterior' => $r->reexecucao_codigo_anterior === null
+                ? null
+                : (int) $r->reexecucao_codigo_anterior,
+            // Preenchido por `atribuirCusto()`, do ledger: um código por chamada paga, do mais
+            // antigo para o mais novo. É a prova que sobrevive à limpeza do `_fontes_erro`.
+            'codigos_chamadas' => null,
             // 🔴 `error_message` é UMA coluna do RESULTADO (o alvo), não uma por fonte — quem a
             // escreve é a última fonte que não entregou bloco. Só pode aparecer ao lado da fonte
             // que de fato falhou, e quem sabe disso é `_fontes_erro`, que só nasce na falha e é
@@ -734,5 +748,23 @@ class TrilhaConsultasService
             // consulta concluiu, com razão, que não podia confiar em nenhuma das 17 linhas.
             'error_message' => $r->tem_erro ? Str::limit((string) $r->error_message, 140) : null,
         ];
+    }
+
+    /**
+     * `array_agg` do Postgres volta como texto (`{607,200}`) pelo driver, e como array quando a
+     * camada já converteu. Aceita os dois e descarta o NULL de chamada sem código.
+     *
+     * @return list<int>
+     */
+    private function codigosDoAgregado(mixed $bruto): array
+    {
+        $itens = is_array($bruto)
+            ? $bruto
+            : explode(',', trim((string) $bruto, '{}'));
+
+        return array_values(array_map('intval', array_filter(
+            $itens,
+            fn ($c) => is_numeric(is_string($c) ? trim($c) : $c),
+        )));
     }
 }

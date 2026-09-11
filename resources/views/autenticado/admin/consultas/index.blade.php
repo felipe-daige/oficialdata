@@ -341,6 +341,19 @@
                                                 @endif
                                             </td>
                                             <td class="px-2 py-1.5 font-mono text-sm trilha-fcel--codigo" data-label="Código">
+                                                {{-- 🔴 Houve retry: mostrar só o 200 de agora apagaria o código que
+                                                     falhou — no lote 622, o 607 que custou R$ 0,24 e não entregou
+                                                     certidão. A sequência vem do ledger (uma linha por chamada, que
+                                                     sobrevive à limpeza do `_fontes_erro`); o `codigo_anterior` do
+                                                     meta cobre o lote velho, sem vínculo no ledger. --}}
+                                                @php($_antes = $linha->codigos_chamadas
+                                                        ? array_slice($linha->codigos_chamadas, 0, -1)
+                                                        : array_filter([$linha->reexecucao_codigo_anterior]))
+                                                @if($_antes)
+                                                    <span style="color:#b45309"
+                                                          title="Código que a origem devolveu antes do retry. A chamada que falhou também foi cobrada.">{{ implode(' → ', $_antes) }}</span>
+                                                    <span class="text-gray-400">→</span>
+                                                @endif
                                                 <span style="color:{{ $_cor }}">{{ $linha->codigo ?? '—' }}</span>
                                                 {{-- Um número inferido citado à InfoSimples como se tivesse sido lido é
                                                      uma discussão perdida: a linha diz quando não viu o código. --}}

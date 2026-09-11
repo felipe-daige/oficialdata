@@ -317,6 +317,52 @@ it('a linha soma as duas chamadas quando houve re-execução da mesma fonte', fu
         ->and($linha->custo_chamadas)->toBe(2);
 });
 
+/**
+ * 🔴 "Deu 200" não é a história toda quando houve retry. O que o operador precisa ler na LISTA é o
+ * código que a origem devolveu ANTES — no lote 622 o `607` que custou R$ 0,24 e não entregou
+ * certidão. Sem ele, a linha mostra `200` e some com a única evidência de que a requisição saiu
+ * errada daqui.
+ *
+ * Duas fontes, de propósito: o LEDGER tem uma linha por chamada com o `code` de cada uma (é
+ * append-only e não some quando a fonte passa a entregar), e `_fontes_meta.<fonte>.backfill
+ * .codigo_anterior` cobre o lote velho, sem vínculo no ledger. `_fontes_erro` não serve: ele é
+ * APAGADO quando a fonte volta a entregar, que é exatamente o momento em que esta pergunta nasce.
+ */
+it('a linha mostra o código que falhou ANTES do retry, não só o 200 de agora', function () {
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.24);
+    DB::table('provedor_custos')->insert([
+        'provedor' => 'infosimples', 'slug' => 'x/cnd_federal', 'fonte_chave' => 'cnd_federal',
+        'custo_reais' => 0.24, 'billable' => true, 'code' => 607, 'status' => 'fatal',
+        'consulta_lote_id' => $this->loteId, 'origem' => 'consulta',
+        // Anterior à do `lancarCustoProvedor`: a ordem da sequência é a do relógio, não a do id.
+        'created_at' => now()->subMinutes(10),
+    ]);
+
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])
+        ->firstWhere('fonte_chave', 'cnd_federal');
+
+    // Da mais antiga para a mais nova: foi 607, virou 200.
+    expect($linha->codigos_chamadas)->toBe([607, 200]);
+});
+
+it('sem ledger, o código anterior vem do meta do backfill', function () {
+    $r = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->first();
+    $payload = $r->resultado_dados;
+    $payload['_fontes_meta']['cnd_federal']['backfill'] = [
+        'em' => '2026-09-10T23:55:00+00:00',
+        'motivo' => 'defeito de leitura corrigido; consulta original já paga',
+        'status_anterior' => 'AUSENTE',
+        'codigo_anterior' => 607,
+    ];
+    $r->update(['resultado_dados' => $payload]);
+
+    $linha = app(TrilhaConsultasService::class)->linhasDosLotes([], [$this->loteId])
+        ->firstWhere('fonte_chave', 'cnd_federal');
+
+    expect($linha->reexecucao_codigo_anterior)->toBe(607)
+        ->and($linha->codigos_chamadas)->toBeNull();
+});
+
 it('soma o custo do ledger do provedor, não o preço de tabela da fonte', function () {
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
     lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);

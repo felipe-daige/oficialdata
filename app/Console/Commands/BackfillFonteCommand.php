@@ -46,7 +46,8 @@ class BackfillFonteCommand extends Command
                             {--lote=* : restringe a estes lotes (default: todos)}
                             {--limite=200 : teto de linhas nesta passagem}
                             {--dry-run : lista o que seria re-executado, sem chamar a origem}
-                            {--alvo-corrigido : libera as linhas paradas em 608 — use SÓ depois de corrigir o cadastro do alvo}';
+                            {--alvo-corrigido : libera as linhas paradas em 608 — use SÓ depois de corrigir o cadastro do alvo}
+                            {--avisar-cliente : manda ao dono do lote o e-mail de entrega diferida (1 por lote, com o kit anexo)}';
 
     protected $description = 'Re-executa uma fonte em resultados já pagos que ficaram sem veredito, substituindo o bloco no lugar';
 
@@ -346,12 +347,67 @@ class BackfillFonteCommand extends Command
                 isset($blocoNovo['total_registros']) ? " ({$blocoNovo['total_registros']} registro(s))" : '',
             ));
             $trocados++;
+
+            // Um e-mail por LOTE, não por fonte: o cliente que teve três fontes consertadas no
+            // mesmo pedido recebe uma mensagem com as três, como na entrega da pendura.
+            $entregues[$item['lote']][] = [
+                'fonte' => $chave,
+                'documento' => $alvo['documento'] ?? null,
+                'status' => $blocoNovo['status'] ?? null,
+                'arquivo' => $blocoNovo['comprovante_arquivo'] ?? null,
+            ];
         }
 
         $this->newLine();
         $this->info("Blocos substituídos: {$trocados} · preservados: {$mantidos}");
 
+        if ($this->option('avisar-cliente')) {
+            $this->avisarClientes($entregues ?? []);
+        }
+
         return self::SUCCESS;
+    }
+
+    /**
+     * Avisa o dono de cada lote que a fonte que faltava foi entregue.
+     *
+     * 🔴 É OPT-IN e nasce desligada. Re-executar uma fonte é rotina de operação (o comando roda em
+     * lote antigo, em linha já entregue por outro caminho, em SEM_PROCEDENCIA); mandar e-mail em
+     * toda passagem encheria a caixa do cliente com avisos sobre consultas que ele nem lembra. Quem
+     * opera decide se ESTE conserto merece um aviso.
+     *
+     * Best-effort, como todo envio: o bloco já está gravado e entregue: falhar o e-mail não pode
+     * desfazer a entrega nem derrubar o comando no meio da passagem.
+     *
+     * @param  array<int, list<array{fonte: string, documento: ?string, status: ?string, arquivo: ?string}>>  $entregues
+     */
+    private function avisarClientes(array $entregues): void
+    {
+        foreach ($entregues as $loteId => $itens) {
+            try {
+                $lote = \App\Models\ConsultaLote::find($loteId);
+                $dono = $lote?->user;
+
+                if ($dono === null) {
+                    $this->warn("  lote {$loteId}: sem dono para avisar.");
+
+                    continue;
+                }
+
+                // O estorno da tentativa que falhou entra no texto: o cliente viu o dinheiro voltar
+                // e precisa saber que ele CONTINUA com ele — esta entrega é por nossa conta.
+                $estornado = (float) abs((float) \App\Models\SaldoTransacao::where('source_type', \App\Models\ConsultaLote::class)
+                    ->where('source_id', $loteId)
+                    ->where('type', 'consulta_refund')
+                    ->sum('amount'));
+
+                $dono->notify(new \App\Notifications\ConsultaReexecutadaNotification($itens, (int) $loteId, $estornado ?: null));
+
+                $this->line("  lote {$loteId}: aviso enviado a {$dono->email} (".count($itens).' fonte(s)).');
+            } catch (\Throwable $e) {
+                $this->warn("  lote {$loteId}: falha ao avisar — {$e->getMessage()}");
+            }
+        }
     }
 
     /**
@@ -564,6 +620,12 @@ class BackfillFonteCommand extends Command
 
         $dados[$chave] = $bloco;
 
+        // 🔴 O código que FALHOU é lido antes da limpeza logo abaixo. `_fontes_erro` some quando a
+        // fonte passa a entregar, e com ele sumiria a única prova de que a requisição saiu errada
+        // daqui — no lote 622, o `607` de R$ 0,24 que não devolveu certidão. Fica no meta, que é o
+        // que a trilha lê.
+        $codigoAnterior = $this->codigoAnterior($dados, array_unique([$chave, $chaveVendida ?? $chave]));
+
         // A fonte ENTREGOU agora: deixar a entrada de erro faria a linha seguir contando como falha
         // (é o sinal que `ReprocessarPendenciasCommand::entregou()` e os relatórios leem) e o alvo
         // apareceria ao mesmo tempo entregue e quebrado.
@@ -584,6 +646,7 @@ class BackfillFonteCommand extends Command
             'backfill' => [
                 'em' => now()->toIso8601String(),
                 'status_anterior' => $statusAntigo,
+                'codigo_anterior' => $codigoAnterior,
                 'motivo' => 'defeito de leitura corrigido; consulta original já paga',
             ],
         ];
@@ -598,5 +661,28 @@ class BackfillFonteCommand extends Command
             'status_anterior' => $statusAntigo,
             'status_novo' => $bloco['status'] ?? null,
         ]);
+    }
+
+    /**
+     * Código que a origem devolveu na tentativa que falhou — de `_fontes_erro` (onde o job grava a
+     * falha) e, se lá não houver, do `_fontes_meta` da rodada anterior. Procura sob as duas chaves
+     * do PAR vendida/direta, porque a falha pode ter sido registrada sob qualquer uma delas.
+     *
+     * @param  array<string, mixed>  $dados
+     * @param  list<string>  $chaves
+     */
+    private function codigoAnterior(array $dados, array $chaves): ?int
+    {
+        foreach ($chaves as $chave) {
+            foreach ([$dados['_fontes_erro'][$chave] ?? null, $dados['_fontes_meta'][$chave] ?? null] as $bloco) {
+                $codigo = is_array($bloco) ? ($bloco['codigo'] ?? null) : null;
+
+                if (is_numeric($codigo)) {
+                    return (int) $codigo;
+                }
+            }
+        }
+
+        return null;
     }
 }
