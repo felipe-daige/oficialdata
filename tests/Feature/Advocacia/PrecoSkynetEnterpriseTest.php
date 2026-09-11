@@ -25,7 +25,7 @@ function usuarioNoPlanoSkynet(string $codigo): User
     return $user;
 }
 
-test('todas as fontes registradas do provider Skynet são gratuitas no Corporativo', function () {
+test('todas as fontes registradas do provider Skynet são gratuitas na assinatura Corporativo', function () {
     $user = usuarioNoPlanoSkynet('enterprise');
     $catalogo = app(CatalogoFontesAvulsas::class);
 
@@ -73,7 +73,7 @@ test('fontes Skynet continuam a R$ 1,00 fora do Corporativo', function () {
     }
 });
 
-test('catálogo e views da Investigação mostram tabela riscada e Incluso no Corporativo', function () {
+test('catálogo e views da Investigação mostram fontes próprias inclusas na assinatura Corporativo', function () {
     $user = usuarioNoPlanoSkynet('enterprise');
     config()->set('telegram.ponte.ativa', true);
     foreach (['cpf', 'nome', 'telefone', 'email', 'placa'] as $comando) {
@@ -82,17 +82,13 @@ test('catálogo e views da Investigação mostram tabela riscada e Incluso no Co
 
     $catalogoHtml = $this->actingAs($user)->get('/app/consultas')->assertOk()->getContent();
     expect($catalogoHtml)
-        ->toContain('line-through')
         ->toContain(\App\Support\Dinheiro::brl(1))
-        ->toContain('Incluso')
         ->not->toContain('>Grátis<');
 
     $investigacaoHtml = $this->actingAs($user)->get('/app/investigacao')->assertOk()->getContent();
     expect($investigacaoHtml)
         ->toContain('data-alvo-nome-busca-preco="0.00"')
         ->toContain('data-alvo-nome-busca-preco-cheio="1.00"')
-        ->toContain('line-through')
-        ->toContain('Incluso')
         ->not->toContain('>Grátis<');
 
     $investigacao = Investigacao::create([

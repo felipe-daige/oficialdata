@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
 use App\Services\Consultas\Contracts\FonteEntregaEmail;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
@@ -33,7 +34,7 @@ use App\Support\Documento;
  * tem exigibilidade suspensa, penhora suficiente ou acerto administrativo em cumprimento.
  * Validade de **120 dias** (art. 13), que alimenta o alerta de vencimento sem código novo.
  */
-class CertidaoFlorestalMgFonte extends FonteCertidaoInfoSimples implements FonteEntregaEmail, FontePrecoDinamico
+class CertidaoFlorestalMgFonte extends FonteCertidaoInfoSimples implements FonteAtendimentoAssistido, FonteEntregaEmail, FontePrecoDinamico
 {
     public function chave(): string
     {
@@ -218,5 +219,43 @@ class CertidaoFlorestalMgFonte extends FonteCertidaoInfoSimples implements Fonte
     public function prazoEmailDias(): int
     {
         return (int) config('advocacia.florestal_mg.prazo_dias', 30);
+    }
+
+    // ── O que a fila do operador mostra. Ver `FonteAtendimentoAssistido`.
+
+    public function portalOperador(): string
+    {
+        return 'https://ecosistemas.meioambiente.mg.gov.br/';
+    }
+
+    public function balcaoOperador(): string
+    {
+        return 'IEF/MG · requerimento protocolado no SEI, via Portal EcoSistemas (login gov.br)';
+    }
+
+    /** @return list<string> */
+    public function passosOperador(): array
+    {
+        return [
+            'Entrar no Portal EcoSistemas com a credencial gov.br do operador.',
+            'Abrir o requerimento de Certidão de Regularidade Florestal para o CPF/CNPJ abaixo.',
+            'Gerar a DAE e pagar. ⚠️ O prazo da Portaria IEF 114/2017 conta do PAGAMENTO, não do protocolo.',
+            'Registrar o número do processo SEI aqui na fila, no campo abaixo.',
+            'Quando a certidão sair, anexá-la por aqui; se vier no e-mail do pedido, o robô faz sozinho.',
+        ];
+    }
+
+    /**
+     * ⚠️ Rótulos da ORIGEM, não os nossos — o operador procura o campo com o nome que o formulário
+     * dela usa.
+     *
+     * @return array<string, string>
+     */
+    public function camposOperador(): array
+    {
+        return [
+            'nome' => 'Nome/Razão social do requerente',
+            'uf' => 'UF',
+        ];
     }
 }

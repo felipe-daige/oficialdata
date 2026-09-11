@@ -24,10 +24,10 @@
         </x-abas-pagina>
 
         @if(session('success'))
-            <div class="rounded px-3 py-2 text-[12px]" style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">{{ session('success') }}</div>
+            <div class="rounded px-3 py-2 text-sm" style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">{{ session('success') }}</div>
         @endif
         @if(session('error'))
-            <div class="rounded px-3 py-2 text-[12px]" style="background-color: var(--ui-tint-red-bg); color: var(--ui-tint-red-text)">{{ session('error') }}</div>
+            <div class="rounded px-3 py-2 text-sm" style="background-color: var(--ui-tint-red-bg); color: var(--ui-tint-red-text)">{{ session('error') }}</div>
         @endif
 
         {{-- Identidade: quem é a conta + os 3 fatos que ela responde de relance. Os fatos moravam
@@ -40,8 +40,8 @@
                     <x-avatar-usuario :user="$user" tamanho="lg" />
                     <div class="min-w-0">
                         <p class="text-base font-bold text-gray-900 truncate">{{ $fullName }}</p>
-                        <p class="text-[12px] text-gray-500 truncate">{{ $user->email ?? '—' }}</p>
-                        <span class="inline-block mt-1.5 whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $planoHex }}">{{ $planoLabel }}</span>
+                        <p class="text-sm text-gray-500 truncate">{{ $user->email ?? '—' }}</p>
+                        <span class="inline-block mt-1.5 whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $planoHex }}">{{ $planoLabel }}</span>
                     </div>
                 </div>
 
@@ -55,10 +55,10 @@
                         ['Acesso', $__acessoOk ? 'Verificado' : 'Pendente', $__acessoOk ? '#047857' : '#b45309'],
                     ] as [$__rotulo, $__valor, $__cor])
                         <div class="px-4 py-4 lg:min-w-[132px]">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">{{ $__rotulo }}</p>
+                            <p class="text-base font-semibold text-gray-900">{{ $__rotulo }}</p>
                             {{-- Cor sempre inline: o ternário no `class` gerava DOIS atributos
                                  `class` no mesmo `<p>` quando não havia cor de estado. --}}
-                            <p class="text-[13px] font-bold mt-1 tabular-nums" style="color: {{ $__cor }}">{{ $__valor }}</p>
+                            <p class="text-sm font-bold mt-1 tabular-nums" style="color: {{ $__cor }}">{{ $__valor }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -73,31 +73,31 @@
                 {{-- Dados pessoais --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Dados pessoais</span>
+                        <span class="text-base font-semibold text-gray-900">Dados pessoais</span>
                     </div>
                     <form id="form-perfil" class="px-4 py-4 space-y-4">
-                        <div id="msg-perfil" class="hidden text-[12px] rounded px-3 py-2"></div>
+                        <div id="msg-perfil" class="hidden text-sm rounded px-3 py-2"></div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Nome</label>
+                                <label class="text-sm font-semibold text-gray-500 block mb-1.5">Nome</label>
                                 <input name="name" value="{{ $user->name ?? '' }}" class="auth-control w-full rounded border border-gray-300" required>
                             </div>
                             <div>
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Sobrenome</label>
+                                <label class="text-sm font-semibold text-gray-500 block mb-1.5">Sobrenome</label>
                                 <input name="sobrenome" value="{{ $user->sobrenome ?? '' }}" class="auth-control w-full rounded border border-gray-300">
                             </div>
                             <div>
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Telefone</label>
+                                <label class="text-sm font-semibold text-gray-500 block mb-1.5">Telefone</label>
                                 <input name="telefone" value="{{ $user->telefone ?? '' }}" class="auth-control w-full rounded border border-gray-300">
                             </div>
                             <div>
-                                <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">CPF do responsável</label>
+                                <label class="text-sm font-semibold text-gray-500 block mb-1.5">CPF do responsável</label>
                                 <input name="cpf" value="{{ $user->cpf ? \App\Support\Cpf::formatar($user->cpf) : '' }}" inputmode="numeric" placeholder="000.000.000-00" class="auth-control w-full rounded border border-gray-300">
-                                <p class="text-[11px] text-gray-500 mt-1.5">Solicitante das certidões judiciais (CEAT e afins).</p>
+                                <p class="text-sm text-gray-500 mt-1.5">Solicitante das certidões judiciais (CEAT e afins).</p>
                             </div>
                         </div>
                         <div class="flex justify-end pt-1">
-                            <button type="submit" class="auth-control cursor-pointer inline-flex items-center rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90" style="background-color: var(--ui-action)">Salvar</button>
+                            <button type="submit" class="auth-control cursor-pointer inline-flex items-center rounded text-sm font-bold text-white hover:opacity-90" style="background-color: var(--ui-action)">Salvar</button>
                         </div>
                     </form>
                 </div>
@@ -105,49 +105,49 @@
                 {{-- E-mail de acesso --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">E-mail de acesso</span>
+                        <span class="text-base font-semibold text-gray-900">E-mail de acesso</span>
                         @if($user->hasVerifiedEmail())
-                            <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded text-white" style="background-color: #047857">Verificado</span>
+                            <span class="text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color: #047857">Verificado</span>
                         @else
-                            <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded text-white" style="background-color: #b45309">Não verificado</span>
+                            <span class="text-sm font-semibold px-2 py-0.5 rounded text-white" style="background-color: #b45309">Não verificado</span>
                         @endif
                     </div>
                     <div class="px-4 py-4 space-y-4">
-                        <div id="msg-email" class="hidden text-[12px] rounded px-3 py-2"></div>
+                        <div id="msg-email" class="hidden text-sm rounded px-3 py-2"></div>
 
                         <div class="flex items-center justify-between gap-3 flex-wrap">
                             <div class="min-w-0">
-                                <p class="text-[13px] text-gray-900 font-medium break-all">{{ $user->email }}</p>
+                                <p class="text-sm text-gray-900 font-medium break-all">{{ $user->email }}</p>
                                 @unless($user->hasVerifiedEmail())
-                                    <p class="text-[11px] text-gray-500 mt-0.5">Confirme seu e-mail para receber avisos de pagamento, alertas e monitoramento.</p>
+                                    <p class="text-sm text-gray-500 mt-0.5">Confirme seu e-mail para receber avisos de pagamento, alertas e monitoramento.</p>
                                 @endunless
                             </div>
                             @unless($user->hasVerifiedEmail())
-                                <button type="button" id="btn-reenviar-verificacao" class="auth-control cursor-pointer shrink-0 inline-flex items-center rounded border border-gray-300 text-[12px] font-bold uppercase tracking-wide text-gray-700 hover:bg-gray-50">Reenviar verificação</button>
+                                <button type="button" id="btn-reenviar-verificacao" class="auth-control cursor-pointer shrink-0 inline-flex items-center rounded border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-50">Reenviar verificação</button>
                             @endunless
                         </div>
 
                         @if($user->pending_email)
-                            <div class="rounded px-3 py-2.5 text-[12px] flex items-center justify-between gap-3 flex-wrap" style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
+                            <div class="rounded px-3 py-2.5 text-sm flex items-center justify-between gap-3 flex-wrap" style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">
                                 <span>Troca pendente para <strong>{{ $user->pending_email }}</strong> — confirme pelo link enviado a esse endereço. Até lá, o e-mail atual continua valendo.</span>
-                                <button type="button" id="btn-cancelar-troca-email" class="cursor-pointer shrink-0 px-2 py-1 text-[11px] font-semibold border rounded" style="border-color: #92400e">Cancelar</button>
+                                <button type="button" id="btn-cancelar-troca-email" class="cursor-pointer shrink-0 px-2 py-1 text-sm font-semibold border rounded" style="border-color: #92400e">Cancelar</button>
                             </div>
                         @endif
 
                         <form id="form-email" class="space-y-4 pt-3 border-t border-gray-100">
-                            <p class="text-[11px] text-gray-500">Trocar o e-mail exige confirmação no endereço NOVO. Nada muda até você clicar no link que enviarmos para lá.</p>
+                            <p class="text-sm text-gray-500">Trocar o e-mail exige confirmação no endereço NOVO. Nada muda até você clicar no link que enviarmos para lá.</p>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Novo e-mail</label>
+                                    <label class="text-sm font-semibold text-gray-500 block mb-1.5">Novo e-mail</label>
                                     <input type="email" name="email" class="auth-control w-full rounded border border-gray-300" required>
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Senha atual</label>
+                                    <label class="text-sm font-semibold text-gray-500 block mb-1.5">Senha atual</label>
                                     <input type="password" name="current_password" class="auth-control w-full rounded border border-gray-300" required>
                                 </div>
                             </div>
                             <div class="flex justify-end">
-                                <button type="submit" class="auth-control cursor-pointer inline-flex items-center rounded border border-gray-300 text-[12px] font-bold uppercase tracking-wide text-gray-700 hover:bg-gray-50">Enviar confirmação</button>
+                                <button type="submit" class="auth-control cursor-pointer inline-flex items-center rounded border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-50">Enviar confirmação</button>
                             </div>
                         </form>
                     </div>
@@ -162,23 +162,23 @@
                      Empilhado na coluna estreita cada campo tem a largura inteira. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Segurança</span>
+                        <span class="text-base font-semibold text-gray-900">Segurança</span>
                     </div>
                     <form id="form-senha" class="px-4 py-4 space-y-4">
-                        <div id="msg-senha" class="hidden text-[12px] rounded px-3 py-2"></div>
+                        <div id="msg-senha" class="hidden text-sm rounded px-3 py-2"></div>
                         <div>
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Senha atual</label>
+                            <label class="text-sm font-semibold text-gray-500 block mb-1.5">Senha atual</label>
                             <input type="password" name="current_password" class="auth-control w-full rounded border border-gray-300" required>
                         </div>
                         <div>
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Nova senha</label>
+                            <label class="text-sm font-semibold text-gray-500 block mb-1.5">Nova senha</label>
                             <input type="password" name="password" class="auth-control w-full rounded border border-gray-300" required>
                         </div>
                         <div>
-                            <label class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1.5">Confirmar nova senha</label>
+                            <label class="text-sm font-semibold text-gray-500 block mb-1.5">Confirmar nova senha</label>
                             <input type="password" name="password_confirmation" class="auth-control w-full rounded border border-gray-300" required>
                         </div>
-                        <button type="submit" class="auth-control cursor-pointer w-full inline-flex items-center justify-center rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90" style="background-color: var(--ui-action)">Alterar senha</button>
+                        <button type="submit" class="auth-control cursor-pointer w-full inline-flex items-center justify-center rounded text-sm font-bold text-white hover:opacity-90" style="background-color: var(--ui-action)">Alterar senha</button>
                     </form>
                 </div>
 
@@ -188,22 +188,22 @@
                      mesmo excesso que foi tirado do rodapé da sidebar. --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Conta</span>
+                        <span class="text-base font-semibold text-gray-900">Conta</span>
                     </div>
                     <div class="px-4 py-4 space-y-3">
                         <div class="flex items-baseline justify-between gap-3">
-                            <span class="text-[12px] text-gray-500">Saldo disponível</span>
+                            <span class="text-sm text-gray-500">Saldo disponível</span>
                             <strong class="text-xl font-bold text-gray-900 tabular-nums">@brl($saldoReais)</strong>
                         </div>
                         @if($trialAtivo)
-                            <p class="text-[11px] text-gray-600 leading-relaxed rounded px-3 py-2" style="background-color: var(--ui-tint-action-bg)">
+                            <p class="text-sm text-gray-600 leading-relaxed rounded px-3 py-2" style="background-color: var(--ui-tint-action-bg)">
                                 Trial ativo — @brl((($trialCreditosRestantes ?? 0))) em saldo promocional
                                 @if($trialExpiraEm) · expira {{ $trialExpiraEm->format('d/m/Y') }} @endif
                             </p>
                         @endif
                         <div class="grid grid-cols-2 gap-2 pt-1">
-                            <a href="/app/saldo" data-link class="auth-control inline-flex items-center justify-center rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90" style="background-color: var(--ui-action)">Adicionar</a>
-                            <a href="/app/planos" data-link class="auth-control inline-flex items-center justify-center rounded border border-gray-300 text-[12px] font-bold uppercase tracking-wide text-gray-700 hover:bg-gray-50">Ver planos</a>
+                            <a href="/app/saldo" data-link class="auth-control inline-flex items-center justify-center rounded text-sm font-bold text-white hover:opacity-90" style="background-color: var(--ui-action)">Adicionar</a>
+                            <a href="/app/planos" data-link class="auth-control inline-flex items-center justify-center rounded border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-50">Ver planos</a>
                         </div>
                         {{-- Notificações e Privacidade não têm botão aqui: são ABAS desta mesma
                              tela, na faixa do topo. Repetir o destino a dois cliques de distância

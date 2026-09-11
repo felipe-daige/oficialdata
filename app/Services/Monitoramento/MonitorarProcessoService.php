@@ -72,7 +72,9 @@ class MonitorarProcessoService
         // que é o que a ativação vai gastar — e não a projeção do mês: exigir 30 verificações
         // adiantadas recusaria quem tem saldo para começar, e o produto já sabe pausar sozinho
         // quando o saldo acaba no meio do caminho.
-        if (! $this->saldo->hasEnough($user, $this->precos->porVarreduraDe($user))) {
+        if (! $this->saldo->hasEnough($user, $this->precos->porVarreduraDe(
+            $user, $this->precos->chaveFonteDe($numeroCnj, $processo->grau),
+        ))) {
             return [
                 'ok' => false,
                 'processo' => null,

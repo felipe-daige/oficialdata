@@ -21,9 +21,11 @@ use Illuminate\Support\Facades\Cache;
  * 🔴 **O nó de RPA precisa de Google Chrome em amd64.** Não é preferência: com o chromium do Debian
  * em arm64 o placar medido é **0/120**; com o `.deb` oficial do Google em amd64, **8/10**. Caíram,
  * uma a uma, todas as outras hipóteses (perfil, egresso, marca, GPU, histórico de perfil e o próprio
- * disfarce) — sobrou o binário, e o Google não publica Chrome para Linux arm64. Enquanto o contêiner
- * de RPA rodar em arm64 esta fonte não entrega, e é por isso que `pronta()` exige liberação
- * explícita. Medições: `docs/plataforma/rpa/cnd-federal.md`.
+ * disfarce) — sobrou o binário, e o Google não publica Chrome para Linux arm64. Em contêiner arm64
+ * esta fonte não entrega, e é por isso que `pronta()` exige liberação explícita.
+ * ✅ **Satisfeito desde 2026-09-06**: a produção é `x86_64` e o `oficialdata-rpa-1` traz
+ * `google-chrome` 153 amd64 no próprio contêiner (conferido 2026-09-10) — o nó separado por túnel
+ * SSH deixou de ser necessário. Medições: `docs/plataforma/rpa/cnd-federal.md`.
  *
  * 🔴 **A ordem é CONSULTAR primeiro, emitir só se não houver certidão válida no período.** A
  * emissão nova pode devolver `SemDireitoCertidao` num alvo que TEM certidão publicada e legível

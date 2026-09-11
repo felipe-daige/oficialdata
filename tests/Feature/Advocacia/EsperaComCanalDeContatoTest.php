@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\Notification;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
-    config()->set('support.whatsapp_url', 'https://wa.me/5567999844366');
+    // Pedido parado é ATENDIMENTO, não defeito: o atalho fala com o canal comercial.
+    config()->set('support.comercial_whatsapp_url', 'https://wa.me/551151042175');
 });
 
 it('o card diz por que parou, que ninguém foi cobrado e que não se deve refazer', function () {
@@ -59,11 +60,11 @@ it('o e-mail do cliente carrega o canal direto', function () {
     $mail = (new EmissaoRepresadaNotification($pedido->descricao))->toMail($user);
     $texto = implode(' ', array_map(fn ($l) => is_string($l) ? $l : '', $mail->introLines + $mail->outroLines));
 
-    expect($texto)->toContain('wa.me/5567999844366');
+    expect($texto)->toContain('wa.me/551151042175');
 });
 
 it('sem WhatsApp configurado, o e-mail não inventa um link quebrado', function () {
-    config()->set('support.whatsapp_url', '');
+    config()->set('support.comercial_whatsapp_url', '');
 
     $user = User::factory()->create();
     $mail = (new EmissaoRepresadaNotification('Certidão'))->toMail($user);
@@ -95,7 +96,7 @@ it('a tela do lote mostra o atalho de contato durante a espera', function () {
     $this->actingAs(User::find($userId))
         ->get('/app/consulta/lote/'.$loteId)
         ->assertOk()
-        ->assertSee('wa.me/5567999844366', escape: false)
+        ->assertSee('wa.me/551151042175', escape: false)
         ->assertSee('Falar com a gente')
         // 🔴 Quem emite certidão de imóvel é o CARTÓRIO. A garantia de estorno nesta caixa dizia
         // "se o tribunal não emitir" — herança das certidões judiciais, que ela também serve. Falar

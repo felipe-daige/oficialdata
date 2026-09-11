@@ -38,8 +38,8 @@
     {{-- Coluna de data. Dia/mês em cima do ano: a maioria dos eventos de um processo cai no mesmo
          ano, e repetir "2026" em negrito 20 vezes rouba a atenção do que muda. --}}
     <div class="hidden sm:flex flex-col items-end w-[64px] shrink-0 pt-2.5 leading-none">
-        <span class="text-[12px] font-mono font-bold text-gray-700">{{ $ev['data']->format('d/m') }}</span>
-        <span class="text-[10px] font-mono text-gray-400 mt-0.5">{{ $ev['data']->format('Y') }}</span>
+        <span class="text-sm font-mono font-bold text-gray-700">{{ $ev['data']->format('d/m') }}</span>
+        <span class="text-sm font-mono text-gray-500 mt-0.5">{{ $ev['data']->format('Y') }}</span>
     </div>
 
     {{-- Trilha: o segmento vive em CADA evento, então a linha se forma sozinha ao empilhar e
@@ -69,11 +69,11 @@
 
             <div class="flex items-center gap-2 flex-wrap mb-1">
                 {{-- No mobile a coluna de data some, então a data volta para dentro do card. --}}
-                <span class="sm:hidden text-[11px] font-mono font-bold text-gray-700">
+                <span class="sm:hidden text-sm font-mono font-bold text-gray-700">
                     {{ $ev['data']->format('d/m/Y') }}
                 </span>
 
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                       style="background-color: {{ $cor }}">{{ $ev['badge'] ?? '' }}</span>
 
                 @if($nova)
@@ -81,7 +81,7 @@
                          ele nunca leu: assinar revela seis atos de uma vez, e sem isto todos
                          chegavam cinzas, indistinguíveis do histórico que já estava na tela. O
                          `title` diz de onde vieram sem gastar uma segunda tarja na linha. --}}
-                    <span class="text-[10px] font-bold uppercase tracking-wide" style="color: var(--ui-tint-amber-text)"
+                    <span class="text-sm font-bold" style="color: var(--ui-tint-amber-text)"
                           @if($novaPorAssinatura) title="Estava bloqueada até você assinar o monitoramento" @endif>
                         Nova
                     </span>
@@ -90,7 +90,7 @@
                 {{-- A publicação é FUTURA e é quando o prazo começa a correr: o valor está em avisar
                      antes, não depois. Sem `uppercase` de propósito — é frase, não rótulo. --}}
                 @if(!empty($ev['prazo_em']))
-                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold text-white"
+                    <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                           style="background-color: #b45309">
                         Prazo a partir de {{ $ev['prazo_em']->format('d/m/Y') }}
                     </span>
@@ -99,11 +99,11 @@
                 {{-- Alteração é datada pela varredura que a viu, não pelo ato do tribunal (que esta
                      fonte não expõe). Dizer isso na linha evita que a data seja lida como oficial. --}}
                 @if(!empty($ev['data_e_deteccao']))
-                    <span class="text-[10px] text-gray-400">detectado nesta data</span>
+                    <span class="text-sm text-gray-500">detectado nesta data</span>
                 @endif
             </div>
 
-            <p class="text-[13px] font-semibold text-gray-900 leading-snug break-words">{{ $titulo }}</p>
+            <p class="text-sm font-semibold text-gray-900 leading-snug break-words">{{ $titulo }}</p>
 
             @if($travado && !empty($ev['faixa_de']) && !empty($ev['faixa_ate']))
                 {{-- ── A FAIXA QUE O CARTÃO COBRE ───────────────────────────────────────────────
@@ -111,7 +111,7 @@
                      evento de um dia só — ficava datado na novidade mais recente e o usuário lia
                      as movimentações abertas em volta como se a trava não tivesse segurado nada.
                      Dizer o período responde "andou quando?" sem entregar o que está à venda. --}}
-                <p class="mt-1 text-[11px] text-gray-500 leading-snug">
+                <p class="mt-1 text-sm text-gray-500 leading-snug">
                     @if($ev['faixa_de']->isSameDay($ev['faixa_ate']))
                         Em {{ $ev['faixa_de']->format('d/m/Y') }}
                     @else
@@ -121,11 +121,11 @@
             @endif
 
             @if(isset($ev['de']) || isset($ev['para']))
-                <div class="mt-1.5 flex items-start gap-2 flex-wrap text-[12px] leading-snug">
+                <div class="mt-1.5 flex items-start gap-2 flex-wrap text-sm leading-snug">
                     <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-500 line-through break-words">
                         {{ \Illuminate\Support\Str::limit($ev['de'] ?? '—', 120) }}
                     </span>
-                    <span class="text-gray-400">&rarr;</span>
+                    <span class="text-gray-500">&rarr;</span>
                     <span class="px-2 py-0.5 rounded text-gray-900 font-semibold break-words"
                           style="background-color: var(--ui-tint-green-bg)">
                         {{ \Illuminate\Support\Str::limit($ev['para'] ?? '—', 120) }}
@@ -142,17 +142,17 @@
                      justamente a frase que precisa ser lida — e prometeria um teor que não existe. --}}
                 @if(mb_strlen($texto) > 220 && ! $trava)
                     <details class="group mt-1">
-                        <summary class="text-[13px] text-gray-600 leading-snug break-words cursor-pointer list-none">
+                        <summary class="text-sm text-gray-600 leading-snug break-words cursor-pointer list-none">
                             <span class="group-open:hidden">{{ mb_substr($texto, 0, 220) }}…</span>
                             <span class="hidden group-open:inline">{{ $texto }}</span>
-                            <span class="block mt-1 text-[11px] font-semibold text-gray-500 hover:text-gray-900 hover:underline">
+                            <span class="block mt-1 text-sm font-semibold text-gray-500 hover:text-gray-900 hover:underline">
                                 <span class="group-open:hidden">Ler o teor completo</span>
                                 <span class="hidden group-open:inline">Recolher</span>
                             </span>
                         </summary>
                     </details>
                 @else
-                    <p class="text-[13px] text-gray-600 leading-snug break-words mt-1">{{ $texto }}</p>
+                    <p class="text-sm text-gray-600 leading-snug break-words mt-1">{{ $texto }}</p>
                 @endif
             @endif
 
@@ -168,7 +168,7 @@
                 <div class="mt-2.5 space-y-1.5" aria-label="Novidades bloqueadas: assine para ver">
                     @foreach($ev['previa']['linhas'] as $linha)
                         <div class="flex items-center gap-2">
-                            <span class="shrink-0 text-[10px] font-mono text-gray-500" style="width:38px">
+                            <span class="shrink-0 text-sm font-mono text-gray-500" style="width:38px">
                                 {{ $linha['data']?->format('d/m') ?? '—' }}
                             </span>
 
@@ -176,7 +176,7 @@
                                  o tipo é reconhecido sem precisar do rótulo escrito por extenso. --}}
                             <span class="shrink-0 rounded-full" aria-hidden="true"
                                   style="width:6px;height:6px;background-color: {{ $linha['cor'] }}"></span>
-                            <span class="shrink-0 text-[9px] font-bold uppercase tracking-wide"
+                            <span class="shrink-0 text-sm font-semibold"
                                   style="color: {{ $linha['cor'] }}">{{ $linha['tipo'] }}</span>
 
                             {{-- A tarja. Largura variável para a silhueta não parecer gerada —
@@ -187,7 +187,7 @@
                     @endforeach
 
                     @if($ev['previa']['restantes'] > 0)
-                        <p class="text-[10px] text-gray-500 pl-[38px]">
+                        <p class="text-sm text-gray-500 pl-[38px]">
                             + {{ $ev['previa']['restantes'] }}
                             {{ $ev['previa']['restantes'] === 1 ? 'outra' : 'outras' }}
                         </p>
@@ -200,7 +200,7 @@
                      fluxo inteiro (custo, saldo, ativação). Um segundo caminho de assinatura seria
                      duas verdades sobre preço. --}}
                 <button type="button" data-monitorar="{{ $ev['numero_cnj'] }}"
-                        class="inline-flex items-center gap-1 mt-2 px-3 py-1.5 rounded text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                        class="inline-flex items-center gap-1 mt-2 px-3 py-1.5 rounded text-sm font-semibold text-white transition-opacity hover:opacity-90"
                         style="background-color: {{ $cor }}">
                     {{-- No card travado o rótulo nomeia o que o clique DESTRAVA, não o serviço:
                          "Monitorar este processo" descreve a assinatura, "Ver as 3 novidades"
@@ -220,7 +220,7 @@
                 {{-- Depois do botão e em corpo menor: explica POR QUE a trilha está assim, mas não
                      disputa atenção com a oferta. Era a terceira frase do parágrafo, onde empurrava
                      o botão para fora da primeira leitura. --}}
-                <p class="text-[10px] text-gray-500 leading-snug mt-2">{{ $ev['ressalva'] }}</p>
+                <p class="text-sm text-gray-500 leading-snug mt-2">{{ $ev['ressalva'] }}</p>
             @endif
         </div>
     </div>

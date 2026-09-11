@@ -63,7 +63,7 @@ class ClearanceDashboardReportBuilder
         $dados = $this->service->dadosPainelClearance($userId);
         $resumo = $dados['resumo'];
 
-        $custoUnit = ValidacaoContabilService::custoUnitarioPorTier(self::CUSTO_VERIFICACAO_TIER);
+        $custoUnit = ValidacaoContabilService::custoUnitarioPorTier(self::CUSTO_VERIFICACAO_TIER, $userId);
         $backlogCreditos = round($resumo['pendentes'] * $custoUnit, 2);
 
         $secoes = [

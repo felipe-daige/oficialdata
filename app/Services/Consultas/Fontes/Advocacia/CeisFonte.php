@@ -6,6 +6,7 @@ use App\Services\Consultas\Contracts\FonteComercial;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Dto\SancaoCguConsultaV1;
 use App\Services\Consultas\Dto\SancaoCguV1;
+use App\Services\Consultas\Fontes\Concerns\AdotaComprovanteOficialCgu;
 use App\Services\Consultas\Fontes\Concerns\RelacaoSancaoCgu;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 use App\Services\Consultas\Manifesto\ManifestoCodigo;
@@ -21,6 +22,7 @@ use App\Services\Consultas\Manifesto\ManifestoFonte;
  */
 class CeisFonte extends FonteListaInfoSimples implements FonteComercial, FonteSemComprovanteDaOrigem
 {
+    use AdotaComprovanteOficialCgu;
     use RelacaoSancaoCgu;
 
     public function chave(): string

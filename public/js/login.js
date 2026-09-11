@@ -22,7 +22,7 @@ function initLogin() {
         function supportConfig(data) {
             const cfg = window.systemSupportConfig || {};
             return {
-                url: data?.support_url || cfg.whatsappUrl || 'https://wa.me/5567999844366',
+                url: data?.support_url || cfg.whatsappUrl || 'https://wa.me/551151042175',
                 label: data?.support_label || 'Falar no WhatsApp'
             };
         }
@@ -53,7 +53,7 @@ function initLogin() {
                     link.target = '_blank';
                     link.rel = 'noopener';
                     link.textContent = cfg.label;
-                    link.className = 'mt-3 inline-flex items-center justify-center rounded text-white text-[12px] font-semibold px-3 py-2 hover:opacity-90';
+                    link.className = 'mt-3 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-3 py-2 hover:opacity-90';
                     link.style.backgroundColor = '#047857';
                     alertBox.appendChild(link);
                 }

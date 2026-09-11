@@ -2,15 +2,16 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
-use App\Services\Captcha\CapSolver;
 use App\Services\Consultas\Eproc\FichaParser;
 use App\Services\Consultas\Esaj\ProcessoParser;
 use App\Services\Consultas\Providers\Concerns\ColetaPaginasDaOrigem;
 use App\Support\Documento;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -34,11 +35,21 @@ use Illuminate\Support\Facades\Http;
  * Medido em 2026-09-01: `curl` puro do próprio `app-1` recebe `200`. Quem tratar isto como RPA
  * paga 1 GB de VPS e uma fila por uma requisição de 1,8 s.
  *
- * ⚠️ **Proxy é POR TRIBUNAL, e a maioria não precisa dele.** Medido em 2026-09-01: o TJSP aceita
- * IP estrangeiro e responde `200` direto do host alemão — é o maior acervo do país e NÃO deve ser
- * pendurado numa VM que pode cair. Já `www2.tjal.jus.br` e `consultasaj.tjam.jus.br` resolvem o
- * DNS daqui e estouram o tempo na conexão; pelo proxy de São Paulo respondem `200` na hora (TJAL:
- * 2.000 processos, mesmo parser). Quem precisa declara `via_proxy` na config. Ver `proxyBr()`.
+ * ⚠️ **Proxy é POR TRIBUNAL, e a maioria não precisa dele.** Quem precisa declara `via_proxy` na
+ * config. Ver `proxyBr()`.
+ *
+ * 🔴 **A justificativa original do `via_proxy` MORREU com a migração, e a config ainda não sabe.**
+ * Ela dizia que `www2.tjal.jus.br` e `consultasaj.tjam.jus.br` não resolviam o DNS "daqui" e
+ * estouravam o tempo na conexão — mas "daqui" era o host ALEMÃO (Hetzner/Nuremberg). Desde
+ * 2026-09-06 a produção está em São Paulo, e remedido em 2026-09-10 **sem proxy nenhum**, do host
+ * novo: os quatro portais respondem `200` com DNS em 0,02–0,37 s, e a relação por `DOCPARTE` sai
+ * igual pelas duas rotas (TJCE 431 e TJAC 10, exatos, batendo com a medição paga de 2026-09-02).
+ * O `via_proxy => true` continua ligado por decisão consciente: desligar é mudar comportamento de
+ * produção, e o proxy funciona. Ver `docs/produtos/monitoramento-processos/esaj-direto.md`.
+ *
+ * ⚠️ **Não generalize "somos BR agora, tira o proxy".** A CNDT mede o INVERSO: o TST responde ao IP
+ * alemão e dá 5/5 timeouts ao IP do datacenter brasileiro. O eixo é o ASN de saída, não o país —
+ * cada origem exige medição própria (`docs/plataforma/egresso-e-proxies.md`).
  *
  * ## Dois endereçamentos, e a diferença importa no dinheiro (que aqui é TEMPO da origem)
  *
@@ -659,11 +670,23 @@ class EsajProvider implements ConsultaProvider
     {
         $relacao = $this->buscarPorDocumento($portal, $documento, $pagina);
 
+        // 🔴 Portal com captcha (o `cpopg5` do TJMS) responde o FORMULÁRIO a um GET simples — e
+        // formulário vira `retry` eterno. Quem pede captcha se declara no próprio HTML; refazer com
+        // o token é o que transforma isso em relação. Medido em 2026-09-11: 500 processos do Itaú.
+        if ($relacao !== null && ! $this->parser->reconhecida($this->corpo($relacao))
+            && str_contains($this->corpo($relacao), 'recaptcha_response_token')) {
+            $relacao = $this->comCaptcha($portal, $documento, $pagina) ?? $relacao;
+        }
+
         if ($relacao === null || ! $this->parser->reconhecida($this->corpo($relacao))) {
             return $this->naoReconhecida($relacao);
         }
 
         if ($this->parser->semResultado($this->corpo($relacao))) {
+            if ($this->cegoParaZeroAEsquerda($portal, $documento)) {
+                return $this->naoIndexado($pagina);
+            }
+
             return $this->vazio(
                 ['processos' => [], 'pagina_atual' => $pagina, 'paginas' => 1, 'total_encontrado' => 0],
                 'Nenhum processo deste documento consta neste tribunal.',
@@ -782,7 +805,7 @@ class EsajProvider implements ConsultaProvider
      * `dePesquisa` + `localPesquisa.cdLocal` no 2º. Trocar os conjuntos devolve o formulário
      * com `200`.
      */
-    private function buscarPorDocumento(array $portal, string $documento, int $pagina): ?Response
+    private function buscarPorDocumento(array $portal, string $documento, int $pagina, array $extra = [], ?CookieJar $jar = null): ?Response
     {
         $url = $portal['base'].'/'.$portal['caderno'].'/search.do';
 
@@ -804,7 +827,62 @@ class EsajProvider implements ConsultaProvider
                 'dadosConsulta.tipoNuProcesso' => 'UNIFICADO',
             ]);
 
-        return $this->pegar('Relação de processos da parte', $url, $params, viaProxy: $portal['via_proxy']);
+        // `array_merge`, não `+`: o operador mantém a chave da ESQUERDA e descartaria o token do
+        // captcha em silêncio se um dia o conjunto base ganhar o mesmo nome.
+        return $this->pegar('Relação de processos da parte', $url, array_merge($params, $extra), viaProxy: $portal['via_proxy'], jar: $jar);
+    }
+
+    /**
+     * Refaz a relação com o reCAPTCHA v3 que o portal exige, na MESMA sessão que emitiu o token.
+     *
+     * São três peças, e as três vêm da página — nada é cravado aqui: `_csrf` do formulário,
+     * `uuidCaptcha` do `captchaControleAcesso.do`, e o token do `grecaptcha.execute(sitekey,
+     * {action})`, cujo par (sitekey, action) é lido do próprio script.
+     *
+     * ⚠️ **Detecção por RESPOSTA, não por lista de tribunais.** Tribunal que passar a exigir captcha
+     * é atendido sem deploy, e quem não exige não gasta uma requisição a mais.
+     *
+     * @param  array{base: string, caderno: string, via_proxy: bool, custo_captcha?: float}  $portal
+     */
+    private function comCaptcha(array $portal, string $documento, int $pagina): ?Response
+    {
+        $jar = new CookieJar;
+        $abertura = $portal['base'].'/'.$portal['caderno'].'/open.do';
+        $formulario = $this->pegar('Formulário com captcha', $abertura, [], principal: false, viaProxy: $portal['via_proxy'], jar: $jar);
+
+        if ($formulario === null) {
+            return null;
+        }
+
+        $html = $this->corpo($formulario);
+
+        if (! preg_match("/grecaptcha\.execute\('([^']+)',\s*\{\s*action:\s*'([^']+)'/", $html, $chave)) {
+            return null;
+        }
+
+        preg_match('/name="_csrf"[^>]*value="([^"]*)"/', $html, $csrf);
+
+        $uuid = '';
+        $desafio = $this->pegar('Captcha do e-SAJ', $portal['base'].'/'.$portal['caderno'].'/captchaControleAcesso.do',
+            [], principal: false, viaProxy: $portal['via_proxy'], jar: $jar);
+
+        if ($desafio !== null) {
+            $uuid = (string) (json_decode($this->corpo($desafio), true)['uuidCaptcha'] ?? '');
+        }
+
+        $token = $this->capsolver->resolverRecaptchaV3($chave[1], $abertura, $chave[2]);
+
+        if ($token === null) {
+            return null;
+        }
+
+        $this->custoCaptcha += (float) ($portal['custo_captcha'] ?? 0.0);
+
+        return $this->buscarPorDocumento($portal, $documento, $pagina, [
+            '_csrf' => $csrf[1] ?? '',
+            'uuidCaptcha' => $uuid,
+            'recaptcha_response_token' => $token,
+        ], $jar);
     }
 
     /** `search.do` por número unificado — responde `302` para a ficha. */
@@ -980,6 +1058,8 @@ class EsajProvider implements ConsultaProvider
             // A segunda porta do tribunal (eproc), quando existe e quando ela cobre ESTE caderno.
             'unificada' => is_array($portal) ? ($portal['consulta_unificada'] ?? null) : null,
             'grau_slug' => $partes[2],
+            // Captcha é gasto NOSSO: viaja com o portal para `custoCaptcha` nascer declarado.
+            'custo_captcha' => is_array($portal) ? (float) ($portal['custo_captcha'] ?? 0.0) : 0.0,
         ];
     }
 
@@ -1057,6 +1137,70 @@ class EsajProvider implements ConsultaProvider
     private function sucesso(array $data): RespostaProvider
     {
         return new RespostaProvider('sucesso', 200, ['data' => [$data]], billable: false, price: $this->custoCaptcha, paginas: $this->paginasColetadas());
+    }
+
+    /**
+     * CNPJ do Banco do Brasil — o alvo de CONTROLE do guard abaixo.
+     *
+     * Escolhido por duas propriedades: começa com zero (é o que se quer testar) e litiga em todo
+     * tribunal do país, então vazio ali é defeito do portal, não característica do alvo. Medido em
+     * 2026-09-11: devolve 485 no TJCE, 263 no TJAM e 154 no TJAC — e **nada** no TJSP, TJAL e TJMS.
+     */
+    private const CONTROLE_ZERO_A_ESQUERDA = '00000000000191';
+
+    /**
+     * A 2ª instância deste portal está CEGA para documento começado em zero?
+     *
+     * 🔴 **O defeito é da origem e produz "nada consta" FALSO.** Medido em 2026-09-11 com 9 CNPJs
+     * iniciados em zero (Banco do Brasil, Telefônica, TIM, Ambev, B3, PagSeguro, Gol, Azul, Banco
+     * Pan): todos voltam "Não existem informações" em ~0,1 s no `cposg` do TJSP, em QUALQUER grafia
+     * — só dígitos, com máscara, sem os zeros, só a raiz. Os controles sem zero à esquerda
+     * respondem (Localiza 303, Magalu 220, Itaú 460, INSS 495), e a busca pelo NOME das mesmas
+     * partes devolve centenas de processos. O 1º grau não tem o defeito.
+     *
+     * **34% dos participantes e 31% dos clientes do nosso cadastro começam com zero.**
+     *
+     * ⚠️ Não se crava a lista de tribunais de propósito: pergunta-se ao portal, com um alvo cujo
+     * acervo é conhecido. Assim TJCE/TJAC/TJAM seguem podendo dizer "nada consta" quando é verdade,
+     * e TJSP/TJAL/TJMS voltam a dizer sozinhos no dia em que a origem consertar.
+     *
+     * @param  array{base: string, caderno: string, via_proxy: bool, grau_slug?: string}  $portal
+     */
+    private function cegoParaZeroAEsquerda(array $portal, string $documento): bool
+    {
+        if (! str_starts_with($documento, '0') || ($portal['grau_slug'] ?? '') !== 'segundo-grau') {
+            return false;
+        }
+
+        // O próprio controle voltando vazio já é a resposta — e evita a recursão de conferi-lo.
+        if ($documento === self::CONTROLE_ZERO_A_ESQUERDA) {
+            return true;
+        }
+
+        return Cache::remember(
+            'esaj:cego-zero:'.$portal['base'].'/'.$portal['caderno'],
+            now()->addHours(6),
+            function () use ($portal) {
+                $controle = $this->buscarPorDocumento($portal, self::CONTROLE_ZERO_A_ESQUERDA, 1);
+
+                return $controle !== null && $this->parser->semResultado($this->corpo($controle));
+            },
+        );
+    }
+
+    /**
+     * O portal não indexa este documento: resposta SEM veredito, que a fonte transforma em
+     * INDETERMINADO. Nunca `vazio()` — "nada consta" é uma AFIRMAÇÃO, e aqui não se pode fazê-la.
+     */
+    private function naoIndexado(int $pagina): RespostaProvider
+    {
+        return new RespostaProvider('sucesso', 200, ['data' => [[
+            'pagina_atual' => $pagina,
+            'paginas' => 1,
+            'total_encontrado' => 0,
+            'processos' => [],
+            'documento_nao_indexado' => true,
+        ]]], billable: false, price: $this->custoCaptcha, paginas: $this->paginasColetadas());
     }
 
     /** @param array<string, mixed> $data */

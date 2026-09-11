@@ -135,8 +135,13 @@ class RpaClient
      *
      * @return array<string, mixed>
      */
-    public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40): array
-    {
+    public function cndFederalEmitir(
+        string $ni,
+        string $tipo = 'PJ',
+        ?string $nascimento = null,
+        int $teto = 40,
+        ?string $afericao = null,
+    ): array {
         // 🔴 Timeout próprio, e não o `rpa.timeout` de 180 s: esta chamada é uma sequência de
         // tentativas contra captcha, não a leitura de uma página. Com o padrão ela morria no meio e
         // a fonte devolvia `retry` por relógio nosso, não por recusa da origem.
@@ -154,8 +159,14 @@ class RpaClient
 
         return $this->chamar('post', '/cnd-federal/emitir', array_filter([
             'ni' => $ni,
+            // `PJ` · `PF` · `OBRA`. A terceira é a Certidão de Regularidade Fiscal de Obra (CNO),
+            // que sai da MESMA SPA pela rota `#/home/cno` — mesmo host, mesmo captcha, mesma fila,
+            // e por isso a mesma rota do contêiner. Ver `CndObraFonte`.
             'tipo' => $tipo,
             'nascimento' => $nascimento,
+            // Só a obra usa: 3 dígitos, obrigatórios no formulário da origem (`000` para quem não
+            // tem aferição própria). Vai como string para o zero à esquerda sobreviver ao JSON.
+            'afericao' => $afericao,
             'teto' => $teto,
             // 🔴 O robô para pelo RELÓGIO, não pela contagem — as voltas dele não custam igual
             // (~55 s no caminho comum, ~200 s quando a origem devolve `105` e a espera longa é o
@@ -168,6 +179,67 @@ class RpaClient
             //
             'orcamento_ms' => max($timeout - $folga, 5) * 1000,
         ], static fn ($v) => $v !== null), $timeout);
+    }
+
+    /**
+     * Certidão do MPSP (cível/criminal) — pedido no Atendimento ao Cidadão, sem login.
+     *
+     * O `captchaToken` é resolvido pelo Laravel (`RecaptchaV2Cascata`) e vai PRONTO: o robô não
+     * conhece solver, pelo mesmo desenho do TJMG. Timeout próprio porque o fluxo tem três telas e
+     * um desafio de borda que às vezes exige recarga — o padrão de leitura de página não cobre.
+     *
+     * @param  'Civil'|'Criminal'  $tipoCertidao
+     * @param  'PF'|'PJ'  $tipoPessoa
+     */
+    public function mpspCertidao(
+        string $tipoCertidao,
+        string $tipoPessoa,
+        string $nome,
+        string $documento,
+        string $captchaToken,
+        ?string $nascimento = null,
+        ?string $nomeMae = null,
+    ): array {
+        return $this->chamar('post', '/mpsp/certidao', array_filter([
+            'tipo_certidao' => $tipoCertidao,
+            'tipo_pessoa' => $tipoPessoa,
+            'nome' => $nome,
+            'documento' => $documento,
+            'captcha_token' => $captchaToken,
+            'nascimento' => $nascimento,
+            'nome_mae' => $nomeMae,
+        ], static fn ($v) => $v !== null && $v !== ''), (int) config('rpa.mpsp.timeout', 180));
+    }
+
+    /**
+     * JUCESP — busca REVERSA: em quais empresas paulistas o documento consta como sócio.
+     *
+     * Gêmea gratuita da `jucesp_nire_socio` (InfoSimples, R$ 0,28): mesma origem, mesmo dado, sem
+     * provedor no meio. Devolve `{estado: SUCESSO|VAZIO, total, empresas[]}` na hora, ou
+     * `{estado: CAPTCHA_PENDENTE, sessao, imagemBase64}` quando a origem pede o código da imagem —
+     * aí a aba fica VIVA e quem fecha o ciclo é `jucespSocioCaptcha()`.
+     *
+     * @return array<string, mixed>
+     */
+    public function jucespSocioEmpresas(string $documento): array
+    {
+        return $this->chamar('post', '/jucesp/socio-empresas', ['documento' => $documento],
+            (int) config('rpa.jucesp.timeout', 180));
+    }
+
+    /**
+     * JUCESP — responde o código da imagem NA MESMA ABA e colhe a relação.
+     *
+     * 🔴 A sessão é obrigatória e efêmera (3 min): o `guid` do desafio morre com a aba, então
+     * reabrir a busca para responder geraria um desafio novo e invalidaria o que já foi resolvido.
+     *
+     * @return array<string, mixed>
+     */
+    public function jucespSocioCaptcha(string $sessao, string $resposta): array
+    {
+        return $this->chamar('post', '/jucesp/socio-empresas/captcha',
+            ['sessao' => $sessao, 'resposta' => $resposta],
+            (int) config('rpa.jucesp.timeout', 180));
     }
 
     public function jucerLoginAbrir(): array
@@ -413,6 +485,52 @@ class RpaClient
         ], (int) ($captura['timeout'] ?? 120));
     }
 
+    /**
+     * Lê o endpoint de resultados do Portal da Transparência DE DENTRO do navegador.
+     *
+     * 🔴 **Não é preciosismo: é a única forma que passa.** Medido em 2026-09-05, com o MESMO cookie
+     * `aws-waf-token`: o cliente HTTP do Laravel leva `405` (a página do desafio) e o chromium leva
+     * `200`. O AWS WAF pontua a impressão digital do cliente — TLS, ordem de cabeçalhos — além do
+     * cookie. Quem tem as duas coisas é o contêiner.
+     *
+     * Devolve o corpo CRU em `corpo`; quem interpreta e casa com o alvo é o
+     * `PortalSancaoLocalizador`. O CPF do alvo nunca chega ao contêiner.
+     *
+     * @return array<string, mixed>
+     */
+    public function portalTransparenciaBuscar(string $url, string $cookie): array
+    {
+        return $this->chamar('post', '/portal/buscar', [
+            'url' => $url,
+            'cookie' => $cookie,
+        ], (int) config('consultas.providers.portal_transparencia.comprovante_timeout', 120));
+    }
+
+    /**
+     * Imprime uma página do Portal da Transparência em PDF — o comprovante OFICIAL das fontes de
+     * sanção da CGU.
+     *
+     * 🔴 **Ao contrário de `capturarTelas()`, isto NAVEGA na origem.** Aquela fotografa bytes que
+     * o Laravel já arquivou; esta traz a página que o órgão monta, com a data da consulta e a
+     * origem dos dados no cabeçalho. É o equivalente do `site_receipt` da revenda, e a peça de
+     * maior qualidade que esta família admite — a API da CGU não emite certidão nenhuma.
+     *
+     * O `$cookie` é o `aws-waf-token` já resolvido pelo `PortalWafToken`: o contêiner não fala com
+     * solucionador de captcha. WAF barrando volta como `409 CAPTCHA_VISIVEL` — sinal de "renove o
+     * token", nunca de "repita igual".
+     *
+     * @return array<string, mixed> `arquivo` vem relativo a `storage/app`, começando em `rpa/`
+     */
+    public function portalTransparenciaImprimir(string $url, string $cookie, string $rotulo): array
+    {
+        return $this->chamar('post', '/portal/imprimir', [
+            'url' => $url,
+            'cookie' => $cookie,
+            'rotulo' => $rotulo,
+            'espera_ms' => (int) config('consultas.providers.portal_transparencia.comprovante_espera_ms', 3500),
+        ], (int) config('consultas.providers.portal_transparencia.comprovante_timeout', 120));
+    }
+
     /** @return array<string, mixed> */
     /**
      * TJMG/RUPE — etapa 1: monta a solicitação de certidão e pede o código de verificação.
@@ -532,54 +650,6 @@ class RpaClient
         return $this->chamar('post', '/pje/portais');
     }
 
-    /**
-     * CNDT (TST) — etapa 1: abre a tela de emissão e devolve o captcha PRÓPRIO (imagem + token).
-     *
-     * Grátis (a tela é pública). A aba fica ABERTA do outro lado esperando a `resposta` do OCR —
-     * quem não chamar `cndtEmitirCertidao` dentro do teto perde a sessão, e nada foi emitido.
-     * Devolve `{sessao, imagemBase64, imagemMime, tokenDesafio, ramoCaptcha}`.
-     *
-     * @return array<string, mixed>
-     */
-    public function cndtAbrirDesafio(string $documento): array
-    {
-        return $this->chamar('post', '/cndt/desafio', ['documento' => preg_replace('/\D/', '', $documento)]);
-    }
-
-    /**
-     * CNDT (TST) — etapa 2: manda a `resposta` do OCR, emite e baixa o PDF.
-     *
-     * 🔴 **Emite de verdade** (com a trava ligada). A origem é gratuita, mas isto dirige um robô
-     * num sistema de tribunal e gasta OCR — daí a trava aqui e no container. Sessão é one-shot:
-     * falhou, o caminho é `cndtAbrirDesafio` de novo.
-     *
-     * @return array<string, mixed>
-     */
-    public function cndtEmitirCertidao(string $sessao, string $resposta): array
-    {
-        if (! (bool) config('rpa.cndt.permitir_emissao', false)) {
-            return $this->falha(
-                'CNDT_EMISSAO_TRAVADA',
-                'emitir CNDT está travado (RPA_CNDT_PERMITIR_EMISSAO=false). A origem é gratuita, '
-                .'mas emitir dirige um robô num sistema de tribunal e gasta OCR.'
-            );
-        }
-
-        return $this->chamar('post', '/cndt/emitir', ['sessao' => $sessao, 'resposta' => $resposta]);
-    }
-
-    /** CNDT (TST) — devolve a aba de desafio sem esperar o varredor. @return array<string, mixed> */
-    public function cndtDescartar(string $sessao): array
-    {
-        return $this->chamar('post', '/cndt/descartar', ['sessao' => $sessao]);
-    }
-
-    /** CNDT (TST) — canário: forma da tela pública + shape de GET /api. R$ 0. @return array<string, mixed> */
-    public function cndtCanario(): array
-    {
-        return $this->chamar('post', '/cndt/canario');
-    }
-
     private function chamar(string $metodo, string $rota, array $corpo = [], ?int $timeout = null): array
     {
         if (! $this->configurado()) {
@@ -627,10 +697,15 @@ class RpaClient
     /**
      * Endereço do nó de RPA que serve esta rota.
      *
-     * 🔴 Existe porque a CND Federal exige um nó em **amd64** com Google Chrome de verdade, e a VPS
-     * principal é `aarch64` — onde o Google não publica Chrome e o placar contra o hCaptcha da
-     * Receita é 0/120 (contra 8/10 no Chrome amd64). Enquanto a VPS não migra, essa rota sai por um
-     * nó separado, alcançado por túnel SSH.
+     * 🔴 Existe porque a CND Federal exige **Google Chrome em amd64** de verdade: onde o Google não
+     * publica Chrome (arm64) o placar contra o hCaptcha da Receita é 0/120, contra 8/10 no Chrome
+     * amd64. Enquanto a VPS principal era `aarch64`, essa rota saía por um nó separado alcançado
+     * por túnel SSH.
+     *
+     * ✅ **A VPS migrou em 2026-09-06 e hoje é `x86_64`.** `RPA_CND_FEDERAL_BASE_URL` está vazia e
+     * o `rpa-cnd-tunel.service` inativo (conferido 2026-09-10): a rota cai no endereço padrão, que
+     * agora tem o binário certo. Este método continua aqui inerte — é o que permite religar um nó
+     * externo sem tocar em fonte nenhuma.
      *
      * ⚠️ **É por ROTA, não por alvo global.** ONR, JUCER e TJMG continuam no nó principal, e têm de
      * continuar: a sessão do portal vive no volume `rpa_estado` e o certificado A1 está montado lá.

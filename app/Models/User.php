@@ -394,8 +394,8 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->trial_used
             && $this->trial_expires_at !== null
-            && now()->lt($this->trial_expires_at)
-            && $this->trial_credits_remaining > 0;
+            && ($this->trial_started_at === null || now()->gte($this->trial_started_at))
+            && now()->lt($this->trial_expires_at);
     }
 
     public function isTrialExpired(): bool

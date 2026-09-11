@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-20
+atualizado: 2026-09-09
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -37,6 +37,8 @@ R$ 39/mês configurável no catálogo. Eles só viram self-service depois da imp
 recorrente/pró-rata específica.
 
 ## Arquitetura
+
+- Desde 2026-09-09, a criação de `ConsultaLote` com `AccountContext` registra `consulta_criada` com ator, conta e referência ao lote, inclusive sem débito. A trilha administrativa cruza essa evidência com o ledger para encontrar consultas feitas pelo mesmo usuário em contas compartilhadas, mesmo após sair da equipe.
 
 - `accounts` representa a conta/workspace e possui um único dono.
 - `account_members` liga cada login à conta, com papel e permissões por módulo.

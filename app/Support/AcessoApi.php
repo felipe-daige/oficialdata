@@ -41,8 +41,8 @@ final class AcessoApi
     /**
      * `null` = pode usar a API. String = o motivo, para quem precisa escolher a mensagem.
      *
-     * `can()`, nunca `permits()`: trial libera toda capability e transformaria o Gratuito em
-     * emissor de credencial.
+     * `can()` consulta o plano efetivo, incluindo Corporativo durante o trial.
+     * A liberação manual continua sendo exigida como nas assinaturas.
      */
     public static function bloqueio(?Account $conta): ?string
     {
@@ -79,7 +79,7 @@ final class AcessoApi
     public static function mensagem(?string $bloqueio): string
     {
         return match ($bloqueio) {
-            self::BLOQUEIO_PLANO => 'Tokens de API exigem uma assinatura ativa do plano Essencial ou superior.',
+            self::BLOQUEIO_PLANO => 'Tokens de API exigem trial Corporativo vigente ou assinatura ativa do plano Essencial ou superior.',
             self::BLOQUEIO_LIBERACAO => 'O acesso à API está em liberação assistida: cada conta é habilitada individualmente pela nossa operação. Fale com o suporte para entrar na fila — a assinatura já está em dia.',
             default => '',
         };

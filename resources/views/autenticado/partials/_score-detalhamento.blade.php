@@ -29,12 +29,12 @@
 
 @if($scoreTotal === null && ! $temAvaliada)
     <div class="text-center py-8">
-        <h4 class="text-sm font-semibold text-gray-900 uppercase tracking-wide">{{ $isCpf ? 'Risco de crédito não avaliado' : 'Score não calculado' }}</h4>
+        <h4 class="text-lg font-semibold text-gray-900">{{ $isCpf ? 'Risco de crédito não avaliado' : 'Score não calculado' }}</h4>
         @if($isCpf)
-            <p class="mt-2 text-xs text-gray-500 max-w-2xl mx-auto">{{ $mensagemCpf ?? \App\Services\Risk\RiscoCreditoCpfService::MENSAGEM_NAO_AVALIADO }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-gray-500 max-w-2xl mx-auto">{{ $mensagemCpf ?? \App\Services\Risk\RiscoCreditoCpfService::MENSAGEM_NAO_AVALIADO }}</p>
         @else
-            <p class="mt-2 text-xs text-gray-500">Faça uma Consulta de CNPJ deste CNPJ para calcular o risco fiscal.</p>
-            <a href="/app/consultas" data-link class="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold transition">Nova consulta</a>
+            <p class="mt-2 text-sm leading-relaxed text-gray-500">Faça uma Consulta de CNPJ deste CNPJ para calcular o risco fiscal.</p>
+            <a href="/app/consultas" data-link class="mt-4 inline-flex min-h-10 items-center gap-2 px-3 py-2 rounded text-white text-sm font-semibold transition" style="background-color: #1e4679">Nova consulta</a>
         @endif
     </div>
 @else
@@ -43,9 +43,9 @@
             <div class="flex flex-wrap items-center gap-3">
                 <div class="text-3xl font-bold font-mono" style="color: {{ $headlineHex }}">{{ $scoreExibido }}</div>
                 @if(! $inconclusivo && $scoreTotal !== null)
-                    <span class="text-[11px] font-medium text-gray-500">pontos ponderados</span>
+                    <span class="text-sm leading-relaxed font-medium text-gray-500">pontos ponderados</span>
                 @endif
-                <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $headlineHex }}">{{ $classLabel }}</span>
+                <span class="whitespace-nowrap inline-flex items-center px-2 py-1 rounded text-sm font-semibold text-white" style="background-color: {{ $headlineHex }}">{{ $classLabel }}</span>
             </div>
 
             @if(! $inconclusivo && $scoreTotal !== null)
@@ -53,22 +53,22 @@
                     <div class="h-2 w-full overflow-hidden rounded bg-gray-200" data-test="score-total-bar">
                         <div class="h-2 rounded" style="width: {{ $larguraTotal }}%; background-color: {{ $headlineHex }}"></div>
                     </div>
-                    <p class="mt-1 text-[10px] text-gray-500">A largura representa a nota ponderada; a cor segue a classificação final.</p>
+                    <p class="mt-1 text-sm leading-relaxed text-gray-500">A largura representa a nota ponderada; a cor segue a classificação final.</p>
                 </div>
             @endif
 
             @if($pisoAplicado)
-                <div class="rounded border px-3 py-2 text-[11px] leading-relaxed" style="border-color: var(--ui-tint-red-border); background-color: var(--ui-tint-red-bg); color: var(--ui-tint-red-text)" data-test="score-piso-aplicado">
+                <div class="rounded border px-3 py-3 text-sm leading-relaxed" style="border-color: var(--ui-tint-red-border); background-color: var(--ui-tint-red-bg); color: var(--ui-tint-red-text)" data-test="score-piso-aplicado">
                     <strong>Classificação elevada por irregularidade conhecida.</strong>
                     A média resulta em {{ $scoreTotal }} pontos, mas {{ $fontesIrregulares->isNotEmpty() ? $fontesIrregulares->implode(', ') : 'uma fonte irregular' }} impõe{{ $fontesIrregulares->count() === 1 ? '' : 'm' }} o piso de {{ $classLabel }}.
                 </div>
             @elseif($inconclusivo)
-                <p class="text-[11px] text-gray-500">Cobertura insuficiente: o resultado exige CND Federal e ao menos duas certidões avaliadas.</p>
+                <p class="text-sm leading-relaxed text-gray-500">Cobertura insuficiente: o resultado exige CND Federal e ao menos duas certidões avaliadas.</p>
             @endif
         </div>
     @endif
 
-    <p class="text-[11px] text-gray-500 mb-4">
+    <p class="text-sm leading-relaxed text-gray-500 mb-5">
         O peso efetivo é o peso-base renormalizado apenas entre as fontes avaliadas e soma 100%.
         Fontes não consultadas ou indeterminadas ficam fora do cálculo.
     </p>
@@ -93,21 +93,21 @@
             @endphp
             <div>
                 <div class="flex items-center justify-between mb-1">
-                    <span class="text-sm font-medium text-gray-700">{{ $item['label'] }}</span>
+                    <span class="text-base leading-relaxed font-medium text-gray-700 break-words">{{ $item['label'] }}</span>
                     <div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-right">
                         @if($avaliado)
-                            <span class="text-[10px] text-gray-500 uppercase tracking-wide" data-test="score-peso-efetivo">Peso efetivo: {{ $fmtDecimal($pesoEfetivo) }}%</span>
-                            <span class="text-[10px] text-gray-400" title="Peso configurado antes da renormalização">base {{ $fmtDecimal($pesoBase) }}%</span>
-                            <span class="text-[10px] font-semibold" style="color: {{ $item['hex'] }}" data-test="score-contribuicao">{{ $fmtDecimal($contribuicao) }} pt</span>
+                            <span class="text-sm leading-relaxed text-gray-500" data-test="score-peso-efetivo">Peso efetivo: {{ $fmtDecimal($pesoEfetivo) }}%</span>
+                            <span class="text-sm leading-relaxed text-gray-500" title="Peso configurado antes da renormalização">base {{ $fmtDecimal($pesoBase) }}%</span>
+                            <span class="text-sm leading-relaxed font-semibold" style="color: {{ $item['hex'] }}" data-test="score-contribuicao">{{ $fmtDecimal($contribuicao) }} pt</span>
                         @else
-                            <span class="text-[10px] text-gray-400 uppercase tracking-wide">Peso-base: {{ $fmtDecimal($pesoBase) }}% · fora do cálculo</span>
+                            <span class="text-sm leading-relaxed text-gray-500">Peso-base: {{ $fmtDecimal($pesoBase) }}% · fora do cálculo</span>
                         @endif
                         @if($regular)
-                            <span class="text-[11px] font-bold uppercase tracking-wide" style="color: {{ $item['hex'] }}">Regular</span>
+                            <span class="text-sm font-bold" style="color: {{ $item['hex'] }}">Regular</span>
                         @elseif($avaliado)
                             <span class="text-sm font-bold font-mono" style="color: {{ $item['hex'] }}">{{ $item['score'] }}</span>
                         @else
-                            <span class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Não avaliado</span>
+                            <span class="text-sm font-semibold text-gray-500">Não avaliado</span>
                         @endif
                     </div>
                 </div>
@@ -122,12 +122,12 @@
 
     {{-- Legenda --}}
     <div class="mt-6 pt-4 border-t border-gray-200">
-        <h4 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-3">Legenda dos Scores</h4>
-        <div class="flex flex-wrap gap-4 text-xs">
-            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded" style="background-color: #047857"></div><span class="text-gray-600">0-20: Baixo Risco</span></div>
-            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded" style="background-color: #b45309"></div><span class="text-gray-600">21-50: Médio Risco</span></div>
-            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded" style="background-color: #dc2626"></div><span class="text-gray-600">51-80: Alto Risco</span></div>
-            <div class="flex items-center gap-2"><div class="w-3 h-3 rounded" style="background-color: #b91c1c"></div><span class="text-gray-600">81-100: Crítico</span></div>
+        <h4 class="text-lg font-semibold text-gray-900 mb-3">Legenda dos scores</h4>
+        <div class="flex flex-wrap gap-4 text-sm">
+            <div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded" style="background-color: #047857"></div><span class="text-gray-600">0-20: Baixo Risco</span></div>
+            <div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded" style="background-color: #b45309"></div><span class="text-gray-600">21-50: Médio Risco</span></div>
+            <div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded" style="background-color: #dc2626"></div><span class="text-gray-600">51-80: Alto Risco</span></div>
+            <div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded" style="background-color: #b91c1c"></div><span class="text-gray-600">81-100: Crítico</span></div>
         </div>
     </div>
 @endif

@@ -18,9 +18,10 @@ class TjspExecucaoPenalFonte extends TjspDistribuicaoFonteBase
         return '7';
     }
 
+    /** PJ pelo mesmo motivo do `modelo=6` — ver o docblock de `TjspCriminalFonte::aceitaPessoa()`. */
     public function aceitaPessoa(): array
     {
-        return ['PF'];
+        return ['PF', 'PJ'];
     }
 
     /** Medido: a mensagem da origem nomeia os modelos "6 ou 7" — este é o 7. */

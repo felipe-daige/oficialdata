@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-26
+atualizado: 2026-09-10
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -15,6 +15,13 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 > Estado do código conferido em **2026-08-26**.
 
 ## Fluxo executável
+
+### Restrição de trial — Cenprot Nacional (2026-09-09)
+
+- [x] A fonte `protestos` fica indisponível enquanto o dono da conta tem trial ativo, mesmo com saldo promocional zerado; membros herdam a restrição. Cenprot SP é uma fonte separada e não muda.
+- O catálogo mostra o motivo e exclui a fonte da seleção. `precificar()` recusa a compra (inclusive canal API); `ProtestosFonte::aplicavelPara()` impede a execução pelo job e o retry não oferece nova cobrança. Fora do trial, permanecem os gates e preços habituais.
+- Testes: `ProtestosTrialTest`, `RetryAlaCarteTest`, `ProtestosNacionalFonteTest`, `PrecoProtestosPorPlanoTest` e `CenprotSpProtestosFonteTest`.
+
 
 ```text
 ConsultaController
@@ -89,6 +96,8 @@ DirectData/cadastral/derivada.
 | CRT × regime tributário no cadastro | [`crt-e-regime-tributario.md`](crt-e-regime-tributario.md) |
 | **CND municipal direto na prefeitura** — WebCidadão, captcha pelo CapSolver, município fora do provedor | [`webcidadao.md`](webcidadao.md) |
 | **CND estadual direto na SEFAZ-MG** — CDT por mTLS com o certificado A1, sem provedor e sem RPA; a consulta é um `GET` que já devolve o PDF. **NO AR desde 2026-08-28** | [`sefaz-mg-cdt.md`](sefaz-mg-cdt.md) |
+| **Fontes de sanção por caminho próprio** — CEIS/CNEP/CEPIM/leniência/CEAF (API CGU) + TCU; qual provider está ativo, tiers de dificuldade das 21 restantes, comprovante oficial impresso do Portal da Transparência | [`fontes-sancao-caminho-proprio.md`](fontes-sancao-caminho-proprio.md) |
+| Comprovante oficial da CGU no desfecho **negativo** — **congelado** (decisão: negativo fica no sintético) | [`comprovante-oficial-cgu-negativo.md`](comprovante-oficial-cgu-negativo.md) |
 
 ### Fora daqui
 
@@ -154,6 +163,8 @@ DirectData/cadastral/derivada.
 
 ## Log
 
+- 2026-09-09 — Cenprot Nacional bloqueada durante trial ativo na vitrine, orçamento, execução e retry, considerando o dono da conta; testes sem chamadas externas confirmam preservação de Cenprot SP e usuários fora do trial.
+
 - **2026-08-15** — Hub reescrito contra o código. Corrigido: a pendência "remover `201` da lista de
   sucesso" **já estava feita** (`config('consultas.codigos').sucesso = [200]`, com teste); a linha
   "n8n reservado a extrações EFD/XML" (o n8n **saiu inteiro em 2026-07-23**); e a seção "Convenção
@@ -164,3 +175,17 @@ DirectData/cadastral/derivada.
   [`../design-system/previews-de-historico.md`](../design-system/previews-de-historico.md) — era
   regra de apresentação de 4 telas, não de motor.
 - 2026-07-26 — Criado o hub único de consultas.
+
+## Preço final e acordos por conta (2026-09-10)
+
+`AcordoComercial` resolve o acordo vigente do dono; o catálogo memoiza por comprador apenas na instância.
+`precoDe`, `grupos` e `precificar` respeitam regras por fonte antes do piso público. O piso de R$ 1 incide
+no preço final das fontes pagas/sensíveis sem assinatura Corporativo ou exceção de acordo, após kits e descontos; fonte própria sem custo e não sensível
+pode continuar gratuita. Acordo explícito pode cobrar custo, preço fixo ou zero, inclusive emolumentos.
+Preço de custo desconhecido usa tabela. Cenprot no trial continua bloqueado, salvo liberação expressa
+no acordo vigente. Dados e custos de fornecedor não são alterados pela regra comercial.
+
+- [x] Vitrine, orçamento e API cobertos por testes de acordo misto e piso.
+- 2026-09-10 — Piso público e exceções de acordo integrados à cobrança final e ao retry do catálogo.
+
+- 2026-09-10 — Corrigida distinção: assinatura Corporativo vigente cobra custo do provedor atual, sem piso, inclusive API; trial mantém cobrança das fontes de investigação. `corporativoAssinado` não confunde benefício de trial com assinatura.

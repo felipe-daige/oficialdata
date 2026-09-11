@@ -22,10 +22,10 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" id="rotulos-page">
 
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
                 Admin — Rótulos de Movimentação
             </h1>
-            <p class="text-xs text-gray-500 mt-0.5">
+            <p class="text-sm text-gray-500 mt-0.5">
                 Define o que vira alerta no monitoramento de processos. Rótulo desconhecido notifica
                 por padrão e espera classificação aqui — nunca fica em silêncio.
             </p>
@@ -36,11 +36,11 @@
         {{-- Explicação do mecanismo. Sem ela, o operador não sabe o que está decidindo: a tela
              mostra frases soltas de tribunal e três níveis sem contexto. --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
-            <div class="bg-gray-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-600">
+            <div class="bg-gray-50 px-3 py-2 text-sm font-bold text-gray-600">
                 Como funciona
             </div>
 
-            <div class="p-3 sm:p-4 text-[13px] text-gray-700 space-y-3">
+            <div class="p-3 sm:p-4 text-sm text-gray-700 space-y-3">
                 <p>
                     Toda movimentação que chega de um tribunal é classificada em um de três níveis.
                     O nível decide <strong>se e como o cliente é avisado</strong>:
@@ -48,27 +48,27 @@
 
                 <div class="grid gap-2 sm:grid-cols-3">
                     <div class="rounded border border-gray-200 p-2.5">
-                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                               style="background-color:#b45309">Crítico</span>
-                        <p class="mt-1.5 text-[12px] text-gray-600">
+                        <p class="mt-1.5 text-sm text-gray-600">
                             Gera prazo ou encerra fase — publicação, decisão, despacho, sentença,
                             trânsito em julgado. <strong>E-mail no mesmo dia.</strong>
                         </p>
                     </div>
 
                     <div class="rounded border border-gray-200 p-2.5">
-                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                               style="background-color:#1d4ed8">Relevante</span>
-                        <p class="mt-1.5 text-[12px] text-gray-600">
+                        <p class="mt-1.5 text-sm text-gray-600">
                             Informa sem exigir ação imediata — petição juntada, conclusos,
                             arquivamento provisório. <strong>Entra no resumo</strong>, não acorda.
                         </p>
                     </div>
 
                     <div class="rounded border border-gray-200 p-2.5">
-                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                               style="background-color:#6b7280">Ruído</span>
-                        <p class="mt-1.5 text-[12px] text-gray-600">
+                        <p class="mt-1.5 text-sm text-gray-600">
                             Burocracia interna do cartório — redistribuição, remessa, alteração de
                             feriado. <strong>Nunca notifica</strong>; fica só na timeline.
                         </p>
@@ -84,7 +84,7 @@
                     para você dar o nível certo.
                 </p>
 
-                <p class="text-[12px] text-gray-500">
+                <p class="text-sm text-gray-500">
                     A decisão vale imediatamente e também <strong>corrige as movimentações
                     anteriores</strong> que usaram aquela frase. Nada disso exige publicação de
                     código.
@@ -104,19 +104,19 @@
         @if($rotulos->isEmpty())
             <div class="bg-white rounded border border-gray-300 p-8 text-center">
                 <p class="text-sm font-semibold text-gray-900">Nada na fila</p>
-                <p class="text-xs text-gray-500 mt-1 max-w-lg mx-auto">
+                <p class="text-sm text-gray-500 mt-1 max-w-lg mx-auto">
                     Frases aparecem aqui quando uma movimentação não casa com nenhum padrão
                     conhecido — normalmente ao ligar um tribunal novo.
                 </p>
             </div>
         @else
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
-                <div class="bg-gray-50 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-600">
+                <div class="bg-gray-50 px-3 py-2 text-sm font-bold text-gray-600">
                     Fila de classificação
                 </div>
 
-                <table class="w-full text-[13px] tabela-cards">
-                    <thead class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500">
+                <table class="w-full text-sm tabela-cards">
+                    <thead class="bg-gray-50 text-sm text-gray-500">
                         <tr>
                             <th class="text-left px-3 py-2">Frase da movimentação</th>
                             <th class="text-right px-3 py-2 w-24">Ocorrências</th>
@@ -133,7 +133,7 @@
                                     @if($r->exemplo_texto)
                                         {{-- O exemplo é o que permite decidir: a frase-rótulo
                                              sozinha raramente diz se o ato gera prazo. --}}
-                                        <span class="block text-[11px] text-gray-500 mt-0.5 break-words">
+                                        <span class="block text-sm text-gray-500 mt-0.5 break-words">
                                             {{ \Illuminate\Support\Str::limit($semDocumentos($r->exemplo_texto), 200) }}
                                         </span>
                                     @endif
@@ -142,7 +142,7 @@
                                 <td class="px-3 py-2.5 text-right text-gray-700" data-label="Ocorrências">
                                     {{ $r->visto_count }}
                                     @if($r->primeiro_visto_em)
-                                        <span class="block text-[10px] text-gray-400">
+                                        <span class="block text-sm text-gray-500">
                                             desde {{ $r->primeiro_visto_em->format('d/m/Y') }}
                                         </span>
                                     @endif
@@ -150,25 +150,25 @@
 
                                 <td class="px-3 py-2.5" data-label="Situação">
                                     @if($r->origem === 'desconhecido')
-                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                                               style="background-color:#b45309">Aguardando</span>
-                                        <span class="mt-1 block text-[10px] text-gray-500">Notificando como Relevante</span>
+                                        <span class="mt-1 block text-sm text-gray-500">Notificando como Relevante</span>
                                     @else
-                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                                               style="background-color:#047857">Classificada</span>
-                                        <span class="mt-1 block text-[10px] text-gray-500">Decisão do operador</span>
+                                        <span class="mt-1 block text-sm text-gray-500">Decisão do operador</span>
                                     @endif
                                 </td>
 
                                 <td class="px-3 py-2.5" data-label="Nível">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                                        <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                                               style="background-color: {{ $badge[$r->tier][0] ?? '#6b7280' }}">
                                             {{ $badge[$r->tier][1] ?? $r->tier }}
                                         </span>
 
                                         <select data-classificar="{{ $r->rotulo }}"
-                                                class="px-2 py-1 text-[12px] border border-gray-300 rounded bg-white">
+                                                class="px-2 py-1 text-sm border border-gray-300 rounded bg-white">
                                             @foreach($tiers as $valor => $label)
                                                 <option value="{{ $valor }}" @selected($r->tier === $valor)>{{ $label }}</option>
                                             @endforeach
@@ -176,12 +176,12 @@
 
                                         @if($r->origem === 'triagem')
                                             <button type="button" data-resetar="{{ $r->rotulo }}"
-                                                    class="text-[11px] text-gray-500 hover:text-gray-800 underline">
+                                                    class="text-sm text-gray-500 hover:text-gray-800 underline">
                                                 Voltar ao padrão
                                             </button>
                                         @endif
 
-                                        <span data-feedback class="text-[11px] font-semibold hidden"
+                                        <span data-feedback class="text-sm font-semibold hidden"
                                               style="color:var(--ui-tint-green-text)"></span>
                                     </div>
                                 </td>
@@ -191,7 +191,7 @@
                 </table>
             </div>
 
-            <p class="text-[11px] text-gray-500">
+            <p class="text-sm text-gray-500">
                 Mostrando até 300 frases, as pendentes primeiro. "Voltar ao padrão" descarta sua
                 decisão e devolve a frase à classificação automática do sistema.
             </p>

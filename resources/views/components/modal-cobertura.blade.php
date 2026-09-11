@@ -22,7 +22,7 @@
     'z' => 50,
     // 'padrao' | 'denso'. O denso é o mesmo conteúdo com MENOS moldura: sem os dois cards do topo
     // (o slot `resumo` diz o mesmo em uma linha), sem o quadro em volta da lista, o limite como
-    // linha de rodapé em vez de caixa âmbar, e sem a barra do botão Fechar (a faixa tem o X, e Esc
+    // bloco âmbar compacto, e sem a barra do botão Fechar (a faixa tem o X, e Esc
     // e o clique no fundo já fechavam). Para a tela cujo usuário abre o modal para CONSULTAR a
     // lista, não para ler a explicação.
     'variante' => 'padrao',
@@ -115,6 +115,159 @@
      O slot padrão (sem nome) ainda é aceito e cai depois da lista — compatibilidade para uma
      chamada nova que precise de um bloco fora do esqueleto; o normal é usar os nomeados.
      ═══════════════════════════════════════════════════════════════════════════════════════════ --}}
+@if($denso)
+@once
+<style>
+    .cobertura-painel { width: min(960px, 100%); max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 8px; background: var(--ui-surface); color: var(--ui-text); box-shadow: 0 24px 64px #0f172a40; }
+    .cobertura-topo { padding: 16px 24px; display: flex; align-items: flex-start; gap: 24px; background: var(--ui-action-solido); color: white; }
+    .cobertura-topo h2 { font-size: 24px; line-height: 1.25; font-weight: 700; }
+    .cobertura-topo p { margin-top: 8px; font-size: 14px; line-height: 1.5; color: #d4e2f3; }
+    .cobertura-fechar { margin-left: auto; width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; border: 1px solid #ffffff45; border-radius: 6px; }
+    .cobertura-fechar:hover { background: #ffffff18; }
+    .cobertura-layout { min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr); overflow-y: auto; }
+    .cobertura-contexto { padding: 18px 22px; background: var(--ui-surface-muted); border-right: 1px solid var(--ui-border); }
+    .cobertura-total { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--ui-action); }
+    .cobertura-total strong { font-size: 36px; line-height: 1; font-weight: 700; letter-spacing: -2px; }
+    .cobertura-total span { font-size: 14px; line-height: 1.4; }
+    .cobertura-contexto h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .cobertura-explicacao { font-size: 14px; line-height: 1.45; color: var(--ui-text-soft); }
+    .cobertura-aviso { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ui-tint-amber-border); }
+    .cobertura-aviso h3 { color: var(--ui-tint-amber-text); }
+    .cobertura-aviso p + p { margin-top: 8px; }
+    .cobertura-catalogo { padding: 24px; min-width: 0; }
+    .cobertura-busca { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
+    .cobertura-busca:focus-within { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+    .cobertura-busca input { width: 100%; min-width: 0; height: 46px; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--ui-text); font-size: 16px; }
+    .cobertura-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 18px 0 12px; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
+    .cobertura-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .cobertura-tribunal { padding: 16px; border: 1px solid var(--ui-border); border-radius: 6px; }
+    .cobertura-tribunal[hidden] { display: none; }
+    .cobertura-sigla { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+    .cobertura-sigla svg { color: var(--ui-action); flex-shrink: 0; }
+    .cobertura-descricao { font-size: 14px; color: var(--ui-text-soft); line-height: 1.5; margin-top: 8px; overflow-wrap: anywhere; }
+    .cobertura-preco { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ui-border); font-size: 14px; font-weight: 600; color: var(--ui-action); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .cobertura-rodape { flex-shrink: 0; border-top: 1px solid var(--ui-border); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--ui-text-soft); }
+    .cobertura-rodape button { padding: 10px 18px; border: 1px solid var(--ui-border); border-radius: 6px; color: var(--ui-text); font-weight: 600; }
+    .cobertura-painel button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    /* O contexto usa texto enxuto na coluna original; somente o catálogo tem rolagem própria. */
+    @media (min-width: 640px) {
+        .cobertura-layout { grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+        .cobertura-contexto { overflow: visible; }
+        .cobertura-catalogo { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+    }
+    @media (min-width: 640px) and (max-width: 899px) {
+        .cobertura-layout { grid-template-columns: 240px minmax(0, 1fr); }
+        .cobertura-lista { grid-template-columns: minmax(0, 1fr); }
+        .cobertura-catalogo { padding: 16px; }
+    }
+    @media (min-width: 640px) and (max-height: 740px) {
+        .cobertura-contexto { padding: 12px 18px; }
+        .cobertura-total { margin-bottom: 10px; }
+        .cobertura-total strong { font-size: 28px; }
+        .cobertura-aviso { margin-top: 10px; padding-top: 10px; }
+        .cobertura-topo { padding: 12px 20px; }
+        .cobertura-rodape { padding: 8px 20px; }
+    }
+    @media (max-width: 639px) {
+        .cobertura-painel { max-height: 94dvh; border-radius: 8px 8px 0 0; }
+        .cobertura-topo { padding: 20px; gap: 12px; }
+        .cobertura-topo h2 { font-size: 20px; }
+        .cobertura-layout { display: flex; flex-direction: column; }
+        .cobertura-catalogo { padding: 20px; order: 0; }
+        .cobertura-contexto { padding: 20px; order: 1; border-right: 0; border-top: 1px solid var(--ui-border); }
+        .cobertura-total { margin-bottom: 20px; }
+        .cobertura-lista { grid-template-columns: minmax(0, 1fr); }
+        .cobertura-rodape { padding: 12px 20px; }
+    }
+</style>
+<script>
+    window.filtrarCobertura = function (campo) {
+        const modal = campo.closest('[data-cobertura-modal]');
+        const normalizar = valor => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+        const termos = normalizar(campo.value).trim().split(/\s+/).filter(Boolean);
+        let total = 0;
+        modal.querySelectorAll('[data-tribunal]').forEach(item => {
+            item.hidden = !termos.every(termo => normalizar(item.dataset.tribunal).includes(termo));
+            if (!item.hidden) total++;
+        });
+        modal.querySelector('[data-cobertura-resultados]').textContent = total + (total === 1 ? ' tribunal' : ' tribunais');
+        modal.querySelector('[data-cobertura-vazio]').hidden = total !== 0;
+    };
+</script>
+@endonce
+<div id="{{ $id }}" data-cobertura-modal @if($externo) data-cobertura-externo @endif
+     class="hidden fixed inset-0 justify-center items-end sm:items-center sm:p-4"
+     style="z-index: {{ (int) $z }}; background-color: rgba(17, 24, 39, 0.55)"
+     onclick="if (event.target === event.currentTarget) { {{ $fecharJs }} }"
+     role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-titulo">
+    <div class="cobertura-painel">
+        <header class="cobertura-topo">
+            <div>
+                <h2 id="{{ $id }}-titulo">{{ $titulo }}</h2>
+                <p>{{ $subtitulo ?: 'Encontre seu tribunal e confira o alcance do serviço.' }}</p>
+            </div>
+            <button type="button" class="cobertura-fechar" onclick="{{ $fecharJs }}" aria-label="Fechar cobertura">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </header>
+        <div class="cobertura-layout">
+            <aside class="cobertura-contexto">
+                <div class="cobertura-total"><strong>{{ $cobertos->count() }}</strong><span>{{ $cobertos->count() === 1 ? 'tribunal disponível' : 'tribunais disponíveis' }}<br>neste serviço</span></div>
+                @isset($resumo)
+                    <h3>Como funciona</h3>
+                    <div class="cobertura-explicacao">{{ $resumo }}</div>
+                @endisset
+                @isset($limite)
+                    <section class="cobertura-aviso">
+                        <h3>Limites da cobertura</h3>
+                        <div class="cobertura-explicacao">{{ $limite }}</div>
+                    </section>
+                @endisset
+                @isset($nota)<div class="cobertura-explicacao" style="margin-top: 20px">{{ $nota }}</div>@endisset
+            </aside>
+            <section class="cobertura-catalogo" aria-label="Tribunais cobertos">
+                <label class="cobertura-busca">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
+                    <input type="search" placeholder="Buscar tribunal ou estado" aria-label="Buscar tribunal ou estado" oninput="filtrarCobertura(this)">
+                </label>
+                <div class="cobertura-meta">
+                    <span data-cobertura-resultados role="status" aria-live="polite">{{ $cobertos->count() }} {{ $cobertos->count() === 1 ? 'tribunal' : 'tribunais' }}</span>
+                    @if($temPreco)<span>Por {{ $unidadePreco }}@if($plano) · Plano {{ $plano }}@endif</span>@endif
+                </div>
+                <ul class="cobertura-lista">
+                    @foreach($cobertos as $item)
+                        @php
+                            $instancias = \App\Support\Monitoramento\TribunalCnj::instancias($item['graus'] ?? []);
+                            $precos = $item['precos'] ?? [];
+                            $distintos = array_values(array_unique(array_map(fn ($p) => round((float) $p, 2), $precos)));
+                        @endphp
+                        <li class="cobertura-tribunal" data-tribunal="{{ $item['sigla'].' '.$item['descricao'] }}">
+                            <div class="cobertura-sigla">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="m3 9 9-6 9 6H3Zm2 3v6m7-6v6m7-6v6M3 21h18"/></svg>
+                                {{ $item['sigla'] }}
+                            </div>
+                            <div class="cobertura-descricao">{{ $item['descricao'] }}@if($instancias !== '')<br>{{ $instancias }}@endif</div>
+                            @if($precos !== [])
+                                <div class="cobertura-preco">
+                                    @if(count($distintos) === 1)
+                                        <span>{{ $distintos[0] <= 0 ? 'Incluído' : \App\Support\Dinheiro::brl($distintos[0]) }}</span>
+                                    @else
+                                        @foreach($precos as $grau => $preco)<span>{{ $grau }}ª {{ $preco <= 0 ? 'incluída' : \App\Support\Dinheiro::brl($preco) }}</span>@endforeach
+                                    @endif
+                                </div>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                <p data-cobertura-vazio @if($cobertos->isNotEmpty()) hidden @endif class="cobertura-explicacao" style="padding: 24px 0">Nenhum tribunal encontrado. Tente outra sigla ou nome de estado.</p>
+                {{ $slot }}
+            </section>
+        </div>
+        <footer class="cobertura-rodape"><span>Consulte o alcance antes de contratar.</span><button type="button" onclick="{{ $fecharJs }}">Entendi</button></footer>
+    </div>
+</div>
+
+@else
 <div id="{{ $id }}" data-cobertura-modal @if($externo) data-cobertura-externo @endif
      @class(['hidden fixed inset-0 justify-center', 'items-center p-4' => ! $denso,
              'items-end sm:items-center p-0 sm:p-4' => $denso])
@@ -124,32 +277,21 @@
     {{-- No celular a caixa encosta no rodapé e ocupa a largura inteira: com margem dos quatro
          lados sobravam 358px para uma lista de duas colunas de dado, e o polegar alcança o topo
          flutuante pior do que a base. Do `sm` para cima volta a ser modal centralizado. --}}
-    <div @class(['w-full max-w-2xl flex flex-col overflow-hidden', 'bg-gray-100 rounded' => ! $denso,
-                 'bg-white rounded-t sm:rounded' => $denso])
+    <div @class(['w-full flex flex-col overflow-hidden', 'max-w-2xl bg-gray-100 rounded' => ! $denso,
+                 'max-w-3xl bg-white rounded-t sm:rounded' => $denso])
          style="box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); max-height: {{ $denso ? '85vh' : '90vh' }}">
 
         {{-- Faixa navy: é o mesmo cabeçalho das telas que abrem este modal, então ele lê como
              continuação da página e não como caixa de sistema. Antes era header branco sobre corpo
              branco — o título tinha o mesmo peso de qualquer rótulo de dentro. --}}
-        <div @class(['flex items-start justify-between gap-4 shrink-0 px-5', 'py-3.5' => ! $denso, 'py-2.5' => $denso])
+        <div @class(['flex items-start justify-between gap-4 shrink-0 px-5', 'py-3.5' => ! $denso, 'py-4' => $denso])
              style="background-color: var(--ui-action)">
             <div class="min-w-0">
-                <h2 id="{{ $id }}-titulo" @class(['font-bold text-white uppercase tracking-wide leading-tight', 'text-sm sm:text-base' => ! $denso, 'text-sm' => $denso])>
+                <h2 id="{{ $id }}-titulo" @class(['font-bold text-white leading-tight', 'text-sm sm:text-base' => ! $denso, 'text-lg' => $denso])>
                     {{ $titulo }}
-                    @if($denso && $cobertos->isNotEmpty())
-                        {{-- Chip SÓLIDO, não translúcido: em rgba(255,255,255,0.16) sobre o navy a
-                             contagem tinha ~2:1 de contraste e sumia na faixa — era o número que a
-                             tela existe para dar. Branco cheio com o texto no navy da marca é o par
-                             de maior contraste disponível aqui, e o mesmo da ação principal da
-                             faixa da página (botão branco / texto navy). --}}
-                        <span class="align-middle ml-2 text-[10px] font-bold tracking-normal normal-case rounded px-2 py-0.5 whitespace-nowrap"
-                              style="background-color: var(--ui-surface); color: var(--ui-action)">
-                            {{ $cobertos->count() }} {{ $cobertos->count() === 1 ? 'tribunal' : 'tribunais' }}
-                        </span>
-                    @endif
                 </h2>
                 @if($subtitulo)
-                    <p class="text-xs leading-snug mt-0.5" style="color: #bfd4ec">{{ $subtitulo }}</p>
+                    <p class="text-sm leading-relaxed mt-0.5" style="color: #bfd4ec">{{ $subtitulo }}</p>
                 @endif
             </div>
             <button type="button" onclick="{{ $fecharJs }}" aria-label="Fechar"
@@ -172,7 +314,7 @@
                  mesmo quando o texto do `resumo` mudar. --}}
             @if($denso)
                 @if(isset($resumo) || $temPreco)
-                    <p class="text-xs text-gray-600 leading-relaxed">
+                    <p class="text-sm text-gray-600 leading-relaxed">
                         @isset($resumo){{ $resumo }}@endisset
                         @if($temPreco)
                             Valores por <strong class="text-gray-700">{{ $unidadePreco }}</strong>@if($plano) no plano
@@ -188,7 +330,7 @@
                     @isset($promessa)
                         <div class="bg-white rounded border border-gray-300 overflow-hidden h-full flex flex-col">
                             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">O que fazemos</span>
+                                <span class="text-base font-semibold text-gray-900">O que fazemos</span>
                             </div>
                             <div class="px-4 py-3 space-y-2.5 flex-1">{{ $promessa }}</div>
                         </div>
@@ -197,7 +339,7 @@
                     @isset($cobranca)
                         <div class="bg-white rounded border border-gray-300 overflow-hidden h-full flex flex-col">
                             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Como cobramos</span>
+                                <span class="text-base font-semibold text-gray-900">Como cobramos</span>
                             </div>
                             <div class="px-4 py-3 space-y-2.5 flex-1">{{ $cobranca }}</div>
                         </div>
@@ -209,8 +351,8 @@
             <div @class(['bg-white rounded border border-gray-300 overflow-hidden' => ! $denso])>
                 @unless($denso)
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Tribunais cobertos</span>
-                    <span class="text-[10px] font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded shrink-0">
+                    <span class="text-base font-semibold text-gray-900">Tribunais cobertos</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded shrink-0">
                         {{ $cobertos->count() }} {{ $cobertos->count() === 1 ? 'tribunal' : 'tribunais' }}
                     </span>
                 </div>
@@ -220,16 +362,19 @@
                      empurraria a sigla do tribunal (que é o que se procura aqui) para o canto.
                      No denso ela já saiu na linha de contexto, acima. --}}
                 @if($temPreco && ! $denso)
-                    <p class="text-[11px] text-gray-500 leading-snug px-4 pt-2.5">
+                    <p class="text-sm text-gray-500 leading-relaxed px-4 pt-2.5">
                         Valores por <strong class="text-gray-700">{{ $unidadePreco }}</strong>@if($plano) no plano
                         <strong class="text-gray-700">{{ $plano }}</strong>@endif.
                     </p>
                 @endif
 
                 @if($denso && $cobertos->isNotEmpty())
-                    <div class="flex items-center gap-2 mb-1">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest shrink-0">Tribunais cobertos</span>
-                        <span class="flex-1 border-t border-gray-200" aria-hidden="true"></span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200">
+                        <span class="text-base font-semibold text-gray-900">Tribunais cobertos</span>
+                        <span class="text-sm font-medium rounded px-2 py-1 whitespace-nowrap"
+                              style="background-color: var(--ui-tint-action-bg); color: var(--ui-action)">
+                            {{ $cobertos->count() }} {{ $cobertos->count() === 1 ? 'tribunal' : 'tribunais' }}
+                        </span>
                     </div>
                 @endif
 
@@ -259,20 +404,13 @@
                                     fn ($p) => round((float) $p, 2),
                                     $precos,
                                 )));
-                                $legenda = $item['descricao'].($instancias !== '' ? ' · '.$instancias : '');
                             @endphp
                             {{-- Divisor só HORIZONTAL no enxuto: a linha vertical entre as colunas
                                  não separava nada que o espaço já não separasse, e fechava a lista
                                  num quadro de planilha. --}}
-                            <li @class(['bg-white px-3 py-1.5' => ! $denso, 'py-2 border-b border-gray-100' => $denso])>
+                            <li @class(['bg-white px-3 py-1.5' => ! $denso, 'py-3 border-b border-gray-100' => $denso])>
                                 <div class="flex items-baseline justify-between gap-2">
-                                    <span class="text-sm text-gray-900 font-semibold shrink-0">{{ $item['sigla'] }}</span>
-                                    @if($denso)
-                                        {{-- Celular: tudo na MESMA linha. Em duas linhas por tribunal a
-                                             lista media 730px e virava rolagem sem fim; o que se procura
-                                             aqui é a sigla, e o resto é confirmação. --}}
-                                        <span class="sm:hidden text-[11px] text-gray-500 truncate min-w-0 flex-1">{{ $legenda }}</span>
-                                    @endif
+                                    <span class="text-base text-gray-900 font-semibold shrink-0">{{ $item['sigla'] }}</span>
                                     @if($precos !== [])
                                         {{-- Um preço por GRAU quando eles divergem, e não a média nem o
                                              menor: no mesmo tribunal um grau pode ser robô próprio (escada
@@ -280,7 +418,7 @@
                                              tela prometer o barato e a fatura cobrar o caro. --}}
                                         {{-- Preço é dado SECUNDÁRIO da linha: em azul negrito ele
                                              disputava a leitura com a sigla, que é o que se procura. --}}
-                                        <span class="shrink-0 text-xs font-semibold tabular-nums text-right" style="color: var(--ui-action)">
+                                        <span class="shrink-0 text-sm font-semibold tabular-nums text-right" style="color: var(--ui-action)">
                                             @if(count($distintos) === 1)
                                                 {{ $distintos[0] <= 0 ? 'Incluído' : \App\Support\Dinheiro::brl($distintos[0]) }}
                                             @else
@@ -291,7 +429,7 @@
                                         </span>
                                     @endif
                                 </div>
-                                <div @class(['text-[11px] leading-tight mt-0.5 text-gray-500', 'hidden sm:block' => $denso])>
+                                <div class="text-sm leading-relaxed mt-0.5 text-gray-500">
                                     {{ $item['descricao'] }}@if($instancias !== '')<span class="text-gray-300"> · </span>{{ $instancias }}@endif
                                 </div>
                             </li>
@@ -311,17 +449,14 @@
             {{-- ── 4. O que NÃO cobrimos ────────────────────────────────────────────────────── --}}
             @isset($limite)
                 @if($denso)
-                    {{-- Mesma informação, sem o quadro: depois da lista não há concorrência pela
-                         atenção, então o ícone âmbar sozinho já marca que ali é ressalva. --}}
-                    {{-- Barra à esquerda, não quadro: o âmbar continua marcando a ressalva, sem
-                         desenhar mais uma caixa depois de uma lista que já não tem nenhuma. --}}
-                    <div class="flex items-start gap-2 pl-3 py-1"
-                         style="border-left: 3px solid var(--ui-tint-red-border); background-color: var(--ui-tint-amber-bg)">
+                    {{-- A ressalva usa o mesmo âmbar na borda e no fundo, com respiro para leitura. --}}
+                    <div class="flex items-start gap-3 rounded px-4 py-3"
+                         style="border: 1px solid var(--ui-tint-amber-border); background-color: var(--ui-tint-amber-bg)">
                         <svg class="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2"
                              viewBox="0 0 24 24" aria-hidden="true" style="color: var(--ui-tint-amber-text)">
                             <path stroke-linecap="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
                         </svg>
-                        <div class="text-[11px] leading-relaxed space-y-1 pr-2" style="color: var(--ui-tint-amber-text)">{{ $limite }}</div>
+                        <div class="text-sm leading-relaxed space-y-1 pr-2" style="color: var(--ui-tint-amber-text)">{{ $limite }}</div>
                     </div>
                 @else
                 {{-- Âmbar e sempre depois da lista: o limite é o que o cliente descobre tarde se a
@@ -333,7 +468,7 @@
                              viewBox="0 0 24 24" aria-hidden="true" style="color: var(--ui-tint-amber-text)">
                             <path stroke-linecap="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
                         </svg>
-                        <span class="text-[10px] font-semibold uppercase tracking-widest" style="color: var(--ui-tint-amber-text)">
+                        <span class="text-base font-semibold" style="color: var(--ui-tint-amber-text)">
                             O que não cobrimos
                         </span>
                     </div>
@@ -347,7 +482,7 @@
 
             {{-- ── 5. Nota fina ─────────────────────────────────────────────────────────────── --}}
             @isset($nota)
-                <p class="text-[11px] text-gray-500 leading-relaxed px-1">{{ $nota }}</p>
+                <p class="text-sm text-gray-500 leading-relaxed px-1">{{ $nota }}</p>
             @endisset
         </div>
 
@@ -361,3 +496,5 @@
         @endunless
     </div>
 </div>
+
+@endif

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-31
+atualizado: 2026-09-09
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -249,7 +249,9 @@ chave sobrevive órfã no navegador de quem já a tinha, sem efeito nenhum.
   rejeitada: letra solta não diz nada a quem abriu o produto hoje. Mapa `slug → path` no
   `x-visao-chips`, com fallback — visão nova aparece sem ícone em vez de quebrar — e o
   `title`/`aria-label` seguem nomeando a visão por extenso. Esconder a faixa inteira mudaria a
-  altura e violaria o invariante 2.
+  altura e violaria o invariante 2. **O ícone sai antes de o painel andar e o rótulo entra depois
+  de ele parar** — vãos `--sb-atraso-icone` / `--sb-atraso-conteudo`, ver "O chip de visão trocava de
+  conteúdo no meio do movimento".
   ⚠️ **O piso de 42px é da FAIXA, não do chip.** Com `items-stretch`, a altura do botão vira
   `42 − 16 = 26px` independente do conteúdo; o chip do rail ainda precisa de `padding-block: 0`,
   senão o ícone de 14px soma 28px contra os 26px do texto e o menu sobe 3px a cada expansão
@@ -293,6 +295,100 @@ estados — `deltaMax = 0px`, invariante 2 de pé.
 `prefers-reduced-motion` passou a zerar também `--sb-trans`/`--sb-atraso-forma`/`--sb-desloc`:
 antes só o painel parava, e o resto continuava animando (agora deslizando) sobre uma largura que
 trocava de imediato — pior que o movimento inteiro.
+
+### O chip de visão trocava de conteúdo no meio do movimento (2026-09-05)
+
+Duas queixas do Felipe, no mesmo controle: *"o texto dos botões Advogado / Contador / Imóvel só
+deve aparecer após expandir totalmente a sidebar"* e, depois, *"o ícone aparece no começo da
+transição de ícone pra frase e depois some — deveria só sumir, sem aparecer depois de começar a
+animação"*.
+
+#### A causa não era o relógio — era a CAMADA
+
+Medido com hover REAL (CDP `Input.dispatchMouseEvent` + amostras de `getComputedStyle` a cada
+35ms) na página `/app/dashboard` renderizada de verdade, não num repro: no rail fechado o chip já
+estava com **`font-size: 14px`** e `transition-property: transform`. As regras do rail não estavam
+sendo aplicadas — e não por especificidade.
+
+`motion.js::ligarPressao()` carimba `.motion-pressiona` em **todo `<button>`** da página, e
+`.motion-pressiona` declara a SHORTHAND `transition: transform var(--motion-rapida) …`, que zera
+`transition-property` para `transform`. Ela mora em **`@layer utilities`**; as regras do rail
+moram em **`@layer components`**. Camada vence especificidade: um seletor de 1 classe apagou
+`html.sidebar-rail .sidebar:hover .sidebar__visao-btn`. Resultado: os atrasos de `font-size` e
+`order` deixavam de existir e o rótulo aparecia no INSTANTE do hover, recortado dentro de um chip
+de 18px — exatamente a "frase quebrando" do relato.
+
+🔴 **Regra que fica:** a sidebar tem coreografia própria e `ligarPressao` não entra nela
+(`if (el.closest('.sidebar')) return;`, ao lado do `td, th` que já existia). Qualquer efeito
+global escrito como shorthand de `transition` em `@layer utilities` apaga a coreografia de quem
+estiver em `components` — a suspeita, quando um atraso do rail "não funciona", é a camada, não o
+tempo.
+
+#### O relógio, depois de a cascata voltar a valer
+
+O conteúdo do chip ganhou dois vãos próprios, porque texto e ícone são inversos um do outro:
+
+| Vão | Abrindo | Fechando | Rege |
+|---|---|---|---|
+| `--sb-atraso-forma` | 250ms | 210ms | rótulos, títulos, siglas, forma dos itens |
+| `--sb-atraso-conteudo` | **310ms** | 210ms | `font-size`/`order` do chip **e** o card do usuário (nome, plano · saldo, avatar, chevron) |
+| `--sb-atraso-icone` | **60ms** | **340ms** | `width`/`height`/`opacity` do `.sidebar__visao-icone` |
+
+A largura do painel roda **80→250ms** abrindo e **170→330ms** fechando. Daí os números: o rótulo
+entra 60ms DEPOIS de a expansão acabar (empatar com o fim não bastava — a largura anda no
+compositor e perde quadros, o `font-size` é cronômetro e chega na hora), e o ícone sai 20ms ANTES
+de a largura começar. Fechando é o espelho: rótulo sai antes de encolher, ícone volta só com o
+painel já parado.
+
+**Por que o ícone não pode ficar em cena durante a expansão** (foi a primeira tentativa, e o
+Felipe pegou): no rail os chips inativos estão esmagados a 0px pelo flex, então os ícones deles
+**vão aparecendo** conforme o chip ganha largura — três ícones nascendo no meio do movimento para
+sumirem 200ms depois. O chip atravessa a expansão **vazio**, de propósito.
+
+Medido na página real depois do conserto (hover em `x=30`, `hover: hover` forjado):
+
+```
+ABRE   31ms painel  64px · texto 0 · ícone 14px      (rail parado)
+ABRE  111ms painel  65px · texto 0 · ícone  0px      (ícone saiu antes do movimento)
+ABRE  242ms painel 316px · texto 0 · ícone  0px      (chip vazio durante a expansão)
+ABRE  362ms painel 320px · texto 14px                (rótulo com o painel parado)
+FECHA 217ms painel 317px · texto 14px
+FECHA 253ms painel 287px · texto 0                   (rótulo sai, chip vazio)
+FECHA 379ms painel  64px · ícone 14px                (ícone volta com o painel parado)
+```
+
+`prefers-reduced-motion` zera `--sb-atraso-conteudo` e `--sb-atraso-icone` junto com os outros vãos.
+
+#### O card do usuário segue a mesma regra (mesmo dia)
+
+*"deve aplicar a mesma coisa naquele card no final da sidebar, com o nome e perfil"*. O rodapé
+lia opacidade em `--sb-trans` (145→295ms abrindo, com deslize de 4px), isto é: o nome entrava
+**durante** a expansão, recortado pelo `overflow: hidden` do painel — o mesmo defeito do chip, com
+outra técnica. `.sidebar__user-name`, `.sidebar__user-role`, o avatar e o chevron do `<summary>`
+saíram das listas de `--sb-trans` e passaram a usar `--sb-atraso-conteudo`: somem em 80ms (antes
+de a largura se mexer) e voltam com o painel parado.
+
+A técnica é a da marca — `width: 0` + `overflow: hidden` + **`white-space: nowrap`**. O `nowrap`
+não é enfeite: com largura zero e quebra permitida, o nome viraria uma linha por letra e o rodapé
+(`flex-shrink-0`) roubaria altura do `.sidebar__nav` (`flex-1`), descendo a lista inteira.
+Conferido nos dois estados: `.sidebar__user` mede **143px** e o primeiro item do nav fica em
+**y=161** o tempo todo — invariante 2 intacto.
+
+🔴 **O chevron do card exigiu tirar `transition-transform duration-200` do markup.** É utility
+(`@layer utilities`) e apagava a `transition` declarada em `components` pela mesma razão do
+`.motion-pressiona`: a seta voltava a aparecer no INSTANTE do hover, dentro do rail de 64px,
+enquanto o nome ao lado dela esperava. O giro de 200ms passou para o CSS do rail, junto de
+`opacity` e `width`.
+
+Medido depois (página real, hover CDP):
+
+```
+ABRE  103ms painel  64px · nome/avatar/seta opacidade 0
+ABRE  312ms painel 320px · nome/avatar/seta opacidade 0   (painel já parado)
+ABRE  464ms painel 320px · nome/avatar/seta opacidade 1
+FECHA 106ms painel 320px · nome/avatar/seta opacidade 0   (palco limpo antes do movimento)
+FECHA 222ms painel 317px · largura começa a encolher
+```
 
 ### O badge que não parava de viajar (2026-08-16)
 
@@ -668,6 +764,86 @@ acima).
   `Clientes` é alta frequência — não vale.
 
 ## Log de progresso
+
+- 2026-09-09 — **`Histórico` deixou de ser linha e virou ATALHO no fim da linha da `Consulta`.**
+  Pedido do usuário, dois dias depois de ele virar item. As duas telas são metades do mesmo
+  produto (fazer a consulta · reler o que já foi consultado) e uma linha inteira de menu para a
+  segunda é cara: são 34 itens, e cada linha vira rolagem para todas as outras. CONSULTAS voltou
+  a 4 itens rasos.
+  **Como é feito:** `<x-sidebar.item>` ganhou o slot `atalho`. Quando ele existe, a linha nasce
+  dentro de `.sidebar__item-linha` (relative) e o atalho fica **fora** do `<a>` do item — link
+  dentro de link é HTML inválido, e o clique cairia no destino de fora. O botão é `absolute` na
+  ponta direita da LINHA, não da faixa: a faixa de ativo cresce por margem negativa até as bordas
+  do painel e passa por baixo dele, então o botão não anda de lugar entre repouso e selecionado
+  (medido no headless: mesma coordenada nos dois estados).
+  **Quem acende o quê:** o ITEM leva `data-active-paths="/app/consulta"` e a linha acende em
+  qualquer tela do produto — painel, histórico e detalhe do lote. Não casa com `/app/consultas`
+  por acidente, porque `matchesSidebarPath` exige igualdade ou prefixo COM barra. Qual das duas
+  metades está aberta é o atalho que diz: `[data-sidebar-atalho]` ganha
+  `sidebar__item-atalho--ativo` (chip preenchido) no mesmo passo do `setActiveLink`, por
+  `data-active-paths="/app/consulta/historico,/app/consulta/lote"`. Sem esse segundo marcador,
+  `/app/consultas` e `/app/consulta/historico` pintariam idêntico.
+  🔴 `data-no-active` no atalho é obrigatório: sem ele o `setActiveLink` o trata como link
+  genérico de conteúdo e escreve `text-gray-600` por cima da cor dele — a mesma razão pela qual
+  todo link da topbar leva o atributo.
+  ⚠️ **O atalho não existe no rail fechado.** `right: 5px` dentro de 64px o põe em cima do ícone
+  do item, e 40px úteis não comportam dois alvos: ele some por opacidade (`--sb-texto`, como o
+  rótulo — `display` agendado pipoca no meio da animação) e leva `pointer-events: none` enquanto
+  invisível, para não roubar o clique da linha. Quem precisa do histórico com o menu retraído tem
+  o Ctrl+K, o link do cabeçalho de `/app/consultas` e o próprio painel. É o preço da troca, e é
+  também por isso que o botão leva `title` + `aria-label`: ícone de 15px sem rótulo não se explica
+  sozinho. Em toque ele cresce para 34px.
+  Mexe em `app.css` → **exige `npm run build`**, e em `layout.js` (cache-bust por `filemtime`).
+
+- 2026-09-07 — **`Histórico` virou item de CONSULTAS.** Pedido do usuário. Até aqui o histórico de
+  consultas só existia em dois lugares: o cabeçalho de `/app/consultas` e o Ctrl+K. De qualquer
+  outra tela, abrir um lote antigo custava uma parada no painel de consulta — e o painel é a tela
+  de *fazer* consulta, não a de *reler*. A decisão de 2026-07-22 ("histórico e saldo moram no
+  cabeçalho da tela") fica revogada só para o histórico; o link do cabeçalho permanece, porque ali
+  ele é atalho de contexto, não navegação.
+  ⚠️ O `href` é `/app/consulta/historico`, no **singular**. `/app/consultas/historico` existe como
+  redirect legado e é justamente o que não pode entrar aqui: `matchesSidebarPath` casa por prefixo,
+  então ele acenderia o item `Consulta` (`/app/consultas`) junto com este.
+  O item leva `data-active-paths="/app/consulta/lote"` — `/app/consulta/lote/{id}` era a única tela
+  de consulta que não acendia item nenhum, porque `/app/consultas` não é prefixo dela.
+  CONSULTAS passou de 4 para 5 itens rasos. Só blade — não exige `npm run build`.
+  ⚠️ **Superado em 2026-09-09** (entrada acima): o destino é o mesmo, mas a peça deixou de ser uma
+  linha e virou atalho no fim da linha da `Consulta`. O que continua valendo daqui é o endereço
+  canônico no singular e o motivo de o histórico estar na sidebar.
+
+- 2026-09-05 — **O card do usuário (nome · plano · saldo) entra junto com o chip.** Ele lia
+  opacidade em `--sb-trans`, então o nome aparecia durante a expansão, recortado pela borda do
+  rail. Nome, plano/saldo, avatar e chevron passaram para `--sb-atraso-conteudo` (o vão foi
+  renomeado de `--sb-atraso-chip`, porque agora rege os dois): somem em 80ms, voltam com o painel
+  parado. Técnica da marca (`width: 0` + `nowrap`), então o rodapé continua medindo 143px nos dois
+  estados. O chevron precisou perder `transition-transform duration-200` do markup — utility
+  apagando a coreografia de novo, mesma armadilha do `.motion-pressiona`; o giro foi para o CSS.
+
+- 2026-09-05 — **O chip de visão parou de trocar de conteúdo no meio da expansão.** A causa não
+  era tempo: `motion.js::ligarPressao()` carimbava `.motion-pressiona` em todo `<button>`, e a
+  shorthand `transition: transform …` dessa classe — que mora em `@layer utilities`, camada que
+  vence `components` — zerava `transition-property` do chip e matava os atrasos de `font-size` e
+  `order`. O rótulo aparecia no instante do hover, recortado dentro de um chip de 18px.
+  `ligarPressao` deixou de entrar na `.sidebar`. Com a cascata de pé, o conteúdo do chip ganhou
+  vãos próprios: `--sb-atraso-conteudo` (rótulo entra em 310ms, 60ms depois de a largura parar) e
+  `--sb-atraso-icone` (ícone sai em 60ms abrindo, volta em 340ms fechando — com o painel parado
+  nos dois casos). O chip atravessa o movimento vazio: segurar o ícone punha os três em cena no
+  meio da expansão, porque os inativos estão esmagados a 0px pelo flex e vão aparecendo conforme
+  o chip cresce. Medido com hover real (CDP) na página renderizada, não em repro. Só CSS/JS —
+  exige `npm run build`.
+
+- 2026-09-05 — **O rótulo dos chips de visão só entra com a sidebar já aberta.** `font-size: 0` no
+  rail fechado valia só para o chip ATIVO; os dois inativos mantinham texto de 14px e apareciam
+  recortados pelo `overflow: hidden` ("Contad", "Imó") a partir de 145ms, com o painel ainda
+  crescendo — meia palavra antes de haver largura para a palavra inteira. A regra passou a valer
+  para os três (`.sidebar__visao-btn`, sem o `--ativa`), então os rótulos voltam de uma vez em
+  `--sb-atraso-forma` (250ms = fim exato da largura do painel). Nada muda no fechamento: a
+  opacidade dos inativos zera em 210ms, antes do `font-size` cair. Só CSS — exige `npm run build`.
+
+- 2026-09-05 — **Patrimônio não mostra mais `Breve` para quem já acessa o acervo real.** O pill
+  passou a ler `BuscaBens::acervoLiberado()`: admin na janela fechada e qualquer usuário quando a
+  janela pública estiver aberta veem apenas `Patrimônio`; quem ainda cai na vitrine continua vendo
+  `Breve`. Menu e destino deixam de se contradizer durante uso e demonstração.
 
 - 2026-08-31 — **Advogado passou a vir antes de Contador no seletor de visão.** A ordem canônica
   de `User::VISOES`/`VISOES_LABEL` agora é Advogado · Contador · Imóvel. O cadastro acompanha a

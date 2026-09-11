@@ -1,11 +1,11 @@
-@php($temaLiberado = (bool) (auth()->user()?->is_admin))
+@php($temaLiberado = \App\Support\Marca::requisicaoNoHostApi() || (bool) (auth()->user()?->is_admin))
 {{--
     Tema antes da primeira pintura. O script é intencionalmente inline e vem antes do CSS:
     carregar a preferência depois do bundle produziria um clarão branco no modo escuro.
 
-    Modo escuro em breve para o público geral: só admin resolve preferência salva/sistema.
-    Todo o resto é travado em claro aqui em cima, antes da pintura — não é só o botão que
-    esconde, é o tema que nunca liga.
+    No host dedicado da API o tema está liberado para todos. Nos demais hosts, a liberação
+    assistida continua restrita a admin: quem não está liberado é travado em claro aqui em cima,
+    antes da pintura — não é só o botão que esconde, é o tema que nunca liga.
 --}}
 <meta name="color-scheme" content="{{ $temaLiberado ? 'light dark' : 'light' }}">
 <script>

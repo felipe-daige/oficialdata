@@ -26,20 +26,20 @@
  <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
  <div class="flex items-center justify-between">
  <div>
- <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Análise Fiscal</span>
- <p class="text-xs text-gray-500 mt-0.5">Cruzamentos, indicadores e alertas gerados automaticamente.</p>
+ <span class="text-base font-semibold text-gray-900">Análise Fiscal</span>
+ <p class="text-sm text-gray-500 mt-0.5">Cruzamentos, indicadores e alertas gerados automaticamente.</p>
  </div>
  </div>
  @if($totalAlertas > 0)
  <div class="flex items-center gap-2 mt-2">
  @if($totalDanger > 0)
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: #dc2626">{{ $totalDanger }} {{ $totalDanger === 1 ? 'crítico' : 'críticos' }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: #dc2626">{{ $totalDanger }} {{ $totalDanger === 1 ? 'crítico' : 'críticos' }}</span>
  @endif
  @if($totalWarning > 0)
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: #b45309">{{ $totalWarning }} {{ $totalWarning === 1 ? 'atenção' : 'atenção' }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: #b45309">{{ $totalWarning }} {{ $totalWarning === 1 ? 'atenção' : 'atenção' }}</span>
  @endif
  @if($totalInfo > 0)
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: #374151">{{ $totalInfo }} info</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: #374151">{{ $totalInfo }} info</span>
  @endif
  </div>
  @endif
@@ -59,44 +59,44 @@
  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
  @if(isset($kpi['ticket_medio_entradas']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Ticket Médio Entradas</p>
+ <p class="text-sm text-gray-500 font-medium">Ticket Médio Entradas</p>
  <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format($kpi['ticket_medio_entradas'], 2, ',', '.') }}</p>
  </div>
  @endif
  @if(isset($kpi['ticket_medio_saidas']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Ticket Médio Saídas</p>
+ <p class="text-sm text-gray-500 font-medium">Ticket Médio Saídas</p>
  <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format($kpi['ticket_medio_saidas'], 2, ',', '.') }}</p>
  </div>
  @endif
  @if(isset($kpi['total_impostos_periodo']) || isset($kpi['total_impostos_declarados']))
  @php $totalImpostos = $kpi['total_impostos_periodo'] ?? $kpi['total_impostos_declarados'] ?? 0; @endphp
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Total Impostos</p>
+ <p class="text-sm text-gray-500 font-medium">Total Impostos</p>
  <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format($totalImpostos, 2, ',', '.') }}</p>
  </div>
  @endif
  @if(isset($kpi['carga_tributaria_percentual']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Carga Tributária</p>
+ <p class="text-sm text-gray-500 font-medium">Carga Tributária</p>
  <p class="text-lg font-bold text-gray-900">{{ number_format($kpi['carga_tributaria_percentual'], 1, ',', '.') }}%</p>
  </div>
  @endif
  @if(isset($kpi['total_entradas']))
  <div class="bg-gray-50 border border-gray-300 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Total Entradas</p>
+ <p class="text-sm text-gray-500 font-medium">Total Entradas</p>
  <p class="text-lg font-bold text-gray-800">R$&nbsp;{{ number_format(is_array($kpi['total_entradas']) ? ($kpi['total_entradas']['valor'] ?? 0) : $kpi['total_entradas'], 2, ',', '.') }}</p>
  @if(is_array($kpi['total_entradas']) && isset($kpi['total_entradas']['count']))
- <a href="/app/notas?tipo_operacao=entrada&importacao_id={{ $importacao->id }}" data-link class="text-[10px] text-gray-500 hover:text-gray-700 hover:underline">{{ $kpi['total_entradas']['count'] }} notas →</a>
+ <a href="/app/notas?tipo_operacao=entrada&importacao_id={{ $importacao->id }}" data-link class="text-sm text-gray-500 hover:text-gray-700 hover:underline">{{ $kpi['total_entradas']['count'] }} notas →</a>
  @endif
  </div>
  @endif
  @if(isset($kpi['total_saidas']))
  <div class="bg-gray-50 border border-gray-300 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide font-medium">Total Saídas</p>
+ <p class="text-sm text-gray-500 font-medium">Total Saídas</p>
  <p class="text-lg font-bold text-gray-800">R$&nbsp;{{ number_format(is_array($kpi['total_saidas']) ? ($kpi['total_saidas']['valor'] ?? 0) : $kpi['total_saidas'], 2, ',', '.') }}</p>
  @if(is_array($kpi['total_saidas']) && isset($kpi['total_saidas']['count']))
- <a href="/app/notas?tipo_operacao=saida&importacao_id={{ $importacao->id }}" data-link class="text-[10px] text-gray-500 hover:text-gray-700 hover:underline">{{ $kpi['total_saidas']['count'] }} notas →</a>
+ <a href="/app/notas?tipo_operacao=saida&importacao_id={{ $importacao->id }}" data-link class="text-sm text-gray-500 hover:text-gray-700 hover:underline">{{ $kpi['total_saidas']['count'] }} notas →</a>
  @endif
  </div>
  @endif
@@ -117,11 +117,11 @@
  <span class="text-sm font-semibold text-gray-900">ICMS Declarado vs Notas</span>
  @foreach($alertasIcms->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
  @endforeach
  </div>
  <div class="flex items-center gap-2">
- <span class="text-xs text-gray-500">R$&nbsp;{{ number_format($icmsVs['declarado_recolher'] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-sm text-gray-500">R$&nbsp;{{ number_format($icmsVs['declarado_recolher'] ?? 0, 2, ',', '.') }}</span>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
  </div>
  </summary>
@@ -131,12 +131,12 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
  @if(!empty($alerta['valor']))
- <p class="text-xs text-gray-400 mt-1">Valor: {{ is_numeric($alerta['valor']) ? (is_float($alerta['valor'] + 0) ? 'R$ ' . number_format($alerta['valor'], 2, ',', '.') : $alerta['valor']) : $alerta['valor'] }}</p>
+ <p class="text-sm text-gray-500 mt-1">Valor: {{ is_numeric($alerta['valor']) ? (is_float($alerta['valor'] + 0) ? 'R$ ' . number_format($alerta['valor'], 2, ',', '.') : $alerta['valor']) : $alerta['valor'] }}</p>
  @endif
  </div>
  @endforeach
@@ -144,8 +144,8 @@
  <div class="overflow-x-auto">
  <table class="min-w-full text-sm">
  <thead><tr class="border-b border-gray-300">
- <th class="text-left py-2 px-3 text-xs font-medium text-gray-500 uppercase">Métrica</th>
- <th class="text-right py-2 px-3 text-xs font-medium text-gray-500 uppercase">Valor</th>
+ <th class="text-left py-2 px-3 text-sm font-medium text-gray-500 uppercase">Métrica</th>
+ <th class="text-right py-2 px-3 text-sm font-medium text-gray-500 uppercase">Valor</th>
  </tr></thead>
  <tbody class="divide-y divide-gray-100">
  <tr><td class="py-2 px-3 text-gray-700">Débitos Declarados (E110)</td><td class="py-2 px-3 text-right font-mono text-gray-900">R$&nbsp;{{ number_format($icmsVs['declarado_debitos'] ?? 0, 2, ',', '.') }}</td></tr>
@@ -157,7 +157,7 @@
  </tbody>
  </table>
  @if(!empty($icmsVs['nota']))
- <p class="text-xs text-gray-400 mt-2 px-3 italic">{{ $icmsVs['nota'] }}</p>
+ <p class="text-sm text-gray-500 mt-2 px-3 italic">{{ $icmsVs['nota'] }}</p>
  @endif
  </div>
  </div>
@@ -175,15 +175,15 @@
  <div class="flex items-center gap-2">
  <span class="text-sm font-semibold text-gray-900">Concentração de Fornecedores</span>
  @if($conc['concentracao_alta'] ?? false)
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">Alta</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #b45309">Alta</span>
  @endif
  @foreach($alertasParticipantes->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
  @endforeach
  </div>
  <div class="flex items-center gap-2">
- <span class="text-xs text-gray-500">R$&nbsp;{{ number_format($conc['total_entradas_valor'] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-sm text-gray-500">R$&nbsp;{{ number_format($conc['total_entradas_valor'] ?? 0, 2, ',', '.') }}</span>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
  </div>
  </summary>
@@ -192,29 +192,29 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
  </div>
  @endforeach
- <p class="text-xs text-gray-500 mb-2">Total entradas: <span class="font-medium text-gray-700">R$&nbsp;{{ number_format($conc['total_entradas_valor'] ?? 0, 2, ',', '.') }}</span></p>
+ <p class="text-sm text-gray-500 mb-2">Total entradas: <span class="font-medium text-gray-700">R$&nbsp;{{ number_format($conc['total_entradas_valor'] ?? 0, 2, ',', '.') }}</span></p>
  <div class="overflow-x-auto">
  <table class="min-w-full text-sm">
  <thead><tr class="border-b border-gray-300">
- <th class="text-left py-2 px-3 text-xs font-medium text-gray-500 uppercase">#</th>
- <th class="text-left py-2 px-3 text-xs font-medium text-gray-500 uppercase">CNPJ</th>
- <th class="text-left py-2 px-3 text-xs font-medium text-gray-500 uppercase">Razão Social</th>
- <th class="text-right py-2 px-3 text-xs font-medium text-gray-500 uppercase">Notas</th>
- <th class="text-right py-2 px-3 text-xs font-medium text-gray-500 uppercase">Valor</th>
- <th class="text-right py-2 px-3 text-xs font-medium text-gray-500 uppercase">%</th>
+ <th class="text-left py-2 px-3 text-sm font-medium text-gray-500 uppercase">#</th>
+ <th class="text-left py-2 px-3 text-sm font-medium text-gray-500 uppercase">CNPJ</th>
+ <th class="text-left py-2 px-3 text-sm font-medium text-gray-500 uppercase">Razão Social</th>
+ <th class="text-right py-2 px-3 text-sm font-medium text-gray-500 uppercase">Notas</th>
+ <th class="text-right py-2 px-3 text-sm font-medium text-gray-500 uppercase">Valor</th>
+ <th class="text-right py-2 px-3 text-sm font-medium text-gray-500 uppercase">%</th>
  </tr></thead>
  <tbody class="divide-y divide-gray-100">
  @foreach($conc['top_5'] as $i => $forn)
  @php $fornCnpj = $forn['documento'] ?? $forn['cnpj'] ?? null; @endphp
  <tr>
- <td class="py-2 px-3 text-gray-400 text-xs">{{ $i + 1 }}</td>
- <td class="py-2 px-3 font-mono text-xs">
+ <td class="py-2 px-3 text-gray-500 text-sm">{{ $i + 1 }}</td>
+ <td class="py-2 px-3 font-mono text-sm">
  @if($fornCnpj)
  <a href="/app/notas?participante_cnpj={{ $fornCnpj }}" data-link class="text-gray-600 hover:text-gray-900 hover:underline">{{ $fornCnpj }}</a>
  @else — @endif
@@ -242,14 +242,14 @@
  <summary class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50/50 transition-colors">
  <div class="flex items-center gap-2">
  <span class="text-sm font-semibold text-gray-900">Notas Irregulares</span>
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #dc2626">{{ $irreg['count'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #dc2626">{{ $irreg['count'] }}</span>
  @foreach($alertasNotas->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }} {{ $cfg['label'] }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }} {{ $cfg['label'] }}</span>
  @endforeach
  </div>
  <div class="flex items-center gap-2">
- <span class="text-xs text-gray-500">R$&nbsp;{{ number_format($irreg['valor_total'] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-sm text-gray-500">R$&nbsp;{{ number_format($irreg['valor_total'] ?? 0, 2, ',', '.') }}</span>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
  </div>
  </summary>
@@ -258,19 +258,19 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
  @if(!empty($alerta['valor']))
- <p class="text-xs text-gray-400 mt-1">Valor: {{ is_numeric($alerta['valor']) ? (is_float($alerta['valor'] + 0) ? 'R$ ' . number_format($alerta['valor'], 2, ',', '.') : $alerta['valor']) : $alerta['valor'] }}</p>
+ <p class="text-sm text-gray-500 mt-1">Valor: {{ is_numeric($alerta['valor']) ? (is_float($alerta['valor'] + 0) ? 'R$ ' . number_format($alerta['valor'], 2, ',', '.') : $alerta['valor']) : $alerta['valor'] }}</p>
  @endif
  </div>
  @endforeach
  @if(!empty($irreg['resumo_por_situacao']))
  <div class="flex flex-wrap gap-2 mb-3">
  @foreach($irreg['resumo_por_situacao'] as $cod => $sit)
- <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-700">
+ <span class="px-2 py-1 bg-gray-100 rounded text-sm text-gray-700">
  {{ $sit['label'] ?? 'Cód. '.$cod }}: <span class="font-bold">{{ $sit['count'] ?? 0 }}</span>
  </span>
  @endforeach
@@ -278,7 +278,7 @@
  @endif
  @if(!empty($irreg['lista']))
  <div class="overflow-x-auto max-h-64 overflow-y-auto">
- <table class="min-w-full text-xs">
+ <table class="min-w-full text-sm">
  <thead class="sticky top-0 bg-white"><tr class="border-b border-gray-200">
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Nº Doc</th>
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Situação</th>
@@ -315,19 +315,19 @@
  <summary class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50/50 transition-colors">
  <div class="flex items-center gap-2">
  <span class="text-sm font-semibold text-gray-900">Notas em Situação Especial</span>
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #374151">{{ $espec['count'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #374151">{{ $espec['count'] }}</span>
  </div>
  <div class="flex items-center gap-2">
- <span class="text-xs text-gray-500">R$&nbsp;{{ number_format($espec['valor_total'] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-sm text-gray-500">R$&nbsp;{{ number_format($espec['valor_total'] ?? 0, 2, ',', '.') }}</span>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
  </div>
  </summary>
  <div class="px-4 pb-4">
- <p class="text-xs text-gray-600 mb-2">Notas legítimas em regime especial, extemporâneas ou complementares.</p>
+ <p class="text-sm text-gray-600 mb-2">Notas legítimas em regime especial, extemporâneas ou complementares.</p>
  @if(!empty($espec['resumo_por_situacao']))
  <div class="flex flex-wrap gap-2 mb-3">
  @foreach($espec['resumo_por_situacao'] as $cod => $sit)
- <span class="px-2 py-1 bg-gray-100 border border-gray-300 rounded text-xs text-gray-700">
+ <span class="px-2 py-1 bg-gray-100 border border-gray-300 rounded text-sm text-gray-700">
  {{ $sit['label'] ?? 'Cód. '.$cod }}: <span class="font-bold">{{ $sit['count'] ?? 0 }}</span>
  </span>
  @endforeach
@@ -335,7 +335,7 @@
  @endif
  @if(!empty($espec['lista']))
  <div class="overflow-x-auto max-h-64 overflow-y-auto">
- <table class="min-w-full text-xs">
+ <table class="min-w-full text-sm">
  <thead class="sticky top-0 bg-white"><tr class="border-b border-gray-200">
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Nº Doc</th>
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Situação</th>
@@ -372,22 +372,22 @@
  <summary class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50/50 transition-colors">
  <span class="text-sm font-semibold text-gray-900">Duplicatas</span>
  <div class="flex items-center gap-2">
- <span class="text-xs text-gray-500">{{ $dup['count'] }} · R$&nbsp;{{ number_format($dup['valor_total_potencial'] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-sm text-gray-500">{{ $dup['count'] }} · R$&nbsp;{{ number_format($dup['valor_total_potencial'] ?? 0, 2, ',', '.') }}</span>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
  </div>
  </summary>
  <div class="px-4 pb-4">
  <div class="grid grid-cols-3 gap-3">
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Quantidade</p>
+ <p class="text-sm text-gray-500">Quantidade</p>
  <p class="text-lg font-bold text-gray-700">{{ $dup['count'] }}</p>
  </div>
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Valor Potencial</p>
+ <p class="text-sm text-gray-500">Valor Potencial</p>
  <p class="text-lg font-bold text-gray-800">R$&nbsp;{{ number_format($dup['valor_total_potencial'] ?? 0, 2, ',', '.') }}</p>
  </div>
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">% do Total</p>
+ <p class="text-sm text-gray-500">% do Total</p>
  <p class="text-lg font-bold text-gray-700">{{ number_format($dup['percentual_do_total'] ?? 0, 1, ',', '.') }}%</p>
  </div>
  </div>
@@ -407,11 +407,11 @@
  <span class="text-sm font-semibold text-gray-900">Análise de Frete</span>
  @foreach($alertasLogistica->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
  @endforeach
  </div>
  <div class="flex items-center gap-2">
- <span class="text-xs text-gray-500">R$&nbsp;{{ number_format($frete['total_frete'] ?? 0, 2, ',', '.') }}</span>
+ <span class="text-sm text-gray-500">R$&nbsp;{{ number_format($frete['total_frete'] ?? 0, 2, ',', '.') }}</span>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
  </div>
  </summary>
@@ -420,7 +420,7 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
@@ -428,25 +428,25 @@
  @endforeach
  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Total Frete</p>
+ <p class="text-sm text-gray-500">Total Frete</p>
  <p class="text-sm font-bold text-gray-800">R$&nbsp;{{ number_format($frete['total_frete'] ?? 0, 2, ',', '.') }}</p>
  </div>
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Total Mercadorias</p>
+ <p class="text-sm text-gray-500">Total Mercadorias</p>
  <p class="text-sm font-bold text-gray-800">R$&nbsp;{{ number_format($frete['total_mercadorias'] ?? 0, 2, ',', '.') }}</p>
  </div>
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">% Frete/Mercad.</p>
+ <p class="text-sm text-gray-500">% Frete/Mercad.</p>
  <p class="text-sm font-bold text-gray-700">{{ number_format($frete['percentual_frete_sobre_mercadorias'] ?? 0, 1, ',', '.') }}%</p>
  </div>
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">CT-es</p>
+ <p class="text-sm text-gray-500">CT-es</p>
  <p class="text-sm font-bold text-gray-800">{{ $frete['total_ctes'] ?? 0 }}</p>
  </div>
  </div>
  @if(!empty($frete['rotas']))
- <p class="text-xs font-medium text-gray-600 mb-1.5">Top 5 Rotas</p>
- <table class="min-w-full text-xs tabela-cards">
+ <p class="text-sm font-medium text-gray-600 mb-1.5">Top 5 Rotas</p>
+ <table class="min-w-full text-sm tabela-cards">
  <thead><tr class="border-b border-gray-300">
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Rota (Origem → Destino)</th>
  <th class="text-right py-1.5 px-2 text-gray-500 uppercase">CT-es</th>
@@ -478,14 +478,14 @@
  <div class="flex items-center gap-2">
  <span class="text-sm font-semibold text-gray-900">Obrigações a Vencer</span>
  @if(($obr['vencidas'] ?? 0) > 0)
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #dc2626">{{ $obr['vencidas'] }} vencida{{ ($obr['vencidas'] ?? 0) > 1 ? 's' : '' }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #dc2626">{{ $obr['vencidas'] }} vencida{{ ($obr['vencidas'] ?? 0) > 1 ? 's' : '' }}</span>
  @endif
  @if(($obr['proximas_7_dias'] ?? 0) > 0)
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: #b45309">{{ $obr['proximas_7_dias'] }} próx.</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: #b45309">{{ $obr['proximas_7_dias'] }} próx.</span>
  @endif
  @foreach($alertasObrigacoes->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }} {{ $cfg['label'] }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }} {{ $cfg['label'] }}</span>
  @endforeach
  </div>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -495,15 +495,15 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
  </div>
  @endforeach
- <p class="text-xs text-gray-500 mb-2">Total a recolher: <span class="font-bold text-gray-700">R$&nbsp;{{ number_format($obr['total_a_recolher'] ?? $obr['total_recolher'] ?? 0, 2, ',', '.') }}</span></p>
+ <p class="text-sm text-gray-500 mb-2">Total a recolher: <span class="font-bold text-gray-700">R$&nbsp;{{ number_format($obr['total_a_recolher'] ?? $obr['total_recolher'] ?? 0, 2, ',', '.') }}</span></p>
  <div class="overflow-x-auto">
- <table class="min-w-full text-xs">
+ <table class="min-w-full text-sm">
  <thead><tr class="border-b border-gray-300">
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Tipo</th>
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">Cód. Receita</th>
@@ -515,7 +515,7 @@
  @foreach($obr['lista'] ?? $obr['obrigacoes'] ?? [] as $ob)
  @php
  $dias = $ob['dias_para_vencimento'] ?? null;
- $diasClass = $dias === null ? 'text-gray-400' : ($dias < 0 ? 'text-gray-700 font-bold' : ($dias <= 7 ? 'text-gray-700 font-bold' : 'text-gray-700'));
+ $diasClass = $dias === null ? 'text-gray-500' : ($dias < 0 ? 'text-gray-700 font-bold' : ($dias <= 7 ? 'text-gray-700 font-bold' : 'text-gray-700'));
  $diasLabel = $dias === null ? '—' : ($dias < 0 ? 'Vencida' : ($dias == 0 ? 'Hoje' : $dias . 'd'));
  @endphp
  <tr>
@@ -545,7 +545,7 @@
  <span class="text-sm font-semibold text-gray-900">Alertas do Catálogo</span>
  @foreach($alertasCatalogo->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
  @endforeach
  </div>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -555,7 +555,7 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
@@ -564,34 +564,34 @@
  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
  @if(isset($cat['itens_sem_ncm']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Sem NCM</p>
+ <p class="text-sm text-gray-500">Sem NCM</p>
  <p class="text-lg font-bold text-gray-700">{{ $cat['itens_sem_ncm'] }}</p>
  </div>
  @endif
  @if(isset($cat['itens_aliq_zero']) || isset($cat['itens_aliquota_zero']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Alíq. Zero</p>
+ <p class="text-sm text-gray-500">Alíq. Zero</p>
  <p class="text-lg font-bold text-gray-800">{{ $cat['itens_aliq_zero'] ?? $cat['itens_aliquota_zero'] ?? 0 }}</p>
  </div>
  @endif
  @if(isset($cat['total_itens']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Total Itens</p>
+ <p class="text-sm text-gray-500">Total Itens</p>
  <p class="text-lg font-bold text-gray-800">{{ $cat['total_itens'] }}</p>
  </div>
  @endif
  </div>
  @php $ncmDist = $cat['distribuicao_ncm'] ?? $cat['top_capitulos_ncm'] ?? []; @endphp
  @if(!empty($ncmDist))
- <p class="text-xs font-medium text-gray-600 mt-3 mb-1.5">Top Capítulos NCM</p>
+ <p class="text-sm font-medium text-gray-600 mt-3 mb-1.5">Top Capítulos NCM</p>
  <div class="space-y-1">
  @foreach($ncmDist as $cap)
  <div class="flex items-center justify-between px-2 py-1.5 bg-gray-50 rounded">
- <span class="text-xs text-gray-700 font-mono">Cap. {{ $cap['cod_gen'] ?? $cap['capitulo'] ?? '—' }}</span>
+ <span class="text-sm text-gray-700 font-mono">Cap. {{ $cap['cod_gen'] ?? $cap['capitulo'] ?? '—' }}</span>
  <div class="flex items-center gap-2">
- <span class="text-xs font-medium text-gray-700">{{ $cap['count'] ?? 0 }} itens</span>
+ <span class="text-sm font-medium text-gray-700">{{ $cap['count'] ?? 0 }} itens</span>
  @if(isset($cap['percentual']))
- <span class="text-xs text-gray-400">({{ number_format($cap['percentual'], 1, ',', '.') }}%)</span>
+ <span class="text-sm text-gray-500">({{ number_format($cap['percentual'], 1, ',', '.') }}%)</span>
  @endif
  </div>
  </div>
@@ -614,7 +614,7 @@
  <span class="text-sm font-semibold text-gray-900">Análise Geográfica</span>
  @foreach($alertasGeo->groupBy('tipo') as $tipo => $group)
  @php $cfg = $alertaTipoConfig[$tipo] ?? $alertaTipoConfig['info']; @endphp
- <span class="text-[10px] font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
+ <span class="text-sm font-bold text-white px-2 py-0.5 rounded" style="background-color: {{ $cfg['badgeHex'] }}">{{ $group->count() }}</span>
  @endforeach
  </div>
  <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -624,7 +624,7 @@
  @php $cfg = $alertaTipoConfig[$alerta['tipo'] ?? 'info'] ?? $alertaTipoConfig['info']; @endphp
  <div class="border-l-4 {{ $cfg['border'] }} bg-white rounded p-3 mb-2">
  <div class="flex items-center gap-2 mb-1">
- <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
+ <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color: {{ $cfg['badgeHex'] }}">{{ $cfg['label'] }}</span>
  <span class="text-sm font-semibold text-gray-900">{{ $alerta['titulo'] ?? '' }}</span>
  </div>
  <p class="text-sm text-gray-600">{{ $alerta['descricao'] ?? $alerta['mensagem'] ?? '' }}</p>
@@ -634,16 +634,16 @@
  @php $interest = $geo['operacoes_interestaduais']; @endphp
  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Interestaduais</p>
+ <p class="text-sm text-gray-500">Interestaduais</p>
  <p class="text-sm font-bold text-gray-800">{{ $interest['count'] ?? 0 }} notas</p>
  </div>
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">Valor Interestadual</p>
+ <p class="text-sm text-gray-500">Valor Interestadual</p>
  <p class="text-sm font-bold text-gray-800">R$&nbsp;{{ number_format($interest['valor_total'] ?? $interest['valor'] ?? 0, 2, ',', '.') }}</p>
  </div>
  @if(isset($interest['percentual']))
  <div class="bg-gray-50 rounded p-3 text-center">
- <p class="text-[10px] text-gray-500 uppercase tracking-wide">% Interestadual</p>
+ <p class="text-sm text-gray-500">% Interestadual</p>
  <p class="text-sm font-bold text-gray-800">{{ number_format($interest['percentual'], 1, ',', '.') }}%</p>
  </div>
  @endif
@@ -652,9 +652,9 @@
  @php $ufsData = $geo['ufs_origem'] ?? $geo['ufs'] ?? []; @endphp
  @if(!empty($ufsData))
  @if(isset($geo['uf_declarante']))
- <p class="text-xs text-gray-500 mb-1.5">UF declarante: <span class="font-bold text-gray-700">{{ $geo['uf_declarante'] }}</span></p>
+ <p class="text-sm text-gray-500 mb-1.5">UF declarante: <span class="font-bold text-gray-700">{{ $geo['uf_declarante'] }}</span></p>
  @endif
- <table class="min-w-full text-xs tabela-cards">
+ <table class="min-w-full text-sm tabela-cards">
  <thead><tr class="border-b border-gray-300">
  <th class="text-left py-1.5 px-2 text-gray-500 uppercase">UF</th>
  <th class="text-right py-1.5 px-2 text-gray-500 uppercase">Notas</th>

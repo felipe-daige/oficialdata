@@ -58,7 +58,7 @@
                     {{-- Card: Tipo de Pessoa + Dados --}}
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Dados do Participante</span>
+                            <span class="text-base font-semibold text-gray-900">Dados do Participante</span>
                         </div>
                         <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-5">
 
@@ -76,7 +76,7 @@
                                     </div>
                                     <div class="text-left">
                                         <span class="block text-sm font-semibold text-gray-900">Pessoa Jurídica</span>
-                                        <span class="block text-xs text-gray-500">CNPJ</span>
+                                        <span class="block text-sm text-gray-500">CNPJ</span>
                                     </div>
                                 </button>
                                 <button type="button" id="np_btn_pf"
@@ -89,7 +89,7 @@
                                     </div>
                                     <div class="text-left">
                                         <span class="block text-sm font-semibold text-gray-900">Pessoa Física</span>
-                                        <span class="block text-xs text-gray-500">CPF</span>
+                                        <span class="block text-sm text-gray-500">CPF</span>
                                     </div>
                                 </button>
                                 </div>
@@ -203,7 +203,7 @@
                                         @endforeach
                                     </select>
                                     @if($crtSugerido)
-                                        <p class="mt-1 text-xs text-gray-500">Sugerido pelo regime consultado ({{ $regimeRfb }}). Salve para confirmar.</p>
+                                        <p class="mt-1 text-sm text-gray-500">Sugerido pelo regime consultado ({{ $regimeRfb }}). Salve para confirmar.</p>
                                     @endif
                                 </div>
                                 <div id="np_campo_telefone">
@@ -229,7 +229,7 @@
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Regime Tributário (Receita Federal)</label>
                                     <input type="text" value="{{ $regimeRfb }}{{ $participante->regime_tributario_origem === \App\Services\Consultas\RegimeEstimadoResolver::ORIGEM ? ' (estimado)' : '' }}" readonly
                                         class="w-full px-3 py-2 border border-gray-200 rounded text-sm bg-gray-50 text-gray-600">
-                                    <p class="mt-1 text-xs text-gray-500">
+                                    <p class="mt-1 text-sm text-gray-500">
                                         Vem da consulta cadastral{{ $participante->regime_tributario_nota ? ' — '.$participante->regime_tributario_nota : '' }}.
                                     </p>
                                 </div>
@@ -258,7 +258,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <p class="mt-1 text-xs text-gray-500">
+                                <p class="mt-1 text-sm text-gray-500">
                                     Contraparte da sua empresa ou de um cliente que você gerencia.
                                 </p>
                             </div>
@@ -287,7 +287,7 @@
                                         </option>
                                     @endforeach
                                 </select>
-                                <p class="mt-1 text-xs text-gray-500">
+                                <p class="mt-1 text-sm text-gray-500">
                                     Só organiza a carteira: não muda preço, consulta nem acesso.
                                 </p>
                             </div>
@@ -297,7 +297,7 @@
                     {{-- Card: Endereço --}}
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
                         <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-                            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Endereço</span>
+                            <span class="text-base font-semibold text-gray-900">Endereço</span>
                         </div>
                         <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
                             {{-- CEP --}}
@@ -318,7 +318,7 @@
                                     <button
                                         type="button"
                                         id="np_btn_buscar_cep"
-                                        class="px-3 py-2 bg-gray-100 text-gray-700 rounded text-xs font-semibold hover:bg-gray-200 border border-gray-300 transition-colors"
+                                        class="px-3 py-2 bg-gray-100 text-gray-700 rounded text-sm font-semibold hover:bg-gray-200 border border-gray-300 transition-colors"
                                     >
                                         Buscar
                                     </button>
@@ -441,16 +441,16 @@
             {{-- Preview em seção própria: não reduz a largura do formulário. --}}
             <div>
                 <div class="bg-white rounded border border-gray-300 p-4 sm:p-6">
-                    <h3 class="text-xs uppercase tracking-wide text-gray-400 font-semibold mb-4">Preview</h3>
+                    <h3 class="text-sm text-gray-600 font-semibold mb-4">Preview</h3>
                     <div class="space-y-4">
                         <div class="flex items-center gap-2">
                             <span id="np_preview_badge"
-                                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-white"
+                                class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white"
                                 style="background-color: {{ $tipoDoc === 'PJ' ? '#374151' : '#9ca3af' }}">
                                 {{ $tipoDoc }}
                             </span>
                             <span id="np_preview_cliente_badge"
-                                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-white {{ ($isEditing && $participante->cliente_id) ? '' : 'hidden' }}"
+                                class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white {{ ($isEditing && $participante->cliente_id) ? '' : 'hidden' }}"
                                 style="background-color: #047857">
                                 Cliente Associado
                             </span>
@@ -458,37 +458,37 @@
 
                         <div>
                             <p id="np_preview_razao" class="text-sm font-semibold text-gray-900">{{ $isEditing ? ($participante->razao_social ?: $participante->nome_fantasia ?: '-') : '-' }}</p>
-                            <p id="np_preview_nome" class="text-xs text-gray-400">{{ $isEditing ? ($participante->nome_fantasia ?: '') : '' }}</p>
+                            <p id="np_preview_nome" class="text-sm text-gray-500">{{ $isEditing ? ($participante->nome_fantasia ?: '') : '' }}</p>
                         </div>
 
                         <div>
-                            <span class="text-xs uppercase tracking-wide text-gray-400">Documento</span>
+                            <span class="text-sm text-gray-500">Documento</span>
                             <p id="np_preview_doc" class="text-sm font-mono text-gray-700">{{ $isEditing ? $participante->cnpj_formatado : '-' }}</p>
                         </div>
 
                         <div id="np_preview_crt_wrap" class="{{ $tipoDoc === 'PF' ? 'hidden' : '' }}">
-                            <span class="text-xs uppercase tracking-wide text-gray-400">CRT (NF-e)</span>
+                            <span class="text-sm text-gray-500">CRT (NF-e)</span>
                             <p id="np_preview_crt" class="text-sm text-gray-700">
                                 {{ \App\Support\Crt::rotulo($crtVal) ?? '-' }}
                             </p>
                             @if($isEditing && $regimeRfb !== '')
-                                <span class="mt-1 block text-xs uppercase tracking-wide text-gray-400">Regime (RFB)</span>
+                                <span class="mt-1 block text-sm text-gray-500">Regime (RFB)</span>
                                 <p class="text-sm text-gray-700">{{ $regimeRfb }}</p>
                             @endif
                         </div>
 
                         <div>
-                            <span class="text-xs uppercase tracking-wide text-gray-400">Cliente</span>
+                            <span class="text-sm text-gray-500">Cliente</span>
                             <p id="np_preview_cliente" class="text-sm text-gray-700">{{ $isEditing && $participante->cliente ? ($participante->cliente->razao_social ?? $participante->cliente->nome ?? '-') : '-' }}</p>
                         </div>
 
                         <div>
-                            <span class="text-xs uppercase tracking-wide text-gray-400">Contato</span>
+                            <span class="text-sm text-gray-500">Contato</span>
                             <p id="np_preview_tel" class="text-sm text-gray-700">{{ $isEditing ? ($participante->telefone ?: '-') : '-' }}</p>
                         </div>
 
                         <div>
-                            <span class="text-xs uppercase tracking-wide text-gray-400">Endereço</span>
+                            <span class="text-sm text-gray-500">Endereço</span>
                             <p id="np_preview_endereco" class="text-sm text-gray-700">
                                 @if($isEditing && $participante->endereco)
                                     {{ implode(', ', array_filter([$participante->endereco, $participante->numero, $participante->bairro])) }}
@@ -499,7 +499,7 @@
                         </div>
 
                         <div>
-                            <span class="text-xs uppercase tracking-wide text-gray-400">Localização</span>
+                            <span class="text-sm text-gray-500">Localização</span>
                             <p id="np_preview_local" class="text-sm text-gray-700">
                                 @if($isEditing && ($participante->municipio || $participante->uf))
                                     {{ implode(' - ', array_filter([$participante->municipio, $participante->uf])) }}

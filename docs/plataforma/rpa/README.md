@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-07
+atualizado: 2026-09-10
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -42,11 +42,12 @@ tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 |---|---|---|
 | `pendente` | [`cetesb.md`](cetesb.md) | Alvo 2 — CETESB: levantamento inicial, perguntas em aberto e por que não há porta de provedor. **Não é RPA** — o licenciamento saiu por HTTP direto e está NO AR como `cetesb_licenciamento` |
 | `concluido` | [`cetesb-areas-contaminadas.md`](cetesb-areas-contaminadas.md) | **Passivo ambiental — NO AR desde 2026-08-26** (`cetesb_areas_contaminadas`, PF e PJ, R$ 0 de provedor). O cadastro de Áreas Contaminadas está em WFS aberto no **DataGEO da SIMA/SP**, não na CETESB: contrato medido (7.271 áreas), a sujeira da base, o fato de **não haver CNPJ nela** e o que ficou diferente do plano |
+| `em-andamento` | [`geosampa.md`](geosampa.md) | **Não é RPA** — o dado do IMÓVEL da Prefeitura de São Paulo em **WFS aberto** (478 camadas, R$ 0, sem token), enquanto os portais INTERATIVOS da Prodam (`iptu`, `duc`, `geosampa`, `itbi`) ficam atrás de **F5 TSPD**: o Chrome honesto passa o desafio, mas o cookie **não transfere** para cliente HTTP. Primeira fonte no ar em 2026-09-08 (`geosampa_melhoramento_viario`); a mesma peça destrava IPHAN, CONPRESP, CONDEPHAAT, tombamento, geotécnico e contaminação. Resolve também **endereço → SQL** (1.687.751 lotes), que a spec da vertical imobiliária dava como muro |
 | `concluido` | [`siam-mg.md`](siam-mg.md) | **Não é RPA** — SIAM/MG (ambiental de Minas) responde a HTTP direto, como a CETESB. Contrato dos 2 caminhos, a busca por substring e as armadilhas de parsing. NO AR como `siam_processos` |
 | — | [`../camada-consultas/sefaz-mg-cdt.md`](../camada-consultas/sefaz-mg-cdt.md) | **MUDOU DE CASA e deixou de ser RPA (2026-08-28).** A CND estadual de MG sai do portal do CDT com o certificado A1 por mTLS — e o login inteiro fecha em `curl`, do próprio `app-1`, com a consulta num `GET` que já traz o PDF em base64. O RPA chegou a ser montado (NSS + `AutoSelectCertificateForUrls`) e foi descartado; a receita de mTLS no chromium ficou registrada lá, na §7 |
 | `concluido` | [`cnd-federal.md`](cnd-federal.md) | **CND Federal (RFB/PGFN) por robô próprio — NO AR desde 2026-09-04** (`cnd_federal_direta`, R$ 0 de provedor, PJ e PF). A parede era o **binário**: o hCaptcha da Receita recusa o chromium arm64 em **120/120** e aceita o **Google Chrome amd64** em **8/10** — e o Google não publica Chrome para Linux arm64. Caíram por medição, uma a uma, todas as outras hipóteses: perfil do navegador, egresso (residencial E datacenter), marca anunciada, GPU, histórico de perfil e o **disfarce inteiro** (a receita que passa é `spawn` + CDP, **sem stealth**, com identidade honesta do binário). Como a VPS é `aarch64`, a fonte sai por um **nó amd64 separado** alcançado por túnel SSH, roteado POR ROTA (`RpaClient::baseUrlDe`) para não arrastar ONR/JUCER/TJMG. Contrato de 4 passos mapeado, só o `validar-contribuinte` tem captcha; `SemDireitoCertidao` = `611` = INDETERMINADO; `105` é cadência, nunca veredito. Fallback para a fonte paga nas ~2 de 10, e o preço é do PRODUTO (R$ 0,40) — gratuidade mora em `capabilities.fontes_inclusas` do Corporativo. 🔴 Três diagnósticos culparam hardware antes de alguém olhar o código; ver §"DOIS BUGS NOSSOS".
 | `pendente` | [`junta-comercial-ro.md`](junta-comercial-ro.md) | **Junta Comercial de RO (JUCER/Sigfácil) — recon medido em 2026-08-29, R$ 0,00.** Hosts, fluxo OIDC do gov.br e a parede: **hCaptcha em TODA operação de login, inclusive a do certificado A1** (desafio de imagem fotografado). Como a certidão cobra e identifica quem pede, a saída é convênio, não contorno. ES não entra: `simplifica.es.gov.br` recusa IP estrangeiro |
-| `pendente` | [`sintegra.md`](sintegra.md) | **SINTEGRA por integração própria — recon Fase 0 em 2026-09-04, R$ 0,00.** A `sintegra/unificada` da InfoSimples é ~27 raspadores por UF (pior taxa da escada fiscal, ~80%). Existe caminho oficial **sem captcha e sem login** para ~15 UFs: o WS `CadConsultaCadastro4` da NF-e, **mTLS com A1** — confirmado vivo (`Request CERT` + IIS 403 sem cert). A cauda (~12 UFs) não compensa RPA: o CCC saiu do ar público (agora login gov.br + hCaptcha) e portais estaduais têm reCAPTCHA (RS/SP) ou bloqueiam IP estrangeiro (SP/PR/BA dropam SYN de Hetzner). **Proxy iproyal do `.env` bloqueia `gov.br` — não serve.** Proposta: `SintegraWebservice` (SOAP+A1) para as 15 + InfoSimples paga de fallback, padrão `cnd_federal`. Egresso BR = Oracle-SP (confirmado). Trava: rodar o teste do A1 (`.pfx` é `root:root`, agente não lê) — kit pronto no doc; cert é do CNPJ `63112970000107` sem IE registrada |
+| `pendente` | [`sintegra.md`](sintegra.md) | **SINTEGRA por integração própria — envelope técnico FECHADO (2026-09-04), R$ 0,00; teto real é de negócio.** A `sintegra/unificada` da InfoSimples é ~27 raspadores por UF (pior taxa da escada, ~80%). O WS oficial `CadConsultaCadastro4` (mTLS + A1) teve o envelope SOAP fechado com o cert real: action `consultaCadastro`, corpo `nfeDadosMsg` bare (sem wrapper), XML minificado (senão `588`). Com isso, **9 UFs/grupos testados: só PR e GO usáveis — as outras 6 (SP, BA, PE, MG, MS, SVRS-inteira ≈15 UFs) travam por `cStat 257` "solicitante não habilitado para emissão de NF-e"**, inclusive na própria UF de origem do certificado. CE/ES têm endpoint errado; MT deu erro de schema (`215`, indefinido). **Decisão que resta é de negócio: conseguir A1 de empresa habilitada a emitir NF-e** desbloquearia a maior fatia — sem isso o teto é PR+GO. CCC saiu do ar público (login gov.br+hCaptcha); proxy iproyal bloqueia `gov.br`; egresso BR = Oracle-SP. Achado colateral fora de escopo: `CONSULTAS_A1_PFX` aponta caminho inexistente em produção, compartilhado com 13 fontes InfoSimples dormentes e com `SefazMgSessao` (MG CDT, ativo) |
 | `em-andamento` | [`crc-registro-civil/`](crc-registro-civil/README.md) | **CRC Nacional (ON-RCPN) — a porta da CERTIDÃO de óbito. Fase 0 medida em 2026-09-01, R$ 0,00.** Não é RPA por enquanto: a camada de serviço do portal é HTTP (`api-rc.registrocivil.org.br`) e os endpoints de referência e de PREÇO respondem **sem sessão**. Contrato do `busca/obito` saiu da validação com corpo vazio: busca por **nome + UF + janela de data** (não por CPF), pagamento no mesmo corpo, conta do portal obrigatória. Emolumento medido nas 27 UFs: R$ 18,60 (AL) a R$ 182,65 (PA), busca R$ 5,00 plana. **Termos LIDOS (2026-09-01): vedam robô fora da interface, com dever de indenizar da empresa** — e por isso a F3 saiu por atendimento ASSISTIDO, não por RPA. `certidao_obito` entregue em 2026-09-02, com a venda fechada por gate até haver conta PJ e operador. A certidão **não depende de convênio** (Lei 6.015/73, art. 17); o convênio gateia só a busca por nome na base |
 | `em-andamento` | [`handoff-cndt-commit-pendente.md`](handoff-cndt-commit-pendente.md) | **CNDT/TST: F1–F4 no ar em produção, FALTA COMMITAR.** Inventário do bloco a commitar (limpo × tangled com `Captcha/`, `config/rpa.php`, `CatalogoApisPropriasTest`), o que a F2 mediu (OCR 25% CapSolver vs 2Captcha, PDF do TST tem texto, 3 bugs de download do F1), decisões travadas. Descartável — apagar quando o commit sair |
 | `concluido` | [`cndt-tst.md`](cndt-tst.md) | **CNDT própria (TST) — F1–F4 entregues, ativa em produção desde 2026-09-01.** Emissão grátis na origem, OCR por 2Captcha, PDF arquivado, provider `rpa_cndt` atendendo fiscal + advocacia. F4 (2026-09-01): `CndtResultadoV1` tipado + `FonteComercial`/`manifesto()` — 1ª fonte do contrato comercial. Fallback InfoSimples por `CONSULTAS_CNDT_PROVIDER`. Residual: fixtures positiva/positiva-com-efeito e `latenciaP95` do manifesto. |
@@ -275,7 +276,7 @@ Só depois disso a origem é "inviável", e o motivo tem de vir com a medição.
 
 | Camada | Artefato |
 |---|---|
-| Container | [`docker/rpa/`](../../../docker/rpa/) — `Dockerfile` (node 22 + chromium do apt, arm64), `src/` (servidor, fila, navegador, sessão, comprovante, `onr/login.js`, `onr/canario.js`), `testes/` |
+| Container | [`docker/rpa/`](../../../docker/rpa/) — `Dockerfile` (node 22 + chromium do apt **e** `google-chrome` oficial, **amd64** desde a migração de 2026-09-06), `src/` (servidor, fila, navegador, sessão, comprovante, `onr/login.js`, `onr/canario.js`), `testes/` |
 | Seletores | `docker/rpa/seletores.json` — **arquivo único, versionado** (`versao: 2026-08-18.1`). Nenhum seletor solto no código |
 | Compose | serviço `rpa` em `docker-compose.yml`: `mem_limit: 1g`, `shm_size: 512m`, `init: true`, `profiles: [rpa]`, volumes `rpa_estado` (cookie jar) e `app_storage` (comprovante) |
 | Contrato | `app/Services/Rpa/Dto/{PesquisaPreviaConsulta,PesquisaPreviaResultado,OcorrenciaPesquisaPrevia}.php` — espelham `ConsultaPesquisaPrevia_v4` campo a campo |
@@ -370,6 +371,30 @@ compartilhado. O comprovante da consulta embute essas imagens.
   responde ISO-8859-1 sem declarar charset. Decodificar como UTF-8 quebraria todo acento.
 - A interceptação de requisição libera **só o host da própria origem** (folha de estilo e logo do
   portal, que é o que faz a imagem parecer a tela real) e barra o resto.
+
+### E, desde 2026-09-05, NAVEGA no Portal da Transparência (2 rotas)
+
+`POST /portal/buscar` e `POST /portal/imprimir` (`src/portal-transparencia.js`) são o oposto do
+`/captura` acima: ali o valor é fotografar bytes que já temos, aqui é trazer a página que o órgão
+monta. Servem o comprovante oficial das fontes de sanção da CGU — a API deles devolve JSON e não
+existe certidão de CEAF em lugar nenhum.
+
+- 🔴 **A BUSCA também mora aqui, e isso é medição, não gosto.** Com o MESMO cookie `aws-waf-token`,
+  `Http::get` do Laravel leva `405` (a página do desafio) e o chromium leva `200`: o AWS WAF pontua
+  a impressão digital do cliente — TLS, ordem de cabeçalhos — além do cookie. `/portal/buscar` abre
+  a página do portal e roda o `fetch` de dentro dela, com as credenciais dela.
+- **O contêiner não resolve captcha e não conhece CPF de ninguém.** O cookie chega pronto (o
+  Laravel o compra no CapSolver) e a conferência do par (nome, miolo do CPF) fica no Laravel; daqui
+  sai o corpo cru.
+- **Confinamento por host**: as duas rotas recusam qualquer URL fora de `portaldatransparencia.gov.br`.
+  Sem isso, quem alcançasse a API do RPA teria um navegador de uso geral com a nossa saída de rede.
+- `202` na navegação, `405` no `fetch` e o título do desafio são **a mesma coisa**: WAF. Viram
+  `409 CAPTCHA_VISIVEL` — sinal de "renove o token", nunca de "a origem recusou".
+- Antes do print, espera fixa (`espera_ms`, 3,5 s): a página é SPA e o conteúdo chega por AJAX.
+  Curto demais imprime o esqueleto — um PDF que parece documento e não é.
+
+Contrato completo e o mapa do filtro `cadastro`:
+[`../camada-consultas/fontes-sancao-caminho-proprio.md`](../camada-consultas/fontes-sancao-caminho-proprio.md) §7.1.
 - Fila própria (`captura`), não a da conta ONR: um pedido de cartório leva minutos, e a imagem de
   uma consulta grátis não pode ficar atrás dele.
 - `caminhoSeguro()` recusa `..`: o container enxerga o `storage/` inteiro como `/dados`.
@@ -661,6 +686,16 @@ tocar a sessão: `rpa:sessao-importar` recebe a sessão do navegador e `rpa:sess
 de hora em hora) a mantém viva **sem gastar login** — e login é onde o captcha mora.
 
 ## Log de progresso
+
+- **2026-09-10 (o nó separado da CND Federal deixou de existir)** — a migração de 2026-09-06 levou a
+  produção para `x86_64` (Hostinger/São Paulo), e o `oficialdata-rpa-1` passou a trazer
+  `google-chrome` 153 amd64 no próprio contêiner. 🔴 **A exigência de binário continua exatamente a
+  mesma; o que sumiu foi a necessidade de OUTRA MÁQUINA para satisfazê-la.** Conferido: `RPA_CND_FEDERAL_BASE_URL`
+  vazia e `rpa-cnd-tunel.service` inativo — a chamada de `/cnd-federal/*` cai no `base_url` normal, que
+  agora serve. O roteamento por rota de `RpaClient::baseUrlDe()` segue no código, inerte, e é o que
+  permite religar um nó externo sem tocar em fonte nenhuma. ⚠️ O bloco `cnd_federal` de `config/rpa.php`
+  pede a própria remoção ("no dia em que a VPS for amd64"); a limpeza está no backlog, não foi feita —
+  mexer nela é mudança de comportamento, não de documentação.
 
 - **2026-09-04 (CND Federal NO AR — o 4º alvo do contêiner, e o primeiro que exige amd64)** —
   `cnd_federal_direta` ligada em produção: emissão no portal da Receita por robô próprio, **R$ 0 de

@@ -2,9 +2,9 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Models\Processo;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
-use App\Models\Processo;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Facades\Http;
 
@@ -110,7 +110,7 @@ class DataJudProvider implements ConsultaProvider
     /**
      * Une as peças numa trilha só.
      *
-     * @param array<int, mixed> $pecas
+     * @param  array<int, mixed>  $pecas
      */
     private function sucesso(string $numero, array $pecas, int $total): RespostaProvider
     {
@@ -219,7 +219,7 @@ class DataJudProvider implements ConsultaProvider
     /**
      * A peça que descreve o PROCESSO, não o recurso: a de 1º grau quando existe.
      *
-     * @param array<int, mixed> $pecas
+     * @param  array<int, mixed>  $pecas
      * @return array<string, mixed>
      */
     private function cabecalhoDe(array $pecas): array

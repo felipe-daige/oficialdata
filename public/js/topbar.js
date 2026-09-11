@@ -110,6 +110,37 @@
         return itens;
     }
 
+    /* Detalhe do lote de consulta: prefixo que não é destino do catálogo. Gêmeo de
+       Breadcrumb::LOTE_DE_CONSULTA. */
+    var LOTE_DE_CONSULTA = '/app/consulta/lote';
+
+    /* Href só quando o destino está no registro (que já vem gateado do servidor): link para rota
+       que este acesso não abre é rota anunciada. Gêmeo de Breadcrumb::hrefRegistrado(). */
+    function hrefRegistrado(href) {
+        var registro = window.topbarRegistro || [];
+
+        for (var i = 0; i < registro.length; i++) {
+            if (normalizar(registro[i].href) === href) return href;
+        }
+
+        return null;
+    }
+
+    /* `Home > Consulta > Histórico > Lote {id}`: os dois crumbs do meio são rota de verdade
+       (painel e lista), então clicam — ao contrário do fallback por segmentos, onde o link daria
+       404. O id entra no último crumb porque "Lote" sozinho nomeia toda tela de resultado do
+       produto. Gêmeo de Breadcrumb::trilhaDoLoteDeConsulta(). */
+    function trilhaDoLoteDeConsulta(caminho) {
+        var id = caminho.slice(LOTE_DE_CONSULTA.length).split('/').filter(Boolean)[0];
+
+        return [
+            { rotulo: 'Home', href: window.topbarHome || '/app/dashboard' },
+            { rotulo: 'Consulta', href: hrefDoGrupo('Consultas', caminho) },
+            { rotulo: humanizar('historico'), href: hrefRegistrado('/app/consulta/historico') },
+            { rotulo: /^\d+$/.test(id || '') ? 'Lote ' + id : 'Lote', href: null }
+        ];
+    }
+
     function trilha(caminho) {
         caminho = normalizar(caminho);
 
@@ -118,6 +149,13 @@
         }
 
         var home = window.topbarHome || '/app/dashboard';
+
+        /* Resultado de consulta: nenhum prefixo do catálogo casa `/app/consulta/lote/{id}`
+           (o painel é `/app/consultas`, a lista é `/app/consulta/historico`), e o fallback por
+           segmentos entregava "Consulta › Lote", mudo e sem volta para a lista. */
+        if (caminho === LOTE_DE_CONSULTA || caminho.indexOf(LOTE_DE_CONSULTA + '/') === 0) {
+            return trilhaDoLoteDeConsulta(caminho);
+        }
 
         /* Tela que É a rota inicial deste acesso: `Home > <tela>`, sem o grupo no meio. Gêmeo do
            mesmo atalho no Breadcrumb do servidor — sem ele, o primeiro render dizia

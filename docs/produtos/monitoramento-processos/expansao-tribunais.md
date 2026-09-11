@@ -1,6 +1,6 @@
 ---
 status: congelado
-atualizado: 2026-09-03
+atualizado: 2026-09-10
 owner: agente dedicado (NÃO é o agente do monit
 tags: [produtos, monitoramento-processos, expansao-tribunais]
 ---
@@ -88,6 +88,46 @@ Faltam 20 estados — entre eles GO, CE, PE, DF, MT, MS, ES, PA e todo o restant
 | CARF, CADE, CVM, COMPROT | — | implementadas (administrativas, não judiciais) |
 
 Ou seja: **de 41 endpoints, 2 estão vendendo.** É esse o tamanho da oportunidade.
+
+## `FonteProcessual` faz DUAS coisas, por portões diferentes (auditoria 2026-09-10)
+
+A interface é lida em dois lugares que não se falam, e confundi-los custa caro nos dois sentidos:
+
+| o quê | quem decide | como |
+|---|---|---|
+| **alimentar o acervo** (`processos`) | `ProcessarConsultaJob:1351` | só `$fonte instanceof FonteProcessual` — **não** olha tribunal nem grau |
+| **entrar no roteamento** do monitoramento | `TribunalRouter` | varre o registry atrás de `FonteProcessual` e casa por `tribunaisAtendidos()` + `grausAtendidos()` |
+
+Disso saem dois defeitos simétricos:
+
+- **Não implementar a interface** = a fonte roda, cobra, o card sai completo e o processo **não entra
+  no acervo**. Sem erro nenhum — o buraco é mudo. Foi assim que 10 fontes se acumularam.
+- **Implementar com lista de tribunais larga demais** = a fonte entra no roteamento e passa a ser
+  eleita para monitorar processos que ela não cobre. Índice NACIONAL (SEEU, DataJud) é o caso:
+  devolve processos de vários tribunais numa resposta só, mas enxerga **uma fatia** do acervo de cada
+  um (o SEEU só vê execução penal). O usuário pagaria vigilância que não cobre o feito.
+
+**A saída para índice nacional é `tribunaisAtendidos() = []`**: lista vazia nunca casa no roteador
+(`in_array($x, [])`), e a persistência no acervo não consulta essa lista. Alimenta o acervo sem
+prometer cobertura de tribunal. Não é TODO — é a declaração medida de que a fonte não é porta de
+tribunal nenhum.
+
+### A guarda
+
+`tests/Unit/Advocacia/AcervoProcessualTest.php` crava a conta: **toda fonte que o produto classifica
+como pesquisa processual implementa `FonteProcessual`**, salvo uma lista explícita de exceções, cada
+uma com o motivo escrito. Fonte processual nova que nascer sem a interface reprova o teste — em vez
+de sumir do acervo em silêncio.
+
+Exceções decididas em 2026-09-10:
+
+| fonte | por quê |
+|---|---|
+| `carf_processo` · `comprot_processo` · `cade_processos` · `cvm_processo_administrativo` · `mp_sp_inquerito_civil` | processo **administrativo**: não tem número CNJ, tribunal nem grau — as três colunas em que `processos` é modelado. E o monitoramento varre por tribunal e vende por processo: no acervo ganhariam "Monitorar também" que varredura nenhuma honra |
+| `tse_processos` | smoke devolveu **`603`** — slug não habilitado no token. Pedir liberação à InfoSimples está vedado ([[feedback-construir-nunca-pedir-liberacao]]): o caminho é construir nativo ou tirar da vitrine. **Decisão pendente** |
+| `trf5_processos` | smoke devolveu **`615`** (origem fora do ar). Inconclusivo, sem cobrança |
+| `trf2_processos` | contrato **confirmado** (`612`, params `{cnpj}`, preço real **R$ 0,24**), mas o alvo do smoke veio negativo — a forma do registro segue não medida |
+| `datajud_historico` | índice nacional do CNJ, **fora da vitrine**: mesmo problema de roteamento do SEEU e sem card que o cliente possa selecionar hoje |
 
 ## A costura — o contrato que o monitoramento consome
 

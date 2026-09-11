@@ -246,7 +246,7 @@ class CobrancaMonitoramento
         // ciclo já pago não é refeito.
         if (! $this->saldo->deduct(
             $decisao['user'],
-            (float) $atual->preco_mensal,
+            \App\Support\Consultas\ConsumoPlano::valor($decisao['user'], (float) $atual->preco_mensal),
             'vigilancia_parte',
             'Vigilância de '.$atual->nomeDaParte(),
             $atual,

@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\VarrerProcessosJob;
+use App\Models\Cliente;
 use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
 use App\Models\User;
@@ -90,7 +91,7 @@ test('badge de PAUSADO aparece — pausa silenciosa em produto de prazo e risco 
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
         ->assertOk()
-        ->assertSee('PAUSADO');
+        ->assertSee('Pausado — sem saldo');
 });
 
 test('lacuna e declarada na tela, com as datas do buraco', function () {
@@ -277,14 +278,14 @@ test('o grau aparece na linha quando o acervo tem as duas instancias', function 
         ->assertSee('2º grau');
 });
 
-test('acervo de um grau so NAO imprime o selo — seria coluna morta', function () {
+test('previa identifica a instancia mesmo quando a pagina tem apenas um grau', function () {
     processoNoGrau($this->user, 1, '10000011120208260100', '1000001-11.2020.8.26.0100', 'Procedimento Comum');
     processoNoGrau($this->user, 1, '10000033320208260100', '1000003-33.2020.8.26.0100', 'Execução Fiscal');
 
-    // Todo mundo no mesmo grau: o selo não distingue nada e só rouba altura da linha.
+    // A identificação permanece estável ao paginar e ao filtrar a carteira.
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
         ->assertOk()
-        ->assertDontSee('1º grau');
+        ->assertSee('1º grau');
 });
 
 /*
@@ -369,3 +370,43 @@ test('grau invalido e ignorado, nao zera a lista', function () {
         ->assertOk()
         ->assertSee('1000001-11.2020.8.26.0100');
 });
+
+test('seletores de clientes mostram PF, PJ e cadastros incompletos sem expor outra conta', function (string $rota) {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
+
+    $casos = [
+        ['tipo_pessoa' => 'PF', 'documento' => '12345678901', 'nome' => 'Ana <Silva>', 'razao_social' => null, 'rotulo' => 'Ana <Silva>'],
+        ['tipo_pessoa' => 'PJ', 'documento' => '02558157000162', 'razao_social' => 'Empresa Exemplo', 'rotulo' => 'Empresa Exemplo'],
+        ['tipo_pessoa' => 'PJ', 'documento' => '11222333000181', 'nome_fantasia' => 'Fantasia Exemplo', 'rotulo' => 'Fantasia Exemplo'],
+        ['tipo_pessoa' => 'PF', 'documento' => '98765432100', 'nome' => '   ', 'rotulo' => '987.654.321-00'],
+    ];
+    $esperados = [];
+    foreach ($casos as $caso) {
+        $rotulo = $caso['rotulo'];
+        unset($caso['rotulo']);
+        $cliente = Cliente::create(['user_id' => $this->user->id, 'ativo' => true] + $caso);
+        $esperados[$cliente->id] = $rotulo ?? 'Cliente #'.$cliente->id;
+    }
+    $outro = Cliente::create([
+        'user_id' => User::factory()->create()->id,
+        'tipo_pessoa' => 'PF', 'documento' => '11122233344', 'nome' => 'Cliente de outra conta',
+    ]);
+
+    $resposta = $this->actingAs($this->user)->get($rota)->assertOk();
+    foreach (['select-cliente-processo', 'select-cliente-busca'] as $seletor) {
+        preg_match('/<select\b[^>]*id="'.preg_quote($seletor, '/').'"[^>]*>.*?<\/select>/s', $resposta->getContent(), $trecho);
+        expect($trecho)->not->toBeEmpty();
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$trecho[0]);
+        $xpath = new DOMXPath($dom);
+        $opcoes = [];
+        foreach ($xpath->query('//select[@id="'.$seletor.'"]/option[@value!=""]') as $opcao) {
+            $opcoes[$opcao->getAttribute('value')] = trim($opcao->textContent);
+        }
+        foreach ($esperados as $id => $rotulo) {
+            expect($opcoes[$id] ?? null)->toBe($rotulo);
+        }
+        expect($opcoes)->not->toHaveKey($outro->id);
+        expect(array_filter($opcoes, fn ($rotulo) => $rotulo === ''))->toBeEmpty();
+    }
+})->with(['/app/processos', '/app/processos/acervo']);

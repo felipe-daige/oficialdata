@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-03
+atualizado: 2026-09-10
 owner: OficialData
 tags: [verticais, advocacia]
 ---
@@ -28,10 +28,13 @@ fontes são plugadas, ligadas e desligadas, e o que quebra quando se erra.
 
 | Status | Doc | Assunto |
 |---|---|---|
-| ✅ `concluido` | [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) | **NO AR desde 2026-08-30.** As 5 certidões de distribuição do TJSP (falências · inventários · cível · criminal · execução penal) por uma família de endpoints que **não exige GOV.BR** e cuja etapa 2 funciona — as 5 protocoladas e baixadas na primeira conferência, com o PDF de cada uma conferido contra o modelo pedido. A `certidao_tjsp` velha saiu da vitrine. O smoke (~R$ 2,92) desmentiu 3 declarações do painel sobre params de PF e expôs um bug nosso que fazia toda fonte de 2 etapas de pessoa física falhar depois de paga |
+| ✅ `concluido` | [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) | **NO AR desde 2026-08-30.** 🟢 **Desde 2026-09-11 a conferência sai pelo SAJ lido por nós (R$ 0,00)**; o protocolo segue na revenda. O TJMS está construído pelo mesmo SAJ e não liberado. As 5 certidões de distribuição do TJSP (falências · inventários · cível · criminal · execução penal) por uma família de endpoints que **não exige GOV.BR** e cuja etapa 2 funciona — as 5 protocoladas e baixadas na primeira conferência, com o PDF de cada uma conferido contra o modelo pedido. ⚠️ **A `certidao_tjsp` VOLTOU à vitrine em 2026-09-10** — esta
+linha dizia que ela tinha saído, e isso deixou de valer: as duas famílias vendem lado a lado porque
+respondem por acervos diferentes (SAJ × eproc), e o tribunal manda somar. O smoke (~R$ 2,92) desmentiu 3 declarações do painel sobre params de PF e expôs um bug nosso que fazia toda fonte de 2 etapas de pessoa física falhar depois de paga |
 | ✅ `concluido` | [`backlog-cobertura-vitrine.md`](backlog-cobertura-vitrine.md) | Cobertura declarada antes do pagamento. **Zerado em 2026-08-27**: o último item (`protestos`/IEPTB) foi ao ar pela Direct Data, e lá a cobertura vem auto-declarada por UF na própria resposta |
 | ⏳ `pendente` | [`certidao-tjmg-rupe.md`](certidao-tjmg-rupe.md) | **SDD** da certidão cível/criminal do TJMG pelo portal RUPE — o único caminho conhecido para a estadual de MG, que não existe em fornecedor nenhum. **F0 decidida e F1–F3 entregues em 2026-08-27** (rol das 298 comarcas, reCAPTCHA v3, 3 rotas de RPA com trava dupla). A fonte ainda não existe, e o gate da F3 — 1 pedido real protocolado — segue aberto |
 | ⏳ `pendente` | [`backlog-fontes-assincronas.md`](backlog-fontes-assincronas.md) | Levar o relógio de expediente às demais fontes assíncronas. Feito só em `registradores_certidao` |
+| ⏳ `pendente` | [`conferencia-tribunais.md`](conferencia-tribunais.md) | **Protocolo para provar que o que vendemos é o que o tribunal diz.** 16 fontes de tribunal com leitura própria; só o TJSP passou por conferência de perto (e 3 dos 5 desfechos estavam errados). Em produção, 9 delas nunca devolveram um único processo. Sondas de 2026-09-10 mostram que nenhuma está cega — e que alvo único é canário mentiroso |
 | ✅ `concluido` | [`certidoes.md`](certidoes.md) | Do pedido ao PDF: registro canônico, validade, alertas, trilhas assíncronas |
 | ✅ `concluido` | [`fontes.md`](fontes.md) | Inventário e contratos por fonte — o que custa dinheiro quando erra |
 | ✅ `concluido` | [`revisao-migracao-dominio-2026-08-14.md`](revisao-migracao-dominio-2026-08-14.md) | Seis achados na migração `fiscaldock.com.br` → `oficialdata.com.br`. **Cinco fechados em `cde58a81`**; o #4 (bind de arquivo do `robots.txt`) fica aberto por decisão |

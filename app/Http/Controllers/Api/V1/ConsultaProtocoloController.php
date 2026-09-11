@@ -99,7 +99,7 @@ class ConsultaProtocoloController extends Controller
                     'protocolo' => (string) $lote->id,
                     'estado' => 'processando',
                     'iniciada_em' => $lote->created_at?->toIso8601String(),
-                    'consultar_daqui_s' => 30,
+                    'intervalo_consulta_segundos' => 30,
                 ]],
                 // O saldo já caiu na aceitação: declarar `false` aqui e `true` no fim faria o
                 // cliente somar a mesma consulta duas vezes.
@@ -224,7 +224,7 @@ class ConsultaProtocoloController extends Controller
                 'numero_pedido' => $this->texto($payload, 'identificadores.numero_pedido'),
                 'previsao_entrega_em' => $previsao,
                 'mensagem' => $this->texto($payload, 'mensagem'),
-                'consultar_daqui_s' => $this->esperaAte($previsao),
+                'intervalo_consulta_segundos' => $this->esperaAte($previsao),
             ], fn ($valor) => $valor !== null && $valor !== ''),
             ],
             billable: true,

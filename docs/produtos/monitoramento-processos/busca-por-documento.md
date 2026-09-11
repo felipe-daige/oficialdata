@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-01
+atualizado: 2026-09-05
 owner: OficialData
 tags: [produtos, monitoramento-processos, busca-por-documento]
 ---
@@ -137,9 +137,74 @@ por [`acervo-por-cliente.md`](acervo-por-cliente.md): na visão por cliente cada
 incompleta mostra quantas páginas faltam e oferece a compra pelo fluxo pago de sempre
 (`ExpansaoPaginasService`), com o preço exato e o modal de confirmação.
 
+## Revisão do modal — 2026-09-05
+
+Três coisas mudaram; as duas primeiras eram custo real, a terceira era leitura.
+
+- **Marcar/desmarcar todos** (`#check-todas-fontes`, com `indeterminate` na seleção parcial). A
+  lista nasce inteira marcada e **hoje tem 17 tribunais**: quem queria um só desmarcava 16 na mão, e
+  quem desmarcou demais não tinha volta em um clique. O comando age só sobre as linhas **visíveis**
+  — linha escondida é fonte que não atende o tipo de pessoa digitado, e marcá-la faria o rodapé
+  cobrar um tribunal que nunca seria consultado.
+- **A parte é identificada enquanto se digita** (`#identidade-busca`), como em `/app/consultas`.
+  Duas leituras gratuitas, disparadas 350ms depois de o documento fechar 11/14 dígitos:
+  `POST /app/consulta/nova/alvo/resolver` **sem `associacao`** é peek (o servidor devolve
+  `requer_associacao` e não cria nada — conferido: o CNPJ do smoke não virou participante nem
+  cliente), e `POST /app/consulta/nova/alvo/prefill` traz a razão social pela Minha Receita.
+  Conserta dois buracos: a busca era chamada **paga** disparada sabendo apenas 14 dígitos (um
+  dígito trocado só aparecia na tela de resultado vazia, com o dinheiro gasto), e descobrir que o
+  documento não estava cadastrado exigia clicar em "Buscar", tomar o erro e clicar de novo — agora
+  o bloco de arquivamento já abre com o nome preenchido. O prefill **nunca sobrescreve** o que o
+  usuário digitou, e a descoberta **paga** de CPF não é oferecida aqui: quem quer aquilo passa pelo
+  painel de consulta, que cobra explicitamente.
+- **A lista virou uma caixa com divisórias** (`.odf-fontes`), com o comando "todos" no topo e as
+  fontes num corpo de altura máxima que rola sozinho (`overscroll-behavior: contain`). Em lista
+  corrida os 17 tribunais ocupam ~750px, empurram o campo do documento e o rodapé com o custo para
+  fora do enquadramento — e o próprio atalho para não percorrer tudo saía de cena junto. A faixa de
+  esmaecimento no pé só entra quando a lista **de fato** transborda; em plano com poucas fontes ela
+  anunciaria conteúdo que não existe. O marcado se distingue do hover pela barra à esquerda
+  (`box-shadow: inset`), não só pelo fundo tingido.
+
+## A seleção de tribunais sobrevive à reabertura — 2026-09-06
+
+**O lote #591 cobrou uma busca em 17 tribunais que o usuário achou que eram 2.** O log guarda a
+seleção crua do POST (`fontes_marcadas`), e ela já vinha com os 17: quem mandou tudo foi o
+navegador, não o backend.
+
+O que acontecia: `abrirModal()` zerava `fontesTocadas` a cada abertura, e o `atualizar()` seguinte
+remarcava a lista inteira (`filtrarPorTipoPessoa`). O argumento era que "o desmarque da busca
+anterior não é escolha desta" — mas o efeito medido foi o contrário. Como o SPA refaz o DOM ao
+trocar de tela, desmarcar 15 tribunais numa abertura, navegar e voltar significava buscar nos 17,
+**sem aviso e cobrando**. A reconstrução da sessão real: a última abertura do modal durou 10s
+(23:49:29 → 23:49:39, tempo de digitar o CNPJ, esperar a identificação e escolher onde arquivar) —
+não houve desmarque nenhum nela; os desmarques foram nas aberturas de 23:46 e 23:48.
+
+E era invisível porque a lista **rola**: caixa de 272px para 765px de conteúdo, ou seja **3 das 17
+linhas na tela** quando o bloco de associação está aberto — e as duas primeiras são justamente TJSP
+1º e 2º grau, que estavam marcadas.
+
+Duas correções:
+
+- **A escolha é restaurada a cada abertura**, de `localStorage['processos:busca:tribunais-fora']`.
+  🔴 O que se guarda são as **exclusões**, não os marcados: o padrão do produto é o acervo inteiro
+  da parte, então tribunal novo no catálogo tem de entrar marcado — com a lista de marcados ele
+  ficaria de fora em silêncio por não constar de uma escolha antiga. Só as linhas **visíveis**
+  entram no registro (linha escondida foi desmarcada pelo filtro de tipo de pessoa, não pelo
+  usuário). Quem nunca desmarcou nada (`null`, não `[]`) continua abrindo com tudo marcado.
+- **O botão diz o número**: `Buscar em 17 tribunais · R$ 0,24` no lugar de "Buscar processos", que
+  saía idêntico com 2 e com 17. Com a lista rolando e o rodapé abaixo da dobra, o rótulo do botão é
+  o último lugar onde o tamanho do que se compra ainda aparece. Sem preço quando o total é R$ 0,00
+  (fonte inclusa no plano) — uma coluna de zeros lê como preço faltando.
+
+⚠️ O `beforeEach` do teste liberava `tjsp_primeiro_grau` — a revenda InfoSimples que **saiu da
+prateleira** quando o 1º grau do TJSP virou RPA nosso (`tjsp_esaj_primeiro_grau`). Com a chave
+morta, o TJSP simplesmente não renderizava e duas asserções do modal batiam num HTML sem ele.
+Corrigido junto.
+
 ## Testes
 
-`tests/Feature/Monitoramento/BuscaPorDocumentoTest.php` — 19 casos: saldo total, faixa resultante,
+`tests/Feature/Monitoramento/BuscaPorDocumentoTest.php` — 24 casos (2026-09-05: + comando de
+marcar/desmarcar todos, + ficha de identificação da parte). Os 19 originais: saldo total, faixa resultante,
 já monitorado, falha parcial, escopo do dono nos vínculos e no filtro, sobrevivência do recorte à
 paginação e ao Filtrar, oferta na tela, escopo do status, e as seis regras do abatimento (uma vez
 por parte, sem busca não abate, só a fração processual, teto do compromisso, busca de outra parte,

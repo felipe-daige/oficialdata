@@ -64,7 +64,7 @@ it('agenda .ics é gate de tier: Free não publica, Profissional publica', funct
     expect($this->svc->permits($prof, 'agenda_ics'))->toBeTrue();
 });
 
-it('desconto do tier sai da capability e nunca vem do trial', function () {
+it('desconto do tier sai da capability inclusive no trial Corporativo', function () {
     $free = User::factory()->create();
     expect($this->svc->descontoPercentual($free))->toBe(0.0);
     expect($this->svc->descontoFator($free))->toBe(1.0);
@@ -76,11 +76,11 @@ it('desconto do tier sai da capability e nunca vem do trial', function () {
     expect($this->svc->comDesconto($escritorio, 15.00))->toBe(13.20);
     expect($this->svc->comDesconto($escritorio, 49.00))->toBe(43.12);
 
-    // Trial libera recurso, não muda preço.
+    // Trial aplica as vantagens do Corporativo.
     $trial = User::factory()->create();
     ativarTrial($trial);
-    expect($this->svc->descontoPercentual($trial))->toBe(0.0);
-    expect($this->svc->comDesconto($trial, 15.00))->toBe(15.00);
+    expect($this->svc->descontoPercentual($trial))->toBe(25.0);
+    expect($this->svc->comDesconto($trial, 15.00))->toBe(11.25);
 });
 
 it('exportFormats e capability cru', function () {

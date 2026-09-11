@@ -180,6 +180,15 @@ final class SancaoCguV1
                 'empresas' => $this->empresas,
             ], fn ($v) => $v !== null),
 
+            'ceaf' => array_filter([
+                'nome_informado' => $this->nomeInformado,
+                'tipo' => $this->tipo,
+                'orgao' => $this->orgao,
+                'data_publicacao' => $this->dataInicio,
+                'processo' => $this->processo,
+                'fundamentacao_legal' => $this->fundamentacaoLegal,
+            ], fn ($v) => $v !== null),
+
             default => throw new \LogicException("SancaoCguV1: família desconhecida: {$this->familia}"),
         };
     }
@@ -210,6 +219,48 @@ final class SancaoCguV1
             'situacao' => $this->situacao,
             'empresas' => $this->empresas,
         ];
+    }
+
+    /**
+     * `punicao`/`pessoa` carregam o mesmo CPF (mascarado); `pessoa.nome` é o mais estável dos
+     * dois quando `punicao.nomePunido` faltar. `documento` fica sempre `null`: a origem nunca
+     * devolve o CPF inteiro (LGPD), então não há dígito nenhum pra reconstruir aqui — o match
+     * contra o alvo já aconteceu no provider, por miolo mascarado.
+     */
+    public static function deCeaf(array $item): self
+    {
+        $punicao = (array) ($item['punicao'] ?? []);
+        $pessoa = (array) ($item['pessoa'] ?? []);
+        $fund = array_values(array_filter(array_map(
+            fn ($f) => self::texto($f['descricao'] ?? null),
+            (array) ($item['fundamentacao'] ?? []),
+        )));
+
+        return new self(
+            familia: 'ceaf',
+            documento: null,
+            nomeInformado: self::texto($punicao['nomePunido'] ?? null) ?? self::texto($pessoa['nome'] ?? null),
+            // Nome da pessoa NÃO é mascarado (só o CPF é) — é o dado público que sustenta a
+            // transparência da expulsão. Alimenta `nome` no nível do envelope, mesmo papel que
+            // `cadastroReceita` cumpre nas outras famílias (identificar o alvo no card).
+            cadastroReceita: self::texto($pessoa['nome'] ?? null) ?? self::texto($punicao['nomePunido'] ?? null),
+            tipo: self::texto($item['tipoPunicao']['descricao'] ?? null),
+            orgao: self::texto($item['orgaoLotacao']['nome'] ?? null),
+            uf: null,
+            dataInicio: self::data($item['dataPublicacao'] ?? null),
+            dataFim: null,
+            processo: self::texto($punicao['processo'] ?? null),
+            fundamentacaoLegal: $fund !== [] ? implode('; ', $fund) : null,
+            valorMulta: null,
+            transitoJulgado: null,
+            motivo: null,
+            orgaoSuperior: null,
+            convenio: null,
+            convenioObjeto: null,
+            orgaoResponsavel: null,
+            situacao: null,
+            empresas: null,
+        );
     }
 
     /** `dd/mm/yyyy` → `yyyy-mm-dd`; ausência (`"Sem informação"` case-insensitive, `""`, `"**"`) → null. */

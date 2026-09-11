@@ -114,7 +114,7 @@ it('destaca o titulo e deixa identificador longo em largura total depois dos dad
         ->toContain('sm:grid-cols-2')
         ->toContain('sm:col-span-2')
         ->toContain('text-sm font-semibold leading-snug text-gray-800')
-        ->toContain('text-[11px] leading-snug')
+        ->toContain('text-sm font-medium leading-snug text-gray-600')
         ->toContain('font-medium leading-relaxed text-gray-800')
         ->and(strpos($html, 'Matrícula'))->toBeLessThan(strpos($html, 'Parcela'));
 });

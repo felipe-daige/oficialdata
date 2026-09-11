@@ -76,7 +76,7 @@
 
         @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4 {{ ($trialResumo['is_active'] ?? false) ? 'border-l-blue-500' : 'border-l-amber-500' }}">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Status do trial</p>
+                <p class="text-sm font-semibold text-gray-600">Status do trial</p>
                 @if($trialResumo['is_active'] ?? false)
                     <p class="mt-2 text-sm text-gray-700">
                         Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
@@ -96,11 +96,11 @@
                 @foreach($trilha as $indice => $passo)
                     @php $ativo = $passo['estado'] === 'ativo'; @endphp
                     <li class="flex items-center gap-3 sm:flex-1 min-w-0">
-                        <span class="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-[13px] font-bold {{ $ativo ? 'text-white' : 'text-gray-400 border border-gray-300' }}"
+                        <span class="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-sm font-bold {{ $ativo ? 'text-white' : 'text-gray-500 border border-gray-300' }}"
                               style="background-color: {{ $ativo ? $corAcao : 'var(--ui-canvas)' }}">{{ $indice + 1 }}</span>
                         <span class="min-w-0">
-                            <span class="block text-[13px] font-semibold {{ $ativo ? 'text-gray-900' : 'text-gray-400' }}">{{ $passo['rotulo'] }}</span>
-                            <span class="block text-[11px] text-gray-400">{{ $passo['descricao'] }}</span>
+                            <span class="block text-sm font-semibold {{ $ativo ? 'text-gray-900' : 'text-gray-500' }}">{{ $passo['rotulo'] }}</span>
+                            <span class="block text-sm text-gray-500">{{ $passo['descricao'] }}</span>
                         </span>
                         @if(! $loop->last)
                             <span class="hidden sm:block flex-1 h-px bg-gray-200 ml-2"></span>
@@ -115,7 +115,7 @@
             {{-- Escolha do valor --}}
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Escolha o valor da recarga</span>
+                    <span class="text-base font-semibold text-gray-900">Escolha o valor da recarga</span>
                 </div>
                 <div class="p-4 sm:p-6 space-y-3" id="saldo-opcoes">
                     @foreach($opcoes as $indice => $op)
@@ -132,10 +132,10 @@
                             </span>
                             <span class="flex-1 min-w-0">
                                 <span class="block text-base sm:text-lg font-bold text-gray-900">@brl($op['preco'])</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">{{ $op['hint'] }}</span>
+                                <span class="block text-sm text-gray-500 mt-0.5">{{ $op['hint'] }}</span>
                             </span>
                             @if($op['badge'])
-                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white"
                                       style="background-color: {{ $op['destaque'] ? '#0f766e' : '#374151' }}">{{ $op['badge'] }}</span>
                             @endif
                         </label>
@@ -153,7 +153,7 @@
                         </span>
                         <span class="flex-1 min-w-0">
                             <span class="block text-sm font-semibold text-gray-900">Outro valor</span>
-                            <span class="block text-[11px] text-gray-500 mt-0.5">Mínimo de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}. Entra como saldo pré-pago e conta para a sua faixa.</span>
+                            <span class="block text-sm text-gray-500 mt-0.5">Mínimo de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}. Entra como saldo pré-pago e conta para a sua faixa.</span>
                         </span>
                         <span class="shrink-0 flex items-center rounded border border-gray-300 bg-white w-32">
                             <span class="pl-3 text-sm text-gray-500">R$</span>
@@ -169,9 +169,9 @@
                     </label>
 
                     @if($errors->has('amount'))
-                        <p class="text-xs text-red-600">{{ $errors->first('amount') }}</p>
+                        <p class="text-sm text-red-600">{{ $errors->first('amount') }}</p>
                     @endif
-                    <p id="saldo-aviso-minimo" class="hidden text-xs text-red-600">Informe um valor a partir de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}.</p>
+                    <p id="saldo-aviso-minimo" class="hidden text-sm text-red-600">Informe um valor a partir de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}.</p>
                 </div>
             </div>
 
@@ -184,14 +184,14 @@
                         </svg>
                     </span>
                     <h2 class="mt-4 text-base font-bold text-gray-900">Recarga de saldo</h2>
-                    <p class="text-xs text-gray-500 mt-1">Saldo atual @brl(($saldoAtual)) · pré-pago</p>
+                    <p class="text-sm text-gray-500 mt-1">Saldo atual @brl(($saldoAtual)) · pré-pago</p>
                 </div>
                 <div class="border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Recarga selecionada</span>
+                    <span class="text-sm font-semibold text-gray-600">Recarga selecionada</span>
                     <span id="saldo-resumo-valor" class="text-sm font-semibold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
                 </div>
                 <div class="border-t border-gray-200 px-4 sm:px-6 py-4 flex items-end justify-between gap-3">
-                    <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Total a pagar</span>
+                    <span class="text-sm font-semibold text-gray-600">Total a pagar</span>
                     <span id="saldo-resumo-total" class="text-xl font-bold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
                 </div>
                 <div class="px-4 sm:px-6 pb-5 space-y-2">
@@ -200,7 +200,7 @@
                        style="background-color: {{ $corAcao }}">Avançar para o pagamento</a>
                     <a href="/app/faixa-comercial" data-link
                        class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
-                    <p class="text-[11px] text-gray-500 text-center pt-1">Pagamento processado pelo Mercado Pago · saldo liberado após a confirmação.</p>
+                    <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo Mercado Pago · saldo liberado após a confirmação.</p>
                 </div>
             </div>
         </div>
@@ -208,28 +208,28 @@
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Saldo atual</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Saldo atual</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($saldoAtual))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">disponível</p>
+                    <p class="text-sm text-gray-500 mt-1">disponível</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Total recebido</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Total recebido</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($totalRecebido))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">adicionado</p>
+                    <p class="text-sm text-gray-500 mt-1">adicionado</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Total consumido</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Total consumido</p>
                     <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($totalConsumido))</p>
-                    <p class="text-[11px] text-gray-500 mt-1">consumido</p>
+                    <p class="text-sm text-gray-500 mt-1">consumido</p>
                 </div>
                 <div class="p-4 sm:p-6">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Última entrada</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Última entrada</p>
                     @if($ultimaEntrada)
                         <p class="text-lg sm:text-xl font-bold text-gray-900">+@brl(($ultimaEntrada->amount))</p>
-                        <p class="text-[11px] text-gray-500 mt-1">{{ $ultimaEntrada->created_at->format('d/m/Y') }}</p>
+                        <p class="text-sm text-gray-500 mt-1">{{ $ultimaEntrada->created_at->format('d/m/Y') }}</p>
                     @else
                         <p class="text-lg sm:text-xl font-bold text-gray-900">--</p>
-                        <p class="text-[11px] text-gray-500 mt-1">nenhuma entrada</p>
+                        <p class="text-sm text-gray-500 mt-1">nenhuma entrada</p>
                     @endif
                 </div>
             </div>
@@ -238,7 +238,7 @@
         {{-- Recarga automática por tempo (Fase 2) --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="px-4 py-3 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Recarga automática</span>
+                <span class="text-base font-semibold text-gray-900">Recarga automática</span>
             </div>
             <div class="p-4 sm:p-6">
                 @if(config('services.mercadopago.auto_topup.habilitado') && $recargaAtual && in_array($recargaAtual->status, ['ativa', 'inadimplente']) && $recargaAtual->gatilho === 'saldo')
@@ -249,15 +249,15 @@
                             quando o saldo cai abaixo de
                             <span class="font-semibold">@brl(($recargaAtual->limite_creditos))</span>.
                             @if($recargaAtual->status === 'inadimplente')
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #b91c1c">Pausada</span>
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pausada</span>
                             @else
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Ativa</span>
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Ativa</span>
                             @endif
                         </div>
-                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
+                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
                     </div>
                     @if($recargaAtual->status === 'inadimplente')
-                        <div class="mt-3 rounded px-3 py-2 text-[13px]" style="background-color:var(--ui-tint-red-bg); color:var(--ui-tint-red-text);">
+                        <div class="mt-3 rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg); color:var(--ui-tint-red-text);">
                             Sua recarga pausada — o cartão foi recusado ou o limite diário foi atingido. Reative atualizando o cartão abaixo.
                         </div>
                         <div class="mt-4">@include('autenticado.saldo.partials.recarga-saldo-form')</div>
@@ -268,27 +268,27 @@
                         <div class="text-sm text-gray-700">
                             Recompra de <span class="font-semibold">@brl($recargaAtual->valor)</span> todo mês.
                             @if($recargaAtual->status === 'inadimplente')
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #b91c1c">Pagamento pendente</span>
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pagamento pendente</span>
                             @else
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Ativa</span>
+                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Ativa</span>
                             @endif
                         </div>
-                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
+                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
                     </div>
                 @else
                     {{-- Sem recarga: oferece os DOIS gatilhos (exclusivos — ativar um cancela o outro) --}}
                     <p class="text-sm text-gray-700 mb-3">Adiciona saldo automaticamente todo mês, sem precisar lembrar. Cancele quando quiser.</p>
                     <div class="flex flex-wrap items-end gap-3">
                         <div>
-                            <label for="recarga-valor" class="block text-[11px] text-gray-500 mb-1">Valor por mês (mínimo R$&nbsp;{{ number_format($minimo, 0, ',', '.') }})</label>
+                            <label for="recarga-valor" class="block text-sm text-gray-500 mb-1">Valor por mês (mínimo R$&nbsp;{{ number_format($minimo, 0, ',', '.') }})</label>
                             <span class="inline-flex items-center rounded border border-gray-300 bg-white w-40">
-                                <span class="pl-3 text-[13px] text-gray-500">R$</span>
+                                <span class="pl-3 text-sm text-gray-500">R$</span>
                                 <input id="recarga-valor" type="number" inputmode="numeric" min="{{ (int) $minimo }}" step="1"
                                        value="{{ (int) $minimo }}" placeholder="{{ (int) $minimo }}"
-                                       class="w-full border-0 bg-transparent px-2 py-2.5 text-[13px] text-gray-900 focus:ring-0 focus:outline-none" />
+                                       class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none" />
                             </span>
                         </div>
-                        <button type="button" id="recarga-ativar" class="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-white rounded" style="background-color: {{ $corAcao }}">Ativar recarga automática</button>
+                        <button type="button" id="recarga-ativar" class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: {{ $corAcao }}">Ativar recarga automática</button>
                     </div>
                     @if(config('services.mercadopago.auto_topup.habilitado'))
                         <div class="mt-6 border-t border-gray-100 pt-6">@include('autenticado.saldo.partials.recarga-saldo-form')</div>
@@ -299,19 +299,19 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Histórico de transações</span>
-                <a href="/app/faixa-comercial" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Ver extrato completo</a>
+                <span class="text-base font-semibold text-gray-900">Histórico de transações</span>
+                <a href="/app/faixa-comercial" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver extrato completo</a>
             </div>
             @if($historicoSaldo->count() > 0)
                 <div class="overflow-x-auto">
                     <table class="min-w-full tabela-cards">
                         <thead>
                             <tr class="border-b border-gray-300">
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th>
-                                <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Descrição</th>
-                                <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor (R$)</th>
-                                <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Saldo após</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th>
+                                <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Descrição</th>
+                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor (R$)</th>
+                                <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Saldo após</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -324,7 +324,7 @@
                                 <tr class="hover:bg-gray-50/50 transition-colors">
                                     <td class="px-3 py-2.5 text-sm text-gray-700 whitespace-nowrap">{{ $tx->created_at->format('d/m/Y H:i') }}</td>
                                     <td class="px-3 py-2.5 text-sm" data-label="Tipo">
-                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $badge['hex'] }}">{{ $badge['label'] }}</span>
+                                        <span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $badge['hex'] }}">{{ $badge['label'] }}</span>
                                     </td>
                                     <td class="px-3 py-2.5 text-sm text-gray-600" data-label="Descrição">{{ $tx->description ?? '-' }}</td>
                                     <td class="px-3 py-2.5 text-sm text-right font-semibold {{ $amountClass }}" data-label="Valor (R$)">{{ $amountPrefix }}@brl((abs($tx->amount)))</td>
@@ -337,12 +337,12 @@
             @else
                 <div class="p-6 text-center text-sm text-gray-500 space-y-2">
                     <p>Nenhuma movimentação ainda.</p>
-                    <p class="text-xs text-gray-400">Crie saldo com o trial, faça uma recarga livre ou use uma das ofertas promocionais.</p>
+                    <p class="text-sm text-gray-500">Crie saldo com o trial, faça uma recarga livre ou use uma das ofertas promocionais.</p>
                 </div>
             @endif
         </div>
 
-        <p class="text-[11px] text-gray-500 text-center pt-1">
+        <p class="text-sm text-gray-500 text-center pt-1">
             Saldo pago não expira; o bônus do trial expira em {{ config('trial.validade_dias') }} dias. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
         </p>
 
@@ -354,7 +354,7 @@
     <x-modal-painel id="recarga-modal" titulo="Cartão da recarga automática" largura="28rem"
                     fechar-id="recarga-fechar" :esc-externo="true">
         <div id="recarga-brick"></div>
-        <p id="recarga-erro" class="hidden mt-3 text-xs" style="color: var(--ui-tint-red-text)"></p>
+        <p id="recarga-erro" class="hidden mt-3 text-sm" style="color: var(--ui-tint-red-text)"></p>
     </x-modal-painel>
 </div>
 
@@ -401,7 +401,7 @@
         }
 
         function selecionado() {
-            for (var i = 0; i < itens.length; i++) {
+            for (var i = 0; i <itens.length; i++) {
                 if (itens[i].querySelector('input[type=radio]').checked) return itens[i];
             }
             return null;

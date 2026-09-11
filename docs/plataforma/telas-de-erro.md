@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-31
+atualizado: 2026-09-10
 owner: felipe
 tags: [ui, erros, design-system, favicon]
 ---
@@ -118,8 +118,15 @@ existe.
 - **503** — consulta na fila não é perdida, retoma quando o worker volta; usa o `Retry-After` do
   `artisan down --retry=N` quando existe.
 
-Todas terminam no WhatsApp do suporte, lido de `config('support.whatsapp_url')` /
-`config('support.contact_label')`.
+Todas terminam num WhatsApp — mas **não no mesmo**. Desde 2026-09-10 são dois canais, e a tela
+escolhe pela pergunta *"isso é defeito NOSSO?"*:
+
+| Tela | Canal | Por quê |
+|---|---|---|
+| 401 · 402 · 404 · 503 | `support.comercial_whatsapp_url` / `support.comercial_label` | Acesso, saldo, endereço errado e manutenção: conversa de atendimento, não depuração |
+| 429 · 500 | `support.whatsapp_url` / `support.contact_label` | Quebrou do nosso lado — é o caso que existe para tocar o celular do plantão técnico |
+
+Regra e mapa completo em [`canais-de-contato.md`](canais-de-contato.md).
 
 ## Como verificar sem quebrar a produção
 

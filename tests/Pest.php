@@ -383,6 +383,33 @@ function pdfComValidador(string $codigo): string
         .$conteudo."\nendstream\nendobj\n%%EOF";
 }
 
+/**
+ * PDF mínimo com um stream `FlateDecode` de texto — o formato em que o CJF entrega a certidão.
+ * Irmão do `pdfComValidador`: lá o alvo é o link do ONR, aqui é o corpo da certidão da Justiça
+ * Federal, lido por `App\Services\Consultas\Inbox\CertidaoPdf`.
+ */
+function pdfComTexto(string $texto): string
+{
+    $conteudo = 'BT /F1 12 Tf 72 720 Td ('.str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $texto).') Tj ET';
+    $stream = gzcompress($conteudo);
+
+    return "%PDF-1.7\n1 0 obj\n<< /Length ".strlen($stream)." /Filter /FlateDecode >>\nstream\n"
+        .$stream."\nendstream\nendobj\ntrailer\n%%EOF";
+}
+
+/**
+ * Trecho FIEL de uma negativa do CJF — inclusive SEM acento, que é como o extrator devolve (o CJF
+ * escreve caractere a caractere com fonte embutida, então `CÍVEIS` sai `CVEIS`). Fixture pobre em
+ * acento é o formato real, não simplificação.
+ */
+function textoCertidaoCjf(string $titular = 'SERGIO WILLIAM NASCIMENTO PINTO', string $codigo = 'EIFG.KDLN.Q83K.6K91.ZSX9', string $classe = 'CVEIS'): string
+{
+    return ', na forma da lei, que, consultando os sistemas processuais abaixo indicados, CERTIFICAMOS'
+        .', at a presente data e hora, PROCESSOS de classes '.$classe.' em tramitaoNO CONSTAMcontra:'
+        .$titular.'.OUa) A autenticidade desta certido poder ser verificada no site do CONSELHO DA '
+        .'JUSTIA FEDERAL, endereo https://certidao-unificada.cjf.jus.br/#/validacao-certidao/'.$codigo;
+}
+
 function montarLoteParticipante(): array
 {
     $user = \App\Models\User::factory()->create();

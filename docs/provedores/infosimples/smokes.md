@@ -458,3 +458,51 @@ Diferença material entre dois produtos que a tela mostra lado a lado. Sem dizê
   ***.036.521-** Prata"* —, consequência da credencial de SISTEMA
   ([[project-consultas-govbr-credencial]]). Some quando houver custódia de A1 por usuário.
 - **Autenticidade conferível por 90 dias** em `certidoes.tjsp.jus.br/download`.
+
+## 2026-09-10 · `certidao_tjsp_criminal_eproc` (A52/A118) — R$ 0,52, **linha fechada**
+
+| Etapa | Slug | `code` | Custo | Resultado |
+|---|---|---|---|---|
+| 1 | `tribunal/tjsp/pedido-criminal` | `200` | **R$ 0,28** | `numero_pedido` **2515707** |
+| 2 | `tribunal/tjsp/obter-cert-1grau` | `200` | **R$ 0,24** | certidão **2515707**, NADA CONSTAR, PDF arquivado |
+
+Alvo: `63112970000107` (a nossa própria empresa), PJ, `--com-cadastro`. Ledger `provedor_custos`
+#978/#979. `CertidaoPedido #29`, `estado=baixada` na **primeira** conferência — o pedido **não**
+ficou órfão (`--registrar-pedido --user=1`).
+
+### O que este smoke provou — e ele existia para provar UMA coisa
+
+🔴 **A pergunta era "esta certidão responde pelo eproc ou repete o SAJ?", e só o PDF responde.** O
+payload não diz o sistema em lugar nenhum. O documento diz, em letras:
+
+> *"CERTIFICAMOS que, pesquisando os registros de distribuições de AÇÕES CRIMINAIS **no sistema
+> eproc**, verificamos NADA CONSTAR em nome de: F. D. D. SERVICOS LTDA"*
+>
+> *"**Necessário complementar com a Certidão de Distribuição de Ações Criminais SAJ SGC.**"*
+
+Logo **não é duplicata** da `certidao_tjsp_criminal` (`modelo=6`, SAJ) — é a outra metade do 1º grau
+criminal, e o tribunal manda somar as duas, exatamente como no par cível. **A52/A118 FECHADAS.** O
+ramo alternativo previsto (repetir o SAJ ⇒ **apagar** a fonte) foi descartado por medição.
+
+### O que mais ele confirmou
+
+- ✅ **`obter-cert-1grau` serve o pedido CRIMINAL.** Era a inferência mais cara da classe — o slug se
+  chama "1º grau", não "cível", e já servia o `pedido-civel` nas duas instâncias. Ele é o download do
+  **portal**, não do produto.
+- 🔴 **O `pedido-criminal` custa R$ 0,28, não os R$ 0,26 do `pedido-civel`.** A simetria teria escrito
+  R$ 0,46 em `custo_provedor_ciclo` contra R$ 0,52 reais — e o piso do Corporativo (R$ 0,40) já fica
+  abaixo dos dois. **Custo de fonte nova se mede, não se herda da irmã.**
+- ✅ **`tipo_certidao` ecoa `"Comarcas e Turmas Recursais (Primeiro Grau) - Criminal"`** — o rótulo da
+  família do eproc com a natureza trocada. É o indício mais forte disponível ANTES de abrir o PDF,
+  mas continua sendo indício: ele nomeia a INSTÂNCIA, não o sistema.
+- ✅ **Não é gated por UF, e agora está medido:** o alvo tem sede em **DOURADOS/MS** e a certidão saiu
+  cobrindo *"todas as Comarcas/Foros Regionais e Distritais do Estado de São Paulo"*.
+- ⚠️ **Identifica a PJ por NOME + RAIZ do CNPJ** (*"Raiz do CNPJ: 63.112.970"*), nunca pelo número
+  completo — mesmo comportamento do cível.
+- ⚠️ **O documento declara que NÃO vale para fins eleitorais**, em caixa alta. Virou especificidade
+  do card.
+- ✅ **Emissão imediata**: pedido às 20:58, certidão emitida às 20:58, `baixada` na 1ª conferência.
+- ✅ **Derrubou um alarme falso de graça:** a máscara *"CPF ***.036.521-**"* impressa pela credencial
+  de sistema **bate** com `084.036.521-78` — esconde os 3 primeiros dígitos e os 2 do verificador. O
+  [`anexo-antecessores-sp.md`](../../verticais/imobiliaria/anexo-antecessores-sp.md#eproc) registrava
+  isso como divergência não resolvida e pedia reabrir o PDF da 2488753; não precisa.

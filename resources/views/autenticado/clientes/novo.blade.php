@@ -54,7 +54,7 @@
                 {{-- Card 1: Dados do Cliente --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Dados do Cliente</span>
+                        <span class="text-base font-semibold text-gray-900">Dados do Cliente</span>
                     </div>
                     <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-5">
 
@@ -72,7 +72,7 @@
                                 </div>
                                 <div class="text-left">
                                     <span class="block text-sm font-semibold text-gray-900">Pessoa Jurídica</span>
-                                    <span class="block text-xs text-gray-500">CNPJ</span>
+                                    <span class="block text-sm text-gray-500">CNPJ</span>
                                 </div>
                             </button>
                             <button type="button" id="btn-pf"
@@ -85,7 +85,7 @@
                                 </div>
                                 <div class="text-left">
                                     <span class="block text-sm font-semibold text-gray-900">Pessoa Física</span>
-                                    <span class="block text-xs text-gray-500">CPF</span>
+                                    <span class="block text-sm text-gray-500">CPF</span>
                                 </div>
                             </button>
                         </div>
@@ -103,7 +103,7 @@
                             placeholder="{{ $tipoPessoa === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00' }}"
                             maxlength="18"
                             {{ $isEditing ? 'readonly' : '' }}>
-                        <p id="doc-error" class="mt-1 text-xs text-red-600 hidden"></p>
+                        <p id="doc-error" class="mt-1 text-sm text-red-600 hidden"></p>
                     </div>
 
                     {{-- Razao Social --}}
@@ -169,7 +169,7 @@
                                 @endforeach
                             </select>
                             @if($crtSugerido)
-                                <p class="mt-1 text-xs text-gray-500">Sugerido pelo regime consultado ({{ $regimeRfb }}). Salve para confirmar.</p>
+                                <p class="mt-1 text-sm text-gray-500">Sugerido pelo regime consultado ({{ $regimeRfb }}). Salve para confirmar.</p>
                             @endif
                         </div>
                         <div>
@@ -197,7 +197,7 @@
                 {{-- Card 2: Endereco --}}
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Endereço</span>
+                        <span class="text-base font-semibold text-gray-900">Endereço</span>
                     </div>
                     <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
 
@@ -215,7 +215,7 @@
                                 Buscar
                             </button>
                         </div>
-                        <p id="cep-status" class="mt-1 text-xs hidden"></p>
+                        <p id="cep-status" class="mt-1 text-sm hidden"></p>
                     </div>
 
                     {{-- Logradouro --}}
@@ -283,7 +283,7 @@
                 {{-- Card 3: Dados Receita Federal (PJ only) --}}
                 <div id="card-dados-rf" class="bg-white rounded border border-gray-300 overflow-hidden {{ $tipoPessoa === 'PF' ? 'hidden' : '' }}">
                     <div class="bg-gray-50 px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Dados Receita Federal</span>
+                        <span class="text-base font-semibold text-gray-900">Dados Receita Federal</span>
                     </div>
                     <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
                     <p class="text-sm text-gray-700">Campos preenchidos automaticamente por consultas ou manualmente.</p>
@@ -398,7 +398,7 @@
                     <a href="/app/clientes" data-link class="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-800 transition-colors">
                         Cancelar
                     </a>
-                    <span id="save-status" class="text-sm text-gray-400 hidden"></span>
+                    <span id="save-status" class="text-sm text-gray-500 hidden"></span>
                 </div>
             </div>
 
@@ -406,18 +406,18 @@
             <div>
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Preview</span>
+                        <span class="text-base font-semibold text-gray-900">Preview</span>
                     </div>
                     <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
                         {{-- Tipo --}}
                         <div class="flex items-center gap-2">
                             <span id="preview-badge"
-                                class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white"
                                 style="background-color: {{ $tipoPessoa === 'PJ' ? '#374151' : '#9ca3af' }}">
                                 {{ $tipoPessoa }}
                             </span>
                             <span id="preview-empresa-propria"
-                                class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white {{ ($isEditing && $cliente->is_empresa_propria) ? '' : 'hidden' }}"
+                                class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white {{ ($isEditing && $cliente->is_empresa_propria) ? '' : 'hidden' }}"
                                 style="background-color: #047857">
                                 Empresa Própria
                             </span>
@@ -431,32 +431,32 @@
 
                         {{-- Documento --}}
                         <div>
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Documento</span>
+                            <span class="text-sm font-semibold text-gray-600">Documento</span>
                             <p id="preview-doc" class="text-sm font-mono text-gray-700">{{ $isEditing ? $cliente->documento_formatado : '-' }}</p>
                         </div>
 
                         {{-- CRT (PJ) --}}
                         <div id="preview-crt-wrap" class="{{ $tipoPessoa === 'PF' ? 'hidden' : '' }}">
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CRT (NF-e)</span>
+                            <span class="text-sm font-semibold text-gray-600">CRT (NF-e)</span>
                             <p id="preview-crt" class="text-sm text-gray-700">
                                 {{ \App\Support\Crt::rotulo($crtVal) ?? '-' }}
                             </p>
                             @if($isEditing && $regimeRfb !== '')
-                                <span class="mt-1 block text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Regime (RFB)</span>
+                                <span class="mt-1 block text-sm font-semibold text-gray-600">Regime (RFB)</span>
                                 <p class="text-sm text-gray-700">{{ $regimeRfb }}</p>
                             @endif
                         </div>
 
                         {{-- Contato --}}
                         <div>
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Contato</span>
+                            <span class="text-sm font-semibold text-gray-600">Contato</span>
                             <p id="preview-email" class="text-sm text-gray-700">{{ $isEditing ? $cliente->email : '-' }}</p>
                             <p id="preview-tel" class="text-sm text-gray-700">{{ $isEditing ? $cliente->telefone : '' }}</p>
                         </div>
 
                         {{-- Endereço --}}
                         <div>
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Endereço</span>
+                            <span class="text-sm font-semibold text-gray-600">Endereço</span>
                             <p id="preview-endereco" class="text-sm text-gray-700">
                                 @if($isEditing && $cliente->endereco)
                                     {{ implode(', ', array_filter([$cliente->endereco, $cliente->numero, $cliente->bairro])) }}
@@ -468,7 +468,7 @@
 
                         {{-- Localização --}}
                         <div>
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Localização</span>
+                            <span class="text-sm font-semibold text-gray-600">Localização</span>
                             <p id="preview-local" class="text-sm text-gray-700">
                                 @if($isEditing && ($cliente->municipio || $cliente->uf))
                                     {{ implode(' - ', array_filter([$cliente->municipio, $cliente->uf])) }}
@@ -480,7 +480,7 @@
 
                         {{-- Situação (PJ) --}}
                         <div id="preview-situacao-wrap" class="{{ $tipoPessoa === 'PF' ? 'hidden' : '' }}">
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação Cadastral</span>
+                            <span class="text-sm font-semibold text-gray-600">Situação Cadastral</span>
                             <p id="preview-situacao" class="text-sm text-gray-700">{{ $isEditing && $cliente->situacao_cadastral ? $cliente->situacao_cadastral : '-' }}</p>
                         </div>
                     </div>
@@ -495,7 +495,7 @@
                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                 </svg>
-                <h2 class="text-sm font-semibold text-gray-900 uppercase tracking-wide">Monitoramento contínuo</h2>
+                <h2 class="text-sm font-semibold text-gray-900">Monitoramento contínuo</h2>
             </div>
             @if(! empty($assinaturaMonitoramento))
                 <p class="text-sm text-gray-700 mt-2">
@@ -505,9 +505,9 @@
                     O sistema re-consulta o CNPJ automaticamente e avisa mudanças de situação.
                 </p>
             @else
-                <p class="text-xs text-gray-500 mt-1 mb-3">Re-consulta o CNPJ deste cliente automaticamente, debita por ciclo e avisa quando a situação muda.</p>
+                <p class="text-sm text-gray-500 mt-1 mb-3">Re-consulta o CNPJ deste cliente automaticamente, debita por ciclo e avisa quando a situação muda.</p>
                 <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
-                    <select id="select-plano-monitoramento-cliente" class="text-[13px] py-2.5 px-3 border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    <select id="select-plano-monitoramento-cliente" class="text-sm py-2.5 px-3 border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Selecione o plano</option>
                         @foreach(($planosMonitoramento ?? collect()) as $planoMon)
                             @if(! $planoMon->is_gratuito)
@@ -520,7 +520,7 @@
                         Criar assinatura
                     </button>
                 </div>
-                <p id="status-assinatura-cliente" class="text-xs mt-2 text-gray-400"></p>
+                <p id="status-assinatura-cliente" class="text-sm mt-2 text-gray-500"></p>
             @endif
         </div>
         <script>
@@ -531,9 +531,9 @@
                 var sel = document.getElementById('select-plano-monitoramento-cliente');
                 var status = document.getElementById('status-assinatura-cliente');
                 var planoId = sel ? sel.value : '';
-                if (!planoId) { status.textContent = 'Selecione um plano.'; status.className = 'text-xs mt-2 text-red-600'; return; }
+                if (!planoId) { status.textContent = 'Selecione um plano.'; status.className = 'text-sm mt-2 text-red-600'; return; }
                 btn.disabled = true;
-                status.textContent = 'Criando...'; status.className = 'text-xs mt-2 text-gray-400';
+                status.textContent = 'Criando...'; status.className = 'text-sm mt-2 text-gray-500';
                 var token = document.querySelector('meta[name="csrf-token"]');
                 fetch('/app/monitoramento/assinatura', {
                     method: 'POST',
@@ -544,14 +544,14 @@
                 .then(function (res) {
                     if (res.ok && res.j.success) {
                         status.textContent = res.j.message || 'Assinatura criada com sucesso.';
-                        status.className = 'text-xs mt-2 text-green-600';
+                        status.className = 'text-sm mt-2 text-green-600';
                     } else {
                         status.textContent = (res.j && res.j.error) || 'Erro ao criar assinatura.';
-                        status.className = 'text-xs mt-2 text-red-600';
+                        status.className = 'text-sm mt-2 text-red-600';
                         btn.disabled = false;
                     }
                 })
-                .catch(function () { status.textContent = 'Falha de rede.'; status.className = 'text-xs mt-2 text-red-600'; btn.disabled = false; });
+                .catch(function () { status.textContent = 'Falha de rede.'; status.className = 'text-sm mt-2 text-red-600'; btn.disabled = false; });
             });
         })();
         </script>
@@ -595,7 +595,7 @@
             nomeRequired.classList.add('hidden');
             docInput.placeholder = '00.000.000/0000-00';
             previewBadge.textContent = 'PJ';
-            previewBadge.className = 'whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white';
+            previewBadge.className = 'whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white';
             previewBadge.style.backgroundColor = '#374151';
             pjOnlyFields.forEach(function(id) {
                 var el = document.getElementById(id);
@@ -613,7 +613,7 @@
             nomeRequired.classList.remove('hidden');
             docInput.placeholder = '000.000.000-00';
             previewBadge.textContent = 'PF';
-            previewBadge.className = 'whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white';
+            previewBadge.className = 'whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white';
             previewBadge.style.backgroundColor = '#9ca3af';
             pjOnlyFields.forEach(function(id) {
                 var el = document.getElementById(id);
@@ -637,11 +637,11 @@
         var statusEl = document.getElementById('cep-status');
         if (cep.length !== 8) {
             statusEl.textContent = 'CEP deve ter 8 digitos.';
-            statusEl.className = 'mt-1 text-xs text-red-600';
+            statusEl.className = 'mt-1 text-sm text-red-600';
             return;
         }
         statusEl.textContent = 'Buscando...';
-        statusEl.className = 'mt-1 text-xs text-gray-500';
+        statusEl.className = 'mt-1 text-sm text-gray-500';
         btnCep.disabled = true;
 
         fetch(viaCepBaseUrl + '/' + cep + '/json/')
@@ -650,19 +650,19 @@
                 btnCep.disabled = false;
                 if (data.erro) {
                     statusEl.textContent = 'CEP nao encontrado.';
-                    statusEl.className = 'mt-1 text-xs text-red-600';
+                    statusEl.className = 'mt-1 text-sm text-red-600';
                     return;
                 }
                 statusEl.textContent = 'Endereco preenchido!';
-                statusEl.className = 'mt-1 text-xs text-green-600';
-                setTimeout(function() { statusEl.className = 'mt-1 text-xs hidden'; }, 3000);
+                statusEl.className = 'mt-1 text-sm text-green-600';
+                setTimeout(function() { statusEl.className = 'mt-1 text-sm hidden'; }, 3000);
 
                 if (data.logradouro) document.getElementById('endereco').value = data.logradouro;
                 if (data.bairro) document.getElementById('bairro').value = data.bairro;
                 if (data.localidade) document.getElementById('municipio').value = data.localidade;
                 if (data.uf) {
                     var ufSelect = document.getElementById('uf');
-                    for (var i = 0; i < ufSelect.options.length; i++) {
+                    for (var i = 0; i <ufSelect.options.length; i++) {
                         if (ufSelect.options[i].value === data.uf) {
                             ufSelect.selectedIndex = i;
                             break;
@@ -677,7 +677,7 @@
             .catch(function() {
                 btnCep.disabled = false;
                 statusEl.textContent = 'Erro ao buscar CEP.';
-                statusEl.className = 'mt-1 text-xs text-red-600';
+                statusEl.className = 'mt-1 text-sm text-red-600';
             });
     }
 
@@ -765,7 +765,7 @@
         btn.disabled = true;
         status.textContent = 'Salvando...';
         status.classList.remove('hidden', 'text-red-600', 'text-green-600');
-        status.classList.add('text-gray-400');
+        status.classList.add('text-gray-500');
 
         var tipo = document.getElementById('tipo_pessoa').value;
         var isPJ = tipo === 'PJ';
@@ -822,7 +822,7 @@
         .then(function(res) {
             if (res.success) {
                 status.textContent = res.message;
-                status.classList.remove('text-gray-400');
+                status.classList.remove('text-gray-500');
                 status.classList.add('text-green-600');
                 if (res.redirect && typeof window.navigateTo === 'function') {
                     setTimeout(function() { window.navigateTo(res.redirect); }, 500);
@@ -834,14 +834,14 @@
                     if (Array.isArray(firstError)) msg = firstError[0];
                 }
                 status.textContent = msg;
-                status.classList.remove('text-gray-400');
+                status.classList.remove('text-gray-500');
                 status.classList.add('text-red-600');
                 btn.disabled = false;
             }
         })
         .catch(function() {
             status.textContent = 'Erro de conexao';
-            status.classList.remove('text-gray-400');
+            status.classList.remove('text-gray-500');
             status.classList.add('text-red-600');
             btn.disabled = false;
         });

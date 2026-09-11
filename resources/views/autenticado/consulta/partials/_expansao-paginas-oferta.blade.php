@@ -49,7 +49,7 @@
     </p>
 
     @if(($exp['paginas_fora_limite'] ?? 0) > 0)
-        <p class="mt-2 text-xs leading-relaxed text-gray-500">
+        <p class="mt-2 text-sm leading-relaxed text-gray-500">
             A origem informou {{ $exp['total_paginas_origem'] }} páginas no total, mas sua API permite
             coletar somente as {{ $exp['total_paginas_consultaveis'] }} primeiras. As demais não serão cobradas.
         </p>
@@ -57,14 +57,14 @@
 
     <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-start">
         <div>
-            <label for="{{ $expId }}" class="block text-xs font-semibold text-gray-700">Quantidade de páginas</label>
+            <label for="{{ $expId }}" class="block text-sm font-semibold text-gray-700">Quantidade de páginas</label>
             <input type="number" id="{{ $expId }}"
                    value="{{ $expPaginas }}" min="1" max="{{ $exp['max_por_vez'] }}"
                    data-preco-pagina="{{ $exp['preco_pagina'] }}"
                    data-alvo-botao="{{ $expId }}-btn"
                    class="auth-control mt-1 h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base font-semibold text-gray-900"
                    oninput="window.atualizarPrecoPaginas && window.atualizarPrecoPaginas(this)">
-            <p class="mt-1 text-xs text-gray-500">{{ 'R$ '.number_format($exp['preco_pagina'], 2, ',', '.') }} por página</p>
+            <p class="mt-1 text-sm text-gray-500">{{ 'R$ '.number_format($exp['preco_pagina'], 2, ',', '.') }} por página</p>
         </div>
         <button type="button" id="{{ $expId }}-btn"
                 data-expandir-url="{{ $exp['url'] }}"

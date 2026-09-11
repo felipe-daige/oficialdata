@@ -39,7 +39,9 @@
 
             <div class="flex flex-wrap items-center gap-2 lg:justify-end">
                 <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="{{ $tipoStyle }}">{{ $tipoDocLabel }}</span>
-                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="{{ $badgeStyle }}">{{ $badgeLabel }}</span>
+                @if(! $emProcessamento)
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="{{ $badgeStyle }}">{{ $badgeLabel }}</span>
+                @endif
             </div>
         </div>
 

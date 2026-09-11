@@ -106,6 +106,7 @@ com o [header padrão](#header-padrão-de-um-readme-de-feature): frontmatter + C
 | "Isso já foi provado numa chamada paga? Quanto custou?" | `provedores/<x>/smokes.md` |
 | "Como uma fonte vira venda? Breaker, estorno, retry, pendura, progresso" | [`plataforma/camada-consultas/`](plataforma/camada-consultas/README.md) |
 | "Como vendemos consulta por API? O que a tela `/apis` publica? O que falta pra existir API?" | [`plataforma/api/`](plataforma/api/README.md) |
+| "A fonte parou depois que trocamos de servidor / preciso de proxy pra falar com ela?" | [`plataforma/egresso-e-proxies.md`](plataforma/egresso-e-proxies.md) |
 | "O que um RPA novo tem de declarar pra nascer vendável?" | [`plataforma/rpa/contrato-fonte-comercial.md`](plataforma/rpa/contrato-fonte-comercial.md) |
 | "Como a tela/fluxo Y funciona? Que rota, controller, model?" | `produtos/<y>/README.md` |
 | "O que o ICP advogado/imobiliária compra? Que kit, que desconto?" | [`verticais/`](verticais/) |
@@ -163,8 +164,10 @@ dentro.
 |---|---|
 | [`plataforma/camada-consultas/`](plataforma/camada-consultas/README.md) | **Hub do motor de consultas**: `Fonte`/`FonteRegistry`, provider, progresso SSE, estorno, retry/reconsulta, `saude-fontes/` (breaker + pendura), `status-page/`, comprovantes, paginação paga |
 | [`plataforma/rpa/`](plataforma/rpa/README.md) | **Camada RPA** — portal autenticado como fonte quando não há API. Invariantes, contrato-adapter e checklist de alvo novo; alvo 1 é o ONR/RI Digital |
+| [`plataforma/egresso-e-proxies.md`](plataforma/egresso-e-proxies.md) | **De qual IP cada fonte é falada.** Os dois proxies (navegador × residencial), quem precisa de cada um — 9 TRTs e a CNDT recusam o datacenter — e o método para refazer a medição ao trocar de servidor |
 | [`plataforma/dump-rfb.md`](plataforma/dump-rfb.md) | **Dump da RFB** — quadro societário nacional carregado aqui dentro (banco `rfb`, carga mensal, `rfb:socios-sync`) |
 | [`plataforma/design-system/`](plataforma/design-system/README.md) | DANFE Modernizado — regra visual de toda view autenticada |
+| [`plataforma/canais-de-contato.md`](plataforma/canais-de-contato.md) | **Dois WhatsApp e qual toca.** Suporte técnico × número da empresa: a pergunta que decide, o mapa de cada superfície e por que nenhum número volta a ser cravado em blade |
 | [`plataforma/telas-de-erro.md`](plataforma/telas-de-erro.md) | As 7 telas de erro (401→503) no DANFE Modernizado. Favicon explícito, por que o 500 não pode tocar em sessão nem em banco, e por que `@vite` em comentário mata a view |
 | [`plataforma/sidebar.md`](plataforma/sidebar.md) | Navegação, visão contador/advogado, Ctrl+K |
 | [`plataforma/topbar.md`](plataforma/topbar.md) | Faixa do topo: trilha, saldo, tour, novidades (+ console admin), alertas |
@@ -216,7 +219,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 |---|---|---|
 | 🧾 [`verticais/contabilidade.md`](verticais/contabilidade.md) | `contador` | Importa documento (EFD/XML), clearance, BI fiscal. Escada de fontes **fixa** |
 | ⚖️ [`verticais/advocacia/`](verticais/advocacia/README.md) | `advogado` | Acompanha processo no tempo: prazos, certidões, busca de bens, cálculos. Catálogo **à la carte** |
-| 🏢 [`verticais/imobiliaria.md`](verticais/imobiliaria.md) | `imobiliaria` | Consulta pontual antes de assinar: dossiê de compra/venda e locação, fontes do imóvel |
+| 🏢 [`verticais/imobiliaria/README.md`](verticais/imobiliaria/README.md) | `imobiliaria` | Consulta pontual antes de assinar: dossiê de compra/venda e locação, fontes do imóvel. O checklist do cliente (Anexo I) linha a linha em [`anexo-imovel-sp.md`](verticais/imobiliaria/anexo-imovel-sp.md) |
 
 ### `comercial/` · `operacao/`
 

@@ -20,7 +20,7 @@
         $preco = (float) ($dados['preco'] ?? 0);
         $cheio = (float) ($dados['preco_cheio'] ?? $preco);
         $original = $cheio > $preco
-            ? '<span class="text-[10px] text-gray-400 line-through">'.\App\Support\Dinheiro::brl($cheio).'</span> '
+            ? '<span class="text-sm text-gray-500 line-through">'.\App\Support\Dinheiro::brl($cheio).'</span> '
             : '';
         $efetivo = $preco <= 0
             ? '<strong style="color: var(--ui-tint-green-text)">Incluso</strong>'
@@ -35,8 +35,8 @@
 
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Investigação</h1>
-            <p class="text-xs text-gray-500 max-w-2xl">
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Investigação</h1>
+            <p class="text-sm text-gray-500 max-w-2xl">
                 A rede de um CPF ou CNPJ desenhada: <strong>sócios, empresas e bens localizados</strong>,
                 ligados uns aos outros. Abrir não consulta nada — o quadro mostra o que você já
                 consultou, e cada passo novo tem o preço na tela antes do clique.
@@ -44,7 +44,7 @@
         </div>
         @if(count($investigacoes) > 0)
             {{-- `id` para o JS reescrever a contagem quando uma investigação é excluída sem F5. --}}
-            <span id="inv-total" class="text-[11px] text-gray-500">{{ count($investigacoes) }} {{ count($investigacoes) === 1 ? 'investigação salva' : 'investigações salvas' }}</span>
+            <span id="inv-total" class="text-sm text-gray-500">{{ count($investigacoes) }} {{ count($investigacoes) === 1 ? 'investigação salva' : 'investigações salvas' }}</span>
         @endif
     </div>
 
@@ -328,7 +328,7 @@
     @if(count($investigacoes) === 0)
         <div class="bg-white rounded border border-gray-300 px-4 py-8 text-center">
             <p class="text-sm text-gray-700 font-semibold">Nenhuma investigação salva ainda.</p>
-            <p class="mt-1 text-xs text-gray-500 max-w-lg mx-auto">
+            <p class="mt-1 text-sm text-gray-500 max-w-lg mx-auto">
                 Comece por um CPF ou CNPJ que você já consultou: o quadro nasce com as empresas, os
                 sócios e os bens que aquelas consultas trouxeram.
             </p>
@@ -357,12 +357,12 @@
 
                 <div class="invl-ordenar">
                     <label for="inv-ordem" class="sr-only">Ordenar investigações</label>
-                    {{-- `py-1.5 text-xs` são o OPT-OUT declarado pelo contrato do `<select>` solto
+                    {{-- `py-1.5 text-sm` são o OPT-OUT declarado pelo contrato do `<select>` solto
                          em `resources/css/app.css` ("quem declarou, manda"): sem elas, `.auth-ui
                          select` força 40px/14px/500 e este campo saía 9px mais alto que os chips
                          e 4px mais alto que o filtro ao lado. Os valores reais ficam no
                          `.invl-select` abaixo, que é regra fora de @layer e vence a utilitária. --}}
-                    <select id="inv-ordem" class="invl-select py-1.5 text-xs">
+                    <select id="inv-ordem" class="invl-select py-1.5 text-sm">
                         <option value="recentes">Mexidas há menos tempo</option>
                         <option value="antigas">Paradas há mais tempo</option>
                         <option value="nome">Nome (A–Z)</option>
@@ -549,9 +549,9 @@
                 <button type="button" data-alvo-semente-botao
                         class="invl-escolha-tipo is-escolhido text-left rounded px-3 py-2.5 border border-gray-300 bg-white w-full">
                     <span class="block text-sm font-semibold text-gray-900" data-alvo-semente-titulo></span>
-                    <span class="block text-[11px] text-gray-600 mt-0.5" data-alvo-semente-explica></span>
+                    <span class="block text-sm text-gray-600 mt-0.5" data-alvo-semente-explica></span>
                 </button>
-                <p class="text-[11px] text-gray-500 leading-relaxed mt-1.5" data-alvo-semente-ressalva></p>
+                <p class="text-sm text-gray-500 leading-relaxed mt-1.5" data-alvo-semente-ressalva></p>
             </div>
 
             {{-- Pessoa e empresa não compartilham o caminho de resolução: uma se resolve no bot
@@ -592,7 +592,7 @@
                 <textarea id="inv-alvo-nome-finalidade" rows="3" maxlength="2000"
                           class="invl-combo-campo invl-combo-campo-solto mt-1"
                           placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
-                <p class="text-[11px] text-gray-500 leading-relaxed mt-1">
+                <p class="text-sm text-gray-500 leading-relaxed mt-1">
                     Pesquisar uma pessoa pelo nome é tratar dado pessoal: a lei exige finalidade
                     declarada (LGPD art. 11), com pelo menos {{ $finalidadeMin ?? 10 }} caracteres.
                     Vale para a investigação inteira &mdash; só é pedida uma vez.
@@ -601,7 +601,7 @@
 
             {{-- ⚠️ Só empresa. Calar isso faria "nada consta" ser lido como "não existe". --}}
             <div data-alvo-nome-aviso-pj hidden
-                 class="rounded px-3 py-2 text-[11px] leading-relaxed"
+                 class="rounded px-3 py-2 text-sm leading-relaxed"
                  style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
                 A base usada aqui lista apenas empresas que <strong>participam do quadro societário
                 de outras</strong>. Empresa que não é sócia de ninguém não aparece &mdash; e isso não
@@ -730,7 +730,7 @@
    renderiza (regra dura do design system). */
 
 .invl-kicker {
-    display: block; color: var(--ui-text-muted); font-size: 10px; font-weight: 700;
+    display: block; color: var(--ui-text-muted); font-size: 14px; font-weight: 700;
     letter-spacing: .1em; text-transform: uppercase;
 }
 .invl-mono { font-variant-numeric: tabular-nums; }
@@ -745,7 +745,7 @@
     background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 8px;
 }
 .invl-abrir-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.invl-abrir-dica { color: var(--ui-tint-green-text); font-size: 10px; font-weight: 650; }
+.invl-abrir-dica { color: var(--ui-tint-green-text); font-size: 14px; font-weight: 650; }
 .invl-busca-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 
 .invl-combo { position: relative; flex: 1 1 300px; min-width: 240px; }
@@ -785,7 +785,7 @@
 .invl-por-nome {
     display: flex; align-items: center; gap: 10px; min-height: 44px;
     margin-top: 10px; padding: 6px 8px 6px 10px;
-    color: var(--ui-text-muted); font-size: 12.5px; line-height: 1.4;
+    color: var(--ui-text-muted); font-size: 14px; line-height: 1.4;
     background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); border-radius: 8px;
 }
 /* 🔴 `display:flex` vence o atributo `hidden`. Sem esta linha o convite deixa de sumir e passa a
@@ -803,7 +803,7 @@
     min-height: 30px; padding: 5px 11px; white-space: nowrap; cursor: pointer;
     color: var(--ui-action); background: var(--ui-surface);
     border: 1px solid var(--ui-action); border-radius: 6px;
-    font-size: 12px; font-weight: 650; line-height: 1.3;
+    font-size: 14px; font-weight: 650; line-height: 1.3;
 }
 .invl-por-nome-botao:hover { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action-solido); }
 .invl-por-nome-botao:focus-visible { outline: 3px solid rgba(30,70,121,.28); outline-offset: 2px; }
@@ -838,19 +838,19 @@
 .invl-modal-nome-icone svg { width: 20px; height: 20px; }
 .invl-modal-nome-topo-texto { flex: 1 1 auto; min-width: 0; }
 .invl-modal-nome-titulo { margin: 1px 0 0; color: var(--ui-text); font-size: 16px; font-weight: 750; line-height: 1.25; }
-.invl-modal-nome-subtitulo { margin: 3px 0 0; color: var(--ui-text-muted); font-size: 12px; line-height: 1.4; }
+.invl-modal-nome-subtitulo { margin: 3px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.4; }
 .invl-modal-nome-x { flex: 0 0 auto; }
 .invl-modal-nome-corpo { padding: 16px; display: flex; flex-direction: column; gap: 13px; }
 .invl-modal-nome-alvo { padding: 11px 12px; background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); border-radius: 9px; }
 .invl-modal-nome-alvo-rotulo {
-    display: block; color: var(--ui-text-muted); font-size: 9.5px; font-weight: 750;
+    display: block; color: var(--ui-text-muted); font-size: 14px; font-weight: 750;
     letter-spacing: .09em; text-transform: uppercase;
 }
 .invl-modal-nome-alvo-valor {
     margin: 3px 0 0; color: var(--ui-text); font-size: 14px; font-weight: 750;
     line-height: 1.35; overflow-wrap: anywhere;
 }
-.invl-modal-nome-alvo-explica { margin: 4px 0 0; color: var(--ui-text-soft); font-size: 12px; line-height: 1.5; }
+.invl-modal-nome-alvo-explica { margin: 4px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
 .invl-modal-nome-opcao {
     position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 76px;
     padding: 11px 35px 11px 11px; text-align: left; background: var(--ui-surface);
@@ -863,27 +863,27 @@
 .invl-modal-nome-opcao-icone.is-empresa { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
 .invl-modal-nome-opcao-icone svg { width: 19px; height: 19px; }
 .invl-modal-nome-opcao-texto { min-width: 0; }
-.invl-modal-nome-opcao-titulo { display: block; color: var(--ui-text); font-size: 13.5px; font-weight: 700; line-height: 1.3; }
-.invl-modal-nome-opcao-explica { display: block; margin-top: 3px; color: var(--ui-text-muted); font-size: 11.5px; line-height: 1.4; }
+.invl-modal-nome-opcao-titulo { display: block; color: var(--ui-text); font-size: 14px; font-weight: 700; line-height: 1.3; }
+.invl-modal-nome-opcao-explica { display: block; margin-top: 3px; color: var(--ui-text-muted); font-size: 14px; line-height: 1.4; }
 .invl-modal-nome-opcao-check {
     display: none; position: absolute; top: 10px; right: 10px; width: 19px; height: 19px;
     align-items: center; justify-content: center; color: #fff; background: var(--ui-action);
-    border-radius: 999px; font-size: 12px; font-weight: 800;
+    border-radius: 999px; font-size: 14px; font-weight: 800;
 }
 .invl-modal-nome-opcao.is-escolhido { border-width: 2px; padding: 10px 34px 10px 10px; box-shadow: 0 0 0 3px rgba(30,70,121,.09); }
 .invl-modal-nome-opcao.is-escolhido .invl-modal-nome-opcao-check { display: inline-flex; }
 .invl-modal-nome-erro {
     display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;
     color: var(--ui-tint-red-text); background: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); border-radius: 9px;
-    font-size: 13px; line-height: 1.45;
+    font-size: 14px; line-height: 1.45;
 }
 .invl-modal-nome-erro[hidden] { display: none; }
-.invl-modal-nome-erro strong { display: block; color: var(--ui-tint-red-text); font-size: 13px; }
+.invl-modal-nome-erro strong { display: block; color: var(--ui-tint-red-text); font-size: 14px; }
 .invl-modal-nome-erro [data-alvo-nome-erro-texto] { display: block; margin-top: 2px; }
 .invl-modal-nome-erro-icone {
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
     width: 22px; height: 22px; color: #fff; background: var(--ui-surface-strong); border-radius: 999px;
-    font-size: 13px; font-weight: 800;
+    font-size: 14px; font-weight: 800;
 }
 .invl-modal-nome-acoes {
     display: flex; justify-content: flex-end; gap: 9px; padding: 13px 16px;
@@ -891,7 +891,7 @@
 }
 .invl-modal-nome-btn {
     display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
-    padding: 9px 17px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+    padding: 9px 17px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
 }
 .invl-modal-nome-btn:focus-visible { outline: 3px solid rgba(30,70,121,.22); outline-offset: 2px; }
 .invl-modal-nome-btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -912,16 +912,16 @@
     background: var(--ui-surface-muted); display: flex; flex-direction: column; gap: 12px;
 }
 .invl-identificacao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.invl-identificacao-dica { color: var(--ui-text-muted); font-size: 11px; }
+.invl-identificacao-dica { color: var(--ui-text-muted); font-size: 14px; }
 .invl-identificacao-campos { display: flex; flex-wrap: wrap; gap: 12px; }
 .invl-campo-bloco { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; min-width: 180px; }
 .invl-campo-bloco--largo { flex: 2 1 320px; }
-.invl-rotulo { color: var(--ui-text-soft); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.invl-rotulo { color: var(--ui-text-soft); font-size: 14px; font-weight: 700; letter-spacing: .02em; }
 .invl-opcional {
-    color: var(--ui-text-faint); font-size: 9.5px; font-weight: 700; letter-spacing: .07em;
+    color: var(--ui-text-faint); font-size: 14px; font-weight: 700; letter-spacing: .07em;
     text-transform: uppercase; margin-left: 4px;
 }
-.invl-dica { color: var(--ui-text-muted); font-size: 11px; line-height: 1.45; margin: 2px 0 0; }
+.invl-dica { color: var(--ui-text-muted); font-size: 14px; line-height: 1.45; margin: 2px 0 0; }
 /* Data de nascimento: `input[type=date]` chega com desenho NATIVO e, com a mesma classe do campo
    de nome ao lado, saía diferente — texto do formato em cor de texto digitado (campo vazio com
    cara de preenchido), ícone de calendário preto e um spinner que ninguém pediu. */
@@ -939,18 +939,18 @@
    discreto — moldura clara e altura menor que a dos campos — porque a ação principal do bloco é
    digitar o nome; esta é a saída de quem não sabe. */
 .invl-descoberta { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 6px; }
-.invl-descoberta-nota { color: var(--ui-text-muted); font-size: 11px; line-height: 1.45; }
+.invl-descoberta-nota { color: var(--ui-text-muted); font-size: 14px; line-height: 1.45; }
 .invl-botao-secundario {
     display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px 5px 10px;
     border: 1px solid var(--ui-border-soft); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text-soft);
-    font-size: 12px; font-weight: 600; line-height: 1.35; cursor: pointer;
+    font-size: 14px; font-weight: 600; line-height: 1.35; cursor: pointer;
 }
 .invl-botao-secundario:hover:not(:disabled) { border-color: var(--ui-border-soft); background: var(--ui-surface-muted); color: var(--ui-text); }
 .invl-botao-secundario:disabled { opacity: .5; cursor: not-allowed; }
 /* Preço À VISTA, sempre: a ação cobra no clique, sem confirmação depois. */
 .invl-preco-selo {
     padding: 1px 7px; border-radius: 999px; background: var(--ui-surface-muted); color: var(--ui-action);
-    font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+    font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
 /* Campo que o servidor recusou: a mensagem já aparece em `#inv-erro`, e a borda diz ONDE. */
 .invl-campo-erro { border-color: var(--ui-border-strong) !important; }
@@ -960,19 +960,19 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     min-height: 42px; padding: 9px 18px; color: #fff; background: var(--ui-action-solido);
     border: 1px solid var(--ui-action-solido); border-radius: 7px; cursor: pointer;
-    font-size: 13px; font-weight: 650; white-space: nowrap;
+    font-size: 14px; font-weight: 650; white-space: nowrap;
 }
 .invl-botao-primario:hover { background: var(--ui-action-solido); }
 .invl-botao-primario:disabled { opacity: .55; cursor: not-allowed; }
 .invl-botao-primario:focus-visible { outline: 3px solid rgba(30,70,121,.28); outline-offset: 2px; }
 
-.invl-ajuda { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 11px; line-height: 1.55; max-width: 78ch; }
-.invl-erro { margin: 8px 0 0; color: var(--ui-tint-red-text); font-size: 12px; font-weight: 600; }
+.invl-ajuda { margin: 8px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.55; max-width: 78ch; }
+.invl-erro { margin: 8px 0 0; color: var(--ui-tint-red-text); font-size: 14px; font-weight: 600; }
 .invl-erro[hidden] { display: none; }
 .invl-erro-abertura {
     max-width: 78ch; padding: 10px 12px; color: var(--ui-tint-red-text); background: var(--ui-tint-red-bg);
     border: 1px solid var(--ui-tint-red-border); border-left: 4px solid var(--ui-tint-red-border); border-radius: 8px;
-    font-size: 13px; font-weight: 650; line-height: 1.45;
+    font-size: 14px; font-weight: 650; line-height: 1.45;
 }
 
 /* ── Sugestões (combobox) ─────────────────────────────────────────────── */
@@ -990,7 +990,7 @@
 .invl-sugestao:hover, .invl-sugestao.is-ativa { background: var(--ui-surface-muted); }
 .invl-sugestao-icone {
     display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto;
-    color: var(--ui-text-soft); background: var(--ui-surface-strong); border-radius: 7px; font-size: 10px; font-weight: 750;
+    color: var(--ui-text-soft); background: var(--ui-surface-strong); border-radius: 7px; font-size: 14px; font-weight: 750;
 }
 .invl-sugestao-icone.is-pf { color: var(--ui-action); background: var(--ui-tint-action-bg); }
 .invl-sugestao-icone.is-pj { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
@@ -998,36 +998,36 @@
 /* `display: block` explícito: são `<span>` (o pai é um `<button>`, que não pode conter `<p>`), e
    sem isso nome e documento saíam colados na MESMA linha. */
 .invl-sugestao-nome {
-    display: block; margin: 0; color: var(--ui-text); font-size: 13px; font-weight: 650; line-height: 1.3;
+    display: block; margin: 0; color: var(--ui-text); font-size: 14px; font-weight: 650; line-height: 1.3;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .invl-sugestao-sub {
-    display: block; margin: 1px 0 0; color: var(--ui-text-muted); font-size: 11px; line-height: 1.35;
+    display: block; margin: 1px 0 0; color: var(--ui-text-muted); font-size: 14px; line-height: 1.35;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .invl-sugestao-marca {
     flex: 0 0 auto; padding: 3px 7px; border-radius: 999px;
-    font-size: 9px; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+    font-size: 14px; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
 }
 .invl-sugestao-marca.is-quadro { color: var(--ui-action); background: var(--ui-tint-action-bg); }
 .invl-sugestao-marca.is-novo { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); }
 .invl-sugestao-marca.is-cadastro { color: var(--ui-text-soft); background: var(--ui-surface-strong); }
-.invl-sugestoes-vazio { padding: 12px 10px; color: var(--ui-text-muted); font-size: 12px; }
+.invl-sugestoes-vazio { padding: 12px 10px; color: var(--ui-text-muted); font-size: 14px; }
 /* Fica colado no topo enquanto a lista rola: com 60 linhas, um cabeçalho que sobe leva embora a
    única pista de que a lista está truncada. */
 .invl-sugestoes-topo {
     display: block; position: sticky; top: -4px; z-index: 1; margin: -4px -4px 2px; padding: 8px 10px 7px;
     color: var(--ui-text-muted); background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border-soft);
-    font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    font-size: 14px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
 }
 .invl-sugestoes-rodape {
     margin: 3px -4px -4px; padding: 8px 10px; color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg);
-    border-top: 1px solid var(--ui-tint-amber-border); font-size: 11px; line-height: 1.45;
+    border-top: 1px solid var(--ui-tint-amber-border); font-size: 14px; line-height: 1.45;
 }
 
 /* ── Atalhos ──────────────────────────────────────────────────────────── */
 .invl-atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 11px; padding-top: 11px; border-top: 1px dashed var(--ui-border-soft); }
-.invl-atalhos-rotulo { color: var(--ui-text-faint); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-right: 2px; }
+.invl-atalhos-rotulo { color: var(--ui-text-faint); font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-right: 2px; }
 .invl-atalhos-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .invl-atalho {
     display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px;
@@ -1035,8 +1035,8 @@
     border-radius: 999px; cursor: pointer; text-align: left;
 }
 .invl-atalho:hover { background: var(--ui-surface-muted); border-color: var(--ui-border-soft); }
-.invl-atalho-nome { color: var(--ui-text); font-size: 12px; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.invl-atalho-conta { color: var(--ui-text-muted); font-size: 9.5px; }
+.invl-atalho-nome { color: var(--ui-text); font-size: 14px; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invl-atalho-conta { color: var(--ui-text-muted); font-size: 14px; }
 
 /* ── Prévia ───────────────────────────────────────────────────────────── */
 .invl-previa {
@@ -1051,13 +1051,13 @@
 .invl-previa-identidade { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .invl-previa-badge {
     display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto;
-    color: var(--ui-action); background: var(--ui-tint-action-bg); border-radius: 9px; font-size: 11px; font-weight: 750;
+    color: var(--ui-action); background: var(--ui-tint-action-bg); border-radius: 9px; font-size: 14px; font-weight: 750;
 }
 .invl-previa-titulo { min-width: 0; }
 .invl-previa-nome { margin: 0; color: var(--ui-text); font-size: 14px; font-weight: 700; line-height: 1.25; }
-.invl-previa-sub { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 11px; display: flex; flex-wrap: wrap; gap: 6px; }
+.invl-previa-sub { margin: 2px 0 0; color: var(--ui-text-muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
 .invl-previa-acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.invl-previa-estado { color: var(--ui-action); font-size: 11px; font-weight: 600; }
+.invl-previa-estado { color: var(--ui-action); font-size: 14px; font-weight: 600; }
 .invl-previa-estado[hidden] { display: none; }
 
 .invl-previa-corpo { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 0; }
@@ -1065,8 +1065,8 @@
 .invl-numero { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--ui-border-soft); }
 .invl-numero:last-child { border-bottom: 0; }
 .invl-numero-valor { color: var(--ui-text); font-size: 15px; font-weight: 750; line-height: 1; min-width: 30px; font-variant-numeric: tabular-nums; }
-.invl-numero-rotulo { color: var(--ui-text-soft); font-size: 11.5px; line-height: 1.3; }
-.invl-numero-detalhe { color: var(--ui-text-faint); font-size: 10px; }
+.invl-numero-rotulo { color: var(--ui-text-soft); font-size: 14px; line-height: 1.3; }
+.invl-numero-detalhe { color: var(--ui-text-faint); font-size: 14px; }
 .invl-numero.is-zero .invl-numero-valor { color: var(--ui-text-faint); }
 .invl-numero.is-zero .invl-numero-rotulo { color: var(--ui-text-faint); }
 
@@ -1084,13 +1084,13 @@
    ilegível no celular. */
 .invl-mini svg { display: block; width: 100%; height: auto; max-height: 248px; }
 @media (max-width: 1100px) { .invl-mini svg { max-height: none; } }
-.invl-mini-legenda { order: 2; margin-top: 4px; color: var(--ui-text-faint); font-size: 9.5px; text-align: right; }
+.invl-mini-legenda { order: 2; margin-top: 4px; color: var(--ui-text-faint); font-size: 14px; text-align: right; }
 /* Verbete das cores. Sem ele, cinco tons de card e nada na tela dizendo qual é bem e qual é
    hipótese — o desenho pedia uma chave que só existia na cabeça de quem escreveu o canvas. */
 .invl-mini-classes { order: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; padding: 0; list-style: none; }
-.invl-mini-classes li { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-text-muted); font-size: 9.5px; font-weight: 600; }
+.invl-mini-classes li { display: inline-flex; align-items: center; gap: 4px; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; }
 .invl-mini-ponto { width: 9px; height: 9px; border: 1px solid; border-radius: 3px; }
-.invl-mini-vazio { padding: 26px 12px; color: var(--ui-text-muted); font-size: 12px; text-align: center; line-height: 1.6; }
+.invl-mini-vazio { padding: 26px 12px; color: var(--ui-text-muted); font-size: 14px; text-align: center; line-height: 1.6; }
 
 .invl-previa-passos { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 8px 14px; border-top: 1px solid var(--ui-border-soft); background: var(--ui-surface-muted); }
 .invl-previa-passos[hidden] { display: none; }
@@ -1098,17 +1098,17 @@
 .invl-passo {
     display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 9px;
     background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 999px;
-    color: var(--ui-text-soft); font-size: 11px;
+    color: var(--ui-text-soft); font-size: 14px;
 }
 .invl-passo strong { color: var(--ui-text); font-weight: 700; font-variant-numeric: tabular-nums; }
 .invl-passo.is-gratis strong { color: var(--ui-tint-green-text); }
 .inv-preco-plano { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
-.inv-preco-original { color: var(--ui-text-faint); font-size: .82em; font-weight: 600; text-decoration: line-through; }
+.inv-preco-original { color: var(--ui-text-faint); font-size: 1em; font-weight: 600; text-decoration: line-through; }
 .inv-preco-efetivo { color: inherit; font-weight: 800; }
 .inv-preco-efetivo.is-incluso { color: var(--ui-tint-green-text); }
 .invl-botao-secundario .inv-preco-original { color: var(--ui-text-faint); }
 .invl-passo.is-indisponivel { opacity: .5; }
-.invl-previa-rodape { margin: 0; padding: 9px 16px; border-top: 1px solid var(--ui-border-soft); color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); font-size: 11px; line-height: 1.5; }
+.invl-previa-rodape { margin: 0; padding: 9px 16px; border-top: 1px solid var(--ui-border-soft); color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); font-size: 14px; line-height: 1.5; }
 .invl-previa-rodape[hidden] { display: none; }
 
 /* Fantasma da prévia. Mesma moldura, mesmas colunas e quase a mesma altura do painel real —
@@ -1158,7 +1158,7 @@
     padding: 10px 12px; background: var(--ui-surface-muted); border-bottom: 1px solid var(--ui-border-soft);
 }
 .invl-filtro-campo { position: relative; flex: 1 1 220px; min-width: 190px; }
-.invl-filtro-campo .invl-combo-campo { min-height: 36px; padding: 7px 12px 7px 32px; font-size: 13px; }
+.invl-filtro-campo .invl-combo-campo { min-height: 36px; padding: 7px 12px 7px 32px; font-size: 14px; }
 .invl-filtro-campo .invl-combo-lupa { width: 15px; height: 15px; margin-top: -7px; }
 
 .invl-chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1168,7 +1168,7 @@
 .invl-chip {
     display: inline-flex; align-items: center; min-height: 36px;
     padding: 0 13px; color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border-soft);
-    border-radius: 999px; cursor: pointer; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .invl-chip:hover { border-color: var(--ui-border-soft); background: var(--ui-surface-muted); }
 .invl-chip.is-ativo { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action-solido); }
@@ -1176,12 +1176,12 @@
 
 .invl-select {
     min-height: 36px; height: 36px; padding: 0 30px 0 10px; color: var(--ui-text-soft); background: var(--ui-surface);
-    border: 1px solid var(--ui-border); border-radius: 7px; font-size: 12px; font-weight: 500;
+    border: 1px solid var(--ui-border); border-radius: 7px; font-size: 14px; font-weight: 500;
     line-height: 34px; cursor: pointer;
 }
 .invl-select:focus { outline: none; border-color: var(--ui-action); box-shadow: 0 0 0 3px rgba(30,70,121,.14); }
 
-.invl-lista-contagem { margin: 0; padding: 7px 14px 0; color: var(--ui-text-faint); font-size: 10.5px; }
+.invl-lista-contagem { margin: 0; padding: 7px 14px 0; color: var(--ui-text-faint); font-size: 14px; }
 .invl-lista-contagem[hidden] { display: none; }
 
 .invl-cabecalho, .invl-linha {
@@ -1190,7 +1190,7 @@
     gap: 10px; padding: 9px 14px;
 }
 .invl-cabecalho {
-    color: var(--ui-text-faint); font-size: 9.5px; font-weight: 700; letter-spacing: .09em;
+    color: var(--ui-text-faint); font-size: 14px; font-weight: 700; letter-spacing: .09em;
     text-transform: uppercase; border-bottom: 1px solid var(--ui-border-soft); background: var(--ui-surface);
 }
 .invl-linha { border-bottom: 1px solid var(--ui-border-soft); }
@@ -1204,21 +1204,21 @@
 .invl-celula-nome { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
 .invl-linha-nome {
     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--ui-text); font-size: 13.5px; font-weight: 650; line-height: 1.3;
+    color: var(--ui-text); font-size: 14px; font-weight: 650; line-height: 1.3;
 }
 .invl-celula-nome .invl-tipo { flex: 0 0 auto; }
 .invl-linha-nome:hover { color: var(--ui-action); text-decoration: underline; }
-.invl-celula-doc { color: var(--ui-text-soft); font-size: 12px; }
-.invl-celula-data { color: var(--ui-text-muted); font-size: 11px; text-align: right; }
+.invl-celula-doc { color: var(--ui-text-soft); font-size: 14px; }
+.invl-celula-data { color: var(--ui-text-muted); font-size: 14px; text-align: right; }
 .invl-celula-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.invl-abrir-linha { color: var(--ui-action); font-size: 11.5px; font-weight: 650; }
+.invl-abrir-linha { color: var(--ui-action); font-size: 14px; font-weight: 650; }
 .invl-abrir-linha:hover { text-decoration: underline; }
-.invl-excluir-linha { color: var(--ui-text-faint); background: none; border: 0; cursor: pointer; font-size: 11.5px; font-weight: 600; }
+.invl-excluir-linha { color: var(--ui-text-faint); background: none; border: 0; cursor: pointer; font-size: 14px; font-weight: 600; }
 .invl-excluir-linha:hover { color: var(--ui-tint-red-text); }
-.invl-vazio { color: var(--ui-text-faint); font-size: 12px; }
+.invl-vazio { color: var(--ui-text-faint); font-size: 14px; }
 .invl-rotulo-movel { display: none; }
 
-.invl-tipo { padding: 2px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
+.invl-tipo { padding: 2px 7px; border-radius: 999px; font-size: 14px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
 .invl-tipo-pj { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
 .invl-tipo-pf { color: var(--ui-action); background: var(--ui-tint-action-bg); }
 .invl-tipo-hipotese { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); }
@@ -1226,7 +1226,7 @@
 .invl-pilulas { display: flex; flex-wrap: wrap; gap: 4px; }
 .invl-pilula {
     padding: 2px 7px; color: var(--ui-text-soft); background: var(--ui-surface-strong); border-radius: 4px;
-    font-size: 10.5px; font-weight: 600; white-space: nowrap;
+    font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .invl-pilula-empresa { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); }
 .invl-pilula-bem { color: var(--ui-action); background: var(--ui-tint-action-bg); }
@@ -1234,7 +1234,7 @@
 .invl-pilula-nota { color: var(--ui-tint-amber-text); background: var(--ui-tint-amber-bg); }
 .invl-pilula-vazio { color: var(--ui-text-faint); background: transparent; font-weight: 500; padding-left: 0; }
 
-.invl-sem-resultado { margin: 0; padding: 26px 14px; color: var(--ui-text-muted); font-size: 12.5px; text-align: center; }
+.invl-sem-resultado { margin: 0; padding: 26px 14px; color: var(--ui-text-muted); font-size: 14px; text-align: center; }
 .invl-sem-resultado[hidden] { display: none; }
 
 /* ── Estreito ─────────────────────────────────────────────────────────── */
@@ -1252,7 +1252,7 @@
         display: flex; align-items: baseline; gap: 8px; text-align: left;
     }
     .invl-rotulo-movel {
-        display: block; flex: 0 0 96px; color: var(--ui-text-faint); font-size: 9px; font-weight: 700;
+        display: block; flex: 0 0 96px; color: var(--ui-text-faint); font-size: 14px; font-weight: 700;
         letter-spacing: .08em; text-transform: uppercase;
     }
     .invl-celula-acoes { justify-content: flex-start; padding-top: 3px; }
@@ -1334,11 +1334,11 @@
     .invl-abrir-linha {
         flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center;
         min-height: 40px; padding: 0 14px; border: 1px solid var(--ui-border); border-radius: 8px;
-        background: var(--ui-surface); font-size: 13px;
+        background: var(--ui-surface); font-size: 14px;
     }
     .invl-excluir-linha {
         flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-        min-height: 40px; padding: 0 12px; font-size: 12.5px;
+        min-height: 40px; padding: 0 12px; font-size: 14px;
     }
 }
 
@@ -1398,7 +1398,7 @@
 .invl-modal-titulo {
     color: var(--ui-tint-red-text); font-size: 14px; font-weight: 700; line-height: 1.2;
 }
-.invl-modal-subtitulo { color: var(--ui-tint-red-text); font-size: 11px; margin-top: 1px; }
+.invl-modal-subtitulo { color: var(--ui-tint-red-text); font-size: 14px; margin-top: 1px; }
 
 .invl-modal-corpo { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
 
@@ -1406,33 +1406,33 @@
     padding: 9px 12px; background: var(--ui-surface-muted); border: 1px solid var(--ui-border-soft); border-radius: 8px;
 }
 .invl-modal-alvo-rotulo {
-    display: block; color: var(--ui-text-faint); font-size: 9.5px; font-weight: 700;
+    display: block; color: var(--ui-text-faint); font-size: 14px; font-weight: 700;
     letter-spacing: .09em; text-transform: uppercase;
 }
 .invl-modal-alvo-nome {
     color: var(--ui-text); font-size: 14px; font-weight: 700; line-height: 1.3;
     margin-top: 2px; overflow-wrap: anywhere;
 }
-.invl-modal-alvo-doc { color: var(--ui-text-muted); font-size: 11.5px; margin-top: 1px; }
+.invl-modal-alvo-doc { color: var(--ui-text-muted); font-size: 14px; margin-top: 1px; }
 
 /* Perde × fica: comparação, então lado a lado. Empilha só quando a coluna fica estreita demais
    para as duas frases (~150px cada). */
 .invl-modal-balanco { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 560px) { .invl-modal-balanco { grid-template-columns: 1fr; } }
 .invl-modal-perde, .invl-modal-fica {
-    padding: 9px 11px; border-radius: 8px; font-size: 11.5px; line-height: 1.5;
+    padding: 9px 11px; border-radius: 8px; font-size: 14px; line-height: 1.5;
 }
 .invl-modal-perde { background: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text); }
 .invl-modal-fica { background: var(--ui-surface); border: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); }
 .invl-modal-bloco-rotulo {
-    font-size: 9.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    font-size: 14px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
     margin-bottom: 3px;
 }
 .invl-modal-perde .invl-modal-bloco-rotulo { color: var(--ui-tint-amber-text); }
 .invl-modal-fica .invl-modal-bloco-rotulo { color: var(--ui-text-faint); }
 
-.invl-modal-rodape-nota { color: var(--ui-text-faint); font-size: 11px; line-height: 1.5; }
-.invl-modal-erro { color: var(--ui-tint-red-text); font-size: 11.5px; }
+.invl-modal-rodape-nota { color: var(--ui-text-faint); font-size: 14px; line-height: 1.5; }
+.invl-modal-erro { color: var(--ui-tint-red-text); font-size: 14px; }
 
 .invl-modal-acoes {
     display: flex; justify-content: flex-end; gap: 8px;
@@ -1442,7 +1442,7 @@
 .invl-modal-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     min-height: 40px; padding: 0 16px; border-radius: 8px;
-    font-size: 13.5px; font-weight: 600; cursor: pointer;
+    font-size: 14px; font-weight: 600; cursor: pointer;
     transition: background-color .12s, color .12s, border-color .12s;
 }
 .invl-modal-btn:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }

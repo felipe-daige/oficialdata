@@ -1,0 +1,2831 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+<html>
+
+
+
+
+
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge" >
+
+
+<script language="javascript" type="text/JavaScript" src="/sco/js/jquery/jquery.min.js?n=8c467106-9b26-4f73-9551-6c4b5616d4ca"></script>
+<script language="JavaScript" type="text/javascript" src="/sco/js/jquery/jquery.browser.min.js?n=6d3dc36d-105a-4272-8d6b-929450e2203d"></script>
+<script>var localeJS = "pt_BR"; </script> 
+<script language="javascript" type="text/JavaScript" src="/sco/js/spw/spwResourceMsg.js"></script> 
+<script language="javascript" type="text/JavaScript" src="/sco/js/spw/spwResourceMap_pt.js"></script>
+<script language="javascript" type="text/JavaScript" src="/sco/js/spw/spwConcatenado.js?n=3c933b81-0c62-4193-9099-a3b2f347227c"></script>
+
+
+ 
+<script>
+	window.saj = window.saj || {};
+	window.saj.env = window.saj.env || {};
+	window.saj.env.root = '/sco';
+	window.saj.env.css = '/sco/css';
+	window.saj.env.js = '/sco/js';
+	window.saj.env.imagens = '/sco/imagens';
+</script>
+
+<link rel="stylesheet" type="text/css" href="/sco/css/spw/spwConcatenado.css" />
+<link rel="stylesheet" type="text/css" href="/sco/css/saj/saj-captcha.css" />
+
+
+<script language="javascript" type="text/JavaScript" src="/sco/jsp/cadastro/resultadoCadastroOK.js?n=4079581213"></script>
+<script language="javascript" type="text/JavaScript">
+(function($) {
+	$.saj = $.saj || {};
+	$.saj.sco = $.saj.sco || {};	
+})(jQuery);	
+	
+</script>
+
+
+
+
+	
+
+
+<title>e-SAJ</title>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta http-equiv="pragma" content="no-cache"/>
+<meta http-equiv="cache-control" content="no-cache"/>
+<meta http-equiv="expires" content="0"/>
+
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/esajComum.css" rel="stylesheet" type="text/css" />
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/esajLayout.css" rel="stylesheet" type="text/css" />
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/css/esajLayoutMS.css" rel="stylesheet" type="text/css" />
+
+<style type="text/css">
+<!--
+/* botao default means o mais claro, que seria o "botï¿½o principal" */
+.spwBotaoDefault, .spwBotaoDefault-o {
+	background-image: url(https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/imagens/layout/fundoBotaoDefault.gif);
+}
+/* o botao secundario, menos provavel de ser clicado, mais escuro */
+.spwBotao, .spwBotao-o {
+	background-image: url(https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/fundoBotao.gif);
+}
+-->
+</style>
+
+
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/js/menu.js?n=2553626853"></script>
+
+<link rel="shortcut icon" href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/imagens/favicon.ico" type="image/x-icon" />
+
+
+
+
+<script>
+    var dict = {
+        'certificado.tituloCertificadoDigital': 'Certificado digital',
+        'certificado.msgCarregandoCertificado': 'Carregando certificados...',
+        'certificado.msgNenhumCertificadoEncontrado': 'Nenhum certificado encontrado',
+        'certificado.msgErroCarregarCertificado': 'Erro ao carregar certificados',
+        'certificado.msgCertificadoExpirado': '[Expirado]',
+        'certificado.msgCertificadoNaoValido': '[Ainda não válido]',
+        'certificado.msgCertificadoNaoIcpBrasil': '[Não ICP-Brasil]',
+        'certificado.tituloProblemasAoAssinar': 'Falha de comunicação com o dispositivo de assinatura digital',
+
+        'label.contato': 'Contato',
+        'label.identificarSe': 'Identificar-se ',
+
+        'mensagem.aguarde': 'Por favor, aguarde.',
+        'mensagem.paginaNaoCarregada': 'Não foi possível carregar a página.',
+        'mensagem.marcarLido': 'Marcar como lido',
+        'mensagem.registrosSelecionados': 'Registros selecionados',
+        'mensagem.registroJaSelecionado': 'Este registro já está selecionado',
+
+        'mensagem.data.invalida': 'A data digitada é inválida.',
+        'mensagem.data.anoInvalido': 'O ano informado deve ser maior que',
+        'mensagem.data.mesInvalido': 'O mês não pode ser maior que 12.',
+        'mensagem.data.mes': 'O mês',
+        'mensagem.data.mesMaior29dias': 'não pode ter mais que 29 dias.',
+        'mensagem.data.mesMaior28dias': 'não pode ter mais que 28 dias.',
+        'mensagem.data.mesMaior31dias': 'não pode ter mais que 31 dias.',
+        'mensagem.data.mesMaior30dias': 'não pode ter mais que 30 dias.',
+
+        'mensagem.email.invalido': 'O formato do endereço de e-mail não é válido. Verifique se ele tem o formato "usuario@dominio".',
+        'mensagem.email.caracteresInvalidos': 'O endereço de e-mail possui caracteres inválidos',
+        'mensagem.email.usuarioInvalido': 'O formato do usuário informado no endereço de e-mail não é válido.',
+        'mensagem.email.ipInvalido': 'O endereço IP informado no endereço de e-mail não é válido.',
+        'mensagem.email.dominioInvalido': 'O formato do domínio informado no endereço de e-mail não é válido.',
+        'mensagem.email.dominioIncompleto': 'O domínio informado no endereço de e-mail deve possuir pelo menos duas partes. Por exemplo: "usuario@empresa.com.br".',
+
+        'mensagem.texto.tamanhoInvalido': 'O tamanho do texto digitado é maior do que o tamanho permitido. Tamanho permitido:',
+        'mensagem.texto.caracter': 'O caracter',
+        'mensagem.texto.caracterPosicaoInvalida': 'não está permitido na posição',
+
+        'mensagem.numero.numeroInvalido': 'O valor digitado não é um número válido.',
+        'mensagem.numero.numeroNaoPodeCasasDecimais': 'O número não pode conter casas decimais',
+        'mensagem.numero.numeroCasaDecimaisInvalidas': 'O número de casas decimais é inválido. O número pode conter apenas',
+        'mensagem.numero.casaDecimais': 'casas decimais',
+        'mensagem.numero.numeroInteiroInvalido': 'O número de dígitos inteiros é inválido. O número pode conter apenas',
+        'mensagem.numero.digitosInteiros': 'dígitos inteiros',
+        'mensagem.numero.numeroTamanhoInvalido': 'O número digitado não pode ser maior que',
+        'mensagem.numero.numeroZeroInvalido': 'O número digitado deve ser diferente de zero.'
+    }
+</script>
+
+
+	
+
+
+
+
+</head>
+
+<body>
+	
+
+
+
+
+
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+    
+        
+        
+            <div class="esajBarraAcessibilidade">
+                <a target="_blank" href="https://www.tjms.jus.br/acessibilidade"><span>Acessibilidade</span></a>
+                <a target="_blank" href="https://www.tjms.jus.br/acessibilidade">
+                    <img height="20" width="20" border="0" onmouseover="exibirLibras()" onmouseleave="ocultarLibras()" alt="MAO" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/mao.png"/>
+                </a>
+            </div>
+            <img id="gifLibras" class="esajBarraAcessibilidadeLibras" style="display: none" height="100" width="100" border="0" alt="LIBRAS" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/libras.gif"/>
+        
+    
+
+
+<table width="100%" border="0" cellpadding="0" cellspacing="0" class="esajTabelaCabecalhoCliente" summary=" " role="presentation">
+	<tr>
+		<td><a href="http://www.tjms.jus.br"><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/imagens/layout/cabecalhoLogo.jpg" width="241" height="57" alt="Tribunal de Justi&ccedil;a de MS" /></a></td>
+	</tr>
+</table>
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/js/libras.js?n=369456521"></script>
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+<!-- cabecalho e-Saj -->
+<table width="100%" cellpadding="0" cellspacing="0" class="esajTabelaCabecalhoServico" summary=" " role="presentation">
+	<tr>
+		<td class="esajCelulaCabecalhoServicoLogo">
+
+
+
+
+<a href="https://esaj.tjms.jus.br/esaj-layout/redirecionarNovoEsaj.do"><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/eSajServico.gif" title="Voltar para página inicial do e-SAJ" alt="Voltar para página inicial do e-SAJ" width="255" height="53" border="0" /></a><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/eSajServicoInf.gif" alt=" " width="255" height="28" border="0" />
+</td>
+		<td class="esajCelulaCabecalhoServicoMenu">
+		    <table width="100%" border="0" cellpadding="0" cellspacing="0" summary=" " role="presentation">
+				<tr>
+					<td align="right">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+
+    
+        <div id="divopupContato" style="display: none;">
+                <br>
+<b>Suporte Técnico de Sistemas</b>
+<p>Central de serviços de TI<p/>
+<p><a href="http://www.tjms.jus.br/ti" target="blank">www.tjms.jus.br/ti</a></p>
+Horários de atendimento: </br>
+De Segunda à Sexta-feira das 12h às 19h </br>
+<i>*exceto feriados Federais e Estaduais</i>
+        </div>
+    
+
+<!-- Devido ao alinhamento inline das imagens, elas nÃ£o podem ter nenhum tipo de espaÃ§amento entre elas, portanto Ã© necessÃ¡rio finalizar a linha iniciando um comentÃ¡rio e fechar o comentÃ¡rio imediatamente antes da abertura da nova tag-->
+<img height="24" width="47" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/inicioMenuSup.jpg"/><a href="https://esaj.tjms.jus.br/caixapostal"><!--
+
+    --><img height="24" width="83" border="0" alt="Caixa Postal" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/caixaPostal.gif"/></a><!--
+    --><img height="24" width="4" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSeparador.jpg"/><a href="https://esaj.tjms.jus.br/esaj/cadastro.do"><!--
+
+--><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/cadastro.gif" alt="Cadastro" width="81" height="24" border="0" /></a><!--
+
+    --><img height="24" width="4" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSeparador.jpg"/><a id="linkContato" href="#"><!--
+    --><img height="24" width="68" border="0" alt="Contato" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/contato.gif"/></a><!--
+
+
+    --><img height="24" width="4" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSeparador.jpg"/><a target="blank" href="https://esaj.tjms.jus.br/WebHelp/"><!--
+    --><img height="24" width="61" border="0" alt="Ajuda do e-Saj" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/ajuda.gif"/></a><!--
+
+
+-->
+</td>
+				</tr>
+				<tr>
+					<td class="esajCelulaIdentificacaoServico" >
+
+
+
+
+<style>
+
+    td.esajCelulaIdentificacao, td.esajCelulaIdentificacaoServico {
+        position: relative;
+    }
+
+    button.escolhaBeta {
+        border: 0;
+        background: #0078D7;
+        color: #fff;
+        margin-right: 5px;
+        font-family: verdana;
+        font-size: 12px;
+        height: 27px;
+        line-height: 14px;
+        border-radius: 0;
+        text-shadow: 1px 1px 1px #797979;
+        position: absolute;
+        top: 30px;
+        right: 3px;
+        padding: 7px 12px;
+        cursor: pointer;
+    }
+
+    button.escolhaBeta:hover {
+        background-color: #0b5c9c;
+    }
+</style>
+
+<span id="identificacao"></span>
+
+<button style="display: none" class="escolhaBeta"></button>
+
+
+
+
+    
+    
+        <script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/sajcas/conteudoIdentificacao?script=1789028950700"></script>
+    
+
+</td>
+				</tr>
+				<tr>
+					<td class="esajCelulaCabecalhoServicoCaminho" >
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+<a href="" class="esajCaminhoLink"></a>
+
+ &gt;
+
+
+<a href="https://esaj.tjms.jus.br/esaj?servico=740000" class="esajCaminhoLink">Bem-vindo</a>
+
+ &gt;
+
+
+<a href="https://esaj.tjms.jus.br/esaj?servico=810000" class="esajCaminhoLink">Certidões</a>
+
+ &gt;
+
+
+
+Cadastro de Pedido de Certidão de 1º Grau
+</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+</table>
+<!-- CONTEUDO -->
+<table width="100%" border="0" cellpadding="0" cellspacing="0" class="esajTabelaTitulo" role="presentation">
+	<tr>
+		<td class="esajCelulaMenuSuspenso">
+		<a href="#" onclick="return showMenuSuspenso()"><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSuspenso.gif" alt="Menu de servi&ccedil;os" width="243" height="21" style="display:block" /></a>
+		<div id="layerMenu" style="display:none">
+			
+
+<!-- MENU -->
+<ul id="esajMenuArea">
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Consultas</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cpopg5/open.do">Processos de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cposg5/open.do">Processos de 2º Grau</a></li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Pauta de Julgamento</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pauta-julgamento-virtual">Pauta de Julgamento Virtual do Segundo Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pauta-julgamento/consulta">Consulta das Pautas de Julgamento de Segundo Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Ordem de Processos</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeJulgamentoPg.do">Julgamento de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeJulgamentoMagistradoSg.do">Julgamento de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeJulgamentoMagistradoSgCr.do">Julgamento do Colégio Recursal e Turma de Uniformização</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeAtoPg.do">Publicação e Cumprimento de Atos de 1º Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Jurisprudência</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cjsg/consultaCompleta.do">Completa</a></li>
+</ul>
+  </li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cdje">Diário da Justiça Eletrônico</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cjpg/">Julgados de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://www5.tjms.jus.br/monitoramentoEsaj/">Disponibilidade do portal e-SAJ</a></li>
+  <li class="esajMenuItem"><a href="https://sti.tjms.jus.br/confluence/display/MANSAJ/Portal+e-SAJ">Orientações</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Solicitações e Pedidos</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-conciliacao/abrirSolicitacaoConciliacaoPreProcessual.do">Pedido de Conciliação - Vaga Escolar</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-complemento/abrirPedidoMedicamentos.do">Providências de Saúde</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-complemento/abrirConciliacaoSaudeSuplementar.do">Pedido de conciliação - Saúde suplementar</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-conciliacao/abrirConciliacaoSuperendividamento.do">Conciliação no Superendividamento</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Recolhimento de Custas</a>
+<ul>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Custas de 1º Grau</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=6&flTipoCusta=0&cdServicoCalculoCusta=690003">Emitir Custas</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=9&flTipoCusta=1&cdServicoCalculoCusta=690005">Diligências de Oficial de Justiça</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690004">Serviços</a></li>
+  <li class="esajMenuItem"><a href="https://www.tjms.jus.br/legislacao/visualizar.php?lei=32463">Consulta à tabela de valor das diligências</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/abrirConsultaCustas.do">Consulta de Custas</a></li>
+  <li class="esajMenuItem"><a href="https://servicos.efazenda.ms.gov.br/crd/CreditoTributario/IndicadoresSefaz/uferms">Link para consultar o valor da UFERMS</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Custas de 2º Grau</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=23&flTipoCusta=6&cdServicoCalculoCusta=690202">Emitir Preparo de Recursos</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=9&flTipoCusta=1&cdServicoCalculoCusta=690209">Diligências de Oficial de Justiça</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=6&flTipoCusta=0&cdServicoCalculoCusta=690015">Emitir Custas Iniciais</a></li>
+  <li class="esajMenuItem"><a href="https://www.tjms.jus.br/legislacao/visualizar.php?lei=32463">Consulta à tabela de valor das diligências</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/abrirConsultaCustasSg.do">Consulta de Custas</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690203">Serviços</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=25&flTipoCusta=0&cdServicoCalculoCusta=746000">Emitir Custas Finais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=28&flTipoCusta=1&cdServicoCalculoCusta=690213">Taxa Judiciária - Dívida Ativa - PGE</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Custas dos Juizados</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=17&flTipoCusta=1&cdServicoCalculoCusta=690011">Emitir guia de custas processuais 1</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=28&flTipoCusta=1&cdServicoCalculoCusta=690012">Emitir guia de custas processuais 2</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=26&flTipoCusta=0&cdServicoCalculoCusta=690201">Emitir Custas Iniciais - Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=24&flTipoCusta=6&cdServicoCalculoCusta=690205">Emitir Preparo de Recursos - Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://servicos.efazenda.ms.gov.br/crd/CreditoTributario/IndicadoresSefaz/uferms">Link para consultar o valor da UFERMS</a></li>
+</ul>
+  </li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Peticionamento Eletrônico</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg/abrirNovaPeticaoInicial.do?instancia=PG">Peticionamento Inicial de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg/abrirNovaPeticaoIntermediaria.do?instancia=PG">Peticionamento Intermediário de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg/abrirConsultaPeticoes.do">Consulta de Petições de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pettr/abrirNovaPeticaoInicial.do?instancia=CR">Peticionamento Inicial nas Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pettr/abrirNovaPeticaoIntermediaria.do?instancia=CR">Peticionamento Intermediário nas Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pettr/abrirConsultaPeticoes.do">Consulta de Petições nas Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petsg/abrirNovaPeticaoInicial.do?instancia=SG">Peticionamento Inicial de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petsg/abrirNovaPeticaoIntermediaria.do?instancia=SG">Peticionamento Intermediário de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petsg/abrirConsultaPeticoes.do">Consulta de Petições de 2º Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Push - Acompanhar Processo Judicial</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/push">1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pushsg5tr">2º Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Intimação e Citação Eletrônica</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/intimacoesweb/abrirConsultaAtosNaoRecebidos.do">Recebimento</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/intimacoesweb/abrirConsultaAtosRecebidos.do">Consulta das Recebidas</a></li>
+</ul>
+  </li>
+	<li class="esajMenuAberto"><a href="#" onclick="return esajMenu(this)">Certidões</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/sco/abrirCadastro.do">Pedido de Certidão de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/scosg/abrirCadastro.do">Pedido de Certidão de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/sco/abrirConferencia.do">Conferência de Certidão de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/scosg/abrirConferencia.do">Conferência de Certidão de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/sco/abrirDownload.do">Baixar Certidão de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/scosg/abrirDownload.do">Baixar Certidão de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690004">Emissão de guia de custas p/ certidão 1º grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690203">Emissão de guia de custas p/ certidão 2º grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Conferência de Documentos</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pastadigital/pg/abrirConferenciaDocumento.do">Documento Digital de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pastadigital/sgcr/abrirConferenciaDocumento.do">Documento Digital de 2º Grau</a></li>
+</ul>
+  </li>
+  <li class="esajMenuFechado"><a href="https://esaj.tjms.jus.br/cpa">Pauta de Audiência</a></li>
+  <li class="esajMenuFechado"><a href="https://esaj.tjms.jus.br/administracao/abrirPortalAdministracao.do">ADM e-SAJ</a></li>
+</ul>
+
+		</div>
+		</td>
+		<td class="esajCelulaTituloServico"><h1 class="esajTituloPagina">Cadastro de Pedido de Certidão de 1º Grau</h1></td>
+	</tr>
+</table>
+<table width="100%" cellpadding="0" cellspacing="0" summary=" " role="presentation">
+	<tr>
+		<td class="esajCelulaConteudoServico" >
+		
+	
+
+
+
+
+
+
+		
+
+
+
+
+
+    		<!-- orientacoes -->
+  			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <span class="esajTituloOrientacoes">Orientações</span>
+
+    
+        
+        
+            <ul class="esajUlOrientacoes" id="" role="presentation">
+                
+				
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+	<link href="/sco/css/acessibilidade/estilo.css" rel="stylesheet" type="text/css" />
+</head>
+
+
+	
+	<li>
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		
+
+
+O seu pedido foi cadastrado com sucesso. Para emissão da Certidão, serão encaminhadas instruções no e-mail informado, ou anote o Número e a Data do seu Pedido, para posterior emissão da Certidão.
+
+
+		
+	</li>
+
+
+
+				
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+	<link href="/sco/css/acessibilidade/estilo.css" rel="stylesheet" type="text/css" />
+</head>
+
+
+	
+	<li>
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		
+
+
+Prazo máximo para liberação da Certidão  dias.
+
+
+		
+	</li>
+
+
+
+			
+            </ul>
+        
+    
+
+    
+    <br aria-hidden="true">
+
+
+			<!-- conteudo -->
+			
+
+
+
+
+
+
+
+
+
+<form name="cadastroForm" method="post" action="/sco/abrirCadastro.do" autocomplete="off" enctype="" onsubmit="return applySubmit(this, eval('function spwSubmit(t, e){decodificaInputMulSelOnSubmit();if (!IS_enableSubmit) return false; return BENV_isCamposValidos(t); } spwSubmit(this, event);'));" id="" target="">
+	<input type="hidden" name="conversationId" value="">
+
+				<input type="hidden" name="_csrf" value="cb13b1aa-6736-444b-a367-486a54d485cf" />
+				
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+	
+		
+			
+		
+		
+	
+	
+	<div class="">
+		
+			<br aria-hidden="true"/>
+			
+			
+				
+				
+					
+
+
+
+
+
+
+
+
+
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation">
+	<tr valign="top">
+		<td height="21" valign="top" nowrap background="/sco/imagens/spw/fundo_subtitulo.gif"> 
+			
+				
+				
+					<h2 class="subtitle">
+						Dados para Download da Certidão
+						
+					</h2>
+				
+			
+		</td>
+		<td background="/sco/imagens/spw/fundo_subtitulo2.gif" width="90%" aria-hidden="true">
+			<img src="/sco/imagens/spw/final_subtitulo.gif" width="16" height="20" tabindex="-1">
+		</td>
+	</tr>
+</table>
+
+				
+			
+			<br aria-hidden="true"/>
+		
+		<table id="" class="secaoFormBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0" role="presentation">
+			
+					<input type="hidden" name="_csrf" value="cb13b1aa-6736-444b-a367-486a54d485cf" />
+					<!-- dados para download -->
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="" class="" style="float:left;font-weight:bold;">Número do Pedido</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<span id="" class="">10678723</span>
+	
+	
+	
+	    
+	    
+    
+    
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="" class="" style="float:left;font-weight:bold;">Data do Pedido</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<span id="" class="">11/09/2026</span>
+	
+	
+	
+	    
+    
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+
+
+				
+		</table>
+	</div>
+	
+	
+	
+
+
+				
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+	
+		
+			
+		
+		
+	
+	
+	<div class="">
+		
+			<br aria-hidden="true"/>
+			
+			
+				
+				
+					
+
+
+
+
+
+
+
+
+
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation">
+	<tr valign="top">
+		<td height="21" valign="top" nowrap background="/sco/imagens/spw/fundo_subtitulo.gif"> 
+			
+				
+				
+					<h2 class="subtitle">
+						Resumo do Pedido
+						
+					</h2>
+				
+			
+		</td>
+		<td background="/sco/imagens/spw/fundo_subtitulo2.gif" width="90%" aria-hidden="true">
+			<img src="/sco/imagens/spw/final_subtitulo.gif" width="16" height="20" tabindex="-1">
+		</td>
+	</tr>
+</table>
+
+				
+			
+			<br aria-hidden="true"/>
+		
+		<table id="" class="secaoFormBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0" role="presentation">
+			
+					<!-- dados para emissao da certidao -->
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="" class="" style="float:left;font-weight:bold;">Modelo</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<span id="" class="">WEB -  Ação Cível</span>
+	
+	
+	
+	    
+	    
+    
+    
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="" class="" style="float:left;font-weight:bold;">Razão Social</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<span id="" class="">F. D. D. SERVICOS LTDA</span>
+	
+	
+	
+	    
+	    
+    
+    
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="" class="" style="float:left;font-weight:bold;">Pessoa</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<span id="">Jurídica</span>
+	
+	
+	
+	    
+    
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+					<!-- Se for pessoa fisica -->
+				    
+				    <!-- Se for pessoa juridica -->
+				    
+				    	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="documentosPjId" class="" style="float:left;font-weight:bold;">Documentos</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+				    		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+	
+	
+	
+		<span id="">
+		
+			<b>CNPJ</b><b>: </b>
+		
+	
+	
+	<span id="" class="">63.112.970/0001-07</span>
+	
+	
+	
+	    
+	    
+    
+    
+	
+	
+		
+	
+	
+	
+	
+		</span>
+	
+
+
+
+
+				    	
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+				    
+			    	<!-- Se o modelo for criminal e pessoa fisica -->
+				    
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+
+			        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+				
+		</table>
+	</div>
+	
+	
+	
+
+
+				
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+	
+		
+			
+		
+		
+	
+	
+	<div class="">
+		
+			<br aria-hidden="true"/>
+			
+			
+				
+				
+					
+
+
+
+
+
+
+
+
+
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation">
+	<tr valign="top">
+		<td height="21" valign="top" nowrap background="/sco/imagens/spw/fundo_subtitulo.gif"> 
+			
+				
+				
+					<h2 class="subtitle">
+						E-mail informado para envio das instruções
+						
+					</h2>
+				
+			
+		</td>
+		<td background="/sco/imagens/spw/fundo_subtitulo2.gif" width="90%" aria-hidden="true">
+			<img src="/sco/imagens/spw/final_subtitulo.gif" width="16" height="20" tabindex="-1">
+		</td>
+	</tr>
+</table>
+
+				
+			
+			<br aria-hidden="true"/>
+		
+		<table id="" class="secaoFormBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0" role="presentation">
+			
+					<!-- dados de envio -->
+					
+						
+							
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				<tr class="">
+				
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="" class="" style="float:left;font-weight:bold;">E-Mail</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<span id="" class="">certidoes-aa5ecd8d@oficialdata.com.br</span>
+	
+	
+	
+	    
+	    
+    
+    
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+						
+						
+						
+				
+		</table>
+	</div>
+	
+	
+	
+
+
+				<!-- botoes -->
+				
+
+
+
+
+
+
+
+
+
+
+
+	<table id="" class="secaoBotoesBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0">
+		<tr>
+ 			
+ 				<td width="150">&nbsp;</td>
+ 			
+			<td align="">
+			
+			        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+			        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+		
+	
+	
+	    
+	<input type="button" name="pbImprimir" value="Imprimir este pedido" onclick="javascript:window.print()" onmouseover="B_mOver(this);" onmouseout="B_mOut(this);" class="spwBotaoDefault " id="pbImprimir">
+
+
+			        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+		
+	
+	
+	
+		
+		   	
+		    
+			    			    
+		    	
+		    
+	    
+   	    
+	<input type="button" name="pbNovo" value="Cadastrar outro pedido" onclick=";document.location.href='abrirCadastro.do';" onmouseover="B_mOver(this);" onmouseout="B_mOut(this);" class="spwBotao " id="pbNovo">
+
+
+				
+			</td>
+		</tr>
+	</table>
+
+
+			
+</form>
+
+		
+  
+	
+
+
+
+
+
+
+
+
+
+
+	
+		
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+
+</td>
+</tr>
+</table>
+<table width="100%" border="0" cellpadding="0" cellspacing="0" class="esajTabelaRodape" summary=" " role="presentation">
+    <tr>
+        <td class="esajCelulaRodapeCentro">
+            Desenvolvido pela Softplan em parceria com o Tribunal de Justiça do Mato Grosso do Sul
+            
+        </td>
+    </tr>
+</table>
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/saj-popup-modal.css" rel="stylesheet" type="text/css">
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/popup-beta.css" rel="stylesheet" type="text/css">
+
+
+<script>
+    var appEsajLayout = appEsajLayout || {};
+    appEsajLayout.tituloCertificadoDigital = 'Certificado digital';
+    appEsajLayout.cliente = 'MS';
+    appEsajLayout.emailParaContato = '';
+    appEsajLayout.utilizarBotaoContato = 'true';
+    appEsajLayout.contexto = 'https://esaj.tjms.jus.br/esaj-layout';
+    appEsajLayout.webSignerParametro = 'https://cdn.lacunasoftware.com/libs/web-pki/lacuna-web-pki-2.14.8.min.js';
+
+    if(window.jQuery) {
+        jQuery.saj = jQuery.saj || {};
+        jQuery.saj.certificado = jQuery.saj.certificado || {};
+        jQuery.saj.certificado.cliente = 'MS';
+        jQuery.saj.certificado.urlConteudoAjudaWebSigner = appEsajLayout.contexto + '/ajudaWebSigner.do';
+        jQuery.saj.certificado.licenca = 'ATsCKi50am1zLmp1cy5iciwxMC4yMC4xMDAuMTIzLDEwLjIwLjEwMC4xMjQsMTAuMjAuMTAwLjEyNSwxMC4yMC4xMDAuMTI2LDEwLjIwLjEwMC4xMjcsMTAuMjAuMTAwLjEyOCwxMC4yMC4xMDAuNzIsMTAuMjAuMTAwLjczLDEwLjIwLjEwMC43NCwxMC4yMC4xMDAuNzUsMTAuMjAuMTAwLjc2LDEwLjIwLjEwMC43NywxMC4yMC4xMDAuNzgsMTAuMjAuMTAwLjc5LDE3Mi4yMy4yMC44MSwxNzIuMjMuMjEuMTM5LDE3Mi4yMy4yMS4xNDEsMTkyLjE2OC4xLjEyMCwxOTIuMTY4LjEuMTIxLDE5Mi4xNjguMS4xOTEsMTkyLjE2OC4xLjE5MiwxOTIuMTY4LjEuNzAsMTkyLjE2OC4xLjcxLDE5Mi4xNjguMS43MiwxOTIuMTY4LjEuNzMsMTkyLjE2OC4xLjc0LDE5Mi4xNjguMS43NSwxOTIuMTY4LjEuNzYsMTkyLjE2OC4xLjc3LDE5Mi4xNjguMS43OCwxOTIuMTY4LjEuNzksMTkyLjE2OC4xLjgwLDE5Mi4xNjguMS44MSwxOTIuMTY4LjEuODIsMTkyLjE2OC4xLjgzLDE5Mi4xNjguMS44NCwxOTIuMTY4LjEuODUsMTkyLjE2OC4xLjg2LDE5Mi4xNjguMS44NywxOTIuMTY4LjEuODgsMTkyLjE2OC4xLjg5LDE5Mi4xNjguMS45MAAAAAHAmb3Vqpkj+m/wfGbysS4YZZS2uY8jnt8MjGSa/N0JmZ2hlXJ8f/ZZiDmrElNO8SNi7qztigkK3tQycbZE18+I9C1cF9YpjBigMXm+9ZiaPykVtoR8g43//Q9VUlVRj3wSF2TFLALMIn4BBETz61pmyzDzQkdX3sjFMDW6yZ9a/9eR7OisBZ9dVK8eeKe8EyskfDAKT+wdSX8zutR79RyOx9ilLgkE2g1O04nTpablXcouvirvav64ugBDiCjOtHhI5y59rFu3NBfoWo7EIq8FZr05LhAPaqujxLoQ6dtDym9g1W32wI4wMRp6EF7yepE8eXN5QEaayXZm9oDaBkoe';
+        jQuery.saj.certificado.webSignerParametro = 'https://cdn.lacunasoftware.com/libs/web-pki/lacuna-web-pki-2.14.8.min.js';
+        jQuery.saj.certificado.cofreDigital = jQuery.saj.certificado.cofreDigital || {};
+        jQuery.saj.certificado.cofreDigital.habilitado = 'false' === 'true';
+        jQuery.saj.certificado.cofreDigital.enderecoBase = 'https://esaj.tjms.jus.br/esaj-layout';
+    }
+
+</script>
+<script src="https://esaj.tjms.jus.br/esaj-layout/js/app-bundle.js?n=2978165087"></script>
+<script src="https://esaj.tjms.jus.br/esaj-layout/seletorVersaoBeta.js?n=946a67f3-d884-4405-bd23-cbfbee0b207f&versao=1"></script>
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/js/softplan-websigner-2.5.1.js?n=736057767"></script>
+<script language="javascript" type="text/JavaScript" src="https://cdn.lacunasoftware.com/libs/web-pki/lacuna-web-pki-2.14.8.min.js"></script>
+
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/js/saj-certificado.js?n=47741893"></script>
+
+
+
+<div id="webSignerNaoInstalado" style="display: none;">
+    <p>Para utilização do certificado digital no Portal e-SAJ é necessário a instalação do plug-in Web Signer. Por favor, realize a instalação antes de continuar.</p>
+    <div class="footer_certificado">
+        <button id="redirecionarParaPaginaInstalacao" class="actionPrincipal spwBotaoDefault">Instalar</button>
+        <button class="fecharModalInstalacao spwBotao">Cancelar</button>
+        <button class="spwBotao" onclick="window.open('https://esaj.tjms.jus.br/WebHelp//#id_instalacao_lacuna.htm','_blank')">Ajuda</button>
+    </div>
+</div>
+
+<div id="webSignerNaoSuportado" style="display: none;">
+    <p>O navegador utilizado não é compatível com a tecnologia (Web Signer) necessária para utilização do certificado digital. Por favor, utilize um dos navegadores homologados. Em caso de dúvidas, efetue a validação de requisitos <a href="https://esaj.tjms.jus.br/petpg/abrirVerificacaoRequisitosPet.do" target="_blank">aqui</a>.</p>
+    <div class="footer_certificado">
+        <button class="fecharModalInstalacao spwBotaoDefault actionPrincipal">OK</button>
+    </div>
+</div>
+
+
+	
+
+
+
+	
+	
+
+
+
+</body>
+</html>

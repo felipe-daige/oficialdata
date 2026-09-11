@@ -57,10 +57,10 @@
                     <p>{{ $primeiroErro }}</p>
                     @if($mostrarSuporte)
                         <a
-                            href="{{ config('support.whatsapp_url') }}"
+                            href="{{ config('support.comercial_whatsapp_url') }}"
                             target="_blank"
                             rel="noopener"
-                            class="mt-3 inline-flex items-center justify-center rounded-md text-white text-[12px] font-semibold px-3 py-2 hover:opacity-90"
+                            class="mt-3 inline-flex items-center justify-center rounded-md text-white text-sm font-semibold px-3 py-2 hover:opacity-90"
                             style="background-color:#047857"
                         >
                             Falar no WhatsApp
@@ -93,7 +93,7 @@
                     <div>
                         <div class="flex items-center justify-between gap-3">
                             <label for="password" class="rotulo">Senha</label>
-                            <a href="/esqueci-senha" class="mb-1.5 text-[13px] font-medium" style="color: #0b1f3a">
+                            <a href="/esqueci-senha" class="mb-1.5 text-sm font-medium" style="color: #0b1f3a">
                                 Esqueceu a senha?
                             </a>
                         </div>
@@ -108,7 +108,7 @@
                                 style="padding-right: 3rem"
                                 placeholder="Sua senha"
                             >
-                            <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-400 hover:text-gray-600" data-target="password" aria-label="Mostrar senha" tabindex="-1">
+                            <button type="button" class="senha-toggle absolute inset-y-0 right-0 flex items-center px-4 text-gray-500 hover:text-gray-600" data-target="password" aria-label="Mostrar senha" tabindex="-1">
                                 <svg class="icon-eye w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5 9.75 7.5 9.75 7.5-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/><circle cx="12" cy="12" r="3"/></svg>
                                 <svg class="icon-eye-off w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.22A10.5 10.5 0 002.25 12s3.75 7.5 9.75 7.5c1.6 0 3.06-.38 4.35-1.01M9.88 5.09A10.6 10.6 0 0112 4.5c6 0 9.75 7.5 9.75 7.5a17 17 0 01-2.83 3.74M9.9 9.9a3 3 0 104.2 4.2M3 3l18 18"/></svg>
                             </button>
@@ -138,7 +138,7 @@
                     <div class="w-full border-t border-gray-200"></div>
                 </div>
                 <div class="relative flex justify-center">
-                    <span class="bg-white px-3 text-[12px] uppercase tracking-wider text-gray-500">Ainda não tem conta?</span>
+                    <span class="bg-white px-3 text-sm text-gray-500">Ainda não tem conta?</span>
                 </div>
             </div>
 

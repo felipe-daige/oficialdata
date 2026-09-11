@@ -68,8 +68,12 @@ it('avisa que o ciclo anual acima do teto do MP é fechado pelo atendimento', fu
     $html = get('/app/planos')->assertOk()->getContent();
 
     expect(substr_count($html, 'Anual pelo'))->toBe(3)
-        // O caminho é o WhatsApp do atendimento, com o plano já escrito na mensagem.
-        ->and(substr_count($html, config('support.whatsapp_url').'?text='))->toBe(3);
+        // O caminho é o WhatsApp do atendimento — canal COMERCIAL, com o plano já escrito na
+        // mensagem. Fechar assinatura não é suporte técnico.
+        //
+        // Casa a MENSAGEM, não só o número: o mesmo canal comercial aparece uma 4ª vez na página,
+        // no modal do tour guiado que vive no layout autenticado.
+        ->and(substr_count($html, config('support.comercial_whatsapp_url').'?text='.rawurlencode('Olá! Quero assinar o plano ')))->toBe(3);
 });
 
 it('renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)', function () {

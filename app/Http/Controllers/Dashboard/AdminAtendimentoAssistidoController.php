@@ -57,7 +57,8 @@ class AdminAtendimentoAssistidoController extends Controller
     {
         $chaves = $this->chavesAssistidas();
 
-        $abertos = CertidaoPedido::whereIn('tipo', $chaves)
+        $abertos = CertidaoPedido::with(['user:id,name,sobrenome,email,empresa', 'cliente:id,razao_social,documento', 'participante:id,razao_social,documento'])
+            ->whereIn('tipo', $chaves)
             ->whereIn('estado', CertidaoPedido::ABERTOS)
             ->orderBy('solicitado_em')
             ->limit(200)
@@ -67,13 +68,15 @@ class AdminAtendimentoAssistidoController extends Controller
         // cliente já foi estornado, mas o requerimento segue vivo no órgão e o PDF costuma chegar
         // depois. Enquanto eles apareciam misturados em "encerrados", como uma linha de texto sem
         // formulário, o operador não tinha por onde entregar um documento que já estava na mão.
-        $expirados = CertidaoPedido::whereIn('tipo', $chaves)
+        $expirados = CertidaoPedido::with(['user:id,name,sobrenome,email,empresa', 'cliente:id,razao_social,documento', 'participante:id,razao_social,documento'])
+            ->whereIn('tipo', $chaves)
             ->where('estado', CertidaoPedido::FALHOU)
             ->orderByDesc('concluido_em')
             ->limit(30)
             ->get();
 
-        $concluidos = CertidaoPedido::whereIn('tipo', $chaves)
+        $concluidos = CertidaoPedido::with(['user:id,name,sobrenome,email,empresa', 'cliente:id,razao_social,documento', 'participante:id,razao_social,documento'])
+            ->whereIn('tipo', $chaves)
             ->where('estado', CertidaoPedido::BAIXADA)
             ->orderByDesc('concluido_em')
             ->limit(30)
@@ -85,6 +88,28 @@ class AdminAtendimentoAssistidoController extends Controller
             'expirados' => $expirados,
             'concluidos' => $concluidos,
             'nomeFonte' => fn (string $chave) => NomeFonte::de($chave),
+            // 🔴 O ROTEIRO sai da própria fonte, nunca de uma lista no blade. Fonte assistida nova
+            // que implemente `FonteAtendimentoAssistido` já nasce ensinando; a que não implementar
+            // aparece sem o painel, e o teste é quem cobra — não um erro na cara do operador.
+            // Quem pode "entrar em ação": os mesmos que recebem o aviso automático. Sem papel novo
+            // no schema — quem opera a fila é quem já recebe alerta de operação.
+            'assistentes' => \App\Models\User::where('is_admin', true)
+                ->whereNotNull('email')
+                ->orderBy('name')
+                ->get(['id', 'name', 'sobrenome', 'email', 'alertas_operacionais']),
+            'roteiro' => function (string $chave): ?array {
+                $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+
+                if (! $fonte instanceof \App\Services\Consultas\Contracts\FonteAtendimentoAssistido) {
+                    return null;
+                }
+
+                return [
+                    'portal' => $fonte->portalOperador(),
+                    'balcao' => $fonte->balcaoOperador(),
+                    'passos' => $fonte->passosOperador(),
+                ];
+            },
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -202,5 +227,51 @@ class AdminAtendimentoAssistidoController extends Controller
         );
 
         return back()->with('status', "Pedido #{$pedido->id} entregue ao cliente.");
+    }
+
+    /**
+     * Reenvia o aviso deste pedido para quem a equipe escolher.
+     *
+     * 🔴 O automático já saiu na compra (ver `CertidaoPedidoService::avisarEquipeAssistida`). Este
+     * existe para o caso que a automação não resolve: **cutucar a pessoa certa**. Quem está de
+     * plantão, quem conhece aquele balcão, quem vai ao centro hoje. Sem isso, a fila avisa "a
+     * equipe" e ninguém em particular se sente dono — que é como pedido pago dorme no fim de semana.
+     *
+     * ⚠️ Só admin recebe, e só quem foi marcado na tela. Não há envio para cliente aqui.
+     */
+    public function avisar(Request $request, CertidaoPedido $pedido)
+    {
+        abort_unless(in_array($pedido->tipo, $this->chavesAssistidas(), true), 404);
+
+        $dados = $request->validate([
+            'destinatarios' => ['required', 'array', 'min:1'],
+            'destinatarios.*' => ['integer', 'exists:users,id'],
+        ]);
+
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($pedido->tipo);
+
+        $destinatarios = \App\Models\User::whereIn('id', $dados['destinatarios'])
+            ->where('is_admin', true)
+            ->whereNotNull('email')
+            ->get();
+
+        if ($destinatarios->isEmpty()) {
+            return back()->withErrors(['destinatarios' => 'Nenhum destinatário válido.']);
+        }
+
+        \Illuminate\Support\Facades\Notification::send(
+            $destinatarios,
+            new \App\Notifications\AtendimentoAssistidoPendenteAdmin(
+                pedidoId: $pedido->id,
+                fonte: NomeFonte::de($pedido->tipo),
+                alvo: $pedido->alvo_documento,
+                balcao: $fonte instanceof \App\Services\Consultas\Contracts\FonteAtendimentoAssistido ? $fonte->balcaoOperador() : '',
+                portal: $fonte instanceof \App\Services\Consultas\Contracts\FonteAtendimentoAssistido ? $fonte->portalOperador() : '',
+                campos: (array) ($pedido->alvo_contexto['operador'] ?? []),
+                passos: $fonte instanceof \App\Services\Consultas\Contracts\FonteAtendimentoAssistido ? $fonte->passosOperador() : [],
+            ),
+        );
+
+        return back()->with('status', 'Aviso enviado para '.$destinatarios->count().' pessoa(s).');
     }
 }

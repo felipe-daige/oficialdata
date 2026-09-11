@@ -38,6 +38,7 @@ class NotificadorMovimentacoes
     public function notificarProcesso(Processo $processo): int
     {
         $pendentes = $processo->movimentacoes()
+            ->novas()
             ->whereNull('notificada_em')
             // RUÍDO nunca notifica — 47% do corpus. Fica na timeline e sai da fila marcado.
             ->where('tier', '!=', ProcessoMovimentacao::TIER_RUIDO)

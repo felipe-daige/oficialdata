@@ -35,22 +35,22 @@
 
 <div class="min-w-0 rounded border border-gray-300 bg-white overflow-hidden" style="border-top: 2px solid var(--ui-action)">
     <div class="px-3 py-2 bg-gray-50 border-b border-gray-200">
-        <p class="text-[11px] font-semibold text-gray-600 uppercase tracking-wide">Ficha cadastral</p>
-        <p class="text-[12px] text-gray-800 font-medium truncate mt-0.5">
+        <p class="text-sm font-semibold text-gray-600">Ficha cadastral</p>
+        <p class="text-sm text-gray-800 font-medium truncate mt-0.5">
             {{ $ficha['razao'] ?? '' }}
             <span class="text-gray-300 font-normal">·</span>
-            <span class="font-mono text-[11px] text-gray-500">{{ $ficha['documento'] ?? '' }}</span>
+            <span class="font-mono text-sm text-gray-500">{{ $ficha['documento'] ?? '' }}</span>
         </p>
         <div class="flex flex-wrap items-center gap-1.5 mt-1">
             @if($situacao !== '')
-                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                       style="background-color: {{ $situacaoHex }}"
                       title="Situação cadastral: {{ $situacao }}">
                     Situação cadastral: {{ $situacao }}
                 </span>
             @endif
             @if(($ficha['tipo_pessoa'] ?? 'PJ') === 'PJ')
-                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white"
+                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-sm font-semibold text-white"
                       style="background-color: {{ $regimeHex }}"
                       title="{{ $regime !== '' ? trim('Regime tributário: '.$regimeLabel.($regimeNota !== '' ? "\n".$regimeNota : '')) : 'Regime tributário ainda não consultado para este documento.' }}">
                     Regime tributário: {{ $regimeLabel }}
@@ -64,7 +64,7 @@
             {{-- Nunca consultado: o caminho certo NÃO é digitar à mão, é consultar — a fonte
                  `cadastro` custa R$ 0,00 (config/advocacia.php). O botão só marca a fonte no
                  seletor; quem executa é o usuário, como em qualquer outra consulta. --}}
-            <p class="text-[11px] text-gray-500 leading-snug">
+            <p class="text-sm text-gray-500 leading-snug">
                 Cadastro ainda sem dados da Receita para este documento.
             </p>
             {{-- 🔴 O botão vive atrás do MESMO `editavel` do bloco de inscrições, e pelo mesmo
@@ -75,18 +75,18 @@
                  o painel "Ampliar a busca", logo abaixo da ficha. --}}
             @if(!empty($ficha['editavel']))
             <button type="button" data-ficha-consultar-cadastro
-                    class="mt-2 inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-50">
+                    class="mt-2 inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
                 Consultar cadastro
-                <span class="rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Grátis</span>
+                <span class="rounded px-1 py-0.5 text-sm font-semibold text-white" style="background-color: #047857">Grátis</span>
             </button>
             @endif
         @else
             <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
                 @foreach($itens as $item)
                     <div class="min-w-0">
-                        <dt class="text-[9px] text-gray-400 uppercase tracking-wider">{{ $item['label'] }}</dt>
-                        <dd @class(['text-[12px] text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>{{ $item['valor'] }}</dd>
+                        <dt class="text-sm text-gray-500">{{ $item['label'] }}</dt>
+                        <dd @class(['text-sm text-gray-800 font-medium break-words mt-0.5', 'font-mono tabular-nums' => in_array($item['label'], $monoLabels, true)])>{{ $item['valor'] }}</dd>
                     </div>
                 @endforeach
             </dl>
@@ -104,31 +104,31 @@
             <div class="mt-2.5 pt-2.5 border-t border-gray-100"
                  data-ficha-inscricoes
                  data-salvar-url="{{ $ficha['salvar_url'] }}">
-                <p class="text-[9px] text-gray-400 uppercase tracking-wider">{{ empty($ficha['edita_inscricao_estadual']) ? 'Inscrição municipal' : 'Inscrições' }}
-                    <span class="normal-case tracking-normal text-gray-400">· a Receita não publica; preencha se souber</span>
+                <p class="text-sm text-gray-500">{{ empty($ficha['edita_inscricao_estadual']) ? 'Inscrição municipal' : 'Inscrições' }}
+                    <span class="normal-case tracking-normal text-gray-500">· a Receita não publica; preencha se souber</span>
                 </p>
                 <div class="mt-1.5 grid grid-cols-1 gap-2 @if(!empty($ficha['edita_inscricao_estadual'])) sm:grid-cols-2 @endif">
                     @if(!empty($ficha['edita_inscricao_estadual']))
                         <label class="block">
-                            <span class="mb-0.5 block text-[10px] text-gray-500">Inscrição estadual</span>
+                            <span class="mb-0.5 block text-sm text-gray-500">Inscrição estadual</span>
                             <input type="text" maxlength="30" data-ficha-inscricao="inscricao_estadual"
                                    value="{{ $ficha['inscricao_estadual'] }}" placeholder="ex.: 283456789 ou ISENTO"
-                                   class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-[12px] focus:border-gray-500 focus:outline-none">
+                                   class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none">
                         </label>
                     @endif
                     <label class="block">
-                        <span class="mb-0.5 block text-[10px] text-gray-500">Inscrição municipal</span>
+                        <span class="mb-0.5 block text-sm text-gray-500">Inscrição municipal</span>
                         <input type="text" maxlength="30" data-ficha-inscricao="inscricao_municipal"
                                value="{{ $ficha['inscricao_municipal'] }}" placeholder="exigida pela CND de alguns municípios"
-                               class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-[12px] focus:border-gray-500 focus:outline-none">
+                               class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none">
                     </label>
                 </div>
-                <p data-ficha-inscricoes-status class="mt-1 hidden text-[10px]"></p>
+                <p data-ficha-inscricoes-status class="mt-1 hidden text-sm"></p>
             </div>
         @endif
 
         <div class="mt-2 pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
-            <p class="text-[10px] text-gray-400">
+            <p class="text-sm text-gray-500">
                 @if(!empty($ficha['ultima_consulta']))
                     Última consulta em {{ $ficha['ultima_consulta'] }}
                 @else
@@ -139,7 +139,7 @@
                 {{-- Nova aba (sem data-link): navegar no SPA descartaria a seleção de alvos/fontes
                      que o usuário montou no painel. --}}
                 <a href="{{ $ficha['editar_url'] }}" target="_blank" rel="noopener"
-                   class="text-[10px] font-semibold text-gray-500 hover:text-gray-900 hover:underline">Editar cadastro completo ↗</a>
+                   class="text-sm font-semibold text-gray-500 hover:text-gray-900 hover:underline">Editar cadastro completo ↗</a>
             @endif
         </div>
     </div>

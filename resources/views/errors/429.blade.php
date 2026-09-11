@@ -82,7 +82,7 @@
         }
         .cartao__hero { padding: 24px; background-color: #0b1f3a; color: #ffffff; }
         .hero__olho {
-            margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase;
+            margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase;
             letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.65);
         }
         .hero__titulo { margin: 4px 0 0; font-size: 24px; line-height: 1.25; font-weight: 700; }
@@ -95,18 +95,18 @@
 
         .bloco { border: 1px solid #e5e7eb; border-radius: 4px; padding: 16px; }
         .bloco__label {
-            margin: 0 0 8px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+            margin: 0 0 8px; font-size: 14px; font-weight: 700; text-transform: uppercase;
             letter-spacing: 0.05em; color: #9ca3af;
         }
         .bloco__texto { margin: 0; font-size: 14px; line-height: 1.6; color: #374151; }
         .bloco__mono {
             margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 13px; line-height: 1.5; color: #111827; word-break: break-all;
+            font-size: 14px; line-height: 1.5; color: #111827; word-break: break-word;
         }
 
         .atalhos { display: flex; flex-wrap: wrap; gap: 8px; }
         .atalho {
-            display: inline-flex; align-items: center; font-size: 13px; font-weight: 600;
+            display: inline-flex; align-items: center; font-size: 14px; font-weight: 600;
             text-decoration: none; color: #1e4679; background-color: #eaf1fa;
             border: 1px solid #cfe0f2; border-radius: 6px; padding: 8px 12px;
         }
@@ -123,9 +123,9 @@
         .btn-secundario { background-color: #ffffff; border-color: #d1d5db; color: #374151; }
         .btn-secundario:hover { background-color: #f9fafb; }
 
-        .nota { margin: 0; font-size: 11px; line-height: 1.6; color: #9ca3af; }
+        .nota { margin: 0; font-size: 14px; line-height: 1.6; color: #6b7280; }
         .nota a, .bloco__texto a, .aviso__texto a { color: #1d4ed8; }
-        .rodape { margin: 20px 0 0; font-size: 11px; color: #9ca3af; text-align: center; }
+        .rodape { margin: 20px 0 0; font-size: 14px; color: #6b7280; text-align: center; }
         /* Espaçamento vertical do corpo (space-y-5). Declarado DEPOIS de `.nota`,
            `.bloco` e `.aviso` de propósito: as três zeram a própria margem e, mais
            abaixo na cascata, venceriam este seletor — foi o que comeu o respiro entre

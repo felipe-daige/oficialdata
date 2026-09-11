@@ -144,7 +144,7 @@ it('recusa com 403 token existente quando a assinatura deixa de estar ativa', fu
         ->assertStatus(403)
         ->assertJsonPath('code', 403)
         ->assertJsonPath('header.billable', false)
-        ->assertJsonFragment(['Tokens de API exigem uma assinatura ativa do plano Essencial ou superior.']);
+        ->assertJsonFragment(['Tokens de API exigem trial Corporativo vigente ou assinatura ativa do plano Essencial ou superior.']);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -181,11 +181,11 @@ it('recusa com 403 — e não 401 — quando o token não tem o escopo daquela f
 // Emissão
 // ---------------------------------------------------------------------------------------------
 
-it('recusa emissão para Gratuito mesmo com trial ativo', function () {
+it('recusa emissão para Gratuito com trial vencido', function () {
     $owner = User::factory()->create([
         'trial_used' => true,
         'trial_started_at' => now(),
-        'trial_expires_at' => now()->addDays(30),
+        'trial_expires_at' => now()->subDay(),
         'trial_credits_remaining' => 20,
     ]);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;

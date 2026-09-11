@@ -10,7 +10,9 @@ use App\Services\Consultas\Providers\DataJudProvider;
 use App\Services\Consultas\Providers\DirectDataProvider;
 use App\Services\Consultas\Providers\EprocProvider;
 use App\Services\Consultas\Providers\EsajProvider;
+use App\Services\Consultas\Providers\GeoSampaProvider;
 use App\Services\Consultas\Providers\InfoSimplesProvider;
+use App\Services\Consultas\Providers\JucespProvider;
 use App\Services\Consultas\Providers\MinhaReceitaProvider;
 use App\Services\Consultas\Providers\PjeConsultaApiProvider;
 use App\Services\Consultas\Providers\PjeProvider;
@@ -19,11 +21,14 @@ use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
 use App\Services\Consultas\Providers\RfbDumpProvider;
 use App\Services\Consultas\Providers\RpaCndtProvider;
+use App\Services\Consultas\Providers\RpaMpspProvider;
 use App\Services\Consultas\Providers\RpaOnrProvider;
 use App\Services\Consultas\Providers\RpaTjmgProvider;
+use App\Services\Consultas\Providers\SajCertidoesProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
+use App\Services\Consultas\Providers\TcuCertidoesProvider;
 use App\Services\Consultas\Providers\WebCidadaoProvider;
 use App\Services\Consultas\Saude\FonteSaudeService;
 
@@ -49,6 +54,10 @@ class ProviderResolver
             // container de RPA (o formulário responde a curl puro, medido). Entra aqui pelo mesmo
             // motivo do `rfb_dump`: herdar job, progresso, estorno, trilha e detecção de saúde.
             'cetesb' => app(CetesbProvider::class),
+            // JUCESP Online pelo NOSSO robô. Quarto da família que substitui fonte paga (depois de
+            // `esaj`), e o único que autentica por CERTIFICADO no domínio do estado — escapa do
+            // gov.br, que serve hCaptcha invisível e trancou a JUCER.
+            'jucesp' => app(JucespProvider::class),
             // Mesma natureza da CETESB: portal ambiental estadual legado, público e gratuito, que
             // responde a HTTP direto. Aqui é Minas (SEMAD/FEAM/IEF/IGAM).
             'siam' => app(SiamProvider::class),
@@ -57,6 +66,10 @@ class ProviderResolver
             // paga: entrega os mesmos campos do endpoint da InfoSimples, mais o histórico inteiro
             // de movimentações e o teor dos atos, por R$ 0,00.
             'esaj' => app(EsajProvider::class),
+            // Certidões de distribuição do MESMO SAJ, as duas etapas por HTTP (2026-09-11). A
+            // conferência é leitura sem captcha; o protocolo passa por reCAPTCHA v3 e pelo aviso
+            // de duplicidade do tribunal antes de cada envio.
+            'saj_certidoes' => app(SajCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
             // aqui está o contrato comum, com captcha de imagem e a trilha inteira.
@@ -93,6 +106,11 @@ class ProviderResolver
             // GeoServer público da SEMIL/SIMA (IDE-SP). É por onde sai o cadastro de áreas
             // contaminadas da CETESB — o portal dela está atrás de WAF e responde `202` a tudo.
             'datageo' => app(DataGeoProvider::class),
+            // GeoServer público do MUNICÍPIO de São Paulo (GeoSampa/SMUL). Irmão do `datageo` no
+            // protocolo e diferente dele na pergunta: aqui se pergunta o que incide sobre um
+            // IMÓVEL, e a resposta é espacial. Os portais interativos da Prodam estão atrás de F5
+            // TSPD; os subdomínios de dado (`wfs.`), não.
+            'geosampa' => app(GeoSampaProvider::class),
             // Não é origem externa: lê o dump da RFB do banco local. Entra aqui mesmo assim para
             // herdar job, progresso, estorno e trilha — e porque a saúde dele também importa
             // (banco fora do ar é indisponibilidade real, só que nossa).
@@ -107,6 +125,9 @@ class ProviderResolver
             // TJMG/RUPE: fala com o contêiner de RPA na hora — a emissão costuma ser IMEDIATA
             // (medido 2026-08-27), então a consulta fecha em tela em vez de virar pedido assíncrono.
             'rpa_tjmg' => app(RpaTjmgProvider::class),
+            // MPSP (certidões cível/criminal) direto no portal do Ministério Público, sem login.
+            // Origem GRATUITA: o único custo é o captcha (~R$ 0,02) e o nó de RPA.
+            'rpa_mpsp' => app(RpaMpspProvider::class),
             // CNDT/TST: emissão direta no portal do tribunal, captcha PRÓPRIO de imagem resolvido
             // por OCR no Laravel. Origem GRATUITA — o preço cobre automação + OCR + arquivamento.
             // Troca STAGED: `CndtFonte::provider()` lê `config('consultas.cndt_provider')`, default
@@ -116,15 +137,26 @@ class ProviderResolver
             // GRATUITA e sem provedor no meio: é o ÚNICO provider que devolve `price: 0.0` até no
             // sucesso. A porta é probabilística (hCaptcha invisível), então "não passou" é caminho
             // normal e vira `retry` — nunca veredito, nunca cobrança.
-            // ⚠️ Exige nó de RPA com Google Chrome em amd64: em arm64 o placar é 0/120.
+            // ⚠️ Exige Google Chrome em amd64: em arm64 o placar é 0/120. Satisfeito no próprio
+            // contêiner desde a migração de 2026-09-06 — não exige mais nó separado.
             'rfb_certidoes' => app(RfbCertidoesProvider::class),
             // CDT da SEFAZ-MG: origem pública e gratuita como CETESB/SIAM, com uma diferença —
             // ela EXIGE LOGIN, e o login é o certificado A1 no handshake TLS. Não passa pelo
             // contêiner de RPA: o portal responde a HTTP direto depois de autenticado.
             'sefaz_mg_cdt' => app(SefazMgCdtProvider::class),
+            // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
+            // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
+            // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê
+            // `config('consultas.{chave}_provider')`, default `infosimples`. Sem fallback: falha
+            // do caminho nativo vira retry sem cobrar (mesmo padrão do Portal da Transparência).
+            'tcu_certidoes' => app(TcuCertidoesProvider::class),
             // Fonte cuja etapa 1 é HUMANA (a origem não tem porta automática): aceita o pedido sem
             // sair para a rede e deixa o motor assíncrono entregar. Ver o docblock do provider.
             'assistido' => app(\App\Services\Consultas\Assistido\AtendimentoAssistidoProvider::class),
+            // Origem sem porta automática cujo protocolo é MANDAR UM E-MAIL com o requerimento
+            // anexo (TJSP/DEPRO, criminal de 2º grau). Protocola sozinho, ao contrário do
+            // `assistido`; a entrega continua chegando pelo `CertidaoEmailIngestor`.
+            'requerimento_email' => app(\App\Services\Consultas\Requerimento\RequerimentoEmailProvider::class),
             default => throw new \RuntimeException("Provider não suportado: {$nome}"),
         };
 

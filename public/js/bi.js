@@ -360,11 +360,11 @@
             li.className = 'px-4 py-3';
 
             const titulo = document.createElement('p');
-            titulo.className = 'text-[12px] font-semibold text-gray-800 leading-5';
+            titulo.className = 'text-sm font-semibold text-gray-800 leading-5';
             titulo.textContent = item.titulo;
 
             const detalhe = document.createElement('p');
-            detalhe.className = 'mt-0.5 text-[12px] leading-5 text-gray-600';
+            detalhe.className = 'mt-0.5 text-sm leading-5 text-gray-600';
             detalhe.textContent = item.detalhe;
 
             li.appendChild(titulo);
@@ -566,7 +566,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                 </svg>
                 <p class="text-sm font-medium text-gray-600 mb-1">Faturamento por UF indisponível</p>
-                <p class="text-xs text-gray-400 mb-4 max-w-xs">A UF do destinatário vem do cadastro. Faça uma <strong>consulta de CNPJ</strong> para enriquecer seus participantes — o <strong>plano grátis</strong> já traz a UF.</p>
+                <p class="text-sm text-gray-500 mb-4 max-w-xs">A UF do destinatário vem do cadastro. Faça uma <strong>consulta de CNPJ</strong> para enriquecer seus participantes — o <strong>plano grátis</strong> já traz a UF.</p>
                 <a href="/app/consultas" data-link class="inline-flex items-center gap-2 px-6 py-3 rounded bg-gray-800 text-white text-sm font-semibold hover:bg-gray-700 transition shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     Consultar CNPJs (plano grátis)
@@ -787,7 +787,7 @@
         const blcoEl = document.getElementById('chart-efd-blocos');
         if (blcoEl) {
             if (totalBlocos === 0) {
-                blcoEl.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">Sem dados</div>';
+                blcoEl.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">Sem dados</div>';
             } else {
                 renderChart('chart-efd-blocos', {
                     chart: { type: 'donut', height: 320 },
@@ -818,7 +818,7 @@
             } else {
                 const tributosEl = document.getElementById('chart-efd-tributos');
                 if (tributosEl) {
-                    tributosEl.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">Sem dados tributários</div>';
+                    tributosEl.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">Sem dados tributários</div>';
                 }
             }
         }
@@ -845,7 +845,7 @@
                     custom: function({ series, seriesIndex, dataPointIndex }) {
                         const d = data.top_fornecedores[dataPointIndex];
                         const irregularBadge = d.irregular ? ' <span style="color:#ef4444">[IRREGULAR]</span>' : '';
-                        return '<div class="p-2 text-xs">'
+                        return '<div class="p-2 text-sm">'
                             + '<b>' + (d.razao_social || d.cnpj_cpf) + '</b>' + irregularBadge
                             + '<br>' + formatCurrency(d.total_valor) + ' (' + d.total_notas + ' notas)'
                             + '</div>';
@@ -876,7 +876,7 @@
                     custom: function({ series, seriesIndex, dataPointIndex }) {
                         const d = data.top_clientes[dataPointIndex];
                         const irregularBadge = d.irregular ? ' <span style="color:#ef4444">[IRREGULAR]</span>' : '';
-                        return '<div class="p-2 text-xs">'
+                        return '<div class="p-2 text-sm">'
                             + '<b>' + (d.razao_social || d.cnpj_cpf) + '</b>' + irregularBadge
                             + '<br>' + formatCurrency(d.total_valor) + ' (' + d.total_notas + ' notas)'
                             + '</div>';
@@ -1038,9 +1038,9 @@
             }
 
             return `<div class="rounded p-4 ${corClasse}">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Concentração ${label}</p>
+                <p class="text-sm font-semibold text-gray-500 mb-1">Concentração ${label}</p>
                 <p class="text-lg font-bold text-gray-900 mb-1">${pct}%</p>
-                <p class="text-xs text-gray-500 mb-2">Top 5 respondem por ${pct}% do total (${formatCurrency(c.top5_valor)} de ${formatCurrency(c.total_valor)})</p>
+                <p class="text-sm text-gray-500 mb-2">Top 5 respondem por ${pct}% do total (${formatCurrency(c.top5_valor)} de ${formatCurrency(c.total_valor)})</p>
                 <div class="h-2 rounded-full bg-gray-200">
                     <div class="h-2 rounded-full ${corBarra}" style="width:${Math.min(pct, 100)}%"></div>
                 </div>
@@ -1086,17 +1086,17 @@
             const rank = inicio + idx + 1; // rank global, não reinicia por página
             const pctBarra = maxValor > 0 ? Math.round((p.total_valor / maxValor) * 100) : 0;
             const irregularBadge = p.irregular
-                ? '<span class="ml-1 px-1.5 py-0.5 rounded text-xs text-white" style="background-color: #dc2626">Irregular</span>'
+                ? '<span class="ml-1 px-1.5 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">Irregular</span>'
                 : '';
             const regimeBadge = p.regime
-                ? `<span class="ml-1 px-1.5 py-0.5 rounded text-xs text-white" style="background-color: #374151">${p.regime}</span>`
+                ? `<span class="ml-1 px-1.5 py-0.5 rounded text-sm text-white" style="background-color: #374151">${p.regime}</span>`
                 : '';
 
             return `<tr class="hover:bg-gray-50 transition-colors participante-row" data-id="${p.participante_id}">
-                <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-400 font-mono text-xs">${rank}</td>
+                <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-500 font-mono text-sm">${rank}</td>
                 <td class="px-2 sm:px-4 py-2 sm:py-3">
                     <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '—'}${irregularBadge}${regimeBadge}</div>
-                    <div class="text-xs text-gray-400 mt-0.5">${p.cnpj_cpf || ''}</div>
+                    <div class="text-sm text-gray-500 mt-0.5">${p.cnpj_cpf || ''}</div>
                     <div class="mt-1 h-1.5 rounded-full bg-gray-100 w-full max-w-xs">
                         <div class="h-1.5 rounded-full bg-gray-400" style="width:${pctBarra}%"></div>
                     </div>
@@ -1106,7 +1106,7 @@
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-600">${formatCurrency(p.ticket_medio)}</td>
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-600">${p.percentual}%</td>
                 <td class="px-2 sm:px-4 py-2 sm:py-3 text-center sticky right-0 bg-white">
-                    <button class="btn-ficha px-2 py-1 rounded text-xs text-white" style="background-color: #374151">
+                    <button class="btn-ficha px-2 py-1 rounded text-sm text-white" style="background-color: #374151">
                         Ver ficha &#9658;
                     </button>
                 </td>
@@ -1133,15 +1133,15 @@
         const prevDisabled = participantesPagina <= 1;
         const nextDisabled = participantesPagina >= totalPaginas;
 
-        const btnCls = 'px-3 py-1.5 text-[10px] rounded border transition';
+        const btnCls = 'px-3 py-1.5 text-sm rounded border transition';
         const btnAtivo = 'text-gray-700 bg-white border-gray-300 hover:bg-gray-50';
-        const btnInativo = 'text-gray-400 bg-gray-100 border-gray-200 cursor-default';
+        const btnInativo = 'text-gray-500 bg-gray-100 border-gray-200 cursor-default';
 
         box.innerHTML = `
-            <span class="text-[10px] text-gray-500 uppercase tracking-wide">Mostrando ${inicio}-${fim} de ${totalItens}</span>
+            <span class="text-sm text-gray-500">Mostrando ${inicio}-${fim} de ${totalItens}</span>
             <div class="flex items-center gap-1">
                 <button type="button" id="participantes-prev" class="${btnCls} ${prevDisabled ? btnInativo : btnAtivo}" ${prevDisabled ? 'disabled' : ''}>Anterior</button>
-                <span class="px-2 text-[10px] text-gray-500">${participantesPagina}/${totalPaginas}</span>
+                <span class="px-2 text-sm text-gray-500">${participantesPagina}/${totalPaginas}</span>
                 <button type="button" id="participantes-next" class="${btnCls} ${nextDisabled ? btnInativo : btnAtivo}" ${nextDisabled ? 'disabled' : ''}>Próxima</button>
             </div>`;
 
@@ -1236,7 +1236,7 @@
             fecharMenuUltimaNota();
             const notas = data.ultimas_notas || [];
             if (notas.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-4 text-center text-gray-400">Nenhuma nota</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-4 text-center text-gray-500">Nenhuma nota</td></tr>';
             } else {
                 tbody.innerHTML = notas.map(n => {
                     const corTipoStyle = n.tipo_nota === 'E' ? 'background-color: #047857' : 'background-color: #b45309';
@@ -1249,13 +1249,13 @@
                         ? `<a href="${sefazUrl}"
                                target="_blank"
                                rel="noopener noreferrer"
-                               class="nota-acao-link block px-3 py-2 text-xs text-gray-900 hover:bg-gray-50 hover:text-gray-600 hover:underline text-left"
+                               class="nota-acao-link block px-3 py-2 text-sm text-gray-900 hover:bg-gray-50 hover:text-gray-600 hover:underline text-left"
                                data-action="sefaz"
                                data-participante-id="${n.participante_id}"
                                data-sefaz-url="${sefazUrl}">
                                 SEFAZ
                            </a>`
-                        : `<span class="block px-3 py-2 text-xs text-gray-300 text-left cursor-not-allowed">SEFAZ</span>`;
+                        : `<span class="block px-3 py-2 text-sm text-gray-300 text-left cursor-not-allowed">SEFAZ</span>`;
                     const acaoBtn = `<div class="nota-acoes-menu relative inline-block text-left">
                         <button type="button"
                             class="btn-acoes-nota inline-flex items-center justify-center w-8 h-8 text-gray-600 bg-white border border-gray-300 rounded hover:bg-gray-50 hover:text-gray-900"
@@ -1269,7 +1269,7 @@
                         </button>
                         <div class="nota-acoes-panel hidden absolute right-0 z-20 mt-1 min-w-[160px] bg-white border border-gray-300 rounded shadow-sm overflow-hidden">
                             <a href="/app/participante/${n.participante_id}#notas-fiscais" data-link
-                               class="nota-acao-link block px-3 py-2 text-xs text-gray-900 hover:bg-gray-50 hover:text-gray-600 hover:underline text-left"
+                               class="nota-acao-link block px-3 py-2 text-sm text-gray-900 hover:bg-gray-50 hover:text-gray-600 hover:underline text-left"
                                data-action="nota"
                                data-participante-id="${n.participante_id}"
                                data-nota-id="${n.id}">
@@ -1281,7 +1281,7 @@
                     return `<tr class="hover:bg-gray-50">
                         <td class="px-3 py-2 text-gray-900 font-medium whitespace-nowrap">${numSerie}</td>
                         <td class="px-3 py-2 text-gray-600 whitespace-nowrap">${n.data_emissao}</td>
-                        <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-xs font-medium ${corTipo}" style="${corTipoStyle}">${n.tipo_nota}</span></td>
+                        <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-sm font-medium ${corTipo}" style="${corTipoStyle}">${n.tipo_nota}</span></td>
                         <td class="px-3 py-2 text-gray-500 whitespace-nowrap">${n.modelo || '—'}</td>
                         <td class="px-3 py-2 text-gray-500">${n.cfop || '—'}</td>
                         <td class="px-3 py-2 text-right font-medium text-gray-800 whitespace-nowrap">${formatCurrency(n.vl_doc)}</td>
@@ -1332,21 +1332,21 @@
 
         const linhas = gaps.map(g => {
             const fiscal = g.tem_fiscal
-                ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs text-white" style="background-color: #047857">&#10003; Fiscal</span>'
-                : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs text-white" style="background-color: #9ca3af">&mdash;</span>';
+                ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-sm text-white" style="background-color: #047857">&#10003; Fiscal</span>'
+                : '<span class="inline-flex items-center px-2 py-0.5 rounded text-sm text-white" style="background-color: #9ca3af">&mdash;</span>';
             const contrib = g.tem_contrib
-                ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs text-white" style="background-color: #047857">&#10003; Contrib.</span>'
-                : '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs text-white" style="background-color: #9ca3af">&mdash;</span>';
+                ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-sm text-white" style="background-color: #047857">&#10003; Contrib.</span>'
+                : '<span class="inline-flex items-center px-2 py-0.5 rounded text-sm text-white" style="background-color: #9ca3af">&mdash;</span>';
             const gapBadge = g.gap
-                ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs text-white" style="background-color: #dc2626">GAP</span>'
+                ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">GAP</span>'
                 : '';
             return `<td class="px-3 py-2 text-center align-top">
-                <p class="text-xs font-medium text-gray-600 mb-1">${g.label}</p>
+                <p class="text-sm font-medium text-gray-600 mb-1">${g.label}</p>
                 <div class="flex flex-col gap-1 items-center">${fiscal}${contrib}${gapBadge}</div>
             </td>`;
         });
 
-        el.innerHTML = `<table class="min-w-[900px] w-full text-xs"><tbody><tr>${linhas.join('')}</tr></tbody></table>`;
+        el.innerHTML = `<table class="min-w-[900px] w-full text-sm"><tbody><tr>${linhas.join('')}</tr></tbody></table>`;
         setupScrollFade(el);
     }
 
@@ -1396,14 +1396,14 @@
             const ate = inicioFatia + pageItems.length;
             const prevDisabled = st.pagina <= 1;
             const nextDisabled = st.pagina >= totalPaginas;
-            const btnCls = 'px-3 py-1.5 text-[10px] rounded border transition';
+            const btnCls = 'px-3 py-1.5 text-sm rounded border transition';
             const btnAtivo = 'text-gray-700 bg-white border-gray-300 hover:bg-gray-50';
-            const btnInativo = 'text-gray-400 bg-gray-100 border-gray-200 cursor-default';
+            const btnInativo = 'text-gray-500 bg-gray-100 border-gray-200 cursor-default';
             box.innerHTML = `
-                <span class="text-[10px] text-gray-500 uppercase tracking-wide">Mostrando ${de}-${ate} de ${listaCompleta.length}</span>
+                <span class="text-sm text-gray-500">Mostrando ${de}-${ate} de ${listaCompleta.length}</span>
                 <div class="flex items-center gap-1">
                     <button type="button" class="bi-pag-prev ${btnCls} ${prevDisabled ? btnInativo : btnAtivo}" ${prevDisabled ? 'disabled' : ''}>Anterior</button>
-                    <span class="px-2 text-[10px] text-gray-500">${st.pagina}/${totalPaginas}</span>
+                    <span class="px-2 text-sm text-gray-500">${st.pagina}/${totalPaginas}</span>
                     <button type="button" class="bi-pag-next ${btnCls} ${nextDisabled ? btnInativo : btnAtivo}" ${nextDisabled ? 'disabled' : ''}>Próxima</button>
                 </div>`;
             const prev = box.querySelector('.bi-pag-prev');
@@ -1427,25 +1427,25 @@
                 const linhas = pageItems.map(p => `<tr class="hover:bg-gray-50">
                     <td class="px-2 sm:px-4 py-2 sm:py-3">
                         <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '—'}</div>
-                        <div class="text-xs text-gray-400">${p.cnpj_cpf || ''}</div>
+                        <div class="text-sm text-gray-500">${p.cnpj_cpf || ''}</div>
                     </td>
                     <td class="px-2 sm:px-4 py-2 sm:py-3 text-center">
-                        <span class="px-2 py-0.5 rounded text-xs text-white" style="background-color: #dc2626">${p.situacao || '—'}</span>
+                        <span class="px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">${p.situacao || '—'}</span>
                     </td>
-                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs text-gray-500">${p.regime || '—'}</td>
+                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-500">${p.regime || '—'}</td>
                     <td class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-red-700">${formatCurrency(p.valor_em_risco)}</td>
                     <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-600">${p.total_notas}</td>
-                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-400 text-xs">${p.ultima_nota || '—'}</td>
+                    <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500 text-sm">${p.ultima_nota || '—'}</td>
                 </tr>`).join('');
-                return `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-xs sm:text-sm">
+                return `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Regime</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor em Risco</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Última Nota</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Participante</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-center text-sm font-semibold text-gray-500">Situação</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Regime</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Valor em Risco</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Notas</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Última Nota</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">${linhas}</tbody>
@@ -1460,33 +1460,33 @@
             paginacaoId: 'mudancas-paginacao',
             lista,
             perPage: 10,
-            emptyHtml: '<p class="text-sm text-gray-400 py-4">Nenhuma atualização de cadastro nos últimos 90 dias.</p>',
+            emptyHtml: '<p class="text-sm text-gray-500 py-4">Nenhuma atualização de cadastro nos últimos 90 dias.</p>',
             buildTableHtml: (pageItems) => {
                 const linhas = pageItems.map(p => {
                     const situacaoUpper = (p.situacao_atual || '').toUpperCase();
                     const irregular = p.situacao_atual && !['02', 'ATIVA'].includes(situacaoUpper);
                     const badge = irregular
-                        ? `<span class="ml-1 px-1.5 py-0.5 rounded text-xs text-white" style="background-color: #dc2626">Irregular</span>`
+                        ? `<span class="ml-1 px-1.5 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">Irregular</span>`
                         : '';
                     return `<tr class="hover:bg-gray-50">
                         <td class="px-2 sm:px-4 py-2 sm:py-3">
                             <div class="font-medium text-gray-900">${p.razao_social || p.cnpj_cpf || '—'}${badge}</div>
-                            <div class="text-xs text-gray-400">${p.cnpj_cpf || ''}</div>
+                            <div class="text-sm text-gray-500">${p.cnpj_cpf || ''}</div>
                         </td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs text-gray-600">${p.regime_atual || '—'}</td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs text-gray-600">${p.situacao_atual || '—'}</td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-400 text-xs">${p.ultima_atualizacao || '—'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-600">${p.regime_atual || '—'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-600">${p.situacao_atual || '—'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500 text-sm">${p.ultima_atualizacao || '—'}</td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-600">${p.total_notas}</td>
                     </tr>`;
                 }).join('');
-                return `<table class="min-w-[600px] w-full divide-y divide-gray-200 text-xs sm:text-sm">
+                return `<table class="min-w-[600px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Regime</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Atualizado em</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Participante</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Regime</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Situação</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Atualizado em</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Notas</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">${linhas}</tbody>
@@ -1506,28 +1506,28 @@
                 const linhas = pageItems.map(n => {
                     const corTipoStyle = n.tipo_nota === 'E' ? 'background-color: #047857' : 'background-color: #b45309';
                     return `<tr class="hover:bg-gray-50/50 transition-colors">
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-400 text-xs">${n.data_emissao || '—'}</td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3"><span class="px-1.5 py-0.5 rounded text-xs font-medium text-white" style="${corTipoStyle}">${n.tipo_nota}</span></td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-gray-500 text-sm">${n.data_emissao || '—'}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3"><span class="px-1.5 py-0.5 rounded text-sm font-medium text-white" style="${corTipoStyle}">${n.tipo_nota}</span></td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3">
                             <div class="font-medium text-gray-900 text-sm">${n.razao_social || n.cnpj_cpf || '—'}</div>
-                            <div class="text-xs text-gray-400">${n.cnpj_cpf || ''}</div>
+                            <div class="text-sm text-gray-500">${n.cnpj_cpf || ''}</div>
                         </td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-center">
-                            <span class="px-2 py-0.5 rounded text-xs text-white" style="background-color: #dc2626">${n.situacao || '—'}</span>
+                            <span class="px-2 py-0.5 rounded text-sm text-white" style="background-color: #dc2626">${n.situacao || '—'}</span>
                         </td>
-                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-xs text-gray-500">${{notas_servicos:'Serviços',notas_mercadorias:'Mercadorias',notas_transportes:'Transportes'}[n.bloco] || n.bloco}</td>
+                        <td class="px-2 sm:px-4 py-2 sm:py-3 text-sm text-gray-500">${{notas_servicos:'Serviços',notas_mercadorias:'Mercadorias',notas_transportes:'Transportes'}[n.bloco] || n.bloco}</td>
                         <td class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-gray-900">${formatCurrency(n.vl_doc)}</td>
                     </tr>`;
                 }).join('');
-                return `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-xs sm:text-sm">
+                return `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                         <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Data</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tipo</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Bloco</th>
-                                <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Data</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Tipo</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Participante</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-center text-sm font-semibold text-gray-500">Situação</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Bloco</th>
+                                <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Valor</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">${linhas}</tbody>
@@ -1572,11 +1572,11 @@
                     const quais = [];
                     if (m.icms.flag === 'sem_dado') quais.push('ICMS');
                     if (m.pis.flag === 'sem_dado' || m.cofins.flag === 'sem_dado') quais.push('PIS/COFINS');
-                    badge = `<span class="inline-block px-2 py-0.5 rounded text-white text-[11px] font-medium" style="background-color:#9ca3af" title="Apuração não importada">sem dado: ${quais.join(', ')}</span>`;
+                    badge = `<span class="inline-block px-2 py-0.5 rounded text-white text-sm font-medium" style="background-color:#9ca3af" title="Apuração não importada">sem dado: ${quais.join(', ')}</span>`;
                 } else {
                     const piorPct = Math.max(Math.abs(m.icms.delta_pct), Math.abs(m.pis.delta_pct), Math.abs(m.cofins.delta_pct));
                     const piorFlag = [m.icms, m.pis, m.cofins].sort((a, b) => Math.abs(b.delta_pct) - Math.abs(a.delta_pct))[0].flag;
-                    badge = `<span class="inline-block px-2 py-0.5 rounded text-white text-[11px] font-medium" style="background-color:${FLAG_HEX[piorFlag] || '#9ca3af'}">${piorPct.toFixed(1)}%</span>`;
+                    badge = `<span class="inline-block px-2 py-0.5 rounded text-white text-sm font-medium" style="background-color:${FLAG_HEX[piorFlag] || '#9ca3af'}">${piorPct.toFixed(1)}%</span>`;
                 }
                 return `<tr>
                     <td class="px-3 py-2 text-gray-700">${m.label}</td>
@@ -1643,28 +1643,28 @@
             paginacaoId: 'cfop-paginacao',
             lista: ranking,
             perPage: 10,
-            emptyHtml: '<p class="text-sm text-gray-400 py-4 px-4">Nenhum CFOP no período.</p>',
+            emptyHtml: '<p class="text-sm text-gray-500 py-4 px-4">Nenhum CFOP no período.</p>',
             buildTableHtml: (pageItems) => {
                 const linhas = pageItems.map(r => {
                     const hex = r.tipo === 'entrada' ? '#2563eb' : (r.tipo === 'saida' ? '#16a34a' : '#9ca3af');
                     const tipoLabel = r.tipo === 'entrada' ? 'Entrada' : (r.tipo === 'saida' ? 'Saída' : '—');
                     return `<tr>
                         <td class="px-3 py-2 text-gray-700">${r.descricao}</td>
-                        <td class="px-3 py-2 text-center"><span class="inline-block px-2 py-0.5 rounded text-white text-[11px]" style="background-color:${hex}">${tipoLabel}</span></td>
+                        <td class="px-3 py-2 text-center"><span class="inline-block px-2 py-0.5 rounded text-white text-sm" style="background-color:${hex}">${tipoLabel}</span></td>
                         <td class="px-3 py-2 text-right text-gray-700">${formatCurrency(r.valor)}</td>
                         <td class="px-3 py-2 text-right text-gray-700">${r.qtd}</td>
                         <td class="px-3 py-2 text-right text-gray-700">${formatCurrency(r.tributos)}</td>
                         <td class="px-3 py-2 text-right text-gray-700">${r.percentual}%</td>
                     </tr>`;
                 }).join('');
-                return `<table class="min-w-[820px] w-full divide-y divide-gray-200 text-xs sm:text-sm">
+                return `<table class="min-w-[820px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                         <thead class="bg-gray-50"><tr>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase">CFOP / Natureza</th>
-                            <th class="px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase">Tipo</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase">Valor</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase">Notas</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase">Tributos</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase">% Total</th>
+                            <th class="px-3 py-2.5 text-left text-sm font-semibold text-gray-500 uppercase">CFOP / Natureza</th>
+                            <th class="px-3 py-2.5 text-center text-sm font-semibold text-gray-500 uppercase">Tipo</th>
+                            <th class="px-3 py-2.5 text-right text-sm font-semibold text-gray-500 uppercase">Valor</th>
+                            <th class="px-3 py-2.5 text-right text-sm font-semibold text-gray-500 uppercase">Notas</th>
+                            <th class="px-3 py-2.5 text-right text-sm font-semibold text-gray-500 uppercase">Tributos</th>
+                            <th class="px-3 py-2.5 text-right text-sm font-semibold text-gray-500 uppercase">% Total</th>
                         </tr></thead>
                         <tbody class="divide-y divide-gray-100">${linhas}</tbody>
                     </table>`;
@@ -1738,13 +1738,13 @@
             </tr>`;
         }).join('');
 
-        el.innerHTML = `<table class="min-w-[600px] w-full divide-y divide-gray-200 text-xs sm:text-sm">
+        el.innerHTML = `<table class="min-w-[600px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tributo</th>
+                        <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Tributo</th>
                         <th class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-green-600">Crédito (Entradas)</th>
                         <th class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-red-600">Débito (Saídas)</th>
-                        <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saldo</th>
+                        <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Saldo</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">${linhas}</tbody>
@@ -1757,7 +1757,7 @@
         if (!el) return;
 
         if (!mensal.length) {
-            el.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">Sem dados</div>';
+            el.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">Sem dados</div>';
             return;
         }
 
@@ -1782,7 +1782,7 @@
         if (!el) return;
 
         if (!aliquota.length) {
-            el.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">Sem dados</div>';
+            el.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">Sem dados</div>';
             return;
         }
 
@@ -1804,7 +1804,7 @@
         if (!el) return;
 
         if (!lista.length) {
-            el.innerHTML = '<p class="text-sm text-gray-400 py-4">Sem dados de notas EFD no período.</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500 py-4">Sem dados de notas EFD no período.</p>';
             return;
         }
 
@@ -1818,16 +1818,16 @@
             <td class="px-2 sm:px-4 py-2 sm:py-3 text-right text-gray-500">${r.aliquota_media.toFixed(2)}%</td>
         </tr>`).join('');
 
-        el.innerHTML = `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-xs sm:text-sm">
+        el.innerHTML = `<table class="min-w-[650px] w-full divide-y divide-gray-200 text-sm sm:text-sm">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-2 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Regime</th>
-                        <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas</th>
-                        <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor Total</th>
+                        <th class="px-2 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-500">Regime</th>
+                        <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Notas</th>
+                        <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Valor Total</th>
                         <th class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-gray-900">ICMS</th>
                         <th class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-amber-600">PIS</th>
                         <th class="px-2 sm:px-4 py-2 sm:py-3 text-right font-semibold text-red-600">COFINS</th>
-                        <th class="px-2 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Alíquota Média</th>
+                        <th class="px-2 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-500">Alíquota Média</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">${linhas}</tbody>
@@ -1913,7 +1913,7 @@
         message = message || 'Sem dados para o período selecionado';
         const el = document.getElementById(elementId);
         if (el) {
-            el.innerHTML = '<div class="flex items-center justify-center h-full text-gray-400 text-sm">' + message + '</div>';
+            el.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500 text-sm">' + message + '</div>';
         }
     }
 
@@ -1938,15 +1938,15 @@
                                 <svg class="w-5 h-5" style="color:#0b1f3a" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                             </div>
                             <div class="min-w-0">
-                                <span class="whitespace-nowrap inline-block mb-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest text-white" style="background-color:#0b1f3a">BI completo</span>
+                                <span class="whitespace-nowrap inline-block mb-1 px-2 py-0.5 rounded text-sm font-bold text-white" style="background-color:#0b1f3a">BI completo</span>
                                 <h2 class="text-base font-bold text-gray-900 leading-snug">Esta aba faz parte do BI completo</h2>
                             </div>
                         </div>
-                        <p class="text-[13px] text-gray-600 leading-relaxed mb-4">Tributos, riscos, apuração × notas e CFOP são análises do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos — ao assinar, a aba abre na hora com tudo calculado.</p>
+                        <p class="text-sm text-gray-600 leading-relaxed mb-4">Tributos, riscos, apuração × notas e CFOP são análises do BI completo, disponível nos planos pagos. Seus dados importados continuam intactos — ao assinar, a aba abre na hora com tudo calculado.</p>
                         <ul class="space-y-2 mb-5">
-                            ${['Análises avançadas sobre o que você já importou', 'Alertas e divergências apontados automaticamente', 'Exportação em planilha nos planos com Excel/CSV'].map(t => `<li class="flex items-start gap-2 text-[12px] text-gray-700"><svg class="w-4 h-4 shrink-0 mt-px" style="color:#047857" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span>${t}</span></li>`).join('')}
+                            ${['Análises avançadas sobre o que você já importou', 'Alertas e divergências apontados automaticamente', 'Exportação em planilha nos planos com Excel/CSV'].map(t => `<li class="flex items-start gap-2 text-sm text-gray-700"><svg class="w-4 h-4 shrink-0 mt-px" style="color:#047857" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span>${t}</span></li>`).join('')}
                         </ul>
-                        <a href="/app/planos" data-link class="block w-full text-center px-5 py-3 rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90 transition-opacity" style="background-color:#0b1f3a">Conhecer os planos</a>
+                        <a href="/app/planos" data-link class="block w-full text-center px-5 py-3 rounded text-sm font-bold text-white hover:opacity-90 transition-opacity" style="background-color:#0b1f3a">Conhecer os planos</a>
                     </div>
                 </div>
             </div>
@@ -1961,7 +1961,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
                 </svg>
                 <p class="mt-3 text-sm text-gray-500">Erro ao carregar dados desta seção.</p>
-                <button onclick="document.querySelector('[data-tab=&quot;${tabName}&quot;]')?.click()" class="mt-3 px-4 py-1.5 rounded bg-gray-800 text-white text-xs font-medium hover:bg-gray-700 transition">Tentar novamente</button>
+                <button onclick="document.querySelector('[data-tab=&quot;${tabName}&quot;]')?.click()" class="mt-3 px-4 py-1.5 rounded bg-gray-800 text-white text-sm font-medium hover:bg-gray-700 transition">Tentar novamente</button>
             </div>`;
         }
     }

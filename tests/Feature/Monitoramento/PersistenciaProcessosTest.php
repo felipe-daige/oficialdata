@@ -37,7 +37,8 @@ test('grava o acervo e a trilha a partir do corpo real da pagina 1', function ()
         // trazem movimentações genuinamente idênticas (mesma data, mesmo texto), e o hash as
         // colapsa. É o trade-off documentado — perde-se a duplicata real, ganha-se nunca
         // alertar duas vezes a mesma coisa.
-        ->and($resumo['movimentacoes_novas'])->toBe(123)
+        ->and($resumo['movimentacoes_novas'])->toBe(0)
+        ->and($resumo['movimentacoes_historicas'])->toBe(123)
         // Primeira captura NUNCA é lacuna: as 5 são inéditas por definição, é linha de base.
         ->and($resumo['lacunas'])->toBe([]);
 
@@ -84,7 +85,8 @@ test('paginacao instavel do e-SAJ nao duplica processo nem movimentacao', functi
     expect($r2['processos'])->toBe(25)
         // 5 dos 25 já existiam da página 1.
         ->and($r2['novos'])->toBe(20)
-        ->and($r2['movimentacoes_novas'])->toBe(100)
+        ->and($r2['movimentacoes_novas'])->toBe(0)
+        ->and($r2['movimentacoes_historicas'])->toBe(100)
         // Repetido não é lacuna: nada mudou, todas as 5 já eram conhecidas.
         ->and($r2['lacunas'])->toBe([]);
 
@@ -104,7 +106,8 @@ test('revarredura sem novidade nao cria nada e nao marca lacuna', function () {
     expect($r['processos'])->toBe(25)
         ->and($r['novos'])->toBe(5)
         // Só os 5 entrantes trazem movimentação inédita; os 20 já conhecidos não repetem nada.
-        ->and($r['movimentacoes_novas'])->toBe(25)
+        ->and($r['movimentacoes_novas'])->toBe(0)
+        ->and($r['movimentacoes_historicas'])->toBe(25)
         ->and($r['lacunas'])->toBe([]);
 
     // Processo omitido na segunda leitura NÃO é excluído — a verdade é a união acumulada.

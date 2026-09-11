@@ -30,7 +30,7 @@ function rpaCndFederalFake(array $resposta): RpaClient
             parent::__construct();
         }
 
-        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40): array
+        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40, ?string $afericao = null): array
         {
             return $this->resposta;
         }
@@ -179,7 +179,7 @@ it('🔴 alvo que já falhou encerra na hora, sem chamar o robô de novo', funct
             parent::__construct();
         }
 
-        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40): array
+        public function cndFederalEmitir(string $ni, string $tipo = 'PJ', ?string $nascimento = null, int $teto = 40, ?string $afericao = null): array
         {
             $this->chamadas++;
 

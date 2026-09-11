@@ -56,6 +56,22 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
         dadosProcessoDe as private dadosProcessoDeRelacaoSimples;
     }
 
+    /**
+     * Quantos processos a tela pública do PJe exibe numa busca por documento — e a partir de quando
+     * o número deixa de ser contagem.
+     *
+     * 🔴 **Oito medições, oito vezes 30.** INSS no TRF1 e Itaú no TJMG (2026-09-11), e os smokes
+     * registrados nas 5 subclasses: Telefônica no TJMG, TRF1 e TRF6, Bradesco no TJMA, Banco do
+     * Brasil e Telefônica no TJPE. O INSS é o réu mais processado da Justiça Federal: "30" ali não é
+     * acervo, é o que a tela mostra. O total vem do texto `N resultados encontrados` da própria
+     * página (`seletores.json` → `regexTotal`), e o robô não percorre a relação além dela.
+     *
+     * ⚠️ **Em aberto:** se o portal limita a busca em 30 ou pagina de 30 em 30. A mensagem foi escrita
+     * para ser verdadeira nos dois casos. Parte com exatamente 30 processos também cai aqui — e recebe
+     * um "pode ter outros", que custa pouco perto de afirmar completude a quem tem mil.
+     */
+    private const LIMITE_DA_TELA = 30;
+
     /** Chave do tribunal em `config.pje.portais` do container (ex.: `tjmg`). */
     abstract protected function tribunal(): string;
 
@@ -273,6 +289,7 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
         $processos = is_array($data['processos'] ?? null) ? $data['processos'] : [];
         $total = (int) ($data['total_encontrado'] ?? count($processos));
         $truncadas = (int) ($data['fichas_truncadas'] ?? 0);
+        $limitada = $total >= self::LIMITE_DA_TELA;
 
         return $this->bloco([
             'status' => $processos === [] ? 'Negativa' : 'Positiva',
@@ -280,7 +297,12 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
             'total_registros' => $total,
             'registros' => array_map(fn (array $r) => $this->linha($r), $processos),
             'fichas_truncadas' => $truncadas,
-            'mensagem' => $this->mensagem($total, count($processos), $truncadas),
+            // 🔴 Declara que a relação bateu no que a tela exibe, para quem lê o bloco (kit de
+            // conferência, canário) não precisar reinferir do número. NÃO é `tem_mais_paginas`:
+            // aquele acende "o tribunal indicou mais páginas; continuar é consulta cobrada", e nem o
+            // tribunal indicou nada nem existe continuação para o PJe.
+            'relacao_limitada' => $limitada,
+            'mensagem' => $this->mensagem($total, count($processos), $truncadas, $limitada),
         ]);
     }
 
@@ -337,11 +359,32 @@ abstract class PjeProcessosFonteBase implements Fonte, FonteAutoDescrita, FonteP
             : (string) $capturados;
     }
 
-    /** Frase que NÃO afirma um total que não temos, quando houve truncamento. */
-    private function mensagem(int $total, int $nesta, int $truncadas): string
+    /**
+     * Frase que NÃO afirma um total que não temos.
+     *
+     * 🔴 Dizia "30 processo(s) localizado(s) na origem" para o INSS no TRF1 (2026-09-11) — frase de
+     * contagem exata sobre o número que a tela exibe. Com a relação no limite, o número passa a ser
+     * apresentado como o que ele é. Abaixo do limite nada muda: ali "na origem" é verdade, e o
+     * truncamento é o NOSSO teto de fichas abertas, não parte faltando.
+     */
+    private function mensagem(int $total, int $nesta, int $truncadas, bool $limitada): string
     {
         if ($total === 0) {
             return 'Nenhum processo localizado no acervo eletrônico (PJe) deste tribunal.';
+        }
+
+        if ($limitada) {
+            $frase = sprintf(
+                'A consulta pública do PJe exibiu %d processos para este documento. Esse número é o que a tela pública mostra, não o total do acervo: a parte pode ter outros processos neste tribunal.',
+                $total,
+            );
+
+            if ($nesta < $total) {
+                $frase .= sprintf(' %d detalhado(s) nesta consulta', $nesta)
+                    .($truncadas > 0 ? sprintf('; %d ficha(s) não foram abertas nesta passagem.', $truncadas) : '.');
+            }
+
+            return $frase;
         }
 
         $frase = $total === $nesta

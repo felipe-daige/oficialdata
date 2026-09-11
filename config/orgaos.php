@@ -458,6 +458,7 @@ return [
 
         'certidao_stj' => 'stj',
         'certidao_trf' => 'cjf',
+        'certidao_trf_criminal' => 'cjf',
         'ceat_trt' => 'tst',
         'certidao_mpt' => 'mpt',
         'certidao_mpf' => 'mpf',
@@ -465,12 +466,23 @@ return [
         // Mesmo tribunal de `tjsp_primeiro_grau`, que já estava mapeado: a certidão ficava sem
         // marca no catálogo só porque a chave nunca entrou aqui.
         'certidao_tjsp' => 'tjsp',
+        'certidao_tjsp_civel_2grau' => 'tjsp',
+        // 🔴 As duas criminais nasceram em 2026-09-10 SEM esta linha e o card saía sem a marca do
+        // tribunal — o mesmo defeito que a nota de cima descreve para a `certidao_tjsp`, repetido
+        // porque este arquivo não aparece na busca por quem pluga uma fonte nova.
+        'certidao_tjsp_criminal_2grau' => 'tjsp',
+        'certidao_tjsp_criminal_eproc' => 'tjsp',
         // As 5 certidões de distribuição saem do MESMO tribunal — uma marca só, como no TJMG.
         'certidao_tjsp_falencias' => 'tjsp',
         'certidao_tjsp_inventarios' => 'tjsp',
         'certidao_tjsp_civel' => 'tjsp',
         'certidao_tjsp_criminal' => 'tjsp',
         'certidao_tjsp_execucao_penal' => 'tjsp',
+        'certidao_tjsp_falencias_direta' => 'tjsp',
+        'certidao_tjsp_inventarios_direta' => 'tjsp',
+        'certidao_tjsp_civel_direta' => 'tjsp',
+        'certidao_tjsp_criminal_direta' => 'tjsp',
+        'certidao_tjsp_execucao_penal_direta' => 'tjsp',
         // O SIAM lista processos de SEMAD, FEAM, IEF e IGAM, mas quem OPERA o sistema é a SEMAD —
         // as outras três são entidades vinculadas a ela. A marca do card é a do órgão que
         // responde, não a do sistema: o wordmark "SIAM" do portal só existe como GIF de 98x52,
@@ -493,6 +505,9 @@ return [
         'sefaz_mg_protesto' => 'sefaz_mg',
         // IEF é autarquia do SISEMA, o mesmo sistema do SIAM — a marca é a da SEMAD, como lá.
         'certidao_florestal_mg' => 'semad',
+        'svma_certidao_ambiental' => 'prefeitura_sp',
+        'certidao_mpsp_civel' => 'mpsp',
+        'certidao_mpsp_criminal' => 'mpsp',
         'sefaz_mg_cadin' => 'sefaz_mg',
         // CDT emitida direto no portal da SEFAZ-MG (caminho de execução da `cnd_estadual` em MG).
         // A `cnd_estadual` genérica não tem marca porque muda de SEFAZ a cada UF; esta tem, porque
@@ -500,6 +515,7 @@ return [
         'cnd_estadual_direta_mg' => 'sefaz_mg',
 
         'certidao_tjms' => 'tjms',
+        'certidao_tjms_direta' => 'tjms',
 
         // As duas saem do MTE: o cadastro de empregadores do trabalho escravo é da Secretaria de
         // Inspeção do Trabalho, órgão do ministério.
@@ -597,7 +613,11 @@ return [
         'pref_sp_ccm' => 'prefeitura_sp',
 
         'jucesp_completa' => 'jucesp',
+        'jucesp_simplificada' => 'jucesp',
+        'jucesp_documentos' => 'jucesp',
+        'jucesp_documento' => 'jucesp',
         'jucesp_nire_socio' => 'jucesp',
+        'jucesp_nire_socio_direta' => 'jucesp',
         'anvisa_empresa' => 'anvisa',
         'pm_sp_licenca_bombeiros' => 'bombeiros_sp',
     ],

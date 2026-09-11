@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\ConsultaResultado;
 use App\Services\Consultas\Esaj\ProcessoParser;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte;
 use App\Services\Consultas\Providers\EsajProvider;
+use App\Services\Consultas\ResultadoDetalhePresenter;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -418,4 +421,209 @@ test('mesclar pagina soma sem duplicar e so fecha quando todas chegaram', functi
     expect($completo['paginas_coletadas'])->toBe([1, 2, 3])
         ->and($completo['tem_mais_paginas'])->toBeFalse()
         ->and($completo['total_detalhados'])->toBe(3);
+});
+
+// ------------------------------------------- vínculo entre processos na LINHA (não como linha)
+
+/**
+ * 🔴 O apenso chegava e era jogado fora na saída. No lote 603 (TJSP 1º grau, 2026-09-09) a ficha
+ * trazia quatro apensos — um deles **Incidente de Desconsideração de Personalidade Jurídica** —,
+ * o parser leu todos, e `linha()` montou o card com nove campos que não incluíam nenhum: o
+ * cliente pagou por um sinal de risco que só existia dentro do HTML arquivado.
+ *
+ * ⚠️ Vínculo é campo DA linha, nunca linha nova. `total_registros` é o que a origem indexou pelo
+ * documento do alvo; apenso é o que inferimos lendo a ficha, e o alvo pode nem ser parte dele
+ * (num IDPJ o polo passivo típico são os sócios). Somar os dois é o erro do `certidao_tcu`
+ * outra vez — afirmar sobre o alvo o que a fonte não afirmou.
+ */
+it('leva o apenso da ficha para a linha do card sem inflar o total localizado', function () {
+    Http::fake(['esaj.test/*' => Http::response(esajFixture('tjsp_cpopg_ficha_apensos'))]);
+
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+    $raw = (new EsajProvider)->consultar('esaj/tjsp/primeiro-grau', ['processo' => '10011365120248260009'])->raw;
+    $bloco = $fonte->normalizar($raw)[$fonte->chave()];
+
+    expect($bloco['registros'])->toHaveCount(1)
+        ->and($bloco['total_registros'])->toBe(1)
+        ->and($bloco['registros'][0]['apensos'])
+        ->toBe('1 (1016759-92.2023.8.26.0009 — Procedimento Comum Cível)');
+});
+
+/**
+ * ⚠️ São TRÊS relações diferentes e cada uma precisa do próprio rótulo: `apensos` é o que está
+ * apensado A ESTE feito, `apensado` é a ponta inversa (este está apenso a outro) e
+ * `processo_principal` é o feito de onde um incidente saiu — que **não é apenso**. Fundi-las
+ * faria a linha afirmar "apensado a" sobre um cumprimento de sentença.
+ *
+ * A CONTAGEM vem antes da lista de propósito: o valor é truncado como o `ultima_movimentacao`, e
+ * com ela no fim o corte esconderia justamente quantos são.
+ */
+test('as tres relacoes entre processos saem com rotulos distintos na linha', function () {
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+
+    $bloco = $fonte->normalizar(['data' => [[
+        'processos' => [[
+            'processo' => '1008315-79.2019.8.26.0019',
+            'apensos' => [
+                ['numero' => '0004942-81.2024.8.26.0019', 'classe' => 'Incidente de Desconsideração de Personalidade Jurídica'],
+                ['numero' => '0003220-46.2023.8.26.0019', 'classe' => 'Cumprimento de sentença'],
+            ],
+            'apensado' => '1016759-92.2023.8.26.0009',
+            'processo_principal' => '1001136-51.2024.8.26.0009',
+        ]],
+    ]]])[$fonte->chave()];
+
+    $linha = $bloco['registros'][0];
+
+    expect($linha['apensos'])->toStartWith('2 (')
+        ->and($linha['apensos'])->toContain('0004942-81.2024.8.26.0019 — Incidente de Desconsideração de Personalidade Jurídica')
+        ->and($linha['apensos'])->toContain('0003220-46.2023.8.26.0019 — Cumprimento de sentença')
+        // ⚠️ `_registro-estruturado.blade.php` quebra a linha em ` · ` para montar a grade: o
+        // separador INTERNO tem de ser outro, senão cada apenso vira um campo sem rótulo.
+        ->and($linha['apensos'])->not->toContain(' · ')
+        ->and($linha['apensado'])->toBe('1016759-92.2023.8.26.0009')
+        ->and($linha['processo_principal'])->toBe('1001136-51.2024.8.26.0009')
+        ->and($bloco['total_registros'])->toBe(1);
+});
+
+/**
+ * 🔴 Chave sem rótulo é DESCARTADA em silêncio — nos dois lados. `colunasComprovante()` decide o
+ * que entra no PDF que o cliente arquiva; o mapa do `ResultadoDetalhePresenter` decide o que ele
+ * vê no card. Foi assim que `ultima_movimentacao` e `total_movimentacoes` sumiram antes.
+ */
+test('vinculo na linha tem rotulo no comprovante e no card', function () {
+    expect((new TjspEsajPrimeiroGrauFonte)->colunasComprovante())
+        ->toHaveKeys(['apensos', 'apensado', 'processo_principal']);
+
+    $resultado = new ConsultaResultado;
+    $resultado->resultado_dados = ['tjsp_esaj_primeiro_grau' => [
+        'status' => 'Positiva',
+        'total_registros' => 1,
+        'registros' => [[
+            'processo' => '1008315-79.2019.8.26.0019',
+            'apensos' => '1 (0004942-81.2024.8.26.0019 — Incidente de Desconsideração de Personalidade Jurídica)',
+            'apensado' => '1016759-92.2023.8.26.0009',
+            'processo_principal' => '1001136-51.2024.8.26.0009',
+        ]],
+    ]];
+
+    $linha = collect((new ResultadoDetalhePresenter)->blocos($resultado))
+        ->firstWhere('chave', 'tjsp_esaj_primeiro_grau')['listas'][0]['linhas'][0];
+
+    expect($linha)->toContain('Apensos: 1 (0004942-81.2024.8.26.0019 — Incidente de Desconsideração de Personalidade Jurídica)')
+        ->and($linha)->toContain('Apensado a: 1016759-92.2023.8.26.0009')
+        ->and($linha)->toContain('Processo principal: 1001136-51.2024.8.26.0009');
+});
+
+/**
+ * 🔴 O outro lado do mesmo defeito: a LINHA não pode carimbar `0` numa trilha que a origem não
+ * serviu. Zero é uma afirmação — e num produto de prazo, afirmar "nada aconteceu" sobre um feito
+ * com 92 atos é a mesma classe de erro do falso nada-consta.
+ */
+it('nao carimba zero movimentacoes quando a origem nao serviu a trilha', function () {
+    Http::fake(['esaj.test/*' => Http::response(esajFixture('tjsp_cpopg_ficha_sem_movimentacoes'))]);
+
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+    $raw = (new EsajProvider)->consultar('esaj/tjsp/primeiro-grau', ['processo' => '10083157920198260019'])->raw;
+    $linha = $fonte->normalizar($raw)[$fonte->chave()]['registros'][0];
+
+    expect($linha['total_movimentacoes'])->toBe('não servidas pela origem nesta consulta')
+        ->and($linha)->not->toHaveKey('ultima_movimentacao')
+        // O apenso continua saindo: a ficha é boa no resto, e é isso que torna o vazio traiçoeiro.
+        ->and($linha['apensos'])->toStartWith('3 (');
+});
+
+it('mantem a contagem real quando a origem serviu a trilha', function () {
+    Http::fake(['esaj.test/*' => Http::response(esajFixture('tjsp_cpopg_ficha'))]);
+
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+    $raw = (new EsajProvider)->consultar('esaj/tjsp/primeiro-grau', ['processo' => '00419136220068260224'])->raw;
+    $linha = $fonte->normalizar($raw)[$fonte->chave()]['registros'][0];
+
+    expect((int) $linha['total_movimentacoes'])->toBeGreaterThan(0)
+        ->and($linha)->toHaveKey('ultima_movimentacao');
+});
+
+/**
+ * 🔴 A TERCEIRA vez que a `linha()` perde dado que o parser já tinha lido — depois da última
+ * movimentação e dos apensos. O padrão é sempre o mesmo: LISTA BRANCA contra campo de nome
+ * DINÂMICO.
+ *
+ * O e-SAJ nomeia o polo pela classe processual: `exeqte`/`reqdo` na execução fiscal,
+ * `apelante`/`apelado` na apelação, `agravante`/`agravado` no agravo. `chavesPolo()` do trait é
+ * uma lista fixa que conhece só os rótulos de 1º grau — nenhum rótulo de 2ª instância está lá.
+ *
+ * Conferido no portal do TJAL em 2026-09-10 (Itaú `60701190000104`, 364 processos): a relação do
+ * tribunal mostra "Apelante:" ou "Apelado:" em cada linha, e o cliente recebia os 364 sem saber,
+ * em nenhum, se o alvo processa ou é processado. Num produto de risco é a informação central.
+ *
+ * Quem sabe os rótulos é a ORIGEM, e ela já os declara em `partes_rotulos`.
+ */
+it('entrega as PARTES na linha do 2º grau, cujos rótulos nenhuma lista fixa conhece', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_segundo_grau']);
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test', 'cadernos' => ['segundo-grau' => 'cposg'],
+    ]);
+    Http::fake(['esaj.test/*' => Http::response(esajFixture('tjsp_cposg_ficha'))]);
+
+    $fonte = new TjspEsajSegundoGrauFonte;
+    $raw = (new EsajProvider)->consultar('esaj/tjsp/segundo-grau', ['processo' => '22108190720258260000'])->raw;
+    $linha = $fonte->normalizar($raw)[$fonte->chave()]['registros'][0];
+
+    expect($linha)->toHaveKey('partes')
+        ->and($linha['partes'])->toContain('Agravante')
+        ->and($linha['partes'])->toContain('Solutionware')
+        ->and($linha['partes'])->toContain('Agravado')
+        ->and($linha['partes'])->toContain('Sanco Empreendimentos');
+});
+
+/**
+ * O `juiz` da ficha é o RELATOR quando o caderno é de 2ª instância — o parser já resolve isso
+ * lendo `juizProcesso` OU `relatorProcesso` na mesma chave. A linha descartava os dois.
+ *
+ * ⚠️ E o rótulo importa: o presenter tem `juiz => 'Juiz'` e `relator => 'Relator'`. Entregar o
+ * desembargador na chave `juiz` faria o card de 2ª instância chamar relator de juiz.
+ */
+it('entrega o magistrado do 2º grau como RELATOR, não como juiz', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_segundo_grau']);
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test', 'cadernos' => ['segundo-grau' => 'cposg'],
+    ]);
+    Http::fake(['esaj.test/*' => Http::response(esajFixture('tjsp_cposg_ficha'))]);
+
+    $fonte = new TjspEsajSegundoGrauFonte;
+    $raw = (new EsajProvider)->consultar('esaj/tjsp/segundo-grau', ['processo' => '22108190720258260000'])->raw;
+    $linha = $fonte->normalizar($raw)[$fonte->chave()]['registros'][0];
+
+    expect($linha)->toHaveKey('relator')
+        ->and($linha['relator'])->not->toBe('')
+        ->and($linha)->not->toHaveKey('juiz');
+});
+
+/**
+ * Guard-rail (não TDD: trava comportamento JÁ correto, decidido em 2026-09-10).
+ *
+ * A 2ª instância não tem distribuição — tem "Recebido em: 09/09/2026", que é o ingresso do recurso
+ * no tribunal, coisa diferente. O `array_filter` de `linha()` já some com o campo vazio, e é assim
+ * que fica: coluna escondida no 2º grau.
+ *
+ * 🔴 Este teste existe para impedir o "conserto" tentador: mapear o `Recebido em` para
+ * `distribuicao` encheria a coluna com um dado que não é o que o rótulo promete, e o advogado leria
+ * data de distribuição onde está data de recebimento. Se um dia o recebimento for exibido, que seja
+ * em campo próprio.
+ */
+it('não inventa distribuição no 2º grau — a origem não serve, a coluna some', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_segundo_grau']);
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test', 'cadernos' => ['segundo-grau' => 'cposg'],
+    ]);
+    Http::fake(['esaj.test/*' => Http::response(esajFixture('tjsp_cposg_ficha'))]);
+
+    $fonte = new TjspEsajSegundoGrauFonte;
+    $raw = (new EsajProvider)->consultar('esaj/tjsp/segundo-grau', ['processo' => '22108190720258260000'])->raw;
+    $linha = $fonte->normalizar($raw)[$fonte->chave()]['registros'][0];
+
+    expect($linha)->not->toHaveKey('distribuicao')
+        // E o 1º grau, onde a distribuição EXISTE, continua entregando.
+        ->and((new TjspEsajPrimeiroGrauFonte)->chave())->toBe('tjsp_esaj_primeiro_grau');
 });

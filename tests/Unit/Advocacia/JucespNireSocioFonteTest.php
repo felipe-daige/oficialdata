@@ -28,14 +28,35 @@ test('PF vai em socio_cpf, PJ em socio_cnpj — nunca em socio_nome', function (
     $pj = (new JucespNireSocioFonte)->params(['tipo_pessoa' => 'PJ', 'documento' => '12.345.678/9012-34']);
 
     expect($pf)->toBe([
-        'socio_cpf' => '52998224725',
+        'socio_cpf' => '529.982.247-25',
         'inclui_inativas' => '1',
         'login_cpf' => '08403652178',
         'login_senha' => 'segredo',
     ])
-        ->and($pj['socio_cnpj'])->toBe('12345678901234')
+        ->and($pj['socio_cnpj'])->toBe('12.345.678/9012-34')
         ->and($pj)->not->toHaveKey('socio_nome')
         ->and($pf)->not->toHaveKey('socio_nome');
+});
+
+test('o documento vai COM MÁSCARA — dígito cru devolve zero empresa na origem', function () {
+    // 🔴 Regressão cara, medida em 2026-09-09 contra o portal logado (certificado A1, sessão
+    // própria), no mesmo campo `txtDocumentoSocio` que a origem preenche por baixo:
+    //
+    //     23004658844      -> "Resultados 0 - 0 de 0"
+    //     230.046.588-44   -> "Resultados 1 - 4 de 4"
+    //
+    // O alvo é o sócio das 20.000 cotas (o capital inteiro) da SD STUDENT TRAVEL LTDA, vínculo
+    // certificado pela própria JUCESP na `jucesp_simplificada` minutos antes. Com dígito cru a
+    // fonte devolveu `612` BILLABLE em CINCO alvos que tinham resposta, e a conclusão errada foi
+    // "a fonte está quebrada". Com máscara: `200`, 7 empresas.
+    //
+    // Este teste existe porque `Documento::normalizar()` é a nossa convenção de ARMAZENAMENTO e
+    // parece a escolha óbvia em qualquer refactor — mas o que a ORIGEM lê é a máscara.
+    $pf = (new JucespNireSocioFonte)->params(['tipo_pessoa' => 'PF', 'documento' => '23004658844']);
+    $pj = (new JucespNireSocioFonte)->params(['tipo_pessoa' => 'PJ', 'documento' => '63112970000107']);
+
+    expect($pf['socio_cpf'])->toBe('230.046.588-44')
+        ->and($pj['socio_cnpj'])->toBe('63.112.970/0001-07');
 });
 
 test('inclui_inativas é configurável e vem ligado por padrão', function () {

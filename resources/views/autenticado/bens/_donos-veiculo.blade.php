@@ -14,7 +14,7 @@
 @if($visiveis !== [])
     <div class="mt-1 flex flex-col gap-0.5">
         @foreach($visiveis as $dono)
-            <p class="text-[11px] text-gray-600 leading-snug">
+            <p class="text-sm text-gray-600 leading-relaxed">
                 {{ $dono['papel_rotulo'] }} hoje:
                 <span class="font-semibold text-gray-800">{{ $dono['nome'] ?? $dono['documento_formatado'] }}</span>
                 <span class="text-gray-500">{{ $dono['documento_formatado'] }}</span>
@@ -22,7 +22,7 @@
                     {{-- Hex por variável de tema, nunca classe Tailwind de cor em background de
                          badge: a v4 compila para oklch() e não renderiza em todo browser. --}}
                     <a href="{{ $dono['alvo']['url'] }}"
-                       class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold no-underline whitespace-nowrap"
+                       class="ml-1 px-1.5 py-0.5 rounded text-sm font-semibold no-underline whitespace-nowrap"
                        style="background-color: var(--ui-tint-green-bg); border: 1px solid var(--ui-tint-green-border); color: var(--ui-tint-green-text)"
                        title="Este documento também está no seu cadastro. Abrir o acervo dele.">
                         {{ $dono['alvo']['empresa_propria']

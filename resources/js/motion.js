@@ -297,7 +297,7 @@ async function carregarBloco(bloco) {
         bloco.dataset.motionEstado = 'erro';
         bloco.removeAttribute('aria-busy');
         const alvo = bloco.querySelector('[data-motion-conteudo]') || bloco;
-        alvo.innerHTML = '<p class="text-xs text-gray-500 py-4">Não foi possível carregar este bloco. '
+        alvo.innerHTML = '<p class="text-sm text-gray-500 py-4">Não foi possível carregar este bloco. '
             + '<button type="button" data-motion-retentar class="underline">Tentar de novo</button></p>';
         alvo.querySelector('[data-motion-retentar]')?.addEventListener('click', () => {
             delete bloco.dataset.motionEstado;
@@ -521,6 +521,16 @@ function ligarPressao(raiz) {
         // Botão que é só um ícone dentro de célula de tabela dispara dezenas de vezes
         // por sessão; o portão de frequência manda deixar instantâneo.
         if (el.closest('td, th')) return;
+        // 🔴 A SIDEBAR TEM COREOGRAFIA PRÓPRIA E ELA PERDE PARA ESTA CLASSE.
+        // `.motion-pressiona` declara a SHORTHAND `transition: transform …`, que zera
+        // `transition-property` para `transform` — e ela mora em `@layer utilities`, enquanto as
+        // regras do rail moram em `@layer components`: utilities vence sempre, por CAMADA, não
+        // por especificidade. Medido em 2026-09-05 no chip de visão: os atrasos de
+        // `font-size`/`order` morriam e o rótulo ("Advogado", "Contador", "Imóvel") aparecia no
+        // INSTANTE do hover, recortado dentro de um chip de 18px. O mesmo apagaria a coreografia
+        // de qualquer botão do menu. Escala de `:active` num menu que já responde ao hover não
+        // paga esse preço.
+        if (el.closest('.sidebar')) return;
         el.classList.add('motion-pressiona');
     });
 }

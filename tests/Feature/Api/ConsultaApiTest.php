@@ -87,7 +87,8 @@ it('aceita com 202, cobra UMA vez e pelo mesmo valor que o orçamento disse', fu
         // O saldo cai na ACEITAÇÃO, como na tela. Declarar `false` aqui e `true` no fim faria o
         // cliente somar a mesma consulta duas vezes.
         ->assertJsonPath('header.billable', true)
-        ->assertJsonPath('header.price', $cotado);
+        ->assertJsonPath('header.price', $cotado)
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 72);
 
     // 🔴 Orçar e cobrar têm de dar o MESMO número: é a razão de os dois passarem pelo
     // `precificar()`. Divergir aqui é o cliente integrar por um preço e receber outro na fatura.
@@ -199,7 +200,8 @@ it('o acompanhamento devolve 202 enquanto roda e 200 com o dado quando fecha', f
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->getJson("/v1/consultas/{$protocolo}")
         ->assertStatus(202)
-        ->assertJsonPath('data.0.estado', 'processando');
+        ->assertJsonPath('data.0.estado', 'processando')
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 30);
 
     $lote = ConsultaLote::find((int) $protocolo);
     $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
@@ -581,7 +583,7 @@ it('certidão em emissão responde 202, e NUNCA 200 — o documento ainda não e
 
     // Polling em escada de HORAS, não os 30 s do caminho normal: 4 h úteis a cada 30 s seriam 480
     // chamadas para um documento só.
-    expect($r->json('data.0.consultar_daqui_s'))->toBeGreaterThanOrEqual(300);
+    expect($r->json('data.0.intervalo_consulta_segundos'))->toBeGreaterThanOrEqual(300);
 
     // Não anuncia documento que não existe.
     expect($r->json('data.0'))->not->toHaveKey('documento_url');

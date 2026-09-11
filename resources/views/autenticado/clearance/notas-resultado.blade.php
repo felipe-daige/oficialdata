@@ -93,9 +93,11 @@
                         {{ $tipoValidacaoLabel }}
                     </span>
                 @endif
-                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">
-                    {{ $statusMeta['label'] }}
-                </span>
+                @if(! in_array($statusLote, ['pendente', 'processando'], true))
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">
+                        {{ $statusMeta['label'] }}
+                    </span>
+                @endif
                 @if($statusLote === 'finalizado' && empty($aguardaPersistencia))
                     <x-export-menu id="modal-exportar-clearance-resultado" titulo="Exportar resultado"
                                    descricao="Relatório executivo do lote — mesmo conteúdo em ambos os formatos."

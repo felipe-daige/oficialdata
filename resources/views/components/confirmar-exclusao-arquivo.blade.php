@@ -52,12 +52,12 @@
                     </svg>
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="text-[9px] uppercase tracking-wider font-semibold" data-excluir-tarja style="color: var(--ui-text-muted)">Excluir arquivo</p>
+                    <p class="text-sm font-semibold" data-excluir-tarja style="color: var(--ui-text-muted)">Excluir arquivo</p>
                     <h2 id="excluir-arquivo-titulo" class="text-sm font-bold text-gray-900 mt-0.5 leading-snug" data-excluir-titulo>Excluir este arquivo?</h2>
                 </div>
                 {{-- Fechar no canto: mesma convenção do `x-preview-arquivo`. Sem ele, sair daqui
                      dependia de acertar o backdrop ou de saber que Esc funciona. --}}
-                <button type="button" class="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-200 shrink-0" aria-label="Fechar sem excluir"
+                <button type="button" class="p-1.5 rounded text-gray-500 hover:text-gray-700 hover:bg-gray-200 shrink-0" aria-label="Fechar sem excluir"
                     onclick="window.fecharExclusaoArquivo && window.fecharExclusaoArquivo(this)">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M6 18L18 6"/></svg>
                 </button>
@@ -69,20 +69,19 @@
                  consequência ficava em texto raso. Faixa fina resolve os dois: identifica o alvo
                  sem disputar peso com o texto que decide. --}}
             <div class="flex items-center gap-2.5 px-4 py-2 border-b border-gray-200 bg-gray-50">
-                <span class="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold text-gray-600 bg-white border border-gray-200" data-excluir-extensao>PDF</span>
-                <p class="text-[11px] text-gray-700 min-w-0 flex-1 break-words" data-excluir-nome></p>
-                <span class="text-[10px] text-gray-400 shrink-0 tabular-nums" data-excluir-tamanho></span>
+                <span class="shrink-0 rounded px-1.5 py-0.5 text-sm font-semibold text-gray-600 bg-white border border-gray-200" data-excluir-extensao>PDF</span>
+                <p class="text-sm text-gray-700 min-w-0 flex-1 break-words" data-excluir-nome></p>
+                <span class="text-sm text-gray-500 shrink-0 tabular-nums" data-excluir-tamanho></span>
             </div>
 
             <div class="px-4 py-3.5">
                 {{-- A CONSEQUÊNCIA, em dois slots de TEXTO — nunca `innerHTML`: nome de arquivo é
                      dado do usuário, e dois `textContent` custam nada e fecham a porta.
-                     🔴 Tamanho em `style`, não em `text-[12px]`: utilitário arbitrário inédito não
-                     existe no bundle compilado deste app e falha em SILÊNCIO — a primeira versão
-                     usava `text-[11.5px]`, a regra não existia e o parágrafo caía nos 16px do body,
-                     maior que o próprio título. `text-[9px]/[10px]/[11px]` já existem. --}}
-                <p id="excluir-arquivo-corpo" class="leading-relaxed text-gray-600" style="font-size: 12px" data-excluir-corpo></p>
-                <p class="hidden leading-relaxed font-semibold text-gray-900 mt-2" style="font-size: 12px" data-excluir-destaque></p>
+                     🔴 Tamanho em `style` porque `text-[NNpx]` arbitrário inédito não existe no bundle
+                     compilado e falha em SILÊNCIO. Piso do design system: 14px para texto de
+                     leitura. Ver `docs/plataforma/design-system/README.md`. --}}
+                <p id="excluir-arquivo-corpo" class="leading-relaxed text-gray-600" style="font-size: 14px" data-excluir-corpo></p>
+                <p class="hidden leading-relaxed font-semibold text-gray-900 mt-2" style="font-size: 14px" data-excluir-destaque></p>
 
                 {{-- Trava da ENTREGA. Só aparece quando apagar custa dinheiro para desfazer.
                      🔴 Fundo NEUTRO de propósito. A primeira versão pintou esta caixa de âmbar e o
@@ -91,7 +90,7 @@
                      na linha do motivo, e só enquanto ela de fato bloqueia. --}}
                 <div class="hidden mt-3 rounded border border-gray-200 bg-gray-50 px-3 py-3" data-excluir-trava>
                     <a href="#" data-excluir-baixar
-                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-semibold text-white"
+                       class="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded text-sm font-semibold text-white"
                        style="background-color: var(--ui-action)"
                        onclick="window.marcarCopiaExclusao && window.marcarCopiaExclusao()">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -103,10 +102,10 @@
                          ("baixe E confirme"), quando são alternativas. Texto simples, sem as linhas
                          que ladeavam a palavra — `h-px` + `flex-1` renderizou com um dos lados
                          colapsado, e um filete torto chama mais atenção do que a palavra. --}}
-                    <p class="text-[9px] uppercase tracking-wider text-gray-400 mt-2.5 mb-1.5">ou</p>
+                    <p class="text-sm text-gray-500 mt-2.5 mb-1.5">ou</p>
                     <label class="flex items-start gap-2 cursor-pointer">
                         <input type="checkbox" id="excluir-arquivo-copia" class="mt-0.5 shrink-0">
-                        <span class="text-[11px] leading-snug text-gray-700">Já tenho uma cópia guardada fora da OficialData.</span>
+                        <span class="text-sm leading-relaxed text-gray-700">Já tenho uma cópia guardada fora da OficialData.</span>
                     </label>
                 </div>
             </div>
@@ -115,7 +114,7 @@
                  resposta para "e se eu precisar provar que a consulta aconteceu?", a pergunta que
                  manteve a exclusão travada até 2026-08-22. No meio do corpo ela flutuava entre dois
                  blocos, sem pertencer a nenhum. --}}
-            <p class="text-[10px] leading-snug text-gray-500 px-4 py-2 border-t border-gray-200 bg-gray-50 flex items-start gap-1.5">
+            <p class="text-sm leading-relaxed text-gray-500 px-4 py-2 border-t border-gray-200 bg-gray-50 flex items-start gap-1.5">
                 <svg class="w-3 h-3 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
@@ -131,7 +130,7 @@
                      `flex`, e no Tailwind v4 o `.flex` vence o `[hidden]` do reset — a linha ficaria
                      visível o tempo todo, anunciando trava onde não há. Mesmo bug de
                      `feedback-tailwind4-button-cursor-e-hidden`. --}}
-                <p class="text-[10px] leading-snug mb-2.5 flex items-start gap-1.5" data-excluir-motivo style="color: var(--ui-tint-amber-text); display: none" aria-live="polite">
+                <p class="text-sm leading-relaxed mb-2.5 flex items-start gap-1.5" data-excluir-motivo style="color: var(--ui-tint-amber-text); display: none" aria-live="polite">
                     <svg class="w-3 h-3 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                     </svg>
@@ -140,14 +139,14 @@
                 <div class="flex items-center justify-end gap-2">
                     {{-- A opção segura vem primeiro e recebe o foco ao abrir. Em diálogo destrutivo
                          o padrão do teclado tem de ser "não fiz nada". --}}
-                    <button type="button" id="excluir-arquivo-manter" class="inline-flex items-center px-3 py-2 rounded text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                    <button type="button" id="excluir-arquivo-manter" class="inline-flex items-center min-h-10 px-3 py-2 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
                         onclick="window.fecharExclusaoArquivo && window.fecharExclusaoArquivo(this)">
                         Manter arquivo
                     </button>
                     {{-- O verbo do botão é o que vai acontecer, nomeando o documento. "OK" era o
                          pior defeito do `confirm()` nativo: o afirmativo não dizia nada. --}}
                     <button type="button" id="excluir-arquivo-confirmar"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded text-[11px] font-semibold text-white"
+                        class="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 rounded text-sm font-semibold text-white"
                         style="background-color: #b91c1c"
                         onclick="window.confirmarExclusaoArquivo && window.confirmarExclusaoArquivo()">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">

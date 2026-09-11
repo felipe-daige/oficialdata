@@ -49,6 +49,8 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--uf= : UF (nascimento/sede, conforme a fonte)}'
         .' {--ano= : ano-base (ibama_autuacoes)}'
         .' {--sql= : SQL do imóvel, 11 dígitos (fontes municipais de imóvel de São Paulo)}'
+        .' {--cno= : CNO da obra, 12 dígitos com DV (cnd_obra) — quem o tem é o responsável pela obra}'
+        .' {--afericao= : aferição da obra, 3 dígitos (cnd_obra) — padrão 000}'
         .' {--nire= : NIRE da empresa (JUCESP — endereça UMA empresa, sem passar pela busca)}'
         .' {--codigo-imovel= : código do imóvel no SNCR (sncr_ccir) — sai do sigef_detalhes_parcela}'
         .' {--uf-sede= : UF da SEDE DO IMÓVEL (sncr_ccir) — não é a do cartório}'
@@ -58,6 +60,8 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--nirf= : NIRF do imóvel rural (nirf_imovel — tem precedência sobre o CIB)}'
         .' {--natureza-juridica= : natureza do titular declarante (sncr_ccir — o select "Pessoa Titular Declarante" do SNCR)}'
         .' {--parcela= : código (UUID) da parcela SIGEF — sai de sigef_parcelas, nunca digitado}'
+        .' {--protocolo= : protocolo do ato arquivado na JUCESP (jucesp_documento) — sai de jucesp_documentos}'
+        .' {--registro= : registro do ato arquivado na JUCESP (jucesp_documento) — OBRIGATÓRIO na origem, sai de jucesp_documentos}'
         .' {--genero= : MASCULINO|FEMININO (atestado da SSP-SP)}'
         .' {--rg= : RG sem o dígito (atestado da SSP-SP)}'
         .' {--rg-digito= : dígito de controle do RG}'
@@ -127,8 +131,14 @@ class ConsultaSmokeFonteCommand extends Command
             'municipio' => $this->option('municipio'),
             'ano' => $this->option('ano'),
             'sql' => $this->option('sql'),
+            // Certidão de Obra. O CNO não é derivável de nada que já temos (nem do SQL, nem da
+            // matrícula): num smoke ele vem do responsável pela obra, como o número do IPTU.
+            'cno' => $this->option('cno'),
+            'afericao' => $this->option('afericao'),
             'nire' => $this->option('nire'),
             'parcela_codigo' => $this->option('parcela'),
+            'protocolo' => $this->option('protocolo'),
+            'registro' => $this->option('registro'),
             // Identificadores de IMÓVEL rural. Cada família entra pelo seu, e nenhum deles é
             // digitado de cabeça: o `codigo_imovel` sai do `sigef_detalhes_parcela`, o CAR do
             // recibo do SICAR, o CIB/NIRF do carnê do ITR.
@@ -418,8 +428,13 @@ class ConsultaSmokeFonteCommand extends Command
             return;
         }
 
+        // 🔴 `proxima_verificacao_em` é UTC (Laravel e Postgres rodam em UTC por decisão de
+        // projeto). Imprimir o valor cru aqui mandava o operador esperar "08:07" enquanto o
+        // relógio dele marcava 05:07 — três horas de espera inventada. Quem lê é gente, então
+        // passa por `HoraBr`, como todo o resto do que o produto imprime.
         $this->info("✓ CertidaoPedido #{$pedido->id} criado (estado={$pedido->estado}, "
-            ."1ª verificação em {$pedido->proxima_verificacao_em}). O sweep colhe a etapa 2.");
+            .'1ª verificação em '.\App\Support\HoraBr::de($pedido->proxima_verificacao_em).' (São Paulo)'
+            .'). O sweep colhe a etapa 2.');
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-16
+atualizado: 2026-09-09
 owner: Felipe
 tags: [verticais, imobiliaria]
 ---
@@ -11,11 +11,17 @@ tags: [verticais, imobiliaria]
 > e certidão de inteiro teor estão em código; autorização de locação, IPTU e expansão de cobertura
 > continuam pendentes.
 > **Owner:** Felipe
-> **Backlog:** [`../../backlog.md`](../backlog.md)
-> **Pais:** [`../advocacia/`](advocacia/README.md) (motor, gates, rito de plugar fonte) ·
-> [`../../provedores/infosimples/`](../provedores/infosimples/README.md) (contratos)
+> **Backlog:** [`../../backlog.md`](../../backlog.md)
+> **Pais:** [`../advocacia/`](../advocacia/README.md) (motor, gates, rito de plugar fonte) ·
+> [`../../provedores/infosimples/`](../../provedores/infosimples/README.md) (contratos)
+> 📌 **Os dois checklists reais de um cliente** são rastreados linha a linha, e é ali que está a
+> lista de trabalho de cada frente com o placar do que já entrega:
+> [`anexo-imovel-sp.md`](anexo-imovel-sp.md) (planilha `Lista Padrão Imóvel Urbano SP.xlsx` — o
+> IMÓVEL) e [`anexo-antecessores-sp.md`](anexo-antecessores-sp.md) (planilha
+> `Lista Padrão Antecessor(es) SP.xlsx` — o VENDEDOR e os donos anteriores).
+>
 > **Não duplicar:** as fontes do LADO IMÓVEL (ARISP, IPTU SP, rural) já têm dono —
-> [`../advocacia/expansao-endpoints-sp-brasil.md`](advocacia/expansao-endpoints-sp-brasil.md)
+> [`../advocacia/expansao-endpoints-sp-brasil.md`](../advocacia/expansao-endpoints-sp-brasil.md)
 > §F4/F6/F7. Este doc é sobre **ICP, empacotamento e kits**, não sobre endpoint novo.
 
 ## Contexto
@@ -144,7 +150,7 @@ pública, responde dono/ônus/penhora/área) e **inteiro teor só quando o negó
         precisa ser do titular), então escala. `JucespFichaFonte` e `JucespNireSocioFonte` estão em
         código com smoke; a ficha por NIRE virou ação explícita de R$ 0,50 no card da consulta
         (commit `c7c5ccb`). Ambas seguem **gated**. Detalhe:
-        [`../advocacia/expansao-endpoints-sp-brasil.md`](advocacia/expansao-endpoints-sp-brasil.md) §F3.
+        [`../advocacia/expansao-endpoints-sp-brasil.md`](../advocacia/expansao-endpoints-sp-brasil.md) §F3.
         ⚠️ Medição de 2026-07-30 (3 smokes, R$ 0,78): **1 em 4 CNPJs entrega a ficha direto** — não
         prometer cobertura societária como se fosse determinística.
 - [x] **F1 — v1 sem endpoint novo: CÓDIGO ENTREGUE 2026-07-30** (não commitado; **seeder ainda não
@@ -168,7 +174,7 @@ pública, responde dono/ônus/penhora/área) e **inteiro teor só quando o negó
       - [x] Landing/labels — **ATUALIZADA 2026-08-16**: `/solucoes/imobiliarias` publicada com o
             dossiê do vendedor PJ/PF, visualização de matrícula e certidão de inteiro teor já
             operacionais; IPTU permanece explicitamente fora. Persona `imobiliaria` segue no cadastro
-            (`?persona=` vindo do CTA). Ver [`../../comercial/landing/solucoes-por-vertical.md`](../comercial/landing/solucoes-por-vertical.md).
+            (`?persona=` vindo do CTA). Ver [`../../comercial/landing/solucoes-por-vertical.md`](../../comercial/landing/solucoes-por-vertical.md).
             A página **não** cita kit por nome enquanto o seeder não rodar, e **não** vende
             locação/inquilino enquanto a F2 (autorização do titular) estiver aberta.
 - [ ] **F2 — autorização do titular (LGPD):** artefato de autorização assinada por pessoa
@@ -180,7 +186,7 @@ pública, responde dono/ônus/penhora/área) e **inteiro teor só quando o negó
 ### Inventário — o que do lado imóvel NÃO está integrado (2026-07-30)
 
 Índice de ponteiros, não re-spec: o dono do plano continua sendo
-[`../advocacia/expansao-endpoints-sp-brasil.md`](advocacia/expansao-endpoints-sp-brasil.md).
+[`../advocacia/expansao-endpoints-sp-brasil.md`](../advocacia/expansao-endpoints-sp-brasil.md).
 
 | Bucket | Slugs | Bloqueio real | Onde |
 |---|---|---|---|
@@ -242,8 +248,15 @@ acumulam três produtos meio-prontos.
    - Consequência prática: **não trava a v1**. Numa transação intermediada o SQL já está no carnê do
      IPTU e na matrícula, e o campo de digitá-lo já existe na tela (`consulta-fontes.js`, `CAMPOS_ALVO`).
      O muro vale para investigação fria de imóvel de terceiro, não para o fluxo da imobiliária.
-   - 🚫 **Automatizar o GeoSampa não está proposto.** Robô em site de governo é decisão de produto
-     (termos de uso, site que muda sem aviso), não consequência técnica deste achado.
+   - 🚫 **Automatizar o MAPA do GeoSampa não está proposto.** Robô em site de governo é decisão de
+     produto (termos de uso, site que muda sem aviso), não consequência técnica deste achado.
+   - ✅ **CORRIGIDO em 2026-09-08 — o muro não existe do lado do DADO.** O município publica um
+     **WFS OGC aberto** (`wfs.geosampa…/geoserver/geoportal/wfs`, 478 camadas, sem token), fora do
+     F5 TSPD que protege os portais interativos. Consumir a API que o próprio órgão publica não é
+     "robô em site de governo" — é o mesmo caminho da CETESB pelo DataGEO. A camada
+     `lote_cidadao` tem **1.687.751 lotes** e resolve endereço → SQL. Contrato medido em
+     [`../plataforma/rpa/geosampa.md`](../../plataforma/rpa/geosampa.md); primeira fonte no ar
+     (`geosampa_melhoramento_viario`).
 5. **`registradores/matric/pedido` roda 155,3 s de média**, acima do timeout de 120 s do provider.
    Vai precisar de timeout próprio, como `ibama/autuacoes` (300 s).
 6. **Não existe consulta de CRECI** no catálogo. Reverificado em 2026-07-30: zero `creci`, zero

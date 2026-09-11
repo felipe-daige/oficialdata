@@ -495,3 +495,43 @@ it('não gera comprovante de participação societária com o arquivamento desli
     expect(app(ComprovanteArquivador::class)->arquivarParticipacaoSocietaria(42, 'X', [], []))
         ->toBeNull();
 });
+
+it('preserva também as páginas de origem da passada anterior', function () {
+    // 🔴 Uma passada que refaz a fonte re-arquiva TUDO: o comprovante e as páginas cruas da
+    // origem. `comprovante_arquivo` já era preservado; as páginas não, e cada retentativa
+    // deixava um jogo inteiro de arquivos no disco sem ponteiro nenhum — pesando na cota e
+    // aparecendo na central sem dizer de que consulta vieram (51 arquivos em 2026-09-09).
+    $antigo = [
+        'comprovante_arquivo' => 'comprovantes/7/2026/09/Tjsp A__PASSADA1.pdf',
+        'origem_paginas' => [
+            ['url' => 'https://esaj/1', 'arquivo' => 'comprovantes/7/2026/09/Tjsp A pagina 1__PASSADA1.html'],
+            ['url' => 'https://esaj/2', 'arquivo' => 'comprovantes/7/2026/09/Tjsp A pagina 2__PASSADA1.html'],
+        ],
+    ];
+    $novo = [
+        'comprovante_arquivo' => 'comprovantes/7/2026/09/Tjsp A__PASSADA2.pdf',
+        'origem_paginas' => [
+            ['url' => 'https://esaj/1', 'arquivo' => 'comprovantes/7/2026/09/Tjsp A pagina 1__PASSADA2.html'],
+        ],
+    ];
+
+    $bloco = ComprovanteArquivador::preservarComprovanteAnterior($antigo, $novo);
+
+    expect($bloco['comprovantes_anteriores'])->toContain('comprovantes/7/2026/09/Tjsp A__PASSADA1.pdf')
+        ->and($bloco['comprovantes_anteriores'])->toContain('comprovantes/7/2026/09/Tjsp A pagina 1__PASSADA1.html')
+        ->and($bloco['comprovantes_anteriores'])->toContain('comprovantes/7/2026/09/Tjsp A pagina 2__PASSADA1.html')
+        // O jogo vigente continua endereçado por `origem_paginas` — não vira "versão anterior".
+        ->and($bloco['comprovantes_anteriores'])->not->toContain('comprovantes/7/2026/09/Tjsp A pagina 1__PASSADA2.html')
+        ->and($bloco['origem_paginas'])->toBe($novo['origem_paginas']);
+});
+
+it('não repete no histórico a página que a passada nova reaproveitou', function () {
+    $path = 'comprovantes/7/2026/09/Tjsp A pagina 1__MESMO.html';
+
+    $bloco = ComprovanteArquivador::preservarComprovanteAnterior(
+        ['origem_paginas' => [['arquivo' => $path]]],
+        ['origem_paginas' => [['arquivo' => $path]]],
+    );
+
+    expect($bloco)->not->toHaveKey('comprovantes_anteriores');
+});

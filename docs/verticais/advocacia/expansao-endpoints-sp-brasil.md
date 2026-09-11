@@ -927,9 +927,13 @@ Fonte primária, custo zero. Confirma o contrato e revela três coisas que ele n
 
 | Param | Risco |
 |---|---|
-| `municipio` | O formulário usa `<select>` ("Escolha um município"). Grafia da minhareceita é CAIXA ALTA; o TJMS precisou de Title case. Suspeito nº 1. |
-| `uf` | O formulário mostra o estado por NOME ("SÃO PAULO"), nós mandamos sigla. O nome do param é `uf`, o que sugere sigla — mas é hipótese. |
-| `pais` | Form mostra "BRASIL" em caixa alta; mandamos "Brasil". |
+| `municipio` | ✅ **RESOLVIDO por smoke pago (2026-09-10):** CAIXA ALTA da minhareceita passa — `SÃO PAULO` e `DOURADOS` foram aceitos. Não precisa de Title case como o TJMS. |
+| `uf` | ✅ **RESOLVIDO:** entra **sigla** (`MS`) e a origem ECOA por extenso (`MATO GROSSO DO SUL`). A suspeita de que o form pedisse o nome era infundada. |
+| `pais` | ✅ **RESOLVIDO:** `Brasil` (Title case) passa; a origem ecoa `BRASIL`. |
+
+> As três eram hipóteses de `607` **billable** e foram fechadas de graça pelos dois ciclos completos
+> de 2026-09-10 (cível 2502822, criminal 2515707). Contrato canônico:
+> [`../../provedores/infosimples/README.md`](../../provedores/infosimples/README.md) §4.6.
 
 TJSP **certidão** (`pedido-civel` → `obter-cert-1grau`) e TJSC exigem login GOV.BR ou certificado
 A1. O subsistema de duas etapas já existe e está provado (TJMS, TJRJ).

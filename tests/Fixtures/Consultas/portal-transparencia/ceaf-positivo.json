@@ -1,0 +1,47 @@
+[
+  {
+    "id": 141911,
+    "dataPublicacao": "21/07/2021",
+    "dataReferencia": "04/09/2026",
+    "punicao": {
+      "cpfPunidoFormatado": "***.435.151-**",
+      "nomePunido": "MARIA DE FATIMA PEREIRA",
+      "portaria": "270",
+      "processo": "08620.153919/2015-02",
+      "paginaDOU": null,
+      "secaoDOU": ""
+    },
+    "tipoPunicao": { "descricao": "Demissão" },
+    "pessoa": {
+      "id": 5709897,
+      "cpfFormatado": "***.435.151-**",
+      "cnpjFormatado": "",
+      "numeroInscricaoSocial": "",
+      "nome": "MARIA DE FATIMA PEREIRA",
+      "razaoSocialReceita": "",
+      "nomeFantasiaReceita": "",
+      "tipo": "Pessoa Física"
+    },
+    "orgaoLotacao": {
+      "siglaDaPasta": "Sem informação",
+      "sigla": "Sem informação",
+      "nome": "MINISTÉRIO DA JUSTIÇA E SEGURANÇA PÚBLICA",
+      "nomeSemAcento": "MINISTERIO DA JUSTICA E SEGURANCA PUBLICA"
+    },
+    "ufLotacaoPessoa": {
+      "codigoIBGE": "Sem informação",
+      "codigoCNPJEstado": "Sem informação",
+      "populacao": 0,
+      "uf": { "sigla": "Sem informação", "nome": "Sem informação" }
+    },
+    "cargoEfetivo": "Sem Informação",
+    "codigoCargoComissao": "-1",
+    "cargoComissao": "Sem Informação",
+    "fundamentacao": [
+      {
+        "codigo": "ESTATUTO DOS SERVIDORES PÚBLICOS CIVIS DA UNIÃO - ART. 132, II - ABANDONO DE CARGO",
+        "descricao": "ESTATUTO DOS SERVIDORES PÚBLICOS CIVIS DA UNIÃO - ART. 132, II - ABANDONO DE CARGO"
+      }
+    ]
+  }
+]

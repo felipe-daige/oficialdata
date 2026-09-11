@@ -144,7 +144,7 @@
     <div style="max-width:72rem;margin:0 auto;padding:2.5rem 1rem;">
 
         @if($dados)
-            <nav aria-label="Trilha" style="font-size:.75rem;color:rgba(255,255,255,.55);margin-bottom:1.25rem;">
+            <nav aria-label="Trilha" style="font-size: 0.875rem;color:rgba(255,255,255,.55);margin-bottom:1.25rem;">
                 <a href="{{ url('/') }}" style="color:inherit;text-decoration:underline;">Início</a>
                 <span aria-hidden="true"> › </span>
                 <a href="{{ route('consulta') }}" style="color:inherit;text-decoration:underline;">Consulta CNPJ</a>
@@ -155,7 +155,7 @@
             </nav>
         @endif
 
-        <p style="font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#facc15;">
+        <p style="font-size: 0.875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#facc15;">
             {{ $dados ? 'Dossiê público · Receita Federal' : 'Ferramenta gratuita' }}
         </p>
 
@@ -165,14 +165,14 @@
 
         @if($dados)
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem;">
-                <span style="border-radius:999px;padding:.25rem .75rem;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:{{ ($dados['ativa'] ?? false) ? '#065f46' : '#92400e' }};color:#fff;">
+                <span style="border-radius:999px;padding:.25rem .75rem;font-size: 0.875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:{{ ($dados['ativa'] ?? false) ? '#065f46' : '#92400e' }};color:#fff;">
                     {{ $dados['situacao_cadastral'] ?: 'Situação não informada' }}
                 </span>
-                <span style="border-radius:999px;padding:.25rem .75rem;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.12);color:#fff;">
+                <span style="border-radius:999px;padding:.25rem .75rem;font-size: 0.875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.12);color:#fff;">
                     {{ $dados['matriz_filial'] === 'matriz' ? 'Matriz' : 'Filial' }}
                 </span>
                 @if($dados['regime_tributario'])
-                    <span style="border-radius:999px;padding:.25rem .75rem;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.12);color:#fff;">
+                    <span style="border-radius:999px;padding:.25rem .75rem;font-size: 0.875rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.12);color:#fff;">
                         {{ $dados['regime_tributario'] }}
                     </span>
                 @endif
@@ -188,10 +188,10 @@
             {{-- O download também aparece na coluna lateral. Aqui em cima porque é a ação que traz
                  a pessoa à página, e no mobile a coluna lateral fica depois de todo o dossiê. --}}
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:1.1rem;">
-                <span style="font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);">Baixar</span>
+                <span style="font-size: 0.875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5);">Baixar</span>
                 @foreach(['pdf' => 'PDF', 'csv' => 'CSV', 'json' => 'JSON'] as $formato => $rotulo)
                     <a href="{{ route('consulta.export', ['cnpj' => $dados['cnpj'], 'formato' => $formato]) }}"
-                       style="border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:.35rem .9rem;font-size:.8125rem;font-weight:700;color:#fff;">{{ $rotulo }}</a>
+                       style="border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:.35rem .9rem;font-size: 0.875rem;font-weight:700;color:#fff;">{{ $rotulo }}</a>
                 @endforeach
             </div>
 
@@ -305,7 +305,7 @@
                         <br>Motivo: {{ $motivo }}
                     @endif
                 </p>
-                <p style="margin-top:.9rem;border-radius:8px;background:#f9fafb;padding:.75rem 1rem;font-size:.8125rem;color:#6b7280;">
+                <p style="margin-top:.9rem;border-radius:8px;background:#f9fafb;padding:.75rem 1rem;font-size: 0.875rem;color:#6b7280;">
                     Situação cadastral <strong>não é regularidade fiscal</strong>. Uma empresa ativa pode ter
                     débito inscrito, FGTS irregular ou débito trabalhista — isso só aparece nas certidões de
                     cada órgão, que esta página não emite.
@@ -322,7 +322,7 @@
                         <div style="margin-top:.9rem;border-radius:8px;background:#eaf1fb;padding:.75rem 1rem;font-size:.875rem;">
                             <span style="font-family:ui-monospace,monospace;font-weight:700;color:#133a73;">{{ $cnaePrincipal['codigo'] }}</span>
                             <span style="margin-left:.5rem;color:#111827;">{{ $cnaePrincipal['descricao'] }}</span>
-                            <span style="margin-left:.5rem;font-size:.7rem;font-weight:800;text-transform:uppercase;color:#6b7280;">principal</span>
+                            <span style="margin-left:.5rem;font-size: 0.875rem;font-weight:800;text-transform:uppercase;color:#6b7280;">principal</span>
                         </div>
                     @endif
                     @if($cnaesSecundarios->isNotEmpty())
@@ -344,7 +344,7 @@
                     Regime atual: <strong style="color:#111827;">{{ $dados['regime_tributario'] ?: 'Não informado' }}</strong>
                 </p>
                 @if($dados['regime_tributario_nota'] ?? null)
-                    <p style="font-size:.75rem;color:#6b7280;">{{ $dados['regime_tributario_nota'] }}</p>
+                    <p style="font-size: 0.875rem;color:#6b7280;">{{ $dados['regime_tributario_nota'] }}</p>
                 @endif
 
                 <dl style="margin-top:1rem;display:grid;gap:.75rem;font-size:.875rem;">
@@ -363,13 +363,13 @@
 
                 @if($historicoRegime->isNotEmpty())
                     <h3 style="margin-top:1.5rem;font-size:.875rem;font-weight:700;color:#111827;">Forma de tributação por ano</h3>
-                    <p style="font-size:.75rem;color:#6b7280;">Publicado pela Receita Federal. Não é declaração do contribuinte para o ano corrente.</p>
+                    <p style="font-size: 0.875rem;color:#6b7280;">Publicado pela Receita Federal. Não é declaração do contribuinte para o ano corrente.</p>
                     <div style="margin-top:.75rem;overflow-x:auto;">
                         <table style="width:100%;border-collapse:collapse;font-size:.875rem;">
                             <thead>
                                 <tr style="border-bottom:1px solid #e5e7eb;">
-                                    <th style="padding:.5rem 1rem .5rem 0;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;">Ano</th>
-                                    <th style="padding:.5rem 0;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;">Forma</th>
+                                    <th style="padding:.5rem 1rem .5rem 0;text-align:left;font-size: 0.875rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;">Ano</th>
+                                    <th style="padding:.5rem 0;text-align:left;font-size: 0.875rem;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;">Forma</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -423,7 +423,7 @@
                                         <td data-rotulo="Nome" class="od-tabela__nome">
                                             <span style="font-weight:600;">{{ $socio['nome'] ?: '—' }}</span>
                                             @if($rotuloTipo)
-                                                <span style="display:block;margin-top:.15rem;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:{{ $tipoSocio === 'PJ' ? '#133a73' : '#065f46' }};">{{ $rotuloTipo }}</span>
+                                                <span style="display:block;margin-top:.15rem;font-size: 0.875rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:{{ $tipoSocio === 'PJ' ? '#133a73' : '#065f46' }};">{{ $rotuloTipo }}</span>
                                             @endif
                                         </td>
                                         <td data-rotulo="Qualificação">{{ $socio['qualificacao'] ?: '—' }}</td>
@@ -469,7 +469,7 @@
                         <p style="font-size:.9375rem;font-weight:700;color:#111827;">
                             Cada sócio pode ser consultado e monitorado
                         </p>
-                        <p style="margin-top:.35rem;font-size:.8125rem;color:#6b7280;">
+                        <p style="margin-top:.35rem;font-size: 0.875rem;color:#6b7280;">
                             {{ $totalPf }} fontes aceitam CPF e {{ $totalPj }} aceitam CNPJ — sócio pessoa física e
                             sócio holding têm caminho próprio. <strong style="color:#374151;">Monitorar</strong> é o
                             outro lado: em vez de consultar de novo, a plataforma avisa quando algo muda.
@@ -489,7 +489,7 @@
                                 Monitorar sócios
                             </a>
                         </div>
-                        <p style="margin-top:.7rem;font-size:.75rem;color:#6b7280;">
+                        <p style="margin-top:.7rem;font-size: 0.875rem;color:#6b7280;">
                             Esta página não mostra o documento do sócio — nem a Receita publica ele inteiro.
                             A consulta acontece dentro da plataforma, com o documento que você já tem.
                         </p>
@@ -508,7 +508,7 @@
                 @if($telefones)
                     <p style="margin-top:.9rem;font-size:.875rem;color:#374151;">Telefone: {{ implode(' · ', $telefones) }}</p>
                 @endif
-                <p style="margin-top:.9rem;font-size:.75rem;color:#6b7280;">
+                <p style="margin-top:.9rem;font-size: 0.875rem;color:#6b7280;">
                     Endereço do cadastro federal deste estabelecimento. Não é prova de funcionamento no local.
                 </p>
             </article>
@@ -552,8 +552,8 @@
              inline vence media query. O layout da coluna mora no <style> abaixo. --}}
         <aside data-dossie-aside>
             <div style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.25rem;">
-                <h2 style="font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Resumo</h2>
-                <dl style="margin-top:.9rem;display:flex;flex-direction:column;gap:.6rem;font-size:.8125rem;">
+                <h2 style="font-size: 0.875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Resumo</h2>
+                <dl style="margin-top:.9rem;display:flex;flex-direction:column;gap:.6rem;font-size: 0.875rem;">
                     @foreach(array_filter([
                         'CNPJ' => $dados['cnpj_formatado'],
                         'Situação' => $dados['situacao_cadastral'],
@@ -572,25 +572,25 @@
                         </div>
                     @endforeach
                 </dl>
-                <p style="margin-top:.9rem;border-top:1px solid #f3f4f6;padding-top:.75rem;font-size:.7rem;color:#6b7280;">
+                <p style="margin-top:.9rem;border-top:1px solid #f3f4f6;padding-top:.75rem;font-size: 0.875rem;color:#6b7280;">
                     Tudo nesta coluna é dado real da consulta — nada aqui está bloqueado por cadastro.
                 </p>
             </div>
 
             <div style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:1.25rem;">
-                <h2 style="font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Baixar o dossiê</h2>
+                <h2 style="font-size: 0.875rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;">Baixar o dossiê</h2>
                 <div style="margin-top:.75rem;display:flex;flex-wrap:wrap;gap:.5rem;">
                     @foreach(['pdf' => 'PDF', 'csv' => 'CSV', 'json' => 'JSON'] as $formato => $rotulo)
                         <a href="{{ route('consulta.export', ['cnpj' => $dados['cnpj'], 'formato' => $formato]) }}"
-                           style="border:1px solid #1e4fa0;border-radius:8px;padding:.5rem 1rem;font-size:.8125rem;font-weight:700;color:#133a73;">{{ $rotulo }}</a>
+                           style="border:1px solid #1e4fa0;border-radius:8px;padding:.5rem 1rem;font-size: 0.875rem;font-weight:700;color:#133a73;">{{ $rotulo }}</a>
                     @endforeach
                 </div>
-                <p style="margin-top:.75rem;font-size:.7rem;color:#6b7280;">Gratuito e sem cadastro.</p>
+                <p style="margin-top:.75rem;font-size: 0.875rem;color:#6b7280;">Gratuito e sem cadastro.</p>
             </div>
 
             <div style="border:2px solid #facc15;border-radius:12px;background:#fff;padding:1.25rem;">
                 <h2 style="font-size:.9375rem;font-weight:700;color:#111827;">Precisa das certidões deste CNPJ?</h2>
-                <p style="margin-top:.5rem;font-size:.8125rem;color:#6b7280;">
+                <p style="margin-top:.5rem;font-size: 0.875rem;color:#6b7280;">
                     CND Federal, Estadual, Municipal, FGTS, CNDT e SINTEGRA saem com comprovante arquivado e
                     monitoramento do que mudar depois.
                 </p>
@@ -653,7 +653,7 @@
         border-radius: 9px;
         background: #fff;
         padding: .7rem 1rem;
-        font-size: .8125rem;
+        font-size: 0.875rem;
         font-weight: 700;
         color: #133a73;
         cursor: pointer;
@@ -664,13 +664,13 @@
         max-width: 72rem; margin: 0 auto; padding: .75rem 1rem;
         display: flex; gap: 1.5rem; overflow-x: auto;
     }
-    .od-secoes a { white-space: nowrap; font-size: .8125rem; font-weight: 600; color: #374151; }
+    .od-secoes a { white-space: nowrap; font-size: 0.875rem; font-weight: 600; color: #374151; }
 
     /* ─────────── Tabelas do dossiê ─────────── */
     .od-tabela { width: 100%; border-collapse: collapse; font-size: .875rem; }
     .od-tabela thead tr { border-bottom: 1px solid #e5e7eb; }
     .od-tabela th {
-        padding: .5rem 1rem .5rem 0; text-align: left; font-size: .7rem;
+        padding: .5rem 1rem .5rem 0; text-align: left; font-size: 0.875rem;
         text-transform: uppercase; letter-spacing: .06em; color: #6b7280;
     }
     .od-tabela tbody tr { border-bottom: 1px solid #f3f4f6; }
@@ -682,7 +682,7 @@
     }
     .od-tabela__btn {
         display: inline-block; border: 1px solid #cbd5e1; border-radius: 7px;
-        padding: .35rem .7rem; font-size: .75rem; font-weight: 700; color: #374151;
+        padding: .35rem .7rem; font-size: 0.875rem; font-weight: 700; color: #374151;
         background: transparent; cursor: pointer;
     }
     .od-tabela__btn--primario { border-color: #1e4fa0; background: #eaf1fb; color: #133a73; }
@@ -703,7 +703,7 @@
             flex-wrap: wrap; overflow-x: visible;
             gap: .4rem .9rem; padding: .55rem 1rem;
         }
-        .od-secoes a { font-size: .75rem; line-height: 1.35; }
+        .od-secoes a { font-size: 0.875rem; line-height: 1.35; }
 
         /* O header mobile já declara `html { scroll-padding-top }`, e scroll-padding SOMA com
            scroll-margin — com os dois cheios a âncora parava ~90px abaixo das barras. Aqui a
@@ -726,7 +726,7 @@
         .od-tabela--socios td { padding: .3rem 0; }
         .od-tabela--socios td[data-rotulo]::before {
             content: attr(data-rotulo); display: block; margin-bottom: .1rem;
-            font-size: .65rem; font-weight: 700; text-transform: uppercase;
+            font-size: 0.875rem; font-weight: 700; text-transform: uppercase;
             letter-spacing: .06em; color: #9ca3af;
         }
         .od-tabela--socios td.od-tabela__acoes {

@@ -131,7 +131,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 'protocolo' => '4711',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4711',
-                'consultar_daqui_s' => 30,
+                'intervalo_consulta_segundos' => 30,
             ]],
             'site_receipts' => [],
             'errors' => [],

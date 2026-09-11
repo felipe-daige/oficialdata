@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-06
+atualizado: 2026-09-10
 owner: OficialData
 tags: [produtos, monitoramento-processos, esaj, custo, fonte-gratuita]
 ---
@@ -61,6 +61,43 @@ cinco portais, e o regex de `ProcessoParser` extrai os cinco. Markup idêntico a
 afirmação: 660 combinações de host (22 padrões × 30 tribunais, os 3 militares incluídos) mais o
 censo de permalinks do DJEN nos 27 estaduais (`mapa-sistemas-tribunais.md`). Não procurar um
 sétimo sem uma origem nova.
+
+## 🔴 A rota mudou de continente — remedido em 2026-09-10
+
+Tudo que este documento chama de "daqui" foi medido do host **alemão** (Hetzner/Nuremberg). A
+migração de 2026-09-06 levou a produção para **Hostinger/São Paulo, `x86_64`, IP `179.199.144.223`**.
+Remedido do host novo, com `DOCPARTE` e **sem proxy nenhum**:
+
+| sonda (direto, sem proxy) | 2026-09-10 | 2026-09-02 (via proxy BR) |
+|---|---|---|
+| TJAL `cpopg` · Bradesco `02558157000162` | **564** | 570 |
+| TJAL `cposg5` · Bradesco | **vazio** | 456 |
+| TJAL `cposg5` · Itaú `60701190000104` | **364** | — |
+| TJCE `cposg5` · Bradesco | **431** | 431 |
+| TJAC `cposg5` · Bradesco | **10** | 10 |
+| TJMS `cposg5` · Bradesco | **vazio** | 783 |
+| TJMS `cposg5` · Itaú | **459** | — |
+| TJAM `cposgcr` · Bradesco | **318** | 1.857 |
+
+Também por `curl` puro, o formulário dos quatro portais responde `200` direto, com DNS resolvendo em
+0,02–0,37 s: TJAL 215 ms · TJCE 327 ms · TJAC 573 ms · TJAM 395 ms.
+
+⚠️ **O `via_proxy => true` desses portais em `config/consultas.php` continua ligado** — a mudança de
+valor é comportamento, não documentação, e não foi feita aqui. O que morreu é a **justificativa**
+escrita ao lado dele ("não resolvem o DNS daqui"): daqui, agora, resolvem. TJCE e TJAC reproduziram
+o total de 2026-09-02 **exato**, pelas duas rotas.
+
+🔴 **E não generalize para as outras origens.** A CNDT provou o inverso no mesmo corte:
+`cndt-certidao.tst.jus.br` responde `200` ao IP alemão e dá **5/5 timeouts** ao IP do datacenter
+brasileiro. Estar no Brasil não dispensa proxy — cada origem exige medição própria. Ver
+[`../../plataforma/egresso-e-proxies.md`](../../plataforma/egresso-e-proxies.md).
+
+🔴 **A outra lição é sobre o alvo, e ela é nova.** O Bradesco sumiu do 2º grau do TJAL e do TJMS —
+os dois que mediram 456 e 783 oito dias antes — enquanto o Itaú devolve 364 e 459 nesses mesmos
+portais. Alvo único é canário mentiroso: teria acusado duas fontes sadias hoje. E contagem esperada
+apodrece (TJAM: 1.857 → 318 no mesmo CNPJ). A asserção de um canário é **"devolveu acervo"**, nunca
+"devolveu N". Protocolo de conferência:
+[`../../verticais/advocacia/conferencia-tribunais.md`](../../verticais/advocacia/conferencia-tribunais.md).
 
 ## O 2º grau que estava vetado por caminho e por eixo (2026-09-02)
 
@@ -1040,6 +1077,37 @@ sem chamar — `--permitir-paga` libera quando a comparação com a paga é just
 Testar pela tela (`/app/processos` → *Monitorar Processo*) também funciona e é o teste
 ponta-a-ponta de verdade, mas ele cria a assinatura e a primeira varredura debita
 `CobrancaMonitoramento` — é o preço ao CLIENTE, não o custo da origem, que segue R$ 0,00.
+
+## 🔴 O polo sumia entre o parser e a tela (corrigido em 2026-09-10)
+
+Achado na **primeira conferência humana** do protocolo de
+[`conferência de tribunais`](../../verticais/advocacia/conferencia-tribunais.md): TJAL, Itaú
+`60701190000104`, 364 processos, comparados no portal um a um.
+
+Cobertura, ordem, classe, órgão, assunto e o "nada consta" do alvo vazio: **todos corretos**. O que
+faltava era quem é quem. O `ProcessoParser` lia as partes e `EsajProcessosFonteBase::linha()`
+descartava — o cliente recebia 364 processos sem saber, em nenhum, se o alvo **processa ou é
+processado**.
+
+🔴 **Terceira ocorrência do mesmo defeito nessa linha** (as anteriores: a última movimentação e os
+apensos, ambas no docblock dela). O padrão é **lista branca contra campo de nome dinâmico**. Nos 5
+primeiros processos do mesmo alvo o TJAL usou **três pares de rótulos**:
+
+```
+Recorrente / Requerido      Recorrente / Recorrido      Apelante / Apelado
+```
+
+Nenhum dos seis está em `chavesPolo()`, que só conhece rótulos de 1º grau. Uma lista fixa não tem
+como cobrir apelação, agravo, embargos, recurso inominado e execução ao mesmo tempo — quem sabe o
+rótulo é a origem, e ela já o declara em `partes_rotulos`.
+
+**Correção:** a linha monta as partes a partir de `partes_rotulos`, com `chavesPolo()` de reserva
+para payload que não os traz. O magistrado entra junto, na chave certa por grau: `relator` no 2º,
+`juiz` no 1º — o presenter tem rótulo para os dois, e chamar desembargador de juiz é errado para
+quem lê o card. Vale para as **10 fontes e-SAJ**.
+
+⚠️ **Aberto:** `distribuicao` sai vazia no 2º grau. Não é dado perdido — a 2ª instância não tem
+distribuição, tem "Recebido em: 09/09/2026", que não capturamos como campo.
 
 ## Próximos passos
 

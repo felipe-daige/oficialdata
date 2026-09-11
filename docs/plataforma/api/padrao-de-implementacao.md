@@ -101,7 +101,7 @@ importa: trocar o pacote um dia não pode ser tratado como quebra de contrato.
 - **Escopo por fonte**, não por conta inteira: `consultas:pesquisa-previa-bens`. Cliente que integra
   uma coisa não ganha acesso às outras 87 por tabela.
 - Token pertence à CONTA, não ao usuário. Pessoa sai da empresa e a integração não pode cair.
-- **Emissão, gestão e uso exigem assinatura ativa Essencial ou superior.** Trial não libera. Após
+- **Emissão, gestão e uso exigem trial Corporativo vigente ou assinatura ativa Essencial ou superior.** A liberação manual continua obrigatória. Após
   cancelamento/downgrade o token fica dormente e responde `403`; não é apagado, então regularizar a
   assinatura não obriga o cliente a trocar segredo no ERP.
 - Revogação imediata, e a tela que emite mostra **prefixo + últimos 4**, nunca o token inteiro
@@ -356,7 +356,7 @@ A escolha **não é de estilo**: é o marcador que a fonte declara.
 
 ```
 202 Accepted → { "protocolo": "…", "estado": "processando", "consultar_em": "/v1/consultas/{id}",
-                 "consultar_daqui_s": 72, "escada_polling_s": [72, 30, 60, 120] }
+                 "intervalo_consulta_segundos": 72, "escada_polling_s": [72, 30, 60, 120] }
 ```
 
 ✅ **IMPLEMENTADO em 2026-08-28.** `POST` responde `202` com protocolo (= id do lote) e a escada de
@@ -383,7 +383,7 @@ de fazer polling no primeiro `200` — que é o que esta própria doc manda faze
 documento. E a certidão é a ÚNICA fonte sem rota de reconciliação (`matric/lista` não cobre
 `certid/*`): perder o pedido é perder o documento **e** ~R$ 77 de emolumento.
 
-O `consultar_daqui_s` do `EM_EMISSAO` sai da `previsao_entrega_em` que a fonte já calculou em horas
+O `intervalo_consulta_segundos` do `EM_EMISSAO` sai da `previsao_entrega_em` que a fonte já calculou em horas
 úteis, com piso de 5 min e teto de 1 h. Os 30 s do caminho normal virariam 480 chamadas para um
 documento só.
 
@@ -451,7 +451,7 @@ cobre a consulta que acaba na hora; a fonte de duas etapas fecha o lote em `EM_E
 horas depois, então quem avisa lá é `CertidaoPedidoService::concluir()`. A certidão de inteiro teor —
 justamente a que motivou o webhook — passa só pelo segundo.
 
-Configuração: `/app/apis/tokens`, gateada por `isOwner()` + assinatura ativa Essencial ou superior,
+Configuração: `/app/apis/tokens`, gateada por `isOwner()` + trial Corporativo vigente ou assinatura ativa Essencial ou superior,
 como o token. O segredo aparece **uma vez**.
 
 ## Fase 5 — Limites — ✅ IMPLEMENTADA

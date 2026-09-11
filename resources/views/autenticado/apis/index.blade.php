@@ -84,8 +84,8 @@
 
         <div class="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">APIs</h1>
-                <p class="text-xs text-gray-500 mt-0.5 max-w-3xl leading-relaxed">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">APIs</h1>
+                <p class="text-sm text-gray-500 mt-0.5 max-w-3xl leading-relaxed">
                     Nossas integrações próprias, documentadas como contrato. Consulta revendida de parceiro não entra aqui.
                 </p>
             </div>
@@ -94,12 +94,12 @@
                      cliente manda para o time de integração dele — que não tem login aqui. Link
                      externo de verdade: sem `data-link`, com `target`. --}}
                 <a href="{{ $urlDocs }}" target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-1.5 border border-gray-300 rounded px-3 py-2 text-xs font-semibold text-gray-700 bg-white hover:border-gray-500 transition">
+                   class="inline-flex items-center gap-1.5 border border-gray-300 rounded px-3 py-2 text-sm font-semibold text-gray-700 bg-white hover:border-gray-500 transition">
                     Doc pública
                 </a>
                 @if($podeGerenciarTokens ?? false)
                     <a href="{{ route('app.apis.tokens') }}" data-link
-                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-xs font-semibold hover:shadow-sm transition"
+                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
                        style="background-color: var(--ui-surface); border-color: var(--ui-action); color: var(--ui-action);">
                         Meus tokens
                     </a>
@@ -107,13 +107,13 @@
                     {{-- Plano em dia, liberação da operação pendente. Mandar para /app/planos aqui
                          faria o cliente tentar comprar o que ele já comprou. --}}
                     <a href="{{ route('app.suporte.index') }}" data-link
-                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-xs font-semibold hover:shadow-sm transition"
+                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
                        style="background-color: var(--ui-surface); border-color: var(--ui-tint-amber-border); color: var(--ui-tint-amber-text);">
                         Pedir acesso à API
                     </a>
                 @elseif(! ($temPlanoApi ?? false))
                     <a href="{{ route('app.planos') }}" data-link
-                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-xs font-semibold hover:shadow-sm transition"
+                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
                        style="background-color: var(--ui-surface); border-color: var(--ui-action); color: var(--ui-action);">
                         API no Essencial
                     </a>
@@ -130,7 +130,7 @@
             fixa sobre estado é frase que envelhece sozinha; esta conta linhas do catálogo.
         --}}
         @if ($qtdAbertas === 0)
-            <p class="text-xs text-gray-600 leading-relaxed max-w-3xl mb-4">
+            <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-4">
                 Nenhuma fonte tem endpoint aberto ainda. A autenticação já está no ar — dá para
                 @if($podeGerenciarTokens ?? false)
                     <a href="{{ route('app.apis.tokens') }}" data-link class="font-semibold underline">emitir um token</a>
@@ -142,7 +142,7 @@
                 e validá-lo em <code class="font-mono">GET /v1/token</code>, sem custo.
             </p>
         @else
-            <p class="text-xs text-gray-600 leading-relaxed max-w-3xl mb-4">
+            <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-4">
                 <span class="font-semibold text-gray-900">{{ $qtdAbertas }} de {{ $total }}</span>
                 com endpoint aberto e cobrando. As demais são contrato publicado com a porta ainda
                 fechada — chamá-las hoje responde <code class="font-mono">404</code>. A documentação
@@ -157,12 +157,12 @@
                 @if ($mostraBusca)
                     <input type="search" id="apis-busca" autocomplete="off"
                            placeholder="Buscar por nome, órgão ou caminho…" aria-label="Buscar API"
-                           class="w-full sm:w-80 text-[13px] border border-gray-300 rounded bg-white py-2 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                           class="w-full sm:w-80 text-sm border border-gray-300 rounded bg-white py-2 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 @endif
 
                 @if ($mostraOrgao)
                     <select id="apis-orgao" aria-label="Filtrar por órgão"
-                            class="w-full sm:w-64 text-[13px] border border-gray-300 rounded bg-white py-2 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            class="w-full sm:w-64 text-sm border border-gray-300 rounded bg-white py-2 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos os órgãos</option>
                         @foreach ($orgaos as $nomeOrgao)
                             <option value="{{ $nomeOrgao }}">{{ $nomeOrgao }}</option>
@@ -170,15 +170,15 @@
                     </select>
                 @endif
 
-                <span id="apis-contador" class="text-[11px] text-gray-500 sm:ml-auto shrink-0">{{ $total }} de {{ $total }}</span>
+                <span id="apis-contador" class="text-sm text-gray-500 sm:ml-auto shrink-0">{{ $total }} de {{ $total }}</span>
             </div>
         @endif
 
         @foreach ([['abertas', 'Disponíveis', $abertas], ['previstas', 'Contrato publicado — porta fechada', $previstas]] as [$id, $titulo, $grupo])
             @if ($grupo !== [])
                 <section data-secao="{{ $id }}" class="mb-4 sm:mb-6">
-                    <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
-                        {{ $titulo }} <span class="text-gray-400">({{ count($grupo) }})</span>
+                    <h2 class="text-base font-semibold text-gray-900 mb-1.5">
+                        {{ $titulo }} <span class="text-gray-500">({{ count($grupo) }})</span>
                     </h2>
 
                     <div class="border border-gray-300 rounded bg-white divide-y divide-gray-200 overflow-hidden">
@@ -194,9 +194,9 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-baseline gap-2 min-w-0">
                                         <span class="text-sm font-semibold text-gray-900 truncate">{{ $spec->nome() }}</span>
-                                        <span class="text-[11px] text-gray-500 truncate hidden sm:inline">{{ $d['orgao'] }}</span>
+                                        <span class="text-sm text-gray-500 truncate hidden sm:inline">{{ $d['orgao'] }}</span>
                                     </div>
-                                    <p class="text-[11px] font-mono text-gray-500 truncate mt-0.5">
+                                    <p class="text-sm font-mono text-gray-500 truncate mt-0.5">
                                         {{ $spec->metodo() }} {{ $spec->caminho() }}
                                     </p>
                                 </div>
@@ -209,10 +209,10 @@
                                         @if ($d['precos'] !== [])
                                             R$ {{ number_format(min($d['precos']), 2, ',', '.') }}
                                         @else
-                                            <span class="text-gray-400">—</span>
+                                            <span class="text-gray-500">—</span>
                                         @endif
                                     </p>
-                                    <p class="text-[11px] text-gray-500 leading-tight mt-0.5">
+                                    <p class="text-sm text-gray-500 leading-tight mt-0.5">
                                         @if ($d['variaPorUf'])a partir de · @endif
                                         {{ $d['jurisdicao'] ?? '—' }}
                                         @if ($d['p50']) · {{ $d['p50'] }}s @endif
@@ -228,7 +228,7 @@
         {{-- Estado vazio da BUSCA (o do catálogo sem nenhuma API não existe: a lista é código). --}}
         <div id="apis-vazio" class="hidden border border-gray-300 rounded bg-white p-6 text-center">
             <p class="text-sm text-gray-600">Nenhuma API encontrada para esse filtro.</p>
-            <button type="button" id="apis-limpar" class="text-xs font-semibold underline mt-2" style="color: var(--ui-tint-action-text);">Limpar filtros</button>
+            <button type="button" id="apis-limpar" class="text-sm font-semibold underline mt-2" style="color: var(--ui-tint-action-text);">Limpar filtros</button>
         </div>
 
     </div>

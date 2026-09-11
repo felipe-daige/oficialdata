@@ -6,14 +6,7 @@ use Illuminate\Support\Facades\URL;
 
 uses(RefreshDatabase::class);
 
-/**
- * O trial de signup deixa de ser prêmio de porta (2026-09-08).
- *
- * Medido antes da mudança: 15 dos 32 usuários nunca confirmaram o e-mail e 14 deles já estavam
- * com os R$ 20 creditados. O saldo é a única coisa que um e-mail descartável vem buscar, então
- * o gate é o CRÉDITO, não a porta — quem não confirma navega, mas não gasta o nosso dinheiro.
- * Consequência desejada: os 60 dias passam a contar da CONFIRMAÇÃO, não do cadastro.
- */
+/** Trial Corporativo e saldo entram no cadastro; confirmar e-mail não renova o benefício. */
 function payloadTrial(array $overrides = []): array
 {
     return array_merge([
@@ -69,23 +62,21 @@ it('recusa a etapa empresa com CNPJ de dígito verificador quebrado', function (
 
 // ------------------------------------------------------- trial retido
 
-it('cria a conta sem creditar o trial enquanto o e-mail não for confirmado', function () {
+it('cria a conta com saldo e trial Corporativo antes da confirmação', function () {
     postTrial(payloadTrial())->assertOk();
 
     $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
 
-    expect((float) $user->credits)->toBe(0.0)
-        ->and($user->trial_used)->toBeFalse()
+    expect((float) $user->credits)->toBe((float) config('trial.saldo_reais'))
+        ->and($user->trial_used)->toBeTrue()
         ->and($user->email_verified_at)->toBeNull();
 });
 
-it('credita o trial quando o e-mail é confirmado', function () {
+it('preserva o saldo do cadastro quando o e-mail é confirmado', function () {
     postTrial(payloadTrial())->assertOk();
     $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
 
-    // O crédito é consequência da confirmação: sem esta asserção o teste passaria mesmo
-    // com o saldo entregue na porta, que é justamente o que esta mudança tira.
-    expect((float) $user->credits)->toBe(0.0);
+    expect((float) $user->credits)->toBe((float) config('trial.saldo_reais'));
 
     $this->get(linkVerificacao($user))->assertRedirect();
 
@@ -95,7 +86,7 @@ it('credita o trial quando o e-mail é confirmado', function () {
         ->and($user->email_verified_at)->not->toBeNull();
 });
 
-it('conta os dias de validade a partir da confirmação, não do cadastro', function () {
+it('conta a validade do cadastro e não reinicia na confirmação', function () {
     postTrial(payloadTrial())->assertOk();
     $user = User::where('email', 'joana@escritorio.com.br')->firstOrFail();
 
@@ -103,10 +94,8 @@ it('conta os dias de validade a partir da confirmação, não do cadastro', func
     $this->get(linkVerificacao($user))->assertRedirect();
 
     $user->refresh();
-    // Comparação por DIA, não por diferença: `diffInDays` trunca os microssegundos entre o
-    // `now()` do crédito e o do teste e devolveria 29 para uma validade de 30 dias corretíssima.
-    // Se o crédito tivesse saído no cadastro, o vencimento cairia 10 dias antes — e isto pega.
-    expect($user->trial_expires_at->isSameDay(now()->addDays((int) config('trial.validade_dias'))))
+    // Confirmar dez dias depois preserva o vencimento original.
+    expect($user->trial_expires_at->isSameDay(now()->addDays((int) config('trial.validade_dias') - 10)))
         ->toBeTrue();
 });
 

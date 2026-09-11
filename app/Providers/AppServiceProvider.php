@@ -108,7 +108,11 @@ class AppServiceProvider extends ServiceProvider
             // Fora de consultas_incluidas de qualquer plano: só entram em lote via seleção avulsa.
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoStjFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrfCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CeatTrtFonte,
+            // Acervo ELETRÔNICO (PJe) do TRT — endpoint e cobrança separados do físico acima.
+            // Só TRT2/TRT7/TRT10 publicam; nos demais fica indisponível sem cobrar.
+            new \App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMptFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpfFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTcuFonte,
@@ -190,7 +194,16 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\JucespFichaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\JucespCompletaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\JucespSimplificadaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\JucespDocumentosFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\JucespDocumentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte,
+            // Caminho DIRETO da linha acima: o MESMO portal da JUCESP, lido pelo nosso robô com o
+            // certificado A1, a R$ 0,00 (a paga cobra R$ 0,28). Fica FORA da vitrine — quem escolhe
+            // o caminho é o `CaminhoDiretoResolver`, não o cliente —, mas ENTRA no registry pela
+            // lição do lote 553: fora dele a fonte entrega e some da tela, porque tudo que percorre
+            // a lista (o presenter do detalhe entre eles) deixa de enxergá-la.
+            new \App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\AnvisaEmpresaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PmSpLicencaBombeirosFonte,
             // Vigilância sanitária estadual (sem credencial, mas exige município do cadastro).
@@ -233,10 +246,32 @@ class AppServiceProvider extends ServiceProvider
             // TJSP: etapa 1 exige credencial do solicitante (GOV.BR/A1); a etapa 2 não. Gated
             // em advocacia.fontes_publicas_liberadas até o smoke confirmar `pais`/`finalidade`.
             new \App\Services\Consultas\Fontes\Advocacia\TjspPedidoCertidaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCertidaoCivelSegundoGrauFonte,
+            // A52/A118 — criminal de 1º grau NO EPROC, a irmã do `pedido-civel` no mesmo portal.
+            // Nasce em janela de admin: falta abrir o PDF e ler se ela responde pelo eproc ou
+            // repete o SAJ da `certidao_tjsp_criminal`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalEprocFonte,
+            // A50/A116 — criminal de 2º grau. Não é portal nem provedor: requerimento por e-mail ao
+            // DEPRO, sem custas (`RequerimentoEmailProvider`). Nasce em janela de admin.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjscPedidoCertidaoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbLicenciamentoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CetesbAreasContaminadasFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaMelhoramentoViarioFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaTombamentoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaAreasContaminadasFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaGeotecnicoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaDesapropriacaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaMetroCptmFonte,
+            // 🔴 Achadas varrendo as 477 camadas do WFS em 2026-09-09 — a planilha do cliente
+            // NÃO pede nenhuma das três, e a primeira é a mais grave da família: imóvel notificado
+            // por função social entra em IPTU progressivo e pode ser desapropriado em títulos, e a
+            // obrigação acompanha o bem. Instanciadas e exercidas antes de entrar nesta lista (erro
+            // de instanciação aqui derruba a aplicação INTEIRA em 500).
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaImovelNotificadoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaTcaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\GeoSampaVegetacaoSignificativaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6CriminalFonte,
             // TJMG/RUPE — a certidão ESTADUAL de Minas, que não existe em fornecedor nenhum. Roda
@@ -258,6 +293,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjmgCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmgProcessosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SefazMgCadinFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\SefazSpCadinFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SefazMgProtestoFonte,
             // SIAM/MG: processos ambientais de Minas (SEMAD/FEAM/IEF/IGAM), origem pública grátis.
             new \App\Services\Consultas\Fontes\Advocacia\SiamProcessosFonte,
@@ -276,6 +312,11 @@ class AppServiceProvider extends ServiceProvider
             // certidão entregue não aparecia na tela. Contratos exercidos antes de entrar nesta
             // lista, como manda o aviso acima.
             new \App\Services\Consultas\Fontes\CndFederalDiretaFonte,
+            // Certidão de Regularidade Fiscal de OBRA (CNO), da MESMA SPA da linha acima — rota
+            // `#/home/cno`, mesmo captcha, mesmo nó amd64. Diferente da irmã, esta é PRODUTO: não
+            // tem gêmea paga em provedor nenhum, então fora da vitrine ela não existe para quem
+            // compra. Gated em `advocacia.fontes_publicas_liberadas` até o smoke com um CNO real.
+            new \App\Services\Consultas\Fontes\CndObraFonte,
 
             // As 5 certidões de DISTRIBUIÇÃO do TJSP (família `pedido-certidao` → `obter-certidao`,
             // sem GOV.BR). Gated em `advocacia.fontes_publicas_liberadas` até o smoke pago: as 5
@@ -285,12 +326,38 @@ class AppServiceProvider extends ServiceProvider
             // Certidão de Regularidade Florestal do IEF/MG — atendimento ASSISTIDO (a origem só
             // emite por requerimento no SEI). Instanciada e exercida antes de entrar aqui.
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoFlorestalMgFonte,
+            // CERTIDÃO da CETESB (assistida, emolumento em UFESP) — irmã em natureza da florestal,
+            // e diferente das duas fontes CETESB de DADO registradas acima.
+            new \App\Services\Consultas\Fontes\Advocacia\CetesbCndFonte,
+            // Certidão do RCPJ pela Central ONRTDPJ (A10/A75) — assistida, como a de cima.
+            // Nasce SEM emolumento configurado, então `pronta()` é false e ela não vende até
+            // alguém medir a tabela do cartório.
+            new \App\Services\Consultas\Fontes\Advocacia\CartorioPjCertidaoFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoAmbientalSvmaFonte,
+            // A31 do checklist de imóvel urbano: Certidão de Auto de Multa (UNAI), pelo mesmo
+            // Portal SP156 e pela mesma chave (Código de Contribuinte) da irmã acima. Nasce sem
+            // preço configurado — a taxa é por página impressa —, então `pronta()` é false até
+            // alguém medir a tabela. Instanciada e exercida antes de entrar nesta lista.
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMultasUnaiFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpspCivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoMpspCriminalFonte,
 
             new \App\Services\Consultas\Fontes\Advocacia\TjspFalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspInventariosFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspCivelDistribuicaoFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalFonte,
+            // As MESMAS 5, pelo SAJ lido por nós (2026-09-11). Caminho de EXECUÇÃO, não produto:
+            // quem troca é o `CaminhoDiretoResolver`, no protocolo e na conferência. Registradas
+            // porque o pedido de etapa 1 direta leva a chave delas e o sweep as busca aqui.
+            // Instanciadas e exercidas antes de entrar nesta lista, como manda o aviso acima.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspFalenciasDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspInventariosDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCivelDistribuicaoDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalDiretaFonte,
+            // TJMS pelo mesmo SAJ: caminho de execução da `certidao_tjms` (cível, modelo 91).
+            new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

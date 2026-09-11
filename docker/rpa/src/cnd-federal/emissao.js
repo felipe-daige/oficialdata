@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 
 import puppeteer from 'puppeteer-core';
 
@@ -11,6 +12,11 @@ import { log } from '../log.js';
  *
  * Contrato medido ponta a ponta em 2026-09-03 — doc completo em `docs/plataforma/rpa/cnd-federal.md`.
  * PJ e PF já entregaram PDF real por este caminho.
+ *
+ * 🟢 **A MESMA SPA emite a Certidão de Regularidade Fiscal de OBRA** (`tipo: 'OBRA'`, rota
+ * `#/home/cno`), que é a linha A52 do checklist de imóvel urbano. O contrato dela foi lido no
+ * bundle da origem em 2026-09-09 e a diferença cabe no mapa `TIPOS` mais um campo de formulário —
+ * ver o docblock do mapa. **Não é robô novo, e não é captcha novo.**
  *
  * 🔴 **O captcha guarda UM passo, não o fluxo:**
  *
@@ -68,6 +74,50 @@ export const CODIGO_RFB = Object.freeze({
 /** Emissão recusada pela origem por dado insuficiente — nunca é veredito sobre o contribuinte. */
 export const SEM_DIREITO = 'SemDireitoCertidao';
 
+/**
+ * `statusEmissao` que são resposta DEFINITIVA da origem — retentar não muda nenhum deles.
+ *
+ * Os quatro saem do enum do próprio bundle da SPA (lido em 2026-09-09): `Sucesso`, `Erro`,
+ * `EmProcessamento`, `SistemaIndisponivel`, `SituacaoCadastralImpeditiva`, `SemDireitoCertidao`,
+ * `DataNascimentoDiferente`, `NaoCadastrado`, `AfericaoCancelada`. Os três primeiros e o
+ * `SistemaIndisponivel` são transitórios (o laço já os trata); os listados aqui são veredito da
+ * origem sobre o ALVO, e devolvê-los como falha do robô faria o motor gastar outras dezenas de
+ * minutos para receber a mesma frase.
+ *
+ * 🔴 Nenhum deles é veredito sobre DÍVIDA. `NaoCadastrado` diz que o CNO não existe;
+ * `AfericaoCancelada`, que aquela aferição foi cancelada; `SituacaoCadastralImpeditiva`, que o
+ * cadastro impede a emissão. Quem chama traduz cada um — jamais em "Positiva", jamais em `retry`.
+ */
+export const STATUS_DEFINITIVOS = Object.freeze([
+  SEM_DIREITO,
+  'NaoCadastrado',
+  'AfericaoCancelada',
+  'SituacaoCadastralImpeditiva',
+]);
+
+/**
+ * As três portas da MESMA SPA, e tudo o que muda entre elas.
+ *
+ * 🔴 **A Certidão de Regularidade Fiscal de Obra (`OBRA`) sai daqui, e não de um robô novo** — é a
+ * linha A52 do Anexo I da vertical imobiliária. Rota, sigla, enum do NI, tamanho do documento e
+ * piso do período são a diferença INTEIRA: captcha, sessão, ordem consultar-antes-de-emitir,
+ * download em base64 e o tratamento dos desfechos definitivos já estavam pagos e não se tocam.
+ *
+ * `sigla` e `enumNi` NÃO são sinônimos e nem se derivam um do outro — os dois vão no MESMO corpo
+ * (`tipoContribuinte` e `tipoContribuinteEnum`), com grafias diferentes. Vêm do bundle da origem:
+ * `{[CNPJ]:{sigla:'PJ'}, [CPF]:{sigla:'PF'}, [CNO]:{sigla:'OBRA'}}`. Trocar um pelo outro devolve
+ * `032`, que é o código de parâmetro recusado.
+ *
+ * `desde` é o piso do período de consulta de 2ª via, declarado pela própria tela: a certidão de
+ * obra só existe a partir de 01/06/2021 (contra 01/09/2005 das outras duas). Pedir antes disso é
+ * pedir por um acervo que não existe.
+ */
+const TIPOS = Object.freeze({
+  PJ: { rota: 'cnpj', sigla: 'PJ', enumNi: 'CNPJ', digitos: 14, desde: null },
+  PF: { rota: 'cpf', sigla: 'PF', enumNi: 'CPF', digitos: 11, desde: null },
+  OBRA: { rota: 'cno', sigla: 'OBRA', enumNi: 'CNO', digitos: 12, desde: '2021-06-01' },
+});
+
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 const sorteio = (min, max) => Math.round(min + Math.random() * (max - min));
 
@@ -81,27 +131,97 @@ const sorteio = (min, max) => Math.round(min + Math.random() * (max - min));
  * propriedade EXISTE. Trocávamos uma marca por outra, e `undefined` é de navegador que não é
  * Chromium.
  *
- * Lançando o binário direto, `webdriver` é `false` nativo, sem forjar nada — e toda peça que o
- * disfarce mentia já foi eliminada por medição (perfil, egresso, marca, GPU, histórico).
- * Medições: `docs/plataforma/rpa/cnd-federal.md`.
+ * 🔴 **CORRIGIDO em 2026-09-09: a parte sobre `webdriver` estava ERRADA.** Lançar o binário à mão
+ * evita `--enable-automation`, e só. Quem acende `navigator.webdriver` é ANEXAR O CDP — que é
+ * exatamente o que `puppeteer.connect` faz logo abaixo. Medido nas duas versões de Chrome do host:
  *
- * ⚠️ As flags são as da sonda, letra por letra. Em particular **não** entra
- * `--disable-blink-features=AutomationControlled`: a sonda passou sem ela, e acrescentar bandeira
- * que a receita medida não tinha é reintroduzir variável num experimento que já fechou.
+ *   | receita | Chrome 152 | Chrome 153 |
+ *   |---|---|---|
+ *   | como estava em produção            | `webdriver = true`  | `webdriver = true`  |
+ *   | + `--disable-blink-features=AutomationControlled` | `webdriver = false` | `webdriver = false` |
+ *
+ * Ou seja: o robô rodou desde sempre com a bandeira de automação mais lida que existe, ACESA,
+ * acreditando o contrário. A flag entrou por isso.
+ *
+ * ⚠️ **E ela NÃO resolveu o `023`** — medido no mesmo dia, mesmo alvo, mesmo IP: 4/4 recusadas com
+ * `webdriver = false`. Fica porque apagar um sinal real de automação é certo por si só, não porque
+ * tenha destravado a origem. Quem for investigar o `023` de novo: esta pista está QUEIMADA.
+ * Medições: `docs/plataforma/rpa/cnd-federal.md`.
  *
  * ⚠️ Vale para ESTE alvo. ONR, JUCER e TJMG continuam no `navegador.js` compartilhado — lá o stealth
  * é o que faz funcionar.
  */
-const PORTA_CDP = 9333;
+/**
+ * Porta de depuração EFÊMERA, escolhida pelo kernel e lida do `DevToolsActivePort` do perfil.
+ *
+ * 🔴 Era fixa (9333), e porta fixa não falha alto — falha CALADA e no alvo errado. Um chrome órfão
+ * (medição manual, volta que escapou do `finally`, container reiniciado no meio) continua ouvindo
+ * em 9333; o chrome novo não consegue ligar na porta ocupada e MORRE, mas o laço de espera abaixo
+ * recebe `200` do órfão e conecta nele — outro perfil, outra sessão, e um `processo.pid` que não é
+ * o dono do browser, então o `kill` do `finally` mata a casca e deixa o órfão vivo para envenenar a
+ * próxima volta. Foi o que derrubou jobs reais de `cnd_federal` em 2026-09-04.
+ *
+ * Com porta 0 cada volta ganha a sua, o arquivo vive DENTRO do `--user-data-dir` desta volta, e
+ * conectar no browser de outra pessoa deixa de ser possível por construção.
+ */
+const lerPortaDevTools = (perfil) => {
+  try {
+    const porta = Number(readFileSync(`${perfil}/DevToolsActivePort`, 'utf8').split('\n')[0]);
+
+    return Number.isInteger(porta) && porta > 0 ? porta : null;
+  } catch {
+    // O arquivo só aparece quando o chrome termina de subir.
+    return null;
+  }
+};
+
+/** Apaga o `--user-data-dir` da volta. Descartável por construção — cada volta abre o seu. */
+const descartarPerfil = (perfil) => {
+  try {
+    rmSync(perfil, { recursive: true, force: true });
+  } catch { /* já sumiu, ou o kernel ainda está soltando; o /tmp do contêiner é efêmero */ }
+};
 
 const abrirNavegadorProprio = async () => {
-  const perfil = `/tmp/cnd-perfil-${Date.now()}`;
+  // O pid entra no nome porque o `Date.now()` de duas voltas coladas pode empatar em ms.
+  const perfil = `/tmp/cnd-perfil-${Date.now()}-${process.pid}`;
+
+  // 🔴 EGRESSO PRÓPRIO desta rota, e ele é OPT-IN — `RPA_CND_PROXY` vazio deixa tudo como estava.
+  //
+  // Existe para responder a pergunta nº 1 em aberto do doc: **perfil corrigido + IP residencial
+  // nunca foram testados juntos**. O teste que reprovou o IP residencial (0/60) rodou às 20:31 UTC
+  // e o WebGL nulo — o sinal de maior peso — só foi descoberto às 22:03 UTC; conclui-se dali "IP
+  // não é a causa" com o navegador ainda quebrado. Hoje o perfil está certo e falta refazer.
+  //
+  // ⚠️ Variável PRÓPRIA, e não o `config.proxy` compartilhado: aquele é o proxy BR de datacenter
+  // que ONR/JUCER/TJMG usam por questão de ENDEREÇO (origem estadual barra IP estrangeiro). Este
+  // aqui é experimento de REPUTAÇÃO, e ligar o compartilhado mandaria as três outras famílias por
+  // um túnel doméstico que ninguém pediu — quebrando o que funciona para testar o que não funciona.
+  //
+  // ⚠️ `--proxy-bypass-list=<-loopback>` é obrigatório: sem ele a porta de depuração em 127.0.0.1
+  // sai pelo túnel e volta, e o `puppeteer.connect` nunca fecha.
+  const proxy = (process.env.RPA_CND_PROXY ?? '').trim();
 
   const processo = spawn(config.navegador.executavel, [
-    `--remote-debugging-port=${PORTA_CDP}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${perfil}`,
+    ...(proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=<-loopback>'] : []),
     '--no-sandbox',
     '--disable-setuid-sandbox',
+    // 🔴 SEM ISTO `navigator.webdriver` é `true`, e ele é a bandeira de automação mais lida que
+    // existe — o hCaptcha a consulta direto.
+    //
+    // O docblock acima afirmava o contrário ("lançando o binário direto, `webdriver` é `false`
+    // nativo") e mandava NÃO acrescentar esta flag. Medido em 2026-09-09, nas duas versões de
+    // Chrome que existem no host (152 e 153): a receita de produção dá `true` nas duas, e com esta
+    // flag dá `false` nas duas. Não é `puppeteer.launch` que acende a marca — é ANEXAR O CDP, que
+    // é justamente o que `puppeteer.connect` faz. Lançar o binário à mão evita `--enable-automation`
+    // e nada mais.
+    //
+    // ⚠️ A proibição antiga não era teimosia: ela dizia "não reintroduza variável que a medição de
+    // 8/10 não tinha". O que a medição de hoje mostra é que a variável SEMPRE esteve lá, acesa —
+    // então a flag não acrescenta nada ao experimento, ela conserta o que se acreditava já correto.
+    '--disable-blink-features=AutomationControlled',
     // Sem estas três, `getContext('webgl')` devolve NULL sob Xvfb — e máquina de gente sempre tem
     // WebGL. Contexto ausente denuncia mais que renderizador por software.
     '--use-gl=angle',
@@ -126,22 +246,24 @@ const abrirNavegadorProprio = async () => {
   // continua idêntico; só o passo encolheu.
   for (let i = 0; i < 300; i++) {
     try {
-      const r = await fetch(`http://127.0.0.1:${PORTA_CDP}/json/version`);
-      if (r.ok) {
+      const porta = lerPortaDevTools(perfil);
+      const r = porta === null ? null : await fetch(`http://127.0.0.1:${porta}/json/version`);
+      if (r?.ok) {
         const navegador = await puppeteer.connect({
-          browserURL: `http://127.0.0.1:${PORTA_CDP}`,
+          browserURL: `http://127.0.0.1:${porta}`,
           defaultViewport: null,
           // Máquina lenta: com o padrão de 180 s, `Runtime.callFunctionOn` estourava no meio.
           protocolTimeout: 300000,
         });
 
-        return { navegador, processo };
+        return { navegador, processo, perfil };
       }
     } catch { /* ainda subindo */ }
     await dorme(200);
   }
 
   try { processo.kill('SIGKILL'); } catch { /* já morto */ }
+  descartarPerfil(perfil);
   throw new FalhaRpa(CODIGO.NAVEGADOR, 'o chrome não abriu a porta de depuração', { recuperavel: true });
 };
 
@@ -158,8 +280,8 @@ const nascimentoParaTela = (v) => {
  * token — o mesmo princípio já provado no solucionador do gov.br (`jucer/desafio.js`). Token
  * comprado pronto carrega a sessão de quem resolveu e a origem recusa.
  */
-const tentarAbrirSessao = async (page, { ni, tipo, nascimento }) => {
-  const rota = tipo === 'PJ' ? 'cnpj' : 'cpf';
+const tentarAbrirSessao = async (page, { ni, tipo, nascimento, afericao }) => {
+  const rota = TIPOS[tipo].rota;
   let resposta = null;
 
   const ouvinte = async (r) => {
@@ -201,6 +323,18 @@ const tentarAbrirSessao = async (page, { ni, tipo, nascimento }) => {
       const dn = await page.$('input[name=dataNascimento]');
       if (!dn) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'a tela de CPF não trouxe o campo de nascimento', { recuperavel: true });
       await dn.type(nascimentoParaTela(nascimento), { delay: sorteio(90, 180) });
+      await dorme(sorteio(600, 1200));
+    }
+
+    // 🔴 A obra tem o SEU segundo campo obrigatório, e vale a mesma lição que o nascimento do CPF
+    // custou: sem ele o formulário não submete NEM RECLAMA, e o sintoma ("sem resposta") é
+    // indistinguível de captcha recusado. São 3 dígitos e a própria tela completa com zeros —
+    // `000` é o padrão de quem não tem aferição própria, não é "campo vazio".
+    if (tipo === 'OBRA') {
+      const af = await page.$('input[name=afericao]');
+      if (!af) throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'a tela de CNO não trouxe o campo de aferição', { recuperavel: true });
+      await af.click({ delay: 60 });
+      await af.type(String(afericao ?? '000'), { delay: sorteio(90, 180) });
       await dorme(sorteio(600, 1200));
     }
 
@@ -259,7 +393,7 @@ const tentarAbrirSessao = async (page, { ni, tipo, nascimento }) => {
  * (não "EMISSAO"), `periodoInicio`/`periodoFim` (NÃO "dataInicial"/"dataFinal", que são só o `name`
  * dos INPUTs). Cada um desses erros devolve `032`.
  */
-const consultarEBaixar = async (page, { ni, tipo, idConsulta }) => page.evaluate(async ({ ni, tipo, idConsulta }) => {
+const consultarEBaixar = async (page, { ni, tipo, idConsulta, afericao }) => page.evaluate(async ({ ni, sigla, enumNi, desde, idConsulta, afericao }) => {
   const pedir = (u, o) => fetch(u, { credentials: 'include', ...o })
     .then(async (x) => ({ http: x.status, json: await x.json().catch(() => ({})) }));
 
@@ -267,17 +401,24 @@ const consultarEBaixar = async (page, { ni, tipo, idConsulta }) => page.evaluate
   const iso = (d) => d.toISOString().slice(0, 10);
   // Janela de 12 meses, o padrão da própria tela. A CND vale 180 dias, então isso cobre as válidas
   // e ainda mostra as expiradas recentes.
-  const inicio = new Date(hoje.getFullYear() - 1, hoje.getMonth(), hoje.getDate());
+  const doze = new Date(hoje.getFullYear() - 1, hoje.getMonth(), hoje.getDate());
+  // ⚠️ Piso declarado pela origem por tipo de alvo (a certidão de obra começa em 01/06/2021).
+  // Hoje a janela de 12 meses nunca o alcança; a trava existe para o dia em que alguém a alargar —
+  // pedir período anterior ao acervo é pedir por documento que não pode existir.
+  const inicio = desde && iso(doze) < desde ? desde : iso(doze);
 
   const lista = await pedir('/servico/certidoes/api/consulta', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       ni,
-      tipoContribuinte: tipo,
-      tipoContribuinteEnum: tipo === 'PJ' ? 'CNPJ' : 'CPF',
+      tipoContribuinte: sigla,
+      tipoContribuinteEnum: enumNi,
+      // Só a obra tem aferição; nas outras duas o campo vai `undefined` e o `JSON.stringify` o
+      // omite — que é exatamente como a SPA se comporta (o objeto dela carrega a chave nula).
+      identificadorAfericao: afericao ?? undefined,
       tipoPesquisa: 'DATA_EMISSAO',
-      periodoInicio: iso(inicio),
+      periodoInicio: inicio,
       periodoFim: iso(hoje),
       idConsulta,
     }),
@@ -311,7 +452,7 @@ const consultarEBaixar = async (page, { ni, tipo, idConsulta }) => page.evaluate
   }
 
   return { nome: lista.json.nome ?? null, certidao: valida, certidoes, pdf: via.json.pdf };
-}, { ni, tipo, idConsulta });
+}, { ni, sigla: TIPOS[tipo].sigla, enumNi: TIPOS[tipo].enumNi, desde: TIPOS[tipo].desde, idConsulta, afericao });
 
 /**
  * Passo 3 — emite uma certidão NOVA. Só é chamado quando não há válida no período.
@@ -320,9 +461,12 @@ const consultarEBaixar = async (page, { ni, tipo, idConsulta }) => page.evaluate
  * SPA que repolla. Repetir aqui NÃO é nova emissão — é a mesma, ainda sendo montada do outro lado.
  * O teto existe para isto nunca virar laço infinito.
  */
-const emitirNova = async (page, { ni, tipo, nascimento }) => {
-  const corpo = { ni, tipoContribuinte: tipo, tipoContribuinteEnum: tipo === 'PJ' ? 'CNPJ' : 'CPF' };
+const emitirNova = async (page, { ni, tipo, nascimento, afericao }) => {
+  const corpo = { ni, tipoContribuinte: TIPOS[tipo].sigla, tipoContribuinteEnum: TIPOS[tipo].enumNi };
   if (tipo === 'PF' && nascimento) corpo.dataNascimento = nascimento;
+  // Mesmo campo do passo 1 e do passo 2: o trio (ni, tipoContribuinteEnum, identificadorAfericao) é
+  // o que endereça a obra em TODAS as chamadas — a SPA o carrega inteiro entre as telas.
+  if (tipo === 'OBRA') corpo.identificadorAfericao = afericao ?? '000';
 
   // ⚠️ Janela de ~72 s preservada, passo de 6 s → 1,5 s. A origem monta a certidão em ~5 s e o
   // próprio SPA repolla nesse ritmo; com passo de 6 s pagava-se até 6 s de atraso POR VOLTA sobre
@@ -369,21 +513,26 @@ const emitirNova = async (page, { ni, tipo, nascimento }) => {
  * @param {number}   orcamentoMs    relógio de parede total; deixe folga para o HTTP de quem chama
  * @returns {Promise<{estado:string, pdf:string|null, tentativas:number, codigo:string|null}>}
  */
-export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascimento = null, teto = 40, orcamentoMs = 0 } = {}) => {
+export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascimento = null, afericao = null, teto = 40, orcamentoMs = 0 } = {}) => {
   const documento = String(ni ?? '').replace(/\D/g, '');
   const alvo = tipo.toUpperCase();
   const comecou = Date.now();
 
-  if (alvo === 'PJ' && documento.length !== 14) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'CNPJ precisa de 14 dígitos');
+  if (!TIPOS[alvo]) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `tipo ${alvo} não existe nesta SPA (use PJ, PF ou OBRA)`);
   }
-  if (alvo === 'PF' && documento.length !== 11) {
-    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'CPF precisa de 11 dígitos');
+  if (documento.length !== TIPOS[alvo].digitos) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `${alvo} precisa de ${TIPOS[alvo].digitos} dígitos`);
   }
   // A origem exige nascimento para PF — a mesma regra que a fonte paga já aplica.
   if (alvo === 'PF' && !nascimento) {
     throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'CPF exige data de nascimento (AAAA-MM-DD)');
   }
+  // Aferição SEMPRE preenchida na obra: `000` é o valor de quem não tem uma, e a própria tela
+  // completa com zeros à esquerda. Campo em branco não submete o formulário.
+  const afericaoObra = alvo === 'OBRA'
+    ? String(afericao ?? '').replace(/\D/g, '').padStart(3, '0').slice(-3) || '000'
+    : null;
 
   let ultimoCodigo = null;
   // Voltas REALMENTE executadas — pode ser menor que `teto` quando o orçamento fecha antes.
@@ -406,13 +555,13 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
     // veredito anterior — a tentativa seguinte nasceria condenada.
     // Navegador NOVO a cada volta, e não contexto reusado: token de hCaptcha é de uso único, e a
     // aba que levou um veredito carrega o estado dele.
-    const { navegador, processo } = await abrirNavegadorProprio();
+    const { navegador, processo, perfil } = await abrirNavegadorProprio();
     const page = (await navegador.pages())[0] ?? await navegador.newPage();
 
     try {
       // Sem `setViewport`: a janela real do Xvfb já é 1920×1040, e emulação de viewport quebra a
       // coerência entre `innerHeight`, `outerHeight` e `screen` — que é lida por quem pontua risco.
-      const porta = await tentarAbrirSessao(page, { ni: documento, tipo: alvo, nascimento });
+      const porta = await tentarAbrirSessao(page, { ni: documento, tipo: alvo, nascimento, afericao: afericaoObra });
       const corpo = porta?.corpo ?? '';
       ultimoCodigo = (corpo.match(/"codigo":"(\d+)"/) ?? [])[1] ?? null;
       const idConsulta = (corpo.match(/"idConsulta":"([^"]+)"/) ?? [])[1] ?? null;
@@ -424,6 +573,7 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
       // com respostas diferentes, indistinguíveis no diagnóstico.
       if (!idConsulta) {
         log.info('cnd-federal: porta fechada', {
+          tipo: alvo,
           tentativa,
           codigo: ultimoCodigo ?? 'sem resposta',
           http: porta?.status ?? null,
@@ -431,9 +581,9 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
       }
 
       if (idConsulta) {
-        log.info('cnd-federal: sessão aberta', { tentativas: tentativa });
+        log.info('cnd-federal: sessão aberta', { tipo: alvo, tentativas: tentativa });
 
-        const achado = await consultarEBaixar(page, { ni: documento, tipo: alvo, idConsulta });
+        const achado = await consultarEBaixar(page, { ni: documento, tipo: alvo, idConsulta, afericao: afericaoObra });
 
         if (achado.pdf) {
           const bytes = Buffer.from(achado.pdf, 'base64').length;
@@ -453,7 +603,7 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
         // Nenhuma certidão válida no período: aí sim vale gastar uma emissão.
         if (achado.semCertidaoValida) {
           log.info('cnd-federal: sem certidão válida, emitindo nova', { tentativas: tentativa });
-          const nova = await emitirNova(page, { ni: documento, tipo: alvo, nascimento });
+          const nova = await emitirNova(page, { ni: documento, tipo: alvo, nascimento, afericao: afericaoObra });
 
           if (nova.pdf) {
             const bytes = Buffer.from(nova.pdf, 'base64').length;
@@ -470,7 +620,9 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
             via: 'emissao',
             nome: achado.nome,
             tentativas: tentativa,
-            codigo: nova.statusEmissao === SEM_DIREITO ? SEM_DIREITO : (nova.codigo ?? CODIGO_RFB.EMISSAO_INDISPONIVEL),
+            codigo: STATUS_DEFINITIVOS.includes(nova.statusEmissao)
+              ? nova.statusEmissao
+              : (nova.codigo ?? CODIGO_RFB.EMISSAO_INDISPONIVEL),
             mensagem: nova.mensagem,
           };
         }
@@ -515,6 +667,10 @@ export const emitirCndFederal = async (_abrirContexto, { ni, tipo = 'PJ', nascim
       try { processo.kill('SIGKILL'); } catch { /* pai já morto */ }
       // Só o tempo de o SIGKILL ser colhido pelo kernel e a memória voltar — não é backoff.
       await dorme(500);
+      // Perfil é descartável e pesa ~30-60 MB por volta. Ninguém apagava, e num teto de 40
+      // tentativas isso é ~2 GB de `/tmp` por consulta numa instância que tem 956 MB de RAM.
+      // Depois do kill: o chrome ainda escreve no perfil enquanto vive.
+      descartarPerfil(perfil);
     }
 
     // 🔴 A espera entre voltas é POR CÓDIGO, e a assimetria é o ponto — os dois desfechos têm

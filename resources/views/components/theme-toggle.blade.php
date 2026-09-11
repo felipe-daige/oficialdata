@@ -1,6 +1,6 @@
 @props(['class' => '', 'label' => false])
 
-@php($temaLiberado = (bool) (auth()->user()?->is_admin))
+@php($temaLiberado = \App\Support\Marca::requisicaoNoHostApi() || (bool) (auth()->user()?->is_admin))
 
 @if($temaLiberado)
     <button type="button"
@@ -21,8 +21,9 @@
         @endif
     </button>
 @else
-    {{-- Fora do admin: mesmo lugar na tela, sem função. Nada de data-theme-toggle — theme.js
-         ignora este botão, e theme-head.blade.php já trava data-theme="light" antes da pintura. --}}
+    {{-- Fora do host da API e do perfil admin: mesmo lugar na tela, sem função. Nada de
+         data-theme-toggle — theme.js ignora este botão, e theme-head.blade.php já trava
+         data-theme="light" antes da pintura. --}}
     <button type="button"
             disabled
             aria-label="Modo escuro — em breve"

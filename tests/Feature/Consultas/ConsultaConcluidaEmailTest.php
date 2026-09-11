@@ -232,3 +232,189 @@ it('não manda e-mail quando o lote não arquivou documento nenhum', function ()
 
     Notification::assertNotSentTo($user, ConsultaConcluidaNotification::class);
 });
+
+it('documento ÚNICO vai como PDF, nunca dentro de um ZIP', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    resultadoComFontes($loteId, $participanteId, $userId, [
+        'cnd_federal' => ['Negativa', true],
+    ]);
+
+    $alvos = (new ReflectionClass(AvisoConsultaConcluidaService::class))->getMethod('alvosDoLote');
+    $alvos->setAccessible(true);
+    $payload = $alvos->invoke(app(AvisoConsultaConcluidaService::class), $loteId);
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payload))->toMail($user);
+    $html = collect($mail->introLines)->map(fn ($l) => (string) $l)->implode("\n");
+
+    // 🔴 82% dos kits têm UM documento (117 de 143, medido em 2026-09-04): compactar um PDF
+    // sozinho não junta nada — só obriga o cliente a descompactar para ver um arquivo.
+    expect($mail->rawAttachments)->toHaveCount(1)
+        ->and($mail->rawAttachments[0]['name'])->toEndWith('.pdf')
+        ->and($mail->rawAttachments[0]['name'])->not->toContain('.zip')
+        ->and($mail->rawAttachments[0]['options']['mime'] ?? null)->toBe('application/pdf')
+        // O PDF vai inteiro, não o caminho no disco.
+        ->and($mail->rawAttachments[0]['data'])->toStartWith('%PDF')
+        // E o texto não pode prometer ZIP.
+        ->and($html)->not->toContain('ZIP');
+});
+
+it('documento único que NÃO é PDF continua indo com o mime certo', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    // 5 dos 399 comprovantes medidos são HTML (espelho de tela que a origem não dá em PDF).
+    $path = "comprovantes/{$userId}/2026/09/esaj__X.html";
+    Storage::disk('local')->put($path, '<html>espelho</html>');
+    ConsultaResultado::create([
+        'consulta_lote_id' => $loteId,
+        'participante_id' => $participanteId,
+        'status' => 'sucesso',
+        'resultado_dados' => [
+            'consultas_realizadas' => ['esaj_tjsp_processos'],
+            'esaj_tjsp_processos' => ['status' => 'Positiva', 'comprovante_arquivo' => $path],
+        ],
+    ]);
+
+    $alvos = (new ReflectionClass(AvisoConsultaConcluidaService::class))->getMethod('alvosDoLote');
+    $alvos->setAccessible(true);
+    $payload = $alvos->invoke(app(AvisoConsultaConcluidaService::class), $loteId);
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payload))->toMail($user);
+
+    expect($mail->rawAttachments[0]['name'])->toEndWith('.html')
+        ->and($mail->rawAttachments[0]['options']['mime'] ?? null)->toBe('text/html');
+});
+
+it('não lista sub-bloco do cadastro como se fosse fonte consultada', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    $path = "comprovantes/{$userId}/2026/09/cnd_federal__X.pdf";
+    Storage::disk('local')->put($path, '%PDF-1.7 cnd');
+
+    // 🔴 O shape REAL do lote 574 em produção: `consultas_realizadas` mistura a fonte paga com os
+    // pedaços internos do pipeline cadastral, que não têm status nem documento. O e-mail listava
+    // os quatro como linhas vazias ("—") e ainda dizia "Consultamos 5 fontes oficiais".
+    ConsultaResultado::create([
+        'consulta_lote_id' => $loteId,
+        'participante_id' => $participanteId,
+        'status' => 'sucesso',
+        'resultado_dados' => [
+            'consultas_realizadas' => ['endereco', 'cnaes', 'qsa', 'historico_simples', 'cnd_federal'],
+            'endereco' => ['logradouro' => 'RUA X'],
+            'cnaes' => [['codigo' => '6201-5/01']],
+            'qsa' => [['nome' => 'FULANO']],
+            'historico_simples' => [],
+            'cnd_federal' => ['status' => 'Negativa', 'comprovante_arquivo' => $path],
+        ],
+    ]);
+
+    $alvos = (new ReflectionClass(AvisoConsultaConcluidaService::class))->getMethod('alvosDoLote');
+    $alvos->setAccessible(true);
+    $payload = $alvos->invoke(app(AvisoConsultaConcluidaService::class), $loteId);
+
+    $chaves = collect($payload[0]['fontes'])->pluck('chave')->all();
+
+    expect($chaves)->toBe(['cnd_federal']);
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payload))->toMail($user);
+    $html = collect($mail->introLines)->map(fn ($l) => (string) $l)->implode("\n");
+
+    // A contagem tem de bater com o que a tela de consultas mostra.
+    expect($html)->toContain('1 fonte oficial')
+        ->and($html)->not->toContain('5 fontes')
+        // Nenhuma linha vazia: campo sem resultado não é informação, é ruído.
+        ->and($html)->not->toContain('Cnaes')
+        ->and($html)->not->toContain('Qsa')
+        ->and($html)->not->toContain('Historico Simples')
+        ->and($html)->not->toContain('Endereco');
+});
+
+it('o assunto abre pelo ALVO, que é o que distingue um aviso do outro', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    resultadoComFontes($loteId, $participanteId, $userId, ['cnd_federal' => ['Negativa', true]]);
+
+    $alvos = (new ReflectionClass(AvisoConsultaConcluidaService::class))->getMethod('alvosDoLote');
+    $alvos->setAccessible(true);
+    $payload = $alvos->invoke(app(AvisoConsultaConcluidaService::class), $loteId);
+    $nome = $payload[0]['nome'];
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payload))->toMail($user);
+
+    // 🔴 O nome vinha no FIM ("Consulta concluída · nada consta · HIDRATOP...") e a caixa de
+    // entrada corta antes de chegar nele — quem recebe vários avisos não sabe qual é qual sem
+    // abrir. Quem distingue um e-mail do outro é o ALVO, então ele abre a linha.
+    expect($mail->subject)->toStartWith($nome)
+        ->and($mail->subject)->toContain('nada consta');
+
+    // E o corpo diz de quem é ANTES de dizer o resultado.
+    $html = collect($mail->introLines)->map(fn ($l) => (string) $l)->implode("\n");
+    expect($html)->toContain($nome);
+});
+
+it('com vários alvos o assunto diz quantos, sem escolher um', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    resultadoComFontes($loteId, $participanteId, $userId, ['cnd_federal' => ['Negativa', true]]);
+
+    $payloadUm = [
+        ['nome' => 'ALFA LTDA', 'documento' => '11222333000181', 'fontes' => [['chave' => 'cnd_federal', 'status' => 'Negativa', 'arquivo' => null]]],
+        ['nome' => 'BETA LTDA', 'documento' => '11444777000161', 'fontes' => [['chave' => 'cnd_federal', 'status' => 'Negativa', 'arquivo' => null]]],
+    ];
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payloadUm))->toMail($user);
+
+    // Escolher um dos dois para o assunto faria o e-mail parecer ser só daquele.
+    expect($mail->subject)->toContain('2 alvos')
+        ->and($mail->subject)->not->toContain('ALFA');
+});
+
+it('o cartão de resultado diz DE QUEM é, não só qual foi', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    resultadoComFontes($loteId, $participanteId, $userId, ['cnd_federal' => ['Negativa', true]]);
+
+    $alvos = (new ReflectionClass(AvisoConsultaConcluidaService::class))->getMethod('alvosDoLote');
+    $alvos->setAccessible(true);
+    $payload = $alvos->invoke(app(AvisoConsultaConcluidaService::class), $loteId);
+    $nome = $payload[0]['nome'];
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payload))->toMail($user);
+    $hero = (string) collect($mail->introLines)->first(fn ($l) => str_contains((string) $l, 'Nada consta'));
+
+    // 🔴 O nome só existia no cabeçalho CINZA da tabela, em 10px — o olho lê aquilo como legenda
+    // de seção, não como "este e-mail é sobre esta empresa". O cartão é onde o olho pousa, e ele
+    // dizia só o veredito. Identidade e resultado têm de estar na MESMA peça.
+    expect($hero)->toContain($nome)
+        ->and($hero)->not->toContain('Resultado da consulta');
+});
+
+it('com vários alvos o cartão volta a ser genérico', function () {
+    Storage::fake('local');
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = userQueQuerOKit($userId);
+
+    $payload = [
+        ['nome' => 'ALFA LTDA', 'documento' => '11222333000181', 'fontes' => [['chave' => 'cnd_federal', 'status' => 'Negativa', 'arquivo' => null]]],
+        ['nome' => 'BETA LTDA', 'documento' => '11444777000161', 'fontes' => [['chave' => 'cnd_federal', 'status' => 'Negativa', 'arquivo' => null]]],
+    ];
+
+    $mail = (new ConsultaConcluidaNotification($loteId, $payload))->toMail($user);
+    $hero = (string) collect($mail->introLines)->first(fn ($l) => str_contains((string) $l, 'Nada consta'));
+
+    // Nomear um dos dois no cartão faria o veredito parecer ser só dele.
+    expect($hero)->toContain('Resultado da consulta')
+        ->and($hero)->not->toContain('ALFA');
+});

@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
 use App\Services\Consultas\Contracts\FonteEntregaEmail;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
@@ -31,7 +32,7 @@ use App\Support\Documento;
  * Etapa 1 no `AtendimentoAssistidoProvider`; etapa 2 pela trilha de e-mail já existente — o
  * operador devolve o resultado da busca com o print da tela do portal.
  */
-class ObitoRegistroFonte extends FonteCertidaoInfoSimples implements FonteEntregaEmail, FontePrecoDinamico
+class ObitoRegistroFonte extends FonteCertidaoInfoSimples implements FonteAtendimentoAssistido, FonteEntregaEmail, FontePrecoDinamico
 {
     public const CHAVE = 'obito_registro';
 
@@ -168,5 +169,45 @@ class ObitoRegistroFonte extends FonteCertidaoInfoSimples implements FonteEntreg
     public function prazoEmailDias(): int
     {
         return (int) config('crc.prazo_busca_dias', 5);
+    }
+
+    // ── O que a fila do operador mostra. Ver `FonteAtendimentoAssistido`.
+
+    public function portalOperador(): string
+    {
+        return 'https://www.registrocivil.org.br/';
+    }
+
+    public function balcaoOperador(): string
+    {
+        return 'Cartório de Registro Civil · busca do assento de óbito';
+    }
+
+    /** @return list<string> */
+    public function passosOperador(): array
+    {
+        return [
+            'Fazer a busca do assento pelo nome e, quando houver, pela data do óbito e nome da mãe.',
+            'Anotar cartório, livro e folha — é o que a certidão exige e o que esta consulta entrega.',
+            'Registrar o protocolo/localizador aqui na fila.',
+            'Entregar o resultado por aqui quando concluir.',
+        ];
+    }
+
+    /**
+     * ⚠️ Rótulos da ORIGEM, não os nossos — o operador procura o campo com o nome que o formulário
+     * dela usa.
+     *
+     * @return array<string, string>
+     */
+    public function camposOperador(): array
+    {
+        return [
+            'nome' => 'Nome do falecido',
+            'data_obito' => 'Data do óbito',
+            'nome_mae' => 'Nome da mãe',
+            'municipio' => 'Município',
+            'uf' => 'UF',
+        ];
     }
 }

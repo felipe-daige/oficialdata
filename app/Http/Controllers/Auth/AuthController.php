@@ -94,7 +94,7 @@ class AuthController extends Controller
 
         if ($request->ajax()) {
             return view('landing_page.auth.agendar', [
-                'whatsAppUrl' => 'https://wa.me/5567999844366?text='.rawurlencode($whatsAppMessage),
+                'whatsAppUrl' => config('support.comercial_whatsapp_url').'?text='.rawurlencode($whatsAppMessage),
             ]);
         }
 
@@ -108,7 +108,7 @@ class AuthController extends Controller
                 'og_type' => 'website',
                 'og_title' => 'Contato comercial — OficialData',
             ],
-            'whatsAppUrl' => 'https://wa.me/5567999844366?text='.rawurlencode($whatsAppMessage),
+            'whatsAppUrl' => config('support.comercial_whatsapp_url').'?text='.rawurlencode($whatsAppMessage),
         ]);
     }
 
@@ -255,7 +255,7 @@ class AuthController extends Controller
                     'success' => false,
                     'message' => $mensagemContaSuspensa,
                     'support' => true,
-                    'support_url' => config('support.whatsapp_url'),
+                    'support_url' => config('support.comercial_whatsapp_url'),
                     'support_label' => 'Falar no WhatsApp',
                 ], 403);
             }
@@ -503,7 +503,7 @@ class AuthController extends Controller
                 'success' => false,
                 'message' => $message,
                 'redirect' => route('agendar'),
-                'whatsapp_url' => 'https://wa.me/5567999844366',
+                'whatsapp_url' => config('support.comercial_whatsapp_url'),
             ], 410);
         }
 
@@ -585,13 +585,11 @@ class AuthController extends Controller
                 'is_empresa_propria' => true,
             ]);
 
-            // O trial NÃO é creditado aqui (2026-09-08). O saldo é a única coisa que um e-mail
-            // descartável vem buscar, então ele passou a ser consequência da confirmação, não
-            // prêmio de porta — quem libera é `SaldoService::liberarTrialPendente()`, chamado
-            // pelos DOIS caminhos que provam um e-mail (`verificar` e `confirmarTroca`).
-            // Efeito desejado: os dias de validade contam da confirmação, não do cadastro.
-            // Medido antes da mudança: 14 das 32 contas tinham o trial creditado sem nunca
-            // terem confirmado o e-mail.
+            $this->saldoService->grantTrial(
+                $user,
+                (float) config('trial.saldo_reais'),
+                now()->addDays((int) config('trial.validade_dias')),
+            );
             Auth::login($user);
 
             LandingLead::markConvertedByEmail($validated['email']);
@@ -601,7 +599,7 @@ class AuthController extends Controller
             $saldoTrial = (float) config('trial.saldo_reais');
             $validadeDias = (int) config('trial.validade_dias');
             $bonusReais = \App\Support\Dinheiro::brl($saldoTrial);
-            $message = "Conta criada com sucesso. Confirme seu e-mail para liberar {$bonusReais} de saldo grátis por {$validadeDias} dias.";
+            $message = "Conta criada com sucesso. Seu trial Corporativo está ativo por {$validadeDias} dias com {$bonusReais} de saldo grátis.";
 
             // Boas-vindas + verificação de e-mail só depois do commit (o envio não pode
             // vazar de uma transação que pode dar rollback). try/catch PRÓPRIO: uma falha

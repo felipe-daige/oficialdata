@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-01
+atualizado: 2026-09-05
 owner: OficialData
 tags: [provedor, cndt, tst, smokes, ledger]
 ---
@@ -9,6 +9,43 @@ tags: [provedor, cndt, tst, smokes, ledger]
 
 > Append-only. Toda emissão REAL (dirige robô no sistema do TST + gasta OCR) entra aqui: data,
 > alvo, classe, OCR, latência, custo. Origem gratuita — o custo é OCR nosso.
+
+## 2026-09-05 — reemissão pelo caminho HTTP (o TST trocou de stack)
+
+**Contexto:** a CNDT parou de emitir em 2026-09-04 17:06 (`FORMA_INESPERADA`, "a landing não trouxe
+o botão Emitir Certidão"). Causa: o TST publicou a modernização do portal — JSF 1.2 + RichFaces
+viraram uma **API JSON stateless**. O recon de R$ 0 está na §4 do SDD; o navegador saiu do caminho.
+
+**Instrumento:** `php artisan cndt:smoke 19131243000197 --ocr=2captcha` (já pelo código novo).
+**Alvo:** `19.131.243/0001-97` — OPEN KNOWLEDGE BRASIL (MATRIZ E FILIAIS), regular.
+
+| Rodada | OCR | Solves | Acerto 1ª | Classe | Certidão nº | Desafio | OCR | Emissão | Total |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 2Captcha | 1 | **sim (1/1)** | NEGATIVA | 74662617/2026 | 2787 ms | 5317 ms | 2043 ms | **10,1 s** |
+
+Antes disso, um `POST /api/certidao` manual com o captcha lido a olho (BANCO DO BRASIL,
+`00.000.000/0001-91`) provou o contrato e rendeu a fixture de classificação — certidão
+`74662334/2026`, POSITIVA COM EFEITO DE NEGATIVA, 10 páginas.
+
+**Custo:** 1 solve 2Captcha (~R$ 0,015). Origem: **R$ 0,00**. Nada cobrado do cliente, nenhum lote.
+
+### Achados
+
+- ✅ **Duas chamadas HTTP bastam**, sem navegador: `GET /api/captcha` → `{token, imagem, audio}`;
+  `POST /api/certidao` `{cpfCnpj, tokenDesafio, resposta, email}` → `application/pdf`.
+- ✅ **10,1 s ponta a ponta**, contra os 13 s do p50 declarado no contêiner — e sem custo de RSS,
+  lane de concorrência ou rebuild de imagem.
+- 🔴 **A classe mudou de grafia e o parser antigo erraria o VEREDITO.** O PDF traz `CERTIDÃO
+  POSITIVA DE DÉBITOS TRABALHISTAS` + `COM EFEITO DE NEGATIVA` (**singular**, em duas linhas); o
+  contrato registrava `COM EFEITOS DE NEGATIVA` (plural, com `EM NOME DO(A)` no meio), grafia que
+  não existe no documento. Com o plural, um alvo REGULAR (débito garantido ou suspenso) era lido
+  como "Positiva" e acusado de "consta". As duas grafias ficaram aceitas.
+- 🔴 **O texto do PDF sai em WinAnsi, não UTF-8.** `CERTIDÃO` chega como `CERTID\xC3O`: comparar
+  direto contra a frase acentuada não casa, e o texto ainda estouraria o `json_encode` do
+  `resultado_dados` (jsonb). A conversão é obrigatória.
+- ⚠️ **`422` sai ANTES do captcha.** A origem valida o CPF/CNPJ primeiro — alvo ruim não queima OCR.
+- ⚠️ **A validação mudou de endereço:** `inicio.faces` virou `307` para a raiz, e o formulário de
+  conferência agora é `/consultarCertidao`.
 
 ## 2026-09-01 — F2, emissão provada ponta a ponta
 

@@ -14,7 +14,7 @@ tags: [produtos, busca-de-bens]
 > desde 2026-08-18: só admin abre a tela** — ver §10.
 > **Verticais:** advocacia (execução, divórcio, inventário, fraude à execução) e imobiliária
 > (due diligence do vendedor). Mesmo motor, empacotamento diferente — ver
-> [`../../verticais/advocacia/`](../../verticais/advocacia/README.md) e [`../../verticais/imobiliaria/`](../../verticais/imobiliaria.md).
+> [`../../verticais/advocacia/`](../../verticais/advocacia/README.md) e [`../../verticais/imobiliaria/`](../../verticais/imobiliaria/README.md).
 
 ## Documentos neste diretório
 

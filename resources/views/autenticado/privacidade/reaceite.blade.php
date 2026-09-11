@@ -29,14 +29,14 @@
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h1 class="text-base font-bold text-gray-900 leading-tight">Atualizamos nossos termos</h1>
-                    <p class="text-[12px] text-gray-500 mt-0.5">
+                    <p class="text-sm text-gray-500 mt-0.5">
                         Leia {{ $total > 1 ? 'os documentos' : 'o documento' }} aqui mesmo — abrem nesta página.
                     </p>
                 </div>
                 {{-- Contador no topo: o botão final nasce travado e sem isso não dá pra saber
                      quanto falta pra destravar. --}}
                 <span id="reaceite-contador" aria-live="polite"
-                      class="shrink-0 px-2 py-0.5 rounded text-[11px] font-bold tabular-nums text-gray-600"
+                      class="shrink-0 px-2 py-0.5 rounded text-sm font-bold tabular-nums text-gray-600"
                       style="background-color: var(--ui-canvas)">0/{{ $total }}</span>
             </div>
             <div class="mt-2 h-1 rounded-full overflow-hidden" style="background-color: var(--ui-surface-strong)">
@@ -70,20 +70,20 @@
 
                         <div class="flex items-center gap-2.5">
                             <span id="reaceite-marca-{{ $slug }}"
-                                  class="shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center text-white text-[11px] font-bold leading-none"></span>
+                                  class="shrink-0 w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center text-white text-sm font-bold leading-none"></span>
 
                             <div class="min-w-0 flex-1">
-                                <p class="text-[13px] font-bold text-gray-900 leading-tight truncate">
+                                <p class="text-sm font-bold text-gray-900 leading-tight truncate">
                                     {{ $doc_titulo }}
-                                    <span class="font-semibold text-gray-400">v{{ $doc_versao }}</span>
+                                    <span class="font-semibold text-gray-500">v{{ $doc_versao }}</span>
                                 </p>
-                                <p class="text-[11px] text-gray-500 leading-tight">
+                                <p class="text-sm text-gray-500 leading-tight">
                                     @if($doc_aceita)Você aceitou a v{{ $doc_aceita }}@else Primeiro aceite @endif
                                 </p>
                             </div>
 
                             <span id="reaceite-acao-{{ $slug }}"
-                                  class="shrink-0 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+                                  class="shrink-0 px-2.5 py-1 rounded text-sm font-semibold text-white"
                                   style="background-color: {{ $NAVY }}">Ler</span>
                         </div>
 
@@ -93,10 +93,10 @@
                             <div class="mt-2 ml-7 pl-2" style="border-left: 2px solid {{ $AMBAR }}">
                                 {{-- sem o rótulo, os bullets ficam ambíguos: parecem resumo do
                                      documento, não a lista do que mudou nesta versão --}}
-                                <p class="text-[10px] font-semibold uppercase tracking-wide" style="color: {{ $AMBAR }}">O que mudou</p>
+                                <p class="text-sm font-semibold" style="color: {{ $AMBAR }}">O que mudou</p>
                                 <ul class="space-y-0.5">
                                     @foreach($doc_novidades as $novidade)
-                                        <li class="text-[11px] text-gray-600 leading-snug">{{ $novidade }}</li>
+                                        <li class="text-sm text-gray-600 leading-snug">{{ $novidade }}</li>
                                     @endforeach
                                 </ul>
                             </div>
@@ -112,36 +112,36 @@
         </form>
 
         @if($errors->any())
-            <div class="mx-3 sm:mx-4 mb-2 rounded border border-gray-300 border-l-4 p-2.5 text-[12px] text-gray-700" style="border-left-color: var(--ui-tint-red-text)">
+            <div class="mx-3 sm:mx-4 mb-2 rounded border border-gray-300 border-l-4 p-2.5 text-sm text-gray-700" style="border-left-color: var(--ui-tint-red-text)">
                 {{ $errors->first() }}
             </div>
         @endif
 
         <div class="px-4 sm:px-5 py-3 border-t border-gray-200" style="background-color: var(--ui-surface-muted)">
             <button type="submit" form="form-reaceite" id="reaceite-enviar" disabled
-                    class="cursor-pointer w-full px-4 py-2.5 rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                    class="cursor-pointer w-full px-4 py-2.5 rounded text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                     style="background-color: {{ $NAVY }}">
                 Aceitar e continuar
             </button>
 
             {{-- Botão travado sem explicação vira beco: o texto diz o que falta pra destravar. --}}
-            <p id="reaceite-motivo" class="text-[11px] text-center text-gray-500 mt-1.5">
+            <p id="reaceite-motivo" class="text-sm text-center text-gray-500 mt-1.5">
                 Abra {{ $total > 1 ? 'os '.$total.' documentos' : 'o documento' }} para liberar o aceite.
             </p>
 
             <div class="mt-2.5 pt-2.5 border-t border-gray-200 flex items-center justify-between gap-3">
-                <p class="text-[10px] text-gray-400 leading-tight">
+                <p class="text-sm text-gray-500 leading-tight">
                     Registramos data, versão, IP e navegador — trilha no Centro de Privacidade.
                 </p>
                 <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                     @csrf
-                    <button type="submit" class="cursor-pointer text-[11px] text-gray-500 hover:underline">Sair</button>
+                    <button type="submit" class="cursor-pointer text-sm text-gray-500 hover:underline">Sair</button>
                 </form>
             </div>
         </div>
     </div>
 
-    <p class="text-[10px] text-gray-400 mt-2.5">
+    <p class="text-sm text-gray-500 mt-2.5">
         Dúvida? <a href="mailto:{{ \App\Support\Marca::emailContato() }}" class="hover:underline" style="color: var(--ui-tint-action-text)">{{ \App\Support\Marca::emailContato() }}</a>
     </p>
 </div>

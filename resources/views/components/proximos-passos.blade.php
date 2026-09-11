@@ -15,7 +15,7 @@
         <div class="min-w-0">
             <h2 class="text-sm font-semibold text-gray-900">{{ $titulo }}</h2>
             @if($descricao)
-                <p class="mt-0.5 text-xs text-gray-500">{{ $descricao }}</p>
+                <p class="mt-0.5 text-sm leading-relaxed text-gray-500">{{ $descricao }}</p>
             @endif
         </div>
 
@@ -26,7 +26,7 @@
 
     @isset($perigo)
         <div class="mt-3 flex flex-col gap-2 border-t border-gray-200 pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-[11px] font-medium text-gray-500">{{ $rotuloPerigo }}</p>
+            <p class="text-sm font-medium text-gray-500">{{ $rotuloPerigo }}</p>
             <div class="w-full sm:w-auto" data-proximos-passos-perigo>
                 {{ $perigo }}
             </div>

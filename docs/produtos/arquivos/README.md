@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-03
+atualizado: 2026-09-09
 owner: Codex
 tags: [produtos, arquivos]
 ---
@@ -118,6 +118,13 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 - Proteção contra exclusão de comprovante do sistema.
 - Renderização full-page e parcial AJAX para navegação SPA.
 - Persistência da capability de armazenamento no painel de planos.
+- Preservação do ponteiro entre passadas (`ComprovanteArquivadorTest`): comprovante **e** páginas de
+  origem da passada anterior viram "versão anterior"; a página que a passada nova reaproveitou não
+  se repete no histórico.
+- Bloco de certidão que vai para o banco leva o ponteiro, não só a URL da central
+  (`CertidaoOrfaBlocoTest`), e o arquivo aparece na central ligado ao lote.
+- Reparo dos ponteiros legados (`ComprovantesReligarPonteirosTest`), inclusive a recusa de adotar
+  arquivo fora da janela do lote e o ensaio que não grava.
 
 ## Decisões já tomadas
 
@@ -224,3 +231,34 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 - 2026-09-03 — `worker` passou a executar como `www-data`, alinhado ao `app`: diretórios mensais e
   comprovantes novos deixam de nascer ilegíveis para a rota de download (404). O ajuste é de
   runtime no Compose; a alternativa de ampliar permissões globais do disco local não foi adotada.
+- 2026-09-09 — 🔴 **O arquivo estava lá; o PONTEIRO é que sumia.** Apuração de "não está salvando os
+  PDFs das consultas": a escrita e a leitura batiam 1:1 (860 arquivos no disco, 441 ponteiros, zero
+  apontando para arquivo inexistente, toda conta viva listando 100% do que tem). O defeito real era
+  outro — **240 comprovantes apareciam na central sem dizer de que consulta vieram**, 229 deles de
+  setembro. Três causas, todas fechadas:
+  1. `preservarComprovanteAnterior()` preservava só o `comprovante_arquivo`. Uma passada que refaz a
+     fonte re-arquiva o JOGO INTEIRO e substitui `origem_paginas` em bloco — as páginas de origem da
+     passada anterior ficavam no disco sem ponteiro nenhum. Agora entram no mesmo histórico.
+  2. `ResultadoDetalhePresenter::blocoDoRegistro()` é o único bloco do presenter que vai PARA O
+     BANCO (`certidoes:vincular-orfaos` o grava em `resultado_dados`) e não levava
+     `comprovante_arquivo` — o card nascia fora da convenção, e o mapa de origem da central só
+     achava o arquivo pelo fallback da tabela `certidoes`, sem ligá-lo ao lote. Eram 5 blocos
+     `certidao_tjsp_*` (lotes 457/458).
+  3. Um bloco com o ponteiro na chave errada (`path`/`arquivado_em` em vez de
+     `comprovante_arquivo`/`comprovante_arquivado_em`): res#1453, lote 569 — a tela caía na URL da
+     InfoSimples, que expira em ~7 dias, com o PDF nosso parado no disco.
+
+  Reparo do que já estava no banco: `php artisan comprovantes:religar-ponteiros [--user=] [--aplicar]`
+  (ensaio por padrão, idempotente, não apaga nada). Aplicado: 1 + 5 + 17 ponteiros. **A janela de
+  tempo é o que separa reparo de chute** — rótulo igual não basta, porque todo smoke de linha de
+  comando re-arquiva o mesmo par (fonte, alvo): só religa arquivo gravado ENTRE o início do lote e o
+  último arquivo que aquele bloco endereça. Sem essa trava o comando adotaria 32 arquivos de smoke
+  como "passada anterior" de consultas que nunca os produziram. Rótulo ambíguo fica como está.
+
+  Resultado: **nenhuma conta de cliente tem comprovante sem origem** (sobraram 221 na conta admin —
+  resíduo de smoke, sem consulta por trás — e 1 caso ambíguo). Limpeza no mesmo passo: 64 arquivos
+  (9,1 MB) sem dono nenhum e sem uma referência viva no banco — 38 de contas apagadas no wipe
+  (users 4/5/533) e 26 PDFs de smoke sob `comprovantes/0` sem registro de quarentena. Backup em
+  `storage/app/private/_lixeira/comprovantes-sem-dono-20260909.tar.gz` (pode ser apagado). Os 25
+  anexos de quarentena legítimos (19 em aberto) ficaram intactos — `comprovantes/0` é o sistema, por
+  desenho, e não é Meus Arquivos de ninguém.

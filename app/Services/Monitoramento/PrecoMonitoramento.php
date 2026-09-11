@@ -95,6 +95,10 @@ class PrecoMonitoramento
      */
     public function porVarreduraDaFonte(User $user, ?string $chaveFonte): float
     {
+        if ($this->entitlements->consumoGratuito($user)) {
+            return 0.0;
+        }
+
         $codigo = $this->entitlements->planFor($user)->codigo;
 
         if ($chaveFonte !== null && $chaveFonte !== '') {

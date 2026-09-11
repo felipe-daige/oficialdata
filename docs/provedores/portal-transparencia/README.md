@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-04
+atualizado: 2026-09-05
 owner: OficialData
 tags: [provedor, portal-transparencia, cgu, contrato]
 ---
@@ -181,6 +181,22 @@ o **print sintético que o motor de consultas gera** (`ComprovanteArquivador::ar
 com a tabela de sanções + procedência URL/hash), marcado `comprovante_sintetico`. A certidão
 consolidada oponível continua sendo produto à parte (`cgu/cnc-tipo1`/`tipo2` pela InfoSimples).
 
+📄 **Desde 2026-09-05 o desfecho POSITIVO pode sair com a peça da ORIGEM** — a página de detalhe da
+sanção no portal HTML (`/sancoes/consulta/{skSancao}`), impressa pelo contêiner de RPA. É o mesmo
+documento que a revenda InfoSimples entregava como `site_receipt`. Ligado por
+`PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL` — a chave nasce **desligada** (custa um token de AWS WAF
+no CapSolver e ~25-35 s de navegador por POSITIVO) e está **LIGADA em produção desde 2026-09-05**.
+Hoje vale para o **CEAF**; as outras quatro herdam com uma linha, ver §7.1 da spec.
+
+🔴 **A busca no portal sai pelo NAVEGADOR, não por `Http::get`.** Com o MESMO cookie
+`aws-waf-token`, o cliente HTTP leva `405` (a página do desafio) e o chromium leva `200` — o AWS WAF
+pontua a impressão digital do cliente além do cookie. Contrato completo, incluindo os códigos do
+filtro `cadastro` e a pegadinha do `colunaOrdenacao`:
+[`../../plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`](../../plataforma/camada-consultas/fontes-sancao-caminho-proprio.md) §7.1.
+
+⚠️ No NEGATIVO segue valendo o sintético: o portal não tem tela que afirme a ausência de um CPF no
+CEAF (o cadastro publica o CPF mascarado, e nem busca por documento existe ali).
+
 🔴 **As 4 fontes implementam `FonteSemComprovanteDaOrigem`** (+ `colunasComprovante()`) — é esse
 contrato que faz o `ProcessarConsultaJob` montar o print. Sem ele, só o desfecho NEGATIVO saía com
 documento (via o branch genérico de `nada_consta`); o POSITIVO — o mais caro e o mais citável —
@@ -215,6 +231,27 @@ de novo (ele é reenfileirável, e fonte de procedência mista chegaria lá).
 
 ⚠️ A chave `chave-api-dados` **nunca** entra na procedência — vai por header, e o comprovante é
 documento que o cliente arquiva e encaminha a terceiro. Teste que prende: `PortalTransparenciaProviderTest`.
+
+### Os comprovantes emitidos ANTES do fix
+
+Entre o flip para o caminho nativo e o `a9afcfeb` saíram **5 comprovantes sem procedência**, todos
+sintéticos e já entregues: `leniencia` nos lotes 556 e 565, e `ceis`/`cnep`/`cepim` no 565. O
+conserto é o backfill, que re-executa a fonte sobre a linha já paga e reemite a peça:
+
+```bash
+php artisan consultas:backfill-fonte leniencia --status=SEM_PROCEDENCIA --dry-run
+php artisan consultas:backfill-fonte leniencia --status=SEM_PROCEDENCIA
+```
+
+🔴 **O recorte é `comprovante_sintetico`, não "sem `origem_paginas`".** Das 42 linhas das 4 fontes
+sem procedência, 37 são da REVENDA (lotes 511/516/517/547-550): lá o comprovante é o `site_receipt`
+da InfoSimples, que nunca teve procedência e não está quebrado — re-executá-las seria chamada PAGA
+para trocar papel que está certo. O comando ignora essas e recusa de saída qualquer fonte que emita
+o documento da própria origem (certidão em PDF).
+
+O PDF velho **não some**: `preservarComprovanteAnterior` o mantém em `comprovantes_anteriores`, e a
+central o exibe como versão anterior da mesma consulta. Se a re-execução voltar sem página nenhuma,
+o bloco antigo fica como está — trocar ali só mudaria a data e manteria o defeito.
 
 ## 7. Estado em produção
 

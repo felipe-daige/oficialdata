@@ -22,6 +22,7 @@ tags: [produtos, cadastros, perfil-cliente-participante]
 |---|---|---|
 | ✅ `concluido` | [`identidade-exclusiva.md`](identidade-exclusiva.md) | Identidade exclusiva entre Cliente e Participante |
 | ✅ `concluido` | [`origem-e-risco-cpf.md`](origem-e-risco-cpf.md) | Origem derivada e risco de crédito para CPF |
+| ✅ `concluido` | [`manchete-e-gavetas.md`](manchete-e-gavetas.md) | Perfil responde no topo e os blocos de prova abrem sob demanda (9.698px → 2.131px) |
 
 ## ⚠️ Antes de commitar (importante)
 

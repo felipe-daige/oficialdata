@@ -199,7 +199,10 @@ class ProcessoParser
             // porque é ele que endereça — deduplicar por número perderia processo desmembrado.
             preg_match('/processo\.foro=(\d+)/i', $ancora[0], $comForo);
 
-            $itens[$codigo] ??= ['codigo' => $codigo, 'foro' => $comForo[1] ?? '', 'processo' => ''];
+            $itens[$codigo] ??= array_merge(
+                ['codigo' => $codigo, 'foro' => $comForo[1] ?? '', 'processo' => ''],
+                $this->linhaDaRelacao($html, $codigo),
+            );
         }
 
         // O número CNJ mora no texto da âncora, não no href.
@@ -217,6 +220,71 @@ class ProcessoParser
         }
 
         return array_values($itens);
+    }
+
+    /**
+     * O que a LINHA da relação diz, e a âncora não: quem é a parte consultada, em que polo ela
+     * está, e quando o processo foi recebido.
+     *
+     * 🔴 **A parte buscada sumia da própria busca.** Até a conferência #2 (TJSP 2º grau,
+     * 2026-09-11) esta função não existia: líamos só `codigo`, `foro` e `processo` da âncora, e as
+     * partes vinham da FICHA — que trunca a lista atrás de um "Mais". Medido no INSS
+     * (`29979036000140`), que é parte nos 25 processos por construção: ele aparecia em **14 das
+     * 25 linhas**. Em 11 o cliente não achava o próprio alvo entre as partes, que é exatamente a
+     * pergunta que ele faz ao comprar ("meu cliente processa ou é processado?").
+     *
+     * O dado sempre esteve na página que já baixávamos: a fixture de 2026-09-06 traz o CNPJ do
+     * INSS 28 vezes e `Recebido em` 25 vezes, uma por linha.
+     *
+     * ⚠️ **Silêncio da origem é silêncio nosso.** O portal publica o bloco da parte em 23 das 25
+     * linhas — dois Agravos saem sem —, e aqui isso vira string vazia, que o `array_filter` da
+     * `linha()` descarta. Preencher no chute repetiria o `total_movimentacoes = 0` sobre trilha
+     * não servida.
+     *
+     * `recebido_em` é o campo do 2º grau equivalente à distribuição do 1º, e a origem escreve nele
+     * tanto a data quanto a frase `Processo não distribuído` — que é informação, não vazio.
+     *
+     * @return array{parte_consultada: string, parte_consultada_polo: string, recebido_em: string}
+     */
+    private function linhaDaRelacao(string $html, string $codigo): array
+    {
+        $vazio = ['parte_consultada' => '', 'parte_consultada_polo' => '', 'recebido_em' => ''];
+
+        // O bloco da linha vai do `divProcesso{codigo}` até o começo do próximo — é o único
+        // recorte que garante que a parte lida pertence a ESTE processo e não ao vizinho.
+        if (! preg_match(
+            '/id="divProcesso'.preg_quote($codigo, '/').'".*?(?=id="divProcesso|\z)/si',
+            $html,
+            $bloco,
+        )) {
+            return $vazio;
+        }
+
+        $linha = $bloco[0];
+
+        $polo = preg_match('/class="[^"]*tipoDeParticipacao[^"]*"[^>]*>(.*?)<\/label>/si', $linha, $m)
+            ? rtrim($this->texto($m[1]), ':')
+            : '';
+
+        // O nome e o documento moram no MESMO `div`, separados por um `<br/>`. Cortar no `<br`
+        // preserva a razão social sem colar o "CNPJ 29.979.036/0001-40" no fim dela.
+        // 🔴 O portal RENOMEIA o mesmo elemento entre os graus: `nomeParticipante` no `cposg`,
+        // `nomeParte` no `cpopg` — e `dataLocalDistribuicao` ganha o sufixo `Processo` no 1º grau.
+        // Casar só a grafia do 2º grau deixaria o 1º sem parte, em silêncio, que é o modo de falha
+        // que esta conferência inteira existe para caçar.
+        $nome = preg_match('/class="[^"]*nome(?:Participante|Parte)[^"]*"[^>]*>(.*?)<\/div>/si', $linha, $m)
+            ? $this->texto(preg_split('/<br\s*\/?>/i', $m[1])[0] ?? '')
+            : '';
+
+        $recebido = preg_match('/class="[^"]*dataLocalDistribuicao(?:Processo)?[^"]*"[^>]*>(.*?)<\/div>/si', $linha, $m)
+            ? $this->texto($m[1])
+            : '';
+
+        return [
+            'parte_consultada' => $nome,
+            'parte_consultada_polo' => $polo,
+            'recebido_em' => $recebido,
+        ];
     }
 
     /**
@@ -293,6 +361,23 @@ class ProcessoParser
         // com o registro em vez de ser mantida à mão em outro arquivo.
         $registro['partes_rotulos'] = array_keys($partes);
         $registro['ultimas_movimentacoes'] = $this->movimentacoes($html);
+
+        // 🔴 Trilha AUSENTE ≠ trilha vazia, e do vazio não dá para deduzir qual das duas é.
+        //
+        // Medido no lote 618 (2026-09-10): o `1008315-79.2019.8.26.0019` veio na véspera com 92
+        // movimentações numa ficha de 163 KB e voltou com 59 KB, boa em todo o resto (partes,
+        // apensos, valor da ação) e SEM nenhuma âncora de movimentação. Quem lê a lista vazia
+        // conclui "nada aconteceu" — afirmação falsa sobre um feito com 92 atos, num produto de
+        // prazo. É a mesma cegueira que o eproc declara em `janela_movimentacoes`; a diferença é
+        // que lá a janela é rasa por contrato e aqui ela simplesmente não veio.
+        // ⚠️ Campo PRÓPRIO, e não o `janela_movimentacoes` do eproc, embora a cegueira seja irmã.
+        // Lá a janela é ESTRUTURAL e contratual ("os 10 últimos eventos públicos"), e é o que liga
+        // o bloco "Histórico completo" — que oferece a CHAVE DO EPROC. Marcar este caso com aquele
+        // campo faria a tela pedir uma credencial do eproc num processo do e-SAJ, comprando nada.
+        // Aqui o fato é outro: nesta captura a origem não serviu a lista, e na próxima pode servir.
+        if (! $this->serviuMovimentacoes($html)) {
+            $registro['movimentacoes_nao_servidas'] = true;
+        }
 
         foreach (self::BLOCOS_FICHA as $chave => [$titulo, $colunas]) {
             $registro[$chave] = $this->bloco($html, $titulo, $colunas);
@@ -494,6 +579,28 @@ class ProcessoParser
      *
      * @return list<array{data: string, movimento: string}>
      */
+    /**
+     * A página trouxe a ÂNCORA da trilha, ou nem isso?
+     *
+     * ⚠️ São as mesmas âncoras de `movimentacoes()` de propósito: o que decide "não veio" tem de
+     * ser exatamente o que decide "de onde ler", senão as duas respostas divergem no dia em que o
+     * portal mudar de layout — e divergir aqui significa declarar íntegra uma trilha decepada.
+     */
+    private function serviuMovimentacoes(string $html): bool
+    {
+        if (str_contains($html, 'movimentacaoProcesso')) {
+            return true;
+        }
+
+        foreach (['tabelaTodasMovimentacoes', 'tabelaUltimasMovimentacoes'] as $id) {
+            if (str_contains($html, 'id="'.$id.'"')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function movimentacoes(string $html): array
     {
         // 🔴 O 2º grau NÃO pode ser recortado pelo `<tbody>`. As páginas de AJAX vêm concatenadas

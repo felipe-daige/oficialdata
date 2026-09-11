@@ -178,7 +178,7 @@ class DataJudHistoricoFonte implements Fonte, FonteAutoDescrita, FonteSemComprov
     /**
      * Movimentos já vêm normalizados do provider (`data` + `texto`), unidos entre as peças.
      *
-     * @param array<string, mixed> $registro
+     * @param  array<string, mixed>  $registro
      * @return list<array{data: string, texto: string}>
      */
     public function movimentacoesDe(array $registro): array

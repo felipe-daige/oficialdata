@@ -1,3 +1,6 @@
+@once
+    <link rel="stylesheet" href="{{ asset('css/processos-acervo.css') }}?v={{ filemtime(public_path('css/processos-acervo.css')) }}">
+@endonce
 @php
     /**
      * As linhas do acervo. Um único partial para os dois consumidores — a lista plana da tela e o
@@ -63,18 +66,18 @@
      O cinza e o respiro só vêm quando a lista se banha sozinha: dentro do grupo quem já pinta o
      fundo e recua é `_grupos-clientes`, e repetir aqui daria padding duplo. --}}
 <div class="{{ $dentroDeGrupo ? 'space-y-2' : 'space-y-2 p-3' }}"
-     @style(['background-color: #f3f4f6' => ! $dentroDeGrupo])>
+     @style(['background-color: var(--ui-canvas)' => ! $dentroDeGrupo])>
     @foreach($blocos as $grauDoBloco => $doGrau)
     {{-- Subtítulo da instância. Discreto de propósito: é organização, não alerta — os tons fortes
          desta tela pertencem ao prazo. --}}
     @if($dentroDeGrupo && $mostrarGrau && $grauDoBloco > 0)
         <p class="flex items-baseline gap-2 px-1 pt-1 text-sm font-semibold" style="color:#4b5563">
             {{ $grauDoBloco }}º grau
-            <span class="font-normal text-gray-400">{{ count($doGrau) }} {{ count($doGrau) === 1 ? 'processo' : 'processos' }}</span>
+            <span class="font-normal text-gray-500">{{ count($doGrau) }} {{ count($doGrau) === 1 ? 'processo' : 'processos' }}</span>
         </p>
     @endif
     @foreach($doGrau as $p)
-        <div class="bg-white border border-gray-200 rounded overflow-hidden">
+        <div class="processo-previa__cartao">
         @include('autenticado.processos._linha-processo', [
             'p' => $p,
             'ultima' => $ultimas[$p->id] ?? null,

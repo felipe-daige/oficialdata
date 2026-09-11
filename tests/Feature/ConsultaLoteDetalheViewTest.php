@@ -226,6 +226,9 @@ it('mantem uma unica pagina quando o lote tiver menos de 20 participantes', func
         ->assertDontSee('page_resultados=2', false)
         ->getContent();
 
+    expect(strpos($html, 'data-export-menu="modal-export-lote"'))->toBeLessThan(strpos($html, '<article class="consulta-ficha"'));
+    expect(strpos($html, 'data-consulta-acoes'))->toBeGreaterThan(strrpos($html, '</article>'));
+
     expect($html)->toContain('data-resultados-lista')
         ->and($html)->toContain('id="consulta-detalhe-r-0"')
         ->and($html)->not->toContain('data-status-resultado-secao')
@@ -537,9 +540,10 @@ it('exibe resultado único aberto com todas as fontes consultadas', function () 
         // comprovantes baixados
         ->assertSee('https://exemplo.test/sintegra.pdf', false)
         ->assertSee('Ver comprovante')
-        // Resultado único abre direto, sem seta ou botão intermediário.
+        // Resultado único abre direto e permite recolher a ficha completa.
         ->assertSee('id="consulta-detalhe-r-0"', false)
-        ->assertDontSee('data-detalhe-toggle="consulta-detalhe-r-0"', false)
+        ->assertSee('data-detalhe-toggle="consulta-detalhe-r-0"', false)
+        ->assertSee('aria-controls="consulta-detalhe-r-0" aria-expanded="true"', false)
         ->assertSee('Informações completas')
         // resumo escrito por alvo
         ->assertSee('Leitura rápida')
@@ -588,7 +592,7 @@ it('comprovante arquivado abre em nova aba no celular e em modal no desktop', fu
     expect($html)->toContain('target="_blank" rel="noopener noreferrer"');
     expect($html)->toContain('window.abrirPreviewArquivo(event, this)');
     expect(substr_count($html, 'Ver comprovante oficial'))->toBe(1);
-    expect($html)->toContain('style="background-color:#1e4679"');
+    expect($html)->toContain('style="background-color:var(--ui-action)"');
     expect($html)->toContain('w-full items-center justify-center');
     expect($html)->toContain('data-comprovante-posicao="resultado-final"');
     expect(strpos($html, 'Ver comprovante oficial'))->toBeGreaterThan(strpos($html, 'Informações completas'));

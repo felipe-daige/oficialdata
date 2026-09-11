@@ -29,7 +29,7 @@
 
         @if(session('contact_notice'))
             <div style="margin-bottom: 32px; border: 1px solid var(--od-line); border-left: 3px solid var(--od-yellow-500); border-radius: var(--od-radius-sm); background: var(--od-paper-muted); padding: 16px 20px">
-                <p style="margin: 0; color: var(--od-muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase">Atualização do fluxo</p>
+                <p style="margin: 0; color: var(--od-muted); font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase">Atualização do fluxo</p>
                 <p style="margin: 8px 0 0; color: var(--od-ink); font-size: 15px; line-height: 1.6">{{ session('contact_notice') }}</p>
             </div>
         @endif
@@ -43,25 +43,25 @@
         </p>
 
         <div style="display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: clamp(38px, 5vw, 56px)">
-            <a href="{{ $whatsAppUrl ?? 'https://wa.me/5567999844366' }}"
+            <a href="{{ $whatsAppUrl ?? config('support.comercial_whatsapp_url') }}"
                target="_blank"
                rel="noopener"
                style="display: block; border: 1px solid var(--od-line); border-radius: var(--od-radius-md); background: var(--od-paper); padding: 26px; text-decoration: none; box-shadow: var(--od-shadow)">
-                <span style="display: block; color: var(--od-blue-700); font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase">WhatsApp</span>
-                <span style="display: block; margin-top: 10px; color: var(--od-ink); font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">(67) 99984-4366</span>
+                <span style="display: block; color: var(--od-blue-700); font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 14px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase">WhatsApp</span>
+                <span style="display: block; margin-top: 10px; color: var(--od-ink); font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 600; letter-spacing: -0.03em">{{ config('support.comercial_telefone') }}</span>
                 <span style="display: block; margin-top: 10px; color: var(--od-muted); font-size: 15px; line-height: 1.6">Canal principal para contato comercial e dúvidas rápidas.</span>
             </a>
 
             <a href="mailto:{{ \App\Support\Marca::emailContato() }}"
                style="display: block; border: 1px solid var(--od-line); border-radius: var(--od-radius-md); background: var(--od-paper); padding: 26px; text-decoration: none; box-shadow: var(--od-shadow)">
-                <span style="display: block; color: var(--od-blue-700); font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase">E-mail</span>
+                <span style="display: block; color: var(--od-blue-700); font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 14px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase">E-mail</span>
                 <span style="display: block; margin-top: 10px; color: var(--od-ink); font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; overflow-wrap: anywhere">{{ \App\Support\Marca::emailContato() }}</span>
                 <span style="display: block; margin-top: 10px; color: var(--od-muted); font-size: 15px; line-height: 1.6">Mande o contexto da sua operação e retornamos pelo canal informado.</span>
             </a>
         </div>
 
         <div style="margin-top: 24px; border: 1px solid var(--od-line); border-radius: var(--od-radius-md); background: var(--od-paper-muted); padding: 26px">
-            <p style="margin: 0 0 14px; color: var(--od-blue-700); font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 11px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase">Quando vale a conversa</p>
+            <p style="margin: 0 0 14px; color: var(--od-blue-700); font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 14px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase">Quando vale a conversa</p>
             <ul style="margin: 0; padding: 0; list-style: none; display: grid; gap: 12px">
                 @foreach([
                     'Dimensionar saldo e assinatura para o seu volume de consultas.',
@@ -78,19 +78,19 @@
 
         <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(32px, 4vw, 44px)">
             <a href="{{ route('signup') }}" class="od-button od-button--primary">Criar conta com @brl(config('trial.saldo_reais')) grátis</a>
-            <a href="{{ $whatsAppUrl ?? 'https://wa.me/5567999844366' }}" target="_blank" rel="noopener" class="od-button od-button--outline-dark">Falar no WhatsApp</a>
+            <a href="{{ $whatsAppUrl ?? config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="od-button od-button--outline-dark">Falar no WhatsApp</a>
             <a href="{{ route('precos') }}" class="od-button od-button--outline-dark">Ver preços e catálogo</a>
             <a href="{{ route('duvidas') }}" class="od-button od-button--outline-dark">Ler dúvidas frequentes</a>
         </div>
 
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--od-line)">
-            <p style="margin: 0; color: var(--od-muted); font-size: 13px; line-height: 1.6">
+            <p style="margin: 0; color: var(--od-muted); font-size: 14px; line-height: 1.6">
                 Ao entrar em contato, você concorda com nossos
                 <a href="{{ route('termos') }}" style="color: var(--od-blue-700); font-weight: 600">Termos de Uso</a>
                 e a
                 <a href="{{ route('privacidade') }}" style="color: var(--od-blue-700); font-weight: 600">Política de Privacidade</a>.
             </p>
-            <a href="{{ route('login') }}" style="color: var(--od-blue-700); font-size: 13px; font-weight: 600">Já tem conta? Entrar</a>
+            <a href="{{ route('login') }}" style="color: var(--od-blue-700); font-size: 14px; font-weight: 600">Já tem conta? Entrar</a>
         </div>
     </div>
 </section>

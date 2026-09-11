@@ -69,6 +69,10 @@ class VigilanciaPartes
      */
     public function precos(?User $user = null, ?string $tribunal = null, ?int $grau = null): array
     {
+        if (\App\Support\Consultas\ConsumoPlano::gratuito($user)) {
+            return array_fill_keys(array_keys($this->precos()), 0.0);
+        }
+
         // 🔴 O DESTINO decide a tabela (2026-09-02). A de cima foi calculada sobre R$ 0,20 por
         // varredura, que é o custo da InfoSimples; no tribunal que lemos com robô próprio o custo é
         // R$ 0,00 e existe tabela própria. Sem `$tribunal` (tela de preço, landing, fallback) fica

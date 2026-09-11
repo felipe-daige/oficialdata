@@ -9,7 +9,7 @@ namespace App\Services\Api;
  * vendia, ABRE um estado que não havia a preço nenhum. Primeiro tribunal da família aberto assim
  * (2026-09-02).
  *
- * ⚠️ Exige a saída pelo proxy BR (`via_proxy` na config do portal): do host alemão a conexão não
+ * ⚠️ Sai pelo proxy BR (`via_proxy` na config do portal). A razão original — do host ALEMÃO a conexão não
  * completa. O parsing é o mesmo do TJSP — markup idêntico, nenhum ajuste no `ProcessoParser`.
  */
 class EspecificacaoProcessosTjalPrimeiroGrau extends EspecificacaoEsajProcessos

@@ -34,14 +34,14 @@
 
 <form method="GET" action="{{ $acao }}" class="bg-white border border-gray-300 rounded overflow-hidden" data-mobile-filters data-trilha-filtros>
     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-        <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</h2>
+        <h2 class="text-base font-semibold text-gray-900">Filtros</h2>
     </div>
 
     <div class="p-4 space-y-3">
         <div class="flex flex-wrap items-end gap-3">
             @if($membros)
                 <div>
-                    <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1" for="filtro-membro">Pessoa</label>
+                    <label class="block text-sm font-semibold text-gray-600 mb-1" for="filtro-membro">Pessoa</label>
                     <select name="membro" id="filtro-membro" class="border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Toda a equipe</option>
                         @foreach($membros as $m)
@@ -52,7 +52,7 @@
             @endif
 
             <div>
-                <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1" for="filtro-janela">Período</label>
+                <label class="block text-sm font-semibold text-gray-600 mb-1" for="filtro-janela">Período</label>
                 <select name="janela" id="filtro-janela" class="border border-gray-300 rounded text-sm focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     @foreach($janelas as $dias => $rotulo)
                         <option value="{{ $dias }}" @selected($filtros['janela'] === $dias)>{{ $rotulo }}</option>
@@ -73,7 +73,7 @@
             <input type="hidden" name="grupo" id="filtro-grupo" value="{{ $filtros['grupo'] }}">
             <a href="{{ $urlDoGrupo(null) }}" data-link data-trilha-grupo=""
                @if($filtros['grupo'] === null) aria-current="true" @endif
-               class="px-2 py-0.5 rounded text-[10px] font-semibold border"
+               class="px-2 py-0.5 rounded text-sm font-semibold border"
                style="{{ $filtros['grupo'] === null ? 'background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);border-color:var(--ui-tint-action-border)' : 'background-color:var(--ui-surface);color:var(--ui-text-muted);border-color:var(--ui-border)' }}">
                 Tudo <span class="tabular-nums opacity-70">{{ $totalEventos }}</span>
             </a>
@@ -81,7 +81,7 @@
                 @php $ativo = $filtros['grupo'] === $chave; @endphp
                 <a href="{{ $urlDoGrupo($chave) }}" data-link data-trilha-grupo="{{ $chave }}"
                    @if($ativo) aria-current="true" @endif
-                   class="px-2 py-0.5 rounded text-[10px] font-semibold border"
+                   class="px-2 py-0.5 rounded text-sm font-semibold border"
                    style="{{ $ativo ? 'background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);border-color:var(--ui-tint-action-border)' : 'background-color:var(--ui-surface);color:var(--ui-text-muted);border-color:var(--ui-border)' }}">
                     {{ $meta['label'] }} <span class="tabular-nums opacity-70">{{ $resumoGrupos[$chave] ?? 0 }}</span>
                 </a>

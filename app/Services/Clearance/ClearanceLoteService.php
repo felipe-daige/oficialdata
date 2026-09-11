@@ -51,7 +51,7 @@ class ClearanceLoteService
             ];
         }
 
-        $custoUnit = ValidacaoContabilService::custoUnitarioPorTier($tier);
+        $custoUnit = ValidacaoContabilService::custoUnitarioPorTier($tier, $userId);
 
         return $this->iniciarComItens(
             $itens,
@@ -90,6 +90,7 @@ class ClearanceLoteService
         }
 
         $user = User::findOrFail($userId);
+        $custoUnit = \App\Support\Consultas\ConsumoPlano::valor($user, $custoUnit);
         $custoTotal = $itens->count() * $custoUnit;
         $fluxoOrigem = $fluxoOrigem === 'avulsa' ? 'avulsa' : 'lote';
 

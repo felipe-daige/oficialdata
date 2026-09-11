@@ -51,6 +51,12 @@ final class MargemOnrResolver
      */
     public static function paraAlvo(array $alvo): float
     {
+        if (isset($alvo['user_id'], $alvo['_fonte_acordo'])
+            && (AcordoComercial::regra(AcordoComercial::para((int) $alvo['user_id']), $alvo['_fonte_acordo'])['modo'] === 'custo'
+                || AcordoComercial::corporativoAssinado((int) $alvo['user_id']))) {
+            return 0.0;
+        }
+
         if (($alvo['canal'] ?? null) === self::CANAL_API) {
             // Clampado como o do tier: config é editável por env, e margem negativa venderia
             // abaixo do emolumento — prejuízo silencioso, do tipo que só aparece no fechamento.

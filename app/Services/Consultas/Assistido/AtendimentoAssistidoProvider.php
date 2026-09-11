@@ -33,8 +33,12 @@ class AtendimentoAssistidoProvider implements ConsultaProvider
     }
 
     /**
-     * Aceita o pedido. O `slug` identifica o serviço para a fila do operador; os `params` são o que
-     * ele precisa ver para protocolar.
+     * Aceita o pedido. O `slug` identifica o serviço para a fila do operador.
+     *
+     * ⚠️ Os `params` NÃO são ecoados aqui de propósito: o `mapearSucesso` de cada fonte monta o
+     * bloco do zero e descartaria o eco, deixando código morto com comentário confiante. Quem leva
+     * os campos até a fila é o `CertidaoPedidoService`, que os pede à própria FONTE
+     * (`camposOperador()` + `params()`) na hora de criar o pedido.
      *
      * O protocolo interno é nosso, não da origem: até o operador protocolar de verdade, é ele que
      * dá nome ao pedido na fila, no card do cliente e no e-mail. Quando o número oficial existir, o

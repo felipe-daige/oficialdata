@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-18
+atualizado: 2026-09-07
 owner: Felipe / Claude
 tags: [plataforma, topbar, navegacao, novidades]
 ---
@@ -44,8 +44,17 @@ controles para o mesmo estado divergem na primeira mudança. A contagem nasce ho
 (`PaletteRegistry::catalogo()`), gateado por `build()` antes de ir para o HTML — mandar destino que
 o acesso não abre é anunciar rota escondida. Casamento por **prefixo de segmento, o mais longo
 vence**: `/app/processos/123` casa `/app/processos` e o id não vira rótulo. Caminho sem destino
-registrado cai na humanização dos segmentos (`/app/consulta/lote/9` → `Consulta › Lote`) — numa
+registrado cai na humanização dos segmentos (`/app/consulta/planos` → `Consulta › Planos`) — numa
 tela de detalhe, isso é melhor do que faixa vazia.
+
+**Dois caminhos fogem do catálogo, e é de propósito.** O console admin (`Home › Admin › <tela>`,
+nomeado pelo `AdminNav`) e o **resultado de consulta**: `/app/consulta/lote/{id}` não é filho de
+destino nenhum — o painel mora em `/app/consultas` e a lista em `/app/consulta/historico` —, então
+o casamento por prefixo não pega nada e a humanização entregava `Consulta › Lote`, muda sobre QUAL
+lote e sem volta para a lista. Desde **2026-09-07** a trilha é
+`Home › Consulta › Histórico › Lote {id}` (`Breadcrumb::trilhaDoLoteDeConsulta()` + gêmeo no
+`topbar.js`), com os dois crumbs do meio clicáveis porque os dois são rota de verdade — e o href do
+histórico sai do **registro gateado**, então acesso que não abre a lista recebe só o texto.
 
 **Toda a trilha é caminho de volta, e só a tela atual é negrito** (2026-08-18). Cada crumb antes
 do último leva `href`: `Home` vai para a rota inicial da conta, o crumb do **grupo** — que é seção
@@ -141,6 +150,13 @@ por assunto".
   `.topbar__icone--em-breve`, o lugar na barra não muda.
 
 ## Log
+
+- **2026-09-07** — a trilha do resultado de consulta passa a ser
+  `Home › Consulta › Histórico › Lote {id}`, e o link **"Histórico de consultas"** sai do cabeçalho
+  de `autenticado/consulta/lote.blade.php`: era a mesma volta que a trilha já oferece, desenhada um
+  palmo abaixo dela. O id entra no crumb porque "Lote" sozinho nomeia toda tela de resultado do
+  produto.
+- [x] **2026-09-06** — Mobile: ações e menu com área de toque de 44 px, espaçamento de 8 px, tour em breve oculto e marca só com símbolo abaixo de 480 px para acomodar o botão de tema.
 
 - **2026-08-18** — a trilha vira caminho de volta: **todo crumb anterior ao último é clicável**
   (Home, grupo e tela) e o **destaque ficou só na tela atual**, em `font-semibold` + `gray-700` no

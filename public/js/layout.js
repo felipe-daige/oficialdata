@@ -840,6 +840,31 @@ function setActiveLink(path) {
         bestSpaLink.setAttribute('aria-current', 'page');
     }
 
+    // ATALHO no fim da linha (Histórico dentro de Consulta): a LINHA acende porque é o mesmo
+    // produto — `data-active-paths="/app/consulta"` no item cobre painel, histórico e detalhe do
+    // lote —, e o atalho ganha o seu próprio marcador para dizer QUAL das duas metades está
+    // aberta. Sem este passo, `/app/consultas` e `/app/consulta/historico` pintariam idêntico.
+    // Fora do laço dos itens de propósito: o atalho leva `data-no-active` e não é candidato a
+    // `sidebar__item--active` (a faixa de borda a borda é da linha, não de um botão de 26px).
+    document.querySelectorAll('[data-sidebar-atalho]').forEach((atalho) => {
+        const ativo = sidebarMatchLength(atalho, path) >= 0;
+        atalho.classList.toggle('sidebar__item-atalho--ativo', ativo);
+        if (ativo) {
+            atalho.setAttribute('aria-current', 'page');
+            // `aria-current` é de UM alvo. A linha continua PINTADA (é o mesmo produto), mas quem
+            // se anuncia como página atual passa a ser o atalho — dois "página atual" na mesma
+            // linha mandam o leitor de tela a dois destinos diferentes.
+            const item = atalho.parentElement
+                ? atalho.parentElement.querySelector('[data-sidebar-link]')
+                : null;
+            if (item) {
+                item.removeAttribute('aria-current');
+            }
+        } else {
+            atalho.removeAttribute('aria-current');
+        }
+    });
+
     sidebarGroupItems.forEach(link => {
         link.classList.remove('sidebar__group-menu-item--active');
         link.removeAttribute('aria-current');

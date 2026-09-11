@@ -49,6 +49,13 @@ class ComprovanteArquivador
      * Não apaga nada: o arquivo velho pode ser a única prova de uma etapa que aconteceu. Só o
      * mantém rastreável — a central passa a exibi-lo como "versão anterior" da mesma consulta.
      *
+     * 🔴 As PÁGINAS DE ORIGEM entram no mesmo histórico. Uma passada que refaz a fonte re-arquiva
+     * o jogo inteiro — comprovante e páginas cruas — e o `origem_paginas` do bloco novo substitui
+     * o do antigo em bloco. Enquanto só o comprovante era preservado, cada retentativa largava as
+     * páginas da passada anterior no disco sem ponteiro nenhum: pesavam na cota e apareciam na
+     * central sem dizer de que consulta vieram. Medido em 2026-09-09: 51 arquivos assim, 8 deles
+     * de uma única fonte do lote 592.
+     *
      * @param  array<string, mixed>  $blocoAntigo  bloco já persistido em `resultado_dados[fonte]`
      * @param  array<string, mixed>  $blocoNovo  bloco que vai substituí-lo
      * @return array<string, mixed> o bloco novo, com o histórico de ponteiros acumulado
@@ -67,11 +74,21 @@ class ComprovanteArquivador
             $anteriores[] = $antigo;
         }
 
+        // Página de origem que o jogo novo NÃO reaproveitou vira versão anterior pelo mesmo
+        // caminho do comprovante — o que o bloco novo endereça segue endereçado por ele.
+        $vigentes = self::paginasDeOrigem($blocoNovo);
+
+        foreach (self::paginasDeOrigem($blocoAntigo) as $pagina) {
+            if (! in_array($pagina, $vigentes, true)) {
+                $anteriores[] = $pagina;
+            }
+        }
+
         // O ponteiro atual nunca se repete no histórico: o mesmo arquivo apareceria duas vezes na
         // central, uma delas rotulada "versão anterior" de si mesma.
         $anteriores = array_values(array_unique(array_filter(
             $anteriores,
-            fn (string $path) => $path !== '' && $path !== $novo,
+            fn (string $path) => $path !== '' && $path !== $novo && ! in_array($path, $vigentes, true),
         )));
 
         if ($anteriores !== []) {
@@ -79,6 +96,28 @@ class ComprovanteArquivador
         }
 
         return $blocoNovo;
+    }
+
+    /**
+     * Ponteiros de arquivo das páginas cruas da origem de um bloco (`origem_paginas[].arquivo`).
+     * Página sem `arquivo` é procedência sem evidência salva — não há o que rastrear.
+     *
+     * @param  array<string, mixed>  $bloco
+     * @return list<string>
+     */
+    private static function paginasDeOrigem(array $bloco): array
+    {
+        $paths = [];
+
+        foreach ((array) ($bloco['origem_paginas'] ?? []) as $pagina) {
+            $path = is_array($pagina) ? (string) ($pagina['arquivo'] ?? '') : '';
+
+            if ($path !== '') {
+                $paths[] = $path;
+            }
+        }
+
+        return array_values(array_unique($paths));
     }
 
     /** Teto de bytes para a fonte: documento entregue tem o seu, o resto usa o de comprovante. */
@@ -123,6 +162,9 @@ class ComprovanteArquivador
         'cnd_municipal' => 'CND Municipal',
         'cnd_municipal_direta' => 'CND Municipal',
         'cnd_estadual_direta_mg' => 'CND Estadual',
+        // "Cnd Obra" seria o Title Case do fallback, e o arquivo que o cliente guarda no dossiê do
+        // imóvel precisa dizer o que é.
+        'cnd_obra' => 'Certidão de Obra (CNO)',
         'crf_fgts' => 'CRF FGTS',
         'cndt' => 'CNDT',
         'sintegra' => 'SINTEGRA',
@@ -131,6 +173,15 @@ class ComprovanteArquivador
         // ("Siam Processos") virava o nome do órgão na peça que o cliente arquiva.
         'cetesb_licenciamento' => 'CETESB Licenciamento',
         'siam_processos' => 'SIAM-MG Processos Ambientais',
+        'geosampa_melhoramento_viario' => 'GeoSampa Melhoramento Viário',
+        'geosampa_tombamento' => 'GeoSampa Tombamento e Patrimônio',
+        'geosampa_imovel_notificado' => 'GeoSampa Imóvel Notificado (PEUC)',
+        'geosampa_tca' => 'GeoSampa Termo de Compromisso Ambiental',
+        'geosampa_vegetacao_significativa' => 'GeoSampa Vegetação Significativa',
+        'geosampa_areas_contaminadas' => 'GeoSampa Áreas Contaminadas',
+        'geosampa_geotecnico' => 'GeoSampa Restrições Geotécnicas',
+        'geosampa_desapropriacao' => 'GeoSampa Desapropriação',
+        'geosampa_metro_cptm' => 'GeoSampa Metrô e CPTM',
     ];
 
     /** Sufixo por tipo de arquivo do snapshot clearance (html/xml/site_receipt). */

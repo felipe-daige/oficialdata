@@ -10,6 +10,7 @@ use App\Models\MonitoramentoConsulta;
 use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
 use App\Models\ParticipanteGrupo;
+use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
@@ -17,6 +18,7 @@ use App\Support\CertidaoBadge;
 use App\Support\CndFederal;
 use App\Support\Dinheiro;
 use App\Support\Documento;
+use App\Support\FrequenciaMonitoramento;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -155,7 +157,7 @@ class MonitoramentoController extends Controller
         $precisaDeVoce = app(\App\Services\Monitoramento\PrecisaDeVoce::class)->montar($modelos);
 
         $assinaturas = $modelos
-            ->map(function (MonitoramentoAssinatura $a) use ($fimCiclo, $capConsumo, $consumoCiclo, $precisaDeVoce) {
+            ->map(function (MonitoramentoAssinatura $a) use ($user, $fimCiclo, $capConsumo, $consumoCiclo, $precisaDeVoce) {
                 $ultima = $a->consultas()->whereNotNull('executado_em')->orderByDesc('executado_em')->first();
                 $alvo = $a->alvo();
                 $fontesSelecionadas = $a->usaAlaCarte()
@@ -195,13 +197,12 @@ class MonitoramentoController extends Controller
                     'frequencia' => $a->frequencia,
                     // Nunca exponha o código técnico (`diario`, `semanal`...) na interface.
                     // O rótulo concorda com "Frequência" e mantém capitalização consistente.
-                    'frequencia_label' => match ($a->frequencia) {
-                        'diario' => 'Diária',
-                        'semanal' => 'Semanal',
-                        'quinzenal' => 'Quinzenal',
-                        'mensal' => 'Mensal',
-                        default => 'Não informada',
-                    },
+                    'frequencia_label' => FrequenciaMonitoramento::rotuloCadencia($a->frequencia),
+                    // Piso de cadência DESTA assinatura: o cadastral gratuito é mensal e ponto;
+                    // o pago responde ao teto do plano. Vai por linha (e não uma vez para a tela)
+                    // porque a mesma conta pode ter uma assinatura gratuita e uma paga, e um
+                    // seletor que oferecesse "Diária" na gratuita só serviria para levar um 403.
+                    'frequencia_min_dias' => $this->pisoDeCadencia($a, $user),
                     'status' => $a->status,
                     'pausada_motivo' => $a->pausada_motivo,
                     // Derivado, zero coluna: ativa + vencida + freio seguraria o disparo agora.
@@ -744,22 +745,11 @@ class MonitoramentoController extends Controller
         //    teto viraria débito recorrente que o plano não vendeu. Profundidade continua
         //    aberta em qualquer tier — quem paga por verificação escolhe o que verificar.
         $frequenciaDias = $this->frequenciaParaDias($frequencia);
-        if ($produtoGratuito && $frequenciaDias < 30) {
+        if ($barrada = $this->motivoCadenciaBarrada($user, $frequenciaDias, $produtoGratuito)) {
             return response()->json([
                 'success' => false,
-                'error' => 'O monitoramento cadastral gratuito tem frequência mensal. Produtos pagos podem usar qualquer frequência disponível.',
+                'error' => $barrada,
             ], Response::HTTP_FORBIDDEN);
-        }
-
-        if (! $produtoGratuito) {
-            $freqMin = $this->entitlements->frequenciaMinimaMonitoramento($user);
-            if ($frequenciaDias < $freqMin) {
-                return response()->json([
-                    'success' => false,
-                    'error' => "Seu plano permite monitorar no máximo a cada {$freqMin} dias. "
-                        .'Escolha uma frequência menor ou faça upgrade.',
-                ], Response::HTTP_FORBIDDEN);
-            }
         }
 
         // Freio §6.2 v2: alvo cujo ciclo excede o cap não é erro (o freio adia, não pausa),
@@ -1130,21 +1120,163 @@ class MonitoramentoController extends Controller
     }
 
     /**
+     * Troca a cadência de um monitoramento já contratado.
+     *
+     * Ação própria em vez de "cancele e contrate de novo": recontratar cobraria um ciclo inteiro
+     * na hora (o ciclo 1 da contratação É o lote que roda no ato) e apagaria a linha de base do
+     * diff — quem quisesse pagar MENOS pagaria mais para chegar lá, e voltaria a receber alerta
+     * de mudança que já conhecia. Mesmo desenho de `VigilanciaController::cadencia`.
+     */
+    public function alterarFrequencia(Request $request, $id)
+    {
+        if (! Auth::check()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Usuário não autenticado.',
+            ], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $user = Auth::user();
+
+        // `uma_vez` fica de fora de propósito: ela é a resposta de quem NÃO assina, e aqui a
+        // assinatura já existe. Quem quer parar de repetir usa Pausar ou Cancelar — são estados
+        // com semântica própria (a pausa preserva a base de comparação), não uma frequência.
+        $frequencia = (string) $request->input('frequencia', '');
+        if (! isset(FrequenciaMonitoramento::DIAS[$frequencia])) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Frequência inválida.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $assinatura = MonitoramentoAssinatura::with('plano')
+            ->where('id', $id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $assinatura) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Assinatura não encontrada.',
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        if ($assinatura->status === 'cancelado') {
+            return response()->json([
+                'success' => false,
+                'error' => 'Este monitoramento foi cancelado. Contrate novamente para voltar a acompanhar.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $frequenciaDias = $this->frequenciaParaDias($frequencia);
+        if ($barrada = $this->motivoCadenciaBarrada($user, $frequenciaDias, $this->ehProdutoGratuito($assinatura))) {
+            return response()->json([
+                'success' => false,
+                'error' => $barrada,
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        $assinatura->frequencia_dias = $frequenciaDias;
+
+        // Reagenda a partir da última execução REAL, nunca de agora. Afrouxar a cadência não pode
+        // devolver ao cliente uma verificação que ele já teve; apertá-la não pode fazer a próxima
+        // cair no passado, senão o sweep pegaria a linha no ato e a troca viraria uma varredura
+        // extra cobrada por engano. Sem execução anterior gravada, a base é agora.
+        if ($assinatura->status === 'ativo') {
+            $base = $assinatura->ultima_execucao_em?->copy()->addDays($frequenciaDias);
+            $assinatura->proxima_execucao_em = ($base === null || $base->isPast() ? Carbon::now() : $base)
+                ->setTime(8, 0, 0);
+        }
+
+        $assinatura->save();
+
+        Log::info('Frequência de monitoramento alterada', [
+            'user_id' => $user->id,
+            'assinatura_id' => $assinatura->id,
+            'frequencia_dias' => $frequenciaDias,
+        ]);
+
+        $custoCiclo = $assinatura->custoCiclo();
+        $proximaDias = $assinatura->proxima_execucao_em
+            ? (int) Carbon::now()->startOfDay()->diffInDays($assinatura->proxima_execucao_em->copy()->startOfDay(), false)
+            : null;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Frequência atualizada.',
+            'frequencia' => $assinatura->frequencia,
+            'frequencia_label' => FrequenciaMonitoramento::rotuloCadencia($assinatura->frequencia),
+            'frequencia_dias' => $frequenciaDias,
+            'custo_ciclo' => $custoCiclo,
+            'custo_mes' => round($custoCiclo * 30 / max(1, $frequenciaDias), 2),
+            // A tela precisa poder dizer quando a próxima verificação caiu — sem isto a troca
+            // parece uma cobrança nova, que não aconteceu.
+            'proxima_em' => $assinatura->proxima_execucao_em?->format('d/m/Y'),
+            'proxima_dias' => $proximaDias,
+            'proxima_label' => \App\Support\Monitoramento\ProximaVerificacao::rotulo($proximaDias),
+        ]);
+    }
+
+    /**
+     * Por que esta cadência não pode ser usada — ou `null` quando ela pode.
+     *
+     * Duas travas, e elas respondem a perguntas diferentes:
+     * 1) O cadastral GRATUITO é mensal — é o teto do produto de graça.
+     * 2) O teto do PLANO (`frequencia_minima_dias`) vale para os produtos pagos desde 2026-08-20,
+     *    quando o Essencial passou a ter mínimo semanal. Profundidade continua aberta em qualquer
+     *    tier — quem paga por verificação escolhe o que verificar.
+     *
+     * Vive aqui, e não inline na contratação, porque `alterarFrequencia` é o segundo caminho até
+     * o mesmo débito recorrente: gate copiado é gate que diverge, e o lado esquecido passa a
+     * vender cadência que o plano não cobre.
+     */
+    private function motivoCadenciaBarrada(User $user, int $frequenciaDias, bool $produtoGratuito): ?string
+    {
+        if ($produtoGratuito) {
+            return $frequenciaDias < 30
+                ? 'O monitoramento cadastral gratuito tem frequência mensal. Produtos pagos podem usar qualquer frequência disponível.'
+                : null;
+        }
+
+        $freqMin = $this->entitlements->frequenciaMinimaMonitoramento($user);
+
+        return $frequenciaDias < $freqMin
+            ? "Seu plano permite monitorar no máximo a cada {$freqMin} dias. Escolha uma frequência menor ou faça upgrade."
+            : null;
+    }
+
+    /**
+     * A assinatura roda o produto cadastral GRATUITO?
+     *
+     * Mesmo critério de `criarAssinatura`: à la carte é sempre pago (seleção sem custo é barrada
+     * na contratação), e o legado por plano só é gratuito quando o plano é.
+     */
+    private function ehProdutoGratuito(MonitoramentoAssinatura $assinatura): bool
+    {
+        return ! $assinatura->usaAlaCarte()
+            && ((bool) ($assinatura->plano->is_gratuito ?? false)
+                || (float) ($assinatura->plano->custo_creditos ?? 0) <= 0);
+    }
+
+    /**
+     * Menor intervalo em dias que esta assinatura pode usar — o que o seletor da ficha oferece.
+     *
+     * Recebe o `$user` em vez de ler `$assinatura->user`: o painel chama isto por linha, e a
+     * relação lazy viraria um SELECT por monitorado para devolver sempre o dono da tela.
+     */
+    private function pisoDeCadencia(MonitoramentoAssinatura $assinatura, User $user): int
+    {
+        return $this->ehProdutoGratuito($assinatura)
+            ? 30
+            : $this->entitlements->frequenciaMinimaMonitoramento($user);
+    }
+
+    /**
      * Converte frequência textual para número de dias.
      */
     private function frequenciaParaDias(string $frequencia): int
     {
-        return \App\Support\FrequenciaMonitoramento::dias($frequencia) ?? 15;
-    }
-
-    private function frequenciaLabel(int $dias): string
-    {
-        return match (true) {
-            $dias <= 1 => 'dia (diária)',
-            $dias <= 7 => '7 dias (semanal)',
-            $dias <= 15 => '15 dias (quinzenal)',
-            default => '30 dias (mensal)',
-        };
+        return FrequenciaMonitoramento::dias($frequencia) ?? 15;
     }
 
     /**

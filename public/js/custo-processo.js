@@ -226,7 +226,7 @@
 
         function linhaDl(rotulo, valor, forte) {
             return '<div class="flex items-baseline justify-between gap-2">'
-                + '<dt class="text-xs ' + (forte ? 'font-semibold text-gray-700' : 'text-gray-500') + '">' + rotulo + '</dt>'
+                + '<dt class="text-sm ' + (forte ? 'font-semibold text-gray-700' : 'text-gray-500') + '">' + rotulo + '</dt>'
                 + '<dd class="text-sm font-mono ' + (forte ? 'font-bold text-gray-900' : 'text-gray-700') + '">' + valor + '</dd>'
                 + '</div>';
         }
@@ -279,16 +279,16 @@
                 ? cats.map((c) => {
                     return '<div>'
                         + '<div class="flex items-baseline justify-between gap-2">'
-                        + '<span class="text-xs text-gray-600">' + escapar(c.label) + '</span>'
-                        + '<span class="text-xs font-mono text-gray-900">' + formatarBRL(c.total_cents) + '</span>'
+                        + '<span class="text-sm text-gray-600">' + escapar(c.label) + '</span>'
+                        + '<span class="text-sm font-mono text-gray-900">' + formatarBRL(c.total_cents) + '</span>'
                         + '</div>'
                         + '<div class="mt-1 h-1.5 bg-gray-100 rounded overflow-hidden">'
                         + '<div class="h-full bg-gray-700" style="width: ' + Math.min(100, Number(c.pct || 0)) + '%"></div>'
                         + '</div>'
-                        + '<div class="text-[10px] text-gray-400 mt-0.5">' + NUMH.format(c.pct || 0) + '% do total</div>'
+                        + '<div class="text-sm text-gray-400 mt-0.5">' + NUMH.format(c.pct || 0) + '% do total</div>'
                         + '</div>';
                 }).join('')
-                : '<p class="text-xs text-gray-400">Nenhuma linha de custo ainda.</p>';
+                : '<p class="text-sm text-gray-400">Nenhuma linha de custo ainda.</p>';
 
             // Fluxo mensal
             el('fluxo').innerHTML = (m.fluxo_mensal || []).map((f) => {
@@ -304,7 +304,7 @@
             const avisos = m.avisos || [];
             if (avisos.length) {
                 caixaAvisos.innerHTML = avisos.map(function (a) {
-                    return '<p class="text-[11px]" style="color: #92400e;">' + escapar(a) + '</p>';
+                    return '<p class="text-sm" style="color: #92400e;">' + escapar(a) + '</p>';
                 }).join('');
                 caixaAvisos.classList.remove('hidden');
                 caixaAvisos.style.backgroundColor = 'var(--ui-tint-amber-bg)';

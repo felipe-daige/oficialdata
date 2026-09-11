@@ -34,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\RestringeHostApi::class);
         // Cabeçalhos de segurança (anti-clickjacking, nosniff, HSTS, referrer-policy)
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        // Fragmento do SPA e JSON saem `no-store`: a mesma URL devolve a página inteira OU o
+        // fragmento conforme o cabeçalho, e sem isto o navegador guardava o fragmento sob o
+        // endereço da página e o pintava cru ao restaurar as abas. Ver o docblock da classe.
+        $middleware->append(\App\Http\Middleware\RespostaParcialNaoArmazenavel::class);
         // Logar todas as requisições HTTP recebidas
         $middleware->append(\App\Http\Middleware\LogHttpRequests::class);
         // Garantir que a empresa própria do owner existe (recria silenciosamente se ausente)

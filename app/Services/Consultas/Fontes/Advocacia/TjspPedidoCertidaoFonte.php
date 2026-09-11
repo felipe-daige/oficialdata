@@ -5,12 +5,22 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Fontes\Concerns\FalhaTransitoriaEtapa2;
+use App\Services\Consultas\Fontes\Concerns\VereditoNadaConsta;
 use App\Services\Consultas\Fontes\FonteGovBrInfoSimples;
 
 /**
- * Certidão Cível do TJSP (1º grau) — fluxo de 2 ETAPAS, no mesmo motor de TJMS/TJRJ.
+ * Certidão Cível do TJSP de 1º grau **no eproc** — fluxo de 2 ETAPAS, no motor de TJMS/TJRJ.
  *   Etapa 1 `tribunal/tjsp/pedido-civel`: cadastra o pedido → devolve `numero_pedido`.
  *   Etapa 2 `tribunal/tjsp/obter-cert-1grau`: confere/emite → PDF + veredito.
+ *
+ * 🔴 **NÃO é duplicata da `certidao_tjsp_civel`, e confundir as duas custou 6 semanas de vitrine.**
+ * O acervo cível do TJSP está partido em DOIS sistemas que não se enxergam, e cada certidão fala
+ * de um: a família `pedido-certidao` (`esaj.tjsp.jus.br/sco`) responde pelo **SAJ**; esta
+ * (`certidoes.tjsp.jus.br`) responde pelo **eproc** — e `instancia=1` é literalmente o rótulo
+ * *"Comarcas/Turmas Recursais"* daquele formulário. O próprio TJSP manda **complementar uma com a
+ * outra** desde 31/03/2025 (cível) e 05/11/2025 (falências). Vender só uma delas entrega meia
+ * resposta. Medido em 2026-09-10, custo R$ 0:
+ * `docs/verticais/imobiliaria/anexo-antecessores-sp.md#eproc`.
  *
  * ⚠️ **Etapa 1 exige credencial do solicitante (GOV.BR ou A1); a etapa 2 NÃO.** Por isso
  * `paramsObter()` não manda credencial — mandá-la seria dado de login trafegando à toa.
@@ -34,6 +44,7 @@ use App\Services\Consultas\Fontes\FonteGovBrInfoSimples;
 class TjspPedidoCertidaoFonte extends FonteGovBrInfoSimples implements FonteDuasEtapas, FonteEtapa2FalhaTransitoria
 {
     use FalhaTransitoriaEtapa2;
+    use VereditoNadaConsta;
 
     public function chave(): string
     {
@@ -101,6 +112,22 @@ class TjspPedidoCertidaoFonte extends FonteGovBrInfoSimples implements FonteDuas
             'finalidade' => (string) config('advocacia.tjsp.finalidade', 'Confirmação'),
         ];
 
+        // 🔴 `instancia` vai nos DOIS ramos, e é o que define o PRODUTO: `1` = Comarcas/Turmas
+        // Recursais, o nome que o TJSP dá à certidão do **eproc** de 1º grau. Até 2026-09-10 o
+        // ramo PF o omitia e dependia do default da origem — um acordo tácito com terceiro que
+        // ninguém observa: no dia em que o default mudasse, o cliente PF receberia outra certidão
+        // sem um erro sequer aparecer. O 2º grau continua sendo OUTRA fonte
+        // (`TjspCertidaoCivelSegundoGrauFonte`, `instancia=2` cravado), nunca um param deste pedido.
+        //
+        // ⚠️ `null` significa param AUSENTE, e é o contrato da irmã CRIMINAL:
+        // `tribunal/tjsp/pedido-criminal` não publica `instancia` (§4.6), e mandar a chave assim
+        // mesmo arriscaria `607` — billable. Quem varia a instância declara em `instancia()`;
+        // este método não muda.
+        $instancia = $this->instancia();
+        if ($instancia !== null) {
+            $params += ['instancia' => $instancia];
+        }
+
         if ($this->ehPf($alvo)) {
             return $params + ['nome' => $this->nomeDe($alvo)];
         }
@@ -113,10 +140,22 @@ class TjspPedidoCertidaoFonte extends FonteGovBrInfoSimples implements FonteDuas
             'pais' => (string) config('advocacia.tjsp.pais', 'Brasil'),
             'uf' => strtoupper(trim((string) ($alvo['uf'] ?? ''))),
             'municipio' => trim((string) ($alvo['municipio'] ?? '')),
-            // 1 = Comarcas/Turmas Recursais (default da origem). O 2º grau é OUTRA certidão, não um
-            // detalhe deste pedido: fan-out silencioso aqui dobraria a conta do cliente.
-            'instancia' => (string) config('advocacia.tjsp.instancia', '1'),
         ];
+    }
+
+    /**
+     * A instância que ESTE produto pede, na grafia da origem — ou `null` quando o endpoint não
+     * publica o param.
+     *
+     * 🔴 É a IDENTIDADE do card, não uma configuração: um filho que herdasse a instância errada
+     * emitiria certidão de outra instância sem um erro sequer aparecer (a mesma classe de falha do
+     * TJMG entregando cível por criminal). Por isso cada filho a DECLARA, em vez de mexer em
+     * `params()` — onde o operador `+` já descartou override em silêncio uma vez
+     * ([[feedback-array-mais-nao-sobrescreve]]).
+     */
+    protected function instancia(): ?string
+    {
+        return (string) config('advocacia.tjsp.instancia', '1');
     }
 
     /** Etapa 1 bem-sucedida: pedido SOLICITADO, ainda não emitido. Bloco pendente âmbar. */
@@ -181,11 +220,17 @@ class TjspPedidoCertidaoFonte extends FonteGovBrInfoSimples implements FonteDuas
             return ['pronta' => false, 'bloco' => []];
         }
 
+        // A regra canônica vive no trait: o texto vence a flag, e `false` sozinho não acusa.
+        // Ver `Concerns\VereditoNadaConsta` para o porquê e para as quatro fontes que já caíram.
+        $status = $this->vereditoNadaConsta($nadaConsta, $data['mensagem'] ?? null);
+
         return [
             'pronta' => true,
             'bloco' => [
-                'status' => $nadaConsta === false ? 'Positiva' : 'Negativa',
-                'nada_consta' => $nadaConsta === true,
+                'status' => $status,
+                // Espelha o veredito, nunca a flag crua — os dois no mesmo bloco dizendo coisas
+                // opostas é o que este bloco existe para impedir.
+                'nada_consta' => $status === 'Negativa',
                 'certidao_codigo' => $numeroCertidao !== '' ? $numeroCertidao : null,
                 'emissao_data' => $data['data_emissao'] ?? null,
                 'data_validade' => null, // o TJSP não devolve validade (§4.6)

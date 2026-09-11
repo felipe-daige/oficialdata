@@ -30,7 +30,7 @@ final class ResumoFontesPublicas
      * `sensivel` vem do próprio catálogo (`chavesSensiveis()`): são as fontes que exigem
      * finalidade declarada por LGPD. Aparecer marcada na vitrine pública é deliberado — é o
      * oposto de esconder, e evita que a seção do catálogo pareça convidar ao uso indevido de
-     * dado pessoal (o caso de triagem de inquilino, vetado em docs/verticais/imobiliaria.md).
+     * dado pessoal (o caso de triagem de inquilino, vetado em docs/verticais/imobiliaria/README.md).
      *
      * @return array<string, array{label: string, disponiveis: int, total: int, nomes: list<string>, fontes: list<array{nome: string, sensivel: bool}>}>
      */
@@ -135,7 +135,7 @@ final class ResumoFontesPublicas
      * as demais fontes marcadas `sensivel` (exigem finalidade declarada por LGPD). Elas seguem no
      * catálogo, buscáveis e marcadas — o que não se faz é usá-las de isca, porque isca atrai o
      * público que ela promete, e triagem de pessoa por antecedente é justamente o uso vetado em
-     * `docs/verticais/imobiliaria.md`.
+     * `docs/verticais/imobiliaria/README.md`.
      *
      * Chave que sair do catálogo simplesmente não aparece — nada quebra, e o resto sobe uma casa.
      *

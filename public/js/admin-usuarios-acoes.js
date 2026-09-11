@@ -5,6 +5,15 @@
 
     window.__adminUserActionConfirmV2Bound = true;
 
+    document.addEventListener('input', function (event) {
+        if (!event.target.matches('[data-busca-fonte-acordo]')) return;
+        var termo = event.target.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        event.target.closest('details').querySelectorAll('[data-fonte-acordo]').forEach(function (row) {
+            var nome = row.dataset.fonteAcordo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            row.hidden = !nome.includes(termo);
+        });
+    });
+
     function brl(value) {
         return 'R$ ' + value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
@@ -48,7 +57,7 @@
         if (!error) {
             error = document.createElement('p');
             error.setAttribute('data-admin-action-inline-error', '');
-            error.className = 'text-[11px] font-semibold';
+            error.className = 'text-sm font-semibold';
             error.style.color = 'var(--ui-tint-red-text)';
 
             if (submit && submit.parentNode === form) {
@@ -126,6 +135,9 @@
                 ['Novo plano', plano, true],
                 ['Status', status, true],
                 ['Ciclo', fieldValue(form, 'ciclo', 'mensal')],
+                ['Cobrança do acordo', selectedText(form, 'condicoes[modo_consultas]', '-')],
+                ['Fim do acordo', fieldValue(form, 'termina_em', 'Conforme duração em meses')],
+                ['Cenprot no acordo', selectedText(form, 'condicoes[cenprot_liberado]', '-')],
                 ['Bucket incluso', 'R$ ' + fieldValue(form, 'creditos_inclusos_saldo', '0')],
                 ['Cap auto', cap === 'Default do plano' ? cap : 'R$ ' + cap],
                 ['Motivo', fieldValue(form, 'motivo', '-')],

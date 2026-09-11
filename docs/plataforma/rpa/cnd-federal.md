@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-04
+atualizado: 2026-09-10
 owner: OficialData
 tags: [plataforma, rpa, cnd, receita-federal, pgfn, captcha, hcaptcha, serpro]
 ---
@@ -16,8 +16,10 @@ PJ e PF, **8 de 10** em corridas isoladas. Foi desligada no dia em que entrou (c
 lote 555) e **RELIGADA no mesmo dia**, com as duas travas — ver §"DESLIGADA E RELIGADA".
 
 **Conferido em produção, não no doc:** `pronta()` = `true`, a fonte está entre as 140 de
-`advocacia.fontes_publicas_liberadas` (`config/advocacia.php:270`, descomentada), o túnel responde em
-`RPA_CND_FEDERAL_BASE_URL=http://172.19.0.1:3001`, e os resultados reais mostram o robô trabalhando:
+`advocacia.fontes_publicas_liberadas` (`config/advocacia.php:270`, descomentada) e os resultados reais
+mostram o robô trabalhando. ⚠️ O `RPA_CND_FEDERAL_BASE_URL=http://172.19.0.1:3001` citado aqui era o
+túnel para o nó amd64 separado; **desde a migração de 2026-09-06 a variável está vazia** e a chamada
+sai pelo `oficialdata-rpa-1`, que já é amd64 com Google Chrome:
 
 | lote | quando | via | desfecho |
 |---|---|---|---|
@@ -41,19 +43,26 @@ Este doc é longo porque registra 23 sessões; o que você precisa para OPERAR e
 
 | | |
 |---|---|
-| Nó de execução | instância **amd64** separada (a VPS é `aarch64`), alcançada por túnel SSH `rpa-cnd-tunel.service` |
-| Roteamento | `RpaClient::baseUrlDe()` manda só `/cnd-federal/*` para o nó novo — ONR, JUCER e TJMG ficam no principal |
+| Nó de execução | **o próprio `oficialdata-rpa-1`** — a produção é `x86_64` desde 2026-09-06 e o contêiner traz `google-chrome` 153 amd64 (conferido 2026-09-10) |
+| Roteamento | `RpaClient::baseUrlDe()` continua sabendo mandar `/cnd-federal/*` para um nó separado, mas hoje **cai no `base_url` normal** — `RPA_CND_FEDERAL_BASE_URL` está vazia |
 | Gate | `advocacia.fontes_publicas_liberadas` (lista versionada) + `pronta()` sondando o `/saude` do nó |
 | Preço (venda) | R$ 1,00 tabela · R$ 0,80 Equipe · **R$ 0,00 Corporativo** |
-| Fallback | ~2 de 10 caem na InfoSimples paga — ninguém fica sem certidão |
+| Fallback | 🔴 **não existe** — decisão de produto de 2026-09-04, no docblock do `RfbCertidoesProvider` |
 
-**Se o nó cair, nada quebra:** `pronta()` devolve `false` em ≤ 60 s, o `CaminhoDiretoResolver` para
-de trocar a instância e a fonte paga atende como sempre. Perde-se a economia, não a certidão.
+⚠️ **O nó separado por túnel SSH era contorno da VPS `aarch64` da Hetzner, e acabou com a migração**
+(`rpa-cnd-tunel.service` inativo, `RPA_CND_FEDERAL_BASE_URL` vazia, conferido 2026-09-10). O que
+segue neste documento sobre "o nó novo" é registro histórico da investigação, não topologia atual.
+
+**Se o robô não entregar, o cliente fica sem a certidão — e sem cobrança.** 🔴 Não há rede paga por
+baixo: o `RfbCertidoesProvider` derrubou o fallback para a revenda em 2026-09-04, porque uma rede
+paga devolveria justamente a dependência que a fonte veio eliminar. O desfecho é honesto, não é
+"perde-se a economia, não a certidão" — essa frase valia antes da decisão.
 
 ## As cinco regras que não se descobrem lendo o código
 
 1. 🔴 **Exige Google Chrome em amd64.** chromium arm64: **0/120**. Chrome amd64: **8/10**. O Google
-   não publica Chrome para Linux arm64 — é a única razão de existir um nó separado.
+   não publica Chrome para Linux arm64 — foi a única razão de ter existido um nó separado, enquanto
+   a VPS era `aarch64`. Com a produção em `x86_64` (2026-09-06) a exigência é satisfeita localmente.
 2. 🔴 **A receita que passa é o navegador HONESTO**, o oposto do resto do contêiner: `spawn` do
    binário + `puppeteer.connect` (nunca `puppeteer.launch`, que injeta `--enable-automation`),
    **zero stealth**, identidade da versão real. Perfil, egresso, marca, GPU e histórico foram todos
@@ -2241,7 +2250,7 @@ oficialdata-app-1`.
 4. **Enquanto nada disso fecha**, a decisão é comercial: a `CndFederalFonte` pela InfoSimples entrega
    hoje (medido `price: 0.30`, não 0,26), e o "de graça para o cliente" vira desconto, não robô.
 
-## 🟢 A MESMA SPA emite CERTIDÃO DE OBRA (CNO) — recon de 2026-09-09, R$ 0
+## 🟢 A MESMA SPA emite CERTIDÃO DE OBRA (CNO) — CONSTRUÍDA em 2026-09-09, R$ 0
 
 **A rota `#/home/cno` do MESMO endereço já vencido pelo robô entrega a "Certidão de Regularidade
 Fiscal de Obra"** — é a linha **A52** do Anexo I da vertical imobiliária
@@ -2264,20 +2273,289 @@ etapas que este doc descreve.
 Erros próprios já vistos no bundle: `CnoNaoInformado` ("CNO não informado."), `CnoInvalido` ("A
 aferição de obra informada está incorreta.").
 
-🔴 **O que muda no `emissao.js` é pequeno**, e por isso esta é a linha mais barata que sobrou do
-Anexo I: rota, o valor `OBRA` em `tipoContribuinte` e o campo `afericao`. Captcha, sessão, ordem
-consultar-antes-de-emitir, download do PDF em base64 e o tratamento de `SemDireitoCertidao` já estão
-pagos e não se tocam.
+🔴 **O que mudou no `emissao.js` foi pequeno, como previsto** — e o desenho da mudança é o registro
+que importa: em vez de um ramo `if (tipo === 'OBRA')` espalhado pelo arquivo, entrou o mapa `TIPOS`,
+e a SPA passou a atender **três** alvos em vez de dois. Captcha, sessão, ordem
+consultar-antes-de-emitir, download do PDF em base64 e o tratamento dos desfechos definitivos não
+foram tocados.
 
-⚠️ **A entrada é o número do CNO, e nós NÃO o derivamos.** Não sai do SQL do GeoSampa nem da
-matrícula — quem tem é o cliente, como o `Sql` no portal do IPTU. Confirmar com o escritório antes de
-construir: sem o número, a linha entrega menos do que aparenta.
+```js
+const TIPOS = Object.freeze({
+  PJ:   { rota: 'cnpj', sigla: 'PJ',   enumNi: 'CNPJ', digitos: 14, desde: null },
+  PF:   { rota: 'cpf',  sigla: 'PF',   enumNi: 'CPF',  digitos: 11, desde: null },
+  OBRA: { rota: 'cno',  sigla: 'OBRA', enumNi: 'CNO',  digitos: 12, desde: '2021-06-01' },
+});
+```
+
+🔴 **`sigla` e `enumNi` NÃO são sinônimos e não se derivam um do outro.** Os dois vão no MESMO corpo
+(`tipoContribuinte: 'OBRA'` e `tipoContribuinteEnum: 'CNO'`), com grafias diferentes — trocar um pelo
+outro devolve `032`, que é o código de parâmetro recusado.
+
+⚠️ **A aferição entra em TODAS as chamadas da obra**, não só no formulário: o trio
+(`ni`, `tipoContribuinteEnum`, `identificadorAfericao`) é o que endereça a obra no
+`validar-contribuinte`, no `consulta` e no `Emissao`. A SPA o carrega inteiro entre as telas.
+
+### Desfechos que a obra acrescentou
+
+O enum `statusEmissao` da origem tem nove valores, e três deles **só aparecem na obra**. Os
+definitivos ganharam tratamento próprio porque devolvê-los como falha do robô faria o motor gastar
+outras dezenas de minutos para ouvir a mesma frase:
+
+| `statusEmissao` | Nosso status | Por quê |
+|---|---|---|
+| `SemDireitoCertidao` | `indeterminado` | O `611`: a origem não tem dado para emitir. Nunca "deve" |
+| `SituacaoCadastralImpeditiva` | `indeterminado` | Mesma família — é o cadastro, não a dívida |
+| `NaoCadastrado` | `erro_participante` | O CNO informado não existe. Recusa do IDENTIFICADOR |
+| `AfericaoCancelada` | `erro_participante` | Aquela aferição foi cancelada. Idem |
+| captcha / `105` / timeout | `retry` | Não entramos. Estorna |
+
+🔴 Nenhum dos cinco é veredito sobre débito da obra. **Sem PDF não há veredito** — é a mesma regra
+dura da CND Federal, e a mesma do bug do `certidao_tcu`.
+
+### O DV do CNO, e o ponto cego dele
+
+`App\Support\Cno` porta `validarObra` do bundle da origem, com gêmeo em
+`public/js/campos-consulta.js`. **Não é o mod-11 de CPF/CNPJ:** pesos `[7,4,1,8,5,2,1,6,3,7,4]` sobre
+os 11 primeiros dígitos, e o fechamento mistura a dezena com a unidade da soma
+(`dv = (10 - ((soma div 10) mod 10 + soma mod 10) mod 10) mod 10`). Escrever "o de sempre" reprovaria
+número que a Receita aceita.
+
+Conferido contra a origem em **200 números aleatórios, 0 divergências**, nos dois lados (PHP e JS).
+
+🔴 **`000000000000` PASSA no DV da origem** — soma zero, DV zero — e nós o recusamos de propósito. O
+caminho não é hipotético: a normalização completa com zeros à esquerda (é o que a tela faz), então
+quem digitar um único `0` chegaria lá, e a origem só responderia `NaoCadastrado` **depois** de uma
+corrida inteira de robô contra o captcha. É a única divergência deliberada em relação à origem, e
+está anotada nos dois arquivos.
+
+⚠️ **A entrada é o número do CNO, e nós NÃO o derivamos.** Não sai do SQL do GeoSampa, da matrícula
+nem do CNPJ do incorporador — quem tem é o cliente, como o `Sql` no portal do IPTU.
+
+🔴 **É por isso que a fonte nasceu GATEADA.** `cnd_obra` está fora de
+`advocacia.fontes_publicas_liberadas`: aparece cinza na vitrine, não é selecionável e **não pode
+gerar débito**. Não é cautela genérica — **não temos nenhum CNO real para o smoke**, e o rito não
+libera fonte que a origem viva nunca respondeu. Pedir um ao escritório é o próximo passo, e é ele
+que destrava a linha.
+
+⚠️ **O lado Laravel já está em produção; o lado ROBÔ não.** `app/` e `config/` são bind-mount (o
+código novo vale ao salvar), mas **`docker/rpa/src` vem da IMAGEM** — conferido em 2026-09-09:
+`grep TIPOS` no `/app/src/cnd-federal/emissao.js` do contêiner devolve 0. Enquanto a imagem não for
+reconstruída, `tipo: 'OBRA'` chega a um `emitirCndFederal` que só conhece PJ e PF. Como a fonte está
+gateada, isso não afeta ninguém — mas **o rebuild faz parte do mesmo passo que o smoke**, e vale a
+regra de sempre deste repo: **tag NOVA, nunca reconstruir uma existente** (ver o comentário do
+serviço `rpa` no `docker-compose.yml`).
 
 ⚠️ Vale a regra de sempre deste alvo: **`SemDireitoCertidao` é INDETERMINADO, jamais irregular**, e
 o preço é do PRODUTO, não do caminho.
 
+## 🔴 O `023` É O EGRESSO — 4 hipóteses mortas em 2026-09-09, e o teste que falta
+
+Um dia inteiro de medição fechou o diagnóstico. **Nada disto precisa ser refeito:**
+
+| Hipótese | Como foi testada | Resultado |
+|---|---|---|
+| É a rota nova `OBRA` | `PJ`, o caminho que já existia, no mesmo minuto | ❌ `023` idêntico — não é o código |
+| Foi o rebuild da imagem | perfil comparado com a imagem anterior | ❌ Chrome e 374 fontes idênticos |
+| Foi o Chrome 153 | imagem de 06/09 com **Chrome 152** | ❌ `023` 4/4 também |
+| `navigator.webdriver` | auditoria do navegador que produção serve | 🟡 estava **`true`** — corrigido, e **`023` 4/4 mesmo assim** |
+
+🔴 **O docblock deste robô afirmava que `spawn` + `puppeteer.connect` dá `webdriver = false`. É
+FALSO.** Lançar o binário à mão evita `--enable-automation`, e só — quem acende a bandeira é ANEXAR
+O CDP. Medido nas duas versões de Chrome do host: `true` nas duas com a receita antiga, `false` nas
+duas com `--disable-blink-features=AutomationControlled`. A flag entrou (apagar sinal real de
+automação é certo por si só), **mas não destravou nada**. Pista queimada.
+
+**O que sobra é o endereço, e foi confirmado DE FORA:** o dono do produto abriu a SPA de certidões
+no navegador dele, em conexão residencial, e emitiu normalmente. A origem atende — não a nós.
+
+⚠️ **Isto é o OPOSTO do IPTU de SP** (A29/A30), onde a origem não responde nem ao IP residencial
+dele. Lá não há o que comprar; aqui há.
+
+🔴 **Os 8/10 nunca foram nesta VPS** — foram com o Chrome rodando DENTRO da Oracle Cloud SP free
+tier (amd64). Logo "datacenter queima" é leitura errada: **este IP** é que nunca foi aceito. O que
+matou aquele piloto foi a máquina (956 MB, CPU burstável), não o captcha.
+
+### ✅ RESPONDIDO em 2026-09-11: perfil corrigido + IP residencial dá `023` TAMBÉM
+
+A pergunta nº 1 desta seção era *"perfil corrigido + IP residencial nunca foram testados juntos"*.
+Foram, e o desfecho é negativo.
+
+**Como foi medido, e por que este teste vale mais que o de setembro:** o contêiner INTEIRO passou a
+rodar num notebook na casa do Felipe (Debian 13 + Tailscale), não mais um túnel SOCKS com o Chrome
+na VPS. É a mesma receita que produziu os 8/10 na Oracle — navegador dentro do nó, sem proxy no
+meio.
+
+| | VPS | Notebook (casa) |
+|---|---|---|
+| IP de saída | `179.199.144.223` | **`187.21.42.180`** |
+| Navegador | Chrome amd64, `webdriver=false` | idêntico (mesma imagem) |
+| Resultado | `023` | **`023`** |
+
+🔴 **`187.21.42.180` é EXATAMENTE o IP do túnel de 2026-09-02** (linha 8 da tabela "o que está
+MORTO"). A diferença era o navegador, que naquela corrida estava quebrado (WebGL nulo). Corrigido o
+navegador, o veredito do mesmo IP não mudou.
+
+🔴 **CORRIGIDO no mesmo dia: este teste NÃO elimina o egresso, e o parágrafo que dizia isso estava
+errado.** O IP `187.21.42.180` não era controle limpo — ele recebeu **60 tentativas do robô em
+2026-09-02**. Se o hCaptcha Enterprise guarda risco por *IP + classe de navegador*, o endereço pode
+estar marcado para o robô e limpo para o humano, que é exatamente o que se observou. Não comprar nada
+ainda — mas também não riscar o endereço.
+
+### O placar depois do dia inteiro (2026-09-11)
+
+Fatos novos, todos medidos:
+
+- **hCaptcha Enterprise em modo PASSIVO** — `checksiteconfig` do sitekey
+  `bdbb8cdc-fa1e-496e-a857-3c3f30c029c3`: `pass: true`, proof-of-work `hsw`, `enc_get_req`. Não há
+  desafio visual: nota de risco e corte. Por isso o `023` é silencioso.
+- **A InfoSimples passa em qualquer horário:** 36 de 42 chamadas `200` na tabela `provedor_custos`,
+  distribuídas de 01h a 22h. As 6 restantes são `611`/`608` — resposta da origem sobre o DADO, que só
+  vem DEPOIS de passar o captcha. Logo: nem "a Receita fechou para todos", nem "é o horário".
+- **O PDF dela é 2ª via do mesmo backend** (`iTextSharp 5.5.5`, emitida em 24/06) — não revela outro
+  caminho de emissão.
+- **As 3 entregas do robô em produção foram 01:02, 02:26 e 02:49 de 04/09** (Brasília); de 04:19 em
+  diante, só falha. Os dois nós da Oracle fecharam em horários DIFERENTES, cada um depois de dezenas
+  de voltas — padrão de cota, não de mudança global.
+- **O IP da Hostinger (`179.199.144.223`, virado em 06/09) deu `023` desde as primeiras tentativas
+  reais (09/09).** Um IP de datacenter sem histórico com este alvo, recusado de cara.
+- **O nó `137.131.192.140` está desligado** e o `~/porta.log` (7 dias de sonda de cota) se perdeu
+  com ele — a chave e o túnel moravam na VPS Hetzner, antes da migração.
+
+**Sobram DUAS hipóteses, e as duas explicam tudo:**
+
+| | H1 — reputação/cota por IP (+classe) | H2 — o ambiente do robô caiu abaixo do corte depois de 04/09 |
+|---|---|---|
+| Oracle virgem passou e fechou | cota esgotou | passou antes da mudança |
+| Hostinger falha de cara | faixa de datacenter ruim | depois da mudança |
+| Casa: humano passa, robô não | IP queimado só para o robô (60 voltas em 02/09) | ambiente do robô |
+| InfoSimples passa sempre | pool grande de IPs | ambiente dela é outro |
+
+⚠️ **Todas as eliminações feitas no Chrome do Felipe (GPU, histórico, IP de datacenter) são de
+02/09 — ANTES de 04/09.** Sob H2 elas precisam ser refeitas.
+
+### 🔴 2026-09-11 (noite): H1 MORTA e um achado que muda o alvo da investigação
+
+**IP virgem falhou na PRIMEIRA tentativa.** Instância nova na Oracle SP (`144.22.142.24`,
+`E2.1.Micro` amd64, +2 GB de swap), egresso conferido sem NAT, imagem de produção, Chrome 153, 374
+fontes: `023` na tentativa 1. Repetido com a imagem de **06/09 (Chrome 152)** no MESMO nó: `023`
+também.
+
+**Logo não é cota nem reputação de IP (H1 morta), e não é a versão do Chrome.**
+
+E a origem não bloqueia o endereço: `POST validar-contribuinte` sem token devolve
+`022 CaptchaTokenNaoInformado` normalmente, tanto do IP novo quanto da VPS. O corte é o TOKEN.
+
+#### O achado: a sonda tirou `105`, a produção tirou `023` — no mesmo IP, minutos depois
+
+Uma sonda que dirige a SPA "à mão" (`evaluateOnNewDocument` + clique de mouse, sem o resto da receita
+de `emissao.js`) foi até o fim e a tela da Receita mostrou:
+
+> *"Não foi possível concluir a ação para o contribuinte informado. Por favor, tente novamente dentro
+> de alguns minutos. **105** - 11/09/2026 19:37:24"*
+
+🔴 **`105` só existe DEPOIS de o captcha passar** (§CODIGO_RFB). Ou seja: **naquela corrida o
+hCaptcha nos aprovou.** Minutos depois, o caminho de produção no mesmo contêiner e no mesmo IP levou
+`023`.
+
+**O que isso reposiciona:** a pergunta deixa de ser "qual IP/máquina/navegador" e passa a ser **o que
+a receita de produção faz de diferente da sonda**. Ambas usam o mesmo binário, o mesmo perfil e o
+mesmo IP.
+
+#### 🔴 E o achado do `105` CAIU no mesmo dia — a sonda nunca chamou o endpoint
+
+O A/B foi feito (3×3, mesma janela): sonda `105` nas três, produção `023` nas três. Parecia
+determinístico. Só que a sonda foi instrumentada para ler o `validar-contribuinte` e o resultado foi
+**`null` nas duas corridas** — ela **nunca chamou aquele endpoint**. O `105` que aparecia na tela vem
+de outra chamada da SPA, não do passo que interessa.
+
+**Logo não existe "a sonda passa e a produção não".** A sonda parava antes; comparar os dois era
+comparar coisas diferentes. O `105` na tela é indicador ruim — o que vale é o status do
+`validar-contribuinte`.
+
+⚠️ **Lição de método, que já custou 3 sessões neste alvo:** "instrumento ruim mede o instrumento".
+Foi exatamente o erro de 2026-09-04 (sonda replicando só o `validar-contribuinte` e dando 24/24
+`023`), agora ao contrário. **Toda sonda nova deste alvo tem de imprimir o status do
+`validar-contribuinte`** — sem isso, não é medição.
+
+#### O que caiu junto nesta noite (todos medidos, não refazer)
+
+| Hipótese | Como caiu |
+|---|---|
+| Cota/reputação de IP (H1) | IP virgem, `023` na 1ª tentativa |
+| Versão do Chrome (153 × 152) | mesmo nó, mesma falha nas duas imagens |
+| A origem bloquear o IP | `022` normal sem token, dos dois endereços |
+| O `Enter` de segurança do `emissao.js` | desligado + espera de 30 s → `023` 3/3 |
+| A fila / o HTTP do servidor | `emitirCndFederal` chamada direto → `023` 2/2 |
+| Perfil do navegador diferir entre os caminhos | retratos IDÊNTICOS (webdriver, UA, UA-CH, screen, GL, plugins, languages) |
+
+**Onde a investigação parou:** a receita de produção é recusada no `validar-contribuinte` em
+qualquer ambiente que testamos hoje — IP virgem de datacenter, IP residencial, dois Chromes, com e
+sem fila. E a InfoSimples continua passando 36/42 no mesmo período. A diferença entre nós e ela
+ainda não foi isolada.
+
+#### Medido de passagem, para não refazer
+
+- **Sitekey não mudou** desde setembro: `GET /api/env` → `4a65992d-58fc-4812-8b87-789f7e7c4c4b`.
+  (⚠️ o `bdbb8cdc…` que aparece em §2409 é de outro contexto; os dois têm a MESMA config.)
+- **hCaptcha Enterprise passivo**: `checksiteconfig` → `pass:true`, PoW `hsw`, `enc_get_req:true`.
+  Sem desafio visual; o `getcaptcha` volta cifrado e a `textarea[name=h-captcha-response]` fica
+  VAZIA quando reprova — token nunca emitido.
+- **A SPA não usa `hcaptcha.render`** (é web component), então espionar o `render` não pega os
+  callbacks. Ler a TELA é o caminho que funciona.
+- **InfoSimples passa em qualquer horário** (36/42 em `provedor_custos`, 01h–22h), então não é
+  janela de horário nem origem fora do ar.
+
+### O experimento que separa H1 de H2 (⚠️ H1 já caiu — mantido como histórico)
+
+**Robô, mesma imagem, num IP VIRGEM de boa reputação, primeira tentativa.** Instância nova na Oracle
+Cloud São Paulo (a mesma classe de IP que já passou; `VM.Standard.E2.1.Micro` amd64 basta para `teto`
+1–2). Passou ⇒ **H1**: o desenho de produção vira nó de IP limpo + volume baixo + reuso por NI, e o
+problema passa a ser NÃO queimar o IP. Falhou ⇒ **H2**: refazer a matriz de degradação no Chrome do
+Felipe, agora depois de 04/09, e isolar clique humano × clique por CDP — que nunca foi separado.
+
+⚠️ Registrado também um efeito colateral do nó doméstico: a 3ª volta morreu em
+`Navigation timeout of 150000 ms` — o Wi-Fi + notebook rende menos que a VPS, e o orçamento de
+relógio corta voltas que lá caberiam. Se um dia o alvo destravar, o nó precisa de cabo.
+
+### O teste que falta, e depende de um túnel
+
+A pergunta nº 1 continua sendo a da ressalva lá em cima: **perfil corrigido + IP residencial nunca
+foram testados juntos** (o `0/60` rodou com o WebGL ainda nulo). Ficou pronto para responder:
+
+```bash
+# na máquina do Felipe
+ssh -R 1080 usuario@vps -N
+
+# aqui, só para esta corrida
+RPA_CND_PROXY=socks5://172.17.0.1:1080
+```
+
+`RPA_CND_PROXY` é **opt-in e vazio em produção**, e vale SÓ para `/cnd-federal/*`.
+⚠️ Não ligar o `RPA_PROXY_*` compartilhado no lugar: aquele é ENDEREÇO BR para ONR/JUCER/TJMG
+(origem estadual barra IP estrangeiro), e mandá-los por um túnel doméstico quebra o que funciona
+para testar o que não funciona.
+
+**Se passar** → nó na rede dele acende as duas fontes. **Se não passar** → instância em São Paulo
+com **2 GB e CPU não-burstável** (o captcha já passou 8/10 em Oracle SP; faltou máquina).
+⚠️ `docker push` falha aqui por falta de credencial: transporte é `docker save | ssh 'docker load'`.
+
 ## Log de progresso
 
+- **2026-09-09 (31ª sessão — o `023` é o EGRESSO, e o docblock estava mentindo)** — quatro hipóteses
+  mortas por medição (rota nova, rebuild, Chrome 152×153, `webdriver`), e a confirmação que faltava
+  veio de fora: a origem atende o navegador do Felipe em conexão residencial. Corrigida a afirmação
+  falsa de que `puppeteer.connect` deixa `webdriver = false` — ele deixa `true`, e a flag que o doc
+  proibia é justamente a que apaga (entrou; não resolveu o `023`). Entra `RPA_CND_PROXY`, opt-in, só
+  para esta rota, para enfim medir **perfil corrigido + IP residencial juntos**.
+- **2026-09-09 (30ª sessão — a SPA passou a atender TRÊS alvos)** — a Certidão de Regularidade Fiscal
+  de Obra saiu do recon e entrou no código, R$ 0 de provedor. O robô ganhou o mapa `TIPOS`
+  (`PJ` · `PF` · `OBRA`) no lugar de um terceiro ramo, e a rota `POST /cnd-federal/emitir` recebeu
+  `afericao` — nada do que já estava pago foi tocado. Do lado do Laravel: `CndObraFonte` (produto,
+  não caminho — esta certidão não tem gêmea paga em provedor nenhum, então fora da vitrine ela não
+  existiria), `App\Support\Cno` com o DV portado da origem e conferido contra ela em 200 números, e
+  os quatro `statusEmissao` definitivos mapeados para `indeterminado`/`erro_participante` em vez de
+  queimarem outra corrida. 14 testes novos. ⚠️ **Nasce gateada: falta um CNO real para o smoke.**
+  Achado do porte: `000000000000` passa no DV da própria Receita — nós recusamos.
 - **2026-09-04 (29ª sessão — fallback REMOVIDO, e o card passa a aparecer)** — a pedido do Felipe, o
   fallback para a revenda saiu do código inteiro (métodos, construtor, constante, config e `.env`):
   o objetivo da fonte é independência do provedor, e uma rede paga por baixo devolve a dependência.

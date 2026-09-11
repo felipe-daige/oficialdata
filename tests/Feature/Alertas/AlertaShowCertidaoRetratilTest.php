@@ -37,10 +37,10 @@ test('detalhe do alerta certidao_positiva usa card retratil DS', function () {
     $response->assertOk();
     $response->assertSee('CND Estadual');
     $response->assertSee('CNDT');
-    // Card retrátil DS: chevron + colapsado por padrão + toggle "Ver tudo".
+    // Card retrátil DS: chevron + colapsado por padrão + toggle "Ver detalhes".
     $response->assertSee('detalhe-chevron', false);
     $response->assertSee('aria-expanded="false"', false);
-    $response->assertSee('Ver tudo');
+    $response->assertSee('Ver detalhes');
 });
 
 test('detalhe do alerta certidao_vencendo usa card retratil DS com prazos', function () {

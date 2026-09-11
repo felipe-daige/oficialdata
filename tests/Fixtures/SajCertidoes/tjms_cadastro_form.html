@@ -1,0 +1,5847 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+<html>
+
+
+
+
+
+
+
+
+
+    <script language="javascript" type="text/JavaScript"
+            src="https://esaj.tjms.jus.br/sajcas/verificarLogin.js?script=1789111225069"></script>
+
+    <script language="javascript">
+        if (window.sajcas && window.sajcas.usuarioLogadoNoCasServer) {
+            var GATEWAY_TRUE = 'gateway=true', GATEWAY_FALSE = 'gateway=false';
+            var urlRetornoSistema = '';
+            if (urlRetornoSistema === '') {
+                urlRetornoSistema = window.location.href;
+            }
+
+            if (urlRetornoSistema.indexOf(GATEWAY_FALSE) !== -1) {
+                urlRetornoSistema = urlRetornoSistema.replace(GATEWAY_FALSE, GATEWAY_TRUE);
+            } else {
+                urlRetornoSistema.lastIndexOf('?') !== -1 ? urlRetornoSistema += '&' : urlRetornoSistema += '?';
+                urlRetornoSistema += GATEWAY_TRUE;
+            }
+
+            window.location.href = urlRetornoSistema;
+        }
+    </script>
+
+
+
+
+
+
+
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge" >
+
+
+<link rel="stylesheet" type="text/css" href="/sco/css/spw/spwConcatenado.css" />
+<link rel="stylesheet" type="text/css" href="/sco/css/saj/saj-captcha.css" />
+
+<script language="javascript" type="text/JavaScript" src="/sco/js/jquery/jquery.min.js?n=8c467106-9b26-4f73-9551-6c4b5616d4ca"></script>
+<script language="JavaScript" type="text/javascript" src="/sco/js/jquery/jquery.browser.min.js?n=6d3dc36d-105a-4272-8d6b-929450e2203d"></script>
+<script>var localeJS = "pt_BR"; </script> 
+<script language="javascript" type="text/JavaScript" src="/sco/js/spw/spwResourceMsg.js"></script> 
+<script language="javascript" type="text/JavaScript" src="/sco/js/spw/spwResourceMap_pt.js"></script>
+<script language="javascript" type="text/JavaScript" src="/sco/js/spw/spwConcatenado.js?n=3c933b81-0c62-4193-9099-a3b2f347227c"></script>
+
+
+ 
+<script>
+	window.saj = window.saj || {};
+	window.saj.env = window.saj.env || {};
+	window.saj.env.root = '/sco';
+	window.saj.env.css = '/sco/css';
+	window.saj.env.js = '/sco/js';
+	window.saj.env.imagens = '/sco/imagens';
+</script>
+
+<script language="javascript" type="text/JavaScript" src="/sco/js/jquery/jquery.jplayer-1.2.1-SOFTPLAN.js?n=fe48e8d1-22cf-4acd-9410-a0ffb3181b8b"></script>
+<link rel="stylesheet" type="text/css" href="/sco/css/saj/sco.css" />
+<script language="javascript" type="text/JavaScript" src="/sco/js/saj/saj-mascara-input.js?n=918f51f4-6749-4f8f-b5b2-e49d63429723"></script>
+<script language="javascript" type="text/JavaScript" src="/sco/jsp/cadastro/cadastro-2.2.4-1.js?n=3756426582"></script>
+<script language="javascript" type="text/JavaScript" src="/sco/js/saj/saj-browser.js?n=d89bb8fb-c07f-4c9d-85ad-5a25f19f9538"></script>
+<script language="javascript" type="text/JavaScript" src="/sco/js/jquery/jquery.blockUI.min.js?n=6d42a158-f076-44e8-817f-baa88c51a398"></script>
+<script language="javascript" type="text/JavaScript" src="/sco/js/saj/saj-popup-modal-1.0.0-1.js?n=c62c549c-ea20-407b-a95c-03e89ed21c0b"></script>
+<script type="text/JavaScript" src="/sco/js/saj/acessibilidade/acessibilidade.js?n=acb832d8-f85b-417e-b6b4-16d4369be7f1"></script>
+<script type="text/JavaScript" src="/sco/js/saj/acessibilidade/acessibilidadeTreeInputSelect.js?n=ad1f5afa-454f-4dd0-a319-a51f3dec33f3"></script>
+<script type="text/JavaScript" src="/sco/js/jquery/jquery.shortcuts.js?n=e8a6f5a5-34e1-49a6-8791-1d77798c0d69"></script>
+<script type="text/JavaScript" src="/sco/js/saj/acessibilidade/teclasDeAtalho.js?n=fadbec18-bf66-40ca-84e9-df7c0f71c898"></script>
+<script language="javascript" type="text/JavaScript">
+(function($) {
+	$.saj = $.saj || {};
+	$.saj.sco = $.saj.sco || {};
+	
+	//Obtenção de parâmetros da aplicação
+	$.saj.sco.dataNascimentoMinima = '';
+	$.saj.sco.emissaoDeBoletoAtiva = 'false' == 'true';
+	$.saj.sco.camposDeNomeEmCaixaAlta = 'false' == 'true';
+    $.saj.sco.tituloAviso = 'Atenção';
+	$.saj.sco.isPG = 'true' === 'true';
+
+	//Definição de functions dependentes de EL
+	$.saj.sco.obterFlAreaDoModelo = function(cdModelo){
+		switch (cdModelo) {
+	    
+			case '91' : 
+				return '1';
+	    
+			case '92' : 
+				return '2';
+	    
+			case '94' : 
+				return '2';
+	    
+			case '93' : 
+				return '1';
+	    
+			case '95' : 
+				return '1';
+	     
+		}
+	};
+	
+	$.saj.sco.isModeloSemCusto = function(cdModelo){
+		switch (cdModelo) {
+	    
+			case '91' : 
+				return 'S' == 'S';
+	    
+			case '92' : 
+				return 'S' == 'S';
+	    
+			case '94' : 
+				return 'S' == 'S';
+	    
+			case '93' : 
+				return 'S' == 'S';
+	    
+			case '95' : 
+				return 'S' == 'S';
+	     
+		}
+		return true;
+	};
+})(jQuery);
+	
+</script>
+
+
+
+	
+
+
+<title>e-SAJ</title>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1"/>
+<meta http-equiv="pragma" content="no-cache"/>
+<meta http-equiv="cache-control" content="no-cache"/>
+<meta http-equiv="expires" content="0"/>
+
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/esajComum.css" rel="stylesheet" type="text/css" />
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/esajLayout.css" rel="stylesheet" type="text/css" />
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/css/esajLayoutMS.css" rel="stylesheet" type="text/css" />
+
+<style type="text/css">
+<!--
+/* botao default means o mais claro, que seria o "botï¿½o principal" */
+.spwBotaoDefault, .spwBotaoDefault-o {
+	background-image: url(https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/imagens/layout/fundoBotaoDefault.gif);
+}
+/* o botao secundario, menos provavel de ser clicado, mais escuro */
+.spwBotao, .spwBotao-o {
+	background-image: url(https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/fundoBotao.gif);
+}
+-->
+</style>
+
+
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/js/menu.js?n=2553626853"></script>
+
+<link rel="shortcut icon" href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/imagens/favicon.ico" type="image/x-icon" />
+
+
+
+
+<script>
+    var dict = {
+        'certificado.tituloCertificadoDigital': 'Certificado digital',
+        'certificado.msgCarregandoCertificado': 'Carregando certificados...',
+        'certificado.msgNenhumCertificadoEncontrado': 'Nenhum certificado encontrado',
+        'certificado.msgErroCarregarCertificado': 'Erro ao carregar certificados',
+        'certificado.msgCertificadoExpirado': '[Expirado]',
+        'certificado.msgCertificadoNaoValido': '[Ainda não válido]',
+        'certificado.msgCertificadoNaoIcpBrasil': '[Não ICP-Brasil]',
+        'certificado.tituloProblemasAoAssinar': 'Falha de comunicação com o dispositivo de assinatura digital',
+
+        'label.contato': 'Contato',
+        'label.identificarSe': 'Identificar-se ',
+
+        'mensagem.aguarde': 'Por favor, aguarde.',
+        'mensagem.paginaNaoCarregada': 'Não foi possível carregar a página.',
+        'mensagem.marcarLido': 'Marcar como lido',
+        'mensagem.registrosSelecionados': 'Registros selecionados',
+        'mensagem.registroJaSelecionado': 'Este registro já está selecionado',
+
+        'mensagem.data.invalida': 'A data digitada é inválida.',
+        'mensagem.data.anoInvalido': 'O ano informado deve ser maior que',
+        'mensagem.data.mesInvalido': 'O mês não pode ser maior que 12.',
+        'mensagem.data.mes': 'O mês',
+        'mensagem.data.mesMaior29dias': 'não pode ter mais que 29 dias.',
+        'mensagem.data.mesMaior28dias': 'não pode ter mais que 28 dias.',
+        'mensagem.data.mesMaior31dias': 'não pode ter mais que 31 dias.',
+        'mensagem.data.mesMaior30dias': 'não pode ter mais que 30 dias.',
+
+        'mensagem.email.invalido': 'O formato do endereço de e-mail não é válido. Verifique se ele tem o formato "usuario@dominio".',
+        'mensagem.email.caracteresInvalidos': 'O endereço de e-mail possui caracteres inválidos',
+        'mensagem.email.usuarioInvalido': 'O formato do usuário informado no endereço de e-mail não é válido.',
+        'mensagem.email.ipInvalido': 'O endereço IP informado no endereço de e-mail não é válido.',
+        'mensagem.email.dominioInvalido': 'O formato do domínio informado no endereço de e-mail não é válido.',
+        'mensagem.email.dominioIncompleto': 'O domínio informado no endereço de e-mail deve possuir pelo menos duas partes. Por exemplo: "usuario@empresa.com.br".',
+
+        'mensagem.texto.tamanhoInvalido': 'O tamanho do texto digitado é maior do que o tamanho permitido. Tamanho permitido:',
+        'mensagem.texto.caracter': 'O caracter',
+        'mensagem.texto.caracterPosicaoInvalida': 'não está permitido na posição',
+
+        'mensagem.numero.numeroInvalido': 'O valor digitado não é um número válido.',
+        'mensagem.numero.numeroNaoPodeCasasDecimais': 'O número não pode conter casas decimais',
+        'mensagem.numero.numeroCasaDecimaisInvalidas': 'O número de casas decimais é inválido. O número pode conter apenas',
+        'mensagem.numero.casaDecimais': 'casas decimais',
+        'mensagem.numero.numeroInteiroInvalido': 'O número de dígitos inteiros é inválido. O número pode conter apenas',
+        'mensagem.numero.digitosInteiros': 'dígitos inteiros',
+        'mensagem.numero.numeroTamanhoInvalido': 'O número digitado não pode ser maior que',
+        'mensagem.numero.numeroZeroInvalido': 'O número digitado deve ser diferente de zero.'
+    }
+</script>
+
+
+	
+
+
+
+
+</head>
+
+<body>
+	
+
+
+
+
+
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+    
+        
+        
+            <div class="esajBarraAcessibilidade">
+                <a target="_blank" href="https://www.tjms.jus.br/acessibilidade"><span>Acessibilidade</span></a>
+                <a target="_blank" href="https://www.tjms.jus.br/acessibilidade">
+                    <img height="20" width="20" border="0" onmouseover="exibirLibras()" onmouseleave="ocultarLibras()" alt="MAO" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/mao.png"/>
+                </a>
+            </div>
+            <img id="gifLibras" class="esajBarraAcessibilidadeLibras" style="display: none" height="100" width="100" border="0" alt="LIBRAS" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/libras.gif"/>
+        
+    
+
+
+<table width="100%" border="0" cellpadding="0" cellspacing="0" class="esajTabelaCabecalhoCliente" summary=" " role="presentation">
+	<tr>
+		<td><a href="http://www.tjms.jus.br"><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/clientes/MS/imagens/layout/cabecalhoLogo.jpg" width="241" height="57" alt="Tribunal de Justi&ccedil;a de MS" /></a></td>
+	</tr>
+</table>
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/js/libras.js?n=369456521"></script>
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+<!-- cabecalho e-Saj -->
+<table width="100%" cellpadding="0" cellspacing="0" class="esajTabelaCabecalhoServico" summary=" " role="presentation">
+	<tr>
+		<td class="esajCelulaCabecalhoServicoLogo">
+
+
+
+
+<a href="https://esaj.tjms.jus.br/esaj-layout/redirecionarNovoEsaj.do"><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/eSajServico.gif" title="Voltar para página inicial do e-SAJ" alt="Voltar para página inicial do e-SAJ" width="255" height="53" border="0" /></a><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/eSajServicoInf.gif" alt=" " width="255" height="28" border="0" />
+</td>
+		<td class="esajCelulaCabecalhoServicoMenu">
+		    <table width="100%" border="0" cellpadding="0" cellspacing="0" summary=" " role="presentation">
+				<tr>
+					<td align="right">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
+
+    
+        <div id="divopupContato" style="display: none;">
+                <br>
+<b>Suporte Técnico de Sistemas</b>
+<p>Central de serviços de TI<p/>
+<p><a href="http://www.tjms.jus.br/ti" target="blank">www.tjms.jus.br/ti</a></p>
+Horários de atendimento: </br>
+De Segunda à Sexta-feira das 12h às 19h </br>
+<i>*exceto feriados Federais e Estaduais</i>
+        </div>
+    
+
+<!-- Devido ao alinhamento inline das imagens, elas nÃ£o podem ter nenhum tipo de espaÃ§amento entre elas, portanto Ã© necessÃ¡rio finalizar a linha iniciando um comentÃ¡rio e fechar o comentÃ¡rio imediatamente antes da abertura da nova tag-->
+<img height="24" width="47" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/inicioMenuSup.jpg"/><a href="https://esaj.tjms.jus.br/caixapostal"><!--
+
+    --><img height="24" width="83" border="0" alt="Caixa Postal" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/caixaPostal.gif"/></a><!--
+    --><img height="24" width="4" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSeparador.jpg"/><a href="https://esaj.tjms.jus.br/esaj/cadastro.do"><!--
+
+--><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/cadastro.gif" alt="Cadastro" width="81" height="24" border="0" /></a><!--
+
+    --><img height="24" width="4" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSeparador.jpg"/><a id="linkContato" href="#"><!--
+    --><img height="24" width="68" border="0" alt="Contato" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/contato.gif"/></a><!--
+
+
+    --><img height="24" width="4" alt=" " src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSeparador.jpg"/><a target="blank" href="https://esaj.tjms.jus.br/WebHelp/"><!--
+    --><img height="24" width="61" border="0" alt="Ajuda do e-Saj" src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/ajuda.gif"/></a><!--
+
+
+-->
+</td>
+				</tr>
+				<tr>
+					<td class="esajCelulaIdentificacaoServico" >
+
+
+
+
+<style>
+
+    td.esajCelulaIdentificacao, td.esajCelulaIdentificacaoServico {
+        position: relative;
+    }
+
+    button.escolhaBeta {
+        border: 0;
+        background: #0078D7;
+        color: #fff;
+        margin-right: 5px;
+        font-family: verdana;
+        font-size: 12px;
+        height: 27px;
+        line-height: 14px;
+        border-radius: 0;
+        text-shadow: 1px 1px 1px #797979;
+        position: absolute;
+        top: 30px;
+        right: 3px;
+        padding: 7px 12px;
+        cursor: pointer;
+    }
+
+    button.escolhaBeta:hover {
+        background-color: #0b5c9c;
+    }
+</style>
+
+<span id="identificacao"></span>
+
+<button style="display: none" class="escolhaBeta"></button>
+
+
+
+
+    
+    
+        <script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/sajcas/conteudoIdentificacao?script=1789028927538"></script>
+    
+
+</td>
+				</tr>
+				<tr>
+					<td class="esajCelulaCabecalhoServicoCaminho" >
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+<a href="" class="esajCaminhoLink"></a>
+
+ &gt;
+
+
+<a href="https://esaj.tjms.jus.br/esaj?servico=740000" class="esajCaminhoLink">Bem-vindo</a>
+
+ &gt;
+
+
+<a href="https://esaj.tjms.jus.br/esaj?servico=810000" class="esajCaminhoLink">Certidões</a>
+
+ &gt;
+
+
+
+Cadastro de Pedido de Certidão de 1º Grau
+</td>
+				</tr>
+			</table>
+		</td>
+	</tr>
+</table>
+<!-- CONTEUDO -->
+<table width="100%" border="0" cellpadding="0" cellspacing="0" class="esajTabelaTitulo" role="presentation">
+	<tr>
+		<td class="esajCelulaMenuSuspenso">
+		<a href="#" onclick="return showMenuSuspenso()"><img src="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/imagens/layout/menuSuspenso.gif" alt="Menu de servi&ccedil;os" width="243" height="21" style="display:block" /></a>
+		<div id="layerMenu" style="display:none">
+			
+
+<!-- MENU -->
+<ul id="esajMenuArea">
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Consultas</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cpopg5/open.do">Processos de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cposg5/open.do">Processos de 2º Grau</a></li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Pauta de Julgamento</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pauta-julgamento-virtual">Pauta de Julgamento Virtual do Segundo Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pauta-julgamento/consulta">Consulta das Pautas de Julgamento de Segundo Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Ordem de Processos</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeJulgamentoPg.do">Julgamento de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeJulgamentoMagistradoSg.do">Julgamento de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeJulgamentoMagistradoSgCr.do">Julgamento do Colégio Recursal e Turma de Uniformização</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cop/abrirConsultaDeOrdemDeAtoPg.do">Publicação e Cumprimento de Atos de 1º Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Jurisprudência</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cjsg/consultaCompleta.do">Completa</a></li>
+</ul>
+  </li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cdje">Diário da Justiça Eletrônico</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/cjpg/">Julgados de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://www5.tjms.jus.br/monitoramentoEsaj/">Disponibilidade do portal e-SAJ</a></li>
+  <li class="esajMenuItem"><a href="https://sti.tjms.jus.br/confluence/display/MANSAJ/Portal+e-SAJ">Orientações</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Solicitações e Pedidos</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-conciliacao/abrirSolicitacaoConciliacaoPreProcessual.do">Pedido de Conciliação - Vaga Escolar</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-complemento/abrirPedidoMedicamentos.do">Providências de Saúde</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-complemento/abrirConciliacaoSaudeSuplementar.do">Pedido de conciliação - Saúde suplementar</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg-conciliacao/abrirConciliacaoSuperendividamento.do">Conciliação no Superendividamento</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Recolhimento de Custas</a>
+<ul>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Custas de 1º Grau</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=6&flTipoCusta=0&cdServicoCalculoCusta=690003">Emitir Custas</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=9&flTipoCusta=1&cdServicoCalculoCusta=690005">Diligências de Oficial de Justiça</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690004">Serviços</a></li>
+  <li class="esajMenuItem"><a href="https://www.tjms.jus.br/legislacao/visualizar.php?lei=32463">Consulta à tabela de valor das diligências</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/abrirConsultaCustas.do">Consulta de Custas</a></li>
+  <li class="esajMenuItem"><a href="https://servicos.efazenda.ms.gov.br/crd/CreditoTributario/IndicadoresSefaz/uferms">Link para consultar o valor da UFERMS</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Custas de 2º Grau</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=23&flTipoCusta=6&cdServicoCalculoCusta=690202">Emitir Preparo de Recursos</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=9&flTipoCusta=1&cdServicoCalculoCusta=690209">Diligências de Oficial de Justiça</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=6&flTipoCusta=0&cdServicoCalculoCusta=690015">Emitir Custas Iniciais</a></li>
+  <li class="esajMenuItem"><a href="https://www.tjms.jus.br/legislacao/visualizar.php?lei=32463">Consulta à tabela de valor das diligências</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/abrirConsultaCustasSg.do">Consulta de Custas</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690203">Serviços</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=25&flTipoCusta=0&cdServicoCalculoCusta=746000">Emitir Custas Finais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=28&flTipoCusta=1&cdServicoCalculoCusta=690213">Taxa Judiciária - Dívida Ativa - PGE</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Custas dos Juizados</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=17&flTipoCusta=1&cdServicoCalculoCusta=690011">Emitir guia de custas processuais 1</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=28&flTipoCusta=1&cdServicoCalculoCusta=690012">Emitir guia de custas processuais 2</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=26&flTipoCusta=0&cdServicoCalculoCusta=690201">Emitir Custas Iniciais - Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=24&flTipoCusta=6&cdServicoCalculoCusta=690205">Emitir Preparo de Recursos - Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://servicos.efazenda.ms.gov.br/crd/CreditoTributario/IndicadoresSefaz/uferms">Link para consultar o valor da UFERMS</a></li>
+</ul>
+  </li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Peticionamento Eletrônico</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg/abrirNovaPeticaoInicial.do?instancia=PG">Peticionamento Inicial de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg/abrirNovaPeticaoIntermediaria.do?instancia=PG">Peticionamento Intermediário de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petpg/abrirConsultaPeticoes.do">Consulta de Petições de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pettr/abrirNovaPeticaoInicial.do?instancia=CR">Peticionamento Inicial nas Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pettr/abrirNovaPeticaoIntermediaria.do?instancia=CR">Peticionamento Intermediário nas Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pettr/abrirConsultaPeticoes.do">Consulta de Petições nas Turmas Recursais</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petsg/abrirNovaPeticaoInicial.do?instancia=SG">Peticionamento Inicial de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petsg/abrirNovaPeticaoIntermediaria.do?instancia=SG">Peticionamento Intermediário de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/petsg/abrirConsultaPeticoes.do">Consulta de Petições de 2º Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Push - Acompanhar Processo Judicial</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/push">1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pushsg5tr">2º Grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Intimação e Citação Eletrônica</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/intimacoesweb/abrirConsultaAtosNaoRecebidos.do">Recebimento</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/intimacoesweb/abrirConsultaAtosRecebidos.do">Consulta das Recebidas</a></li>
+</ul>
+  </li>
+	<li class="esajMenuAberto"><a href="#" onclick="return esajMenu(this)">Certidões</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/sco/abrirCadastro.do">Pedido de Certidão de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/scosg/abrirCadastro.do">Pedido de Certidão de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/sco/abrirConferencia.do">Conferência de Certidão de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/scosg/abrirConferencia.do">Conferência de Certidão de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/sco/abrirDownload.do">Baixar Certidão de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/scosg/abrirDownload.do">Baixar Certidão de 2º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustas.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690004">Emissão de guia de custas p/ certidão 1º grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/ccpweb/iniciarCalculoDeCustasSg.do?cdTipoCusta=11&flTipoCusta=5&cdServicoCalculoCusta=690203">Emissão de guia de custas p/ certidão 2º grau</a></li>
+</ul>
+  </li>
+	<li class="esajMenuFechado"><a href="#" onclick="return esajMenu(this)">Conferência de Documentos</a>
+<ul>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pastadigital/pg/abrirConferenciaDocumento.do">Documento Digital de 1º Grau</a></li>
+  <li class="esajMenuItem"><a href="https://esaj.tjms.jus.br/pastadigital/sgcr/abrirConferenciaDocumento.do">Documento Digital de 2º Grau</a></li>
+</ul>
+  </li>
+  <li class="esajMenuFechado"><a href="https://esaj.tjms.jus.br/cpa">Pauta de Audiência</a></li>
+  <li class="esajMenuFechado"><a href="https://esaj.tjms.jus.br/administracao/abrirPortalAdministracao.do">ADM e-SAJ</a></li>
+</ul>
+
+		</div>
+		</td>
+		<td class="esajCelulaTituloServico"><h1 class="esajTituloPagina">Cadastro de Pedido de Certidão de 1º Grau</h1></td>
+	</tr>
+</table>
+<table width="100%" cellpadding="0" cellspacing="0" summary=" " role="presentation">
+	<tr>
+		<td class="esajCelulaConteudoServico" >
+		
+	
+
+
+
+
+
+
+		
+
+
+
+
+
+    		<!-- orientacoes -->
+  			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <span class="esajTituloOrientacoes">Orientações</span>
+
+    
+        
+        
+            <ul class="esajUlOrientacoes" id="" role="presentation">
+                
+  					
+  					
+					
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<head>
+	<link href="/sco/css/acessibilidade/estilo.css" rel="stylesheet" type="text/css" />
+</head>
+
+
+	
+	<li>
+		
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+		
+		
+					
+
+
+		
+
+
+Para pedir uma certidão, preencha os campos do formulário abaixo e clique no botão "Enviar". Certidões com resultado positivo ou com muitas ocorrências do nome só poderão ser solicitadas no fórum de sua cidade.
+
+
+		
+	</li>
+
+
+
+					
+				
+					 
+			
+            </ul>
+        
+    
+
+    
+    <br aria-hidden="true">
+
+
+
+			<!-- conteudo -->
+			<form name="cadastroForm" method="post" action="/sco/salvarCadastro.do" autocomplete="off" onsubmit="return applySubmit(this, eval('function spwSubmit(t, e){decodificaInputMulSelOnSubmit();if (!IS_enableSubmit) return false; return validarForm(t);} spwSubmit(this, event);'));">
+				<input type="hidden" name="_csrf" value="2c949806-4485-45e9-9c86-421344205819" />
+				<!-- dados pesquisa -->
+			    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+	
+		
+			
+		
+		
+	
+	
+	<div class="">
+		
+			<br aria-hidden="true"/>
+			
+			
+				
+				
+					
+
+
+
+
+
+
+
+
+
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation">
+	<tr valign="top">
+		<td height="21" valign="top" nowrap background="/sco/imagens/spw/fundo_subtitulo.gif"> 
+			
+				
+				
+					<h2 class="subtitle">
+						Resumo do Pedido
+						
+					</h2>
+				
+			
+		</td>
+		<td background="/sco/imagens/spw/fundo_subtitulo2.gif" width="90%" aria-hidden="true">
+			<img src="/sco/imagens/spw/final_subtitulo.gif" width="16" height="20" tabindex="-1">
+		</td>
+	</tr>
+</table>
+
+				
+			
+			<br aria-hidden="true"/>
+		
+		<table id="camposResumoPedido" class="secaoFormBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0" role="presentation">
+			
+					<input type="hidden" name="_csrf" value="2c949806-4485-45e9-9c86-421344205819" />
+			    	<input type="hidden" name="pedidoIntranet" value="false">
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmComarca" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="id_sco.pedido.label.cdComarca" class="" style="float:left;font-weight:bold;">Comarca</label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	
+		
+		
+		<select name="entity.cdComarca" id="id_sco.pedido.label.cdComarca" obrigatorio="" rotulo="Comarca"><option value="">---- Selecione ----</option>
+			
+		   	
+			<option value="49">Água Clara</option>
+<option value="4">Amambai </option>
+<option value="52">Anastácio</option>
+<option value="22">Anaurilândia</option>
+<option value="23">Angélica</option>
+<option value="24">Aparecida do Taboado</option>
+<option value="5">Aquidauana</option>
+<option value="25">Bandeirantes</option>
+<option value="26">Bataguassu</option>
+<option value="27">Batayporã</option>
+<option value="3">Bela Vista</option>
+<option value="28">Bonito</option>
+<option value="30">Brasilândia </option>
+<option value="31">Caarapó </option>
+<option value="6">Camapuã </option>
+<option value="1">Campo Grande</option>
+<option value="7">Cassilândia </option>
+<option value="46">Chapadão do Sul </option>
+<option value="58">Coronel Sapucaia</option>
+<option value="8">Corumbá </option>
+<option value="9">Costa Rica</option>
+<option value="11">Coxim </option>
+<option value="32">Deodápolis</option>
+<option value="53">Dois Irmãos do Buriti</option>
+<option value="2">Dourados</option>
+<option value="33">Eldorado</option>
+<option value="10">Fátima do Sul </option>
+<option value="34">Glória de Dourados</option>
+<option value="35">Iguatemi</option>
+<option value="36">Inocência </option>
+<option value="37">Itaporã </option>
+<option value="51">Itaquiraí</option>
+<option value="12">Ivinhema</option>
+<option value="13">Jardim</option>
+<option value="600">Justiça Itinerante do Estado de MS</option>
+<option value="14">Maracaju</option>
+<option value="15">Miranda </option>
+<option value="16">Mundo Novo</option>
+<option value="29">Naviraí </option>
+<option value="38">Nioaque </option>
+<option value="54">Nova Alvorada do Sul</option>
+<option value="17">Nova Andradina</option>
+<option value="18">Paranaíba </option>
+<option value="39">Pedro Gomes </option>
+<option value="19">Ponta Porã</option>
+<option value="40">Porto Murtinho</option>
+<option value="41">Ribas do Rio Pardo</option>
+<option value="20">Rio Brilhante </option>
+<option value="48">Rio Negro</option>
+<option value="42">Rio Verde de Mato Grosso</option>
+<option value="43">São Gabriel do Oeste</option>
+<option value="44">Sete Quedas </option>
+<option value="45">Sidrolândia </option>
+<option value="55">Sonora</option>
+<option value="47">Terenos</option>
+<option value="21">Três Lagoas </option></select>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+ 
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="campoCdModelo" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="cdModelo" class="" style="float:left;font-weight:bold;">Modelo<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	
+		
+		
+		<select name="entity.cdModelo" id="cdModelo" obrigatorio="true" rotulo="Modelo"><option value="">---- Selecione ----</option>
+			
+		   	
+			<option value="91">WEB -  Ação Cível</option>
+<option value="92">WEB - Ação Criminal</option>
+<option value="94">WEB - Ação de Crime Militar</option>
+<option value="93">WEB - Falência, Concordata, Recup. Judicial e Extrajudicial</option>
+<option value="95">WEB - Inventários e Arrolamento</option></select>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			if($.browser.msie){
+				$('.grupoRadio').find('input:radio:visible:enabled').attr('aria-required','true');
+				return;
+			}
+			$('.grupoRadio').attr('aria-required','true').attr('required','true');
+		});
+	})(jQuery);
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="tpPessoa" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="tpPessoaId" class="" style="float:left;font-weight:bold;">Pessoa<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellspacing="0" border="0" width="">
+		<tr>
+			<td>
+				
+				<fieldset class="grupoRadio" style="margin:0;padding:0;border:none" >
+					<legend style="display:block;font-size:0;">
+						Pessoa
+					</legend>
+					
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+
+
+
+
+	<span id="">
+		<label for="tpPessoaF">
+			<input type="radio" name="entity.tpPessoa" id="tpPessoaF" value="F" style="vertical-align:middle;" onclick="" class="" title=""  />
+			Física
+		</label>
+		
+	</span>
+
+
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+
+
+
+
+	<span id="">
+		<label for="tpPessoaJ">
+			<input type="radio" name="entity.tpPessoa" id="tpPessoaJ" value="J" style="vertical-align:middle;" onclick="" class="" title=""  />
+			Jurídica
+		</label>
+		
+	</span>
+
+
+					
+				</fieldset>				
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+					
+						<input type="hidden" name="entity.tpPessoa" id="hiddenTpPessoa">
+					
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'nmCadastroF';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmPessoaF" class="">
+			
+		
+		
+		
+		  <td id="nmNomePesquisaF" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="nmCadastroF" class="" style="float:left;font-weight:bold;">Nome Completo<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.nmPesquisa" maxlength="" size="90" value="" formatType="TEXT" formato="100" obrigatorio="true" rotulo="Nome Completo" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto up" id="nmCadastroF" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'nmCadastroJ';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmPessoaJ" class="">
+			
+		
+		
+		
+		  <td id="nmNomePesquisaJ" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="nmCadastroJ" class="" style="float:left;font-weight:bold;">Razão Social<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.nmPesquisa" maxlength="" size="90" value="" formatType="TEXT" formato="100" obrigatorio="true" rotulo="Razão Social" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto up" id="nmCadastroJ" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.nuCpfFormatado';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nuCPF" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.nuCpfFormatado" class="" style="float:left;font-weight:bold;">CPF<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.nuCpfFormatado" maxlength="" size="26" value="" formatType="CPF" formato="" obrigatorio="true" rotulo="CPF" onkeypress="CCPF_KPS(this, event);" onblur="CCPF_BLR(this);" onkeydown="CCPF_KDN(this, event);" onmousemove="CCPF_MMOV(this, event);" onmouseout="CCPF_MOUT(this, event);" onmouseover="CCPF_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.nuCpfFormatado" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nuRG" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="nuRG" class="" style="float:left;font-weight:bold;">RG<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.nuRgFormatado';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+	
+	
+	
+		<span id="nuRGFormatado">
+		
+	
+	
+	<input type="text" name="entity.nuRgFormatado" maxlength="" size="26" value="" formatType="TEXT" formato="25" obrigatorio="true" rotulo="RG" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.nuRgFormatado" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+		
+	
+	
+	
+	
+		</span>
+	
+
+
+
+
+
+						
+					
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.nuCnpjFormatado';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nuCNPJ" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.nuCnpjFormatado" class="" style="float:left;font-weight:bold;">CNPJ<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.nuCnpjFormatado" maxlength="" size="26" value="" formatType="CNPJ" formato="" obrigatorio="true" rotulo="CNPJ" onkeypress="CCNPJ_KPS(this, event);" onblur="CCNPJ_BLR(this);" onkeydown="CCNPJ_KDN(this, event);" onmousemove="CCNPJ_MMOV(this, event);" onmouseout="CCNPJ_MOUT(this, event);" onmouseover="CCNPJ_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.nuCnpjFormatado" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			if($.browser.msie){
+				$('.grupoRadio').find('input:radio:visible:enabled').attr('aria-required','true');
+				return;
+			}
+			$('.grupoRadio').attr('aria-required','true').attr('required','true');
+		});
+	})(jQuery);
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="flGenero" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="flGeneroId" class="" style="float:left;font-weight:bold;">Gênero<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellspacing="0" border="0" width="">
+		<tr>
+			<td>
+				
+				<fieldset class="grupoRadio" style="margin:0;padding:0;border:none" >
+					<legend style="display:block;font-size:0;">
+						Gênero
+					</legend>
+					
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+
+
+
+
+	<span id="">
+		<label for="flGeneroM">
+			<input type="radio" name="entity.flGenero" id="flGeneroM" value="M" style="vertical-align:middle;" onclick="" class="" title=""  />
+			Masculino
+		</label>
+		
+	</span>
+
+
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+
+
+
+
+
+
+
+
+
+	<span id="">
+		<label for="flGeneroF">
+			<input type="radio" name="entity.flGenero" id="flGeneroF" value="F" style="vertical-align:middle;" onclick="" class="" title=""  />
+			Feminino
+		</label>
+		
+	</span>
+
+
+					
+				</fieldset>				
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+					
+					
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmMae" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="nmMae" class="" style="float:left;font-weight:bold;">Nome da mãe<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'nmMaeCadastro';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+
+
+
+
+
+
+	
+	
+	
+	
+	
+		<span id="">
+		
+	
+	
+	<input type="text" name="entity.nmMae" maxlength="" size="90" value="" formatType="TEXT" formato="100" obrigatorio="true" rotulo="" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto up" id="nmMaeCadastro" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+		
+	
+	
+	
+	
+		</span>
+	
+
+
+
+
+
+					
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmPai" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="nmPai" class="" style="float:left;font-weight:bold;">Nome do pai<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'nmPaiCadastro';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+
+
+
+
+
+
+	
+	
+	
+	
+	
+		<span id="">
+		
+	
+	
+	<input type="text" name="entity.nmPai" maxlength="" size="90" value="" formatType="TEXT" formato="100" obrigatorio="true" rotulo="" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto up" id="nmPaiCadastro" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+		
+	
+	
+	
+	
+		</span>
+	
+
+
+
+
+
+					
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="dtNascimento" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="dataNascimento" class="" style="float:left;font-weight:bold;">Data de nascimento<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'dataNascimento';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if (''){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+
+
+
+
+
+
+	
+	
+	
+	
+	
+		<span id="">
+		
+	
+	
+	<input type="text" name="entity.dtNascimento" maxlength="" size="" value="" formatType="DATE" formato="" obrigatorio="" rotulo="" onkeypress="CD_KPS(this, event);" onblur="CD_BLR(this);" onkeydown="CD_KDN(this, event);" onmousemove="CD_MMOV(this, event);" onmouseout="CD_MOUT(this, event);" onmouseover="CD_MOV(this, event);" onfocus="CD_OFC(this, event);" style="" class="spwCampoTexto " id="dataNascimento" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+		
+	
+	
+	
+	
+		</span>
+	
+
+
+
+
+
+						<span id="mensagemDataNascimentoInvalida" style="color: red; font: bold; erroEnviar"></span><br/>
+					
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+					<!-- Nacionalidade -->
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deNacionalidade" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="entity.nacionalidade.deNacionalidade" class="" style="float:left;font-weight:bold;">Nacionalidade<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="475" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+							
+							
+						<script>
+
+var nacionalidadeNomeCamposArray = new Array();
+ nacionalidadeNomeCamposArray[0] = 'cdNacionalidade';
+ nacionalidadeNomeCamposArray[1] = 'deNacionalidade';
+ var entity_nacionalidade_cdNacionalidadeNomeCamposArray = nacionalidadeNomeCamposArray;
+ var entity_nacionalidade_deNacionalidadeNomeCamposArray = nacionalidadeNomeCamposArray;</script>
+
+<table class="spwInputSelect" width="100%" border="0" cellspacing="0" cellpadding="0" id="nacionalidade" idPai="null" filtroPai="null" url="jsp/search/searchNacionalidade.jsp" input-select="nacionalidade" property="null" name="entity.nacionalidade.cdNacionalidade" title="Nacionalidade" ctxPath="/sco" multiplaSelecao="false"  useAction="false" bindings="&bind_cdNacionalidade=entity.nacionalidade.cdNacionalidade&bind_deNacionalidade=entity.nacionalidade.deNacionalidade"  entityPKClass="netnacionalidadePK" idIframe="" altura="300" largura="500" useModulo="true" desabilitarSelecionados="false" carregaFilho="false"><tbody>
+    <tr>
+							<td >
+            <input type="text" name="entity.nacionalidade.cdNacionalidade" id="inputCdNacionalidade" bindingReference="cdNacionalidade" value="" formatType="NUMBER" formato="3" rotulo="Nacionalidade" allowZero="true" desformataOnSubmit="false" onkeypress="CN_KPS(this, event);" onblur="CN_BLR(this);" onkeydown="CN_KDN(this, event);" onmousemove="CN_MMOV(this, event);" onmouseout="CN_MOUT(this, event);" onmouseover="CN_MOV(this, event);" onfocus="CN_OFC(this, event);" onchange="IS_request('nacionalidade','/AjaxServlet.ajax', 'nacionalidade', 'entity.nacionalidade.cdNacionalidade', this.value,'/sco','jsp/search/searchNacionalidade.jsp', 'null', 'Nacionalidade','300','500', '&bind_cdNacionalidade=entity.nacionalidade.cdNacionalidade&bind_deNacionalidade=entity.nacionalidade.deNacionalidade', 'false', event, 'InputSelectAutoComplete', '','false'); " style="display:none" input-select="nacionalidade" idIframe=""></td>
+							<td >
+            <input type="text" name="entity.nacionalidade.deNacionalidade" id="entity.nacionalidade.deNacionalidade" bindingReference="deNacionalidade" value="" formatType="TEXT" rotulo="Nacionalidade" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" onchange="IS_request('nacionalidade','/AjaxServlet.ajax', 'nacionalidade', 'entity.nacionalidade.deNacionalidade', this.value,'/sco','jsp/search/searchNacionalidade.jsp', 'null', 'Nacionalidade','300','500', '&bind_cdNacionalidade=entity.nacionalidade.cdNacionalidade&bind_deNacionalidade=entity.nacionalidade.deNacionalidade', 'false', event, 'InputSelectAutoComplete', '','false'); " style="width:100%" input-select="nacionalidade" idIframe=""></td>
+						
+        <td width="20" align="center"><img src="/sco/imagens/spw/botProcurar.gif" width="16" height="17" border="0" title="Abre a consulta" onmouseover="IH_mOver(this)" onmouseout="IH_mOut(this)" onclick="IS_request('nacionalidade','/AjaxServlet.ajax', 'nacionalidade', 'entity.nacionalidade.cdNacionalidade','','/sco','jsp/search/searchNacionalidade.jsp', 'null', 'Nacionalidade','300','500', '&bind_cdNacionalidade=entity.nacionalidade.cdNacionalidade&bind_deNacionalidade=entity.nacionalidade.deNacionalidade', 'true', event, 'InputSelectSearchGrid','','false')" ><img src="/sco/imagens/spw/botProcurar-d.gif" width="16" height="17" border="0" style="display:none" >
+        </td>
+    </tr>
+</tbody>
+</table>
+<script>
+
+</script>
+
+					
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+				    <!-- Naturalidade -->
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deNaturalidade" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="entity.naturalidade.nmMunicipio" class="" style="float:left;font-weight:bold;">Naturalidade<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="475" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+						    
+						    
+						    
+						<script>
+
+var naturalidadeNomeCamposArray = new Array();
+ naturalidadeNomeCamposArray[0] = 'cdMunicipio';
+ naturalidadeNomeCamposArray[1] = 'nmMunicipio';
+ naturalidadeNomeCamposArray[2] = 'cdUf';
+ var entity_naturalidade_cdMunicipioNomeCamposArray = naturalidadeNomeCamposArray;
+ var entity_naturalidade_nmMunicipioNomeCamposArray = naturalidadeNomeCamposArray;
+ var entity_naturalidade_cdUfNomeCamposArray = naturalidadeNomeCamposArray;</script>
+
+<table class="spwInputSelect" width="100%" border="0" cellspacing="0" cellpadding="0" id="naturalidade" idPai="null" filtroPai="null" url="jsp/search/searchNaturalidade.jsp" input-select="naturalidade" property="null" name="entity.naturalidade.cdMunicipio" title="Naturalidade" ctxPath="/sco" multiplaSelecao="false"  useAction="false" bindings="&bind_cdMunicipio=entity.naturalidade.cdMunicipio&bind_nmMunicipio=entity.naturalidade.nmMunicipio&bind_cdUf=entity.naturalidade.cdUf"  entityPKClass="netmunicipioPK" idIframe="" altura="300" largura="500" useModulo="true" desabilitarSelecionados="false" carregaFilho="false"><tbody>
+    <tr>
+						    <td >
+            <input type="text" name="entity.naturalidade.cdMunicipio" id="entity.naturalidade.cdMunicipio" bindingReference="cdMunicipio" value="" formatType="NUMBER" formato="4" rotulo="Naturalidade" allowZero="true" desformataOnSubmit="false" onkeypress="CN_KPS(this, event);" onblur="CN_BLR(this);" onkeydown="CN_KDN(this, event);" onmousemove="CN_MMOV(this, event);" onmouseout="CN_MOUT(this, event);" onmouseover="CN_MOV(this, event);" onfocus="CN_OFC(this, event);" onchange="IS_request('naturalidade','/AjaxServlet.ajax', 'naturalidade', 'entity.naturalidade.cdMunicipio', this.value,'/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Naturalidade','300','500', '&bind_cdMunicipio=entity.naturalidade.cdMunicipio&bind_nmMunicipio=entity.naturalidade.nmMunicipio&bind_cdUf=entity.naturalidade.cdUf', 'false', event, 'InputSelectAutoComplete', '','false'); " style="display:none" input-select="naturalidade" idIframe=""></td>
+						    <td >
+            <input type="text" name="entity.naturalidade.nmMunicipio" maxlength="100" id="entity.naturalidade.nmMunicipio" bindingReference="nmMunicipio" value="" formatType="TEXT" rotulo="Naturalidade" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" onchange="IS_request('naturalidade','/AjaxServlet.ajax', 'naturalidade', 'entity.naturalidade.nmMunicipio', this.value,'/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Naturalidade','300','500', '&bind_cdMunicipio=entity.naturalidade.cdMunicipio&bind_nmMunicipio=entity.naturalidade.nmMunicipio&bind_cdUf=entity.naturalidade.cdUf', 'false', event, 'InputSelectAutoComplete', '','false'); " style="width:100%" input-select="naturalidade" idIframe=""></td>
+						    <td width="10%">
+            <input type="text" name="entity.naturalidade.cdUf" maxlength="2" size="10%" id="entity.naturalidade.cdUf" bindingReference="cdUf" value="" formatType="TEXT" rotulo="Naturalidade" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" onchange="IS_request('naturalidade','/AjaxServlet.ajax', 'naturalidade', 'entity.naturalidade.cdUf', this.value,'/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Naturalidade','300','500', '&bind_cdMunicipio=entity.naturalidade.cdMunicipio&bind_nmMunicipio=entity.naturalidade.nmMunicipio&bind_cdUf=entity.naturalidade.cdUf', 'false', event, 'InputSelectAutoComplete', '','false'); " style="width:100%" input-select="naturalidade" idIframe=""></td>
+						
+        <td width="20" align="center"><img src="/sco/imagens/spw/botProcurar.gif" width="16" height="17" border="0" title="Abre a consulta" onmouseover="IH_mOver(this)" onmouseout="IH_mOut(this)" onclick="IS_request('naturalidade','/AjaxServlet.ajax', 'naturalidade', 'entity.naturalidade.cdMunicipio','','/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Naturalidade','300','500', '&bind_cdMunicipio=entity.naturalidade.cdMunicipio&bind_nmMunicipio=entity.naturalidade.nmMunicipio&bind_cdUf=entity.naturalidade.cdUf', 'true', event, 'InputSelectSearchGrid','','false')" ><img src="/sco/imagens/spw/botProcurar-d.gif" width="16" height="17" border="0" style="display:none" >
+        </td>
+    </tr>
+</tbody>
+</table>
+<script>
+
+</script>
+
+				    
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+				    <!-- Estado civil -->
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deEstadoCivil" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="id_sco.pedido.label.cdEstadocivil" class="" style="float:left;font-weight:bold;">Estado Civil<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	
+		
+		
+		<select name="entity.estadoCivil.cdEstadoCivil" id="id_sco.pedido.label.cdEstadocivil" obrigatorio="true" rotulo="Estado Civil"><option value="">---- Selecione ----</option>
+			
+		   	
+			<option value="7">Amasiado</option>
+<option value="9">Amasiado</option>
+<option value="11">Amasiado</option>
+<option value="2">Casado</option>
+<option value="10">Concubino</option>
+<option value="3">Convivente</option>
+<option value="5">Divorciado</option>
+<option value="0">Não Informado</option>
+<option value="8">Outros</option>
+<option value="4">Separado judicialmente</option>
+<option value="1">Solteiro</option>
+<option value="13">União Estável</option>
+<option value="6">Viúvo</option></select>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+				    <!-- Profissao -->
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deProfissao" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="entity.deProfissao" class="" style="float:left;font-weight:bold;">Profissão<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="475" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+						    
+						<script>
+
+var profissaoNomeCamposArray = new Array();
+ profissaoNomeCamposArray[0] = 'deProfissao';
+ var entity_deProfissaoNomeCamposArray = profissaoNomeCamposArray;</script>
+
+<table class="spwInputSelect" width="100%" border="0" cellspacing="0" cellpadding="0" id="profissao" idPai="null" filtroPai="null" url="jsp/search/searchProfissao.jsp" input-select="profissao" property="null" name="entity.deProfissao" title="Profissão" ctxPath="/sco" multiplaSelecao="false"  useAction="false" bindings="&bind_deProfissao=entity.deProfissao"  entityPKClass="sgcprofissaoPK" idIframe="" altura="300" largura="500" useModulo="true" desabilitarSelecionados="false" carregaFilho="false"><tbody>
+    <tr>
+						    <td >
+            <input type="text" name="entity.deProfissao" id="entity.deProfissao" bindingReference="deProfissao" value="" formatType="TEXT" rotulo="Profissão" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" onchange="IS_request('profissao','/AjaxServlet.ajax', 'profissao', 'entity.deProfissao', this.value,'/sco','jsp/search/searchProfissao.jsp', 'null', 'Profissão','300','500', '&bind_deProfissao=entity.deProfissao', 'false', event, 'InputSelectAutoComplete', '','false'); " style="width:100%" input-select="profissao" idIframe=""></td>
+						
+        <td width="20" align="center"><img src="/sco/imagens/spw/botProcurar.gif" width="16" height="17" border="0" title="Abre a consulta" onmouseover="IH_mOver(this)" onmouseout="IH_mOut(this)" onclick="IS_request('profissao','/AjaxServlet.ajax', 'profissao', 'entity.deProfissao','','/sco','jsp/search/searchProfissao.jsp', 'null', 'Profissão','300','500', '&bind_deProfissao=entity.deProfissao', 'true', event, 'InputSelectSearchGrid','','false')" ><img src="/sco/imagens/spw/botProcurar-d.gif" width="16" height="17" border="0" style="display:none" >
+        </td>
+    </tr>
+</tbody>
+</table>
+<script>
+
+</script>
+
+				    
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+				    <!-- Endereco -->
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.endNomePesq.deEndereco';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deEndereco" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.endNomePesq.deEndereco" class="" style="float:left;font-weight:bold;">Endereço<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.endNomePesq.deEndereco" maxlength="" size="90" value="" formatType="TEXT" formato="50" obrigatorio="true" rotulo="Endereço" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.endNomePesq.deEndereco" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.endNomePesq.deComplemento';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deComplemento" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.endNomePesq.deComplemento" class="" style="float:left;font-weight:bold;">Complemento<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.endNomePesq.deComplemento" maxlength="" size="90" value="" formatType="TEXT" formato="50" obrigatorio="true" rotulo="Complemento" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.endNomePesq.deComplemento" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.endNomePesq.nuCep';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nuCEP" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.endNomePesq.nuCep" class="" style="float:left;font-weight:bold;">CEP<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.endNomePesq.nuCep" maxlength="" size="26" value="" formatType="MASK" formato="99999-999" obrigatorio="true" rotulo="CEP" onkeypress="CM_KPS(this, event);" onblur="CM_BLR(this);" onkeydown="CM_KDN(this, event);" onkeyup="CM_KUP(this, event);" onmousemove="CM_MMOV(this, event);" onmouseout="CM_MOUT(this, event);" onmouseover="CM_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.endNomePesq.nuCep" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+
+
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.endNomePesq.deBairro';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmBairro" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.endNomePesq.deBairro" class="" style="float:left;font-weight:bold;">Bairro<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.endNomePesq.deBairro" maxlength="" size="90" value="" formatType="TEXT" formato="30" obrigatorio="true" rotulo="Bairro" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.endNomePesq.deBairro" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+				    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="nmMunicipio" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="entity.endNomePesq.municipio.nmMunicipio" class="" style="float:left;font-weight:bold;">Município<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="475" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+						    
+						    
+						    
+						<script>
+
+var municipioNomeCamposArray = new Array();
+ municipioNomeCamposArray[0] = 'cdMunicipio';
+ municipioNomeCamposArray[1] = 'nmMunicipio';
+ municipioNomeCamposArray[2] = 'cdUf';
+ var entity_endNomePesq_municipio_cdMunicipioNomeCamposArray = municipioNomeCamposArray;
+ var entity_endNomePesq_municipio_nmMunicipioNomeCamposArray = municipioNomeCamposArray;
+ var entity_endNomePesq_municipio_cdUfNomeCamposArray = municipioNomeCamposArray;</script>
+
+<table class="spwInputSelect" width="100%" border="0" cellspacing="0" cellpadding="0" id="municipio" idPai="null" filtroPai="null" url="jsp/search/searchNaturalidade.jsp" input-select="municipio" property="null" name="entity.endNomePesq.municipio.cdMunicipio" title="Município" ctxPath="/sco" multiplaSelecao="false"  useAction="false" bindings="&bind_cdMunicipio=entity.endNomePesq.municipio.cdMunicipio&bind_nmMunicipio=entity.endNomePesq.municipio.nmMunicipio&bind_cdUf=entity.endNomePesq.municipio.cdUf"  entityPKClass="netmunicipioPK" idIframe="" altura="300" largura="500" useModulo="true" desabilitarSelecionados="false" carregaFilho="false"><tbody>
+    <tr>
+						    <td >
+            <input type="text" name="entity.endNomePesq.municipio.cdMunicipio" id="entity.endNomePesq.municipio.cdMunicipio" bindingReference="cdMunicipio" value="" formatType="NUMBER" formato="4" rotulo="Naturalidade" allowZero="true" desformataOnSubmit="false" onkeypress="CN_KPS(this, event);" onblur="CN_BLR(this);" onkeydown="CN_KDN(this, event);" onmousemove="CN_MMOV(this, event);" onmouseout="CN_MOUT(this, event);" onmouseover="CN_MOV(this, event);" onfocus="CN_OFC(this, event);" onchange="IS_request('municipio','/AjaxServlet.ajax', 'municipio', 'entity.endNomePesq.municipio.cdMunicipio', this.value,'/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Município','300','500', '&bind_cdMunicipio=entity.endNomePesq.municipio.cdMunicipio&bind_nmMunicipio=entity.endNomePesq.municipio.nmMunicipio&bind_cdUf=entity.endNomePesq.municipio.cdUf', 'false', event, 'InputSelectAutoComplete', '','false'); " style="display:none" input-select="municipio" idIframe=""></td>
+						    <td >
+            <input type="text" name="entity.endNomePesq.municipio.nmMunicipio" maxlength="100" id="entity.endNomePesq.municipio.nmMunicipio" bindingReference="nmMunicipio" value="" formatType="TEXT" rotulo="Naturalidade" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" onchange="IS_request('municipio','/AjaxServlet.ajax', 'municipio', 'entity.endNomePesq.municipio.nmMunicipio', this.value,'/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Município','300','500', '&bind_cdMunicipio=entity.endNomePesq.municipio.cdMunicipio&bind_nmMunicipio=entity.endNomePesq.municipio.nmMunicipio&bind_cdUf=entity.endNomePesq.municipio.cdUf', 'false', event, 'InputSelectAutoComplete', '','false'); " style="width:100%" input-select="municipio" idIframe=""></td>
+						    <td width="10%">
+            <input type="text" name="entity.endNomePesq.municipio.cdUf" maxlength="2" size="10%" id="entity.endNomePesq.municipio.cdUf" bindingReference="cdUf" value="" formatType="TEXT" rotulo="Naturalidade" onkeypress="CT_KPS(this, event);" onblur="CT_BLR(this);" onkeydown="CT_KDN(this, event);" onmousemove="CT_MMOV(this, event);" onmouseout="CT_MOUT(this, event);" onmouseover="CT_MOV(this, event);" onfocus="C_OFC(this, event);" onchange="IS_request('municipio','/AjaxServlet.ajax', 'municipio', 'entity.endNomePesq.municipio.cdUf', this.value,'/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Município','300','500', '&bind_cdMunicipio=entity.endNomePesq.municipio.cdMunicipio&bind_nmMunicipio=entity.endNomePesq.municipio.nmMunicipio&bind_cdUf=entity.endNomePesq.municipio.cdUf', 'false', event, 'InputSelectAutoComplete', '','false'); " style="width:100%" input-select="municipio" idIframe=""></td>
+						
+        <td width="20" align="center"><img src="/sco/imagens/spw/botProcurar.gif" width="16" height="17" border="0" title="Abre a consulta" onmouseover="IH_mOver(this)" onmouseout="IH_mOut(this)" onclick="IS_request('municipio','/AjaxServlet.ajax', 'municipio', 'entity.endNomePesq.municipio.cdMunicipio','','/sco','jsp/search/searchNaturalidade.jsp', 'null', 'Município','300','500', '&bind_cdMunicipio=entity.endNomePesq.municipio.cdMunicipio&bind_nmMunicipio=entity.endNomePesq.municipio.nmMunicipio&bind_cdUf=entity.endNomePesq.municipio.cdUf', 'true', event, 'InputSelectSearchGrid','','false')" ><img src="/sco/imagens/spw/botProcurar-d.gif" width="16" height="17" border="0" style="display:none" >
+        </td>
+    </tr>
+</tbody>
+</table>
+<script>
+
+</script>
+
+				    
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+				
+		</table>
+	</div>
+	
+	
+	
+
+
+
+				<!-- dados envio -->
+			    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+	
+	
+		
+			
+		
+		
+	
+	
+	<div class="">
+		
+			<br aria-hidden="true"/>
+			
+			
+				
+				
+					
+
+
+
+
+
+
+
+
+
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation">
+	<tr valign="top">
+		<td height="21" valign="top" nowrap background="/sco/imagens/spw/fundo_subtitulo.gif"> 
+			
+				
+				
+					<h2 class="subtitle">
+						E-mail informado para envio das instruções
+						
+					</h2>
+				
+			
+		</td>
+		<td background="/sco/imagens/spw/fundo_subtitulo2.gif" width="90%" aria-hidden="true">
+			<img src="/sco/imagens/spw/final_subtitulo.gif" width="16" height="20" tabindex="-1">
+		</td>
+	</tr>
+</table>
+
+				
+			
+			<br aria-hidden="true"/>
+		
+		<table id="subEmail" class="secaoFormBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0" role="presentation">
+			
+			      	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	
+
+
+
+	
+
+
+<style>
+	/* remove borda vermelha de elementos required */
+	input:invalid {
+		box-shadow:none;
+	}
+</style>
+
+<script type="text/javascript">
+	(function($){
+		$(function() {
+			var saj = $.saj;
+			var id = 'identity.solicitante.deEmail';
+			var idObjetoReferencia = '#' + id;
+			if ('' !== '' && !false) {
+				$(idObjetoReferencia).registrarTooltip({
+					conteudoTooltip: '',
+					posicaoTooltip: 'direita',
+					objReferenciaPosicaoTooltip:$(idObjetoReferencia)
+				});
+			}
+			//remove comportamento de exibir mensagem de erro típica do html5
+			$('form:visible').attr('novalidate','');
+			if ('true'){
+				$(idObjetoReferencia).attr('aria-required','true').attr('required','');
+			}
+		});		
+	})(jQuery);
+	
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+		
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="deEmail" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+			  
+		  	  
+				
+				<label for="identity.solicitante.deEmail" class="" style="float:left;font-weight:bold;">E-Mail<span class="sinal_obrigatorio">*</span></label><div style="text-align:right;font-weight:bold;">: </div>
+			  
+		      
+		    
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<input type="text" name="entity.solicitante.deEmail" maxlength="" size="50" value="" formatType="EMAIL" formato="100" obrigatorio="true" rotulo="E-Mail" onblur="CEMAIL_BLR(this);" onmousemove="CEMAIL_MMOV(this, event);" onmouseout="CEMAIL_MOUT(this, event);" onmouseover="CEMAIL_MOV(this, event);" onfocus="C_OFC(this, event);" style="" class="spwCampoTexto " id="identity.solicitante.deEmail" title="" alt="">
+		
+	
+	
+	
+		
+	    
+    
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+
+
+					
+						
+
+
+
+
+
+
+
+
+
+
+
+    <div style="padding-bottom: 5px;">
+        <input type="hidden" name="_csrf" value="2c949806-4485-45e9-9c86-421344205819" />
+        <script src="https://www.google.com/recaptcha/api.js?render=6Ld7VI4aAAAAAFv5gK5ePhA9j1sXMdAjV3_WX4Gg"></script>
+        <input type="hidden" name="recaptcha_response_token" id="id_recaptcha_response_token">
+        <input id="uuidCaptcha" type="hidden" name="uuidCaptcha" value=""/>
+    </div>
+
+
+<script type="text/javascript">
+
+    const oldReduce = Array.prototype.reduce;
+
+    function loadCaptcha() {
+        grecaptcha.ready(function () {
+            grecaptcha.execute('6Ld7VI4aAAAAAFv5gK5ePhA9j1sXMdAjV3_WX4Gg', {action: 'consulta'}).then(function (token) {
+                document.getElementById('id_recaptcha_response_token').value = token;
+            });
+        });
+    }
+
+    function restoreReduce() {
+        Array.prototype.reduce = function(callback, initialVal) {
+            var accumulator = initialVal;
+            for (var i = 0; i < this.length; i++) {
+                if (accumulator)
+                    accumulator = callback.call(undefined, accumulator, this[i], i, this);
+                else
+                    accumulator = this[i];
+            }
+            return accumulator;
+        };
+    }
+
+    setInterval(function () {
+        loadCaptcha();
+    }, 90000);
+
+    loadCaptcha();
+
+    (function ($) {
+        $.saj = $.saj || {};
+
+        $.saj.obterIdentificadorDoCaptcha = function () {
+            $.ajax({
+                type: "POST",
+                url: '/sco/captchaControleAcesso.do',
+                headers: {'X-CSRF-Token': $("input[name='_csrf']").attr("value")},
+                data: {
+                    uuidCaptcha: $('#uuidCaptcha').val()
+                },
+                success: function (conteudoCaptcha) {
+                    restoreReduce();
+                    if (conteudoCaptcha.uuidCaptcha) {
+                        $('#uuidCaptcha').val(conteudoCaptcha.uuidCaptcha);
+                    } else {
+                        let data = JSON.parse(conteudoCaptcha);
+                        $('#uuidCaptcha').val(data.uuidCaptcha);
+                    }
+                },
+                error: function (error) {
+                    console.log(error);
+                }
+            });
+        };
+
+        $(function () {
+            $.saj.obterIdentificadorDoCaptcha();
+            Array.prototype.reduce = oldReduce;
+        });
+    })(jQuery);
+</script>
+
+					
+					
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+
+
+
+
+
+
+	
+	
+		
+		
+			
+				
+				<tr id="confirmacao" class="">
+			
+		
+		
+		
+		  <td id="" width="150" valign="">
+			
+		  </td>
+		
+		
+		
+		  
+		  
+		    <td valign="">
+		  
+		
+			
+	
+	
+	
+	
+	
+	<table cellpadding="0" cellspacing="0" border="0" width="" role="presentation">
+		<tr>
+			<td>
+				
+				
+				
+						
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<span id="">
+	<label for="confirmacaoInformacoes">
+		<input type="checkbox" name="confirmacaoInformacoes" value="true" style="vertical-align:middle;" id="confirmacaoInformacoes">
+		Confirmo que as informações acima estão corretamente preenchidas
+	</label>
+</span>
+
+
+					
+				
+			</td>
+		</tr>
+	  </table>
+	
+	
+	
+	
+	
+	
+		
+		</td>
+		
+			</tr>
+		
+	
+	
+
+
+
+			    
+		</table>
+	</div>
+	
+	
+	
+
+
+		        <!-- botoes -->
+			    
+
+
+
+
+
+
+
+
+
+
+
+	<table id="" class="secaoBotoesBody" width="100%" style="" cellpadding="2" cellspacing="0" border="0">
+		<tr>
+ 			
+ 				<td width="150">&nbsp;</td>
+ 			
+			<td align="">
+			
+			    	
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+		
+	
+	<input type="submit" name="pbEnviar" value="Enviar" onclick="" onmouseover="B_mOver(this);" onmouseout="B_mOut(this);" onmouseover="B_mOver(this);" onmouseout="B_mOut(this);" class="spwBotaoDefault " id="pbEnviar">
+
+
+			    	<input type="button" name="pbLimpar" value="Limpar" onmouseover="B_mOver(this);" onmouseout="B_mOut(this);" class="spwBotao">
+			    
+			</td>
+		</tr>
+	</table>
+
+
+			</form>
+		
+	
+	
+
+
+
+
+
+
+
+
+
+
+	
+		
+
+
+
+
+
+
+
+
+
+
+
+	
+	
+		
+
+
+
+</td>
+</tr>
+</table>
+<table width="100%" border="0" cellpadding="0" cellspacing="0" class="esajTabelaRodape" summary=" " role="presentation">
+    <tr>
+        <td class="esajCelulaRodapeCentro">
+            Desenvolvido pela Softplan em parceria com o Tribunal de Justiça do Mato Grosso do Sul
+            
+        </td>
+    </tr>
+</table>
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/saj-popup-modal.css" rel="stylesheet" type="text/css">
+<link href="https://esaj.tjms.jus.br/esaj-layout/tema/padrao/css/popup-beta.css" rel="stylesheet" type="text/css">
+
+
+<script>
+    var appEsajLayout = appEsajLayout || {};
+    appEsajLayout.tituloCertificadoDigital = 'Certificado digital';
+    appEsajLayout.cliente = 'MS';
+    appEsajLayout.emailParaContato = '';
+    appEsajLayout.utilizarBotaoContato = 'true';
+    appEsajLayout.contexto = 'https://esaj.tjms.jus.br/esaj-layout';
+    appEsajLayout.webSignerParametro = 'https://cdn.lacunasoftware.com/libs/web-pki/lacuna-web-pki-2.14.8.min.js';
+
+    if(window.jQuery) {
+        jQuery.saj = jQuery.saj || {};
+        jQuery.saj.certificado = jQuery.saj.certificado || {};
+        jQuery.saj.certificado.cliente = 'MS';
+        jQuery.saj.certificado.urlConteudoAjudaWebSigner = appEsajLayout.contexto + '/ajudaWebSigner.do';
+        jQuery.saj.certificado.licenca = 'ATsCKi50am1zLmp1cy5iciwxMC4yMC4xMDAuMTIzLDEwLjIwLjEwMC4xMjQsMTAuMjAuMTAwLjEyNSwxMC4yMC4xMDAuMTI2LDEwLjIwLjEwMC4xMjcsMTAuMjAuMTAwLjEyOCwxMC4yMC4xMDAuNzIsMTAuMjAuMTAwLjczLDEwLjIwLjEwMC43NCwxMC4yMC4xMDAuNzUsMTAuMjAuMTAwLjc2LDEwLjIwLjEwMC43NywxMC4yMC4xMDAuNzgsMTAuMjAuMTAwLjc5LDE3Mi4yMy4yMC44MSwxNzIuMjMuMjEuMTM5LDE3Mi4yMy4yMS4xNDEsMTkyLjE2OC4xLjEyMCwxOTIuMTY4LjEuMTIxLDE5Mi4xNjguMS4xOTEsMTkyLjE2OC4xLjE5MiwxOTIuMTY4LjEuNzAsMTkyLjE2OC4xLjcxLDE5Mi4xNjguMS43MiwxOTIuMTY4LjEuNzMsMTkyLjE2OC4xLjc0LDE5Mi4xNjguMS43NSwxOTIuMTY4LjEuNzYsMTkyLjE2OC4xLjc3LDE5Mi4xNjguMS43OCwxOTIuMTY4LjEuNzksMTkyLjE2OC4xLjgwLDE5Mi4xNjguMS44MSwxOTIuMTY4LjEuODIsMTkyLjE2OC4xLjgzLDE5Mi4xNjguMS44NCwxOTIuMTY4LjEuODUsMTkyLjE2OC4xLjg2LDE5Mi4xNjguMS44NywxOTIuMTY4LjEuODgsMTkyLjE2OC4xLjg5LDE5Mi4xNjguMS45MAAAAAHAmb3Vqpkj+m/wfGbysS4YZZS2uY8jnt8MjGSa/N0JmZ2hlXJ8f/ZZiDmrElNO8SNi7qztigkK3tQycbZE18+I9C1cF9YpjBigMXm+9ZiaPykVtoR8g43//Q9VUlVRj3wSF2TFLALMIn4BBETz61pmyzDzQkdX3sjFMDW6yZ9a/9eR7OisBZ9dVK8eeKe8EyskfDAKT+wdSX8zutR79RyOx9ilLgkE2g1O04nTpablXcouvirvav64ugBDiCjOtHhI5y59rFu3NBfoWo7EIq8FZr05LhAPaqujxLoQ6dtDym9g1W32wI4wMRp6EF7yepE8eXN5QEaayXZm9oDaBkoe';
+        jQuery.saj.certificado.webSignerParametro = 'https://cdn.lacunasoftware.com/libs/web-pki/lacuna-web-pki-2.14.8.min.js';
+        jQuery.saj.certificado.cofreDigital = jQuery.saj.certificado.cofreDigital || {};
+        jQuery.saj.certificado.cofreDigital.habilitado = 'false' === 'true';
+        jQuery.saj.certificado.cofreDigital.enderecoBase = 'https://esaj.tjms.jus.br/esaj-layout';
+    }
+
+</script>
+<script src="https://esaj.tjms.jus.br/esaj-layout/js/app-bundle.js?n=2978165087"></script>
+<script src="https://esaj.tjms.jus.br/esaj-layout/seletorVersaoBeta.js?n=946a67f3-d884-4405-bd23-cbfbee0b207f&versao=1"></script>
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/js/softplan-websigner-2.5.1.js?n=736057767"></script>
+<script language="javascript" type="text/JavaScript" src="https://cdn.lacunasoftware.com/libs/web-pki/lacuna-web-pki-2.14.8.min.js"></script>
+
+<script language="javascript" type="text/JavaScript" src="https://esaj.tjms.jus.br/esaj-layout/js/saj-certificado.js?n=47741893"></script>
+
+
+
+<div id="webSignerNaoInstalado" style="display: none;">
+    <p>Para utilização do certificado digital no Portal e-SAJ é necessário a instalação do plug-in Web Signer. Por favor, realize a instalação antes de continuar.</p>
+    <div class="footer_certificado">
+        <button id="redirecionarParaPaginaInstalacao" class="actionPrincipal spwBotaoDefault">Instalar</button>
+        <button class="fecharModalInstalacao spwBotao">Cancelar</button>
+        <button class="spwBotao" onclick="window.open('https://esaj.tjms.jus.br/WebHelp//#id_instalacao_lacuna.htm','_blank')">Ajuda</button>
+    </div>
+</div>
+
+<div id="webSignerNaoSuportado" style="display: none;">
+    <p>O navegador utilizado não é compatível com a tecnologia (Web Signer) necessária para utilização do certificado digital. Por favor, utilize um dos navegadores homologados. Em caso de dúvidas, efetue a validação de requisitos <a href="https://esaj.tjms.jus.br/petpg/abrirVerificacaoRequisitosPet.do" target="_blank">aqui</a>.</p>
+    <div class="footer_certificado">
+        <button class="fecharModalInstalacao spwBotaoDefault actionPrincipal">OK</button>
+    </div>
+</div>
+
+
+	
+
+
+
+	
+	
+
+
+
+</body>
+</html>

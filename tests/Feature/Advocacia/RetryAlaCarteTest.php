@@ -14,6 +14,18 @@ use Illuminate\Support\Facades\Cache;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+it('não oferece retry de protestos nacionais enquanto o dono está em trial', function () {
+    [$lote, $participante, $user] = montarLoteAlaCarte(['protestos']);
+    $user->forceFill(['trial_used' => true, 'trial_expires_at' => now()->addDays(30)])->save();
+    gravarFontesErroAvulso($lote->id, $participante->id, [
+        'protestos' => ['origem' => 'integracao', 'status' => 'retry', 'codigo' => 615, 'tentativas' => 0],
+    ]);
+    $pendentes = app(RetryConsultaService::class)->pendentesRetry($lote);
+    expect($pendentes['elegiveis'])->toBeEmpty()
+        ->and($pendentes['inelegiveis'][0]['fonte'])->toBe('protestos')
+        ->and($pendentes['total_preco_creditos'])->toBe(0.0);
+});
+
 /**
  * Reconsulta no lote À LA CARTE (fontes/kits) — o formato que substituiu os planos.
  *

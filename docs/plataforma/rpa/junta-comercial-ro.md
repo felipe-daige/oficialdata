@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-29
+atualizado: 2026-09-10
 owner: OficialData
 tags: [rpa, junta-comercial, jucer, ro, sigfacil, govbr, certificado-a1, utam]
 ---
@@ -58,7 +58,9 @@ eliminou quatro hipóteses e construiu a máquina — mas a recomendação de co
 **O que SOBROU, e é a única variável não testada:** o **IP de datacenter**. Token genuíno,
 não expirado, não reusado, no host certo, recusado pela verificação do servidor — essa é a
 assinatura clássica de **pontuação de risco** do hCaptcha, e o peso dominante dela é a reputação do
-endereço. Nosso proxy BR é uma VM Oracle: IP de nuvem, tão marcado quanto o alemão.
+endereço. Nosso proxy BR é uma VM Oracle: IP de nuvem, tão marcado quanto o alemão. ⚠️ Desde
+2026-09-06 a produção também é datacenter BR (Hostinger) — mudou o país, não a natureza do IP, então
+esta hipótese continua de pé e **não** foi resolvida pela migração.
 
 **Próximo passo era contratar proxy residencial BR — e aí apareceu a trava seguinte (§0.1.2).**
 
@@ -221,11 +223,16 @@ usuário/senha, sem gov.br e sem captcha, e responde do nosso IP.
 | Alcance do nosso IP | ✅ responde | ❌ **drop silencioso** em 80 e 443 |
 | Alcance de um IP dos EUA | — | ❌ `ECONNREFUSED` |
 
-🔴 **ES está fora do alcance da nossa rede.** Duas redes independentes (nosso VPS na Alemanha,
-Hetzner AS24940; e a saída dos EUA do WebFetch) não abrem `simplifica.es.gov.br`, onde mora **todo**
-serviço da JUCEES — o host institucional `jucees.es.gov.br` responde, mas só tem menu e links para
-lá. Cerca por geo/ASN. **Enquanto não houver saída de rede no Brasil, ES não é implementável**, e
-isso vale para qualquer origem que barre IP estrangeiro.
+🔴 ~~**ES está fora do alcance da nossa rede.**~~ **A condição escrita aqui se cumpriu em
+2026-09-06.** O veto era: duas redes independentes (nosso VPS na Alemanha, Hetzner AS24940; e a
+saída dos EUA do WebFetch) não abriam `simplifica.es.gov.br`, onde mora **todo** serviço da JUCEES —
+o host institucional `jucees.es.gov.br` responde, mas só tem menu e links para lá. Cerca por
+geo/ASN, com a ressalva literal: *"enquanto não houver saída de rede no Brasil"*.
+
+✅ **Há, desde 2026-09-06.** Do host de São Paulo, `simplifica.es.gov.br` devolve **`200` em 0,15 s**
+(medido 2026-09-10). ⚠️ É medição de BORDA — 1,4 KB na raiz, sem exercer formulário, sessão nem
+captcha. ES sai do "impossível por rede" e entra em "a investigar", com o mesmo cuidado que o e-SAJ
+recebeu antes de virar fato (`../egresso-e-proxies.md` §3.3).
 
 💡 **Sigfácil é plataforma compartilhada** — o bundle lista `es`, `pb`, `ma`, `se`, `pr`, `al` além
 de RO. Um adapter serve vários estados; foi o principal argumento a favor de RO como primeiro alvo.

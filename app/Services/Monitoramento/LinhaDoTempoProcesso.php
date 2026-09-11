@@ -728,7 +728,7 @@ class LinhaDoTempoProcesso
                 $revelada = $this->reveladaPelaAssinatura(
                     $processo,
                     $mov->detectada_em,
-                    $mov->tier !== \App\Models\ProcessoMovimentacao::TIER_RUIDO,
+                    ! $mov->historica && $mov->tier !== \App\Models\ProcessoMovimentacao::TIER_RUIDO,
                 );
 
                 return [
@@ -748,7 +748,7 @@ class LinhaDoTempoProcesso
                     // Era `notificada_em === null`, que o notificador zera na varredura das 6h: quando
                     // o e-mail das 18h finalmente trazia o usuário até aqui, NADA na trilha estava
                     // realçado. O marcador some quando o usuário lê, não quando o robô avisa.
-                    'nova' => $revelada || $this->ehNova($mov->detectada_em),
+                    'nova' => ! $mov->historica && ($revelada || $this->ehNova($mov->detectada_em)),
                     'nova_por_assinatura' => $revelada,
                     'prazo_em' => $mov->prazo_inicio_em,
                 ];

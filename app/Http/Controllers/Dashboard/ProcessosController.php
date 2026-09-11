@@ -195,6 +195,8 @@ class ProcessosController extends Controller
             'filtro' => $request->get('filtro'),
             'busca' => $request->get('busca'),
             'area' => $request->get('area'),
+            'grau' => $request->get('grau'),
+            'tribunal' => $request->get('tribunal'),
             // Só as áreas que ESTE acervo tem: `<select>` que oferece opção sem resultado é ruído
             // que promete conteúdo inexistente.
             'areasDisponiveis' => Processo::where('user_id', $userId)
@@ -433,17 +435,15 @@ class ProcessosController extends Controller
             $query->whereNull('participante_id')->whereNull('cliente_id');
         }
 
-        // Teto alto de propósito: o grupo é a carteira de UM cliente e cortá-la em páginas dentro
-        // do acordeão esconderia processo atrás de um segundo nível de paginação.
-        $processos = $this->pagina(
-            $query,
-            max(1, (int) $request->get('page', 1)),
-            200,
-            $this->ordemDaRequest($request),
-        );
+        // Carteiras grandes precisam de páginas navegáveis, sem o antigo corte silencioso em 200.
+        $perPage = 15;
+        $total = (clone $query)->count();
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = min($totalPages, max(1, (int) $request->get('page', 1)));
+        $processos = $this->pagina($query, $page, $perPage, $this->ordemDaRequest($request));
         $ids = $processos->pluck('id')->all();
 
-        return response(view('autenticado.processos._lista-processos', [
+        return response(view('autenticado.processos._grupo-resultados', [
             'processos' => $processos,
             'ultimas' => $this->ultimasMovimentacoes($ids),
             // As MESMAS variáveis da lista plana: o partial é um só, e faltar aqui faria o grupo
@@ -457,6 +457,12 @@ class ProcessosController extends Controller
             'areasDisponiveis' => Processo::where('user_id', $userId)
                 ->whereNotNull('area')->distinct()->pluck('area')->all(),
             'dentroDeGrupo' => true,
+            'area' => $request->get('area'),
+            'paginacaoGrupo' => [
+                'total' => $total, 'page' => $page, 'per_page' => $perPage,
+                'total_pages' => $totalPages,
+            ],
+            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'ordem', 'densidade']),
         ])->render())->header('Content-Type', 'text/html');
     }
 
@@ -498,7 +504,18 @@ class ProcessosController extends Controller
                 }
 
                 $q->orWhere('classe', 'ilike', "%{$busca}%")
-                    ->orWhere('assunto', 'ilike', "%{$busca}%");
+                    ->orWhere('assunto', 'ilike', "%{$busca}%")
+                    ->orWhere('foro', 'ilike', "%{$busca}%")
+                    ->orWhere('vara', 'ilike', "%{$busca}%")
+                    ->orWhereRaw('polos::text ilike ?', ["%{$busca}%"])
+                    ->orWhereHas('participante', fn ($parte) => $parte
+                        ->where('razao_social', 'ilike', "%{$busca}%")
+                        ->orWhere('documento', 'like', $digitos !== '' ? "%{$digitos}%" : '__sem_documento__'))
+                    ->orWhereHas('cliente', fn ($parte) => $parte
+                        ->where('nome', 'ilike', "%{$busca}%")
+                        ->orWhere('razao_social', 'ilike', "%{$busca}%")
+                        ->orWhere('nome_fantasia', 'ilike', "%{$busca}%")
+                        ->orWhere('documento', 'like', $digitos !== '' ? "%{$digitos}%" : '__sem_documento__'));
             });
         }
 
@@ -719,14 +736,20 @@ class ProcessosController extends Controller
      * parâmetro em vez de a coluna ser adivinhada: movimentação e alteração usam a MESMA regra e
      * divergir entre as duas faria o badge contar uma e esquecer a outra.
      *
-     * `visto_em` nulo ⇒ tudo é novo. Só acontece em processo criado depois da migration, porque o
+     * `visto_em` nulo ⇒ toda movimentação não histórica é nova. Só acontece em processo criado depois da migration, porque o
      * backfill carimbou o acervo existente.
      */
     private function desdeAUltimaVisita(string $tabela): \Closure
     {
-        return fn ($q) => $q->where(fn ($w) => $w
-            ->whereNull('processos.visto_em')
-            ->orWhereColumn($tabela.'.detectada_em', '>', 'processos.visto_em'));
+        return function ($q) use ($tabela) {
+            if ($tabela === 'processo_movimentacoes') {
+                $q->novas();
+            }
+
+            return $q->where(fn ($w) => $w
+                ->whereNull('processos.visto_em')
+                ->orWhereColumn($tabela.'.detectada_em', '>', 'processos.visto_em'));
+        };
     }
 
     /**
@@ -836,6 +859,7 @@ class ProcessosController extends Controller
     private function movimentacoesNaoVistas(int $userId): \Illuminate\Support\Collection
     {
         return \App\Models\ProcessoMovimentacao::query()
+            ->novas()
             ->where('tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
             ->whereHas('processo', fn ($q) => $q
                 ->where('user_id', $userId)
@@ -940,8 +964,10 @@ class ProcessosController extends Controller
                 // passou a preencher em todo processo sem assinatura — o número do topo caía para
                 // perto de zero e a tela dizia que não havia nada a fazer.
                 'nao_vistas' => \App\Models\ProcessoMovimentacao::query()
+                    ->novas()
                     ->join('processos', 'processos.id', '=', 'processo_movimentacoes.processo_id')
                     ->where('processos.user_id', $userId)
+                    ->whereNull('processos.arquivado_em')
                     ->where('processo_movimentacoes.tier', '!=', \App\Models\ProcessoMovimentacao::TIER_RUIDO)
                     ->where(fn ($q) => $q->whereNull('processos.visto_em')
                         ->orWhereColumn('processo_movimentacoes.detectada_em', '>', 'processos.visto_em'))
@@ -955,7 +981,10 @@ class ProcessosController extends Controller
                         ->foraDaCobertura())
                     ->count(),
             ],
-            'clientes' => Cliente::where('user_id', $userId)->orderBy('razao_social')->get(['id', 'razao_social']),
+            'clientes' => Cliente::where('user_id', $userId)
+                ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento'])
+                ->sortBy(fn (Cliente $cliente) => mb_strtolower($cliente->nomeExibicao() ?: ($cliente->documento_formatado ?: 'Cliente #'.$cliente->id)))
+                ->values(),
             // Lote da busca por documento em andamento. A espera saiu do modal e virou estado da
             // tela: com o id na URL ela sobrevive a reload, ao voltar do SPA e à aba fechada — o
             // modal não sobrevivia a nenhum dos três. Fica no comum porque painel e acervo são
@@ -1011,8 +1040,15 @@ class ProcessosController extends Controller
         DB::table('processos')->where('id', $processo->id)->update(['visto_em' => now()]);
 
         $view = 'autenticado.processos.show';
+        $progressoVarredura = \App\Services\Monitoramento\ProgressoVarredura::ler(
+            (int) Auth::id(),
+            (int) $processo->id,
+        );
         $data = [
             'processo' => $processo,
+            // O cadastro pode ser gravado antes do fim da coleta. Abrir o acervo só acompanha
+            // a consulta existente; nunca despacha uma nova consulta ao tribunal.
+            'consultaEmAndamento' => $progressoVarredura !== null && ! $progressoVarredura['concluido'],
             'movimentacoes' => $processo->movimentacoes,
             // Total real, para o rodapé não mentir quando a trilha bate no teto de 200.
             'totalMovimentacoes' => (int) ($processo->movimentacoes_count ?? $processo->movimentacoes->count()),
@@ -1329,12 +1365,25 @@ class ProcessosController extends Controller
     {
         $numero = (string) $request->input('numero', '');
         $motivo = $this->router->motivoNaoCobre($numero);
+        $processo = Processo::comArquivados()->where('user_id', Auth::id())
+            ->where('numero_cnj', Processo::normalizarNumero($numero))->first();
+        $preco = $motivo === null ? $this->precos->porVarreduraDe(
+            Auth::user(),
+            $this->precos->chaveFonteDe($numero, $processo?->grau),
+        ) : null;
+        $consultaInicial = ! $processo || ($processo->ultima_verificacao_em === null
+            && ! $processo->movimentacoes()->exists());
 
         return response()->json([
             'coberto' => $motivo === null,
             'motivo' => $motivo,
             'numero_formatado' => Processo::formatarNumero($numero),
             'tribunal' => Processo::tribunalDoNumero($numero),
+            'preco_verificacao' => $preco,
+            'preco_inicial' => $consultaInicial ? $preco : 0.0,
+            'consulta_inicial' => $consultaInicial,
+            'ja_monitorado' => (bool) $processo?->monitorado,
+            'processo_id' => $processo?->id,
         ]);
     }
 
@@ -1346,7 +1395,21 @@ class ProcessosController extends Controller
             'participante_id' => ['nullable', 'integer'],
             // Período de verificação escolhido pelo cliente; ausente = automático.
             'periodo' => ['nullable', 'integer'],
+            'preco_confirmado' => ['sometimes', 'numeric', 'min:0'],
         ]);
+
+        // A prévia pode envelhecer entre abrir o modal e confirmar (plano/fonte alterados).
+        // O clique gratuito também envia zero: preço novo exige uma nova decisão, sem despacho.
+        if (array_key_exists('preco_confirmado', $validado)) {
+            $previa = $this->verificarCobertura($request)->getData(true);
+            if ($previa['coberto'] && round((float) $validado['preco_confirmado'], 2)
+                !== round((float) $previa['preco_verificacao'], 2)) {
+                return response()->json([
+                    'ok' => false,
+                    'erro' => 'O preço mudou. Confira o valor atualizado antes de confirmar.',
+                ], 409);
+            }
+        }
 
         // Escopo do dono: id de outra conta não pode virar vínculo.
         $clienteId = $validado['cliente_id'] ?? null;

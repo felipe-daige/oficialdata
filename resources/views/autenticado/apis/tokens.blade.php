@@ -71,7 +71,7 @@
         <x-abas-pagina class="mb-5" familia="conta" atual="api"
             descricao="Credenciais, webhook e o que a sua integração consumiu." />
 
-        <p class="text-xs text-gray-500 -mt-3 mb-4">
+        <p class="text-sm text-gray-500 -mt-3 mb-4">
             O token pertence à <span class="font-semibold">conta</span>, não a você: se você sair da empresa,
             a integração continua de pé. Veja o catálogo e a documentação em
             <a href="{{ route('app.apis.index') }}" data-link class="underline" style="color:var(--ui-action)">APIs</a>.
@@ -109,12 +109,12 @@
                          class="w-4 h-4 shrink-0" style="color:var(--ui-tint-action-text)" aria-hidden="true">
                         <path d="m4.5 12.5 5 5 10-11"/>
                     </svg>
-                    <span class="text-[11px] font-bold uppercase tracking-widest" style="color: var(--ui-tint-action-text);">Token criado</span>
-                    <span class="text-xs font-mono truncate" style="color: var(--ui-tint-action-text);">{{ $tokenNovo['nome'] }}</span>
+                    <span class="text-base font-bold" style="color: var(--ui-tint-action-text);">Token criado</span>
+                    <span class="text-sm font-mono truncate" style="color: var(--ui-tint-action-text);">{{ $tokenNovo['nome'] }}</span>
                 </div>
 
                 <div class="p-3 sm:p-4" style="background-color: var(--ui-tint-action-bg);">
-                    <p class="text-xs" style="color: var(--ui-tint-action-text);">
+                    <p class="text-sm" style="color: var(--ui-tint-action-text);">
                         Esta é a única vez que ele aparece. Guardamos só o hash — se você perder, não temos como
                         recuperar: emita outro e revogue este.
                     </p>
@@ -129,7 +129,7 @@
                         fazem o integrador parar para descobrir qual é qual bem no momento em que o
                         segredo tem prazo de tela. O cabeçalho continua escrito aqui, como texto.
                     --}}
-                    <p class="text-xs mt-3" style="color: var(--ui-tint-action-text);">
+                    <p class="text-sm mt-3" style="color: var(--ui-tint-action-text);">
                         Mande em <code class="font-mono">Authorization: Bearer &lt;token&gt;</code>.
                         Nunca na URL — ela fica no log do proxy e no <code class="font-mono">Referer</code>.
                     </p>
@@ -151,12 +151,12 @@
                 <div class="bg-white border border-gray-300 rounded overflow-hidden mb-4 sm:mb-6">
                     <div class="bg-gray-50 px-3 sm:px-4 py-2.5 border-b border-gray-200 flex items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Emitir token</h2>
-                            <p class="text-xs text-gray-600 mt-0.5">
+                            <h2 class="text-base font-semibold text-gray-900">Emitir token</h2>
+                            <p class="text-sm text-gray-600 mt-0.5">
                                 Escolha só as APIs que esta integração vai chamar. Token não tem opção de "acesso a tudo".
                             </p>
                         </div>
-                        <span class="text-[10px] font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
+                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
                             {{ $tokens->count() }}/{{ $maximo }}
                         </span>
                     </div>
@@ -166,11 +166,11 @@
 
                         <div class="grid sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="nome" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Nome</label>
+                                <label for="nome" class="block text-sm font-semibold text-gray-600 mb-1">Nome</label>
                                 <input type="text" name="nome" id="nome" maxlength="60" required
                                        value="{{ old('nome') }}" placeholder="ERP do escritório"
                                        class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                <p class="text-[11px] text-gray-500 mt-1">É por ele que você vai saber qual revogar.</p>
+                                <p class="text-sm text-gray-500 mt-1">É por ele que você vai saber qual revogar.</p>
                             </div>
 
                             {{--
@@ -186,8 +186,8 @@
                                 que já funcionava parou).
                             --}}
                             <div>
-                                <label for="expira_em" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">
-                                    Validade <span class="normal-case font-normal text-gray-400">(recomendado)</span>
+                                <label for="expira_em" class="block text-sm font-semibold text-gray-600 mb-1">
+                                    Validade <span class="normal-case font-normal text-gray-500">(recomendado)</span>
                                 </label>
 
                                 <input type="text" name="expira_em" id="expira_em" inputmode="numeric" maxlength="10"
@@ -201,12 +201,12 @@
                                 <div class="flex flex-wrap gap-1 mt-1.5" data-validade-atalhos>
                                     @foreach ([30 => '30 dias', 90 => '90 dias', 365 => '1 ano', 0 => 'Sem prazo'] as $dias => $rotulo)
                                         <button type="button" data-validade-dias="{{ $dias }}"
-                                                class="text-[11px] font-semibold px-2 py-1 rounded border cursor-pointer whitespace-nowrap"
+                                                class="text-sm font-semibold px-2 py-1 rounded border cursor-pointer whitespace-nowrap"
                                                 style="border-color:var(--ui-border); color:var(--ui-text-soft); background-color:var(--ui-surface);">{{ $rotulo }}</button>
                                     @endforeach
                                 </div>
 
-                                <p class="text-[11px] text-gray-500 mt-1.5" data-validade-eco>
+                                <p class="text-sm text-gray-500 mt-1.5" data-validade-eco>
                                     Token sem prazo é o que sobrevive à saída de quem o criou. Máximo:
                                     {{ $validadeMaximaDias }} dias.
                                 </p>
@@ -214,12 +214,12 @@
                         </div>
 
                         <div>
-                            <span class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">
+                            <span class="block text-sm font-semibold text-gray-600 mb-1.5">
                                 APIs que este token pode chamar
                             </span>
 
                             @if ($escoposDisponiveis === [])
-                                <p class="text-xs text-gray-500">Nenhuma API disponível para emissão no momento.</p>
+                                <p class="text-sm text-gray-500">Nenhuma API disponível para emissão no momento.</p>
                             @else
                                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                                     @foreach ($escoposDisponiveis as $chave => $meta)
@@ -245,14 +245,14 @@
 
                                             <span class="flex items-start justify-between gap-2">
                                                 <span class="text-sm font-semibold text-gray-900 leading-snug">{{ $meta['nome'] }}</span>
-                                                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+                                                <span class="text-sm font-semibold px-1.5 py-0.5 rounded shrink-0"
                                                       style="color: {{ $cor }}; background-color: {{ $fundo }};">{{ $rotulo }}</span>
                                             </span>
 
-                                            <span class="block text-[11px] font-mono text-gray-500 break-words">{{ $chave }}</span>
+                                            <span class="block text-sm font-mono text-gray-500 break-words">{{ $chave }}</span>
 
                                             @if ($meta['sensivel'] ?? false)
-                                                <span class="block text-[10px] font-semibold" style="color:var(--ui-tint-amber-text)">
+                                                <span class="block text-sm font-semibold" style="color:var(--ui-tint-amber-text)">
                                                     Exige <code class="font-mono">finalidade</code> em cada chamada
                                                 </span>
                                             @endif
@@ -262,11 +262,11 @@
 
                                 <div class="flex flex-wrap items-center gap-2 mt-2">
                                     <button type="button" data-escopos-acao="todos"
-                                            class="text-[11px] font-semibold underline cursor-pointer" style="color:var(--ui-action)">Marcar todas</button>
+                                            class="text-sm font-semibold underline cursor-pointer" style="color:var(--ui-action)">Marcar todas</button>
                                     <span class="text-gray-300">·</span>
                                     <button type="button" data-escopos-acao="nenhum"
-                                            class="text-[11px] font-semibold underline cursor-pointer" style="color:var(--ui-action)">Limpar</button>
-                                    <span class="text-[11px] text-gray-500" data-escopos-eco></span>
+                                            class="text-sm font-semibold underline cursor-pointer" style="color:var(--ui-action)">Limpar</button>
+                                    <span class="text-sm text-gray-500" data-escopos-eco></span>
                                 </div>
                             @endif
 
@@ -277,19 +277,19 @@
                                     checkboxes desabilitados afogava as que dá para marcar.
                                 --}}
                                 <details class="mt-3 border border-gray-200 rounded bg-gray-50">
-                                    <summary class="cursor-pointer px-3 py-2 text-xs font-semibold text-gray-700 select-none">
+                                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-gray-700 select-none">
                                         Em construção — {{ count($escoposEmBreve) }} APIs no catálogo, ainda sem endpoint
                                     </summary>
                                     <div class="px-3 pb-3 pt-1 grid gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
                                         @foreach ($escoposEmBreve as $chave => $meta)
                                             <a href="{{ route('app.apis.doc', $meta['slug']) }}" data-link
                                                class="block group">
-                                                <span class="block text-xs text-gray-700 leading-snug group-hover:underline">{{ $meta['nome'] }}</span>
-                                                <span class="block text-[10px] font-mono text-gray-400 break-words">{{ $chave }}</span>
+                                                <span class="block text-sm text-gray-700 leading-snug group-hover:underline">{{ $meta['nome'] }}</span>
+                                                <span class="block text-sm font-mono text-gray-500 break-words">{{ $chave }}</span>
                                             </a>
                                         @endforeach
                                     </div>
-                                    <p class="px-3 pb-3 text-[11px] text-gray-500">
+                                    <p class="px-3 pb-3 text-sm text-gray-500">
                                         Elas aparecem para você conhecer o catálogo. Quando abrirem, é só emitir um token novo —
                                         os que existem hoje não passam a alcançá-las sozinhos.
                                     </p>
@@ -298,11 +298,11 @@
                         </div>
 
                         <div class="flex items-center justify-between gap-3 pt-1 border-t border-gray-100">
-                            <p class="text-[11px] text-gray-500 pt-3">
+                            <p class="text-sm text-gray-500 pt-3">
                                 O token aparece em claro uma única vez, logo depois de emitir.
                             </p>
                             <button type="submit"
-                                    class="mt-3 px-4 py-2 text-xs font-semibold text-white rounded cursor-pointer hover:opacity-90"
+                                    class="mt-3 px-4 py-2 text-sm font-semibold text-white rounded cursor-pointer hover:opacity-90"
                                     style="background-color: var(--ui-action);">Emitir token</button>
                         </div>
                     </form>
@@ -317,7 +317,7 @@
                 @if ($webhookSegredoNovo)
                     <div class="border rounded p-3 sm:p-4 mb-4" style="background-color: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border);">
                         <p class="text-sm font-semibold" style="color: var(--ui-tint-action-text);">Segredo do webhook criado. Copie agora.</p>
-                        <p class="text-xs mt-1" style="color: var(--ui-tint-action-text);">
+                        <p class="text-sm mt-1" style="color: var(--ui-tint-action-text);">
                             Única vez que ele aparece. É com ele que você confere a assinatura do que enviamos —
                             sem isso, qualquer um que descubra a sua URL pode fingir ser nós.
                         </p>
@@ -344,8 +344,8 @@
                 --}}
                 <div class="bg-white border border-gray-300 rounded overflow-hidden mb-4 sm:mb-6">
                     <div class="bg-gray-50 px-3 sm:px-4 py-2.5 border-b border-gray-200">
-                        <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Testar o token</h2>
-                        <p class="text-xs text-gray-600 mt-0.5">
+                        <h2 class="text-base font-semibold text-gray-900">Testar o token</h2>
+                        <p class="text-sm text-gray-600 mt-0.5">
                             Cole no terminal trocando <code class="font-mono">SEU_TOKEN</code>. Não cobra e não chama origem.
                         </p>
                     </div>
@@ -354,11 +354,11 @@
                             $baseApi = \App\Support\Marca::urlApi() ?: rtrim((string) config('app.url'), '/');
                             $curlTeste = "curl {$baseApi}/v1/token \\\n  -H \"Authorization: Bearer SEU_TOKEN\"";
                         @endphp
-                        <pre class="text-[11px] font-mono bg-gray-50 border border-gray-200 rounded p-2.5 overflow-x-auto text-gray-800">{{ $curlTeste }}</pre>
+                        <pre class="text-sm font-mono bg-gray-50 border border-gray-200 rounded p-2.5 overflow-x-auto text-gray-800">{{ $curlTeste }}</pre>
                         <div class="flex items-center justify-between gap-2 mt-2">
-                            <span class="text-[11px] text-gray-500">Responde <code class="font-mono">200</code> com os escopos, ou <code class="font-mono">401</code>.</span>
+                            <span class="text-sm text-gray-500">Responde <code class="font-mono">200</code> com os escopos, ou <code class="font-mono">401</code>.</span>
                             <button type="button" data-copiar-valor="{{ $curlTeste }}"
-                                    class="shrink-0 px-2.5 py-1 text-[11px] font-semibold rounded cursor-pointer bg-white border border-gray-300"
+                                    class="shrink-0 px-2.5 py-1 text-sm font-semibold rounded cursor-pointer bg-white border border-gray-300"
                                     style="color:var(--ui-text-soft)">Copiar</button>
                         </div>
                     </div>
@@ -367,14 +367,14 @@
                 <div class="bg-white border border-gray-300 rounded overflow-hidden mb-4 sm:mb-6">
                     <div class="bg-gray-50 px-3 sm:px-4 py-2.5 border-b border-gray-200 flex items-start justify-between gap-2">
                         <div>
-                            <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Webhook de conclusão</h2>
-                            <p class="text-xs text-gray-600 mt-0.5">
+                            <h2 class="text-base font-semibold text-gray-900">Webhook de conclusão</h2>
+                            <p class="text-sm text-gray-600 mt-0.5">
                                 Opcional. Avisamos o seu sistema quando a consulta termina, em vez de você ficar perguntando.
                                 A certidão de inteiro teor leva cerca de 4 horas úteis.
                             </p>
                         </div>
                         @if ($webhookUrl !== '')
-                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+                            <span class="text-sm font-semibold px-1.5 py-0.5 rounded shrink-0"
                                   style="color:var(--ui-tint-green-text); background-color:var(--ui-tint-green-bg);">Ativo</span>
                         @endif
                     </div>
@@ -383,16 +383,16 @@
                         @csrf
 
                         <div>
-                            <label for="webhook_url" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">
+                            <label for="webhook_url" class="block text-sm font-semibold text-gray-600 mb-1">
                                 Endereço (https)
                             </label>
                             <input type="url" name="webhook_url" id="webhook_url" value="{{ old('webhook_url', $webhookUrl) }}"
                                    placeholder="https://seu-sistema.com.br/webhooks/oficialdata"
                                    class="w-full text-sm border border-gray-300 rounded px-3 py-2 font-mono focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             @error('webhook_url')
-                                <p class="text-xs mt-1" style="color: var(--ui-tint-red-text);">{{ $message }}</p>
+                                <p class="text-sm mt-1" style="color: var(--ui-tint-red-text);">{{ $message }}</p>
                             @enderror
-                            <p class="text-[11px] text-gray-500 mt-1">
+                            <p class="text-sm text-gray-500 mt-1">
                                 Mandamos um <code class="font-mono">POST</code> dizendo o protocolo e onde buscar — nunca o
                                 resultado. Deixe em branco para desligar; o acompanhamento por
                                 <code class="font-mono">GET /v1/consultas/{protocolo}</code> continua funcionando do mesmo jeito.
@@ -400,7 +400,7 @@
                         </div>
 
                         @if ($webhookTemSegredo)
-                            <label class="flex items-start gap-2 text-[11px] text-gray-700 border rounded px-2.5 py-2"
+                            <label class="flex items-start gap-2 text-sm text-gray-700 border rounded px-2.5 py-2"
                                    style="border-color:var(--ui-tint-amber-border); background-color:var(--ui-tint-amber-bg);">
                                 <input type="checkbox" name="girar_segredo" value="1" class="mt-0.5">
                                 <span>
@@ -412,10 +412,10 @@
                         @endif
 
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white rounded cursor-pointer hover:opacity-90"
+                            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white rounded cursor-pointer hover:opacity-90"
                                     style="background-color: var(--ui-action);">Salvar webhook</button>
                             @if ($webhookUrl !== '')
-                                <span class="text-[11px] text-gray-500">Assinatura em
+                                <span class="text-sm text-gray-500">Assinatura em
                                     <code class="font-mono">{{ config('api.webhook.header_assinatura') }}</code></span>
                             @endif
                         </div>
@@ -428,16 +428,16 @@
              bloco seguinte encostava nele e os dois liam como um card só. --}}
         <div class="bg-white border border-gray-300 rounded overflow-hidden mb-4 sm:mb-6">
             <div class="bg-gray-50 px-3 sm:px-4 py-2.5 border-b border-gray-200 flex items-center justify-between gap-2">
-                <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Tokens ativos</h2>
+                <h2 class="text-base font-semibold text-gray-900">Tokens ativos</h2>
                 @if ($tokens->isNotEmpty())
-                    <span class="text-[10px] font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $tokens->count() }}</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $tokens->count() }}</span>
                 @endif
             </div>
 
             @if ($tokens->isEmpty())
                 <div class="p-6 sm:p-8 text-center">
                     <p class="text-sm font-semibold text-gray-700">Nenhum token emitido ainda.</p>
-                    <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">
+                    <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto">
                         Emita o primeiro no formulário acima. Ele aparece em claro uma única vez — depois disso,
                         aqui fica só o pedaço que identifica qual é qual.
                     </p>
@@ -446,7 +446,7 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
-                            <tr class="text-left text-[10px] uppercase tracking-widest text-gray-500 border-b border-gray-200 bg-white">
+                            <tr class="text-left text-base text-gray-900 border-b border-gray-200 bg-white">
                                 <th class="px-3 sm:px-4 py-2 font-semibold">Nome</th>
                                 <th class="px-3 py-2 font-semibold">Token</th>
                                 <th class="px-3 py-2 font-semibold">Pode chamar</th>
@@ -461,25 +461,25 @@
                                     <td class="px-3 sm:px-4 py-2.5 align-top">
                                         <span class="font-semibold text-gray-900">{{ $token->name }}</span>
                                         @if ($token->criadoPor)
-                                            <span class="block text-[11px] text-gray-500">por {{ $token->criadoPor->name }}</span>
+                                            <span class="block text-sm text-gray-500">por {{ $token->criadoPor->name }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-3 py-2.5 align-top font-mono text-xs text-gray-600 whitespace-nowrap">{{ $token->mascarado() }}</td>
+                                    <td class="px-3 py-2.5 align-top font-mono text-sm text-gray-600 whitespace-nowrap">{{ $token->mascarado() }}</td>
                                     <td class="px-3 py-2.5 align-top">
                                         {{-- Nome de gente, slug no `title`: quem revoga procura a API, quem
                                              depura procura o escopo. Ver memory [[feedback-nome-fonte-nunca-chave-crua]]. --}}
                                         @foreach ($token->slugsPermitidos() as $slug)
-                                            <span class="inline-block text-[10px] px-1.5 py-0.5 rounded mr-1 mb-1 whitespace-nowrap"
+                                            <span class="inline-block text-sm px-1.5 py-0.5 rounded mr-1 mb-1 whitespace-nowrap"
                                                   style="color: var(--ui-tint-action-text); background-color: var(--ui-tint-action-bg);"
                                                   title="{{ $slug }}">{{ $nomePorSlug[$slug] ?? $slug }}</span>
                                         @endforeach
                                     </td>
-                                    <td class="px-3 py-2.5 align-top text-xs text-gray-600 whitespace-nowrap">
+                                    <td class="px-3 py-2.5 align-top text-sm text-gray-600 whitespace-nowrap">
                                         {{-- 🔴 `HoraBr`, não `format()` cru: o Laravel roda em UTC e a linha
                                              imprimia hora de servidor — 3h à frente de quem lê. --}}
                                         {{ HoraBr::de($token->last_used_at) ?? 'Nunca' }}
                                     </td>
-                                    <td class="px-3 py-2.5 align-top text-xs whitespace-nowrap">
+                                    <td class="px-3 py-2.5 align-top text-sm whitespace-nowrap">
                                         @if ($token->expires_at === null)
                                             <span class="text-gray-500">Sem prazo</span>
                                         @elseif ($token->expirado())
@@ -494,7 +494,7 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
-                                                    class="text-xs font-semibold cursor-pointer hover:underline"
+                                                    class="text-sm font-semibold cursor-pointer hover:underline"
                                                     style="color: var(--ui-tint-red-text);">Revogar</button>
                                         </form>
                                     </td>
@@ -520,14 +520,14 @@
         --}}
         <div class="bg-white border border-gray-300 rounded overflow-hidden">
             <div class="bg-gray-50 px-3 sm:px-4 py-2.5 border-b border-gray-200 flex items-baseline justify-between gap-2">
-                <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Consumo pela API</h2>
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">Últimos {{ $consumo['dias'] }} dias</span>
+                <h2 class="text-base font-semibold text-gray-900">Consumo pela API</h2>
+                <span class="text-sm font-semibold text-gray-500">Últimos {{ $consumo['dias'] }} dias</span>
             </div>
 
             @if (! $consumo['tem_uso'])
                 <div class="p-3 sm:p-4">
                     <p class="text-sm text-gray-700">Nenhuma consulta por API neste período.</p>
-                    <p class="text-xs text-gray-500 mt-1">
+                    <p class="text-sm text-gray-500 mt-1">
                         Só entra aqui o que passou por <code class="font-mono">/v1/consultas/…</code> — o que
                         foi feito nas telas aparece em
                         <a href="/app/faixa-comercial" data-link class="underline" style="color:var(--ui-action)">Consumo e faixa</a>.
@@ -536,21 +536,21 @@
             @else
                 <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-200 border-b border-gray-200">
                     <div class="p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Consultas</p>
+                        <p class="text-sm font-semibold text-gray-600">Consultas</p>
                         <p class="text-lg font-bold text-gray-900">{{ $consumo['consultas'] }}</p>
                     </div>
                     <div class="p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Cobrado</p>
+                        <p class="text-sm font-semibold text-gray-600">Cobrado</p>
                         <p class="text-lg font-bold text-gray-900">{{ $brl($consumo['gasto_bruto']) }}</p>
                     </div>
                     <div class="p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Estornado</p>
+                        <p class="text-sm font-semibold text-gray-600">Estornado</p>
                         <p class="text-lg font-bold" style="color:{{ $consumo['estornado'] > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-text)' }}">
                             {{ $brl($consumo['estornado']) }}
                         </p>
                     </div>
                     <div class="p-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Líquido</p>
+                        <p class="text-sm font-semibold text-gray-600">Líquido</p>
                         <p class="text-lg font-bold text-gray-900">{{ $brl($consumo['gasto_liquido']) }}</p>
                     </div>
                 </div>
@@ -563,13 +563,13 @@
                      Conferir com `grep` no CSS servido antes de confiar numa classe inédita. --}}
                 <div class="grid grid-cols-1 lg:grid-cols-5">
                     <div class="p-3 sm:p-4 lg:col-span-2">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Por API</p>
+                        <p class="text-sm font-semibold text-gray-600 mb-2">Por API</p>
                         <div class="space-y-1.5">
                             @foreach ($consumo['por_api'] as $linha)
                                 <div class="flex items-baseline justify-between gap-3 text-sm">
                                     <span class="text-gray-800">
                                         {{ $linha['nome'] }}
-                                        <span class="text-[11px] text-gray-500">· {{ $linha['consultas'] }}x</span>
+                                        <span class="text-sm text-gray-500">· {{ $linha['consultas'] }}x</span>
                                     </span>
                                     <span class="font-mono text-gray-900 whitespace-nowrap">{{ $brl($linha['gasto']) }}</span>
                                 </div>
@@ -578,10 +578,10 @@
                     </div>
 
                     <div class="p-3 sm:p-4 overflow-x-auto lg:col-span-3 border-t border-gray-200 lg:border-t-0 lg:border-l lg:border-gray-200">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Últimas chamadas</p>
+                        <p class="text-sm font-semibold text-gray-600 mb-2">Últimas chamadas</p>
                         <table class="w-full text-sm">
                             <thead>
-                                <tr class="text-[10px] text-gray-500 uppercase tracking-widest">
+                                <tr class="text-base text-gray-900">
                                     <th class="text-left font-semibold pb-1">Protocolo</th>
                                     <th class="text-left font-semibold pb-1">API</th>
                                     <th class="text-left font-semibold pb-1">Estado</th>
@@ -591,15 +591,15 @@
                             <tbody>
                                 @foreach ($consumo['recentes'] as $c)
                                     <tr class="border-t border-gray-100">
-                                        <td class="py-1.5 font-mono text-xs text-gray-700">{{ $c['protocolo'] }}</td>
+                                        <td class="py-1.5 font-mono text-sm text-gray-700">{{ $c['protocolo'] }}</td>
                                         <td class="py-1.5 text-gray-800">{{ $c['nome'] }}</td>
-                                        <td class="py-1.5 text-xs text-gray-600">{{ $c['estado'] }}</td>
+                                        <td class="py-1.5 text-sm text-gray-600">{{ $c['estado'] }}</td>
                                         <td class="py-1.5 text-right font-mono text-gray-900 whitespace-nowrap">{{ $brl($c['preco']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
-                        <p class="text-[11px] text-gray-500 mt-2">
+                        <p class="text-sm text-gray-500 mt-2">
                             Cada protocolo se consulta em
                             <code class="font-mono">GET /v1/consultas/{protocolo}</code>, que não cobra.
                         </p>

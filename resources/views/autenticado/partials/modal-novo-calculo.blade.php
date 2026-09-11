@@ -14,27 +14,27 @@
     <div class="space-y-2">
         <a href="/app/atualizacao-judicial/novo" data-link
            class="block rounded border border-gray-300 hover:border-gray-800 hover:bg-gray-50 px-3 py-3 transition-colors">
-            <span class="block text-sm font-semibold text-gray-900">Atualização de Débito Judicial</span>
-            <span class="block text-xs text-gray-500 mt-0.5">
+            <span class="block text-base font-semibold text-gray-900">Atualização de Débito Judicial</span>
+            <span class="block text-sm leading-relaxed text-gray-500 mt-1">
                 Quanto vale <strong>hoje</strong> um valor de outra data: correção monetária, juros, multa e honorários.
             </span>
         </a>
 
         <a href="/app/custo-processo/novo" data-link
            class="block rounded border border-gray-300 hover:border-gray-800 hover:bg-gray-50 px-3 py-3 transition-colors">
-            <span class="block text-sm font-semibold text-gray-900">Custo de Processo</span>
-            <span class="block text-xs text-gray-500 mt-0.5">
+            <span class="block text-base font-semibold text-gray-900">Custo de Processo</span>
+            <span class="block text-sm leading-relaxed text-gray-500 mt-1">
                 Quanto <strong>você gasta</strong> para tocar o processo: equipe por hora, estrutura por mês e desembolsos.
             </span>
         </a>
 
         <div class="block rounded border border-dashed border-gray-300 px-3 py-3 opacity-60 cursor-not-allowed"
              aria-disabled="true">
-            <span class="block text-sm font-semibold text-gray-500">
+            <span class="block text-base font-semibold text-gray-500">
                 Honorários
-                <span class="ml-1 align-middle inline-block px-1.5 py-0.5 rounded bg-gray-200 text-gray-600 text-[10px] font-semibold uppercase tracking-wide">Em breve</span>
+                <span class="ml-1 align-middle inline-block px-2 py-0.5 rounded bg-gray-200 text-gray-600 text-sm font-semibold">Em breve</span>
             </span>
-            <span class="block text-xs text-gray-400 mt-0.5">
+            <span class="block text-sm leading-relaxed text-gray-500 mt-1">
                 Quanto <strong>cobrar</strong> pelo trabalho. Calculadora à parte — não consome o total das outras duas.
             </span>
         </div>

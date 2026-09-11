@@ -150,6 +150,17 @@ class Blocos
     {
         [$tinta, $fio] = self::HERO_ESTILO[$fundo] ?? self::HERO_ESTILO[self::NAVY];
 
+        // 🔴 O rótulo do cartão é onde a IDENTIDADE do alvo aparece quando o lote tem um só
+        // ("HIDRATOP COMERCIO DE PECAS E SERVICOS HIDRAULICOS LTDA"), e não só uma legenda curta
+        // ("Resultado da consulta"). Razão social de verdade tem 50+ caracteres, e o
+        // `letter-spacing: 0.16em` de etiqueta espalha isso por três linhas quebradas. Acima de 28
+        // caracteres o espaçamento afrouxa e a caixa alta sai: passa a ler como NOME, que é o que
+        // é. Abaixo disso segue etiqueta, como sempre foi.
+        $ehNome = mb_strlen($rotulo) > 28;
+        $estiloRotulo = $ehNome
+            ? 'font-size: 13px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.35;'
+            : 'font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;';
+
         $notaHtml = $nota
             ? '<div style="margin-top: 11px; font-size: 13px; color: '.$tinta.';">'.$nota.'</div>'
             : '';
@@ -159,7 +170,7 @@ class Blocos
             .'<tr><td style="height: 4px; line-height: 4px; font-size: 0; '.self::bgSolido($fio).' '
             .'border-radius: 5px 5px 0 0;">&nbsp;</td></tr>'
             .'<tr><td align="center" style="padding: 30px 20px; '.self::bgSolido($fundo).' border-radius: 0 0 5px 5px;">'
-            .'<div style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: '.$tinta.';">'.e($rotulo).'</div>'
+            .'<div style="'.$estiloRotulo.' color: '.$tinta.';">'.e($rotulo).'</div>'
             .'<div style="margin-top: 10px; font-size: 38px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; line-height: 1.05;">'.e($valor).'</div>'
             .$notaHtml
             .'</td></tr></table>'

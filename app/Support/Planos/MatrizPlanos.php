@@ -47,7 +47,7 @@ class MatrizPlanos
         return [
             'Comercial' => [
                 ['saldo', 'Saldo incluso por mês', 'Crédito em reais liberado a cada ciclo, usável em qualquer produto.'],
-                ['preco_avulsa', 'Preço por consulta avulsa (fonte)', 'Preço FIXO por plano das fontes InfoSimples da vitrine à la carte — desde 2026-08-22 substitui o desconto percentual só nesta categoria. Não vale para fonte de repasse de cartório. No Corporativo é AO CUSTO desde 2026-09-02: você paga o repasse de cada fonte, sem margem — o valor medido nas fontes InfoSimples, a soma do ciclo nas certidões de duas etapas (pedido + conferências) e o custo de contrato nas de provedor próprio (protestos, histórico veicular, óbito, participação societária paga). Fonte lida por robô nosso custa R$ 0,00 e sai inclusa.'],
+                ['preco_avulsa', 'Preço por consulta avulsa (fonte)', 'Fontes pagas e sensíveis têm piso de R$ 1 por fonte após os descontos, no trial e nos demais planos. A assinatura Corporativo cobra preço de custo, incluindo fontes próprias a custo zero. Fontes próprias gratuitas são exceções. Acordos personalizados podem definir cortesia, custo ou preço negociado.'],
                 ['preco_varredura', 'Preço por verificação de monitoramento', 'Preço FIXO por plano de cada verificação de processo — desde 2026-08-22 substitui o desconto percentual do tier, igual para carteira de 1 e de 1.000. No Corporativo é AO CUSTO desde 2026-09-02: você paga o repasse da consulta, R$ 0,00 nos tribunais que lemos com robô próprio e o preço da fonte nos demais. Vale igual na vigilância de partes, que multiplica esse número pelas verificações do mês.'],
                 ['desconto', 'Desconto no restante das consultas avulsas', 'Percentual sobre o que ainda é cobrado por uso fora das duas linhas fixas acima. Não incide sobre emolumento de cartório nem vigilância de parte (preço tabelado próprio).'],
             ],
@@ -163,9 +163,7 @@ class MatrizPlanos
                     // Mesma correção da linha de baixo: no plano AO CUSTO a avulsa também deixou
                     // de ter UM preço. Anunciar R$ 0,40 aqui enquanto a fatura debita R$ 0,24 é a
                     // mesma mentira que a vigilância contava até 2026-09-02.
-                    'preco_avulsa' => $aoCusto
-                        ? 'Ao custo — R$ '.number_format($pisoCusto, 2, ',', '.').' a R$ '.number_format($tetoCusto, 2, ',', '.')
-                        : 'R$ '.number_format($precoAvulsa, 2, ',', '.'),
+                    'preco_avulsa' => $codigo === 'enterprise' ? 'Preço de custo · fontes próprias inclusas' : 'A partir de R$ '.number_format(max(1.0, $precoAvulsa), 2, ',', '.').' · fontes próprias gratuitas',
                     'preco_varredura' => $aoCusto
                         ? 'Ao custo — grátis a R$ '.number_format($tetoCusto, 2, ',', '.')
                         : 'R$ '.number_format($precoVarredura, 2, ',', '.'),

@@ -29,8 +29,8 @@
     {{-- Header --}}
     <div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Fechamento Fiscal</h1>
-            <p class="text-xs text-gray-500 mt-1">Apuração, divergências e o que recolher — por empresa e competência</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Fechamento Fiscal</h1>
+            <p class="text-sm text-gray-500 mt-1">Apuração, divergências e o que recolher — por empresa e competência</p>
         </div>
         <div class="flex items-center gap-2 rf-actions">
             {{-- Botão único Exportar → modal de formato → overlay. Lê cliente/competência dos
@@ -59,18 +59,18 @@
     {{-- Cabeçalho de impressão (some na tela, aparece no print) --}}
     <div id="rf-print-header" class="hidden mb-4">
         <h2 class="text-base font-bold text-gray-900">Fechamento Fiscal — <span id="rf-print-empresa"></span></h2>
-        <p class="text-xs text-gray-600">Competência: <span id="rf-print-competencia"></span> · emitido em {{ \App\Support\HoraBr::agora('d/m/Y') }}</p>
+        <p class="text-sm text-gray-600">Competência: <span id="rf-print-competencia"></span> · emitido em {{ \App\Support\HoraBr::agora('d/m/Y') }}</p>
     </div>
 
     {{-- Filtros --}}
     <div id="rf-filtros" class="bg-white rounded border border-gray-300 overflow-hidden mb-6" data-mobile-filters>
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+            <span class="text-base font-semibold text-gray-900">Filtros</span>
         </div>
         <div class="p-4 flex flex-col sm:flex-row items-start sm:items-end gap-3">
             <div class="flex-1 min-w-0 w-full sm:w-auto">
-                <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Cliente</label>
-                <select id="rf-cliente" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                <label class="text-sm font-semibold text-gray-500 mb-1 block">Cliente</label>
+                <select id="rf-cliente" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     @foreach($clientes as $c)
                         <option value="{{ $c->id }}" {{ $c->id == ($defaultClienteId ?? '') ? 'selected' : '' }}>
                             {{ $c->razao_social ?? $c->nome }}
@@ -80,8 +80,8 @@
                 </select>
             </div>
             <div class="w-full sm:w-44">
-                <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Competência</label>
-                <select id="rf-competencia" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                <label class="text-sm font-semibold text-gray-500 mb-1 block">Competência</label>
+                <select id="rf-competencia" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     @forelse($competencias as $comp)
                         <option value="{{ $comp }}" {{ $comp == ($defaultCompetencia ?? '') ? 'selected' : '' }}>
                             {{ \Carbon\Carbon::parse($comp . '-01')->translatedFormat('M/Y') }}
@@ -91,7 +91,7 @@
                     @endforelse
                 </select>
             </div>
-            <button id="rf-btn-filtrar" class="filtro-acao w-full sm:w-auto px-4 py-2.5 bg-gray-800 text-white rounded text-[13px] font-medium hover:bg-gray-700 transition-colors">
+            <button id="rf-btn-filtrar" class="filtro-acao w-full sm:w-auto px-4 py-2.5 bg-gray-800 text-white rounded text-sm font-medium hover:bg-gray-700 transition-colors">
                 Carregar
             </button>
         </div>
@@ -101,7 +101,7 @@
     <div id="rf-sem-importacao" class="{{ ($temDados ?? true) ? 'hidden' : '' }}">
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Fechamento Fiscal</span>
+                <span class="text-base font-semibold text-gray-900">Fechamento Fiscal</span>
             </div>
             <div class="px-6 py-16 text-center">
                 <svg class="mx-auto w-16 h-16 text-gray-300 mb-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -114,7 +114,7 @@
                     declarado&nbsp;×&nbsp;notas e alertas.
                 </p>
                 <a href="/app/importacao/efd" data-link
-                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-800 text-white rounded text-[13px] font-medium hover:bg-gray-700 transition-colors">
+                   class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-800 text-white rounded text-sm font-medium hover:bg-gray-700 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
                     Importar EFD
                 </a>
@@ -125,13 +125,13 @@
     <div id="rf-conteudo" class="{{ ($temDados ?? true) ? '' : 'hidden' }}">
     {{-- Navegacao sticky --}}
     <nav class="rf-nav sticky top-0 z-20 bg-gray-100/95 backdrop-blur-sm py-2 mb-4 flex items-center gap-1 overflow-x-auto border-b border-gray-300" id="rf-nav">
-        <a href="#secao-resumo" class="rf-nav-link active whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">Visão do Mês</a>
-        <a href="#secao-a-recolher" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">A Recolher</a>
-        <a href="#secao-cruzamentos" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">Está Batendo?</a>
-        <a href="#secao-alertas" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">Alertas</a>
-        <a href="#secao-icms" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">Espelho ICMS/IPI</a>
-        <a href="#secao-pis-cofins" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">Espelho PIS/COFINS</a>
-        <a href="#secao-retencoes" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-[11px] font-semibold uppercase tracking-wide transition-colors">Retenções</a>
+        <a href="#secao-resumo" class="rf-nav-link active whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">Visão do Mês</a>
+        <a href="#secao-a-recolher" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">A Recolher</a>
+        <a href="#secao-cruzamentos" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">Está Batendo?</a>
+        <a href="#secao-alertas" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">Alertas</a>
+        <a href="#secao-icms" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">Espelho ICMS/IPI</a>
+        <a href="#secao-pis-cofins" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">Espelho PIS/COFINS</a>
+        <a href="#secao-retencoes" class="rf-nav-link whitespace-nowrap px-3 py-1.5 rounded text-sm font-semibold transition-colors">Retenções</a>
     </nav>
 
     {{-- Estado vazio global --}}
@@ -139,8 +139,8 @@
         <svg class="mx-auto w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
         </svg>
-        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Sem dados para este período</h3>
-        <p class="text-xs text-gray-400">Importe um arquivo EFD para ver o resumo fiscal desta competência.</p>
+        <h3 class="text-sm font-semibold text-gray-500 mb-2">Sem dados para este período</h3>
+        <p class="text-sm text-gray-500">Importe um arquivo EFD para ver o resumo fiscal desta competência.</p>
     </div>
 
     @php
@@ -167,9 +167,9 @@
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between cursor-pointer select-none" data-toggle="{{ $sec['id'] }}">
                 <div class="flex items-center gap-2">
                     <span class="w-1 h-4 rounded" style="background-color: {{ $sec['hex'] }}"></span>
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{{ $sec['label'] }}</span>
+                    <span class="text-base font-semibold text-gray-900">{{ $sec['label'] }}</span>
                     @if($sec['badge'] ?? false)
-                        <span id="rf-alertas-badge" class="whitespace-nowrap hidden ml-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #b91c1c">0</span>
+                        <span id="rf-alertas-badge" class="whitespace-nowrap hidden ml-1 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">0</span>
                     @endif
                 </div>
                 <svg class="rf-chevron w-4 h-4 text-gray-400 {{ ($sec['collapsed'] ?? false) ? 'rotated' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -189,9 +189,9 @@
                                         <svg class="w-4 h-4" style="color: var(--ui-tint-action-text)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                                     </div>
                                     <div class="min-w-0">
-                                        <p class="text-[13px] font-bold text-gray-900 leading-snug mb-0.5">{{ $sec['label'] }}</p>
-                                        <p class="text-[11px] text-gray-500 leading-relaxed mb-2.5">Faz parte do BI completo, disponível nos planos pagos.</p>
-                                        <a href="/app/planos" data-link class="inline-flex px-3.5 py-1.5 rounded text-[10px] font-bold uppercase tracking-wide text-white hover:opacity-90 transition-opacity" style="background-color: #0b1f3a">Conhecer os planos</a>
+                                        <p class="text-sm font-bold text-gray-900 leading-snug mb-0.5">{{ $sec['label'] }}</p>
+                                        <p class="text-sm text-gray-500 leading-relaxed mb-2.5">Faz parte do BI completo, disponível nos planos pagos.</p>
+                                        <a href="/app/planos" data-link class="inline-flex px-3.5 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90 transition-opacity" style="background-color: #0b1f3a">Conhecer os planos</a>
                                     </div>
                                 </div>
                             </div>
@@ -253,28 +253,28 @@
     }
 
     function semDados(el, msg) {
-        el.innerHTML = '<div class="text-center py-8"><p class="text-xs text-gray-400 uppercase tracking-wide">' + (msg || 'Sem dados para este período.') + '</p></div>';
+        el.innerHTML = '<div class="text-center py-8"><p class="text-sm text-gray-500">' + (msg || 'Sem dados para este período.') + '</p></div>';
     }
 
     function deltaHtml(delta) {
-        if (!delta || (delta.valor === 0 && delta.percentual === 0)) return '<span class="text-[11px] text-gray-400">—</span>';
+        if (!delta || (delta.valor === 0 && delta.percentual === 0)) return '<span class="text-sm text-gray-500">—</span>';
         var up = delta.valor > 0;
         var hex = up ? '#b91c1c' : '#047857';
         var arrow = up ? '&#9650;' : '&#9660;';
-        return '<span class="text-[11px] font-semibold" style="color: ' + hex + '">' + arrow + ' ' + fPct(delta.percentual) + '</span>';
+        return '<span class="text-sm font-semibold" style="color: ' + hex + '">' + arrow + ' ' + fPct(delta.percentual) + '</span>';
     }
 
     function semaforoHtml(status, label) {
         var hex = { verde: '#047857', amarelo: '#b45309', vermelho: '#b91c1c', sem_dado: '#9ca3af', sem_dados: '#9ca3af', neutro: '#9ca3af' };
         var h = hex[status] || hex.sem_dados;
-        return '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + h + '">' + (label || status) + '</span>';
+        return '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + h + '">' + (label || status) + '</span>';
     }
 
     // ── Sub-bloco (header cinza DANFE) ──
     function bloco(titulo, inner) {
         return '<div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">' +
             '<div class="bg-gray-50 px-4 py-2 border-b border-gray-200">' +
-                '<span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">' + titulo + '</span>' +
+                '<span class="text-base font-semibold text-gray-900">' + titulo + '</span>' +
             '</div>' +
             '<div class="p-4">' + inner + '</div>' +
         '</div>';
@@ -316,7 +316,7 @@
         if (falta.length) {
             html += '<div class="rounded border border-gray-300 border-l-4 p-3 mb-4" style="border-left-color:var(--ui-tint-amber-text);background-color:var(--ui-tint-amber-bg)">';
             html += '<p class="text-sm font-semibold text-gray-800">Competência incompleta</p>';
-            html += '<p class="text-xs text-gray-600 mt-0.5">Falta importar: ' + falta.join(' · ') + '. Os valores abaixo são parciais.</p>';
+            html += '<p class="text-sm text-gray-600 mt-0.5">Falta importar: ' + falta.join(' · ') + '. Os valores abaixo são parciais.</p>';
             html += '</div>';
         }
 
@@ -335,7 +335,7 @@
             var parcial = (c.key === 'saldo_liquido' && k && k.parcial);
 
             html += '<div class="bg-white rounded border border-gray-300 p-4">';
-            html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">' + c.label;
+            html += '<p class="text-sm font-semibold text-gray-600 mb-1">' + c.label;
             if (parcial) html += ' <span style="color:var(--ui-tint-amber-text)">· parcial</span>';
             html += '</p>';
             html += '<p class="text-lg font-bold text-gray-900 font-mono truncate">' + fBrl(val) + '</p>';
@@ -356,30 +356,30 @@
             if (l.vencimento) {
                 var d = new Date(l.vencimento + 'T00:00:00');
                 venc = d.toLocaleDateString('pt-BR');
-                if (l.vencimento_estimado) venc += ' <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color:#b45309">estimado</span>';
+                if (l.vencimento_estimado) venc += ' <span class="inline-flex items-center px-1.5 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#b45309">estimado</span>';
             }
             rows += '<tr class="hover:bg-gray-50/50 transition-colors">';
             rows += '<td class="px-3 py-2 text-sm text-gray-800">' + l.tributo + '</td>';
             rows += '<td class="px-3 py-2 text-right font-mono text-sm font-semibold text-gray-900">' + fBrl(l.valor) + '</td>';
             rows += '<td class="px-3 py-2 text-center text-sm text-gray-700 whitespace-nowrap">' + venc + '</td>';
-            rows += '<td class="px-3 py-2 text-center font-mono text-[11px] text-gray-500">' + (l.fonte || '—') + '</td>';
+            rows += '<td class="px-3 py-2 text-center font-mono text-sm text-gray-500">' + (l.fonte || '—') + '</td>';
             rows += '</tr>';
         });
 
         var tbl = '<div class="overflow-x-auto"><table class="w-full">';
         tbl += '<thead><tr class="border-b border-gray-300">';
-        tbl += '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tributo</th>';
-        tbl += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">A Recolher</th>';
-        tbl += '<th class="px-3 py-2 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Vencimento</th>';
-        tbl += '<th class="px-3 py-2 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Fonte</th>';
+        tbl += '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tributo</th>';
+        tbl += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">A Recolher</th>';
+        tbl += '<th class="px-3 py-2 text-center text-sm font-semibold text-gray-600 bg-gray-50">Vencimento</th>';
+        tbl += '<th class="px-3 py-2 text-center text-sm font-semibold text-gray-600 bg-gray-50">Fonte</th>';
         tbl += '</tr></thead><tbody class="divide-y divide-gray-100">' + rows;
         tbl += '<tr class="border-t-2 border-gray-300 bg-gray-50 font-bold">';
-        tbl += '<td class="px-3 py-2 text-[10px] uppercase tracking-wide text-gray-900">Total do mês</td>';
+        tbl += '<td class="px-3 py-2 text-sm text-gray-900">Total do mês</td>';
         tbl += '<td class="px-3 py-2 text-right font-mono text-base text-gray-900">' + fBrl(data.total) + '</td>';
         tbl += '<td colspan="2"></td></tr>';
         tbl += '</tbody></table></div>';
 
-        var nota = '<p class="text-[11px] text-gray-400 mt-2">Vencimentos de ICMS/ICMS-ST vêm das obrigações declaradas (E116/E250). PIS/COFINS usam a data legal estimada (dia 25 do mês seguinte).</p>';
+        var nota = '<p class="text-sm text-gray-500 mt-2">Vencimentos de ICMS/ICMS-ST vêm das obrigações declaradas (E116/E250). PIS/COFINS usam a data legal estimada (dia 25 do mês seguinte).</p>';
 
         el.innerHTML = bloco('Guias do Mês', tbl + nota);
     }
@@ -392,13 +392,13 @@
         var html = '';
 
         if (data.periodo_inicio) {
-            html += '<div class="mb-4 text-[11px] text-gray-500 uppercase tracking-wide">Período: ' + data.periodo_inicio + ' a ' + data.periodo_fim + '</div>';
+            html += '<div class="mb-4 text-sm text-gray-500">Período: ' + data.periodo_inicio + ' a ' + data.periodo_fim + '</div>';
         }
 
         // ICMS Proprio
         var inner = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">';
         inner += '<div class="space-y-2">';
-        inner += '<h4 class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--ui-tint-red-text)">Débitos</h4>';
+        inner += '<h4 class="text-base font-bold" style="color: var(--ui-tint-red-text)">Débitos</h4>';
         inner += fluxoRow('Total Débitos', p.tot_debitos, 'red');
         inner += fluxoRow('(+) Ajustes Débitos', p.aj_debitos);
         inner += fluxoRow('(+) Estornos Crédito', p.estornos_credito);
@@ -406,7 +406,7 @@
         inner += '</div>';
 
         inner += '<div class="space-y-2">';
-        inner += '<h4 class="text-[10px] font-bold uppercase tracking-widest" style="color: var(--ui-tint-green-text)">Créditos</h4>';
+        inner += '<h4 class="text-base font-bold" style="color: var(--ui-tint-green-text)">Créditos</h4>';
         inner += fluxoRow('Total Créditos', p.tot_creditos, 'green');
         inner += fluxoRow('(+) Ajustes Créditos', p.aj_creditos);
         inner += fluxoRow('(+) Estornos Débito', p.estornos_debito);
@@ -435,7 +435,7 @@
         if (data.tem_st && data.icms_st) {
             var st = data.icms_st;
             var stInner = '<div class="space-y-2">';
-            if (st.uf) stInner = '<div class="mb-3"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #ea580c">UF ' + st.uf + '</span></div>' + stInner;
+            if (st.uf) stInner = '<div class="mb-3"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #ea580c">UF ' + st.uf + '</span></div>' + stInner;
             stInner += fluxoRow('Saldo Credor Anterior', st.sld_credor_ant, 'green');
             stInner += fluxoRow('(+) Devoluções', st.devolucoes);
             stInner += fluxoRow('(+) Ressarcimentos', st.ressarcimentos);
@@ -456,10 +456,10 @@
             if (dfItems && dfItems.length > 0) {
                 dfInner += '<div class="overflow-x-auto"><table class="w-full text-sm">';
                 dfInner += '<thead><tr class="border-b border-gray-300">';
-                dfInner += '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">UF</th>';
-                dfInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">DIFAL Origem</th>';
-                dfInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">DIFAL Destino</th>';
-                dfInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">FCP a Recolher</th>';
+                dfInner += '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">UF</th>';
+                dfInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">DIFAL Origem</th>';
+                dfInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">DIFAL Destino</th>';
+                dfInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">FCP a Recolher</th>';
                 dfInner += '</tr></thead><tbody class="divide-y divide-gray-100">';
                 var totDifalOri = 0, totDifalDst = 0, totFcp = 0;
                 dfItems.forEach(function(d) {
@@ -476,7 +476,7 @@
                 });
                 if (dfItems.length > 1) {
                     dfInner += '<tr class="border-t-2 border-gray-300 bg-gray-50 font-bold text-sm">';
-                    dfInner += '<td class="px-3 py-2 text-gray-900 uppercase tracking-wide text-[10px]">Total</td>';
+                    dfInner += '<td class="px-3 py-2 text-gray-900 text-sm">Total</td>';
                     dfInner += '<td class="px-3 py-2 text-right font-mono text-gray-900">' + fBrl(totDifalOri) + '</td>';
                     dfInner += '<td class="px-3 py-2 text-right font-mono text-gray-900">' + fBrl(totDifalDst) + '</td>';
                     dfInner += '<td class="px-3 py-2 text-right font-mono text-gray-900">' + fBrl(totFcp) + '</td>';
@@ -484,7 +484,7 @@
                 }
                 dfInner += '</tbody></table></div>';
                 dfInner += '<div class="mt-3 pt-3 border-t border-gray-200 flex justify-between items-center">';
-                dfInner += '<span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">DIFAL + FCP a Recolher</span>';
+                dfInner += '<span class="text-base font-semibold text-gray-900">DIFAL + FCP a Recolher</span>';
                 dfInner += '<span class="text-base font-bold font-mono" style="color: var(--ui-tint-red-text)">' + fBrl(totDifalDst + totFcp) + '</span>';
                 dfInner += '</div>';
             } else {
@@ -500,7 +500,7 @@
                 dfInner += fluxoRow('FCP a Recolher', vlFcp2, 'red');
                 dfInner += '</div>';
                 dfInner += '<div class="mt-3 pt-3 border-t border-gray-200 flex justify-between items-center">';
-                dfInner += '<span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">DIFAL + FCP a Recolher</span>';
+                dfInner += '<span class="text-base font-semibold text-gray-900">DIFAL + FCP a Recolher</span>';
                 dfInner += '<span class="text-base font-bold font-mono" style="color: var(--ui-tint-red-text)">' + fBrl(vlDifalDst + vlFcp2) + '</span>';
                 dfInner += '</div>';
             }
@@ -512,19 +512,19 @@
         if (obs.length > 0) {
             var obInner = '<div class="overflow-x-auto"><table class="w-full">';
             obInner += '<thead><tr class="border-b border-gray-300">';
-            obInner += '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Código</th>';
-            obInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th>';
-            obInner += '<th class="px-3 py-2 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Vencimento</th>';
+            obInner += '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Código</th>';
+            obInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th>';
+            obInner += '<th class="px-3 py-2 text-center text-sm font-semibold text-gray-600 bg-gray-50">Vencimento</th>';
             obInner += '</tr></thead><tbody class="divide-y divide-gray-100">';
             obs.forEach(function(ob) {
                 var dtVcto = ob.dt_vcto || ob.data_vencimento || '';
                 var valor = ob.vl_or || ob.valor_obrigacao || 0;
-                var vencido = dtVcto && new Date(dtVcto) < new Date();
+                var vencido = dtVcto && new Date(dtVcto) <new Date();
                 obInner += '<tr class="hover:bg-gray-50/50 transition-colors">';
-                obInner += '<td class="px-3 py-2 font-mono text-xs text-gray-700">' + (ob.cod_or || ob.codigo_credito || '-') + '</td>';
+                obInner += '<td class="px-3 py-2 font-mono text-sm text-gray-700">' + (ob.cod_or || ob.codigo_credito || '-') + '</td>';
                 obInner += '<td class="px-3 py-2 text-right text-sm font-semibold text-gray-900 font-mono">' + fBrl(valor) + '</td>';
                 obInner += '<td class="px-3 py-2 text-center text-sm text-gray-700">';
-                if (vencido) obInner += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white mr-2" style="background-color: #b91c1c">Vencido</span>';
+                if (vencido) obInner += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white mr-2" style="background-color: #b91c1c">Vencido</span>';
                 obInner += (dtVcto ? new Date(dtVcto).toLocaleDateString('pt-BR') : '—');
                 obInner += '</td></tr>';
             });
@@ -557,7 +557,7 @@
         // Regime badge
         var regimeLabel = { nao_cumulativo: 'Não-Cumulativo', cumulativo: 'Cumulativo', misto: 'Misto' };
         var regimeHex = { nao_cumulativo: '#4338ca', cumulativo: '#374151', misto: '#7c3aed' };
-        html += '<div class="mb-4"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + (regimeHex[data.regime] || '#9ca3af') + '">Regime: ' + (regimeLabel[data.regime] || data.regime) + '</span></div>';
+        html += '<div class="mb-4"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + (regimeHex[data.regime] || '#9ca3af') + '">Regime: ' + (regimeLabel[data.regime] || data.regime) + '</span></div>';
 
         html += renderContribuicao('PIS', data.pis);
         html += renderContribuicao('COFINS', data.cofins);
@@ -568,11 +568,11 @@
             if (credPis.length > 0 || credCofins.length > 0) {
                 var credInner = '';
                 if (credPis.length > 0) {
-                    credInner += '<h4 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-2">PIS</h4>';
+                    credInner += '<h4 class="text-base font-semibold text-gray-900 mb-2">PIS</h4>';
                     credInner += renderCreditosTable(credPis);
                 }
                 if (credCofins.length > 0) {
-                    credInner += '<h4 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-2 mt-4">COFINS</h4>';
+                    credInner += '<h4 class="text-base font-semibold text-gray-900 mb-2 mt-4">COFINS</h4>';
                     credInner += renderCreditosTable(credCofins);
                 }
                 html += bloco('Créditos Não-Cumulativos (M100/M500)', credInner);
@@ -581,7 +581,7 @@
 
         var naoTrib = data.pis_nao_tributado || [];
         if (naoTrib.length > 0) {
-            var ntInner = '<div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b border-gray-300"><th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CST</th><th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Valor</th></tr></thead><tbody class="divide-y divide-gray-100">';
+            var ntInner = '<div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b border-gray-300"><th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">CST</th><th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Valor</th></tr></thead><tbody class="divide-y divide-gray-100">';
             naoTrib.forEach(function(r) {
                 ntInner += '<tr class="hover:bg-gray-50/50 transition-colors"><td class="px-3 py-2 font-mono text-sm text-gray-700">' + (r.cst || r.cod_cst || '-') + '</td><td class="px-3 py-2 text-right text-sm font-semibold text-gray-900 font-mono">' + fBrl(r.vl_rec || r.valor || 0) + '</td></tr>';
             });
@@ -598,7 +598,7 @@
         var temCum = dados.cumulativo > 0 || dados.cum_recolher > 0;
 
         if (temNc) {
-            inner += '<h4 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-2">Não-Cumulativo</h4>';
+            inner += '<h4 class="text-base font-semibold text-gray-900 mb-2">Não-Cumulativo</h4>';
             inner += '<div class="space-y-1 mb-4">';
             inner += fluxoRow('Contribuição Apurada', dados.nao_cumulativo, 'red');
             inner += fluxoRow('(-) Crédito Descontado', dados.credito_descontado, 'green');
@@ -611,7 +611,7 @@
         }
 
         if (temCum) {
-            inner += '<h4 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-2">Cumulativo</h4>';
+            inner += '<h4 class="text-base font-semibold text-gray-900 mb-2">Cumulativo</h4>';
             inner += '<div class="space-y-1 mb-4">';
             inner += fluxoRow('Contribuição Apurada', dados.cumulativo, 'red');
             inner += fluxoRow('(-) Retenção Cum.', dados.retencao_cum);
@@ -628,12 +628,12 @@
     }
 
     function renderCreditosTable(creditos) {
-        var html = '<div class="overflow-x-auto"><table class="w-full mb-2"><thead><tr class="border-b border-gray-300"><th class="px-2 py-1.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Tipo</th><th class="px-2 py-1.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Apropriado</th><th class="px-2 py-1.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Desc. Anterior</th><th class="px-2 py-1.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Desc. Período</th></tr></thead><tbody class="divide-y divide-gray-100">';
+        var html = '<div class="overflow-x-auto"><table class="w-full mb-2"><thead><tr class="border-b border-gray-300"><th class="px-2 py-1.5 text-left text-sm font-semibold text-gray-600 bg-gray-50">Tipo</th><th class="px-2 py-1.5 text-right text-sm font-semibold text-gray-600 bg-gray-50">Apropriado</th><th class="px-2 py-1.5 text-right text-sm font-semibold text-gray-600 bg-gray-50">Desc. Anterior</th><th class="px-2 py-1.5 text-right text-sm font-semibold text-gray-600 bg-gray-50">Desc. Período</th></tr></thead><tbody class="divide-y divide-gray-100">';
         creditos.forEach(function(c) {
-            html += '<tr class="hover:bg-gray-50/50 transition-colors"><td class="px-2 py-1.5 text-xs text-gray-700">' + (c.tipo_credito || c.cod_cred || '-') + '</td>';
-            html += '<td class="px-2 py-1.5 text-right font-mono text-xs text-gray-700">' + fBrl(c.vl_cred_apur || c.valor_credito_apropriado || 0) + '</td>';
-            html += '<td class="px-2 py-1.5 text-right font-mono text-xs text-gray-700">' + fBrl(c.vl_cred_desc_ant || c.valor_credito_desc_ant || 0) + '</td>';
-            html += '<td class="px-2 py-1.5 text-right font-mono text-xs text-gray-700">' + fBrl(c.vl_cred_desc || c.valor_credito_desc_per || 0) + '</td>';
+            html += '<tr class="hover:bg-gray-50/50 transition-colors"><td class="px-2 py-1.5 text-sm text-gray-700">' + (c.tipo_credito || c.cod_cred || '-') + '</td>';
+            html += '<td class="px-2 py-1.5 text-right font-mono text-sm text-gray-700">' + fBrl(c.vl_cred_apur || c.valor_credito_apropriado || 0) + '</td>';
+            html += '<td class="px-2 py-1.5 text-right font-mono text-sm text-gray-700">' + fBrl(c.vl_cred_desc_ant || c.valor_credito_desc_ant || 0) + '</td>';
+            html += '<td class="px-2 py-1.5 text-right font-mono text-sm text-gray-700">' + fBrl(c.vl_cred_desc || c.valor_credito_desc_per || 0) + '</td>';
             html += '</tr>';
         });
         html += '</tbody></table></div>';
@@ -649,26 +649,26 @@
 
         html += '<div class="grid grid-cols-3 gap-3 mb-4">';
         html += '<div class="bg-white rounded border border-gray-300 p-4 text-center">';
-        html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Total Retido</p>';
+        html += '<p class="text-sm font-semibold text-gray-600 mb-1">Total Retido</p>';
         html += '<p class="text-lg font-bold text-gray-900 font-mono">' + fBrl(k.total_retido) + '</p></div>';
         html += '<div class="bg-white rounded border border-gray-300 p-4 text-center">';
-        html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Retenções</p>';
+        html += '<p class="text-sm font-semibold text-gray-600 mb-1">Retenções</p>';
         html += '<p class="text-lg font-bold text-gray-900 font-mono">' + k.qtd_retencoes + '</p></div>';
         html += '<div class="bg-white rounded border border-gray-300 p-4 text-center">';
-        html += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">CNPJs Retentores</p>';
+        html += '<p class="text-sm font-semibold text-gray-600 mb-1">CNPJs Retentores</p>';
         html += '<p class="text-lg font-bold text-gray-900 font-mono">' + k.cnpjs_unicos + '</p></div>';
         html += '</div>';
 
         var tblInner = '<div class="overflow-x-auto"><table class="w-full">';
         tblInner += '<thead><tr class="border-b border-gray-300">';
-        tblInner += '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Data</th>';
-        tblInner += '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">CNPJ</th>';
-        tblInner += '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Natureza</th>';
-        tblInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Base Cálculo</th>';
-        tblInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">PIS</th>';
-        tblInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">COFINS</th>';
-        tblInner += '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Total</th>';
-        tblInner += '<th class="px-3 py-2 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cód. Receita</th>';
+        tblInner += '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Data</th>';
+        tblInner += '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">CNPJ</th>';
+        tblInner += '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600 bg-gray-50">Natureza</th>';
+        tblInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Base Cálculo</th>';
+        tblInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">PIS</th>';
+        tblInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">COFINS</th>';
+        tblInner += '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600 bg-gray-50">Total</th>';
+        tblInner += '<th class="px-3 py-2 text-center text-sm font-semibold text-gray-600 bg-gray-50">Cód. Receita</th>';
         tblInner += '</tr></thead><tbody class="divide-y divide-gray-100">';
 
         (data.retencoes || []).forEach(function(r) {
@@ -676,18 +676,18 @@
             var h = natHex[r.natureza_raw] || '#9ca3af';
             tblInner += '<tr class="hover:bg-gray-50/50 transition-colors">';
             tblInner += '<td class="px-3 py-2 whitespace-nowrap text-sm text-gray-700 font-mono">' + r.data + '</td>';
-            tblInner += '<td class="px-3 py-2 font-mono text-xs text-gray-700">' + r.cnpj + '</td>';
-            tblInner += '<td class="px-3 py-2"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + h + '">' + r.natureza + '</span></td>';
+            tblInner += '<td class="px-3 py-2 font-mono text-sm text-gray-700">' + r.cnpj + '</td>';
+            tblInner += '<td class="px-3 py-2"><span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + h + '">' + r.natureza + '</span></td>';
             tblInner += '<td class="px-3 py-2 text-right font-mono text-sm text-gray-700">' + fBrl(r.base_calculo) + '</td>';
             tblInner += '<td class="px-3 py-2 text-right font-mono text-sm text-gray-700">' + fBrl(r.valor_pis) + '</td>';
             tblInner += '<td class="px-3 py-2 text-right font-mono text-sm text-gray-700">' + fBrl(r.valor_cofins) + '</td>';
             tblInner += '<td class="px-3 py-2 text-right font-mono text-sm font-bold text-gray-900">' + fBrl(r.total) + '</td>';
-            tblInner += '<td class="px-3 py-2 text-center font-mono text-xs text-gray-700">' + (r.cod_receita || '-') + '</td>';
+            tblInner += '<td class="px-3 py-2 text-center font-mono text-sm text-gray-700">' + (r.cod_receita || '-') + '</td>';
             tblInner += '</tr>';
         });
 
         tblInner += '<tr class="border-t-2 border-gray-300 bg-gray-50 font-bold">';
-        tblInner += '<td colspan="6" class="px-3 py-2 text-right text-[10px] uppercase tracking-wide text-gray-900">Total</td>';
+        tblInner += '<td colspan="6" class="px-3 py-2 text-right text-sm text-gray-900">Total</td>';
         tblInner += '<td class="px-3 py-2 text-right font-mono text-gray-900">' + fBrl(k.total_retido) + '</td>';
         tblInner += '<td></td></tr>';
         tblInner += '</tbody></table></div>';
@@ -709,19 +709,19 @@
         var ret = data.retencoes;
         html += '<div class="bg-white rounded border border-gray-300 overflow-hidden md:col-span-2 lg:col-span-2">';
         html += '<div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">';
-        html += '<span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Retenções vs Apuração</span>';
+        html += '<span class="text-base font-semibold text-gray-900">Retenções vs Apuração</span>';
         html += semaforoHtml(ret.status, ret.status === 'verde' ? 'OK' : 'Atenção');
         html += '</div>';
         html += '<div class="p-4">';
         if (ret.tem_dados) {
             html += '<div class="grid grid-cols-3 gap-4 text-center">';
-            html += '<div><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Retido (F600)</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(ret.total_retido) + '</p></div>';
-            html += '<div><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Deduzido na Apuração</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(ret.deduzido_apuracao) + '</p></div>';
+            html += '<div><p class="text-sm font-semibold text-gray-600 mb-1">Retido (F600)</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(ret.total_retido) + '</p></div>';
+            html += '<div><p class="text-sm font-semibold text-gray-600 mb-1">Deduzido na Apuração</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(ret.deduzido_apuracao) + '</p></div>';
             var ncHex = ret.nao_compensado > 0 ? '#b45309' : '#047857';
-            html += '<div><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Não Compensado</p><p class="text-sm font-bold font-mono" style="color: ' + ncHex + '">' + fBrl(ret.nao_compensado) + '</p></div>';
+            html += '<div><p class="text-sm font-semibold text-gray-600 mb-1">Não Compensado</p><p class="text-sm font-bold font-mono" style="color: ' + ncHex + '">' + fBrl(ret.nao_compensado) + '</p></div>';
             html += '</div>';
         } else {
-            html += '<p class="text-sm text-gray-400">Sem dados de retenção para cruzamento.</p>';
+            html += '<p class="text-sm text-gray-500">Sem dados de retenção para cruzamento.</p>';
         }
         html += '</div></div>';
 
@@ -732,18 +732,18 @@
     function cruzamentoCard(titulo, subtitulo, temDados, declarado, notas, divPct, status) {
         var html = '<div class="bg-white rounded border border-gray-300 overflow-hidden">';
         html += '<div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">';
-        html += '<div><span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">' + titulo + '</span>';
-        html += '<p class="text-[10px] text-gray-400 normal-case">' + subtitulo + '</p></div>';
+        html += '<div><span class="text-base font-semibold text-gray-900">' + titulo + '</span>';
+        html += '<p class="text-sm text-gray-500 normal-case">' + subtitulo + '</p></div>';
         html += semaforoHtml(status, divPct !== null ? divPct.toFixed(1) + '%' : 'N/A');
         html += '</div>';
         html += '<div class="p-4">';
         if (temDados) {
             html += '<div class="grid grid-cols-2 gap-3 text-center">';
-            html += '<div class="bg-gray-50 rounded border border-gray-200 p-3"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Declarado</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(declarado) + '</p></div>';
-            html += '<div class="bg-gray-50 rounded border border-gray-200 p-3"><p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Notas</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(notas) + '</p></div>';
+            html += '<div class="bg-gray-50 rounded border border-gray-200 p-3"><p class="text-sm font-semibold text-gray-600 mb-1">Declarado</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(declarado) + '</p></div>';
+            html += '<div class="bg-gray-50 rounded border border-gray-200 p-3"><p class="text-sm font-semibold text-gray-600 mb-1">Notas</p><p class="text-sm font-bold text-gray-900 font-mono">' + fBrl(notas) + '</p></div>';
             html += '</div>';
         } else {
-            html += '<p class="text-sm text-gray-400">Sem dados de apuração.</p>';
+            html += '<p class="text-sm text-gray-500">Sem dados de apuração.</p>';
         }
         html += '</div></div>';
         return html;
@@ -757,8 +757,8 @@
             if (badge) badge.classList.add('hidden');
             el.innerHTML = '<div class="bg-white rounded border border-gray-300 border-l-4 p-6 text-center" style="border-left-color: var(--ui-tint-green-text)">' +
                 '<svg class="mx-auto w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--ui-tint-green-text)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' +
-                '<p class="text-sm font-semibold text-gray-900 uppercase tracking-wide">Nenhum alerta para este período</p>' +
-                '<p class="text-xs text-gray-500 mt-1">Todos os cruzamentos estão dentro dos limites esperados.</p></div>';
+                '<p class="text-sm font-semibold text-gray-900">Nenhum alerta para este período</p>' +
+                '<p class="text-sm text-gray-500 mt-1">Todos os cruzamentos estão dentro dos limites esperados.</p></div>';
             return;
         }
 
@@ -773,7 +773,7 @@
         var mkKpi = function(label, valor, hex) {
             return '<div class="bg-white rounded border border-gray-300 p-3 text-center">' +
                 '<p class="text-xl font-bold font-mono" style="color: ' + hex + '">' + valor + '</p>' +
-                '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">' + label + '</p>' +
+                '<p class="text-sm font-semibold text-gray-600">' + label + '</p>' +
             '</div>';
         };
         html += mkKpi('Críticos', data.resumo.alta || 0, data.resumo.alta > 0 ? '#b91c1c' : '#d1d5db');
@@ -791,7 +791,7 @@
             html += '<div class="flex items-start justify-between gap-2">';
             html += '<div>';
             html += '<div class="flex items-center gap-2 mb-1">';
-            html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: ' + badgeHex + '">' + a.categoria + '</span>';
+            html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: ' + badgeHex + '">' + a.categoria + '</span>';
             html += '<h4 class="text-sm font-semibold text-gray-900">' + a.titulo + '</h4>';
             html += '</div>';
             html += '<p class="text-sm text-gray-600">' + a.descricao + '</p>';

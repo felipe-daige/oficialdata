@@ -21,6 +21,7 @@ use App\Models\XmlNota;
 use App\Services\Clientes\MovimentoClienteUnificadoQuery;
 use App\Services\ConsultaReportService;
 use App\Services\Consultas\DesfechoLoteResolver;
+use App\Services\Consultas\DocumentosNomeados;
 use App\Services\Consultas\HistoricoConsultaPresenter;
 use App\Services\ParecerFiscalService;
 use App\Services\PricingCatalogService;
@@ -903,7 +904,7 @@ class ConsultaController extends Controller
             }
         }
 
-        $custoUnitario = $this->pricingCatalogService->getProductPriceByPlan($plano);
+        $custoUnitario = $this->pricingCatalogService->getProductPriceByPlan($plano, Auth::user());
         $custoTotal = $totalParticipantes * $custoUnitario;
         $saldoAtual = $this->saldoService->getBalance($user);
         $saldoApos = $saldoAtual - $custoTotal;
@@ -1024,7 +1025,7 @@ class ConsultaController extends Controller
             }
         }
 
-        $custoUnitario = $this->pricingCatalogService->getProductPriceByPlan($plano);
+        $custoUnitario = $this->pricingCatalogService->getProductPriceByPlan($plano, Auth::user());
         $custoTotal = $totalParticipantes * $custoUnitario;
 
         // Verificar saldo (se não for gratuito)
@@ -1276,6 +1277,11 @@ class ConsultaController extends Controller
                 // aplicável. 60, não 36 — nem todo identificador é UUID (ver REGEX_PARCELA_CODIGO);
                 // cortar em 36 aqui descartaria em silêncio o valor que o POST agora aceita.
                 'parcela_codigo' => 60,
+                // JUCESP: NIRE endereça a empresa na Junta (a origem recusa o CNPJ e cobra
+                // `606`) e `registro` escolhe o ato a baixar. Tetos iguais aos do POST —
+                // divergir truncaria em silêncio um valor que o executar aceitaria.
+                'nire' => 20,
+                'registro' => 30,
                 // Código do imóvel no SNCR: prefill do CCIR, que só existe depois do
                 // `sigef_detalhes_parcela` — é ele que publica o código, e ninguém o digita de
                 // cabeça. Teto igual ao do POST (`dados_pf.*.codigo_imovel`): divergir truncaria em
@@ -1364,7 +1370,7 @@ class ConsultaController extends Controller
             $prefill = [
                 'fontes' => array_values(array_intersect(
                     explode(',', $fontePrefill),
-                    $catalogo->chavesDisponiveis($tipoPrefill),
+                    $catalogo->chavesDisponiveis($tipoPrefill, Auth::id()),
                 )),
                 'alvo' => $alvoPrefill,
                 // Lista do `?alvo=`, somada ao `alvo` singular do `?documento=`. Os dois convivem:
@@ -1700,6 +1706,10 @@ class ConsultaController extends Controller
             // UUID da parcela SIGEF. Vem do dossiê de bens (nunca digitado) e é o que torna o
             // `sigef_detalhes_parcela` aplicável — sem ele a fonte cai em INDISPONIVEL.
             'dados_pf.*.parcela_codigo' => ['nullable', 'string', 'max:60', self::REGEX_PARCELA_CODIGO],
+            // JUCESP. `nire` é o que torna `jucesp_documentos` aplicável e `registro` o que
+            // torna `jucesp_documento` aplicável — sem eles a fonte cai em INDISPONIVEL.
+            'dados_pf.*.nire' => ['nullable', 'string', 'max:20', 'regex:/^[0-9.\\-\\/ ]+$/'],
+            'dados_pf.*.registro' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9.\\-\\/ ]+$/'],
             // Placa do veículo: é o que torna a `confirmacao_veicular` aplicável.
             'dados_pf.*.placa' => ['nullable', 'string', 'max:8', self::REGEX_PLACA],
             // Nome pesquisado: é o que torna a `busca_cpf_por_nome` aplicável. Sem ele a fonte cai
@@ -1710,7 +1720,7 @@ class ConsultaController extends Controller
             'dados_pf.*.email' => ['nullable', 'string', 'max:120', 'email:rfc'],
         ]);
 
-        $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis());
+        $invalidas = array_diff($validated['fontes'], $catalogo->chavesDisponiveis(userId: Auth::id()));
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -2073,14 +2083,6 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Executa lote AVULSO por fontes (à la carte, vertical advocacia): sem plano — a seleção
-     * explícita de fontes define escopo, etapas (dinâmicas por grupo) e preço (R$ por fonte,
-     * CatalogoFontesAvulsas). Reusa o motor inteiro: ProcessarConsultaJob recebe
-     * consultasIncluidas = atributosDe(seleção) e deriva as mesmas fontes de volta; estorno
-     * usa o PREÇO cobrado via precosVenda. O cadastro grátis é incluído automaticamente apenas
-     * para PJ; cadastro PF é pago e precisa ser selecionado explicitamente.
-     */
-    /**
      * Preenche o nome de um alvo novo sem criar cadastro nem cobrar.
      *
      * CNPJ usa a mesma ficha pública/cacheada do canvas. CPF só relê o perfil privado da conta;
@@ -2146,7 +2148,7 @@ class ConsultaController extends Controller
         }
 
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        $disponivel = in_array('investigativa_cpf', $catalogo->chavesDisponiveis(), true);
+        $disponivel = in_array('investigativa_cpf', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
         $preco = round($catalogo->precoDe(
             'investigativa_cpf',
             [],
@@ -2199,7 +2201,7 @@ class ConsultaController extends Controller
 
         $user = Auth::user();
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        if (! in_array('investigativa_cpf', $catalogo->chavesDisponiveis(), true)) {
+        if (! in_array('investigativa_cpf', $catalogo->chavesDisponiveis(userId: Auth::id()), true)) {
             return response()->json([
                 'success' => false,
                 'error' => 'A descoberta de identidade por CPF está temporariamente indisponível.',
@@ -2380,31 +2382,7 @@ class ConsultaController extends Controller
                 $tinhaMovimento = $this->participanteTemMovimento($participante->id);
                 $nome = trim((string) ($validated['nome'] ?? '')) ?: (trim((string) $participante->razao_social) ?: null);
 
-                $novoCliente = \Illuminate\Support\Facades\DB::transaction(function () use (
-                    $user,
-                    $tipoPessoa,
-                    $documento,
-                    $nome,
-                    $finalidade,
-                    $investigacao,
-                ) {
-                    $clienteCriado = Cliente::create([
-                        'user_id' => $user->id,
-                        'tipo_pessoa' => $tipoPessoa,
-                        'documento' => $documento,
-                        'nome' => $nome,
-                        'razao_social' => $tipoPessoa === 'PJ' ? $nome : null,
-                        'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
-                        'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
-                        'ativo' => true,
-                    ]);
-
-                    if ($investigacao) {
-                        $investigacao->forceFill(['alvo_cliente_id' => $clienteCriado->id])->save();
-                    }
-
-                    return $clienteCriado;
-                });
+                $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
 
                 return response()->json([
                     'success' => true,
@@ -2502,31 +2480,7 @@ class ConsultaController extends Controller
 
         // (c) Tornar Cliente (empresa/pessoa gerida na carteira). Vale PF e PJ.
         if ($associacao === VinculoParticipante::NOVO_CLIENTE) {
-            $novoCliente = \Illuminate\Support\Facades\DB::transaction(function () use (
-                $user,
-                $tipoPessoa,
-                $documento,
-                $nome,
-                $finalidade,
-                $investigacao,
-            ) {
-                $clienteCriado = Cliente::create([
-                    'user_id' => $user->id,
-                    'tipo_pessoa' => $tipoPessoa,
-                    'documento' => $documento,
-                    'nome' => $nome,
-                    'razao_social' => $tipoPessoa === 'PJ' ? $nome : null,
-                    'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
-                    'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
-                    'ativo' => true,
-                ]);
-
-                if ($investigacao) {
-                    $investigacao->forceFill(['alvo_cliente_id' => $clienteCriado->id])->save();
-                }
-
-                return $clienteCriado;
-            });
+            $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
 
             return response()->json([
                 'success' => true,
@@ -2558,21 +2512,18 @@ class ConsultaController extends Controller
             }
         }
 
-        // PF: nome da pessoa em razao_social; PJ: razão social digitada (enriquece grátis no 1º consult).
-        $novoParticipante = Participante::create([
-            'user_id' => $user->id,
-            'cliente_id' => $clienteId,
-            'documento' => $documento,
-            'tipo_documento' => $tipoPessoa,
-            'razao_social' => $nome,
-            'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
-            'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
-            // Papel DECLARADO pela porta: o que sai do canvas é diligência, nunca contraparte de
-            // nota nem parte de processo. Herdar o default do banco funcionaria por acidente.
-            'papel' => $investigacao
+        $novoParticipante = $this->criarParticipanteAlvo(
+            $user,
+            $tipoPessoa,
+            $documento,
+            $nome,
+            (int) $clienteId,
+            $finalidade,
+            $investigacao
                 ? PapelParticipante::INVESTIGADO
                 : ($validated['papel'] ?? PapelParticipante::PADRAO),
-        ]);
+            $investigacao,
+        );
 
         return response()->json([
             'success' => true,
@@ -2797,6 +2748,221 @@ class ConsultaController extends Controller
         return null;
     }
 
+    /**
+     * Guarda no cadastro um documento que uma consulta DESCOBRIU (hoje: o CPF de um candidato da
+     * `busca_cpf_por_nome`). Nunca executa consulta e nunca cobra — cria a ficha e para.
+     *
+     * 🔴 **A finalidade de LGPD é a do LOTE, lida do banco.** O documento é de um terceiro que não
+     * pediu nada, e a única declaração legítima sobre ele é a que o usuário escreveu para comprar a
+     * fonte sensível que o produziu (`consulta_lotes.sensivel_finalidade`). Aceitar um texto do
+     * payload deixaria a trilha do cadastro dizer uma coisa e a da consulta outra, sobre o mesmo
+     * tratamento — e a segunda é a que tem carimbo de tempo do momento em que o dado foi obtido.
+     * Sem finalidade no lote (fonte não sensível, ou lote anterior à trilha), a rota recusa e a tela
+     * manda cadastrar pelo fluxo normal, que pede a declaração na hora.
+     *
+     * 🔴 **O documento tem de ter sido NOMEADO por este resultado** ({@see DocumentosNomeados}).
+     * Sem esse guard a rota vira um cadastrador genérico de CPF que empresta a finalidade de um lote
+     * qualquer: bastaria trocar o número no corpo do POST para carimbar qualquer pessoa com uma
+     * declaração escrita para outra.
+     *
+     * ⚠️ **Não decide identidade.** Homônimo é o caso normal da fonte de origem; guardar é arquivar
+     * a pessoa, não afirmar que ela é a procurada. Por isso o papel é `INVESTIGADO` e o alvo do
+     * resultado não é tocado — nenhum vínculo de "é este" é criado em lugar nenhum.
+     */
+    public function guardarDocumentoDoResultado(Request $request, int $resultado): JsonResponse
+    {
+        if (! Auth::check()) {
+            return response()->json(['success' => false, 'error' => 'Usuário não autenticado.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'documento' => 'required|string|max:20',
+            'nome' => 'nullable|string|max:200',
+            'associacao' => 'required|string|'.VinculoParticipante::regraValidacao(),
+            'cliente_id' => 'nullable|integer|exists:clientes,id',
+        ]);
+
+        // Escopo de CONTA no WHERE, nunca depois: `consulta_resultados` não tem `user_id`, então a
+        // dona é a ficha do alvo — a mesma leitura que o presenter faz para o cruzamento.
+        $linha = ConsultaResultado::with(['participante', 'cliente', 'lote'])->find($resultado);
+        $alvo = $linha?->participante ?: $linha?->cliente;
+
+        if (! $linha || ! $alvo || (int) $alvo->user_id !== (int) $user->id) {
+            return response()->json(['success' => false, 'error' => 'Resultado não encontrado.'], Response::HTTP_NOT_FOUND);
+        }
+
+        ['documento' => $documento, 'tipo_pessoa' => $tipoPessoa, 'motivo' => $motivoInvalido]
+            = $this->classificarDocumentoAlvo($validated['documento']);
+
+        if ($motivoInvalido !== null) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if (! DocumentosNomeados::contem((array) $linha->resultado_dados, $documento)) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Este documento não foi devolvido por esta consulta.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Já é gente do usuário: devolve a ficha existente em vez de duplicar. A invariante é que
+        // um documento seja participante OU cliente da conta — nunca os dois, nunca duas vezes.
+        if ($cliente = Cliente::where('user_id', $user->id)->where('documento', $documento)->first()) {
+            return $this->respostaAlvoExistente($cliente, 'cliente', $documento, $tipoPessoa);
+        }
+
+        if ($participante = Participante::where('user_id', $user->id)->where('documento', $documento)->first()) {
+            return $this->respostaAlvoExistente($participante, 'participante', $documento, $tipoPessoa);
+        }
+
+        $finalidade = trim((string) ($linha->lote?->sensivel_finalidade ?? ''));
+
+        if ($resp = $this->guardFinalidadePf($tipoPessoa, $finalidade)) {
+            return $resp;
+        }
+
+        $nome = trim((string) ($validated['nome'] ?? '')) ?: null;
+
+        if ($nome === null) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Informe o nome para cadastrar este documento.',
+                'campo' => 'nome',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($validated['associacao'] === VinculoParticipante::NOVO_CLIENTE) {
+            $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade);
+
+            return response()->json([
+                'success' => true,
+                'status' => 'criado',
+                'tipo' => 'cliente',
+                'id' => $novoCliente->id,
+                'documento' => $documento,
+                'tipo_pessoa' => $tipoPessoa,
+                'nome' => $nome,
+            ]);
+        }
+
+        if ($validated['associacao'] === VinculoParticipante::PROPRIA) {
+            $empresa = $user->empresaPropria();
+            if (! $empresa) {
+                return response()->json(['success' => false, 'error' => 'Empresa própria não encontrada.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            $clienteId = (int) $empresa->id;
+        } else {
+            $clienteId = (int) ($validated['cliente_id'] ?? 0);
+            if ($clienteId <= 0) {
+                return response()->json(['success' => false, 'error' => 'Escolha o cliente para associar o participante.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            if (! Cliente::where('user_id', $user->id)->where('id', $clienteId)->exists()) {
+                return response()->json(['success' => false, 'error' => 'Cliente não encontrado.'], Response::HTTP_FORBIDDEN);
+            }
+        }
+
+        $novoParticipante = $this->criarParticipanteAlvo(
+            $user,
+            $tipoPessoa,
+            $documento,
+            $nome,
+            $clienteId,
+            $finalidade,
+            // Diligência, sempre: o documento veio de uma busca investigativa, não de nota fiscal
+            // nem de processo. Herdar o default do banco funcionaria por acidente.
+            PapelParticipante::INVESTIGADO,
+        );
+
+        return response()->json([
+            'success' => true,
+            'status' => 'criado',
+            'tipo' => 'participante',
+            'id' => $novoParticipante->id,
+            'documento' => $documento,
+            'tipo_pessoa' => $tipoPessoa,
+            'nome' => $nome,
+        ]);
+    }
+
+    /**
+     * Cria o Cliente de um alvo — a ÚNICA porta de criação de cliente por decisão do usuário.
+     *
+     * 🔴 Existe como peça única porque três chamadores (promover participante existente, documento
+     * novo no picker, CPF descoberto numa consulta) precisam do MESMO conjunto: `origem_ref` com a
+     * trilha LGPD, `razao_social` só em PJ e o religamento da raiz da investigação. Cada cópia era
+     * uma chance de um cadastro nascer sem a finalidade declarada — que é justamente o campo que
+     * torna o tratamento do dado pessoal defensável.
+     */
+    private function criarClienteAlvo(
+        \App\Models\User $user,
+        string $tipoPessoa,
+        string $documento,
+        ?string $nome,
+        string $finalidade,
+        ?Investigacao $investigacao = null,
+    ): Cliente {
+        return \Illuminate\Support\Facades\DB::transaction(function () use (
+            $user,
+            $tipoPessoa,
+            $documento,
+            $nome,
+            $finalidade,
+            $investigacao,
+        ) {
+            $clienteCriado = Cliente::create([
+                'user_id' => $user->id,
+                'tipo_pessoa' => $tipoPessoa,
+                'documento' => $documento,
+                'nome' => $nome,
+                'razao_social' => $tipoPessoa === 'PJ' ? $nome : null,
+                'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
+                'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
+                'ativo' => true,
+            ]);
+
+            if ($investigacao) {
+                $investigacao->forceFill(['alvo_cliente_id' => $clienteCriado->id])->save();
+            }
+
+            return $clienteCriado;
+        });
+    }
+
+    /**
+     * Cria o Participante de um alvo. Gêmeo de {@see criarClienteAlvo()}, e pelo mesmo motivo.
+     *
+     * PF guarda o nome civil em `razao_social`; PJ guarda a razão social digitada, que o
+     * `CadastroFonte` enriquece de graça na primeira consulta.
+     */
+    private function criarParticipanteAlvo(
+        \App\Models\User $user,
+        string $tipoPessoa,
+        string $documento,
+        ?string $nome,
+        int $clienteId,
+        string $finalidade,
+        string $papel,
+        ?Investigacao $investigacao = null,
+    ): Participante {
+        return Participante::create([
+            'user_id' => $user->id,
+            'cliente_id' => $clienteId,
+            'documento' => $documento,
+            'tipo_documento' => $tipoPessoa,
+            'razao_social' => $nome,
+            'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
+            'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
+            // Papel DECLARADO pela porta: o que sai do canvas é diligência, nunca contraparte de
+            // nota nem parte de processo. Herdar o default do banco funcionaria por acidente.
+            'papel' => $papel,
+        ]);
+    }
+
     /** origem_ref do alvo criado; em PF grava a trilha LGPD (finalidade declarada + base legal). */
     private function origemRefAlvo(string $tipoPessoa, string $finalidade, ?Investigacao $investigacao = null): array
     {
@@ -2959,6 +3125,14 @@ class ConsultaController extends Controller
         ]);
     }
 
+    /**
+     * Executa lote AVULSO por fontes (à la carte, vertical advocacia): sem plano — a seleção
+     * explícita de fontes define escopo, etapas (dinâmicas por grupo) e preço (R$ por fonte,
+     * CatalogoFontesAvulsas). Reusa o motor inteiro: ProcessarConsultaJob recebe
+     * consultasIncluidas = atributosDe(seleção) e deriva as mesmas fontes de volta; estorno
+     * usa o PREÇO cobrado via precosVenda. O cadastro grátis é incluído automaticamente apenas
+     * para PJ; cadastro PF é pago e precisa ser selecionado explicitamente.
+     */
     public function executarFontes(Request $request): JsonResponse
     {
         if (! Auth::check()) {
@@ -3025,6 +3199,11 @@ class ConsultaController extends Controller
             'dados_pf.*.ano' => 'nullable|integer|min:1900|max:'.now()->year,
             // SQL do imóvel (Prefeitura de São Paulo): 11 dígitos, aceito com ou sem máscara.
             'dados_pf.*.sql' => 'nullable|string|max:20',
+            // Certidão de Obra: o CNO tem 12 dígitos e DV próprio, conferido pela `CndObraFonte`
+            // (`App\Support\Cno`) antes de qualquer corrida de robô. Aqui só a FORMA — 16 cabe a
+            // máscara `00.000.00000/00`. A aferição é opcional e tem padrão `000`.
+            'dados_pf.*.cno' => 'nullable|string|max:16',
+            'dados_pf.*.afericao' => ['nullable', 'string', 'max:3', 'regex:/^\d{1,3}$/'],
             // Identificadores de imóvel RURAL: CIB/NIRF (Receita Federal) e CAR (ambiental).
             // Formato fechado: alfanumérico com separadores. A máscara da tela já entrega assim, mas
             // o POST é chamável direto — e caractere estranho aqui vira 606/607 FATURADO.
@@ -3046,6 +3225,10 @@ class ConsultaController extends Controller
             // UUID da parcela SIGEF. Vem do dossiê de bens (nunca digitado) e é o que torna o
             // `sigef_detalhes_parcela` aplicável — sem ele a fonte cai em INDISPONIVEL.
             'dados_pf.*.parcela_codigo' => ['nullable', 'string', 'max:60', self::REGEX_PARCELA_CODIGO],
+            // JUCESP. `nire` é o que torna `jucesp_documentos` aplicável e `registro` o que
+            // torna `jucesp_documento` aplicável — sem eles a fonte cai em INDISPONIVEL.
+            'dados_pf.*.nire' => ['nullable', 'string', 'max:20', 'regex:/^[0-9.\\-\\/ ]+$/'],
+            'dados_pf.*.registro' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9.\\-\\/ ]+$/'],
             // Placa do veículo: é o que torna a `confirmacao_veicular` aplicável.
             'dados_pf.*.placa' => ['nullable', 'string', 'max:8', self::REGEX_PLACA],
             // Nome pesquisado: é o que torna a `busca_cpf_por_nome` aplicável. Sem ele a fonte cai
@@ -3061,7 +3244,7 @@ class ConsultaController extends Controller
         ]);
 
         $fontesSelecionadas = array_values(array_unique($validated['fontes']));
-        $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis());
+        $invalidas = array_diff($fontesSelecionadas, $catalogo->chavesDisponiveis(userId: Auth::id()));
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -3256,6 +3439,22 @@ class ConsultaController extends Controller
                 // sempre inaplicável: o lote cobrava R$ 1,00, o job pulava e estornava, e a
                 // oferta "Onde a fazenda está registrada" não entregava nada, nunca.
                 'parcela_codigo' => trim((string) ($dadosPf['parcela_codigo'] ?? '')),
+                // 🔴 Mesma lição das linhas acima, e o mesmo preço se faltar: é DAQUI que
+                // `CndObraFonte::aplicavelPara()` lê o CNO. Sem esta linha a fonte seria sempre
+                // inaplicável — o card apareceria na vitrine e nunca entregaria nada.
+                //
+                // Normalizados na entrada (dígitos + zeros à esquerda) para o mesmo CNO ter UMA
+                // grafia no contexto persistido: com máscara e sem máscara são a mesma obra, e a
+                // reconsulta compara texto.
+                'cno' => \App\Support\Cno::normalizar($dadosPf['cno'] ?? null),
+                'afericao' => trim((string) ($dadosPf['afericao'] ?? '')) !== ''
+                    ? \App\Support\Cno::afericao($dadosPf['afericao'])
+                    : '',
+                // 🔴 Mesma lição, de novo: é DAQUI que `JucespDocumentosFonte` e
+                // `JucespDocumentoFonte` leem. Sem estas duas linhas as fontes seriam sempre
+                // inaplicáveis — o card apareceria, o lote cobraria e o job estornaria.
+                'nire' => trim((string) ($dadosPf['nire'] ?? '')),
+                'registro' => trim((string) ($dadosPf['registro'] ?? '')),
                 // 🔴 Mesma lição da linha acima, aplicada antes de custar: é DAQUI que
                 // `ConfirmacaoVeicularFonte::aplicavelPara()` lê a placa. Sem esta linha a fonte
                 // seria sempre inaplicável — o lote cobraria, o job pularia e estornaria, e o botão
@@ -3431,7 +3630,7 @@ class ConsultaController extends Controller
         ]);
 
         $fontes = array_values(array_unique($validated['fontes']));
-        $invalidas = array_diff($fontes, $catalogo->chavesDisponiveis());
+        $invalidas = array_diff($fontes, $catalogo->chavesDisponiveis(userId: Auth::id()));
         if ($invalidas !== []) {
             return response()->json([
                 'success' => false,
@@ -3549,7 +3748,7 @@ class ConsultaController extends Controller
         // "TODAS as consultas possíveis": universo do presenter ∩ o que o catálogo oferece (prontas
         // + à venda). Passado como `esperadas` → o MESMO partial do resultado de consulta mostra
         // cada consulta possível (consultada com dado; não-consultada como placeholder disponível).
-        $esperadas = $presenter->esperadasTodas($catalogo->chavesDisponiveis());
+        $esperadas = $presenter->esperadasTodas($catalogo->chavesDisponiveis(userId: Auth::id()));
 
         // FONTE ÚNICA: reusa o mesmo montador do "Ver detalhes" da Consulta CNPJ / Score Fiscal.
         $detalhe = $tipo === 'participante'
@@ -4097,6 +4296,7 @@ class ConsultaController extends Controller
         ]);
 
         $busca = $validated['busca'] ?? null;
+        $buscaAproximada = false;
 
         if (! empty($validated['tipo_pessoa'])) {
             $query->where('tipo_pessoa', strtoupper($validated['tipo_pessoa']));
@@ -4131,6 +4331,7 @@ class ConsultaController extends Controller
                 $query = $semBusca;
                 BuscaAlvos::aplicarAproximada($query, $busca, self::COLUNAS_BUSCA_CLIENTE);
                 BuscaAlvos::ordenarPorAproximacao($query, $busca, self::COLUNAS_BUSCA_CLIENTE);
+                $buscaAproximada = true;
             } else {
                 BuscaAlvos::ordenarPorRelevancia($query, $busca, self::COLUNAS_BUSCA_CLIENTE);
             }
@@ -4139,7 +4340,7 @@ class ConsultaController extends Controller
         // `origem_tipo`/`origem_ref` no select: o cliente também pode ter nascido de uma
         // diligência (`GuardarRaizComoCliente`), e a lista de alvos precisa dizer isso.
         $clientes = $query->orderBy('razao_social')
-            ->get(['id', 'razao_social', 'nome', 'documento', 'tipo_pessoa', 'is_empresa_propria', 'situacao_cadastral', 'uf', 'origem_tipo', 'origem_ref']);
+            ->get(['id', 'razao_social', 'nome', 'nome_fantasia', 'documento', 'tipo_pessoa', 'is_empresa_propria', 'situacao_cadastral', 'uf', 'municipio', 'origem_tipo', 'origem_ref']);
 
         $agora = Carbon::now();
         $documentosClientes = $clientes
@@ -4216,6 +4417,7 @@ class ConsultaController extends Controller
                     'fiscal_resumo' => $fiscalResumo,
                     'razao_social' => $c->razao_social ?? $c->nome,
                     'nome' => $c->nome,
+                    'nome_fantasia' => $c->nome_fantasia,
                     'documento' => $c->documento,
                     'tipo_pessoa' => $c->tipo_pessoa,
                     'is_empresa_propria' => $c->is_empresa_propria,
@@ -4238,6 +4440,13 @@ class ConsultaController extends Controller
                     'alerta_score_total' => $alerta['score_total'],
                 ];
             }),
+            // Participantes e clientes são endpoints separados, mas formam UMA lista na tela.
+            // O frontend precisa distinguir casamento real de sugestão aproximada entre as duas
+            // respostas; sem isso, dez participantes parecidos ficam antes de um cliente exato.
+            'busca' => [
+                'termo' => $busca,
+                'aproximada' => $buscaAproximada,
+            ],
         ]);
     }
 
@@ -5014,6 +5223,12 @@ class ConsultaController extends Controller
             'sql', 'cib', 'nirf', 'car', 'codigo_imovel', 'uf_sede', 'municipio_sede',
             'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
             'parcela_codigo',
+            // Certidão de Obra: mesmo motivo do bloco acima. O CNO não sai de lugar nenhum do
+            // sistema — sem ele no contexto, "Consultar novamente" pediria o número de volta.
+            'cno', 'afericao',
+            // JUCESP: mesmo motivo dos identificadores de imóvel acima — sem isto, refazer a
+            // consulta exigiria redigitar o NIRE e o registro do ato.
+            'nire', 'registro',
             'placa',
             'nome_busca', 'telefone', 'email',
         ];

@@ -11,10 +11,10 @@
     $selo_vigencia = \App\Support\DocumentoLegal::vigenteDesde($documento);
 @endphp
 <div class="px-4 sm:px-6 py-2 border-b border-gray-200 flex flex-wrap items-center gap-x-3 gap-y-1 bg-white">
-    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide text-white" style="background-color: #0b1f3a">
+    <span class="px-2 py-1 rounded text-sm font-bold tracking-wide text-white" style="background-color: #0b1f3a">
         VERSÃO {{ $selo_versao }}
     </span>
     @if($selo_vigencia)
-        <span class="text-[11px] text-gray-500">Vigente desde {{ $selo_vigencia->format('d/m/Y') }}</span>
+        <span class="text-sm text-gray-500">Vigente desde {{ $selo_vigencia->format('d/m/Y') }}</span>
     @endif
 </div>

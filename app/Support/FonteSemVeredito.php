@@ -55,6 +55,15 @@ class FonteSemVeredito
         'cetesb_licenciamento',
         'cetesb_areas_contaminadas',
         'siam_processos',
+        'geosampa_melhoramento_viario',
+        'geosampa_tombamento',
+        'geosampa_imovel_notificado',
+        'geosampa_tca',
+        'geosampa_vegetacao_significativa',
+        'geosampa_areas_contaminadas',
+        'geosampa_geotecnico',
+        'geosampa_desapropriacao',
+        'geosampa_metro_cptm',
         // Veículo por CPF: mesmo motivo do `participacao_societaria` logo acima. O `CertidaoBadge`
         // lê `status: "Positiva"` como pendência, então ACHAR os 3 carros do alvo — que é exatamente
         // o que o cliente pagou para descobrir — saía carimbado "Atenção" (lote 401). Patrimônio

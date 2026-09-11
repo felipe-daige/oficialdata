@@ -69,7 +69,7 @@ class TribunalRouter
         // "cobertura", com a fonte boa registrada e nunca chamada.
         foreach ([true, false] as $exigirPronta) {
             foreach ($candidatas as $fonte) {
-                if ($exigirPronta && $fonte instanceof Fonte && ! $fonte->pronta()) {
+                if ($exigirPronta && $fonte instanceof Fonte && ! $this->vendavel($fonte)) {
                     continue;
                 }
 
@@ -139,6 +139,12 @@ class TribunalRouter
 
         if ($fonte === null) {
             return 'Ainda não monitoramos este tribunal. Avisamos assim que ele entrar.';
+        }
+
+        // Decisão comercial antes do `pronta()`: a origem responde, quem decidiu não vender fomos nós,
+        // e a tela não pode culpar o tribunal por isso.
+        if ($fonte instanceof Fonte && \App\Services\Advocacia\CatalogoFontesAvulsas::emManutencao($fonte->chave())) {
+            return 'Este tribunal está fora de venda enquanto validamos a cobertura da consulta.';
         }
 
         if ($fonte instanceof Fonte && ! $fonte->pronta()) {
@@ -255,8 +261,26 @@ class TribunalRouter
     {
         return array_values(array_filter(
             $this->processuais(),
-            fn (FonteProcessual $f) => $f instanceof Fonte && $f->pronta(),
+            fn (FonteProcessual $f) => $f instanceof Fonte && $this->vendavel($f),
         ));
+    }
+
+    /**
+     * Vendável = pronta E fora da manutenção comercial.
+     *
+     * 🔴 Até 2026-09-11 o roteador olhava só o `pronta()`, e a manutenção comercial
+     * (`advocacia.fontes_em_manutencao`) barrava apenas a consulta avulsa. Pôr o PJe em manutenção
+     * tirava o card da vitrine e deixava o monitoramento e a vigilância da parte vendendo os mesmos
+     * tribunais: a decisão de não vender valia num canal só. A pergunta é a MESMA do catálogo
+     * (`CatalogoFontesAvulsas::emManutencao`), não uma cópia.
+     *
+     * ⚠️ Vale para VENDER, não para varrer: a segunda passada de `fonteDoDestino()` continua
+     * devolvendo a fonte do tribunal, então processo já monitorado não fica órfão por decisão
+     * comercial tomada depois da compra.
+     */
+    private function vendavel(Fonte $fonte): bool
+    {
+        return $fonte->pronta() && ! \App\Services\Advocacia\CatalogoFontesAvulsas::emManutencao($fonte->chave());
     }
 
     /** @return list<FonteProcessual> */

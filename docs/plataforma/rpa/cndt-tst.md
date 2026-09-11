@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-08
+atualizado: 2026-09-10
 owner: OficialData
 tags: [plataforma, rpa, cndt, tst, automacao, captcha]
 ---
@@ -270,7 +270,10 @@ captcha em Node. O container serve a **imagem** e o **tokenDesafio**; o Laravel 
 ### 5.2 Proxy — provável exigência, a medir
 
 `tst.jus.br` é federal. `config/rpa.php` já registra (medido 2026-08-29) que origens de governo BR
-barram IP estrangeiro, e a VPS é na Alemanha. **Medir no início do build:** a origem responde do
+barram IP estrangeiro, e à época a VPS era na Alemanha. ⚠️ **A previsão desta seção envelheceu ao
+contrário:** o TST aceitava o IP alemão e passou a dar 5/5 timeouts ao IP do datacenter brasileiro
+depois da migração de 2026-09-06 — o proxy residencial virou requisito por motivo OPOSTO ao previsto
+aqui. **Medir no início do build:** a origem responde do
 egress do container `oficialdata-rpa`? Se não, rotear CNDT pelo `RPA_PROXY_*` residencial BR (já
 disponível no `.env`). Diferente do hCaptcha, o **OCR de imagem não amarra token ao IP** — mas a
 **sessão JSF (ViewState + `INSTANCIA`) amarra**, então chromium e as chamadas HTTP subsequentes têm
@@ -468,6 +471,11 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
       - 🟢 **EGRESS MEDIDO:** o container alcança `cndt-certidao.tst.jus.br` **direto** do IP alemão
         (canário ao vivo: HTTP 200, `GET /api` devolve `tokenDesafio` de 192 chars + imagem ~4,5 KB).
         **Proxy BR não é requisito.**
+        🔴 **ESTA LINHA CADUCOU EM 2026-09-06 e é o exemplo canônico do porquê.** Com a produção em
+        São Paulo o TST passou a dar **timeout** ao nosso IP (reconferido em 2026-09-10: o mesmo
+        `GET /api` não completa). O proxy residencial virou REQUISITO
+        (`RPA_CNDT_VIA_PROXY_RESIDENCIAL=true`). Alcance é do par origem × IP de saída, e mudar de
+        servidor invalida a medição **nos dois sentidos**.
       - 🟢 **RAMO DE CAPTCHA CONFIRMADO AO VIVO:** a origem serve o captcha **próprio de imagem**
         (`#idCampoResposta` presente). O canário vigia a troca para reCAPTCHA.
 - [x] **F2 — Provider + OCR.** ✅ **2026-09-01, R$ 0 de origem** (~US$ 0,008 CapSolver + ~R$ 0,015

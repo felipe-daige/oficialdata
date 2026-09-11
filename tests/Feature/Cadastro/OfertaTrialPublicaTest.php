@@ -4,11 +4,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-/**
- * A promessa pública tem de bater com o que acontece. Desde 2026-09-08 o saldo só entra depois de
- * confirmar o e-mail — landing que promete "crie a conta com R$ 20" sem dizer isso entrega uma
- * tela de R$ 0,00 a quem acabou de acreditar nela.
- */
+/** Trial Corporativo e saldo entram no cadastro; confirmar e-mail não renova o benefício. */
 dataset('paginas que prometem o trial', [
     'cadastro' => '/cadastro',
     'soluções' => '/solucoes',
@@ -18,10 +14,10 @@ dataset('paginas que prometem o trial', [
     'preços' => '/precos',
 ]);
 
-it('diz que o saldo depende de confirmar o e-mail', function (string $url) {
+it('anuncia benefícios do Corporativo desde o cadastro', function (string $url) {
     $this->get($url)
         ->assertOk()
-        ->assertSee('ao confirmar seu e-mail', false);
+        ->assertSee('Corporativo', false);
 })->with('paginas que prometem o trial');
 
 it('nunca escreve o valor do trial à mão', function (string $url) {

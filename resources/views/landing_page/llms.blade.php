@@ -23,7 +23,7 @@
 ## Modelo comercial
 
 - **Saldo pré-pago em reais**, sem mensalidade obrigatória: paga-se por consulta executada.
-- Conta nova recebe **R$ {{ $trialSaldo }} de saldo grátis, válido por {{ $trialDias }} dias**, sem cartão. O saldo é creditado quando o e-mail do cadastro é confirmado.
+- Conta nova recebe **R$ {{ $trialSaldo }} de saldo grátis, válido por {{ $trialDias }} dias**, sem cartão. O saldo e os benefícios do Corporativo são liberados no cadastro; ao vencer, a conta volta ao Gratuito se não houver assinatura vigente.
 - Consulta que a origem não conseguiu responder não é cobrada — o valor volta para o saldo.
 
 ## Três operações na mesma plataforma
@@ -77,4 +77,4 @@ navegação, e sim execução de consulta sob demanda em fonte oficial.
 ## Contato
 
 - E-mail: {{ \App\Support\Marca::emailContato() }}
-- Telefone: (67) 99984-4366
+- Telefone: {{ config('support.comercial_telefone') }}

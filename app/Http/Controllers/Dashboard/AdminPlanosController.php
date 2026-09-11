@@ -174,7 +174,7 @@ class AdminPlanosController extends Controller
                 : (int) $plano->preco_assento_extra_centavos,
             'rollover_cap_multiplicador' => (float) $dados['rollover_cap_multiplicador'],
             'ordem' => (int) $dados['ordem'],
-            'is_active' => (bool) ($dados['is_active'] ?? false),
+            'is_active' => $plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO ? false : (bool) ($dados['is_active'] ?? false),
             'capabilities' => $capabilities,
             'mp_preapproval_plan_id_mensal' => $dados['mp_preapproval_plan_id_mensal'] ?? null,
             'mp_preapproval_plan_id_anual' => $dados['mp_preapproval_plan_id_anual'] ?? null,

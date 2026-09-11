@@ -26,9 +26,24 @@ class TjspCriminalFonte extends TjspDistribuicaoFonteBase
         return '6';
     }
 
+    /**
+     * 🔴 **PJ entrou em 2026-09-10, e o `['PF']` anterior era PRESUNÇÃO, não medição.** A origem
+     * exige `nome_mae`, `genero` e `birthdate` só do ramo PF, e isso foi lido como "o modelo 6 é
+     * PF-only" — deixando em branco as linhas A115/A117 do Anexo III do checklist do cliente,
+     * justamente no bloco que ele monta para uma pessoa JURÍDICA.
+     *
+     * Medido (pedido 100242980, R$ 0,24, CNPJ da nossa própria empresa): `pedido-certidao` com
+     * `modelo=6` + `cnpj` + `razao_social` devolveu `200` ecoando `pessoa: "Jurídica"` e
+     * `modelo: "CERTIDÃO DE DISTRIBUIÇÃO DE AÇÕES CRIMINAIS"`, com todo campo de PF nulo.
+     *
+     * ⚠️ Aceitar PJ aqui é o contrato OPERACIONAL. Quem decide se o card aparece na vitrine é
+     * `advocacia.catalogo_fontes.*.tipos_pessoa` — e ele só abre para PJ quando a etapa 2
+     * entregar o PDF, porque fonte de 2 etapas vendida sem entrega provada cobra hoje e falha
+     * dias depois.
+     */
     public function aceitaPessoa(): array
     {
-        return ['PF'];
+        return ['PF', 'PJ'];
     }
 
     protected function exigeNomeMae(): bool

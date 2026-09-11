@@ -21,7 +21,13 @@ class PendenciaService
 
     /**
      * Pendura uma fonte que falhou por culpa da origem. Idempotente por
-     * (lote, alvo, fonte) — o retry do job não pode duplicar retenção.
+     * (lote, alvo, PRODUTO) — o retry do job não pode duplicar retenção.
+     *
+     * 🔴 A chave gravada é a VENDIDA, não a que executou. O `CaminhoDiretoResolver` pode escolher
+     * outra porta a cada tentativa, e enquanto a pendência era por caminho o mesmo produto abria
+     * uma linha por porta: no lote 573 (2026-09-04) a CND Federal teve a #21 (`cnd_federal`, que
+     * entregou e encerrou) e a #23 (`cnd_federal_direta`, aberta quando o reteste saiu pelo robô),
+     * que ficou viva retestando no nó de RPA uma certidão que o cliente já tinha na mão.
      */
     public function pendurar(
         int $userId,
@@ -41,7 +47,7 @@ class PendenciaService
             'referencia_id' => $loteId,
             'alvo_tipo' => $alvoTipo,
             'alvo_id' => $alvoId,
-            'fonte' => $fonte,
+            'fonte' => EntregaPendencia::chaveDoProduto($fonte),
         ];
 
         // Já encerrada (entregue/estornada): NÃO reabrir. Sem esta guarda, um job re-executado

@@ -23,6 +23,14 @@ beforeEach(function () {
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     config()->set('advocacia.email_solicitante', 'sistema@oficialdata.com.br');
+    // 🔴 Este arquivo guarda o MOTOR pelo caminho da REVENDA. Desde 2026-09-11 a conferência das
+    // certidões do SAJ (TJSP e TJMS) sai pelo portal do tribunal quando a direta está liberada, e
+    // esse caminho tem cobertura própria em `CaminhoDiretoSajTjspTest`. Tirar as diretas aqui é o
+    // que mantém este arquivo medindo o que ele se propõe — e exercita a saída de emergência.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_filter(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        fn (string $chave) => ! str_ends_with($chave, '_direta'),
+    )));
 });
 
 function novoParticipante(int $userId): int

@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-09-03
+status: em-andamento
+atualizado: 2026-09-09
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -8,6 +8,196 @@ tags: [plataforma, design-system]
 # Design System — DANFE Modernizado
 
 Todas as views da área autenticada (`resources/views/autenticado/`) seguem o padrão visual "DANFE Modernizado" — inspirado no layout formal de documentos fiscais brasileiros (DANFE/NF-e). Público-alvo: contadores e analistas fiscais que esperam uma interface sóbria e profissional.
+
+## Piso de legibilidade — 14 px em todo texto de leitura (2026-09-05)
+
+O usuário aprovou o dossiê e o acervo de Bens (`resources/views/autenticado/bens/`) e pediu a
+mesma tipografia e organização em **todas as telas web**. A migração foi executada e medida.
+
+**Escala obrigatória** (vale para Blade, CSS compartilhado, `<style>` inline e HTML montado em JS):
+
+| Papel | Tamanho |
+|---|---|
+| Rótulo, apoio, nota, badge, ação textual, cabeçalho de tabela | `text-sm` (14 px) — **piso absoluto** |
+| Valor principal, nome, conteúdo importante | `text-base` (16 px) |
+| Título de seção / card | `text-base font-semibold text-gray-900`; `text-lg` em bloco grande |
+| Título de página | `text-xl sm:text-2xl font-bold text-gray-900` |
+
+**Regras que saíram da migração e passam a valer para código novo:**
+
+1. **Nada abaixo de 14 px.** Não usar `text-xs`, `text-[NNpx]` arbitrário, `font-size` menor que
+   `14px`/`0.875rem`, nem `em` fracionário que caia abaixo disso. Tamanho arbitrário inédito
+   também some do bundle sem `npm run build`.
+2. **Sem `uppercase tracking-wide/wider/widest` em rótulo, cabeçalho, badge ou título.** Caixa
+   alta espremida é o que fazia 14 px parecer 10 px. O texto vai capitalizado normalmente.
+3. **`text-gray-400` não é cor de texto** (2,5:1 em fundo branco). Apoio é `text-gray-500`;
+   rótulo/cabeçalho é `text-gray-600`; valor é `text-gray-900`. Em `<svg>` decorativo, `text-gray-400` continua válido.
+4. **Aumentar fonte exige rever a caixa**: altura fixa, `truncate`, `nowrap`, `leading-none`,
+   `min-width` de pílula, coluna de gráfico e badge sobre ícone crescem junto. Nome relevante
+   quebra linha (`break-words`), não trunca.
+5. **Cabeçalho de tabela** é `bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600`;
+   **badge** é `whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold` + `style="background-color:#hex"`.
+
+### Sidebar — navegação é conteúdo, não apoio (2026-09-05)
+
+Nome de tela no menu é o **conteúdo** da sidebar, não legenda: vai em **16 px**, como o valor
+principal em Bens. Ficam em 16 px `.sidebar__item`, `.sidebar__group-trigger`,
+`.sidebar__user-trigger`, `.sidebar__user-menu-item`, `.sidebar__section-title`,
+`.sidebar__user-name`, `.sidebar__user-role` (plano · saldo) e `.sidebar__logout-btn`.
+Ícones do menu acompanham o rótulo: **20 px** (`w-5 h-5`) em item, chevron de seção/grupo,
+menu do usuário e botão Sair.
+
+**Largura 320 px e item de 36 px (2026-09-05).** A sidebar tinha 476 px de rolagem em uma tela de
+900 px de altura (medido com as seções no estado inicial). Duas mudanças, nesta ordem de efeito:
+
+| Mudança | Rolagem |
+|---|---|
+| antes (256 px, item de 42 px) | 476 px |
+| 320 px + chips em uma linha | 412 px |
+| **+ item de 36 px** (padding vertical 8 → 5 px, letra intacta em 16 px) | **290 px** |
+
+Alargar sai de graça no desktop: a **pegada** da sidebar é 64 px e quem cresce no hover é
+`.sidebar__panel`, que flutua sobre o conteúdo (`--sb-largura`). Quem paga a largura é só o drawer
+mobile, por isso `width: min(320px, 88vw)` — em viewport de 320 px ele para em 282 px.
+
+Quem corta rolagem de verdade é a altura do item, não a largura: são 34 itens, e cada 6 px de item
+vira ~200 px de rolagem. Em `(pointer: coarse)` o item volta a `min-height: 44px` — densidade de
+ponteiro fino não vale para dedo (medido: 36 px no desktop, 44 px em 390 px).
+
+Ficam em 14 px, por medição e não por gosto:
+
+- **Chips de visão** (`.sidebar__visao-btn`). Os três ficam **lado a lado**, em colunas iguais de
+  96 px — isso só é honesto porque a faixa tem 320 px ("Advogado" pede 80 px de texto; em 256 px
+  cortava até em 14 px). Abaixo de 360 px de viewport a sidebar encolhe para 88vw, o chip cai para
+  83 px e a faixa volta a `flex-wrap` em duas linhas: palavra inteira vale mais que uma linha a
+  menos. No **rail** de 64 px vale `nowrap` — lá o chip é só ícone e empilhar triplicaria a faixa.
+- **Contador do item** (`.sidebar__item-badge-count`), pílula de 20 px ancorada no canto do ícone
+  (`top: 4px; left: 22px`, recalculado quando o ícone foi de 16 para 20 px).
+- **Iniciais do avatar** e `.sidebar__section-hint` (texto de apoio da seção).
+
+O estado **rail** (recolhido) só existe sob `@media (hover: hover)`, que o Chromium headless não
+reporta — não dá para medi-lo pelo caminho da §*Como conferir*. Conferir no navegador de verdade.
+
+### Piso ≠ hierarquia: a promoção do conteúdo a 16 px (2026-09-05)
+
+A primeira passada só **levantou o piso**: tudo que estava em 9–13 px foi para 14 px. Medido nas
+telas de lista, mais da metade do texto estava abaixo do piso — `/app/dashboard` 55 de 108,
+`/app/processos` 72 de 124, `/app/monitoramento` 79 de 133 — e depois dela, zero.
+
+**Mas piso não é hierarquia.** Com tudo em 14 px a tela lê "pequena e uniforme": em
+`/app/processos` o número CNJ, o valor da causa e a classe processual ficaram no piso, quando em
+Bens o equivalente (identificação do bem) é 16 px. A segunda passada promove **conteúdo** a 16 px:
+
+| Papel | Tamanho | Exemplo em `/app/processos` |
+|---|---|---|
+| Identidade da linha | `text-base` | nome das partes, número CNJ |
+| Valor | `text-base` | valor da causa |
+| Conteúdo descritivo | `text-base` | classe processual, vara, último movimento |
+| Rótulo, apoio, data secundária, badge | `text-sm` | "monitorados", data do movimento, prazo |
+
+Custo medido antes de aplicar: a página cresce entre **1,6 % e 9,8 %** — o texto vive em cards que
+já têm respiro, então subir 2 px não empurra a página proporcionalmente.
+
+**Correção em 2026-09-06:** o catálogo usa agora `min-height:216px` e categoria sem compressão
+ou truncamento, permitindo crescer com o conteúdo para evitar o corte vertical de “Pessoa física”.
+
+**Histórico da medição anterior (superado pela correção acima):** no catálogo de `/app/consultas` o card tinha altura fixa de 216 px (a grade
+alinha a linha inteira). Com o nome em 16 px, 8 dos 124 nomes deixam de caber em duas linhas. Duas
+saídas foram medidas e **descartadas**: subir o clamp para três linhas não renderiza a terceira
+(a altura é fixa), e esticar o card para 236 px custa +620 px de página **sem tirar nenhum nome do
+corte** — a folga vai para os outros slots. Ficou em 216 px; o nome inteiro segue no tooltip.
+
+### Contrato do card retrátil (2026-09-05)
+
+O card retrátil existe em **quatro** lugares: o componente `x-card-retratil` e três cópias
+montadas em JavaScript — `alertas/central`, `monitoramento/historico` e `consulta-fontes.js` —
+que só existem porque o conteúdo delas chega por `fetch` e não passa pelo Blade.
+
+As quatro renderizam o mesmo toggle:
+
+| Peça | Contrato |
+|---|---|
+| Rótulo | `[data-toggle-ver]`, **"Ver detalhes" / "Ocultar detalhes"**, `text-sm font-semibold` |
+| Visibilidade do rótulo | **sempre visível** — nunca `hidden sm:inline` |
+| Seta | `.detalhe-chevron`, `w-4 h-4`, gira 90° para indicar o estado |
+| Corpo | nasce com `hidden`; `aria-expanded` acompanha |
+
+Três regras que saíram de defeito real:
+
+1. **O verbo é "detalhes", não "tudo".** "Ver tudo" também nomeia outra função — o *clamp* de
+   altura de `consulta/lote` ("Ver tudo / Ver menos", que revela o resto de um texto cortado, sem
+   abrir card nenhum). Dois comportamentos com o mesmo nome ensinam errado; deixe aquele em paz.
+2. **O rótulo não some no celular.** As cópias em JS usavam `hidden sm:inline`: abaixo de 640 px
+   sobrava só a seta, e ação importante sem nome é proibida neste design system.
+3. **A seta é estado, não enfeite.** `risk-score.js` e `consulta/lote` procuram `.detalhe-chevron`
+   pela classe — removê-la quebra o toggle deles em silêncio.
+
+4. **O header quebra linha; o título tem piso de 200px.** O título é um item `flex-1`, e sem
+   piso ele encolhe até sumir: com badge longo ("Fornecedor e cliente") em 390px sobravam ~110px,
+   e "Relacionamento" — palavra única, sem ponto de quebra — TRANSBORDAVA por baixo do badge.
+   Com `flex-wrap` + `min-w-[200px]`, badge e "Ver detalhes" descem para a segunda linha em vez
+   de espremer o assunto do card; no desktop nada muda. `break-words` no título cobre a palavra
+   que ainda assim não couber. Vale para qualquer card com badge de rótulo por extenso — e o DS
+   proíbe encurtar o rótulo no celular, então a saída tem de ser de layout.
+
+**Como isto quebrou:** o commit `7361effd` tirou a seta e trocou o verbo **só no componente**.
+As três cópias seguiram no vocabulário antigo e **quatro testes ficaram vermelhos** sem que
+ninguém corrigisse. `CardRetratilTest` agora lê as três cópias em disco e falha se o contrato
+divergir de novo — mexer no rótulo ou na seta é mexer nos quatro lugares e nos testes juntos.
+
+### Expandir a sidebar só estica para o lado (2026-09-05)
+
+Regra de movimento do rail: **nada muda de tamanho ao passar o mouse — só a largura cresce.**
+Nenhuma altura, nenhum padding vertical, nenhum ícone e nenhuma linha do menu se desloca.
+
+O que foi medido antes (rail de 64 px → painel de 320 px) e corrigido:
+
+| Sintoma | Causa | Correção |
+|---|---|---|
+| chip de visão crescia 32 → 36 px | altura vinha do conteúdo (ícone × texto) | `height: 36px` fixo na regra base — `items-stretch` não estica item de altura explícita |
+| faixa 49 → 53 px, e o menu inteiro descia 4 px | consequência do chip | idem |
+| pico de 18 px no 1º quadro | ícone e rótulo visíveis juntos por um instante | caixa fixa absorve qualquer conteúdo |
+| chip ativo caía 39 → 18 px e só então crescia | vizinhos voltavam com `flex-grow` trocado de uma vez | `flex-grow` **animado** (é `<number>`, interpola) na curva do painel |
+| chip ativo caía 31 → 28 px | `border-width` não interpola em hairline: pula 0 → 1 px | borda fica sempre em 1 px; anima-se `border-color` |
+| chip ativo perdia 8 px quando os vizinhos voltavam | `gap` aparecia de uma vez | `gap` animado na curva do painel |
+
+**A regra que ficou:** o que muda de caixa (chip, faixa, padding, borda, gap) anda no **relógio do
+painel** — `170ms cubic-bezier(0.2, 0, 0, 1) 80ms` abrindo, `160ms cubic-bezier(0.4, 0, 1, 1) 170ms`
+fechando — e **não** em `--sb-trans`, que é o relógio do *texto* e corre antes de propósito. Relógios
+diferentes na mesma caixa é o que produz mergulho: a peça engorda antes de o painel ter espaço.
+
+⚠️ Tempo escrito à mão não lê `--sb-trans`, então **não** é desligado pelo bloco de
+`prefers-reduced-motion` que zera aquelas variáveis. As transições da faixa e do chip estão listadas
+lá explicitamente; qualquer transição nova com tempo literal precisa entrar na mesma lista.
+
+**Como medir isto** (o headless não reporta `(hover: hover)`, então a media query do rail nunca casa):
+publicar a página com o CSS **inline** (`<link>` de outra origem torna `cssRules` ilegível), copiar as
+regras de dentro do `@media … (hover: hover)` para uma folha sem a condição, alternar
+`.sidebar--teclado` — que segue o mesmo caminho do `:hover` — e amostrar de 16 em 16 ms. O teste é:
+toda altura com **um único valor**, todo `top` com **um único valor**, e nenhuma largura andando na
+contramão nem ao abrir nem ao fechar.
+
+**Exceções deliberadas, medidas e aceitas** (só estas ficam abaixo de 14 px):
+
+- `resources/views/components/marca-fonte.blade.php` — placa de sigla da fonte. É **logotipo**
+  desenhado em CSS, `aria-hidden`, com o corpo calculado para preencher um quadrado fixo
+  (`$fator` por nº de letras). Aumentar a letra desmonta a marca; o nome da fonte está ao lado.
+- **Lockup da marca** — `.brand-lockup__tagline` (0,6rem) e `.sidebar__brand-text` em
+  `resources/css/app.css`. É o wordmark, não texto de leitura; mexer nele muda a marca.
+- `resources/views/**/*-pdf.blade.php`, `resources/views/reports/`, `resources/views/emails/` e
+  `resources/views/vendor/mail/` — renderer próprio (dompdf/e-mail), fora da escala web.
+
+**Como conferir** (o método que validou esta migração, reaproveitável):
+
+```bash
+# 1. render das rotas pelo kernel HTTP, sem login e sem chamada paga
+docker exec -i oficialdata-app-1 php < render-legib.php     # grava /tmp/legib_<rota>.html
+# 2. build ANTES de medir — o hash do CSS muda e o HTML velho aponta para asset removido
+npm run build
+# 3. medir no Chromium: sonda `.text-sm` deve dar 14px (senão a folha não carregou),
+#    depois varrer todo elemento com texto próprio e font-size < 14px, claro e escuro
+node ~/tools/cdp.js --url=file://<html> --width=1440 --eval=medir-legib.js
+```
 
 **Regra geral:** NUNCA usar classes Tailwind de cor para backgrounds de badges (ex: `bg-indigo-700`). Tailwind CSS v4 compila para `oklch()` via CSS variables, que pode não renderizar em todos os browsers. Usar **sempre `style="background-color: #hex"` inline** para cores de destaque.
 
@@ -79,7 +269,7 @@ nem preto puro.
 
 ## Padrões em arquivo próprio
 
-O README cobre a regra geral; estes cinco tratam de um padrão específico, com o detalhe que
+O README cobre a regra geral; estes sete tratam de um padrão específico, com o detalhe que
 inflaria este arquivo. **Todos são normativos** — não são histórico.
 
 | Padrão | Doc | Cobre |
@@ -683,6 +873,20 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-09-09 — Removido o badge de status durante a espera em consultas, Clearance e detalhes de importação EFD/XML; o cartão de progresso continua acompanhando a operação.
+
+- 2026-09-07 — O card **Relacionamento & Movimentação Fiscal** de `/app/consulta/lote/{id}` passou
+  a usar o `<x-card-retratil>`, o mesmo envelope das fontes que ficam logo acima dele. Era um
+  `<details>` próprio com "Ver movimentação ⌄" (seta em caractere, sem `.detalhe-chevron`) — a 5ª
+  cópia do padrão retrátil e a única fora do contrato de toggle. Junto: paleta `slate-*` → `gray-*`
+  (o tema escuro remapeia as duas, mas o DS tem uma só), rótulos saíram de `text-slate-400` (2,5:1)
+  para `text-gray-600`, cabeçalho de tabela virou `bg-gray-50 text-sm font-semibold text-gray-600`,
+  raio de estrutura voltou a 4px, o bloco de Crédito tributário ganhou o recuo que não tinha (nascia
+  encostado na borda do card) e a cor do papel da contraparte virou token `--ui-tint-*-text` — o
+  teal de "Cliente" em hex fixo dava ~2,4:1 no tema escuro. E **sem nota no acervo o card inteiro
+  some**: "sem movimentação" não é achado, é caixa vazia ocupando a dobra logo abaixo da fonte que
+  o cliente acabou de pagar. O silêncio já valia para alvo PF; passou a valer sempre, e a regra é
+  da própria partial — tela nova que incluir o card não precisa lembrar de barrar.
 - 2026-09-03 — `/app/suporte` ganhou cabeçalho navy, formulário com hierarquia e estados de campo
   acessíveis, contexto de erro legível e cards laterais de canais e orientação responsiva.
 - 2026-09-03 — Tema claro/escuro global com prepaint sem flash, preferência persistente,

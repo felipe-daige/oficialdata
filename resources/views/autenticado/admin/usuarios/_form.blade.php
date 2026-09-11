@@ -1,8 +1,8 @@
 @php
     $isEdit = isset($usuario) && $usuario;
     $u = $usuario;
-    $input = 'w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded focus:border-gray-800 focus:ring-0 focus:outline-none';
-    $label = 'block text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1';
+    $input = 'w-full text-sm py-2.5 px-3 border border-gray-300 rounded focus:border-gray-800 focus:ring-0 focus:outline-none';
+    $label = 'block text-sm font-semibold text-gray-500 mb-1';
 @endphp
 
 <form method="POST" action="{{ $isEdit ? route('app.admin.usuarios.update', $u->id) : route('app.admin.usuarios.store') }}" class="space-y-4">
@@ -14,8 +14,8 @@
     {{-- 1. Conta --}}
     <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color:var(--ui-tint-action-text)">
         <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-            <h2 class="text-[12px] font-bold text-gray-900 uppercase tracking-wide"><span class="text-gray-400">1.</span> Conta</h2>
-            <p class="text-[10px] text-gray-400">Dados de acesso e identificação.</p>
+            <h2 class="text-lg font-bold text-gray-900"><span class="text-gray-500">1.</span> Conta</h2>
+            <p class="text-sm text-gray-500">Dados de acesso e identificação.</p>
         </div>
         <div class="p-4 space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -39,7 +39,7 @@
                     <label class="{{ $label }}">{{ $isEdit ? 'Nova senha' : 'Senha inicial' }}</label>
                     <input type="password" name="password" class="{{ $input }}" {{ $isEdit ? '' : 'required' }} autocomplete="new-password">
                     @if($isEdit)
-                        <p class="text-[10px] text-gray-400 mt-1">Deixe em branco para manter a senha atual.</p>
+                        <p class="text-sm text-gray-500 mt-1">Deixe em branco para manter a senha atual.</p>
                     @endif
                 </div>
                 @if(! $isEdit)
@@ -58,7 +58,7 @@
                     'is_admin' => ['Operador admin', (bool) ($u->is_admin ?? false), true],
                     'bloqueado' => ['Acesso bloqueado', (bool) ($u->bloqueado_em ?? false), true],
                 ] as $field => [$txt, $checked, $sensivel])
-                    <label class="flex items-center gap-2 text-[13px] rounded border px-3 py-2 cursor-pointer {{ $sensivel ? 'hover:bg-orange-50' : 'hover:bg-gray-50' }}"
+                    <label class="flex items-center gap-2 text-sm rounded border px-3 py-2 cursor-pointer {{ $sensivel ? 'hover:bg-orange-50' : 'hover:bg-gray-50' }}"
                            style="{{ $sensivel ? 'border-color:var(--ui-tint-red-border)' : 'border-color:var(--ui-border-soft)' }}">
                         <input type="hidden" name="{{ $field }}" value="0">
                         <input type="checkbox" name="{{ $field }}" value="1" @checked(old($field, $checked)) class="h-4 w-4 rounded border-gray-300">
@@ -72,8 +72,8 @@
     {{-- 2. Perfil comercial --}}
     <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color:var(--ui-action)">
         <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-            <h2 class="text-[12px] font-bold text-gray-900 uppercase tracking-wide"><span class="text-gray-400">2.</span> Perfil comercial</h2>
-            <p class="text-[10px] text-gray-400">Dados de segmentação (não afetam entitlements).</p>
+            <h2 class="text-lg font-bold text-gray-900"><span class="text-gray-500">2.</span> Perfil comercial</h2>
+            <p class="text-sm text-gray-500">Dados de segmentação (não afetam entitlements).</p>
         </div>
         <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
@@ -130,8 +130,8 @@
     {{-- 3. Preferências e auditoria --}}
     <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color:var(--ui-tint-green-text)">
         <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-            <h2 class="text-[12px] font-bold text-gray-900 uppercase tracking-wide"><span class="text-gray-400">3.</span> Preferências e auditoria</h2>
-            <p class="text-[10px] text-gray-400">Notificações e ações administrativas.</p>
+            <h2 class="text-lg font-bold text-gray-900"><span class="text-gray-500">3.</span> Preferências e auditoria</h2>
+            <p class="text-sm text-gray-500">Notificações e ações administrativas.</p>
         </div>
         <div class="p-4 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -141,7 +141,7 @@
                     'resumo_periodico' => ['Resumo periódico', (bool) ($u->resumo_periodico ?? true), false],
                     'force_terms_reaccept' => ['Forçar reaceite legal no próximo acesso', false, true],
                 ] as $field => [$txt, $checked, $sensivel])
-                    <label class="flex items-center gap-2 text-[13px] rounded border px-3 py-2 cursor-pointer {{ $sensivel ? 'hover:bg-orange-50' : 'hover:bg-gray-50' }}"
+                    <label class="flex items-center gap-2 text-sm rounded border px-3 py-2 cursor-pointer {{ $sensivel ? 'hover:bg-orange-50' : 'hover:bg-gray-50' }}"
                            style="{{ $sensivel ? 'border-color:var(--ui-tint-red-border)' : 'border-color:var(--ui-border-soft)' }}">
                         <input type="hidden" name="{{ $field }}" value="0">
                         <input type="checkbox" name="{{ $field }}" value="1" @checked(old($field, $checked)) class="h-4 w-4 rounded border-gray-300">
@@ -152,13 +152,13 @@
             <div>
                 <label class="{{ $label }}">Motivo (trilha administrativa)</label>
                 <input name="motivo" value="{{ old('motivo') }}" class="{{ $input }}" required maxlength="500" placeholder="Ex.: ajuste solicitado pelo suporte">
-                <p class="text-[10px] text-gray-400 mt-1">Registrado em <code>admin_action_logs</code>.</p>
+                <p class="text-sm text-gray-500 mt-1">Registrado em <code>admin_action_logs</code>.</p>
             </div>
         </div>
     </div>
 
     <div class="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-1">
-        <a href="{{ $isEdit ? route('app.admin.usuarios.show', $u->id) : route('app.admin.usuarios.index') }}" data-link class="admin-action inline-flex items-center justify-center px-4 py-2.5 rounded text-[12px] font-bold uppercase tracking-wide text-white" style="background-color:#6b7280">Cancelar</a>
-        <button class="w-full sm:w-auto px-5 py-2.5 rounded text-[12px] font-bold uppercase tracking-wide text-white hover:opacity-90" style="background-color:#0b1f3a">{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
+        <a href="{{ $isEdit ? route('app.admin.usuarios.show', $u->id) : route('app.admin.usuarios.index') }}" data-link class="admin-action inline-flex items-center justify-center px-4 py-2.5 rounded text-sm font-semibold text-white" style="background-color:#6b7280">Cancelar</a>
+        <button class="w-full sm:w-auto px-5 py-2.5 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
     </div>
 </form>

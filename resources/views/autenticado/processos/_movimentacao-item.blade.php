@@ -21,19 +21,19 @@
     {{-- Data, tier e prazo numa linha só; o texto abaixo ocupa a largura toda. Antes a data
          ficava numa coluna fixa e o texto quebrava embaixo do badge, criando um bloco torto. --}}
     <div class="flex items-center gap-2 flex-wrap mb-1">
-        <span class="text-[11px] font-mono text-gray-500">{{ $mov->data?->format('d/m/y') }}</span>
+        <span class="text-sm font-mono text-gray-500">{{ $mov->data?->format('d/m/y') }}</span>
 
-        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+        <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
               style="background-color: {{ $cor['bg'] }}">{{ $cor['label'] }}</span>
 
         @if($nova)
-            <span class="text-[10px] font-bold uppercase tracking-wide" style="color: var(--ui-tint-amber-text)">Nova</span>
+            <span class="text-sm font-bold" style="color: var(--ui-tint-amber-text)">Nova</span>
         @endif
 
         {{-- A data de publicação é FUTURA e é quando o prazo começa a correr: o valor está em
              avisar antes, não depois. Sem `uppercase` de propósito — é frase, não rótulo. --}}
         @if($mov->prazo_inicio_em)
-            <span class="px-2 py-0.5 rounded text-[10px] font-semibold text-white"
+            <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                   style="background-color: #b45309">
                 Prazo a partir de {{ $mov->prazo_inicio_em->format('d/m/Y') }}
             </span>
@@ -48,7 +48,7 @@
             <summary class="text-sm text-gray-700 leading-snug break-words cursor-pointer list-none">
                 <span class="group-open:hidden">{{ mb_substr($mov->texto, 0, 260) }}…</span>
                 <span class="hidden group-open:inline">{{ $mov->texto }}</span>
-                <span class="block mt-0.5 text-[11px] font-semibold text-gray-600 hover:text-gray-900 hover:underline">
+                <span class="block mt-0.5 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:underline">
                     <span class="group-open:hidden">Ler o teor completo</span>
                     <span class="hidden group-open:inline">Recolher</span>
                 </span>

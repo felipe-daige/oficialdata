@@ -2,15 +2,18 @@
 
 use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\PrivCpfCadastro;
 use App\Models\User;
 use App\Services\Consultas\PreconsultaCpfStore;
+use App\Services\Consultas\Providers\SkynetProvider;
 use App\Services\Investigacao\FichaCadastralPublica;
 use App\Services\Telegram\SkynetService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Mockery\MockInterface;
 
 uses(RefreshDatabase::class);
@@ -149,6 +152,19 @@ it('oferece o preço sem consultar e só cobra após o clique explícito', funct
     ])->assertOk()->assertJsonPath('preconsulta_token', $token);
 
     expect((float) $user->fresh()->credits)->toBe(7.0);
+
+    // Outra ação/aba usa outra idempotência. O perfil durável fecha a segunda compra mesmo assim.
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO,
+        'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-outra-aba-0001',
+        'tab_id' => 'fontes-paga-cpf-outra-aba',
+    ])->assertOk()
+        ->assertJsonPath('preco_reais', 0)
+        ->assertJsonPath('do_cache', true)
+        ->assertJsonPath('preconsulta_token', null);
+
+    expect((float) $user->fresh()->credits)->toBe(7.0);
 });
 
 it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () {
@@ -169,6 +185,25 @@ it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () 
         'idempotency_key' => 'cpf-prefill-lote-00000001',
         'tab_id' => 'fontes-lote-cpf',
     ])->assertOk()->json('preconsulta_token');
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['investigativa_cpf'],
+        'quantidade' => 1,
+        'tipos_pessoa' => ['PF'],
+        'tab_id' => 'fontes-lote-cpf',
+        'finalidade_sensivel' => FINALIDADE_PREFILL_ALVO,
+        'dados_pf' => [[
+            'tipo' => 'participante',
+            'id' => $participante->id,
+            'tipo_pessoa' => 'PF',
+            'documento' => CPF_PREFILL_ALVO,
+            'preconsulta_token' => $token,
+        ]],
+    ])->assertOk()
+        ->assertJsonPath('custo_total_reais', 0)
+        ->assertJsonPath('abatimento_preconsultas_reais', 1)
+        ->assertJsonPath('desconto_total_reais', 1)
+        ->assertJsonPath('cap_gratuito', null);
 
     $execucao = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
         'participante_ids' => [$participante->id],
@@ -205,6 +240,54 @@ it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () 
         'fontes-lote-cpf',
         $lote->id,
     )?->raw['estruturado']['nome'] ?? null)->toBe('LUCIA ELIZABETE DEVECCHI');
+});
+
+it('persiste a ficha preconsultada no lote sem chamar novamente o provedor', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    $user = User::factory()->create(['credits' => 8.00]);
+    $participante = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => CPF_PREFILL_ALVO,
+        'tipo_documento' => 'PF',
+        'razao_social' => 'LUCIA ELIZABETE DEVECCHI',
+    ]);
+    skynetPreenchendoCpf();
+
+    $token = (string) $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO,
+        'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-pipeline-00001',
+        'tab_id' => 'fontes-pipeline-cpf',
+    ])->assertOk()->json('preconsulta_token');
+
+    app()->instance(SkynetProvider::class, Mockery::mock(SkynetProvider::class, function (MockInterface $mock) {
+        $mock->shouldNotReceive('consultar');
+    }));
+
+    $execucao = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$participante->id],
+        'fontes' => ['investigativa_cpf'],
+        'tab_id' => 'fontes-pipeline-cpf',
+        'finalidade_sensivel' => FINALIDADE_PREFILL_ALVO,
+        'dados_pf' => [[
+            'tipo' => 'participante',
+            'id' => $participante->id,
+            'tipo_pessoa' => 'PF',
+            'documento' => CPF_PREFILL_ALVO,
+            'nome' => 'LUCIA ELIZABETE DEVECCHI',
+            'preconsulta_token' => $token,
+        ]],
+    ])->assertOk()->assertJsonPath('valor_cobrado_reais', 0);
+
+    $lote = ConsultaLote::findOrFail($execucao->json('consulta_lote_id'));
+    $resultado = ConsultaResultado::where('consulta_lote_id', $lote->id)->firstOrFail();
+
+    expect($lote->status)->toBe(ConsultaLote::STATUS_CONCLUIDO)
+        ->and($resultado->resultado_dados['investigativa_cpf']['nome'] ?? null)
+        ->toBe('LUCIA ELIZABETE DEVECCHI')
+        ->and($resultado->resultado_dados['investigativa_cpf']['pai'] ?? null)->toBe('JOSE DEVECCHI')
+        ->and((float) $user->fresh()->credits)->toBe(7.0);
 });
 
 it('recusa token de outra aba antes de debitar o lote', function () {
@@ -252,9 +335,32 @@ it('renderiza os atalhos no modal e envia o token somente pelo payload do alvo',
 
     expect($html)
         ->toContain('alvo-assoc-prefill-status')
+        ->toContain('alvo-assoc-prefill-spinner')
+        ->toContain('aria-live="polite"')
         ->toContain('alvo-assoc-descobrir-cpf-btn')
         ->and($js)
         ->toContain('/app/consulta/nova/alvo/prefill')
         ->toContain('/app/consulta/nova/alvo/descobrir-cpf')
-        ->toContain('payload.preconsulta_token');
+        ->toContain('payload.preconsulta_token')
+        ->toContain('assocCpfEmVoo')
+        ->toContain('preconsultasCpfDaAba')
+        ->toContain('mantivemos o nome que você digitou')
+        ->toContain('preconsulta_invalida')
+        ->toContain('O total foi recalculado');
+});
+
+it('limita separadamente o prefill gratuito e a descoberta paga', function () {
+    $prefill = Route::getRoutes()->getByName('app.consulta.nova.alvo.prefill');
+    $descoberta = Route::getRoutes()->getByName('app.consulta.nova.alvo.descobrir-cpf');
+
+    expect($prefill)->not->toBeNull()
+        ->and($prefill->gatherMiddleware())->toContain('throttle:30,1,alvo-prefill')
+        ->and($descoberta)->not->toBeNull()
+        ->and($descoberta->gatherMiddleware())->toContain('throttle:5,1,alvo-descobrir-cpf');
+
+    $servico = file_get_contents(app_path('Services/Investigacao/DescobrirIdentidadePorCpf.php'));
+    expect($servico)
+        ->toContain('investigacao:identidade-cpf:lock:')
+        ->toContain('"{$ownerId}|{$cpf}"')
+        ->toContain('resultadoConhecido($cpf)');
 });

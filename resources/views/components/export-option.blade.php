@@ -158,10 +158,10 @@
     <span class="min-w-0">
         <span class="block text-sm font-semibold text-gray-900">{{ $label }}</span>
         @if ($descricao)
-            <span class="block text-[12px] text-gray-600">{{ $descricao }}</span>
+            <span class="block text-sm text-gray-600">{{ $descricao }}</span>
         @endif
         @if ($diferenca)
-            <span class="mt-0.5 block text-[11px] leading-snug text-gray-400">{{ $diferenca }}</span>
+            <span class="mt-0.5 block text-sm leading-snug text-gray-500">{{ $diferenca }}</span>
         @endif
     </span>
 </button>
@@ -170,10 +170,10 @@
          o clique no checkbox dispararia o download antes de o usuário decidir. --}}
     <label class="-mt-1 mb-1 flex cursor-pointer items-start gap-2 rounded px-4 py-2">
         <input type="checkbox" id="{{ $senhaId }}" class="mt-0.5 cursor-pointer"
-               onchange="(function(){var c=document.getElementById('{{ $senhaId }}'),d=document.getElementById('{{ $senhaId }}-dica');if(!c||!d)return;d.className=c.checked?'px-4 pb-2 text-[11px] leading-snug':'hidden';})()">
-        <span class="text-[12px] leading-snug text-gray-600">
+               onchange="(function(){var c=document.getElementById('{{ $senhaId }}'),d=document.getElementById('{{ $senhaId }}-dica');if(!c||!d)return;d.className=c.checked?'px-4 pb-2 text-sm leading-snug':'hidden';})()">
+        <span class="text-sm leading-snug text-gray-600">
             Proteger com senha
-            <span class="block text-[11px] text-gray-400">Abre com o CNPJ/CPF (só números) de quem o relatório cobre.</span>
+            <span class="block text-sm text-gray-500">Abre com o CNPJ/CPF (só números) de quem o relatório cobre.</span>
         </span>
     </label>
     <p id="{{ $senhaId }}-dica" class="hidden">

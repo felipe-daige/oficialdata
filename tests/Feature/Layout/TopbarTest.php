@@ -47,8 +47,24 @@ it('resolve a trilha pelo destino mais específico e ignora id na URL', function
         ->toBe(['Home', 'Consultas', 'Processos']);
 
     // Caminho sem destino registrado ainda diz onde a pessoa está.
-    expect(collect(Breadcrumb::trilha('/app/consulta/lote/9'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Consulta', 'Lote']);
+    expect(collect(Breadcrumb::trilha('/app/consulta/planos'))->pluck('rotulo')->all())
+        ->toBe(['Home', 'Consulta', 'Planos']);
+});
+
+it('a trilha do resultado de consulta volta pelo histórico e nomeia o lote', function () {
+    $user = User::factory()->trialAtivo()->create();
+    actingAs($user);
+
+    // `/app/consulta/lote/{id}` não casa destino nenhum do catálogo, e a humanização por
+    // segmentos entregava "Consulta › Lote": muda sobre QUAL lote e sem volta para a lista —
+    // que era o link "Histórico de consultas" no cabeçalho da view, removido em 2026-09-07.
+    $trilha = Breadcrumb::trilha('/app/consulta/lote/9');
+
+    expect(collect($trilha)->pluck('rotulo')->all())
+        ->toBe(['Home', 'Consulta', 'Histórico', 'Lote 9']);
+    expect($trilha[1]['href'])->toBe('/app/consultas');
+    expect($trilha[2]['href'])->toBe('/app/consulta/historico');
+    expect($trilha[3]['href'])->toBeNull();
 });
 
 it('não repete o grupo no rótulo da tela', function () {

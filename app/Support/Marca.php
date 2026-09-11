@@ -87,6 +87,14 @@ final class Marca
         return self::dominioApi() !== '';
     }
 
+    /** A requisição atual chegou pelo host dedicado da API? */
+    public static function requisicaoNoHostApi(): bool
+    {
+        $hostApi = self::dominioApi();
+
+        return $hostApi !== '' && strcasecmp(request()->getHost(), $hostApi) === 0;
+    }
+
     /** Domínio nu, sem esquema e sem `www.`. Ex.: `oficialdata.com.br`. */
     public static function dominio(): string
     {

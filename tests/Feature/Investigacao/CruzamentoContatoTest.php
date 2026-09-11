@@ -326,3 +326,86 @@ it('desenha TODAS as buscas de telefone pagas do alvo, nao so a mais recente', f
 
     expect(collect($rede['nos'])->where('tipo_informacao', 'telefone')->count())->toBe(3);
 });
+
+/**
+ * A busca por NOME é onde o selo mais decide, e era exatamente onde ele nunca acendia.
+ *
+ * 🔴 `carregarCruzamento` lia `busca_cpf_por_nome.documento` — chave que a fonte nunca gravou (ela
+ * devolve `candidatos`). Homônimo é o caso NORMAL desta busca: entre onze CPFs indistinguíveis, o
+ * que já é gente do usuário é justamente o que ele reconhece, e sem o selo a escolha era no chute.
+ */
+it('marca na lista da busca por nome o candidato que ja e do cadastro', function () {
+    $user = User::factory()->create();
+    $alvo = cruzAlvo($user, '11222333000181', 'EMPRESA INVESTIGADA');
+    cruzAlvo($user, '52998224725', 'MARIA DE SOUZA LIMA');
+
+    $resultado = cruzResultado($user, $alvo, [
+        'busca_cpf_por_nome' => [
+            'status' => 'Positiva',
+            'total_registros' => 2,
+            'candidatos' => [
+                ['cpf' => '52998224725', 'cpf_formatado' => '529.982.247-25', 'nome' => 'MARIA DE SOUZA LIMA'],
+                ['cpf' => '11144477735', 'cpf_formatado' => '111.444.777-35', 'nome' => 'MARIA DE SOUZA'],
+            ],
+        ],
+    ]);
+
+    $bloco = collect(app(ResultadoDetalhePresenter::class)->blocos($resultado))
+        ->firstWhere('chave', 'busca_cpf_por_nome');
+    $linhas = $bloco['listas'][0]['linhas'];
+
+    expect($linhas[0])->toContain('No seu cadastro: seu participante')
+        // Nome repetido é ruído: quando o nome da origem bate com o do cadastro, só o PAPEL é novo.
+        ->and($linhas[1])->not->toContain('No seu cadastro');
+});
+
+/**
+ * A SAÍDA do CPF descoberto. Sem ela o achado morria na tela e o usuário o recadastrava à mão em
+ * outra aba — redigitando o CPF que a origem já tinha devolvido.
+ *
+ * ⚠️ Quem já é gente do usuário não vira botão: ele tem ficha, e oferecer "guardar" ali convidaria
+ * à duplicata que a invariante de identidade proíbe.
+ */
+it('oferece guardar so os candidatos que ainda nao estao no cadastro', function () {
+    $user = User::factory()->create();
+    $alvo = cruzAlvo($user, '11222333000181', 'EMPRESA INVESTIGADA');
+    cruzAlvo($user, '52998224725', 'MARIA DE SOUZA LIMA');
+
+    $resultado = cruzResultado($user, $alvo, [
+        'busca_cpf_por_nome' => [
+            'status' => 'Positiva',
+            'candidatos' => [
+                ['cpf' => '52998224725', 'cpf_formatado' => '529.982.247-25', 'nome' => 'MARIA DE SOUZA LIMA'],
+                ['cpf' => '11144477735', 'cpf_formatado' => '111.444.777-35', 'nome' => 'MARIA DE SOUZA', 'nascimento' => '04/03/1980'],
+            ],
+        ],
+    ]);
+
+    $bloco = collect(app(ResultadoDetalhePresenter::class)->blocos($resultado))
+        ->firstWhere('chave', 'busca_cpf_por_nome');
+    $acoes = $bloco['acoes_cadastro'];
+
+    expect($acoes['itens'])->toHaveCount(1)
+        ->and($acoes['itens'][0]['documento'])->toBe('11144477735')
+        ->and($acoes['itens'][0]['detalhe'])->toContain('04/03/1980')
+        // Participante alvo empresta o cliente dele: é sob quem o descoberto fica arquivado.
+        ->and($acoes['cliente_id'])->toBe(donoTeste($user->id));
+});
+
+it('nao oferece guardar quando todo candidato ja e do cadastro', function () {
+    $user = User::factory()->create();
+    $alvo = cruzAlvo($user, '11222333000181', 'EMPRESA INVESTIGADA');
+    cruzAlvo($user, '52998224725', 'MARIA DE SOUZA LIMA');
+
+    $resultado = cruzResultado($user, $alvo, [
+        'busca_cpf_por_nome' => [
+            'status' => 'Positiva',
+            'candidatos' => [['cpf' => '52998224725', 'cpf_formatado' => '529.982.247-25', 'nome' => 'MARIA DE SOUZA LIMA']],
+        ],
+    ]);
+
+    $bloco = collect(app(ResultadoDetalhePresenter::class)->blocos($resultado))
+        ->firstWhere('chave', 'busca_cpf_por_nome');
+
+    expect($bloco['acoes_cadastro'])->toBeNull();
+});

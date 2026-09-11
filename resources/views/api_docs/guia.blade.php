@@ -243,7 +243,7 @@ curl {{ $base }}/v1/token \
   -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span> \
   -H <span class="c-str">"Idempotency-Key: a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33"</span> \
   -H <span class="c-str">"Content-Type: application/json"</span> \
-  -d <span class="c-str">'{ "cpf_cnpj": "19131243000197", "uf": "SP", "finalidade": 2 }'</span></code></pre>
+  -d <span class="c-str">'{ "cpf_cnpj": "19131243000197", "uf": "SP", "imovel_finalidade": 2 }'</span></code></pre>
 <pre><code>{
   <span class="c-key">"code"</span>: 202,
   <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: 8.38 },
@@ -251,7 +251,7 @@ curl {{ $base }}/v1/token \
     <span class="c-key">"protocolo"</span>: <span class="c-str">"4713"</span>,
     <span class="c-key">"estado"</span>: <span class="c-str">"processando"</span>,
     <span class="c-key">"consultar_em"</span>: <span class="c-str">"/v1/consultas/4713"</span>,
-    <span class="c-key">"consultar_daqui_s"</span>: 72,
+    <span class="c-key">"intervalo_consulta_segundos"</span>: 72,
     <span class="c-key">"escada_polling_s"</span>: [72, 30, 60, 120]
   }]
 }</code></pre>
@@ -270,7 +270,7 @@ curl {{ $base }}/v1/token \
               <tr><td class="mono">cpf_cnpj</td><td>string</td><td>obrig.</td><td>obrig.</td><td>obrig.</td><td>Com ou sem máscara</td></tr>
               <tr><td class="mono">uf</td><td>string(2)</td><td>obrig.</td><td>—</td><td>—</td><td>Uma UF por chamada</td></tr>
               <tr><td class="mono">nome</td><td>string</td><td>opcional</td><td>—</td><td>—</td><td>Ajuda a desambiguar</td></tr>
-              <tr><td class="mono">finalidade</td><td>integer</td><td>opcional</td><td>—</td><td>—</td><td>Padrão <code>2</code></td></tr>
+              <tr><td class="mono">imovel_finalidade</td><td>integer</td><td>opcional</td><td>—</td><td>—</td><td>Padrão <code>2</code></td></tr>
               <tr><td class="mono">imovel_matricula</td><td>string</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Número da matrícula ou CNM</td></tr>
               <tr><td class="mono">imovel_cartorio</td><td>integer</td><td>—</td><td>obrig.</td><td>obrig.</td><td><code>1</code> = 1º RI</td></tr>
               <tr><td class="mono">imovel_municipio</td><td>string</td><td>—</td><td>obrig.</td><td>obrig.</td><td>Do <strong>cartório</strong>, não do imóvel</td></tr>
@@ -309,7 +309,7 @@ curl {{ $base }}/v1/token \
           <table>
             <thead><tr><th>code</th><th>Significa</th><th>O que fazer</th></tr></thead>
             <tbody>
-              <tr><td class="mono">202</td><td><code>estado: "processando"</code> — ainda rodando</td><td>Perguntar de novo em <code>consultar_daqui_s</code></td></tr>
+              <tr><td class="mono">202</td><td><code>estado: "processando"</code> — ainda rodando</td><td>Aguardar <code>intervalo_consulta_segundos</code> segundos e repetir o GET no mesmo protocolo, sem nova cobrança</td></tr>
               <tr><td class="mono">202</td><td><code>estado: "em_emissao"</code> — protocolado no cartório, documento a caminho</td><td>Idem. Vem com <code>numero_pedido</code> e <code>previsao_entrega_em</code></td></tr>
               <tr><td class="mono">200</td><td>Terminou, com o resultado</td><td>Ler os dados; baixar o documento, se houver</td></tr>
               <tr><td class="mono">6xx</td><td>Terminou sem entregar</td><td>Ver a tabela de códigos</td></tr>
@@ -437,8 +437,8 @@ curl {{ $base }}/v1/token \
           26 cobranças — de R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }} cada. Não existe parâmetro que faça isso numa só.
         </p>
         <p>
-          O <strong>Maranhão está fora</strong>: a origem devolve emolumento R$ 0,00, e valor zero
-          significa <em>desconhecido</em>, nunca grátis. A UF não se oferece.
+          O <strong>Maranhão está fora</strong>: a origem devolve emolumento R$ 0,00 — preço
+          desconhecido, não gratuito. O orçamento responde <code>disponivel: false</code> nessa UF.
         </p>
       </div>
     </section>

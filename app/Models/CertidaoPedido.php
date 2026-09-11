@@ -97,4 +97,29 @@ class CertidaoPedido extends Model
     {
         return $this->belongsTo(Participante::class);
     }
+
+    /**
+     * Pedidos abertos por e-mail que um documento DESTE tipo pode fechar.
+     *
+     * O casamento é por FAMÍLIA, não por igualdade: `certidao_trf` e `certidao_trf_criminal` são o
+     * mesmo órgão (CJF) e chegam no mesmo e-mail — quem separa os dois é a classe lida no PDF
+     * (`CertidaoPdf::classe()`), no ingestor. Aqui a pergunta é outra: "este PDF pertence a este
+     * órgão?".
+     *
+     * `$tipo` nulo (remetente que não mapeia órgão) devolve consulta VAZIA de propósito: sem saber
+     * de onde o documento veio, nenhum pedido é seguro de fechar.
+     */
+    public static function compativeisCom(?string $tipo): \Illuminate\Database\Eloquent\Builder
+    {
+        $q = static::where('entrega', self::ENTREGA_EMAIL)->whereIn('estado', self::ABERTOS);
+
+        if ($tipo === null) {
+            return $q->whereRaw('1 = 0');
+        }
+
+        // Família = o tipo e suas variantes de classe (`_criminal`, `_civel`).
+        $familia = preg_replace('/_(criminal|civel)$/', '', $tipo);
+
+        return $q->where(fn ($w) => $w->where('tipo', $familia)->orWhere('tipo', 'like', $familia.'\_%'));
+    }
 }

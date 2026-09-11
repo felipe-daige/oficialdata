@@ -194,6 +194,7 @@
     // Índice lateral: derivado das seções que realmente existem nesta spec, não fixo.
     $secoes = array_values(array_filter([
         ['id' => 'visao-geral', 'rotulo' => 'Visão geral'],
+        $spec->slug() === 'pesquisa-previa-bens' ? ['id' => 'passo-a-passo', 'rotulo' => 'Testar no Postman'] : null,
         ['id' => 'antes-de-comecar', 'rotulo' => 'Antes de começar'],
         ['id' => 'requisicao', 'rotulo' => 'Requisição'],
         ['id' => 'resposta', 'rotulo' => 'Resposta'],
@@ -232,6 +233,10 @@
         .'  -H "Content-Type: application/json" \\'."\n"
         ."  -d '".$json($spec->exemploRequisicao())."'";
 
+    if ($spec->integravel()) {
+        $curl = str_replace('  -H "Content-Type:', '  -H "Idempotency-Key: SUA_CHAVE_UNICA"'." \\\n".'  -H "Content-Type:', $curl);
+    }
+
     $codigo = [
         'curl' => $curl,
         'curlHtml' => $realce($curl, false),
@@ -241,11 +246,11 @@
 
     // Cabeçalho de tabela: uma classe só. Sobrou uma tabela (códigos de erro), mas o token continua
     // aqui porque é o contrato do thead do DS, não uma variável de conveniência local.
-    $th = 'text-left text-[10px] font-semibold text-gray-500 uppercase tracking-widest px-3 py-2 border-b border-gray-200';
+    $th = 'text-left text-sm font-semibold text-gray-600 px-3 py-2 border-b border-gray-200';
 
     // Cabeçalho de seção: o mesmo par título+legenda em oito blocos. Divergiu uma vez.
-    $tituloSecao = 'text-sm font-bold text-gray-900 uppercase tracking-wide';
-    $legendaSecao = 'text-xs text-gray-500 mt-0.5 leading-relaxed';
+    $tituloSecao = 'text-sm font-bold text-gray-900';
+    $legendaSecao = 'text-sm text-gray-500 mt-0.5 leading-relaxed';
 @endphp
 
 <div class="min-h-screen bg-gray-100">
@@ -254,7 +259,7 @@
         {{-- A topbar já mostra a trilha completa. Aqui basta a volta — repetir a trilha inteira era
              a mesma informação duas vezes a 40px de distância. --}}
         <a href="{{ $voltarUrl }}" data-link
-           class="inline-flex items-center gap-1 text-xs font-semibold text-gray-500 hover:text-gray-900 mb-3 transition-colors">
+           class="inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-900 mb-3 transition-colors">
             <span aria-hidden="true">&lsaquo;</span> {{ $voltarRotulo }}
         </a>
 
@@ -268,15 +273,15 @@
                         </span>
                     @endif
                     <div class="min-w-0 flex-1">
-                        <p class="text-[11px] text-gray-500 leading-tight">{{ $orgao['nome'] }}</p>
+                        <p class="text-sm text-gray-500 leading-tight">{{ $orgao['nome'] }}</p>
                         <h1 class="text-xl sm:text-2xl font-bold text-gray-900 leading-snug tracking-tight">{{ $spec->nome() }}</h1>
                         <p class="text-sm text-gray-600 leading-relaxed mt-1 max-w-2xl">{{ $spec->resumo() }}</p>
                         @if ($orgao['site'])
                             <a href="{{ $orgao['site'] }}" target="_blank" rel="noopener nofollow"
-                               class="inline-block text-xs text-blue-700 hover:underline mt-1.5">Site oficial da fonte &nearr;</a>
+                               class="inline-block text-sm text-blue-700 hover:underline mt-1.5">Site oficial da fonte &nearr;</a>
                         @endif
                     </div>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0"
+                    <span class="text-sm font-semibold px-2 py-0.5 rounded-full border shrink-0"
                           style="background-color: {{ $estadoFundo }}; color: {{ $estadoTexto }}; border-color: {{ $estadoBorda }}">{{ $estadoLabel }}</span>
                 </div>
 
@@ -284,11 +289,11 @@
                      estavam em três caixinhas soltas; juntos leem como a linha que se copia
                      para o cliente HTTP — e o botão copia exatamente ela. --}}
                 <div class="flex items-center gap-2 rounded mt-4 px-3 py-2 overflow-x-auto" style="background-color: var(--api-codigo-bg, #0f172a)">
-                    <span class="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0"
+                    <span class="text-sm font-mono font-bold px-1.5 py-0.5 rounded shrink-0"
                           style="background-color: var(--api-acao, var(--ui-action)); color: var(--api-acao-ink, #ffffff)">{{ $spec->metodo() }}</span>
-                    <code class="text-xs sm:text-sm font-mono text-slate-100 whitespace-nowrap">{{ $spec->caminho() }}</code>
-                    <span class="text-[10px] font-mono text-slate-400 border border-slate-600 rounded px-1.5 py-0.5 shrink-0">{{ $spec->versao() }}</span>
-                    <button type="button" class="ml-auto shrink-0 text-[11px] font-semibold text-slate-300 hover:text-white border border-slate-600 hover:border-slate-400 rounded px-2 py-1 transition-colors"
+                    <code class="text-sm sm:text-sm font-mono text-slate-100 whitespace-nowrap">{{ $spec->caminho() }}</code>
+                    <span class="text-sm font-mono text-slate-400 border border-slate-600 rounded px-1.5 py-0.5 shrink-0">{{ $spec->versao() }}</span>
+                    <button type="button" class="ml-auto shrink-0 text-sm font-semibold text-slate-300 hover:text-white border border-slate-600 hover:border-slate-400 rounded px-2 py-1 transition-colors"
                             data-copiar="{{ $spec->caminho() }}">Copiar</button>
                 </div>
             </div>
@@ -300,35 +305,34 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-gray-200">
                     @if ($cobertura)
                         <div class="p-3 sm:p-4">
-                            <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">UFs vendáveis</p>
-                            <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $cobertura['ufs_vendaveis'] }}<span class="text-xs font-normal text-gray-500">/{{ $cobertura['ufs'] }}</span></p>
+                            <p class="text-base font-semibold text-gray-900">UFs vendáveis</p>
+                            <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $cobertura['ufs_vendaveis'] }}<span class="text-sm font-normal text-gray-500">/{{ $cobertura['ufs'] }}</span></p>
                         </div>
                         <div class="p-3 sm:p-4">
-                            <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Cartórios</p>
+                            <p class="text-base font-semibold text-gray-900">Cartórios</p>
                             <p class="text-lg font-bold text-gray-900 mt-0.5">{{ number_format($cobertura['cartorios'], 0, ',', '.') }}</p>
-                            <p class="text-[11px] text-gray-500">{{ $cobertura['indisponiveis'] }} indisponíveis</p>
+                            <p class="text-sm text-gray-500">{{ $cobertura['indisponiveis'] }} indisponíveis</p>
                         </div>
                     @endif
                     <div class="p-3 sm:p-4">
-                        <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Tempo típico</p>
+                        <p class="text-base font-semibold text-gray-900">Tempo típico</p>
                         <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['latencia_p50_s'] ? $limites['latencia_p50_s'].'s' : 'não medido' }}</p>
                     </div>
                     <div class="p-3 sm:p-4">
-                        <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">A partir de</p>
+                        <p class="text-base font-semibold text-gray-900">A partir de</p>
                         <p class="text-lg font-bold text-gray-900 mt-0.5">
                             {{ $precosValidos !== [] ? 'R$ '.number_format(min($precosValidos), 2, ',', '.') : '—' }}
                         </p>
                         @if ($precosValidos !== [])
-                            <p class="text-[11px] text-gray-500">por consulta, varia por UF</p>
+                            <p class="text-sm text-gray-500">por consulta, varia por UF</p>
                         @endif
                     </div>
                 </div>
                 @if ($cobertura)
-                    <p class="text-[11px] text-gray-500 px-3 sm:px-4 py-2 border-t border-gray-200">
+                    <p class="text-sm text-gray-500 px-3 sm:px-4 py-2 border-t border-gray-200">
                         Cobertura medida na origem em
-                        {{ $cobertura['medida_em'] ? \Illuminate\Support\Carbon::parse($cobertura['medida_em'])->format('d/m/Y') : '—' }},
-                        não copiada da divulgação dela. Cartório indisponível continua contado — sumir da conta
-                        esconderia o buraco em vez de declará-lo.
+                        {{ $cobertura['medida_em'] ? \Illuminate\Support\Carbon::parse($cobertura['medida_em'])->format('d/m/Y') : '—' }}.
+                        Cartório indisponível na medição entra na contagem.
                     </p>
                 @endif
             </div>
@@ -351,13 +355,13 @@
             --}}
             <nav class="lg:sticky lg:top-[72px] lg:self-start border border-gray-200 rounded bg-white p-2 lg:border-0 lg:bg-transparent lg:p-0"
                  aria-label="Seções da documentação" data-indice-doc>
-                <p class="hidden lg:block text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-2 px-2">Nesta página</p>
+                <p class="hidden lg:block text-base font-semibold text-gray-900 mb-2 px-2">Nesta página</p>
                 <ul class="flex gap-1.5 overflow-x-auto lg:block lg:gap-0 lg:space-y-0.5 lg:overflow-visible">
                     @foreach ($secoes as $secao)
                         <li class="shrink-0 lg:shrink">
                             <a href="#{{ $secao['id'] }}"
                                data-indice-item="{{ $secao['id'] }}"
-                               class="block whitespace-nowrap text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded border border-gray-200 lg:border-0 lg:border-l-2 lg:border-gray-200 lg:rounded-none px-2 py-1.5 transition-colors">{{ $secao['rotulo'] }}</a>
+                               class="block whitespace-nowrap text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded border border-gray-200 lg:border-0 lg:border-l-2 lg:border-gray-200 lg:rounded-none px-2 py-1.5 transition-colors">{{ $secao['rotulo'] }}</a>
                         </li>
                     @endforeach
                 </ul>
@@ -382,12 +386,15 @@
                             </div>
                         </section>
 
+                        @if ($spec->slug() === 'pesquisa-previa-bens')
+                            @include('api_docs.partials.pesquisa-previa-passo-a-passo')
+                        @endif
+
                         {{-- ============ ANTES DE COMEÇAR (as notas) ============ --}}
                         <section id="antes-de-comecar" class="scroll-mt-[72px]">
                             <h2 class="{{ $tituloSecao }}">Antes de começar</h2>
-                            <p class="text-xs text-gray-500 mb-4 mt-0.5 leading-relaxed">
-                                Cada item aqui saiu de um caso real que custou dinheiro. Ler isto é mais barato do
-                                que descobrir depois.
+                            <p class="text-sm text-gray-500 mb-4 mt-0.5 leading-relaxed">
+                                Cobrança, idempotência e leitura do resultado. Leia antes da primeira chamada.
                             </p>
 
                             <div class="space-y-5">
@@ -401,18 +408,18 @@
                                              liga os 3px da lateral ao que eles significam, sem repetir a palavra
                                              em cada cartão. --}}
                                         <p class="flex items-baseline gap-2 mb-2">
-                                            <span class="text-[11px] font-semibold uppercase tracking-widest"
+                                            <span class="text-base font-semibold"
                                                   style="color: {{ $faixa }}">{{ $rotuloNivel }}</span>
-                                            <span class="text-[11px] text-gray-400">{{ count($doNivel) }}</span>
+                                            <span class="text-sm text-gray-500">{{ count($doNivel) }}</span>
                                         </p>
 
                                         <div class="space-y-2.5">
                                             @foreach ($doNivel as $nota)
                                                 <div class="border border-gray-200 rounded bg-white px-4 py-3.5"
                                                      style="box-shadow: inset 3px 0 0 {{ $faixa }}">
-                                                    <p class="text-[13px] font-semibold text-gray-900">{{ $nota['titulo'] }}</p>
+                                                    <p class="text-sm font-semibold text-gray-900">{{ $nota['titulo'] }}</p>
                                                     @foreach ($nota['paragrafos'] as $paragrafo)
-                                                        <p class="text-[13px] text-gray-600 leading-relaxed mt-2">{!! \App\Support\TextoDoc::formatar($paragrafo) !!}</p>
+                                                        <p class="text-sm text-gray-600 leading-relaxed mt-2">{!! \App\Support\TextoDoc::formatar($paragrafo) !!}</p>
                                                     @endforeach
                                                 </div>
                                             @endforeach
@@ -431,8 +438,8 @@
                             <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3 rounded-t">
                                 <h2 class="{{ $tituloSecao }}">Requisição</h2>
                                 <p class="{{ $legendaSecao }}">
-                                    Autenticação por token no cabeçalho. Parâmetro obrigatório que falta é recusado
-                                    antes de qualquer cobrança — não vira consulta paga que volta vazia.
+                                    Autentique com token no cabeçalho. Parâmetro obrigatório ausente é recusado com
+                                    <code class="font-mono bg-white border border-gray-200 px-1 rounded">422</code>, antes de qualquer cobrança.
                                 </p>
                             </div>
 
@@ -442,15 +449,15 @@
                                     <div class="px-4 sm:px-5 py-3"
                                          @if ($alerta) style="background-color: var(--api-atencao-bg, var(--ui-tint-amber-bg)); box-shadow: inset 3px 0 0 var(--api-atencao-faixa, #b45309)" @endif>
                                         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                            <code class="text-[13px] font-mono font-semibold text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded-[4px]">{{ $param['nome'] }}</code>
-                                            <span class="text-[11px] font-mono text-gray-500">{{ $param['tipo'] }}</span>
+                                            <code class="text-sm font-mono font-semibold text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded-[4px]">{{ $param['nome'] }}</code>
+                                            <span class="text-sm font-mono text-gray-500">{{ $param['tipo'] }}</span>
                                             @if ($param['obrigatorio'])
-                                                <span class="text-[10px] font-semibold uppercase tracking-widest" style="color: var(--api-critico-ink, var(--ui-tint-red-text))">obrigatório</span>
+                                                <span class="text-base font-semibold" style="color: var(--api-critico-ink, var(--ui-tint-red-text))">obrigatório</span>
                                             @else
-                                                <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">opcional</span>
+                                                <span class="text-base font-semibold text-gray-900">opcional</span>
                                             @endif
                                         </div>
-                                        <p class="text-[13px] text-gray-600 leading-relaxed mt-1.5">{!! \App\Support\TextoDoc::formatar($param['descricao']) !!}</p>
+                                        <p class="text-sm text-gray-600 leading-relaxed mt-1.5">{!! \App\Support\TextoDoc::formatar($param['descricao']) !!}</p>
                                     </div>
                                 @endforeach
                             </div>
@@ -480,16 +487,16 @@
                                     <div class="flex items-center gap-2 shrink-0">
                                         <input type="search" data-campos-filtro placeholder="Filtrar campo…"
                                                aria-label="Filtrar campos da resposta"
-                                               class="w-32 sm:w-44 border border-gray-300 rounded text-xs px-2 py-1.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                        <span class="text-[10px] font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded whitespace-nowrap" data-campos-contagem>{{ $totalCampos }}</span>
+                                               class="w-32 sm:w-44 border border-gray-300 rounded text-sm px-2 py-1.5 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded whitespace-nowrap" data-campos-contagem>{{ $totalCampos }}</span>
                                     </div>
                                 </div>
 
-                                <p class="text-xs leading-relaxed rounded border px-2.5 py-2 mt-3"
+                                <p class="text-sm leading-relaxed rounded border px-2.5 py-2 mt-3"
                                    style="background-color: var(--api-atencao-bg, var(--ui-tint-amber-bg)); border-color: var(--api-atencao-borda, var(--ui-tint-amber-border)); color: var(--api-atencao-texto, var(--ui-tint-amber-text))">
                                     <span class="font-semibold">Campo que a origem não informou volta <code class="font-mono bg-white/70 px-1 rounded">null</code></span> —
-                                    nunca <code class="font-mono bg-white/70 px-1 rounded">0</code> nem string vazia. Um zero inventado
-                                    vira "nada consta" num laudo.
+                                    nunca <code class="font-mono bg-white/70 px-1 rounded">0</code> nem string vazia. Trate
+                                    <code class="font-mono bg-white/70 px-1 rounded">null</code> como dado ausente, não como zero.
                                 </p>
                             </div>
 
@@ -500,14 +507,14 @@
                                         <div class="flex items-start justify-between gap-3">
                                             <div class="min-w-0">
                                                 <span class="flex flex-wrap items-baseline gap-x-2">
-                                                    <code id="{{ $idGrupo }}" class="text-xs font-mono font-bold text-gray-900 scroll-mt-[72px]">{{ $rotuloGrupo($chaveGrupo) }}</code>
-                                                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">{{ $grupo['tipo'] ?? 'object' }}</span>
+                                                    <code id="{{ $idGrupo }}" class="text-sm font-mono font-bold text-gray-900 scroll-mt-[72px]">{{ $rotuloGrupo($chaveGrupo) }}</code>
+                                                    <span class="text-base font-semibold text-gray-900">{{ $grupo['tipo'] ?? 'object' }}</span>
                                                 </span>
                                                 @if ($grupo['descricao'])
-                                                    <p class="text-xs text-gray-600 leading-relaxed mt-1">{!! \App\Support\TextoDoc::formatar($grupo['descricao']) !!}</p>
+                                                    <p class="text-sm text-gray-600 leading-relaxed mt-1">{!! \App\Support\TextoDoc::formatar($grupo['descricao']) !!}</p>
                                                 @endif
                                             </div>
-                                            <span class="shrink-0 text-[10px] font-semibold text-gray-400 whitespace-nowrap" data-campos-grupo-contagem>{{ count($grupo['campos']) }} campos</span>
+                                            <span class="shrink-0 text-sm font-semibold text-gray-500 whitespace-nowrap" data-campos-grupo-contagem>{{ count($grupo['campos']) }} campos</span>
                                         </div>
                                     </div>
 
@@ -527,22 +534,22 @@
                                                          e uma pílula de 8px num chip de 20px de altura vira cápsula.
                                                          Chip de código é estrutura. --}}
                                                     <a href="#{{ $ancora }}"
-                                                       class="text-[13px] font-mono bg-blue-50 px-1.5 py-0.5 rounded-[4px] hover:ring-1 hover:ring-blue-300">{{--
+                                                       class="text-sm font-mono bg-blue-50 px-1.5 py-0.5 rounded-[4px] hover:ring-1 hover:ring-blue-300">{{--
                                                         --}}@if ($campo['prefixo'] !== '')<span class="text-blue-800/45">{{ $campo['prefixo'] }}</span>@endif{{--
                                                         Sem quebra de linha entre os dois <span>: o espaço em branco
                                                         do Blade viraria um espaço renderizado e o caminho sairia
                                                         como `imoveis[]. cartorio`, que não é um caminho válido.
                                                         --}}<span class="font-semibold text-blue-800">{{ $campo['folha'] }}</span></a>
-                                                    <span class="text-[11px] font-mono text-gray-500">{{ $campo['tipo'] }}</span>
+                                                    <span class="text-sm font-mono text-gray-500">{{ $campo['tipo'] }}</span>
                                                     @if ($campo['nulo'] ?? false)
-                                                        <span class="text-[10px] font-mono px-1 py-0.5 rounded"
+                                                        <span class="text-sm font-mono px-1 py-0.5 rounded"
                                                               style="background-color: var(--api-neutro-bg, var(--ui-surface-strong)); color: var(--api-neutro-ink-suave, var(--ui-text-muted))">null</span>
                                                     @endif
                                                     <button type="button" aria-label="Copiar caminho do campo"
-                                                            class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[10px] font-semibold text-gray-400 hover:text-gray-700 border border-gray-200 rounded px-1 transition-opacity"
+                                                            class="opacity-0 group-hover:opacity-100 focus:opacity-100 text-sm font-semibold text-gray-500 hover:text-gray-700 border border-gray-200 rounded px-1 transition-opacity"
                                                             data-copiar="{{ $campo['caminho'] }}">copiar</button>
                                                 </div>
-                                                <p class="text-[13px] text-gray-600 leading-relaxed mt-1.5">{!! \App\Support\TextoDoc::formatar($campo['descricao']) !!}</p>
+                                                <p class="text-sm text-gray-600 leading-relaxed mt-1.5">{!! \App\Support\TextoDoc::formatar($campo['descricao']) !!}</p>
                                             </div>
                                         @endforeach
                                     </div>
@@ -572,9 +579,8 @@
                         <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
                             <h2 class="{{ $tituloSecao }}">Códigos de erro</h2>
                             <p class="{{ $legendaSecao }} max-w-3xl">
-                                O mesmo mapa que o motor usa em produção. As colunas de estorno e retentativa fazem
-                                parte do contrato: nem toda falha devolve o dinheiro, e você tem direito de saber
-                                quais antes de integrar.
+                                O mesmo mapa que o motor usa em produção. Leia as colunas Estorna e Retenta antes de
+                                integrar: nem toda falha devolve o dinheiro.
                             </p>
                         </div>
 
@@ -592,11 +598,11 @@
                                 <tbody>
                                     @foreach ($codigos->codigos() as $linha)
                                         <tr class="align-top hover:bg-gray-50 transition-colors">
-                                            <td class="px-3 py-2.5 border-b border-gray-100"><code class="text-xs font-mono font-semibold text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap">{{ $linha['classe'] }}</code></td>
+                                            <td class="px-3 py-2.5 border-b border-gray-100"><code class="text-sm font-mono font-semibold text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded whitespace-nowrap">{{ $linha['classe'] }}</code></td>
                                             <td class="px-3 py-2.5 border-b border-gray-100">
                                                 <span class="flex flex-wrap gap-1">
                                                     @foreach ($linha['codigos'] as $codigo)
-                                                        <span class="text-[11px] font-mono text-gray-600 bg-gray-100 border border-gray-200 rounded px-1">{{ $codigo }}</span>
+                                                        <span class="text-sm font-mono text-gray-600 bg-gray-100 border border-gray-200 rounded px-1">{{ $codigo }}</span>
                                                     @endforeach
                                                 </span>
                                             </td>
@@ -608,20 +614,20 @@
                                                  para um defeito que não se cura sozinho. --}}
                                             <td class="px-3 py-2.5 border-b border-gray-100 whitespace-nowrap">
                                                 @if ($linha['estorna'] === 'Não')
-                                                    <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded"
+                                                    <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
                                                           style="background-color: var(--api-critico-chip-bg, var(--ui-tint-red-bg)); color: var(--api-critico-chip-ink, var(--ui-tint-red-text))">Não</span>
                                                 @elseif ($linha['estorna'] === 'Sim')
-                                                    <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded"
+                                                    <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
                                                           style="background-color: var(--api-ok-bg, var(--ui-tint-green-bg)); color: var(--api-ok-ink, var(--ui-tint-green-text))">Sim</span>
                                                 @else
-                                                    <span class="text-xs text-gray-400">{{ $linha['estorna'] }}</span>
+                                                    <span class="text-sm text-gray-500">{{ $linha['estorna'] }}</span>
                                                 @endif
                                             </td>
                                             <td class="px-3 py-2.5 border-b border-gray-100 whitespace-nowrap">
                                                 @if ($linha['retenta'] === '—')
-                                                    <span class="text-xs text-gray-400">—</span>
+                                                    <span class="text-sm text-gray-500">—</span>
                                                 @else
-                                                    <span class="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded"
+                                                    <span class="text-sm font-semibold px-1.5 py-0.5 rounded"
                                                           style="background-color: var(--api-neutro-bg, var(--ui-surface-strong)); color: var(--api-neutro-ink, var(--ui-text-soft))">{{ $linha['retenta'] }}</span>
                                                 @endif
                                             </td>
@@ -634,19 +640,19 @@
                         <div class="px-4 sm:px-5 py-4 border-t border-gray-200">
                             <div class="border border-gray-200 rounded p-3" style="box-shadow: inset 3px 0 0 var(--api-critico-faixa, #b91c1c)">
                                 <p class="text-sm text-gray-800 leading-relaxed max-w-4xl">
-                                    <span class="font-semibold">A pegadinha do estorno:</span>
+                                    <span class="font-semibold">Estorno:</span>
                                     <code class="font-mono bg-gray-100 px-1 rounded">erro_participante</code> é a única
-                                    classe que <span class="font-semibold">não</span> devolve o dinheiro — nela a
-                                    origem respondeu, recusando os dados do pedido. Falha nossa é
-                                    <code class="font-mono bg-gray-100 px-1 rounded">fatal</code> e sempre estorna.
+                                    classe que <span class="font-semibold">não</span> devolve o dinheiro — nela a origem
+                                    respondeu recusando os dados do pedido. Corrija o alvo antes de repetir.
+                                    <code class="font-mono bg-gray-100 px-1 rounded">fatal</code> é falha nossa e sempre estorna.
                                 </p>
                             </div>
 
                             @if ($codigos->codigosPermanentes() !== [])
-                                <p class="text-xs text-gray-500 mt-3 max-w-4xl">
+                                <p class="text-sm text-gray-500 mt-3 max-w-4xl">
                                     <span class="font-semibold text-gray-700">Permanentes:</span>
-                                    {{ implode(' e ', $codigos->codigosPermanentes()) }} não se curam sozinhos — não
-                                    vale retentar. A fonte sai do ar na hora e um humano é avisado.
+                                    não retente {{ implode(' e ', $codigos->codigosPermanentes()) }}. A fonte sai do ar na
+                                    hora e a nossa equipe é avisada.
                                 </p>
                             @endif
                         </div>
@@ -671,8 +677,9 @@
                             <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
                                 <h2 class="{{ $tituloSecao }}">Preço por UF</h2>
                                 <p class="{{ $legendaSecao }} max-w-3xl">
-                                    É emolumento de cartório, fixado por lei estadual. Orçar antes de disparar em lote
-                                    não é boa prática, é requisito.
+                                    Emolumento de cartório, fixado por lei estadual. Orce em
+                                    <code class="font-mono bg-white border border-gray-200 px-1 rounded">POST /{{ $spec->versao() }}/orcamento/{{ $spec->slug() }}</code>
+                                    antes de disparar em lote.
                                 </p>
                             </div>
 
@@ -681,19 +688,19 @@
                                  que a grade leva 26 células para insinuar. --}}
                             <div class="grid grid-cols-3 divide-x divide-gray-200 border-b border-gray-200 bg-gray-50">
                                 <div class="p-3 sm:p-4">
-                                    <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Mais barata</p>
+                                    <p class="text-base font-semibold text-gray-900">Mais barata</p>
                                     <p class="text-lg font-bold mt-0.5" style="color: var(--api-ok-ink, var(--ui-tint-green-text))">R$ {{ number_format($menorPreco, 2, ',', '.') }}</p>
-                                    <p class="text-[11px] text-gray-500">{{ $ufMenor }}</p>
+                                    <p class="text-sm text-gray-500">{{ $ufMenor }}</p>
                                 </div>
                                 <div class="p-3 sm:p-4">
-                                    <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Mediana</p>
+                                    <p class="text-base font-semibold text-gray-900">Mediana</p>
                                     <p class="text-lg font-bold text-gray-900 mt-0.5">R$ {{ number_format($mediana, 2, ',', '.') }}</p>
-                                    <p class="text-[11px] text-gray-500">{{ count($precosValidos) }} UFs vendáveis</p>
+                                    <p class="text-sm text-gray-500">{{ count($precosValidos) }} UFs vendáveis</p>
                                 </div>
                                 <div class="p-3 sm:p-4">
-                                    <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Mais cara</p>
+                                    <p class="text-base font-semibold text-gray-900">Mais cara</p>
                                     <p class="text-lg font-bold mt-0.5" style="color: var(--api-critico-ink, var(--ui-tint-red-text))">R$ {{ number_format($maiorPreco, 2, ',', '.') }}</p>
-                                    <p class="text-[11px] text-gray-500">{{ $ufMaior }} — {{ number_format($maiorPreco / $menorPreco, 1, ',', '.') }}× a mais barata</p>
+                                    <p class="text-sm text-gray-500">{{ $ufMaior }} — {{ number_format($maiorPreco / $menorPreco, 1, ',', '.') }}× a mais barata</p>
                                 </div>
                             </div>
 
@@ -701,10 +708,9 @@
                                 {{-- A margem sobre o repasse varia por TIER de assinatura, então o valor
                                      abaixo é o desta conta. Sem dizer isso, quem troca de plano acha que a
                                      doc estava errada. --}}
-                                <p class="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mb-3 leading-relaxed max-w-3xl">
-                                    Estes são <span class="font-semibold">os preços da sua conta</span>. O valor é o
-                                    emolumento do cartório mais a nossa margem, e a margem varia conforme o seu
-                                    plano — planos maiores pagam menos por consulta.
+                                <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mb-3 leading-relaxed max-w-3xl">
+                                    Estes são <span class="font-semibold">os preços da sua conta</span>: emolumento do
+                                    cartório mais a margem do seu plano. Planos maiores pagam menos por consulta.
                                 </p>
 
                                 <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9 gap-2">
@@ -718,7 +724,7 @@
                                         <div class="border rounded px-2 pt-1.5 pb-1 {{ $extremo ? '' : 'border-gray-200' }}"
                                              @if ($extremo === 'menor') style="border-color: var(--api-ok-borda, var(--ui-tint-green-border)); background-color: var(--api-ok-bg-suave, var(--ui-tint-green-bg))"
                                              @elseif ($extremo === 'maior') style="border-color: var(--api-critico-borda, var(--ui-tint-red-border)); background-color: var(--api-critico-bg-suave, var(--ui-tint-red-bg))" @endif>
-                                            <p class="text-[11px] font-semibold text-gray-500">{{ $uf }}</p>
+                                            <p class="text-sm font-semibold text-gray-500">{{ $uf }}</p>
                                             <p class="text-sm font-semibold text-gray-900 font-mono">{{ number_format($preco, 2, ',', '.') }}</p>
                                             {{-- A barra é a dispersão desenhada: com 16× entre extremos, ler
                                                  26 números soltos não constrói a escala que um traço constrói
@@ -732,13 +738,12 @@
                                 </div>
 
                                 @if ($semPreco !== [])
-                                    <p class="text-xs leading-relaxed rounded border p-3 mt-3 max-w-3xl"
+                                    <p class="text-sm leading-relaxed rounded border p-3 mt-3 max-w-3xl"
                                        style="background-color: var(--api-atencao-bg, var(--ui-tint-amber-bg)); border-color: var(--api-atencao-borda, var(--ui-tint-amber-border)); color: var(--api-atencao-texto, var(--ui-tint-amber-text))">
-                                        <span class="font-semibold">{{ implode(', ', $semPreco) }} não se oferece.</span>
-                                        A origem devolve emolumento R$ 0,00, e valor zero significa
-                                        <span class="font-semibold">desconhecido</span>, nunca grátis. Sem preço
-                                        confiável a UF sai da venda — falhar fechado é melhor do que virar surpresa
-                                        na fatura.
+                                        <span class="font-semibold">Fora da venda: {{ implode(', ', $semPreco) }}.</span>
+                                        A origem devolve emolumento R$ 0,00 — preço desconhecido, não gratuito. O
+                                        orçamento responde <code class="font-mono bg-white/70 px-1 rounded">disponivel: false</code>
+                                        nessas UFs; não dispare o POST.
                                     </p>
                                 @endif
                             </div>
@@ -750,41 +755,40 @@
                         <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
                             <h2 class="{{ $tituloSecao }}">Limites e desempenho</h2>
                             <p class="{{ $legendaSecao }} max-w-3xl">
-                                Números medidos em produção. Onde está "não medido", é porque não medimos — e um
-                                número chutado aqui viraria SLA que ninguém verificou.
+                                Números medidos em produção. "Não medido" é falta de amostra — nenhum valor aqui é
+                                estimativa.
                             </p>
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-gray-200 border-b border-gray-200">
                             <div class="p-3 sm:p-4">
-                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Tempo típico</p>
+                                <p class="text-base font-semibold text-gray-900">Tempo típico</p>
                                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['latencia_p50_s'] ? $limites['latencia_p50_s'].'s' : 'não medido' }}</p>
                             </div>
                             <div class="p-3 sm:p-4">
-                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">p95</p>
-                                <p class="text-lg font-bold text-gray-400 mt-0.5">{{ $limites['latencia_p95_s'] ? $limites['latencia_p95_s'].'s' : 'não medido' }}</p>
+                                <p class="text-base font-semibold text-gray-900">p95</p>
+                                <p class="text-lg font-bold text-gray-500 mt-0.5">{{ $limites['latencia_p95_s'] ? $limites['latencia_p95_s'].'s' : 'não medido' }}</p>
                             </div>
                             <div class="p-3 sm:p-4">
-                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Teto por hora</p>
+                                <p class="text-base font-semibold text-gray-900">Teto por hora</p>
                                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['teto_hora'] ?? '—' }}</p>
                             </div>
                             <div class="p-3 sm:p-4">
-                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Timeout máximo</p>
+                                <p class="text-base font-semibold text-gray-900">Timeout máximo</p>
                                 <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['timeout_maximo_s'] ? $limites['timeout_maximo_s'].'s' : '—' }}</p>
                             </div>
                         </div>
 
                         <div class="p-4 sm:p-5 grid gap-3 lg:grid-cols-2">
                             <p class="text-sm text-gray-700 leading-relaxed">
-                                <span class="font-semibold">De onde vem o tempo:</span> dos ~{{ $limites['latencia_p50_s'] }}s
-                                típicos, cerca de 85% é a origem varrendo os cartórios. Essa parte é intocável — não
-                                há otimização nossa que a reduza.
+                                <span class="font-semibold">De onde vem o tempo:</span> cerca de 85% dos
+                                ~{{ $limites['latencia_p50_s'] }}s típicos é a origem varrendo os cartórios. Dimensione
+                                o seu timeout por esse número e não conte com redução.
                             </p>
                             <p class="text-sm text-gray-700 leading-relaxed">
                                 <span class="font-semibold">Sobre o teto:</span> a origem exige sessão única por conta,
-                                então as corridas são serializadas. O número acima é o limite real de uma conta, não
-                                uma cota comercial. Volume acima disso exige combinar antes — não adianta paralelizar
-                                do seu lado.
+                                então os pedidos são serializados. É limite técnico, não cota comercial: acima dele a
+                                fila cresce e paralelizar do seu lado não acelera. Para volume maior, combine antes.
                             </p>
                         </div>
                     </section>
@@ -810,9 +814,9 @@
 
                     <div class="border border-gray-300 rounded bg-white p-4 sm:p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
                         <div class="min-w-0">
-                            <p class="text-sm font-semibold text-gray-900">Quer ser dos primeiros a integrar?</p>
+                            <p class="text-sm font-semibold text-gray-900">Vai integrar?</p>
                             <p class="text-sm text-gray-600 leading-relaxed mt-1 max-w-2xl">
-                                A ordem de liberação segue a demanda real. Diga o volume que você espera e em quais UFs.
+                                Diga o volume que você espera e em quais UFs. A ordem de liberação segue a demanda.
                             </p>
                         </div>
                         <a href="{{ $suporteUrl }}" data-link
@@ -983,7 +987,7 @@
                 // A primeira seção AINDA visível na ordem do documento é a que se está lendo —
                 // pegar a última que entrou faria o índice pular ao rolar para cima.
                 const ordem = Object.keys(itens);
-                for (let i = 0; i < ordem.length; i++) {
+                for (let i = 0; i <ordem.length; i++) {
                     if (visiveis.has(ordem[i])) { marcar(ordem[i]); return; }
                 }
             }, { rootMargin: '-72px 0px -55% 0px', threshold: 0 });

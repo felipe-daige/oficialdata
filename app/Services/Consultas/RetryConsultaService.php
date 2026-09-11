@@ -102,7 +102,7 @@ class RetryConsultaService
                 // Dourados. O card de reconsulta exibia o teto — número que nunca foi debitado de
                 // ninguém. `$precosAlvo` já traz o cotado por município/UF; o teto fica de reserva
                 // para o lote de plano, onde não há preço por fonte.
-                $custo = (float) ($precosAlvo[$chave] ?? ($fonte?->custoCreditos() ?? 0));
+                $custo = \App\Support\Consultas\ConsumoPlano::valor((int) $lote->user_id, (float) ($precosAlvo[$chave] ?? ($fonte?->custoCreditos() ?? 0)));
 
                 $base = [
                     'alvo_tipo' => $alvoTipo,
@@ -135,7 +135,8 @@ class RetryConsultaService
                 // execução. Sem espelhar isso aqui, a reconsulta COBRA e o job pula a fonte —
                 // e num `erro_participante` a marca antiga sobrevive intacta, o settlement lê
                 // "entregue" e a cobrança fica de pé sem uma única chamada ao provedor.
-                $foraDoAr = $this->registry->indisponivel($chave);
+                $foraDoAr = $this->registry->indisponivel($chave)
+                    || ($chave === 'protestos' && Fontes\Advocacia\ProtestosFonte::bloqueadaNoTrial((int) $lote->user_id));
 
                 // Entrada extra que a fonte exige (`advocacia.requisitos_alvo`: matrícula do
                 // imóvel, SQL, CAR, ano…) e que NÃO está no contexto persistido do alvo. A
@@ -366,10 +367,14 @@ class RetryConsultaService
     private function precosVendaDoAlvo(ConsultaLote $lote, string $alvoTipo, int $alvoId, array $contextoAlvo): array
     {
         $memo = $lote->id.':'.$alvoTipo.':'.$alvoId;
+        $fontes = (array) $lote->fontes_selecionadas;
+        if (Fontes\Advocacia\ProtestosFonte::bloqueadaNoTrial((int) $lote->user_id)) {
+            $fontes = array_values(array_diff($fontes, ['protestos']));
+        }
 
         return $this->precosVendaMemo[$memo] ??= $this->espelharCaminhosDiretos(
             app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)
-                ->precificar((array) $lote->fontes_selecionadas, (int) $lote->user_id, $contextoAlvo)['precos'],
+                ->precificar($fontes, (int) $lote->user_id, $contextoAlvo)['precos'],
         );
     }
 
@@ -731,7 +736,7 @@ class RetryConsultaService
      */
     public function precoPlanoRetry(ConsultaLote $lote): float
     {
-        return $this->aplicarDesconto(($lote->plano?->custo_creditos ?? 0));
+        return \App\Support\Consultas\ConsumoPlano::valor((int) $lote->user_id, $this->aplicarDesconto(($lote->plano?->custo_creditos ?? 0)));
     }
 
     private function precoPorFonte(float $custo): float

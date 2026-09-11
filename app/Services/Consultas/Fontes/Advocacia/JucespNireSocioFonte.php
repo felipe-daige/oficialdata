@@ -79,8 +79,23 @@ class JucespNireSocioFonte extends FonteDadosInfoSimples implements FonteComDiag
         $documento = Documento::normalizar((string) ($alvo['documento'] ?? ''));
         $chave = strtoupper((string) ($alvo['tipo_pessoa'] ?? '')) === 'PF' ? 'socio_cpf' : 'socio_cnpj';
 
+        // 🔴 O documento vai COM MÁSCARA, e isto não é cosmético: é a diferença entre achar e não
+        // achar. MEDIDO em 2026-09-09 contra o portal logado (certificado A1, sessão própria), no
+        // mesmo campo `txtDocumentoSocio` que a origem preenche por trás:
+        //
+        //     23004658844      -> "Resultados 0 - 0 de 0"   (nenhuma empresa)
+        //     230.046.588-44   -> "Resultados 1 - 4 de 4"   (quatro empresas)
+        //
+        // O alvo dos dois foi o mesmo homem — sócio com as 20.000 cotas, o capital INTEIRO, da SD
+        // STUDENT TRAVEL LTDA (NIRE 35222991134), vínculo certificado pela própria JUCESP na
+        // `jucesp_simplificada` minutos antes. Enviar dígitos crus custou 5 `612` BILLABLE em
+        // alvos que tinham resposta, e me levou a declarar a fonte quebrada quando o defeito era
+        // a grafia do parâmetro — exatamente o risco que o README do provedor descreve.
+        //
+        // Por isso `Documento::formatar()` e não `normalizar()`: a normalização é a nossa
+        // convenção interna de armazenamento, e o que a ORIGEM lê é a máscara.
         return [
-            $chave => $documento,
+            $chave => Documento::formatar($documento) ?? $documento,
             // Empresa que o alvo DEIXOU é justamente o que interessa numa diligência (patrimônio
             // transferido, fraude à execução). Excluí-las por padrão esconderia o histórico.
             'inclui_inativas' => config('advocacia.jucesp.inclui_inativas', true) ? '1' : '0',

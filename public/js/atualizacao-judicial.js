@@ -262,7 +262,7 @@
         function linhaDl(rotulo, valor, forte) {
             const peso = forte ? 'font-bold text-gray-900' : 'text-gray-700';
             return '<div class="flex items-baseline justify-between gap-2">'
-                + '<dt class="text-xs text-gray-500">' + rotulo + '</dt>'
+                + '<dt class="text-sm text-gray-500">' + rotulo + '</dt>'
                 + '<dd class="' + peso + ' font-mono text-sm">' + valor + '</dd>'
                 + '</div>';
         }
@@ -303,7 +303,7 @@
             atualizarBotoesExport();
 
             if (!m) {
-                el('totais').innerHTML = '<p class="text-xs text-gray-400">Preencha um lançamento com valor e data para ver o cálculo.</p>';
+                el('totais').innerHTML = '<p class="text-sm text-gray-400">Preencha um lançamento com valor e data para ver o cálculo.</p>';
                 el('honorarios').innerHTML = '';
                 el('linhas').innerHTML = '';
                 el('regime-label').textContent = '';
@@ -340,7 +340,7 @@
             const caixaAvisos = el('avisos');
             if (avisos.length) {
                 caixaAvisos.innerHTML = avisos.map(function (a) {
-                    return '<p class="text-[11px]" style="color: ' + a[0] + '">' + a[1] + '</p>';
+                    return '<p class="text-sm" style="color: ' + a[0] + '">' + a[1] + '</p>';
                 }).join('');
                 caixaAvisos.classList.remove('hidden');
             } else {
@@ -353,7 +353,7 @@
                     .filter(Boolean).join(' · ');
                 return '<tr>'
                     + '<td class="px-2 py-1.5"><span class="block text-gray-800">' + desc + '</span>'
-                    + '<span class="block text-[10px] text-gray-400">' + meta + '</span></td>'
+                    + '<span class="block text-sm text-gray-400">' + meta + '</span></td>'
                     + '<td class="px-2 py-1.5 text-right font-mono">' + formatarBRL(l.valor_corrigido_cents) + '</td>'
                     + '<td class="px-2 py-1.5 text-right font-mono">' + formatarBRL(l.juros_cents) + '</td>'
                     + '</tr>';

@@ -8,7 +8,8 @@ use App\Services\Admin\TrilhaConsultasService;
 use Illuminate\Http\Request;
 
 /**
- * Trilha global das consultas — uma linha por FONTE, de todos os usuários. Gate: EnsureAdmin.
+ * Trilha global das consultas — uma linha por LOTE, de todos os usuários, expansível nas fontes
+ * daquele pedido. Gate: EnsureAdmin.
  *
  * Read-only de propósito. O caminho que já existia para ver a conta de alguém era a impersonação,
  * que troca a sessão e ainda assim mostra a tela DO CLIENTE — onde o código do provedor não
@@ -37,8 +38,16 @@ class AdminTrilhaConsultasController extends Controller
             'q' => trim((string) $request->input('q')),
         ];
 
+        $lotes = $this->trilha->lotes($filtros)->withQueryString();
+
         $data = [
-            'linhas' => $this->trilha->linhas($filtros)->withQueryString(),
+            'lotes' => $lotes,
+            // As fontes de todos os lotes da página, de uma vez: abrir um lote não vale uma
+            // viagem ao servidor numa tela cujo maior pedido real tem 18 alvos.
+            'linhasPorLote' => $this->trilha->linhasDosLotes(
+                $filtros,
+                collect($lotes->items())->pluck('id')->all()
+            )->groupBy('lote_id'),
             'resumo' => $this->trilha->resumo($filtros),
             // O que já cobrou e ainda não fechou: sem isto a tela nega um pedido que existe.
             'emAndamento' => $this->trilha->emAndamento($filtros),

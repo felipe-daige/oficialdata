@@ -60,6 +60,7 @@ return new class extends Migration
                 // Setado em TrocarPlanoMercadoPago, consumido/limpo por ConcederCreditosService na
                 // 1ª concessão do tier destino (expira antigo pro-rata + concede novo pro-rata).
                 $table->jsonb('proration_pendente')->nullable();
+                $table->jsonb('acordo_personalizado')->nullable();
                 $table->timestamps();
             });
         }

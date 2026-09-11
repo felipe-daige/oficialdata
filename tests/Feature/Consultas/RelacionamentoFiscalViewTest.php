@@ -60,9 +60,21 @@ it('CFOP: renderiza descrição + valor + qtd e oferece seletor Top N como produ
     expect($html)->toContain('VENDA TIPO 8');     // todas as linhas no DOM
 });
 
-it('degrada sem erro quando fiscal é null', function () {
-    $html = Blade::render('@include("autenticado.consulta.partials.relacionamento-fiscal", ["fiscal" => $fiscal])', ['fiscal' => null]);
-    expect($html)->toContain('Sem movimentação');
+// Sem nota no acervo, o card inteiro SOME — não vira caixa vazia dizendo "sem movimentação"
+// logo abaixo da fonte que o cliente acabou de pagar. A regra é da partial, não do chamador:
+// `_resultado-card` também barra, mas quem inclui a partial em tela nova não precisa saber disso.
+it('não renderiza card nenhum quando não há movimentação', function () {
+    foreach ([null, []] as $vazio) {
+        $html = Blade::render('@include("autenticado.consulta.partials.relacionamento-fiscal", ["fiscal" => $fiscal])', ['fiscal' => $vazio]);
+
+        expect(trim($html))->toBe('');
+    }
+});
+
+it('some também quando o chamador não passa $fiscal', function () {
+    $html = Blade::render('@include("autenticado.consulta.partials.relacionamento-fiscal")');
+
+    expect(trim($html))->toBe('');
 });
 
 it('oferece seletor Top N (5/10/Todos) quando a lista excede 5 e marca extras como hidden', function () {

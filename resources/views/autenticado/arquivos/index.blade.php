@@ -17,26 +17,26 @@
 
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Meus Arquivos</h1>
-                <p class="text-xs text-gray-500 mt-1">Envie documentos e acesse os comprovantes preservados pela sua conta.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Meus Arquivos</h1>
+                <p class="text-sm text-gray-500 mt-1">Envie documentos e acesse os comprovantes preservados pela sua conta.</p>
             </div>
-            <span class="inline-flex self-start items-center px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #0b1f3a">
+            <span class="inline-flex self-start items-center px-2.5 py-1 rounded text-sm font-semibold text-white" style="background-color: #0b1f3a">
                 Plano {{ $planoArquivos->nome ?? 'Gratuito' }}
             </span>
         </div>
 
         @if(session('success'))
-            <div class="rounded border px-3 py-2.5 text-[12px]" style="background-color: var(--ui-tint-green-bg); border-color: var(--ui-tint-green-border); color: var(--ui-tint-green-text)">
+            <div class="rounded border px-3 py-2.5 text-sm" style="background-color: var(--ui-tint-green-bg); border-color: var(--ui-tint-green-border); color: var(--ui-tint-green-text)">
                 {{ session('success') }}
             </div>
         @endif
         @if(session('error'))
-            <div class="rounded border px-3 py-2.5 text-[12px]" style="background-color: var(--ui-tint-red-bg); border-color: var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
+            <div class="rounded border px-3 py-2.5 text-sm" style="background-color: var(--ui-tint-red-bg); border-color: var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
                 {{ session('error') }}
             </div>
         @endif
         @if($errors->any())
-            <div class="rounded border px-3 py-2.5 text-[12px]" style="background-color: var(--ui-tint-red-bg); border-color: var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
+            <div class="rounded border px-3 py-2.5 text-sm" style="background-color: var(--ui-tint-red-bg); border-color: var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
                 <ul class="list-disc pl-4 space-y-0.5">
                     @foreach($errors->all() as $erro)
                         <li>{{ $erro }}</li>
@@ -50,12 +50,12 @@
             <div class="px-4 py-4 sm:px-5 sm:py-5">
                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                     <div>
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">Armazenamento da conta</p>
+                        <p class="text-base font-semibold text-gray-900">Armazenamento da conta</p>
                         <p class="mt-1 text-2xl font-bold text-gray-900">
                             {{ $resumoArquivos['usado_formatado'] }}
-                            <span class="text-sm font-normal text-gray-400">de {{ $resumoArquivos['quota_formatada'] }}</span>
+                            <span class="text-sm font-normal text-gray-500">de {{ $resumoArquivos['quota_formatada'] }}</span>
                         </p>
-                        <p class="text-[11px] text-gray-500 mt-1">
+                        <p class="text-sm text-gray-500 mt-1">
                             @if($quotaIlimitada)
                                 Seu plano não possui limite de armazenamento.
                             @else
@@ -66,20 +66,20 @@
                     @if(($espacoAddon['is_owner'] ?? false) && ($espacoAddon['tem_assinatura'] ?? false) && !$quotaIlimitada)
                         <div class="self-start text-right">
                             @if(($espacoAddon['pacotes'] ?? 0) > 0)
-                                <p class="text-[10px] text-gray-400 mb-1">{{ $espacoAddon['pacotes'] }} pacote(s) extra(s) ativo(s)</p>
+                                <p class="text-sm text-gray-500 mb-1">{{ $espacoAddon['pacotes'] }} pacote(s) extra(s) ativo(s)</p>
                             @endif
                             <input type="number" min="0" max="99" id="espaco-alvo" value="{{ $espacoAddon['pacotes'] }}"
                                 data-preco="{{ $espacoAddon['preco_mensal'] }}" data-fracao="{{ $espacoAddon['fracao'] }}"
                                 data-pacotes="{{ $espacoAddon['pacotes'] }}" data-saldo="{{ $espacoAddon['saldo'] }}"
                                 data-mb="{{ $espacoAddon['pacote_mb'] }}"
                                 class="w-16 text-sm border border-gray-300 rounded px-2 py-1.5 text-center align-middle mr-1">
-                            <button type="button" onclick="abrirModalEspaco()" class="inline-flex items-center justify-center px-3 py-2 rounded text-xs font-semibold text-white" style="background-color:var(--ui-action)">
+                            <button type="button" onclick="abrirModalEspaco()" class="inline-flex items-center justify-center px-3 py-2 rounded text-sm font-semibold text-white" style="background-color:var(--ui-action)">
                                 Contratar espaço
                             </button>
-                            <p class="text-[10px] text-gray-400 mt-1">+{{ number_format($espacoAddon['pacote_mb'] / 1024, 0) }} GB por R$ {{ number_format($espacoAddon['preco_mensal'], 2, ',', '.') }}/mês</p>
+                            <p class="text-sm text-gray-500 mt-1">+{{ number_format($espacoAddon['pacote_mb'] / 1024, 0) }} GB por R$ {{ number_format($espacoAddon['preco_mensal'], 2, ',', '.') }}/mês</p>
                         </div>
                     @else
-                        <a href="{{ route('app.planos') }}" data-link class="inline-flex self-start items-center justify-center px-3 py-2 rounded border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                        <a href="{{ route('app.planos') }}" data-link class="inline-flex self-start items-center justify-center px-3 py-2 rounded border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
                             Ver opções de espaço
                         </a>
                     @endif
@@ -87,7 +87,7 @@
 
                 @unless($quotaIlimitada)
                     <div class="mt-4">
-                        <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1.5">
+                        <div class="flex items-center justify-between text-sm text-gray-500 mb-1.5">
                             <span>Uso atual</span>
                             <span class="font-semibold" style="color: {{ $corUso }}">{{ number_format($percentual, 1, ',', '.') }}%</span>
                         </div>
@@ -100,19 +100,19 @@
 
             <div class="grid grid-cols-4 border-t border-gray-200 divide-x divide-gray-200">
                 <div class="px-3 py-3 sm:px-5">
-                    <p class="text-[10px] text-gray-400 uppercase tracking-wide">Total</p>
+                    <p class="text-sm text-gray-500">Total</p>
                     <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_arquivos'], 0, ',', '.') }}</p>
                 </div>
                 <div class="px-3 py-3 sm:px-5">
-                    <p class="text-[10px] text-gray-400 uppercase tracking-wide">Uploads</p>
+                    <p class="text-sm text-gray-500">Uploads</p>
                     <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_uploads'], 0, ',', '.') }}</p>
                 </div>
                 <div class="px-3 py-3 sm:px-5">
-                    <p class="text-[10px] text-gray-400 uppercase tracking-wide">Comprovantes</p>
+                    <p class="text-sm text-gray-500">Comprovantes</p>
                     <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_comprovantes'], 0, ',', '.') }}</p>
                 </div>
                 <div class="px-3 py-3 sm:px-5">
-                    <p class="text-[10px] text-gray-400 uppercase tracking-wide">Importados</p>
+                    <p class="text-sm text-gray-500">Importados</p>
                     <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_importados'] ?? 0, 0, ',', '.') }}</p>
                 </div>
             </div>
@@ -121,7 +121,7 @@
         {{-- Upload compacto --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Enviar arquivos</span>
+                <span class="text-base font-semibold text-gray-900">Enviar arquivos</span>
             </div>
             <form action="{{ route('app.arquivos.store') }}" method="POST" enctype="multipart/form-data" class="p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-3">
                 @csrf
@@ -130,11 +130,11 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 16V4m0 0L8 8m4-4l4 4M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"></path>
                     </svg>
                     <div class="min-w-0 flex-1">
-                        <input type="file" name="arquivos[]" multiple required accept="{{ $accept }}" class="block w-full text-[11px] text-gray-500 file:mr-3 file:rounded file:border-0 file:px-3 file:py-1 file:text-[11px] file:font-semibold file:text-gray-700 file:bg-gray-100">
-                        <span class="block text-[10px] text-gray-400 mt-0.5 truncate">até {{ $uploadMaximoMb }} MB cada · máx. {{ $uploadMaximoPorLote }} por envio · PDF, XML, TXT, CSV, XLS, XLSX, ZIP, JPG, PNG</span>
+                        <input type="file" name="arquivos[]" multiple required accept="{{ $accept }}" class="block w-full text-sm text-gray-500 file:mr-3 file:rounded file:border-0 file:px-3 file:py-1 file:text-sm file:font-semibold file:text-gray-700 file:bg-gray-100">
+                        <span class="block text-sm text-gray-500 mt-0.5 break-words">até {{ $uploadMaximoMb }} MB cada · máx. {{ $uploadMaximoPorLote }} por envio · PDF, XML, TXT, CSV, XLS, XLSX, ZIP, JPG, PNG</span>
                     </div>
                 </label>
-                <button type="submit" class="shrink-0 px-4 py-2 rounded text-xs font-semibold text-white hover:opacity-90" style="background-color: var(--ui-action)">
+                <button type="submit" class="shrink-0 px-4 py-2 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color: var(--ui-action)">
                     Enviar para o OficialData
                 </button>
             </form>
@@ -148,22 +148,22 @@
                             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m2.35-5.65a8 8 0 11-16 0 8 8 0 0116 0z"></path>
                             </svg>
-                            <input type="search" name="q" value="{{ $buscaArquivos }}" placeholder="Buscar por nome ou formato" class="w-full rounded border border-gray-300 py-2 pl-9 pr-3 text-xs focus:border-gray-700 focus:ring-0">
+                            <input type="search" name="q" value="{{ $buscaArquivos }}" placeholder="Buscar por nome ou formato" class="w-full rounded border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-gray-700 focus:ring-0">
                         </div>
-                        <select name="origem" class="rounded border border-gray-300 px-3 py-2 text-xs text-gray-700 focus:border-gray-700 focus:ring-0">
+                        <select name="origem" class="rounded border border-gray-300 px-3 py-2 text-sm text-gray-700 focus:border-gray-700 focus:ring-0">
                             <option value="todos" @selected($origemArquivos === 'todos')>Todos os arquivos</option>
                             <option value="upload" @selected($origemArquivos === 'upload')>Enviados por mim</option>
                             <option value="comprovante" @selected($origemArquivos === 'comprovante')>Comprovantes</option>
                             <option value="importacao" @selected($origemArquivos === 'importacao')>Importados (EFD/XML)</option>
                         </select>
-                        <button type="submit" class="rounded px-4 py-2 text-xs font-semibold text-white" style="background-color: #374151">Filtrar</button>
+                        <button type="submit" class="rounded px-4 py-2 text-sm font-semibold text-white" style="background-color: #374151">Filtrar</button>
                     </form>
                 </div>
 
                 <div class="bg-white rounded border border-gray-300 overflow-hidden">
                     <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200 flex items-center justify-between gap-3">
-                        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Arquivos armazenados</span>
-                        <span class="text-[10px] text-gray-400">{{ number_format($arquivos->total(), 0, ',', '.') }} resultado(s)</span>
+                        <span class="text-base font-semibold text-gray-900">Arquivos armazenados</span>
+                        <span class="text-sm text-gray-500">{{ number_format($arquivos->total(), 0, ',', '.') }} resultado(s)</span>
                     </div>
 
                     @if($arquivos->isEmpty())
@@ -172,7 +172,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
                             </svg>
                             <p class="text-sm font-semibold text-gray-700 mt-3">Nenhum arquivo encontrado</p>
-                            <p class="text-[11px] text-gray-500 mt-1">Envie um documento ou ajuste os filtros da busca.</p>
+                            <p class="text-sm text-gray-500 mt-1">Envie um documento ou ajuste os filtros da busca.</p>
                         </div>
                     @else
                         {{-- Desktop --}}
@@ -187,11 +187,11 @@
                                 </colgroup>
                                 <thead>
                                     <tr class="border-b border-gray-200 bg-white">
-                                        <th class="px-4 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Arquivo</th>
-                                        <th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Origem</th>
-                                        <th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tamanho</th>
-                                        <th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Data</th>
-                                        <th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Ações</th>
+                                        <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Arquivo</th>
+                                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Origem</th>
+                                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Tamanho</th>
+                                        <th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Data</th>
+                                        <th class="px-3 py-2 text-right text-sm font-semibold text-gray-600">Ações</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100">
@@ -199,7 +199,7 @@
                                         <tr class="hover:bg-gray-50">
                                             <td class="px-4 py-3">
                                                 <div class="flex items-center gap-3 min-w-0">
-                                                    <span class="w-9 h-9 shrink-0 rounded border border-gray-200 bg-gray-50 flex items-center justify-center text-[9px] font-bold text-gray-600">{{ $arquivo['extensao'] }}</span>
+                                                    <span class="w-9 h-9 shrink-0 rounded border border-gray-200 bg-gray-50 flex items-center justify-center text-sm font-bold text-gray-600">{{ $arquivo['extensao'] }}</span>
                                                     <div class="min-w-0 flex-1">
                                                         @if($arquivo['previewavel'])
                                                             <a href="{{ route('app.arquivos.preview', $arquivo['id']) }}" target="_blank" rel="noopener"
@@ -208,23 +208,23 @@
                                                                 data-download-url="{{ route('app.arquivos.download', $arquivo['id']) }}"
                                                                 onclick="return window.abrirPreviewArquivo ? window.abrirPreviewArquivo(event, this) : true"
                                                                 class="block w-full max-w-full text-left group" title="Visualizar {{ $arquivo['nome'] }}">
-                                                                <span class="block text-xs font-medium text-gray-900 truncate group-hover:underline" style="color: var(--ui-action)">{{ $arquivo['nome'] }}</span>
+                                                                <span class="block text-sm font-medium text-gray-900 truncate group-hover:underline" style="color: var(--ui-action)">{{ $arquivo['nome'] }}</span>
                                                             </a>
                                                         @else
-                                                            <p class="text-xs font-medium text-gray-900 truncate" title="{{ $arquivo['nome'] }}">{{ $arquivo['nome'] }}</p>
+                                                            <p class="text-sm font-medium text-gray-900 truncate" title="{{ $arquivo['nome'] }}">{{ $arquivo['nome'] }}</p>
                                                         @endif
                                                         @if($arquivo['dono_documento'])
-                                                            <p class="text-[10px] text-gray-500 truncate" title="CNPJ do documento">
+                                                            <p class="text-sm text-gray-500 truncate" title="CNPJ do documento">
                                                                 <span class="font-semibold">{{ $arquivo['dono_documento'] }}</span>@if($arquivo['dono_nome']) · {{ $arquivo['dono_nome'] }}@endif
                                                             </p>
                                                         @else
-                                                            <p class="text-[10px] text-gray-400 truncate">{{ $arquivo['mime_type'] }}</p>
+                                                            <p class="text-sm text-gray-500 truncate">{{ $arquivo['mime_type'] }}</p>
                                                         @endif
                                                     </div>
                                                 </div>
                                             </td>
                                             <td class="px-3 py-3">
-                                                <span class="inline-flex px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" title="{{ $arquivo['origem_label'] }}" style="background-color: {{ $badgeOrigem[$arquivo['origem']][1] ?? '#047857' }}">
+                                                <span class="inline-flex px-2 py-0.5 rounded text-sm font-semibold text-white" title="{{ $arquivo['origem_label'] }}" style="background-color: {{ $badgeOrigem[$arquivo['origem']][1] ?? '#047857' }}">
                                                     {{ $badgeOrigem[$arquivo['origem']][0] ?? 'Sistema' }}
                                                 </span>
                                                 {{-- A referência é o que responde "de onde veio este arquivo?". O badge sozinho dizia
@@ -233,17 +233,17 @@
                                                 @if($arquivo['origem'] !== 'upload')
                                                     @if($arquivo['historico_url'])
                                                         <a href="{{ $arquivo['historico_url'] }}" data-link
-                                                           class="mt-1 block text-[10px] font-medium truncate hover:underline" style="color: var(--ui-action)"
+                                                           class="mt-1 block text-sm font-medium truncate hover:underline" style="color: var(--ui-action)"
                                                            title="Abrir a origem: {{ $arquivo['origem_ref'] ?? 'consulta que gerou este arquivo' }}">{{ $arquivo['origem_ref'] ?? 'Ver origem' }}</a>
                                                     @elseif($arquivo['origem_ref'])
-                                                        <span class="mt-1 block text-[10px] text-gray-500 truncate" title="{{ $arquivo['origem_ref'] }}">{{ $arquivo['origem_ref'] }}</span>
+                                                        <span class="mt-1 block text-sm text-gray-500 truncate" title="{{ $arquivo['origem_ref'] }}">{{ $arquivo['origem_ref'] }}</span>
                                                     @else
-                                                        <span class="mt-1 block text-[10px] text-gray-400 truncate" title="O registro da consulta que gerou este arquivo não existe mais — o arquivo continua seu e pode ser baixado.">Origem não localizada</span>
+                                                        <span class="mt-1 block text-sm text-gray-500 truncate" title="O registro da consulta que gerou este arquivo não existe mais — o arquivo continua seu e pode ser baixado.">Origem não localizada</span>
                                                     @endif
                                                 @endif
                                             </td>
-                                            <td class="px-3 py-3 text-[11px] text-gray-600">{{ $arquivo['tamanho_formatado'] }}</td>
-                                            <td class="px-3 py-3 text-[11px] text-gray-600">{{ $arquivo['modificado_em']->format('d/m/Y H:i') }}</td>
+                                            <td class="px-3 py-3 text-sm text-gray-600">{{ $arquivo['tamanho_formatado'] }}</td>
+                                            <td class="px-3 py-3 text-sm text-gray-600">{{ $arquivo['modificado_em']->format('d/m/Y H:i') }}</td>
                                             <td class="px-3 py-3">
                                                 <div class="flex items-center justify-end gap-1">
                                                     @if($arquivo['historico_url'])
@@ -333,21 +333,21 @@
                             @foreach($arquivos as $arquivo)
                                 <div class="p-4">
                                     <div class="flex items-start gap-3">
-                                        <span class="w-9 h-9 shrink-0 rounded border border-gray-200 bg-gray-50 flex items-center justify-center text-[9px] font-bold text-gray-600">{{ $arquivo['extensao'] }}</span>
+                                        <span class="w-9 h-9 shrink-0 rounded border border-gray-200 bg-gray-50 flex items-center justify-center text-sm font-bold text-gray-600">{{ $arquivo['extensao'] }}</span>
                                         <div class="min-w-0 flex-1">
-                                            <p class="text-xs font-semibold text-gray-900 break-words">{{ $arquivo['nome'] }}</p>
+                                            <p class="text-sm font-semibold text-gray-900 break-words">{{ $arquivo['nome'] }}</p>
                                             @if($arquivo['dono_documento'])
-                                                <p class="text-[10px] text-gray-500 mt-0.5 break-words">
+                                                <p class="text-sm text-gray-500 mt-0.5 break-words">
                                                     <span class="font-semibold">{{ $arquivo['dono_documento'] }}</span>@if($arquivo['dono_nome']) · {{ $arquivo['dono_nome'] }}@endif
                                                 </p>
                                             @endif
                                             <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                                                <span class="inline-flex px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $badgeOrigem[$arquivo['origem']][1] ?? '#047857' }}">{{ $badgeOrigem[$arquivo['origem']][0] ?? 'Sistema' }}</span>
-                                                <span class="text-[10px] text-gray-500">{{ $arquivo['tamanho_formatado'] }}</span>
-                                                <span class="text-[10px] text-gray-400">{{ $arquivo['modificado_em']->format('d/m/Y H:i') }}</span>
+                                                <span class="inline-flex px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $badgeOrigem[$arquivo['origem']][1] ?? '#047857' }}">{{ $badgeOrigem[$arquivo['origem']][0] ?? 'Sistema' }}</span>
+                                                <span class="text-sm text-gray-500">{{ $arquivo['tamanho_formatado'] }}</span>
+                                                <span class="text-sm text-gray-500">{{ $arquivo['modificado_em']->format('d/m/Y H:i') }}</span>
                                             </div>
                                             @if($arquivo['origem'] !== 'upload')
-                                                <p class="mt-1 text-[10px] {{ $arquivo['origem_ref'] ? 'text-gray-500' : 'text-gray-400' }} break-words">
+                                                <p class="mt-1 text-sm {{ $arquivo['origem_ref'] ? 'text-gray-500' : 'text-gray-500' }} break-words">
                                                     {{ $arquivo['origem_ref'] ?? 'Origem não localizada' }}
                                                 </p>
                                             @endif
@@ -360,15 +360,15 @@
                                                 data-preview-nome="{{ $arquivo['nome'] }}"
                                                 data-download-url="{{ route('app.arquivos.download', $arquivo['id']) }}"
                                                 onclick="return window.abrirPreviewArquivo ? window.abrirPreviewArquivo(event, this) : true"
-                                                class="flex-1 text-center rounded border px-3 py-2 text-[11px] font-semibold text-white" style="background-color: var(--ui-action); border-color: var(--ui-action)">Visualizar</a>
+                                                class="flex-1 text-center rounded border px-3 py-2 text-sm font-semibold text-white" style="background-color: var(--ui-action); border-color: var(--ui-action)">Visualizar</a>
                                         @endif
                                         @if($arquivo['baixavel'] ?? true)
-                                            <a href="{{ route('app.arquivos.download', $arquivo['id']) }}" class="flex-1 text-center rounded border border-gray-300 px-3 py-2 text-[11px] font-semibold text-gray-700">Baixar</a>
+                                            <a href="{{ route('app.arquivos.download', $arquivo['id']) }}" class="flex-1 text-center rounded border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">Baixar</a>
                                         @else
-                                            <span class="flex-1 text-center rounded border border-gray-200 px-3 py-2 text-[11px] font-semibold text-gray-400" title="Original não retido — as notas extraídas estão no seu acervo">Sem original</span>
+                                            <span class="flex-1 text-center rounded border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-500" title="Original não retido — as notas extraídas estão no seu acervo">Sem original</span>
                                         @endif
                                         @if($arquivo['historico_url'])
-                                            <a href="{{ $arquivo['historico_url'] }}" data-link class="flex-1 text-center rounded border border-gray-300 px-3 py-2 text-[11px] font-semibold text-gray-700">Ver origem</a>
+                                            <a href="{{ $arquivo['historico_url'] }}" data-link class="flex-1 text-center rounded border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700">Ver origem</a>
                                         @endif
                                         @if($arquivo['pode_excluir'])
                                             @php
@@ -408,7 +408,7 @@
                                             <form action="{{ route('app.arquivos.destroy', $arquivo['id']) }}" method="POST">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="rounded border border-gray-300 px-3 py-2 text-[11px] font-semibold" style="color: var(--ui-tint-red-text)"
+                                                <button type="submit" class="rounded border border-gray-300 px-3 py-2 text-sm font-semibold" style="color: var(--ui-tint-red-text)"
                                                     data-exclusao-nome="{{ $arquivo['nome'] }}"
                                                         data-exclusao-tamanho="{{ $arquivo['tamanho_formatado'] }}"
                                                         data-exclusao-extensao="{{ $arquivo['extensao'] }}"
@@ -434,7 +434,7 @@
                 @endif
         </div>
 
-        <div class="rounded border border-gray-300 bg-white px-4 py-3 text-[11px] text-gray-500 leading-relaxed">
+        <div class="rounded border border-gray-300 bg-white px-4 py-3 text-sm text-gray-500 leading-relaxed">
             <strong class="text-gray-700">O que aparece aqui?</strong> Uploads manuais, comprovantes preservados pelo sistema e os arquivos das suas importações EFD/XML — o peso de todos conta no armazenamento do plano. O SPED original das importações EFD pode ser baixado; lotes XML guardam só as notas extraídas (o arquivo bruto não é retido). Certificados digitais permanecem protegidos na área da Empresa.
         </div>
     </div>
@@ -454,10 +454,10 @@
                 <div class="flex items-center justify-between"><span class="text-gray-600">Pacotes de espaço</span><strong id="modal-espaco-qtd" class="text-gray-900"></strong></div>
                 <div class="flex items-center justify-between"><span class="text-gray-600">Espaço adicional</span><strong id="modal-espaco-gb" class="text-gray-900"></strong></div>
                 <div class="flex items-center justify-between"><span class="text-gray-600">Cobrança de hoje (pró-rata)</span><strong id="modal-espaco-hoje" class="text-gray-900"></strong></div>
-                <p id="modal-espaco-explica" class="text-[11px] text-gray-400 leading-relaxed"></p>
+                <p id="modal-espaco-explica" class="text-sm text-gray-500 leading-relaxed"></p>
                 <div class="flex items-center justify-between pt-2 border-t border-gray-100"><span class="text-gray-600">A partir do próximo ciclo</span><strong id="modal-espaco-mensal" class="text-gray-900"></strong></div>
                 <div class="flex items-center justify-between"><span class="text-gray-600">Seu saldo</span><strong id="modal-espaco-saldo" class="text-gray-900"></strong></div>
-                <p id="modal-espaco-erro" class="hidden text-[11px] leading-relaxed rounded px-2 py-1.5" style="color:var(--ui-tint-red-text);background-color:var(--ui-tint-red-bg)"></p>
+                <p id="modal-espaco-erro" class="hidden text-sm leading-relaxed rounded px-2 py-1.5" style="color:var(--ui-tint-red-text);background-color:var(--ui-tint-red-bg)"></p>
             </div>
 
             <x-slot:rodape>

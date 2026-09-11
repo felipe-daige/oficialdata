@@ -20,30 +20,32 @@
 
 <div class="mb-4 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
     <div class="min-w-0">
-        <a href="/app/importacao/efd" data-link id="btn-voltar-topo" class="inline-flex items-center gap-2 text-xs text-gray-600 hover:text-gray-900 hover:underline mb-3">
+        <a href="/app/importacao/efd" data-link id="btn-voltar-topo" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 hover:underline mb-3">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
             Voltar para importações
         </a>
-        <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
             Detalhe da Importação {{ $tipoLabel }}
         </h1>
-        <p class="text-xs text-gray-500 mt-1">Acompanhe o processamento do arquivo SPED e consulte o resultado consolidado da extração fiscal nesta página.</p>
+        <p class="text-sm text-gray-500 mt-1">Acompanhe o processamento do arquivo SPED e consulte o resultado consolidado da extração fiscal nesta página.</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 lg:justify-end">
             @if($isSped && $spedPeriodo)
-                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">
+                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">
                     {{ $spedPeriodo }}
                 </span>
             @endif
-            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="{{ $tipoStyle }}">
+            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="{{ $tipoStyle }}">
                 {{ $tipoLabel }}
             </span>
-            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="{{ $badgeStyle }}">
-                {{ $badgeLabel }}
-            </span>
+            @if(! $emProcessamento)
+                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="{{ $badgeStyle }}">
+                    {{ $badgeLabel }}
+                </span>
+            @endif
     </div>
 </div>
 

@@ -8,7 +8,8 @@ namespace App\Services\Api;
  * Maior acervo dos três abertos em 2026-09-02: **665 processos** na relação do CNPJ medido, com o
  * contador na mesma classe CSS do TJSP.
  *
- * 🔴 Este host esteve VETADO por uma medição feita só do host alemão. Pelo proxy BR responde `200`
+ * 🔴 Este host esteve VETADO por uma medição feita só do host alemão (que não é mais o nosso desde
+ * 2026-09-06: hoje responde direto também). Pelo proxy BR responde `200`
  * com o formulário completo — "sem rota do nosso host" nunca foi "o tribunal não atende".
  *
  * ⚠️ Só 1º grau: o `cposg` devolveu `503`/`404` no smoke.

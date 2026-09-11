@@ -1356,3 +1356,38 @@ test('as promessas de seguranca da chave sao verdade no banco e na resposta', fu
         // E continua utilizável pela aplicação — a garantia é sobre repouso, não conhecimento-zero.
         ->and($processo->fresh()->eproc_chave)->toBe('SEGREDO-DO-CLIENTE-99');
 });
+
+/**
+ * 🔴 O campo do e-SAJ NÃO pode ligar a oferta da chave do EPROC.
+ *
+ * `movimentacoes_nao_servidas` (e-SAJ: nesta captura a origem não serviu a lista) e
+ * `janela_movimentacoes` (eproc: a janela é estruturalmente de 10 eventos) descrevem cegueiras
+ * parecidas e consequências opostas. Só a segunda é comprável: `historicoTruncado()` liga o bloco
+ * "Histórico completo", cuja única ação é **informar a chave de acesso do eproc**. Num processo do
+ * TJSP e-SAJ essa chave não abre nada — seria pedir credencial para comprar coisa nenhuma.
+ *
+ * O caso perigoso é o do meio, e é o que este teste crava: processo que JÁ tinha movimentações de
+ * uma captura boa e depois recebe uma captura decepada. Aí os dois guardas de `historicoTruncado()`
+ * (`eventos_janela` e "ato mais antigo posterior à distribuição") passam a ter insumo, e reusar o
+ * campo do eproc faria a oferta aparecer.
+ */
+test('captura do e-SAJ sem trilha nao liga a oferta da chave do eproc', function () {
+    $processo = processoDaTrilha($this->user->id, [
+        'numero_cnj' => '10083157920198260019',
+        'distribuicao_em' => '2019-08-05',
+        'extras' => ['movimentacoes_nao_servidas' => true],
+    ]);
+
+    // Movimentação de uma captura ANTERIOR, bem posterior à distribuição: é exatamente o insumo
+    // que faria a prova de corte do eproc passar, se o campo fosse compartilhado.
+    ProcessoMovimentacao::create([
+        'processo_id' => $processo->id,
+        'data' => '2025-03-11',
+        'texto' => 'Remetidos os Autos para o Arquivo Geral',
+        'hash' => ProcessoMovimentacao::hashDe('2025-03-11', 'arquivo geral'),
+        'tier' => 'RELEVANTE',
+        'detectada_em' => '2026-09-09 06:00:00',
+    ]);
+
+    expect($processo->fresh()->historicoTruncado())->toBeFalse();
+});

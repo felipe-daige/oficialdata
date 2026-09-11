@@ -1,0 +1,1215 @@
+{
+    "data": [
+        {
+            "pagina_atual": 1,
+            "paginas": 1,
+            "total_encontrado": 30,
+            "fichas_truncadas": 5,
+            "processos": [
+                {
+                    "numero_processo": "0000284-04.1968.4.01.3900",
+                    "classe": "EXECUÇÃO DE TÍTULO EXTRAJUDICIAL (12154)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Dívida Pública Mobiliária (10182) - Títulos da Dívida Pública (10184",
+                    "orgao_julgador": "7ª Vara Federal de Execução Fiscal da SJPA Endereço Rua Domingos Marreiros, 598, - até 1283/1284, Umarizal, BELéM - PA - CEP: 66055-210",
+                    "jurisdicao": "Seção Judiciária do Pará",
+                    "data_distribuicao": "25/06/1999",
+                    "movimentacoes": [
+                        "14/11/2023 14:53:41 - Arquivado Definitivamente",
+                        "10/11/2023 17:34:44 - Recebidos os autos",
+                        "10/11/2023 17:34:43 - Juntada de petição inicial"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 10/11/2023 17:34:26 - CERTIDÃO DE TRÂNSITO EM JULGADO (CERTIDÃO DE TRÂNSITO EM JULGADO)",
+                        "VISUALIZAR DOCUMENTOS 12/09/2023 13:07:02 - DECISÃO TERMINATIVA (DECISÃO MONOCRÁTICA TERMINATIVA)",
+                        "VISUALIZAR DOCUMENTOS 14/08/2023 21:37:15 - DESPACHO (DESPACHO)"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=0074a45f6324e7ad9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 3,
+                            "capturados": 3,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 3,
+                            "capturados": 3,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000004-38.1979.4.01.4000",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - Pedidos Genéricos Relativos aos Benefícios em Espécie (6173) - Restituição ao Erário (14833) - Ação Regressiva (14835",
+                    "orgao_julgador": "2ª Vara Federal Cível da SJPI Endereço Avenida Miguel Rosa, 7315, (Zona Sul) - de 3817 ao fim - lado ímpar, Redenção, TERESINA - PI - CEP: 64018-550",
+                    "jurisdicao": "Seção Judiciária do Piauí",
+                    "data_distribuicao": "05/03/1990",
+                    "movimentacoes": [
+                        "08/08/2024 12:43:58 - Processo suspenso por depender do julgamento de outra causa, de outro juízo ou declaração incidente em AGUARDANDO JULGAMENTO DE AGRAVO",
+                        "24/02/2023 03:30:12 - Decorrido prazo de JOSE PORTELA NAZAR em 23/02/2023 23:59.",
+                        "24/02/2023 03:30:12 - Decorrido prazo de ORGANIZACAO TECNICA DE CONSTRUCOES em 23/02/2023 23:59.",
+                        "24/02/2023 03:30:12 - Decorrido prazo de INSTITUTO DE ADMINISTRACAO FINANC DA PREV E ASSIST SOCIAL - IAPAS em 23/02/2023 23:59.",
+                        "06/12/2022 00:44:50 - Publicado Intimação - Usuário do Sistema em 06/12/2022.",
+                        "06/12/2022 00:44:48 - Publicado Intimação - Usuário do Sistema em 06/12/2022.",
+                        "05/12/2022 08:32:09 - Disponibilizado no DJ Eletrônico em 05/12/2022",
+                        "05/12/2022 08:32:02 - Disponibilizado no DJ Eletrônico em 05/12/2022",
+                        "30/11/2022 17:04:01 - Expedição de Outros documentos.",
+                        "30/11/2022 17:03:58 - Expedição de Outros documentos.",
+                        "30/11/2022 16:54:14 - Juntada de certidão de processo migrado",
+                        "30/11/2022 16:51:12 - Juntada de volume"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=cbdec5a05ccd10009ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 12,
+                            "capturados": 12,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000027-85.1981.4.01.3200",
+                    "classe": "EXECUÇÃO FISCAL (1116)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Contribuições (6031) - Contribuições Previdenciárias (6048",
+                    "orgao_julgador": "5ª Vara Federal de Execução Fiscal da SJAM Endereço Avenida André Araújo, 25, Aleixo, MANAUS - AM - CEP: 69060-000",
+                    "jurisdicao": "Seção Judiciária do Amazonas",
+                    "data_distribuicao": "07/05/1999",
+                    "movimentacoes": [
+                        "03/09/2026 18:00:48 - Arquivado Definitivamente",
+                        "03/09/2026 17:57:10 - Juntada de Certidão 03/09/2026 17:57:10 - Certidão de Trânsito em Julgado (Certidão de Trânsito em Julgado)",
+                        "02/09/2026 14:48:32 - Juntada de ciência",
+                        "24/08/2026 13:36:45 - Expedida/certificada a comunicação eletrônica",
+                        "19/08/2026 08:25:02 - Juntada de petição intercorrente",
+                        "24/07/2026 15:15:26 - Expedida/certificada a comunicação eletrônica",
+                        "17/07/2026 12:38:10 - Processo devolvido à Secretaria",
+                        "17/07/2026 12:38:10 - Extinto o processo por ausência de pressupostos processuais 17/07/2026 12:38:10 - Sentença Tipo C (Sentença Tipo C)",
+                        "04/07/2025 16:01:25 - Conclusos para julgamento",
+                        "04/07/2025 16:01:17 - Juntada de Certidão",
+                        "04/07/2025 15:58:15 - Processo Desarquivado",
+                        "04/07/2025 15:56:02 - Juntada de certidão de processo migrado",
+                        "12/04/2024 10:27:42 - Arquivado Provisoramente",
+                        "11/04/2024 11:53:58 - Juntada de certidão de processo migrado"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 03/09/2026 17:57:10 - CERTIDÃO DE TRÂNSITO EM JULGADO (CERTIDÃO DE TRÂNSITO EM JULGADO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=77ea8a8a33196c4ca4cfe1ff4bd1ad50f12508038c5c97a5",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 14,
+                            "capturados": 14,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 1,
+                            "capturados": 1,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000397-32.1984.4.01.3500",
+                    "classe": "EXECUÇÃO FISCAL (1116)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Contribuições (6031) - Contribuições Especiais (6071) - FGTS/Fundo de Garantia Por Tempo de Serviço (6085",
+                    "orgao_julgador": "12ª Vara Federal de Execução Fiscal da SJGO Endereço Rua 19, 244, Setor Central, GOIâNIA - GO - CEP: 74030-090",
+                    "jurisdicao": "Seção Judiciária de Goiás",
+                    "data_distribuicao": "26/04/1999",
+                    "movimentacoes": [
+                        "05/05/2022 11:10:32 - Processo Suspenso ou Sobrestado Por decisão judicial",
+                        "02/03/2022 23:33:34 - Juntada de certidão de processo migrado",
+                        "02/03/2022 23:33:33 - Juntada de volume"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=1cfaffec235086e59ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 3,
+                            "capturados": 3,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000256-94.1985.4.01.3300",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Sistema Remuneratório e Benefícios (10288) - Complementação de Benefício/Ferroviário (10243",
+                    "orgao_julgador": "6ª Vara Federal Cível da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "26/06/1990",
+                    "movimentacoes": [
+                        "24/08/2026 13:33:55 - Juntada de Certidão",
+                        "24/08/2026 13:33:55 - Expedida/certificada a comunicação eletrônica 24/08/2026 13:33:53 - Ato ordinatório (Ato ordinatório)",
+                        "24/08/2026 13:33:55 - Ato ordinatório praticado 24/08/2026 13:33:53 - Ato ordinatório (Ato ordinatório)",
+                        "22/05/2026 00:04:48 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 21/05/2026 23:59.",
+                        "28/04/2026 01:25:57 - Decorrido prazo de UNIÃO FEDERAL em 27/04/2026 23:59.",
+                        "25/03/2026 11:51:23 - Juntada de certidão",
+                        "25/03/2026 11:18:22 - Expedida/certificada a comunicação eletrônica",
+                        "25/03/2026 11:15:30 - Juntada de certidão",
+                        "24/03/2026 18:25:21 - Juntada de Vistos em inspeção - em ordem",
+                        "24/03/2026 16:36:19 - Expedição de Outros documentos.",
+                        "06/02/2026 00:05:28 - Decorrido prazo de MICHEL NEVES SIMAS em 05/02/2026 23:59.",
+                        "06/02/2026 00:05:28 - Decorrido prazo de MARIA DAS GRACAS NEVES SIMAS em 05/02/2026 23:59.",
+                        "06/02/2026 00:05:27 - Decorrido prazo de SONIA ANGELA SIMAS ALVES em 05/02/2026 23:59.",
+                        "06/02/2026 00:05:27 - Decorrido prazo de CARLOS ALBERTO SIMAS em 05/02/2026 23:59.",
+                        "06/02/2026 00:05:27 - Decorrido prazo de RODRIGO FERNANDES SIMAS em 05/02/2026 23:59."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 24/08/2026 13:33:52 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 12/12/2025 15:31:21 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 31/07/2025 10:53:56 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 22/05/2025 11:10:03 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 17/02/2025 08:46:17 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 06/08/2024 14:47:25 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 19/09/2023 10:02:53 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 04/05/2023 10:31:46 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 13/04/2023 12:58:50 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 12/01/2023 15:32:33 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 20/09/2022 12:21:24 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 17/08/2022 09:21:02 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 14/07/2022 12:29:09 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 28/06/2022 12:27:13 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 25/05/2022 14:35:10 - DECISÃO (DECISÃO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=3c6bcac9125ab18f9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 484,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 18,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0003024-38.1986.4.01.3500",
+                    "classe": "MANDADO DE SEGURANÇA CÍVEL (120)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Crédito Tributário (5986) - CND/Certidão Negativa de Débito (5999",
+                    "orgao_julgador": "3ª Vara Federal Cível da SJGO Endereço Rua 19, 244, Setor Central, GOIâNIA - GO - CEP: 74030-090",
+                    "jurisdicao": "Seção Judiciária de Goiás",
+                    "data_distribuicao": "04/10/2000",
+                    "movimentacoes": [
+                        "27/09/2024 19:05:40 - Arquivado Definitivamente",
+                        "16/07/2024 12:16:16 - Juntada de certidão",
+                        "05/07/2024 10:35:26 - Juntada de certidão",
+                        "04/07/2024 17:30:23 - Expedição de Outros documentos.",
+                        "01/07/2024 16:17:17 - Juntada de certidão",
+                        "19/06/2024 12:09:57 - Juntada de petição intercorrente",
+                        "13/06/2024 17:04:18 - Expedida/certificada a comunicação eletrônica",
+                        "23/05/2024 14:07:10 - Processo devolvido à Secretaria",
+                        "23/05/2024 14:07:09 - Proferido despacho de mero expediente 23/05/2024 14:07:09 - Despacho (Despacho)",
+                        "21/05/2024 17:34:14 - Conclusos para despacho",
+                        "09/05/2024 11:23:03 - Juntada de certidão de processo migrado",
+                        "09/05/2024 11:22:48 - Juntada de volume"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 23/05/2024 14:07:09 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=86a8d945f23e26a8a4cfe1ff4bd1ad50f12508038c5c97a5",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 12,
+                            "capturados": 12,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 1,
+                            "capturados": 1,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0005768-76.1986.4.01.3800",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Sistema Remuneratório e Benefícios (10288) - Complementação de Benefício/Ferroviário (10243",
+                    "orgao_julgador": "10ª Vara Federal Cível da SJMG Endereço Avenida Álvares Cabral, 1805, - de 791/792 ao fim, Lourdes, BELO HORIZONTE - MG - CEP: 30170-001",
+                    "jurisdicao": "Seção Judiciária de Minas Gerais",
+                    "data_distribuicao": "28/11/1986",
+                    "movimentacoes": [
+                        "24/08/2022 20:56:27 - Baixa Definitiva",
+                        "24/08/2022 20:56:27 - Remetidos os Autos (declaração de competência para órgão vinculado a Tribunal diferente) para Justiça Federal da 6ª Região",
+                        "11/04/2022 12:34:24 - Processo Suspenso ou Sobrestado por Por decisão judicial",
+                        "21/12/2021 07:20:49 - Juntada de manifestação",
+                        "18/12/2021 01:50:13 - Decorrido prazo de CAIO MARCIO BORJA FILIZZOLA em 17/12/2021 23:59.",
+                        "18/12/2021 01:50:05 - Decorrido prazo de MARCIO PEREIRA em 17/12/2021 23:59.",
+                        "17/12/2021 16:59:30 - Juntada de petição intercorrente",
+                        "10/12/2021 08:13:57 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 09/12/2021 23:59.",
+                        "30/11/2021 10:54:31 - Expedida/certificada a comunicação eletrônica",
+                        "30/11/2021 10:54:29 - Expedida/certificada a comunicação eletrônica",
+                        "30/11/2021 10:54:26 - Expedida/certificada a comunicação eletrônica",
+                        "29/11/2021 18:33:09 - Requisição de pagamento de precatório enviada ao tribunal",
+                        "29/11/2021 18:33:07 - Juntada de Certidão",
+                        "16/07/2021 02:08:04 - Decorrido prazo de UNIÃO FEDERAL em 15/07/2021 23:59.",
+                        "16/07/2021 02:07:42 - Decorrido prazo de UNIÃO FEDERAL em 15/07/2021 23:59."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 23/06/2021 16:25:46 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 21/06/2021 20:57:02 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 09/06/2021 09:15:20 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=8529657da54556989ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 42,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 3,
+                            "capturados": 3,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000592-21.1987.4.01.3400",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - RMI - Renda Mensal Inicial, Reajustes e Revisões Específicas (6119) - RMI - Renda Mensal Inicial (6120) - RMI pela equivalência entre Salário-de-Benefício e Salário-de-Contribuição (6123",
+                    "orgao_julgador": "4ª Vara Federal Cível da SJDF Endereço SAS Quadra 02 Bloco G, Lote 08, Justiça Federal - Sede I, Asa Sul, BRASíLIA - DF - CEP: 70090-933",
+                    "jurisdicao": "Seção Judiciária do Distrito Federal",
+                    "data_distribuicao": "05/10/1993",
+                    "movimentacoes": [
+                        "24/01/2020 03:36:09 - Decorrido prazo de RENATO SANTORO em 23/01/2020 23:59:59.",
+                        "24/01/2020 03:36:09 - Decorrido prazo de RAQUEL VISINTAINER MANO em 23/01/2020 23:59:59.",
+                        "24/01/2020 03:36:09 - Decorrido prazo de DIRCE PIRES DE MESQUITA SAMPAIO em 23/01/2020 23:59:59.",
+                        "24/01/2020 03:36:08 - Decorrido prazo de VERA MARIA FLEURY GARCIA em 23/01/2020 23:59:59.",
+                        "24/01/2020 03:36:08 - Decorrido prazo de SEBASTIANA DE MELLO OLIVEIRA em 23/01/2020 23:59:59.",
+                        "24/01/2020 03:36:08 - Decorrido prazo de PAULINA WAGNER DE CAMPOS MARTINS em 23/01/2020 23:59:59.",
+                        "24/01/2020 03:36:08 - Decorrido prazo de RIVADAVIA DA SILVA PEREIRA em 23/01/2020 23:59:59.",
+                        "20/12/2019 02:12:37 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 19/12/2019 23:59:59.",
+                        "04/12/2019 18:04:00 - Processo Suspenso ou Sobrestado por Por decisão judicial",
+                        "30/10/2019 19:09:14 - Expedição de Outros documentos.",
+                        "30/10/2019 19:09:14 - Expedição de Outros documentos.",
+                        "30/10/2019 19:09:13 - Expedição de Outros documentos.",
+                        "30/10/2019 19:09:13 - Expedição de Outros documentos.",
+                        "30/10/2019 19:09:13 - Expedição de Outros documentos.",
+                        "30/10/2019 19:09:13 - Expedição de Outros documentos."
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=a9ad60613484e0703a05f4e03b469d974615a0fdeee6f3ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 29,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0001299-95.1987.4.01.3300",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - RMI - Renda Mensal Inicial, Reajustes e Revisões Específicas (6119) - RMI - Renda Mensal Inicial (6120) - RMI pela equivalência entre Salário-de-Benefício e Salário-de-Contribuição (6123",
+                    "orgao_julgador": "3ª Vara Federal Cível da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "22/11/2005",
+                    "movimentacoes": [
+                        "10/06/2025 10:09:24 - Arquivado Definitivamente",
+                        "10/06/2025 10:02:40 - Juntada de certidão",
+                        "08/05/2025 17:02:45 - Juntada de petição intercorrente",
+                        "26/04/2025 15:04:56 - Decorrido prazo de ALBERTO PAULO CAMPELO GUIMARAES em 25/04/2025 23:59.",
+                        "19/03/2025 14:29:31 - Juntada de Certidão",
+                        "19/03/2025 14:29:30 - Expedida/certificada a comunicação eletrônica 19/03/2025 14:29:30 - Ato ordinatório (Ato ordinatório)",
+                        "19/03/2025 14:29:30 - Ato ordinatório praticado 19/03/2025 14:29:30 - Ato ordinatório (Ato ordinatório)",
+                        "07/03/2025 16:12:00 - Requisição de pagamento de pequeno valor paga",
+                        "07/03/2025 16:12:00 - Juntada de Documento RPV",
+                        "26/02/2025 09:44:06 - Juntada de Certidão",
+                        "26/02/2025 09:44:06 - Juntada de petição - emissão de certidão de objeto e pé",
+                        "30/01/2025 09:56:11 - Requisição de pagamento de pequeno valor enviada ao Tribunal",
+                        "30/01/2025 09:56:11 - Juntada de Certidão",
+                        "03/12/2024 15:38:00 - Juntada de petição intercorrente",
+                        "05/11/2024 13:16:24 - Expedida/certificada a intimação eletrônica"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 19/03/2025 14:29:29 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 04/08/2021 15:24:55 - SENTENÇA TIPO B (SENTENÇA TIPO B) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=143cf71e6215a3e39ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 42,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 2,
+                            "capturados": 2,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000184-84.1988.4.01.3500",
+                    "classe": "TUTELA CAUTELAR ANTECEDENTE (12134)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Reajustes de Remuneração, Proventos ou Pensão (10313) - Índice da URV fev/1989 (10314",
+                    "orgao_julgador": "3ª Vara Federal Cível da SJGO Endereço Rua 19, 244, Setor Central, GOIâNIA - GO - CEP: 74030-090",
+                    "jurisdicao": "Seção Judiciária de Goiás",
+                    "data_distribuicao": "04/12/1998",
+                    "movimentacoes": [
+                        "19/08/2026 18:04:46 - Juntada de petição intercorrente",
+                        "25/06/2026 16:11:19 - Expedida/certificada a intimação eletrônica",
+                        "25/06/2026 16:11:19 - Expedição de Outros documentos.",
+                        "25/06/2026 16:03:15 - Processo devolvido à Secretaria",
+                        "25/06/2026 16:03:14 - Proferido despacho de mero expediente 25/06/2026 16:03:14 - Despacho (Despacho)",
+                        "23/06/2026 14:35:01 - Conclusos para despacho",
+                        "11/05/2026 19:01:03 - Juntada de petição intercorrente",
+                        "14/04/2026 02:17:23 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 13/04/2026 23:59.",
+                        "14/04/2026 02:17:19 - Decorrido prazo de MARINO MARINHO DOS SANTOS em 13/04/2026 23:59.",
+                        "23/03/2026 15:01:04 - Expedição de Outros documentos.",
+                        "23/03/2026 14:52:09 - Ato ordinatório praticado 23/03/2026 14:52:08 - Ato ordinatório (Ato ordinatório)",
+                        "17/03/2026 04:33:08 - Publicado Intimação em 17/03/2026.",
+                        "17/03/2026 04:33:02 - Disponibilizado no DJ Eletrônico em 16/03/2026",
+                        "13/03/2026 18:49:13 - Expedição de Outros documentos.",
+                        "13/03/2026 18:49:11 - Expedição de Outros documentos."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 25/06/2026 16:03:14 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 23/03/2026 14:52:08 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 13/03/2026 15:09:00 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 09/04/2025 11:33:46 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 27/01/2025 09:14:27 - DESPACHO (DESPACHO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 10/06/2024 18:51:58 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=f257e6aee1413f1ea4cfe1ff4bd1ad50f12508038c5c97a5",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 37,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 6,
+                            "capturados": 6,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000788-54.1988.4.01.3400",
+                    "classe": "PROCEDIMENTO COMUM CÍVEL (7)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - Benefícios em Espécie (6094) - Aposentadoria por Tempo de Serviço (Art. 52/4) (6099",
+                    "orgao_julgador": "13ª Vara Federal Cível da SJDF Endereço SAS Quadra 4, Bloco D, Lote 7, Justiça Federal - Sede II, Asa Sul, BRASíLIA - DF - CEP: 70092-900",
+                    "jurisdicao": "Seção Judiciária do Distrito Federal",
+                    "data_distribuicao": "01/12/1992",
+                    "movimentacoes": [
+                        "21/04/2022 13:25:24 - Arquivado Definitivamente",
+                        "20/04/2022 18:17:39 - Processo devolvido à Secretaria",
+                        "20/04/2022 18:17:38 - Proferido despacho de mero expediente 20/04/2022 18:17:38 - Despacho (Despacho)",
+                        "20/04/2022 15:10:19 - Conclusos para despacho",
+                        "21/03/2022 15:03:49 - Juntada de manifestação",
+                        "02/03/2022 09:36:05 - Juntada de petição intercorrente",
+                        "26/01/2022 11:56:18 - Expedida/certificada a comunicação eletrônica",
+                        "26/01/2022 11:56:16 - Expedida/certificada a comunicação eletrônica",
+                        "18/11/2021 10:19:25 - Processo devolvido à Secretaria",
+                        "18/11/2021 10:19:21 - Proferido despacho de mero expediente 18/11/2021 10:19:21 - Despacho (Despacho)",
+                        "17/11/2021 21:08:01 - Conclusos para despacho",
+                        "17/11/2021 21:07:28 - Juntada de certidão",
+                        "28/08/2021 04:44:22 - Decorrido prazo de INSTITUTO NACIONAL DE PREVIDENCIA SOCIAL INPS em 27/08/2021 23:59.",
+                        "28/08/2021 04:07:57 - Decorrido prazo de GERALDO VINICIO VIDAL em 27/08/2021 23:59.",
+                        "28/08/2021 04:07:57 - Decorrido prazo de EDILSON MIRANDA OLIVEIRA em 27/08/2021 23:59."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 20/04/2022 18:17:38 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 18/11/2021 10:19:21 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=ab19b797c9286d2e9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 25,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 2,
+                            "capturados": 2,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0002273-80.1988.4.01.3500",
+                    "classe": "EXECUÇÃO FISCAL (1116)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Contribuições (6031) - Contribuições Especiais (6071) - FGTS/Fundo de Garantia Por Tempo de Serviço (6085",
+                    "orgao_julgador": "12ª Vara Federal de Execução Fiscal da SJGO Endereço Rua 19, 244, Setor Central, GOIâNIA - GO - CEP: 74030-090",
+                    "jurisdicao": "Seção Judiciária de Goiás",
+                    "data_distribuicao": "26/04/1999",
+                    "movimentacoes": [
+                        "05/05/2022 11:10:32 - Processo Suspenso ou Sobrestado Por decisão judicial",
+                        "02/03/2022 15:24:57 - Juntada de certidão de processo migrado",
+                        "02/03/2022 15:24:55 - Juntada de volume"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=4931b26d6b73f0c49ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 3,
+                            "capturados": 3,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0003091-32.1988.4.01.3500",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Dívida Ativa não-tributária (10394) - Multas e demais Sanções (10395",
+                    "orgao_julgador": "12ª Vara Federal de Execução Fiscal da SJGO Endereço Rua 19, 244, Setor Central, GOIâNIA - GO - CEP: 74030-090",
+                    "jurisdicao": "Seção Judiciária de Goiás",
+                    "data_distribuicao": "26/04/1999",
+                    "movimentacoes": [
+                        "13/08/2026 14:11:46 - Juntada de embargos de declaração",
+                        "30/07/2026 10:34:42 - Juntada de petição intercorrente",
+                        "28/07/2026 18:18:21 - Processo devolvido à Secretaria",
+                        "28/07/2026 18:18:21 - Juntada de Certidão",
+                        "28/07/2026 18:18:20 - Expedida/certificada a comunicação eletrônica 28/07/2026 18:18:19 - Despacho (Despacho)",
+                        "28/07/2026 18:18:19 - Proferido despacho de mero expediente 28/07/2026 18:18:19 - Despacho (Despacho)",
+                        "02/07/2026 17:15:23 - Conclusos para despacho",
+                        "20/03/2026 08:49:24 - Juntada de Certidão",
+                        "18/03/2026 00:27:37 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 17/03/2026 23:59.",
+                        "10/03/2026 14:54:02 - Juntada de apelação",
+                        "03/02/2026 14:21:42 - Juntada de Certidão",
+                        "30/01/2026 15:01:50 - Juntada de petição intercorrente",
+                        "29/01/2026 14:40:39 - Expedição de Outros documentos.",
+                        "29/01/2026 12:11:14 - Expedição de Outros documentos.",
+                        "27/01/2026 16:26:17 - Processo devolvido à Secretaria"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 28/07/2026 18:18:19 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 27/01/2026 16:26:15 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 26/02/2025 14:40:37 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 01/04/2024 21:39:29 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=fa2fd1fd1fa112aa9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 47,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 4,
+                            "capturados": 4,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000020-58.1989.4.01.3800",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Pensão (10250 DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Sistema Remuneratório e Benefícios (10288) - Isonomia/Equivalência Salarial (10221 DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Sistema Remuneratório e Benefícios (10288) - Isonomia/Equivalência Salarial (10221) - Extensão de Vantagem aos Inativos (10699",
+                    "orgao_julgador": "17ª Vara Federal Cível da SJMG Endereço Avenida Álvares Cabral, 1741, - de 791/792 ao fim, Lourdes, BELO HORIZONTE - MG - CEP: 30170-001",
+                    "jurisdicao": "Seção Judiciária de Minas Gerais",
+                    "data_distribuicao": "22/09/2003",
+                    "movimentacoes": [
+                        "22/08/2022 13:42:57 - Baixa Definitiva",
+                        "22/08/2022 13:42:57 - Remetidos os Autos (declaração de competência para órgão vinculado a Tribunal diferente) para Justiça Federal da 6ª Região",
+                        "01/08/2022 11:23:09 - Expedida/certificada a comunicação eletrônica",
+                        "20/07/2022 12:11:09 - Juntada de Certidão",
+                        "19/07/2022 14:48:00 - Juntada de Certidão",
+                        "19/07/2022 13:25:59 - Juntada de certidão",
+                        "30/06/2022 18:11:34 - Processo devolvido à Secretaria",
+                        "30/06/2022 18:11:31 - Decisão Interlocutória de Mérito 30/06/2022 18:11:31 - Decisão (Decisão)",
+                        "17/05/2022 19:28:45 - Conclusos para despacho",
+                        "12/04/2022 10:04:14 - Decorrido prazo de EDY ALVES em 11/04/2022 23:59.",
+                        "03/04/2022 11:22:23 - Juntada de petição intercorrente",
+                        "23/03/2022 15:41:21 - Expedida/certificada a comunicação eletrônica",
+                        "23/03/2022 15:31:32 - Juntada de ato ordinatório 23/03/2022 15:31:32 - Ato ordinatório (Ato ordinatório)",
+                        "23/03/2022 15:27:34 - Juntada de certidão",
+                        "09/03/2022 00:29:23 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 08/03/2022 23:59."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 30/06/2022 18:11:31 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 23/03/2022 15:31:32 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 03/12/2021 19:03:08 - SENTENÇA TIPO A (SENTENÇA TIPO A) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 10/09/2021 17:43:59 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=638cb6aedb9d1eee9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 153,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 4,
+                            "capturados": 4,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000755-30.1989.4.01.3400",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Militar (10324) - Reajuste de Remuneração, Soldo, Proventos ou Pensão (10342) - Índice da URP abril e maio/1988 DL 2.425/1988 (10347",
+                    "orgao_julgador": "13ª Vara Federal Cível da SJDF Endereço SAS Quadra 4, Bloco D, Lote 7, Justiça Federal - Sede II, Asa Sul, BRASíLIA - DF - CEP: 70092-900",
+                    "jurisdicao": "Seção Judiciária do Distrito Federal",
+                    "data_distribuicao": "01/12/1992",
+                    "movimentacoes": [
+                        "13/05/2026 15:12:04 - Juntada de informação",
+                        "29/04/2026 17:37:52 - Juntada de informação",
+                        "29/04/2026 17:24:21 - Expedição de Outros documentos.",
+                        "28/08/2025 16:13:20 - Juntada de petição intercorrente",
+                        "17/08/2025 12:15:33 - Processo devolvido à Secretaria",
+                        "17/08/2025 12:15:31 - Juntada de Certidão",
+                        "17/08/2025 12:15:31 - Expedida/certificada a comunicação eletrônica 17/08/2025 12:15:29 - Despacho (Despacho)",
+                        "17/08/2025 12:15:30 - Proferido despacho de mero expediente 17/08/2025 12:15:29 - Despacho (Despacho)",
+                        "16/08/2025 11:31:58 - Conclusos para despacho",
+                        "16/08/2025 11:31:13 - Juntada de certidão",
+                        "12/06/2025 00:15:43 - Decorrido prazo de MARIA LINDA DOS SANTOS em 11/06/2025 23:59.",
+                        "12/06/2025 00:15:43 - Decorrido prazo de IAPASINSTITUTO DE ADMINISTRACAO FINANCEIRA DA PREVIDENCIA E ASSISTENCIA SOCIAL em 11/06/2025 23:59.",
+                        "12/06/2025 00:15:42 - Decorrido prazo de JOSE DOS SANTOS em 11/06/2025 23:59.",
+                        "15/04/2025 00:50:47 - Publicado Intimação - Usuário do Sistema em 15/04/2025.",
+                        "15/04/2025 00:50:44 - Disponibilizado no DJ Eletrônico em 15/04/2025"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 17/08/2025 12:15:29 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=4b2fc860fb29eb55a4cfe1ff4bd1ad50f12508038c5c97a5",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 20,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 1,
+                            "capturados": 1,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0001096-65.1989.4.01.3300",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - RMI - Renda Mensal Inicial, Reajustes e Revisões Específicas (6119) - Reajustes e Revisões Específicos (6138) - Correção Monetária de Benefício pago com atraso (6158",
+                    "orgao_julgador": "3ª Vara Federal Cível da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "03/04/1989",
+                    "movimentacoes": [
+                        "12/09/2025 08:30:07 - Arquivado Definitivamente",
+                        "13/08/2025 01:08:35 - Decorrido prazo de MARIA JOSE DA SILVA ABREU em 12/08/2025 23:59.",
+                        "28/07/2025 01:13:53 - Publicado Despacho em 28/07/2025. 24/07/2025 18:08:12 - Despacho (Despacho)",
+                        "26/07/2025 04:09:17 - Disponibilizado no DJ Eletrônico em 25/07/2025 24/07/2025 18:08:12 - Despacho (Despacho)",
+                        "24/07/2025 18:08:14 - Processo devolvido à Secretaria",
+                        "24/07/2025 18:08:13 - Juntada de Certidão",
+                        "24/07/2025 18:08:13 - Expedição de Publicação ao Diário de Justiça Eletrônico Nacional.",
+                        "24/07/2025 18:08:13 - Expedição de Publicação ao Diário de Justiça Eletrônico Nacional. 24/07/2025 18:08:12 - Despacho (Despacho)",
+                        "24/07/2025 18:08:12 - Proferido despacho de mero expediente 24/07/2025 18:08:12 - Despacho (Despacho)",
+                        "15/07/2025 14:33:01 - Conclusos para despacho",
+                        "06/12/2024 17:50:05 - Juntada de petição intercorrente",
+                        "28/11/2024 15:49:51 - Expedida/certificada a intimação eletrônica",
+                        "28/11/2024 15:49:51 - Expedição de Outros documentos.",
+                        "28/11/2024 15:49:04 - Juntada de Certidão",
+                        "31/05/2023 11:00:43 - Juntada de petição intercorrente"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 24/07/2025 18:08:12 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 19/04/2023 17:07:03 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=584e4868116ce59a9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 61,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 2,
+                            "capturados": 2,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0001859-66.1989.4.01.3300",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - Benefícios em Espécie (6094) - Aposentadoria Especial (Art. 57/8) (6100",
+                    "orgao_julgador": "6ª Vara Federal Cível da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "25/08/1995",
+                    "movimentacoes": [
+                        "26/06/2024 07:42:21 - Arquivado Definitivamente",
+                        "26/06/2024 07:41:33 - Juntada de Certidão 26/06/2024 07:41:33 - Certidão de Trânsito em Julgado (Certidão de Trânsito em Julgado)",
+                        "21/06/2024 00:13:56 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 20/06/2024 23:59.",
+                        "10/05/2024 11:46:07 - Juntada de petição intercorrente",
+                        "03/05/2024 15:38:04 - Expedida/certificada a comunicação eletrônica",
+                        "03/05/2024 15:38:04 - Juntada de Certidão",
+                        "03/05/2024 15:20:10 - Processo devolvido à Secretaria",
+                        "03/05/2024 15:20:08 - Juntada de Certidão",
+                        "03/05/2024 15:20:08 - Expedida/certificada a comunicação eletrônica 03/05/2024 15:20:06 - Sentença Tipo C (Sentença Tipo C)",
+                        "03/05/2024 15:20:07 - Extinta a execução ou o cumprimento da sentença 03/05/2024 15:20:06 - Sentença Tipo C (Sentença Tipo C)",
+                        "03/04/2024 14:23:38 - Conclusos para julgamento",
+                        "19/02/2024 16:52:43 - Juntada de petição intercorrente",
+                        "09/02/2024 00:08:28 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 08/02/2024 23:59.",
+                        "08/02/2024 14:38:43 - Expedida/certificada a comunicação eletrônica",
+                        "08/02/2024 14:36:59 - Ato ordinatório praticado 08/02/2024 14:36:58 - Ato ordinatório (Ato ordinatório)"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 26/06/2024 07:41:33 - CERTIDÃO DE TRÂNSITO EM JULGADO (CERTIDÃO DE TRÂNSITO EM JULGADO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 03/05/2024 15:38:03 - SENTENÇA TIPO C (SENTENÇA TIPO C) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 01/02/2024 09:52:35 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 14/12/2023 10:33:23 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 08/11/2023 13:34:24 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 17/05/2023 12:33:56 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 30/01/2023 19:19:04 - DECISÃO (DECISÃO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 22/09/2022 07:51:59 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 29/08/2022 14:12:31 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 18/08/2022 12:59:10 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 08/06/2022 13:47:08 - ATO ORDINATÓRIO (ATO ORDINATÓRIO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=c0d51f6d100ec6769ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 106,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 11,
+                            "capturados": 11,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0002197-40.1989.4.01.3300",
+                    "classe": "EXECUÇÃO FISCAL (1116)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Contribuições (6031) - Contribuições Previdenciárias (6048",
+                    "orgao_julgador": "8ª Vara Federal de Execução Fiscal da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "06/12/2013",
+                    "movimentacoes": [
+                        "06/10/2022 12:30:43 - Processo Suspenso ou Sobrestado Por decisão judicial",
+                        "13/06/2022 16:53:51 - Decorrido prazo de ARINETE FERNANDES DE OLIVEIRA em 10/06/2022 23:59.",
+                        "13/06/2022 16:46:57 - Decorrido prazo de CIRENAL COM IND E REP DE EQUIPAMENTOS NAVAIS LTDA em 10/06/2022 23:59.",
+                        "13/06/2022 16:46:57 - Decorrido prazo de ROSALVA FERNANDES DE OLIVEIRA em 10/06/2022 23:59.",
+                        "02/05/2022 16:08:10 - Juntada de petição intercorrente",
+                        "29/04/2022 08:27:29 - Publicado Intimação - Usuário do Sistema em 29/04/2022.",
+                        "29/04/2022 08:27:28 - Disponibilizado no DJ Eletrônico em 29/04/2022",
+                        "27/04/2022 10:50:47 - Expedição de Outros documentos.",
+                        "27/04/2022 10:50:46 - Expedida/certificada a intimação eletrônica",
+                        "27/04/2022 10:50:46 - Expedição de Outros documentos.",
+                        "27/04/2022 10:43:20 - Juntada de certidão de processo migrado",
+                        "27/04/2022 10:43:05 - Juntada de volume"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=54ed83346b9923559ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 12,
+                            "capturados": 12,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0003817-87.1989.4.01.3300",
+                    "classe": "EXECUÇÃO FISCAL (1116)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Contribuições (6031) - Contribuições Previdenciárias (6048",
+                    "orgao_julgador": "8ª Vara Federal de Execução Fiscal da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "06/12/2013",
+                    "movimentacoes": [
+                        "06/10/2022 12:30:43 - Processo Suspenso ou Sobrestado Por decisão judicial",
+                        "13/06/2022 17:16:22 - Decorrido prazo de CIRENAL COM IND E REP DE EQUIPAMENTOS NAVAIS LTDA em 10/06/2022 23:59.",
+                        "13/06/2022 16:46:15 - Decorrido prazo de ARINETE FERNANDES DE OLIVEIRA em 10/06/2022 23:59.",
+                        "13/06/2022 16:46:14 - Decorrido prazo de ROSALVA FERNANDES DE OLIVEIRA em 10/06/2022 23:59.",
+                        "29/04/2022 12:33:17 - Juntada de petição intercorrente",
+                        "29/04/2022 08:27:34 - Publicado Intimação - Usuário do Sistema em 29/04/2022.",
+                        "29/04/2022 08:27:33 - Disponibilizado no DJ Eletrônico em 29/04/2022",
+                        "27/04/2022 11:02:17 - Expedição de Outros documentos.",
+                        "27/04/2022 11:02:16 - Expedida/certificada a intimação eletrônica",
+                        "27/04/2022 11:02:15 - Expedição de Outros documentos.",
+                        "27/04/2022 10:59:30 - Juntada de certidão de processo migrado",
+                        "27/04/2022 10:59:13 - Juntada de volume"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=f811086c5dea94cf9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 12,
+                            "capturados": 12,
+                            "completa": true
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0011081-13.1989.4.01.3800",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - RMI - Renda Mensal Inicial, Reajustes e Revisões Específicas (6119) - RMI - Renda Mensal Inicial (6120) - Alteração do coeficiente de cálculo de pensão (6134",
+                    "orgao_julgador": "17ª Vara Federal Cível da SJMG Endereço Avenida Álvares Cabral, 1741, - de 791/792 ao fim, Lourdes, BELO HORIZONTE - MG - CEP: 30170-001",
+                    "jurisdicao": "Seção Judiciária de Minas Gerais",
+                    "data_distribuicao": "22/01/2010",
+                    "movimentacoes": [
+                        "25/08/2022 21:11:25 - Baixa Definitiva",
+                        "25/08/2022 21:11:24 - Remetidos os Autos (declaração de competência para órgão vinculado a Tribunal diferente) para Justiça Federal da 6ª Região",
+                        "23/08/2021 18:23:46 - Processo Suspenso por depender do julgamento de outra causa, de outro juízo ou declaração incidente",
+                        "23/08/2021 17:25:39 - Processo devolvido à Secretaria",
+                        "23/08/2021 17:25:36 - Proferido despacho de mero expediente 23/08/2021 17:25:36 - Despacho (Despacho)",
+                        "21/08/2021 12:05:26 - Conclusos para despacho",
+                        "21/08/2021 12:04:23 - Juntada de certidão",
+                        "28/04/2021 04:45:48 - Decorrido prazo de JULIA CHRISTINA PORTES RIBEIRO DE OLIVEIRA em 23/04/2021 23:59.",
+                        "28/04/2021 04:43:54 - Decorrido prazo de GERALDO DOS REIS PORTES FILHO em 23/04/2021 23:59.",
+                        "28/04/2021 04:43:52 - Decorrido prazo de MARIA CRISTINA DE ABREU PORTES em 23/04/2021 23:59.",
+                        "28/04/2021 04:24:57 - Decorrido prazo de OTAVIO DE ABREU PORTES em 23/04/2021 23:59.",
+                        "28/04/2021 04:24:15 - Decorrido prazo de HELVECIO DINIZ SIQUEIRA em 23/04/2021 23:59.",
+                        "01/03/2021 20:33:37 - Juntada de petição intercorrente",
+                        "26/02/2021 17:16:09 - Expedição de Outros documentos.",
+                        "26/02/2021 17:15:43 - Classe Processual alterada de CUMPRIMENTO DE SENTENÇA (156) para CUMPRIMENTO DE SENTENÇA (156)"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 23/08/2021 17:25:36 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=d8a7dcafcf7322859ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 17,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 1,
+                            "capturados": 1,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0000391-33.1990.4.01.3300",
+                    "classe": "CUMPRIMENTO DE SENTENÇA CONTRA A FAZENDA PÚBLICA (12078)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - RMI - Renda Mensal Inicial, Reajustes e Revisões Específicas (6119) - Reajustes e Revisões Específicos (6138) - Correção Monetária pela Súmula 71 TFR (6157",
+                    "orgao_julgador": "7ª Vara Federal Cível e Agrária da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "12/02/1990",
+                    "movimentacoes": [
+                        "24/05/2023 12:07:50 - Arquivado Definitivamente",
+                        "24/05/2023 12:07:29 - Juntada de Certidão",
+                        "24/05/2023 12:06:11 - Juntada de Certidão 24/05/2023 12:06:11 - Certidão de trânsito em julgado (Certidão de Trânsito em Julgado)",
+                        "14/04/2023 02:16:01 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 13/04/2023 23:59.",
+                        "28/03/2023 02:39:30 - Decorrido prazo de RUTI MARIA NEVES DE AQUINO em 27/03/2023 23:59.",
+                        "28/03/2023 02:39:29 - Decorrido prazo de ANTONIO MEDEIROS DE AQUINO em 27/03/2023 23:59.",
+                        "28/03/2023 02:38:13 - Decorrido prazo de LIZETE NEVES MEDEIROS DE AQUINO em 27/03/2023 23:59.",
+                        "28/03/2023 02:36:36 - Decorrido prazo de ADRIANA MEDEIROS DE AQUINO em 27/03/2023 23:59.",
+                        "28/03/2023 01:57:32 - Decorrido prazo de JOSE ROBERTO FERREIRA PELUSO em 27/03/2023 23:59.",
+                        "24/02/2023 10:25:18 - Expedida/certificada a intimação eletrônica",
+                        "24/02/2023 10:25:18 - Expedição de Outros documentos.",
+                        "24/02/2023 10:24:40 - Expedida/certificada a intimação eletrônica",
+                        "24/02/2023 10:24:40 - Expedição de Outros documentos.",
+                        "24/02/2023 09:26:09 - Processo devolvido à Secretaria",
+                        "24/02/2023 09:26:08 - Extinta a execução ou o cumprimento da sentença 24/02/2023 09:26:08 - Sentença Tipo B (Sentença Tipo B)"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 24/05/2023 12:06:11 - CERTIDÃO DE TRÂNSITO EM JULGADO (CERTIDÃO DE TRÂNSITO EM JULGADO) VISUALIZAR RECIBO",
+                        "VISUALIZAR DOCUMENTOS 24/02/2023 09:26:08 - SENTENÇA TIPO B (SENTENÇA TIPO B) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 21/09/2022 12:23:30 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 26/01/2022 09:51:37 - DESPACHO (DESPACHO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=6a309ca990f6d30a9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 58,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 4,
+                            "capturados": 4,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0001625-41.1990.4.01.3400",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Aposentadoria (10254 DIREITO ADMINISTRATIVO E OUTRAS MATÉRIAS DE DIREITO PÚBLICO (9985) - Servidor Público Civil (10219) - Aposentadoria (10254) - Voluntária (10257",
+                    "orgao_julgador": "13ª Vara Federal Cível da SJDF Endereço SAS Quadra 4, Bloco D, Lote 7, Justiça Federal - Sede II, Asa Sul, BRASíLIA - DF - CEP: 70092-900",
+                    "jurisdicao": "Seção Judiciária do Distrito Federal",
+                    "data_distribuicao": "01/12/1992",
+                    "movimentacoes": [
+                        "05/04/2023 19:14:46 - Arquivado Definitivamente",
+                        "15/03/2023 13:54:15 - Processo devolvido à Secretaria",
+                        "15/03/2023 13:54:15 - Determinado o arquivamento 15/03/2023 13:54:15 - Despacho (Despacho)",
+                        "15/03/2023 13:45:23 - Conclusos para despacho",
+                        "16/12/2022 17:17:54 - Juntada de certidão",
+                        "25/10/2022 10:58:35 - Juntada de manifestação",
+                        "21/10/2022 19:01:29 - Expedida/certificada a comunicação eletrônica",
+                        "21/10/2022 19:01:29 - Expedida/certificada a comunicação eletrônica",
+                        "21/10/2022 18:59:53 - Juntada de certidão",
+                        "06/10/2022 09:32:04 - Expedição de Outros documentos.",
+                        "19/07/2022 14:25:34 - Processo devolvido à Secretaria",
+                        "19/07/2022 14:25:32 - Proferido despacho de mero expediente 19/07/2022 14:25:32 - Despacho (Despacho)",
+                        "18/07/2022 19:40:22 - Conclusos para despacho",
+                        "15/07/2022 08:04:22 - Decorrido prazo de INSTITUTO NACIONAL DE PREVIDENCIA SOCIAL INPS em 14/07/2022 23:59.",
+                        "01/06/2022 01:47:38 - Publicado Intimação - Usuário do Sistema em 01/06/2022."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 15/03/2023 13:54:15 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 19/07/2022 14:25:32 - DESPACHO (DESPACHO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=1a74f0544d23a9a99ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 21,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 2,
+                            "capturados": 2,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0004030-59.1990.4.01.3300",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO PREVIDENCIÁRIO (195) - RMI - Renda Mensal Inicial, Reajustes e Revisões Específicas (6119) - RMI - Renda Mensal Inicial (6120",
+                    "orgao_julgador": "6ª Vara Federal Cível da SJBA Endereço Avenida Ulysses Guimarães, 2799, Centro Administrativo da Bahia, Sussuarana, SALVADOR - BA - CEP: 41213-000",
+                    "jurisdicao": "Seção Judiciária da Bahia",
+                    "data_distribuicao": "21/08/1990",
+                    "movimentacoes": [
+                        "28/11/2023 13:37:08 - Arquivado Definitivamente",
+                        "04/11/2023 00:51:58 - Decorrido prazo de JOSE MANOEL DOS SANTOS FILHO em 03/11/2023 23:59.",
+                        "04/11/2023 00:50:34 - Decorrido prazo de MISLENE BARBOSA DE SOUSA em 03/11/2023 23:59.",
+                        "27/10/2023 01:07:48 - Decorrido prazo de GERMINIANO JOSE DA SILVA em 26/10/2023 23:59.",
+                        "27/10/2023 01:07:48 - Decorrido prazo de ADAUTO RIBEIRO SACRAMENTO em 26/10/2023 23:59.",
+                        "27/10/2023 01:07:48 - Decorrido prazo de FERNANDO ANDRADE CONCEICAO em 26/10/2023 23:59.",
+                        "27/10/2023 01:07:15 - Decorrido prazo de JOSE FIRMO GOMES em 26/10/2023 23:59.",
+                        "27/10/2023 01:07:06 - Decorrido prazo de JOSE MANOEL DOS SANTOS FILHO em 26/10/2023 23:59.",
+                        "27/10/2023 01:07:05 - Decorrido prazo de MARIA DA GLORIA LIMA em 26/10/2023 23:59.",
+                        "27/10/2023 01:06:30 - Decorrido prazo de ROSALVO JOSE CALAZANS em 26/10/2023 23:59.",
+                        "27/10/2023 01:06:30 - Decorrido prazo de NELSON DE ALMEIDA SANDES em 26/10/2023 23:59.",
+                        "27/10/2023 01:03:23 - Decorrido prazo de ALMIRAR RIBEIRO DOS SANTOS em 26/10/2023 23:59.",
+                        "27/10/2023 00:10:10 - Decorrido prazo de SILVINO SOUZA RIBEIRO em 26/10/2023 23:59.",
+                        "27/10/2023 00:10:06 - Decorrido prazo de ALAIDE CUNHA SANTANA em 26/10/2023 23:59.",
+                        "27/10/2023 00:09:27 - Decorrido prazo de EPIFANIO VICENTE DOS SANTOS em 26/10/2023 23:59."
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=84f8b26c8d3106919ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 31,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 0,
+                            "capturados": 0,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0010107-75.1990.4.01.3400",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO CIVIL (899) - Obrigações (7681) - Adimplemento e Extinção (7690) - Imputação do Pagamento (7706",
+                    "orgao_julgador": "13ª Vara Federal Cível da SJDF Endereço SAS Quadra 4, Bloco D, Lote 7, Justiça Federal - Sede II, Asa Sul, BRASíLIA - DF - CEP: 70092-900",
+                    "jurisdicao": "Seção Judiciária do Distrito Federal",
+                    "data_distribuicao": "01/12/1992",
+                    "movimentacoes": [
+                        "16/05/2024 17:40:59 - Arquivado Definitivamente",
+                        "15/05/2024 10:19:39 - Processo devolvido à Secretaria",
+                        "15/05/2024 10:19:38 - Proferido despacho de mero expediente 15/05/2024 10:19:38 - Despacho (Despacho)",
+                        "14/05/2024 18:45:44 - Conclusos para despacho",
+                        "07/03/2024 16:07:36 - Juntada de informação",
+                        "04/03/2024 09:39:02 - Juntada de Certidão",
+                        "29/02/2024 15:54:16 - Expedição de Outros documentos.",
+                        "09/11/2023 00:07:13 - Decorrido prazo de CONDOMINIO DO BL J DA SQN 312 em 08/11/2023 23:59.",
+                        "30/10/2023 15:36:24 - Juntada de alvará",
+                        "19/10/2023 14:03:12 - Expedida/certificada a comunicação eletrônica",
+                        "26/07/2023 17:09:01 - Juntada de certidão de decurso de prazo",
+                        "19/05/2023 00:41:26 - Decorrido prazo de INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS em 17/05/2023 23:59.",
+                        "09/02/2023 18:20:17 - Expedida/certificada a comunicação eletrônica",
+                        "29/11/2022 18:27:17 - Processo devolvido à Secretaria",
+                        "29/11/2022 18:27:17 - Proferido despacho de mero expediente 29/11/2022 18:27:17 - Despacho (Despacho)"
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 15/05/2024 10:19:38 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 29/11/2022 18:27:17 - DESPACHO (DESPACHO) VISUALIZAR DOCUMENTOS",
+                        "VISUALIZAR DOCUMENTOS 30/05/2022 17:33:11 - DESPACHO (DESPACHO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=5c2cb05da7a606119ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 36,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 3,
+                            "capturados": 3,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                },
+                {
+                    "numero_processo": "0010535-21.1990.4.01.3800",
+                    "classe": "CUMPRIMENTO DE SENTENÇA (156)",
+                    "assunto": "DIREITO TRIBUTÁRIO (14) - Taxas (5956) - Federais (5957",
+                    "orgao_julgador": "3ª Vara Federal Cível da SJMG Endereço Avenida Álvares Cabral, 1741, - de 791/792 ao fim, Lourdes, BELO HORIZONTE - MG - CEP: 30170-001",
+                    "jurisdicao": "Seção Judiciária de Minas Gerais",
+                    "data_distribuicao": "08/11/1990",
+                    "movimentacoes": [
+                        "25/08/2022 19:27:15 - Baixa Definitiva",
+                        "25/08/2022 19:27:14 - Remetidos os Autos (declaração de competência para órgão vinculado a Tribunal diferente) para Justiça Federal da 6ª Região",
+                        "29/06/2022 10:37:38 - Conclusos para despacho",
+                        "28/06/2022 21:04:32 - Decorrido prazo de INSTITUTO DE DESENVOLVIMENTO DA CRIANCA LTDA em 27/06/2022 23:59.",
+                        "09/06/2022 11:03:01 - Juntada de petição intercorrente",
+                        "14/05/2022 12:40:01 - Juntada de manifestação",
+                        "06/05/2022 02:14:53 - Publicado Despacho em 06/05/2022. 04/05/2022 17:16:39 - Despacho (Despacho)",
+                        "06/05/2022 02:14:52 - Disponibilizado no DJ Eletrônico em 06/05/2022 04/05/2022 17:16:39 - Despacho (Despacho)",
+                        "04/05/2022 17:16:43 - Processo devolvido à Secretaria",
+                        "04/05/2022 17:16:42 - Juntada de Certidão",
+                        "04/05/2022 17:16:42 - Expedida/certificada a comunicação eletrônica 04/05/2022 17:16:39 - Despacho (Despacho)",
+                        "04/05/2022 17:16:41 - Expedição de Publicação ao Diário de Justiça Eletrônico Nacional.",
+                        "04/05/2022 17:16:41 - Expedição de Publicação ao Diário de Justiça Eletrônico Nacional. 04/05/2022 17:16:39 - Despacho (Despacho)",
+                        "04/05/2022 17:16:41 - Proferido despacho de mero expediente 04/05/2022 17:16:39 - Despacho (Despacho)",
+                        "21/10/2021 01:20:08 - Decorrido prazo de SUPERINTENDENTE REGIONAL DO INSS EM MINAS GERAIS em 20/10/2021 23:59."
+                    ],
+                    "documentos": [
+                        "VISUALIZAR DOCUMENTOS 04/05/2022 17:16:39 - DESPACHO (DESPACHO) VISUALIZAR RECIBO"
+                    ],
+                    "url": "https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=35a6128cdd0a39eb9ed062d46636490516346c3d686c54ac",
+                    "janela": {
+                        "movimentos": {
+                            "declarados": 27,
+                            "capturados": 15,
+                            "completa": false
+                        },
+                        "documentos": {
+                            "declarados": 1,
+                            "capturados": 1,
+                            "completa": true
+                        },
+                        "polo_ativo": {
+                            "declarados": null,
+                            "capturados": 0
+                        },
+                        "polo_passivo": {
+                            "declarados": null,
+                            "capturados": 0
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

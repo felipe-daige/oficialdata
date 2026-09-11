@@ -1,6 +1,6 @@
 ---
 status: especificado-nao-construido
-atualizado: 2026-09-02
+atualizado: 2026-09-10
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
@@ -32,7 +32,10 @@ tribunais, na mesma data da medição). É fonte de ALERTA, não de backfill.
 
 `GET https://comunicaapi.pje.jus.br/api/v1/comunicacao`
 
-⚠️ **Exige proxy BR** — `403` direto do host alemão, `200` pelo proxy. Mesma trava do PJe.
+⚠️ **Exigia proxy BR quando a produção era alemã** — `403` direto, `200` pelo proxy. Mesma trava do
+PJe. ✅ **Remedido em 2026-09-10, do host de São Paulo: `200` DIRETO**, 161 KB em 0,89 s, sem proxy
+nenhum. A trava era geo/ASN e caiu com a migração de 2026-09-06 — ver
+[`../../plataforma/egresso-e-proxies.md`](../../plataforma/egresso-e-proxies.md).
 ⚠️ **Não precisa de captcha, token nem login.**
 
 ### Parâmetros MEDIDOS

@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Blade;
 
-test('dados tabela preserva contrato fixo e preenche ausencias com traco', function () {
+test('dados tabela preserva campos e preenche ausencias com traco sem cortar valores', function () {
     $html = Blade::render(
         '<x-dados-tabela :campos="$campos" />',
         ['campos' => [
@@ -20,13 +20,13 @@ test('dados tabela preserva contrato fixo e preenche ausencias com traco', funct
         ->toContain('—')
         ->toContain('font-mono tabular-nums')
         ->toContain('col-span-2')
-        ->toContain('h-14')
-        ->toContain('h-16');
+        ->toContain('Rua Fiscal, 100')
+        ->not->toContain('line-clamp-', 'h-14', 'h-16');
 
     expect(substr_count($html, 'data-dado-celula'))->toBe(3);
 });
 
-test('card de parte usa cabecalho corpo e rodape com alturas padronizadas', function () {
+test('card de parte preserva identidade papel e acesso sem cortar o nome', function () {
     $html = Blade::render(<<<'BLADE'
         <x-parte-operacao-card
             titulo="Cliente"
@@ -43,12 +43,11 @@ test('card de parte usa cabecalho corpo e rodape com alturas padronizadas', func
         ->toContain('data-parte-operacao-card')
         ->toContain('data-dados-tabela')
         ->toContain('h-full')
-        ->toContain('h-10')
-        ->toContain('line-clamp-2')
         ->toContain('EMPRESA DE TESTE LTDA')
         ->toContain('Empresa própria')
         ->toContain('background-color: #047857')
-        ->toContain('Abrir cadastro completo');
+        ->toContain('Abrir cadastro completo')
+        ->not->toContain('line-clamp-');
 });
 
 test('card preserva a estrutura quando o documento ainda nao tem perfil cadastral', function () {

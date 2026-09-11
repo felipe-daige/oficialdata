@@ -56,6 +56,17 @@ class ResultadoDetalhePresenter
     /** Documento do ALVO do resultado — nunca é "cruzamento": o card inteiro já é dele. */
     private ?string $documentoDoAlvo = null;
 
+    /**
+     * Onde um documento DESCOBERTO por este resultado seria arquivado se o usuário o guardasse.
+     *
+     * 🔴 É o cliente do ALVO, não o alvo. A pergunta que a oferta responde é "sob quem isto fica
+     * arquivado?", e participante existe no contexto de um cliente — ver `VinculoParticipante`.
+     * Alvo Cliente é o próprio; alvo Participante empresta o cliente dele.
+     *
+     * @var array{cliente_id: int, rotulo: string}|null
+     */
+    private ?array $arquivoDoAlvo = null;
+
     /** Ordem canônica dos blocos (cadastro sempre primeiro). */
     private const ORDEM = [
         // Antes de tudo, e antes até da ficha investigativa: é a única fonte que PRODUZ o documento
@@ -91,13 +102,19 @@ class ResultadoDetalhePresenter
         // Vertical advocacia (lote avulso) — shape de certidão/lista normalizado p/ o mesmo pipeline.
         'certidao_stj',
         'certidao_trf',
+        'certidao_trf_criminal',
         'certidao_trf3',
         'ceat_trt',
+        'ceat_trt_digital',
         'certidao_mpt',
         'certidao_mpf',
         'certidao_tjms',
+        'certidao_tjms_direta',
         'certidao_tjrj',
         'certidao_tjsp',
+        'certidao_tjsp_civel_2grau',
+        'certidao_tjsp_criminal_2grau',
+        'certidao_tjsp_criminal_eproc',
         // As 5 de distribuição do TJSP ficam ao lado da cível antiga: mesmo tribunal, mesma leitura.
         // Fora de `ORDEM` a fonte roda, cobra e NÃO aparece no detalhe.
         'certidao_tjsp_falencias',
@@ -105,6 +122,13 @@ class ResultadoDetalhePresenter
         'certidao_tjsp_civel',
         'certidao_tjsp_criminal',
         'certidao_tjsp_execucao_penal',
+        // Caminhos DIRETOS das 5 (SAJ lido por nós). Ao lado delas: é o mesmo produto, e o
+        // `CAMINHOS_DIRETOS` garante UM card — sem a chave aqui a certidão entregue sumia.
+        'certidao_tjsp_falencias_direta',
+        'certidao_tjsp_inventarios_direta',
+        'certidao_tjsp_civel_direta',
+        'certidao_tjsp_criminal_direta',
+        'certidao_tjsp_execucao_penal_direta',
         'certidao_tjsc',
         'certidao_tcu',
         'tcu_cnp',
@@ -125,6 +149,19 @@ class ResultadoDetalhePresenter
         'cetesb_licenciamento',
         'cetesb_areas_contaminadas',
         'siam_processos',
+        'geosampa_melhoramento_viario',
+        'geosampa_tombamento',
+        'geosampa_areas_contaminadas',
+        'geosampa_geotecnico',
+        'geosampa_desapropriacao',
+        'geosampa_metro_cptm',
+        'geosampa_imovel_notificado',
+        'geosampa_tca',
+        'geosampa_vegetacao_significativa',
+        // Fecha o bloco do IMÓVEL: as seis linhas acima são dado cartográfico do Município, esta é
+        // a certidão federal da obra. Longe das CNDs de propósito — o veredito dela é sobre a OBRA,
+        // e ler "Positiva" ao lado da CND Federal do consulente sugeriria que ele é o devedor.
+        'cnd_obra',
         'certidao_trf6_civel',
         'certidao_trf6_criminal',
         // Certidão ESTADUAL de Minas (TJMG/RUPE) — vem logo depois da federal do mesmo estado, que
@@ -133,7 +170,14 @@ class ResultadoDetalhePresenter
         'certidao_tjmg_criminal',
         'tjmg_processos',
         'sefaz_mg_cadin',
+        'sefaz_sp_cadin',
         'certidao_florestal_mg',
+        'cetesb_cnd',
+        'cartorio_pj_certidao',
+        'svma_certidao_ambiental',
+        'pref_sp_multas_unai',
+        'certidao_mpsp_civel',
+        'certidao_mpsp_criminal',
         'sefaz_mg_protesto',
         'bcb_valores_receber',
         'inpi_marcas_titular',
@@ -220,6 +264,53 @@ class ResultadoDetalhePresenter
         'tjpe_pje_processos',
         'trf1_pje_processos',
         'trf6_pje_processos',
+        // As 44 do TRT pelo `pjekz` — 22 regiões × 2 graus. Entram na ORDEM ainda desligadas na
+        // vitrine: fora dela a fonte roda, cobra e o card NÃO aparece, e a família nasceu grande
+        // demais para descobrir isso na primeira venda ([[project-fonte-dado-sem-veredito]]).
+        'trt1_pje_consulta_api_primeiro_grau',
+        'trt1_pje_consulta_api_segundo_grau',
+        'trt2_pje_consulta_api_primeiro_grau',
+        'trt2_pje_consulta_api_segundo_grau',
+        'trt4_pje_consulta_api_primeiro_grau',
+        'trt4_pje_consulta_api_segundo_grau',
+        'trt5_pje_consulta_api_primeiro_grau',
+        'trt5_pje_consulta_api_segundo_grau',
+        'trt6_pje_consulta_api_primeiro_grau',
+        'trt6_pje_consulta_api_segundo_grau',
+        'trt7_pje_consulta_api_primeiro_grau',
+        'trt7_pje_consulta_api_segundo_grau',
+        'trt8_pje_consulta_api_primeiro_grau',
+        'trt8_pje_consulta_api_segundo_grau',
+        'trt9_pje_consulta_api_primeiro_grau',
+        'trt9_pje_consulta_api_segundo_grau',
+        'trt10_pje_consulta_api_primeiro_grau',
+        'trt10_pje_consulta_api_segundo_grau',
+        'trt11_pje_consulta_api_primeiro_grau',
+        'trt11_pje_consulta_api_segundo_grau',
+        'trt13_pje_consulta_api_primeiro_grau',
+        'trt13_pje_consulta_api_segundo_grau',
+        'trt14_pje_consulta_api_primeiro_grau',
+        'trt14_pje_consulta_api_segundo_grau',
+        'trt15_pje_consulta_api_primeiro_grau',
+        'trt15_pje_consulta_api_segundo_grau',
+        'trt16_pje_consulta_api_primeiro_grau',
+        'trt16_pje_consulta_api_segundo_grau',
+        'trt17_pje_consulta_api_primeiro_grau',
+        'trt17_pje_consulta_api_segundo_grau',
+        'trt18_pje_consulta_api_primeiro_grau',
+        'trt18_pje_consulta_api_segundo_grau',
+        'trt19_pje_consulta_api_primeiro_grau',
+        'trt19_pje_consulta_api_segundo_grau',
+        'trt20_pje_consulta_api_primeiro_grau',
+        'trt20_pje_consulta_api_segundo_grau',
+        'trt21_pje_consulta_api_primeiro_grau',
+        'trt21_pje_consulta_api_segundo_grau',
+        'trt22_pje_consulta_api_primeiro_grau',
+        'trt22_pje_consulta_api_segundo_grau',
+        'trt23_pje_consulta_api_primeiro_grau',
+        'trt23_pje_consulta_api_segundo_grau',
+        'trt24_pje_consulta_api_primeiro_grau',
+        'trt24_pje_consulta_api_segundo_grau',
         // TRF6 pelo eproc — acervo DIFERENTE do que a PJe do mesmo tribunal lê, não duplicata.
         'trf6_eproc_processos',
         // Histórico do CNJ: mesmo bloco das processuais — é relação de movimentos de UM processo.
@@ -236,7 +327,13 @@ class ResultadoDetalhePresenter
         // Societária, licenças e autorizações — fontes de DADO (2026-07-29/30).
         'jucesp_ficha',
         'jucesp_completa',
+        'jucesp_simplificada',
+        'jucesp_documentos',
+        'jucesp_documento',
         'jucesp_nire_socio',
+        // Caminho DIRETO da linha acima (robô próprio, R$ 0,00). A chave PERSISTIDA é a do
+        // caminho que rodou, então sem esta linha a entrega some do detalhe.
+        'jucesp_nire_socio_direta',
         'anvisa_empresa',
         'pm_sp_licenca_bombeiros',
         'sivisa_sp',
@@ -269,7 +366,11 @@ class ResultadoDetalhePresenter
         'investigativa_cpf' => 'INVEST',
         'jucesp_ficha' => 'JUCESP',
         'jucesp_completa' => 'JUCESP-HIST',
+        'jucesp_simplificada' => 'JUCESP-CS',
+        'jucesp_documentos' => 'JUCESP-DOC',
+        'jucesp_documento' => 'JUCESP-ATO',
         'jucesp_nire_socio' => 'JUCESP-SÓC',
+        'jucesp_nire_socio_direta' => 'JUCESP-SÓC',
         'anvisa_empresa' => 'ANVISA',
         'pm_sp_licenca_bombeiros' => 'AVCB',
         'sivisa_sp' => 'SIVISA',
@@ -296,6 +397,15 @@ class ResultadoDetalhePresenter
         // Irmã do licenciamento e igualmente sem veredito: área contaminada casada por NOME
         // não pode virar chip verde/vermelho sobre o documento consultado.
         'cetesb_areas_contaminadas' => 'CETESB-AC',
+        'geosampa_melhoramento_viario' => 'GeoSampa-MV',
+        'geosampa_tombamento' => 'GeoSampa-Tomb',
+        'geosampa_imovel_notificado' => 'PEUC',
+        'geosampa_tca' => 'TCA',
+        'geosampa_vegetacao_significativa' => 'VEG',
+        'geosampa_areas_contaminadas' => 'GeoSampa-AC',
+        'geosampa_geotecnico' => 'GeoSampa-Geo',
+        'geosampa_desapropriacao' => 'GeoSampa-Desap',
+        'geosampa_metro_cptm' => 'GeoSampa-Metro',
         'siam_processos' => 'SIAM-MG',
         // Vertical imóvel/rural. Estavam de fora desde que foram escritas: todas dormentes atrás do
         // gate, então nunca cobraram invisíveis — mas ligar qualquer uma sem a sigla repetiria o
@@ -322,22 +432,42 @@ class ResultadoDetalhePresenter
         // Mesma sigla da `cnd_federal`: para o cliente é a MESMA certidão, e o caminho não é
         // assunto dele.
         'cnd_federal_direta' => 'FED',
+        // Certidão da OBRA. Sigla própria, nunca 'FED': é outro documento, sobre outro sujeito.
+        'cnd_obra' => 'OBRA',
         'crf_fgts' => 'FGTS',
         'cndt' => 'CNDT',
         'sintegra' => 'SINT',
         'certidao_stj' => 'STJ',
         'certidao_trf' => 'TRF',
+        'certidao_trf_criminal' => 'TRF-CRI',
         'ceat_trt' => 'CEAT',
+        'ceat_trt_digital' => 'CEAT-E',
         'certidao_tjms' => 'TJMS',
+        'certidao_tjms_direta' => 'TJMS',
         'certidao_florestal_mg' => 'IEF-MG',
+        'cetesb_cnd' => 'CETESB-CND',
+        'cartorio_pj_certidao' => 'RCPJ',
+        'svma_certidao_ambiental' => 'SVMA',
+        'pref_sp_multas_unai' => 'UNAI',
+        'certidao_mpsp_civel' => 'MPSP-CIV',
+        'certidao_mpsp_criminal' => 'MPSP-CRI',
         'obito_registro' => 'ÓBITO-REG',
         'certidao_obito' => 'ÓBITO-CERT',
         'certidao_tjsp' => 'TJSP-CERT',
+        'certidao_tjsp_civel_2grau' => 'TJSP-2G',
+        'certidao_tjsp_criminal_2grau' => 'TJSP-CRIM-2G',
+        'certidao_tjsp_criminal_eproc' => 'TJSP-CRIM-EP',
         'certidao_tjsp_falencias' => 'TJSP-FAL',
         'certidao_tjsp_inventarios' => 'TJSP-INV',
         'certidao_tjsp_civel' => 'TJSP-CIV',
         'certidao_tjsp_criminal' => 'TJSP-CRIM',
         'certidao_tjsp_execucao_penal' => 'TJSP-EXEC',
+        // Mesma sigla da vendida: para o cliente é a MESMA certidão.
+        'certidao_tjsp_falencias_direta' => 'TJSP-FAL',
+        'certidao_tjsp_inventarios_direta' => 'TJSP-INV',
+        'certidao_tjsp_civel_direta' => 'TJSP-CIV',
+        'certidao_tjsp_criminal_direta' => 'TJSP-CRIM',
+        'certidao_tjsp_execucao_penal_direta' => 'TJSP-EXEC',
         'certidao_tjsc' => 'TJSC',
         'certidao_mpt' => 'MPT',
         'certidao_mpf' => 'MPF',
@@ -363,6 +493,7 @@ class ResultadoDetalhePresenter
         'certidao_tjmg_criminal' => 'TJMG-CRI',
         'tjmg_processos' => 'TJMG',
         'sefaz_mg_cadin' => 'CADIN-MG',
+        'sefaz_sp_cadin' => 'CADIN-SP',
         'sefaz_mg_protesto' => 'PROT-MG',
         'bcb_valores_receber' => 'BCB',
         'inpi_marcas_titular' => 'INPI',
@@ -407,6 +538,51 @@ class ResultadoDetalhePresenter
         'tjpe_pje_processos' => 'TJPE-PJE',
         'trf1_pje_processos' => 'TRF1-PJE',
         'trf6_pje_processos' => 'TRF6-PJE',
+        // TRT pelo `pjekz`: 22 regiões × 2 graus. `TRT<n>-<grau>`, como o eSAJ.
+        'trt1_pje_consulta_api_primeiro_grau' => 'TRT1-1',
+        'trt1_pje_consulta_api_segundo_grau' => 'TRT1-2',
+        'trt2_pje_consulta_api_primeiro_grau' => 'TRT2-1',
+        'trt2_pje_consulta_api_segundo_grau' => 'TRT2-2',
+        'trt4_pje_consulta_api_primeiro_grau' => 'TRT4-1',
+        'trt4_pje_consulta_api_segundo_grau' => 'TRT4-2',
+        'trt5_pje_consulta_api_primeiro_grau' => 'TRT5-1',
+        'trt5_pje_consulta_api_segundo_grau' => 'TRT5-2',
+        'trt6_pje_consulta_api_primeiro_grau' => 'TRT6-1',
+        'trt6_pje_consulta_api_segundo_grau' => 'TRT6-2',
+        'trt7_pje_consulta_api_primeiro_grau' => 'TRT7-1',
+        'trt7_pje_consulta_api_segundo_grau' => 'TRT7-2',
+        'trt8_pje_consulta_api_primeiro_grau' => 'TRT8-1',
+        'trt8_pje_consulta_api_segundo_grau' => 'TRT8-2',
+        'trt9_pje_consulta_api_primeiro_grau' => 'TRT9-1',
+        'trt9_pje_consulta_api_segundo_grau' => 'TRT9-2',
+        'trt10_pje_consulta_api_primeiro_grau' => 'TRT10-1',
+        'trt10_pje_consulta_api_segundo_grau' => 'TRT10-2',
+        'trt11_pje_consulta_api_primeiro_grau' => 'TRT11-1',
+        'trt11_pje_consulta_api_segundo_grau' => 'TRT11-2',
+        'trt13_pje_consulta_api_primeiro_grau' => 'TRT13-1',
+        'trt13_pje_consulta_api_segundo_grau' => 'TRT13-2',
+        'trt14_pje_consulta_api_primeiro_grau' => 'TRT14-1',
+        'trt14_pje_consulta_api_segundo_grau' => 'TRT14-2',
+        'trt15_pje_consulta_api_primeiro_grau' => 'TRT15-1',
+        'trt15_pje_consulta_api_segundo_grau' => 'TRT15-2',
+        'trt16_pje_consulta_api_primeiro_grau' => 'TRT16-1',
+        'trt16_pje_consulta_api_segundo_grau' => 'TRT16-2',
+        'trt17_pje_consulta_api_primeiro_grau' => 'TRT17-1',
+        'trt17_pje_consulta_api_segundo_grau' => 'TRT17-2',
+        'trt18_pje_consulta_api_primeiro_grau' => 'TRT18-1',
+        'trt18_pje_consulta_api_segundo_grau' => 'TRT18-2',
+        'trt19_pje_consulta_api_primeiro_grau' => 'TRT19-1',
+        'trt19_pje_consulta_api_segundo_grau' => 'TRT19-2',
+        'trt20_pje_consulta_api_primeiro_grau' => 'TRT20-1',
+        'trt20_pje_consulta_api_segundo_grau' => 'TRT20-2',
+        'trt21_pje_consulta_api_primeiro_grau' => 'TRT21-1',
+        'trt21_pje_consulta_api_segundo_grau' => 'TRT21-2',
+        'trt22_pje_consulta_api_primeiro_grau' => 'TRT22-1',
+        'trt22_pje_consulta_api_segundo_grau' => 'TRT22-2',
+        'trt23_pje_consulta_api_primeiro_grau' => 'TRT23-1',
+        'trt23_pje_consulta_api_segundo_grau' => 'TRT23-2',
+        'trt24_pje_consulta_api_primeiro_grau' => 'TRT24-1',
+        'trt24_pje_consulta_api_segundo_grau' => 'TRT24-2',
         // O sufixo diz o SISTEMA de propósito: os dois são TRF6 e leem acervos distintos, e a
         // fita precisa mostrar por qual porta a resposta veio.
         'trf6_eproc_processos' => 'TRF6-EPR',
@@ -448,22 +624,40 @@ class ResultadoDetalhePresenter
         'cnd_municipal_direta' => 'A Prefeitura',
         'cnd_estadual_direta_mg' => 'A Secretaria de Estado de Fazenda de Minas Gerais (SEFAZ-MG)',
         'cnd_federal_direta' => 'A Receita Federal/PGFN',
+        'cnd_obra' => 'A Receita Federal (Cadastro Nacional de Obras)',
         'cndt' => 'O Tribunal Superior do Trabalho (TST)',
         'crf_fgts' => 'A Caixa Econômica Federal',
         'sintegra' => 'O SINTEGRA (SEFAZ)',
         'certidao_stj' => 'O Superior Tribunal de Justiça (STJ)',
         'certidao_trf' => 'A Justiça Federal (TRFs)',
+        'certidao_trf_criminal' => 'A Justiça Federal (TRFs), no criminal',
         'ceat_trt' => 'O Tribunal Regional do Trabalho (TRT)',
+        'ceat_trt_digital' => 'O Tribunal Regional do Trabalho (TRT), no acervo eletrônico',
         'certidao_tjms' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
+        'certidao_tjms_direta' => 'O Tribunal de Justiça de Mato Grosso do Sul (TJMS)',
         'certidao_florestal_mg' => 'O Instituto Estadual de Florestas de Minas Gerais (IEF)',
+        'cetesb_cnd' => 'A CETESB (Companhia Ambiental do Estado de São Paulo)',
+        'cartorio_pj_certidao' => 'O Cartório de Registro Civil de Pessoa Jurídica',
+        'svma_certidao_ambiental' => 'A Secretaria do Verde e do Meio Ambiente de São Paulo (SVMA)',
+        'pref_sp_multas_unai' => 'A Subprefeitura da Prefeitura de São Paulo (UNAI)',
+        'certidao_mpsp_civel' => 'O Ministério Público de São Paulo (MPSP)',
+        'certidao_mpsp_criminal' => 'O Ministério Público de São Paulo (MPSP), no criminal',
         'obito_registro' => 'A base nacional do registro civil (CRC/ON-RCPN)',
         'certidao_obito' => 'O cartório de registro civil das pessoas naturais (CRC/ON-RCPN)',
         'certidao_tjsp' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_civel_2grau' => 'O Tribunal de Justiça de São Paulo (TJSP), no 2º grau',
+        'certidao_tjsp_criminal_2grau' => 'O Tribunal de Justiça de São Paulo (TJSP), no 2º grau criminal',
+        'certidao_tjsp_criminal_eproc' => 'O Tribunal de Justiça de São Paulo (TJSP), no eproc criminal',
         'certidao_tjsp_falencias' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_inventarios' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_civel' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_criminal' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsp_execucao_penal' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_falencias_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_inventarios_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_civel_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_criminal_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
+        'certidao_tjsp_execucao_penal_direta' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'certidao_tjsc' => 'O Tribunal de Justiça de Santa Catarina (TJSC)',
         'certidao_mpt' => 'O Ministério Público do Trabalho (MPT)',
         'certidao_mpf' => 'O Ministério Público Federal (MPF)',
@@ -493,6 +687,15 @@ class ResultadoDetalhePresenter
         'ibama_autuacoes' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
         'cetesb_licenciamento' => 'A CETESB (órgão ambiental de São Paulo)',
         'cetesb_areas_contaminadas' => 'A CETESB (órgão ambiental de São Paulo)',
+        'geosampa_melhoramento_viario' => 'A Prefeitura de São Paulo (base cartográfica do Município)',
+        'geosampa_tombamento' => 'A Prefeitura de São Paulo (CONPRESP, CONDEPHAAT e IPHAN)',
+        'geosampa_imovel_notificado' => 'A Prefeitura de São Paulo (SMUL — função social da propriedade)',
+        'geosampa_tca' => 'A Prefeitura de São Paulo (SVMA)',
+        'geosampa_vegetacao_significativa' => 'A Prefeitura de São Paulo (SVMA)',
+        'geosampa_areas_contaminadas' => 'A Prefeitura de São Paulo (SVMA e SIGAC)',
+        'geosampa_geotecnico' => 'A Prefeitura de São Paulo (carta geotécnica e Defesa Civil)',
+        'geosampa_desapropriacao' => 'A Prefeitura de São Paulo (acervo de plantas de desapropriação)',
+        'geosampa_metro_cptm' => 'A Prefeitura de São Paulo (base cartográfica de Metrô e CPTM)',
         'siam_processos' => 'O SIAM/MG (sistema ambiental de Minas Gerais)',
         'certidao_trf6_civel' => 'A Justiça Federal de Minas Gerais (TRF6)',
         'certidao_trf6_criminal' => 'A Justiça Federal de Minas Gerais (TRF6)',
@@ -500,6 +703,7 @@ class ResultadoDetalhePresenter
         'certidao_tjmg_criminal' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'tjmg_processos' => 'O Tribunal de Justiça de Minas Gerais (TJMG)',
         'sefaz_mg_cadin' => 'O CADIN de Minas Gerais (SEFAZ-MG)',
+        'sefaz_sp_cadin' => 'O CADIN do estado de São Paulo (SEFAZ-SP)',
         'sefaz_mg_protesto' => 'A Fazenda de Minas Gerais (SEFAZ-MG)',
         'bcb_valores_receber' => 'O Banco Central do Brasil (BCB)',
         'inpi_marcas_titular' => 'O Instituto Nacional da Propriedade Industrial (INPI)',
@@ -553,6 +757,51 @@ class ResultadoDetalhePresenter
         // As federais dizem o ALCANCE: "TRF1" não diz a um advogado de Goiás que ele está incluído.
         'trf1_pje_processos' => 'O Tribunal Regional Federal da 1ª Região (13 estados e o DF)',
         'trf6_pje_processos' => 'O Tribunal Regional Federal da 6ª Região (Minas Gerais)',
+        // TRT pelo `pjekz`: a região por extenso já diz o ALCANCE (a sigla sozinha não diz).
+        'trt1_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
+        'trt1_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 1ª Região (Rio de Janeiro)',
+        'trt2_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo — capital e Grande São Paulo)',
+        'trt2_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 2ª Região (São Paulo — capital e Grande São Paulo)',
+        'trt4_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 4ª Região (Rio Grande do Sul)',
+        'trt4_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 4ª Região (Rio Grande do Sul)',
+        'trt5_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 5ª Região (Bahia)',
+        'trt5_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 5ª Região (Bahia)',
+        'trt6_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 6ª Região (Pernambuco)',
+        'trt6_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 6ª Região (Pernambuco)',
+        'trt7_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 7ª Região (Ceará)',
+        'trt7_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 7ª Região (Ceará)',
+        'trt8_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 8ª Região (Pará e Amapá)',
+        'trt8_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 8ª Região (Pará e Amapá)',
+        'trt9_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 9ª Região (Paraná)',
+        'trt9_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 9ª Região (Paraná)',
+        'trt10_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 10ª Região (Distrito Federal e Tocantins)',
+        'trt10_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 10ª Região (Distrito Federal e Tocantins)',
+        'trt11_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 11ª Região (Amazonas e Roraima)',
+        'trt11_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 11ª Região (Amazonas e Roraima)',
+        'trt13_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
+        'trt13_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 13ª Região (Paraíba)',
+        'trt14_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
+        'trt14_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 14ª Região (Rondônia e Acre)',
+        'trt15_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo — Campinas e interior)',
+        'trt15_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 15ª Região (São Paulo — Campinas e interior)',
+        'trt16_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 16ª Região (Maranhão)',
+        'trt16_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 16ª Região (Maranhão)',
+        'trt17_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 17ª Região (Espírito Santo)',
+        'trt17_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 17ª Região (Espírito Santo)',
+        'trt18_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 18ª Região (Goiás)',
+        'trt18_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 18ª Região (Goiás)',
+        'trt19_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 19ª Região (Alagoas)',
+        'trt19_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 19ª Região (Alagoas)',
+        'trt20_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 20ª Região (Sergipe)',
+        'trt20_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 20ª Região (Sergipe)',
+        'trt21_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 21ª Região (Rio Grande do Norte)',
+        'trt21_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 21ª Região (Rio Grande do Norte)',
+        'trt22_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 22ª Região (Piauí)',
+        'trt22_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 22ª Região (Piauí)',
+        'trt23_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 23ª Região (Mato Grosso)',
+        'trt23_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 23ª Região (Mato Grosso)',
+        'trt24_pje_consulta_api_primeiro_grau' => 'O Tribunal Regional do Trabalho da 24ª Região (Mato Grosso do Sul)',
+        'trt24_pje_consulta_api_segundo_grau' => 'O Tribunal Regional do Trabalho da 24ª Região (Mato Grosso do Sul)',
         'datajud_historico' => 'A base processual do Conselho Nacional de Justiça (DataJud)',
         'tjsp_segundo_grau' => 'O Tribunal de Justiça de São Paulo (TJSP)',
         'tjrj_processos' => 'O Tribunal de Justiça do Rio de Janeiro (TJRJ)',
@@ -579,6 +828,15 @@ class ResultadoDetalhePresenter
         'siam_processos' => ['total_processos', 'processo', 'processos'],
         'cetesb_licenciamento' => ['total_unidades', 'unidade', 'unidades'],
         'cetesb_areas_contaminadas' => ['total_areas', 'área', 'áreas'],
+        'geosampa_melhoramento_viario' => ['total_incidencias', 'lei de melhoramento', 'leis de melhoramento'],
+        'geosampa_tombamento' => ['total_registros', 'proteção', 'proteções'],
+        'geosampa_imovel_notificado' => ['total_registros', 'notificação', 'notificações'],
+        'geosampa_tca' => ['total_registros', 'TCA', 'TCAs'],
+        'geosampa_vegetacao_significativa' => ['total_registros', 'registro de vegetação', 'registros de vegetação'],
+        'geosampa_areas_contaminadas' => ['total_registros', 'registro ambiental', 'registros ambientais'],
+        'geosampa_geotecnico' => ['total_registros', 'condição do terreno', 'condições do terreno'],
+        'geosampa_desapropriacao' => ['total_registros', 'registro de desapropriação', 'registros de desapropriação'],
+        'geosampa_metro_cptm' => ['total_registros', 'incidência de Metrô/CPTM', 'incidências de Metrô/CPTM'],
         // 🔴 Óbito entra AQUI e não em `CONTAGEM_LISTA` por causa da COR. A `CONTAGEM_LISTA` pinta
         // verde no achado e âmbar no zero, e aqui achar não é boa notícia nem não achar é má: o
         // chip é teal nos dois desfechos e quem separa é o texto — a mesma regra que os ambientais
@@ -933,6 +1191,14 @@ class ResultadoDetalhePresenter
             'comprovante' => $path !== ''
                 ? route('app.arquivos.download', ['arquivo' => rtrim(strtr(base64_encode($path), '+/', '-_'), '=')])
                 : null,
+            // 🔴 O PONTEIRO, não só a URL. Este bloco é o único do presenter que vai PARA O BANCO
+            // (`certidoes:vincular-orfaos` o grava em `resultado_dados`), e sem ele o card nasce
+            // fora da convenção que o resto do sistema lê: `preservarComprovanteAnterior()` não
+            // tem o que preservar numa reemissão, o mapa de origem da central cai no fallback da
+            // tabela `certidoes` (que acha o arquivo, mas não o liga ao lote) e todo consumidor
+            // que resolve documento por `comprovante_arquivo` não enxerga nada. Eram 6 blocos
+            // `certidao_tjsp_*` assim em 2026-09-09.
+            'comprovante_arquivo' => $path !== '' ? $path : null,
         ];
     }
 
@@ -1055,6 +1321,29 @@ class ResultadoDetalhePresenter
         return $direta !== null && is_array($dados[$direta] ?? null) && $dados[$direta] !== [];
     }
 
+    /**
+     * O INVERSO: esta chave é a de um caminho DIRETO cujo produto já foi entregue pela chave
+     * VENDIDA? Então o bloco dela não vira card — a certidão está no card da vendida.
+     *
+     * 🔴 Sem isto o lote 573 (2026-09-04) mostrou DOIS cards de CND Federal para o mesmo CNPJ: o
+     * robô tentou primeiro e gravou "Sem emissão online" (INDETERMINADO), a fonte paga entregou
+     * depois a "Positiva com efeitos de negativa", e os dois blocos existiam não-vazios. O cliente
+     * comprou UMA certidão e viu duas respostas contraditórias com o mesmo nome — pior que ver a
+     * errada, porque não há como saber qual vale.
+     *
+     * O bloco da vendida só existe quando ela ROdou de verdade: o `CaminhoDiretoResolver` troca a
+     * instância ANTES da execução, então os dois blocos juntos significam sempre "o robô não
+     * entregou e a paga entrou no lugar". Quem manda é a vendida, que é a que fechou o produto.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function suplantadaPelaVendida(string $chave, array $dados): bool
+    {
+        $vendida = array_search($chave, self::CAMINHOS_DIRETOS, true);
+
+        return $vendida !== false && is_array($dados[$vendida] ?? null) && $dados[$vendida] !== [];
+    }
+
     public function blocos(ConsultaResultado $resultado, array $esperadas = []): array
     {
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
@@ -1076,6 +1365,12 @@ class ResultadoDetalhePresenter
         }
 
         foreach (self::ORDEM as $chave) {
+            // Caminho direto que não fechou o produto: quem responde é a chave vendida, e o card
+            // dela já está (ou estará) nesta mesma lista.
+            if ($this->suplantadaPelaVendida($chave, $dados)) {
+                continue;
+            }
+
             $temDado = array_key_exists($chave, $dados) && is_array($dados[$chave]) && ! empty($dados[$chave]);
 
             if (! $temDado) {
@@ -1119,6 +1414,9 @@ class ResultadoDetalhePresenter
                 'sncr_ccir',
                 'jucesp_ficha',
                 'jucesp_completa',
+                'jucesp_simplificada',
+                'jucesp_documentos',
+                'jucesp_documento',
                 'jucesp_nire_socio',
                 'anvisa_empresa',
                 'pm_sp_licenca_bombeiros',
@@ -1166,6 +1464,22 @@ class ResultadoDetalhePresenter
                 // SIAM/MG: `registros[]` é a união achatada dos dois papéis (empreendedor e
                 // empreendimento). Mesma armadilha da linha acima.
                 'siam_processos',
+                // GeoSampa: `registros[]` é uma linha por lei de melhoramento incidente. Mesma
+                // armadilha das linhas acima — fora daqui o card sai sem nenhuma das leis.
+                'geosampa_melhoramento_viario',
+                // Tombamento: `registros[]` é uma linha por proteção (bem tombado + envoltórias).
+                'geosampa_tombamento',
+                // Passivo ambiental: `registros[]` é uma linha por área/processo.
+                'geosampa_areas_contaminadas',
+                // Geotécnico: `registros[]` é uma linha por condição do terreno.
+                'geosampa_geotecnico',
+                // Desapropriação: `registros[]` é uma linha por planta/decreto.
+                'geosampa_desapropriacao',
+                'geosampa_imovel_notificado',
+                'geosampa_tca',
+                'geosampa_vegetacao_significativa',
+                // Metrô/CPTM: `registros[]` é uma linha por incidência.
+                'geosampa_metro_cptm',
                 'bcb_valores_receber',
                 // Óbito: fato booleano, como o `bcb_valores_receber` logo acima. No `default`
                 // cairia em `blocoCertidao`, que fala o vocabulário de regularidade.
@@ -1208,6 +1522,7 @@ class ResultadoDetalhePresenter
                 'protestos',
                 'tjmg_processos',
                 'sefaz_mg_cadin',
+                'sefaz_sp_cadin',
                 'sefaz_mg_protesto',
                 'pref_sp_divida_ativa',
                 'pref_sp_cadin',
@@ -1235,6 +1550,51 @@ class ResultadoDetalhePresenter
                 'tjpe_pje_processos',
                 'trf1_pje_processos',
                 'trf6_pje_processos',
+                // TRT pelo `pjekz` — mesmo shape de lista de processos das demais PJe.
+                'trt1_pje_consulta_api_primeiro_grau',
+                'trt1_pje_consulta_api_segundo_grau',
+                'trt2_pje_consulta_api_primeiro_grau',
+                'trt2_pje_consulta_api_segundo_grau',
+                'trt4_pje_consulta_api_primeiro_grau',
+                'trt4_pje_consulta_api_segundo_grau',
+                'trt5_pje_consulta_api_primeiro_grau',
+                'trt5_pje_consulta_api_segundo_grau',
+                'trt6_pje_consulta_api_primeiro_grau',
+                'trt6_pje_consulta_api_segundo_grau',
+                'trt7_pje_consulta_api_primeiro_grau',
+                'trt7_pje_consulta_api_segundo_grau',
+                'trt8_pje_consulta_api_primeiro_grau',
+                'trt8_pje_consulta_api_segundo_grau',
+                'trt9_pje_consulta_api_primeiro_grau',
+                'trt9_pje_consulta_api_segundo_grau',
+                'trt10_pje_consulta_api_primeiro_grau',
+                'trt10_pje_consulta_api_segundo_grau',
+                'trt11_pje_consulta_api_primeiro_grau',
+                'trt11_pje_consulta_api_segundo_grau',
+                'trt13_pje_consulta_api_primeiro_grau',
+                'trt13_pje_consulta_api_segundo_grau',
+                'trt14_pje_consulta_api_primeiro_grau',
+                'trt14_pje_consulta_api_segundo_grau',
+                'trt15_pje_consulta_api_primeiro_grau',
+                'trt15_pje_consulta_api_segundo_grau',
+                'trt16_pje_consulta_api_primeiro_grau',
+                'trt16_pje_consulta_api_segundo_grau',
+                'trt17_pje_consulta_api_primeiro_grau',
+                'trt17_pje_consulta_api_segundo_grau',
+                'trt18_pje_consulta_api_primeiro_grau',
+                'trt18_pje_consulta_api_segundo_grau',
+                'trt19_pje_consulta_api_primeiro_grau',
+                'trt19_pje_consulta_api_segundo_grau',
+                'trt20_pje_consulta_api_primeiro_grau',
+                'trt20_pje_consulta_api_segundo_grau',
+                'trt21_pje_consulta_api_primeiro_grau',
+                'trt21_pje_consulta_api_segundo_grau',
+                'trt22_pje_consulta_api_primeiro_grau',
+                'trt22_pje_consulta_api_segundo_grau',
+                'trt23_pje_consulta_api_primeiro_grau',
+                'trt23_pje_consulta_api_segundo_grau',
+                'trt24_pje_consulta_api_primeiro_grau',
+                'trt24_pje_consulta_api_segundo_grau',
                 'datajud_historico',
                 'tjsp_segundo_grau',
                 'tjrj_processos',
@@ -1396,6 +1756,12 @@ class ResultadoDetalhePresenter
         $strip = [];
 
         foreach (self::SIGLAS as $chave => $sigla) {
+            // Mesma regra do laço de cards: um produto, um chip. O da via direta que não fechou
+            // contradiria o da vendida, com o mesmo nome e a mesma sigla.
+            if ($this->suplantadaPelaVendida($chave, $dados)) {
+                continue;
+            }
+
             $temDado = array_key_exists($chave, $dados) && is_array($dados[$chave]) && ! empty($dados[$chave]);
 
             if (! $temDado) {
@@ -2394,9 +2760,19 @@ class ResultadoDetalhePresenter
 
         $total = (int) ($d['total_registros'] ?? $d['total_processos'] ?? 0);
 
-        return $total === 0
-            ? 'Sem processos'
-            : $total.' '.($total === 1 ? 'processo' : 'processos');
+        if ($total === 0) {
+            return 'Sem processos';
+        }
+
+        // 🔴 "30+", não "30", quando a fonte declara que a relação bateu no que a tela da origem
+        // exibe (`relacao_limitada` — hoje só o PJe, ver `PjeProcessosFonteBase::LIMITE_DA_TELA`).
+        // O chip é a superfície mais visível do card: "30 processos" aqui repetia, em letra grande,
+        // a afirmação de contagem exata que a mensagem deixou de fazer em 2026-09-11.
+        if (($d['relacao_limitada'] ?? false) === true) {
+            return $total.'+ processos';
+        }
+
+        return $total.' '.($total === 1 ? 'processo' : 'processos');
     }
 
     /**
@@ -2449,6 +2825,7 @@ class ResultadoDetalhePresenter
     {
         $this->cruzamentoCadastro = [];
         $this->documentoDoAlvo = null;
+        $this->arquivoDoAlvo = null;
 
         // 🔴 A conta sai do ALVO, não do resultado: `consulta_resultados` não tem `user_id` — a
         // dona da consulta é a ficha (participante ou cliente), que é de onde
@@ -2463,27 +2840,27 @@ class ResultadoDetalhePresenter
 
         $this->documentoDoAlvo = Documento::normalizar((string) ($alvo->documento ?? '')) ?: null;
 
-        $docs = [];
+        // Alvo Cliente arquiva sob si; alvo Participante arquiva sob o cliente dele. Participante
+        // órfão (sem `cliente_id`) não oferece destino — a tela cai no fluxo de escolha manual em
+        // vez de inventar um arquivamento que o usuário não pediu.
+        $clienteDoAlvo = $alvo instanceof Cliente ? (int) $alvo->id : (int) ($alvo->cliente_id ?? 0);
 
-        foreach ([
-            $dados['titular_telefone']['titular_documento'] ?? null,
-            $dados['busca_cpf_por_nome']['documento'] ?? null,
-        ] as $doc) {
-            $docs[] = $doc;
+        if ($clienteDoAlvo > 0) {
+            $this->arquivoDoAlvo = [
+                'cliente_id' => $clienteDoAlvo,
+                'rotulo' => $alvo instanceof Cliente
+                    ? (trim((string) $alvo->nomeExibicao()) ?: 'este cliente')
+                    : (trim((string) ($alvo->cliente->nomeExibicao() ?? '')) ?: 'o cliente deste alvo'),
+            ];
         }
 
-        foreach ((array) ($dados['titular_email']['candidatos'] ?? []) as $candidato) {
-            $docs[] = $candidato['documento'] ?? null;
-        }
-
-        foreach ((array) ($dados['investigativa_cpf']['parentes'] ?? []) as $parente) {
-            $docs[] = $parente['cpf'] ?? null;
-        }
-
-        $docs = array_values(array_filter(array_map(
-            fn ($d) => Documento::normalizar((string) ($d ?? '')) ?: null,
-            $docs,
-        )));
+        // 🔴 A lista dos documentos nomeados mora em `DocumentosNomeados`, não aqui. O
+        // `resolverAlvoDoResultado` usa a MESMA lista como guard antes de criar cadastro com a
+        // finalidade LGPD do lote — duas cópias fariam a porta aceitar um documento que esta tela
+        // nunca ofereceu. Até 2026-09-06 este trecho lia `busca_cpf_por_nome.documento`, chave que
+        // a fonte nunca gravou (ela devolve `candidatos`): o selo jamais acendia na busca por nome,
+        // que é onde ele mais decide — homônimo é o caso normal dela.
+        $docs = DocumentosNomeados::de($dados);
 
         if ($docs === []) {
             return;
@@ -2689,10 +3066,13 @@ class ResultadoDetalhePresenter
                 'CPF' => $candidato['cpf_formatado'] ?? null,
                 'Nascimento' => $candidato['nascimento'] ?? null,
                 'Sexo' => $candidato['sexo'] ?? null,
+                // O selo é o que desempata o homônimo: entre onze CPFs, o que já é gente do
+                // usuário é o candidato que ele reconhece. Mesma peça das outras buscas inversas.
+                'No seu cadastro' => $this->seloCadastro($candidato['cpf'] ?? null, $candidato['nome'] ?? null),
             ]);
         }, $candidatos))];
 
-        return $this->bloco(
+        $bloco = $this->bloco(
             'busca_cpf_por_nome',
             $this->nomeFonte('busca_cpf_por_nome'),
             null,
@@ -2703,6 +3083,77 @@ class ResultadoDetalhePresenter
             'Busca por nome em base agregada privada, sem fé pública e sem documento anexável. '
                 .'Nome igual não é a mesma pessoa: confirme o CPF por outra fonte antes de usá-lo.',
         );
+
+        $bloco['acoes_cadastro'] = $this->acoesCadastroDeCandidatos($candidatos, $resultadoId);
+
+        return $bloco;
+    }
+
+    /**
+     * A saída do CPF descoberto: guardá-lo no cadastro, um a um e por decisão explícita.
+     *
+     * 🔴 **Existe porque o achado morria na tela.** Quem paga esta fonte paga para descobrir um
+     * CPF, e até 2026-09-06 o único destino dele era o copiar-e-colar: o usuário recadastrava o
+     * documento à mão em outra tela, redigitando o nome que a origem já tinha devolvido — e
+     * digitação à mão de CPF é como nasce cadastro sobre documento errado.
+     *
+     * 🔴 **Nunca automático, e a razão é o próprio produto da fonte.** Homônimo é o caso NORMAL
+     * aqui: promover sozinha o primeiro candidato faria o sistema afirmar uma identidade que ele
+     * não tem como sustentar. Quem escolhe entre os onze é quem responde pela escolha — e é
+     * exatamente essa decisão que o comprovante da fonte registra ({@see
+     * \App\Services\Consultas\Fontes\Investigacao\BuscaCpfPorNomeFonte::fichasComprovante()}).
+     * A regra é a mesma de `BuscarCpfPorNome::promoveSozinha()`, que só grava identidade quando os
+     * seis dígitos publicados pela Receita deixam UM candidato de pé; aqui não há máscara nenhuma
+     * para desempatar, então não há promoção automática.
+     *
+     * ⚠️ **Candidato que já é gente do usuário não vira botão.** Ele já tem ficha, e oferecer
+     * "guardar" ali convidaria à duplicata que a invariante de identidade proíbe — o selo na linha
+     * já diz o que precisa ser dito.
+     *
+     * @param  list<array<string,mixed>>  $candidatos
+     * @return array{titulo: string, ajuda: string, resultado_id: int|string, cliente_id: int|null, cliente_rotulo: string|null, itens: list<array<string,mixed>>}|null
+     */
+    private function acoesCadastroDeCandidatos(array $candidatos, int|string|null $resultadoId): ?array
+    {
+        if ($resultadoId === null || $candidatos === []) {
+            return null;
+        }
+
+        $itens = [];
+
+        foreach ($candidatos as $candidato) {
+            $cpf = Documento::normalizar((string) ($candidato['cpf'] ?? ''));
+
+            if ($cpf === '' || isset($this->cruzamentoCadastro[$cpf]) || $cpf === $this->documentoDoAlvo) {
+                continue;
+            }
+
+            $itens[] = [
+                'documento' => $cpf,
+                'documento_formatado' => $candidato['cpf_formatado'] ?? Cpf::formatar($cpf),
+                'nome' => trim((string) ($candidato['nome'] ?? '')) ?: null,
+                // Os desempatadores viajam junto para a confirmação: a tela pergunta "guardar
+                // ESTE?" e quem confirma precisa reconhecer a pessoa sem voltar à lista.
+                'detalhe' => $this->camposEmLinha([
+                    'Nascimento' => $candidato['nascimento'] ?? null,
+                    'Sexo' => $candidato['sexo'] ?? null,
+                ]) ?: null,
+            ];
+        }
+
+        if ($itens === []) {
+            return null;
+        }
+
+        return [
+            'titulo' => 'Guardar no cadastro',
+            'ajuda' => 'Guardar cria a ficha da pessoa e nada mais — não afirma que ela é a que '
+                .'você procura, e não executa consulta nenhuma.',
+            'resultado_id' => $resultadoId,
+            'cliente_id' => $this->arquivoDoAlvo['cliente_id'] ?? null,
+            'cliente_rotulo' => $this->arquivoDoAlvo['rotulo'] ?? null,
+            'itens' => $itens,
+        ];
     }
 
     /**
@@ -3155,6 +3606,46 @@ class ResultadoDetalhePresenter
             // Colunas do SIAM/MG. `papel` é o que separa o documento que RESPONDE pelo
             // empreendimento (empreendedor) daquele que É o empreendimento — a origem responde as
             // duas perguntas com conjuntos diferentes, e sem esta coluna as linhas se confundem.
+            // Colunas do melhoramento viário do GeoSampa. `norma` é o que identifica a lei
+            // (tipo + número + ano juntos — o número sozinho se repete entre tipos e anos), e sem
+            // rótulo a coluna paga seria descartada em silêncio.
+            // Colunas do tombamento do GeoSampa. `tipo` já existe acima. Chave sem rótulo é
+            // DESCARTADA pelo presenter — e aqui a coluna descartada seria justamente a resolução
+            // que prova qual órgão protege o imóvel.
+            'bem' => 'Bem',
+            'nivel' => 'Nível de tombamento',
+            'zepec' => 'ZEPEC',
+            'resolucao_conpresp' => 'Resolução CONPRESP (municipal)',
+            'resolucao_condephaat' => 'Resolução CONDEPHAAT (estadual)',
+            'resolucao_iphan' => 'Resolução IPHAN (federal)',
+            // Colunas do passivo ambiental do GeoSampa (endereço, classificação, situação e
+            // atividade já existem acima). Chave sem rótulo é DESCARTADA pelo presenter.
+            'contaminante' => 'Contaminante',
+            'uso_anterior' => 'Uso anterior',
+            'processo' => 'Processo',
+            'cadastro_cetesb' => 'Consta na CETESB',
+            // Colunas do geotécnico do GeoSampa (área, situação e processo já existem acima).
+            'unidade' => 'Unidade geotécnica',
+            'rocha' => 'Litologia',
+            'relevo' => 'Relevo',
+            'aptidao' => 'Aptidão à urbanização',
+            'grau' => 'Grau de risco',
+            'vistoria_em' => 'Vistoria',
+            // Colunas da desapropriação do GeoSampa.
+            'planta' => 'Planta',
+            'decreto' => 'Dispositivo legal',
+            'publicado_em' => 'Publicação',
+            'em_vigor_desde' => 'Em vigor desde',
+            'acervo' => 'Acervo',
+            // Colunas do Metrô/CPTM do GeoSampa.
+            'linha' => 'Linha',
+            'operadora' => 'Operadora',
+            'observacao' => 'Observação da origem',
+            'precisao' => 'Precisão da verificação',
+            'norma' => 'Norma',
+            'classe' => 'Classe',
+            'folha' => 'Folha',
+            'complemento' => 'Complemento',
             'papel' => 'Papel',
             // Colunas de `obito_parentescos` e `obito`. Chave sem rótulo é DESCARTADA pelo
             // presenter: sem estas, a linha do parente sairia só com nome e CPF — sem o GRAU, que
@@ -3242,6 +3733,24 @@ class ResultadoDetalhePresenter
             'objeto' => 'Objeto',
             'ementa' => 'Ementa',
             'partes' => 'Partes',
+            // Colunas que TODA a família processual (eSAJ, PJe, PJe-API, DataJud) grava na linha
+            // e o presenter descartava por não ter rótulo: sem elas o card mostrava o processo
+            // sem dizer o que aconteceu nele por último — dado pago sumindo em silêncio.
+            'ultima_movimentacao' => 'Última movimentação',
+            'total_movimentacoes' => 'Movimentações',
+            // Os vínculos entre processos que a família e-SAJ grava na linha. Mesma armadilha das
+            // duas colunas acima: sem rótulo aqui o card mostrava o processo sem dizer que ele tem
+            // apenso — e apenso é onde a coisa costuma acontecer (cumprimento de sentença, IDPJ,
+            // embargos). São três relações distintas: ver `EsajProcessosFonteBase::chavesExtras()`.
+            'apensos' => 'Apensos',
+            'apensado' => 'Apensado a',
+            'processo_principal' => 'Processo principal',
+            // 🔴 A parte CONSULTADA e o ingresso no tribunal, da conferência #2 (TJSP 2º grau,
+            // 2026-09-11). Mesma armadilha das linhas acima, e a terceira vez que ela morde: chave
+            // sem rótulo aqui é descartada em SILÊNCIO, e o card voltaria a mostrar 489 processos
+            // sem dizer em nenhum se o alvo processa ou é processado.
+            'parte_consultada' => 'Parte consultada',
+            'recebido_em' => 'Recebido em',
             'address' => 'Endereço',
             'program' => 'Programa',
             'list' => 'Lista',
@@ -5135,6 +5644,12 @@ class ResultadoDetalhePresenter
             // que foi pedido), mas as de origem PRÓPRIA trazem — e é o que confirma, olhando o
             // card, que o documento emitido é do alvo certo e não de um homônimo.
             $this->item('Contribuinte', $d['contribuinte'] ?? null),
+            // Certidão de OBRA: o sujeito certificado é a obra, não quem consultou. Sem estas duas
+            // linhas o card não diria DE QUAL obra ele fala — e quem consultou três no mesmo lote
+            // não teria como distinguir os documentos. Só a `cnd_obra` traz os campos; nas demais
+            // vêm nulos e `item()` os omite, como já faz com 'Contribuinte'.
+            $this->item('CNO', $d['cno'] ?? null),
+            $this->item('Aferição', $d['afericao'] ?? null),
             $this->item('Certidão nº', $d['certidao_codigo'] ?? null),
             // Fica ao lado do número porque é o par que VALIDA: com os dois, um terceiro confere o
             // documento no site do emissor. O número sozinho não abre a conferência.
@@ -5307,6 +5822,10 @@ class ResultadoDetalhePresenter
             'cnd_federal', 'cnd_federal_direta' => 'O que isso significa: a Receita Federal/PGFN não conseguiu emitir a certidão pela internet — '
                 .'normalmente há pendência ou dados em análise que exigem verificação do próprio contribuinte, pelo e-CAC '
                 .'(cav.receita.fazenda.gov.br) ou em uma unidade da RFB. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
+            'cnd_obra' => 'O que isso significa: a Receita Federal não emitiu a certidão DESTA OBRA pela internet — '
+                .'costuma haver contribuição previdenciária da obra em aberto, aferição pendente ou dado do CNO em análise. '
+                .'Quem resolve é o responsável pela obra, no e-CAC (cav.receita.fazenda.gov.br) ou numa unidade da RFB. '
+                .'Sem certidão emitida, a recusa por si só não comprova débito da obra — e não diz nada sobre quem consultou.',
             'crf_fgts' => 'O que isso significa: a Caixa recusou a emissão do CRF FGTS pela internet, geralmente por constar '
                 .'impedimento junto à Caixa e/ou à PGFN. O detalhe é restrito ao empregador, no Conectividade Social '
                 .'(conectividadesocialv2.caixa.gov.br) ou no Regularize da PGFN (regularize.pgfn.gov.br). '
@@ -5361,6 +5880,7 @@ class ResultadoDetalhePresenter
             'cnd_estadual_direta_mg' => 'CND Estadual (SEFAZ-MG)',
             // Mesmo título da paga: o cliente comprou "CND Federal" e recebeu exatamente isso.
             'cnd_federal_direta' => 'CND Federal (Receita/PGFN)',
+            'cnd_obra' => 'Certidão de Obra (CNO/Receita)',
             'cnd_municipal_direta' => 'CND Municipal'.($uf ? ' ('.strtoupper($uf).')' : ''),
             'crf_fgts' => 'CRF FGTS (Caixa)',
             'cndt' => 'CNDT (débitos trabalhistas)',

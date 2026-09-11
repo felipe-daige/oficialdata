@@ -13,7 +13,7 @@
         {{-- Cabeçalho do Alerta --}}
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Alerta Fiscal</span>
+                <span class="text-base font-semibold text-gray-900">Alerta Fiscal</span>
             </div>
             <div class="p-5 sm:p-8">
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
@@ -32,18 +32,21 @@
                             $catLabels = [
                                 'notas_fiscais' => 'Notas Fiscais',
                                 'compliance' => 'Compliance',
-                                'importacao' => 'Importação'
+                                'importacao' => 'Importação',
+                                // Sem rótulo próprio, o fallback escrevia só "Rede" — que não diz
+                                // ao leitor que o achado é sobre gente do cadastro dele.
+                                'rede' => 'Rede de relacionamento',
                             ];
                             $catLabel = $catLabels[$alerta->categoria ?? ''] ?? \Str::title(str_replace('_', ' ', $alerta->categoria));
                         @endphp
                         
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $sevClass }}">
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $sevClass }}">
                             Severidade {{ $sevLabel }}
                         </span>
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">
                             {{ $catLabel }}
                         </span>
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #9ca3af">
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #9ca3af">
                             {{ $alerta->created_at->format('d/m/Y H:i') }}
                         </span>
                     </div>
@@ -107,7 +110,7 @@
             <div class="mt-6 pt-5 border-t border-gray-100 flex flex-wrap gap-6">
                 @if($alerta->cliente)
                 <div>
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Cliente Vinculado</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Cliente Vinculado</p>
                     <a href="/app/cliente/{{ $alerta->cliente_id }}" data-link class="inline-flex items-center gap-2 text-sm text-gray-900 hover:text-gray-600 font-medium group transition-colors">
                         <div class="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-500 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
@@ -119,7 +122,7 @@
                 
                 @if($alerta->participante)
                 <div>
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Participante / Fornecedor</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Participante / Fornecedor</p>
                     <a href="/app/participante/{{ $alerta->participante_id }}" data-link class="inline-flex items-center gap-2 text-sm text-gray-900 hover:text-gray-600 font-medium group transition-colors">
                         <div class="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-500 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
@@ -131,7 +134,7 @@
 
                 @if($notaPrincipalId)
                 <div>
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Nota Fiscal Referida</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Nota Fiscal Referida</p>
                     <a href="/app/notas/efd/{{ $notaPrincipalId }}" data-link class="inline-flex items-center gap-2 text-sm text-gray-900 hover:text-gray-600 font-medium group transition-colors">
                         <div class="w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-500 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -157,19 +160,19 @@
 
         <div class="mt-6 bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Orientação de Tratativa</span>
+                <span class="text-base font-semibold text-gray-900">Orientação de Tratativa</span>
             </div>
             <div class="px-5 sm:px-8 py-5">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                    <h3 class="text-base font-bold text-gray-900 mb-2 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         {{ $guia['titulo_o_que_e'] }}
                     </h3>
                     <p class="text-sm text-gray-700 leading-relaxed">{{ $guia['texto_o_que_e'] }}</p>
                 </div>
                 <div>
-                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                    <h3 class="text-base font-bold text-gray-900 mb-2 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">{!! $iconeAcao !!}</svg>
                         {{ $guia['titulo_acao'] }}
                     </h3>
@@ -187,7 +190,7 @@
             {{-- Como calculamos: transparência auditável (fonte, gatilho, janela, limiar) --}}
             @if(!empty($guia['metodologia']))
             <div class="mt-6 pt-5 border-t border-gray-100">
-                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                <h3 class="text-base font-bold text-gray-900 mb-2 flex items-center gap-1.5">
                     <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     Como calculamos
                 </h3>
@@ -208,8 +211,8 @@
         @if($auditorias->isNotEmpty())
         <div class="mt-6 sm:mt-8 bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Histórico deste alerta</span>
-                <a href="/app/alertas/historico" data-link class="text-[11px] text-gray-500 hover:text-gray-800 hover:underline">Ver histórico completo</a>
+                <span class="text-base font-semibold text-gray-900">Histórico deste alerta</span>
+                <a href="/app/alertas/historico" data-link class="text-sm text-gray-500 hover:text-gray-800 hover:underline">Ver histórico completo</a>
             </div>
             <div class="p-4">
                 @foreach($auditorias as $ev)
@@ -218,11 +221,11 @@
                         <span class="mt-1.5 w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: {{ $hex }}"></span>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $hex }}">{{ $ev->acaoLabel() }}</span>
-                                <span class="text-[11px] text-gray-500">por <span class="font-medium text-gray-700">{{ $ev->atorLabel() }}</span> · {{ $ev->created_at?->format('d/m/Y H:i') }}</span>
+                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $hex }}">{{ $ev->acaoLabel() }}</span>
+                                <span class="text-sm text-gray-500">por <span class="font-medium text-gray-700">{{ $ev->atorLabel() }}</span> · {{ $ev->created_at?->format('d/m/Y H:i') }}</span>
                             </div>
                             @if($ev->notas)
-                                <p class="mt-1 text-[12px] text-gray-600">{{ $ev->notas }}</p>
+                                <p class="mt-1 text-sm text-gray-600">{{ $ev->notas }}</p>
                             @endif
                         </div>
                     </div>
@@ -241,7 +244,7 @@
         @endphp
         <div class="mt-6 sm:mt-8 bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <h3 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Certidões positivas encontradas</h3>
+                <h3 class="text-base font-semibold text-gray-900">Certidões positivas encontradas</h3>
             </div>
             <div class="p-4 space-y-2">
                 {{-- Card retrátil DS (mesmo padrão do participante/lote): status à vista no
@@ -250,14 +253,14 @@
                     @php $hex = $sevHex[$cert['severidade'] ?? ''] ?? '#9ca3af'; @endphp
                     <x-card-retratil :titulo="$cert['label'] ?? '—'" :acento="$hex">
                         <x-slot:badges>
-                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white shrink-0" style="background-color: {{ $hex }}">{{ $cert['status'] ?? 'Positiva' }}</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white shrink-0" style="background-color: {{ $hex }}">{{ $cert['status'] ?? 'Positiva' }}</span>
                         </x-slot:badges>
-                        <p class="text-[12px] text-gray-700">Status informado pela fonte: <span class="font-medium">{{ $cert['status'] ?? 'Positiva' }}</span></p>
+                        <p class="text-sm text-gray-700">Status informado pela fonte: <span class="font-medium">{{ $cert['status'] ?? 'Positiva' }}</span></p>
                         @if(!empty($cert['severidade']))
-                            <p class="text-[11px] text-gray-500">Severidade do apontamento: {{ ucfirst($cert['severidade']) }}.</p>
+                            <p class="text-sm text-gray-500">Severidade do apontamento: {{ ucfirst($cert['severidade']) }}.</p>
                         @endif
                         @if($alerta->participante_id)
-                            <a href="/app/participante/{{ $alerta->participante_id }}" data-link class="inline-flex items-center gap-1 text-[11px] font-medium text-gray-700 hover:text-gray-900 hover:underline">Ver certidão completa no perfil</a>
+                            <a href="/app/participante/{{ $alerta->participante_id }}" data-link class="inline-flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline">Ver certidão completa no perfil</a>
                         @endif
                     </x-card-retratil>
                 @endforeach
@@ -265,22 +268,22 @@
 
             @if($vTotal > 0)
             <div class="border-t border-gray-200 px-4 py-3">
-                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mb-3">Exposição de compras deste fornecedor</p>
+                <p class="text-base font-semibold text-gray-900 mb-3">Exposição de compras deste fornecedor</p>
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <p class="text-[10px] text-gray-400 uppercase tracking-wide">Últimos 12 meses</p>
+                        <p class="text-sm text-gray-500">Últimos 12 meses</p>
                         <p class="text-sm font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($detCert['valor_12m'] ?? 0), 2, ',', '.') }}</p>
-                        <p class="text-[10px] text-gray-400">risco corrente</p>
+                        <p class="text-sm text-gray-500">risco corrente</p>
                     </div>
                     <div>
-                        <p class="text-[10px] text-gray-400 uppercase tracking-wide">Últimos 5 anos</p>
+                        <p class="text-sm text-gray-500">Últimos 5 anos</p>
                         <p class="text-sm font-bold" style="color:var(--ui-tint-amber-text);">R$&nbsp;{{ number_format((float) ($detCert['valor_5anos'] ?? 0), 2, ',', '.') }}</p>
-                        <p class="text-[10px] text-gray-400">sujeito a glosa (decadência)</p>
+                        <p class="text-sm text-gray-500">sujeito a glosa (decadência)</p>
                     </div>
                     <div>
-                        <p class="text-[10px] text-gray-400 uppercase tracking-wide">Total histórico</p>
+                        <p class="text-sm text-gray-500">Total histórico</p>
                         <p class="text-sm font-bold text-gray-900">R$&nbsp;{{ number_format($vTotal, 2, ',', '.') }}</p>
-                        <p class="text-[10px] text-gray-400">{{ (int) ($detCert['qtd_notas'] ?? 0) }} nota(s)</p>
+                        <p class="text-sm text-gray-500">{{ (int) ($detCert['qtd_notas'] ?? 0) }} nota(s)</p>
                     </div>
                 </div>
             </div>
@@ -297,7 +300,7 @@
         @if(!empty($detVenc['certidoes']))
         <div class="mt-6 sm:mt-8 bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <h3 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Prazos das certidões</h3>
+                <h3 class="text-base font-semibold text-gray-900">Prazos das certidões</h3>
             </div>
             <div class="p-4 space-y-2">
                 @foreach($detVenc['certidoes'] as $cert)
@@ -320,12 +323,12 @@
                     @endphp
                     <x-card-retratil :titulo="$cert['label'] ?? 'Certidão'" :acento="$hexVenc">
                         <x-slot:badges>
-                            <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white shrink-0" style="background-color: {{ $hexVenc }}">{{ $prazo }}</span>
+                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white shrink-0" style="background-color: {{ $hexVenc }}">{{ $prazo }}</span>
                         </x-slot:badges>
-                        <p class="text-[12px] text-gray-700">Validade: <span class="font-medium">{{ $cert['validade'] ?? 'não informada' }}</span></p>
-                        <p class="text-[11px] text-gray-500">{{ $prazo }}.</p>
+                        <p class="text-sm text-gray-700">Validade: <span class="font-medium">{{ $cert['validade'] ?? 'não informada' }}</span></p>
+                        <p class="text-sm text-gray-500">{{ $prazo }}.</p>
                         @if($alerta->participante_id)
-                            <a href="/app/participante/{{ $alerta->participante_id }}" data-link class="inline-flex items-center gap-1 text-[11px] font-medium text-gray-700 hover:text-gray-900 hover:underline">Renovar/ver certidão no perfil</a>
+                            <a href="/app/participante/{{ $alerta->participante_id }}" data-link class="inline-flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-gray-900 hover:underline">Renovar/ver certidão no perfil</a>
                         @endif
                     </x-card-retratil>
                 @endforeach
@@ -354,12 +357,12 @@
                         $html = '<div class="flex flex-wrap gap-1.5 mt-1">';
                         foreach($arr as $v) {
                             $strVal = is_string($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE);
-                            $html .= '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-white text-gray-700 border border-gray-200 shadow-sm">' . htmlspecialchars((string)$strVal) . '</span>';
+                            $html .= '<span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium bg-white text-gray-700 border border-gray-200 shadow-sm">' . htmlspecialchars((string)$strVal) . '</span>';
                         }
                         $html .= '</div>';
                         return $html;
                     }
-                    return '<pre class="text-[10px] bg-gray-50 p-2 rounded mt-1 border border-gray-100 overflow-x-auto text-gray-700">' . json_encode($valor, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . '</pre>';
+                    return '<pre class="text-sm bg-gray-50 p-2 rounded mt-1 border border-gray-100 overflow-x-auto text-gray-700">' . json_encode($valor, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . '</pre>';
                 }
                 
                 $chaveLower = strtolower($chave);
@@ -375,7 +378,7 @@
                     }
                     return '<div class="flex items-center gap-1.5 group">' . 
                            '<span>' . $formatado . '</span>' .
-                           '<a href="https://www.google.com/search?q=consulta+cnpj+' . $limpo . '" target="_blank" rel="noopener noreferrer" class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-900 transition-all flex-shrink-0" title="Consultar Documento">' .
+                           '<a href="https://www.google.com/search?q=consulta+cnpj+' . $limpo . '" target="_blank" rel="noopener noreferrer" class="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-gray-900 transition-all flex-shrink-0" title="Consultar Documento">' .
                            '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>' .
                            '</a>' .
                            '</div>';
@@ -405,9 +408,9 @@
                     $valStr = (string)$valor;
                     if(strlen($valStr) == 8) {
                         $formatado = preg_replace('/(\d{4})(\d{2})(\d{2})/', '$1.$2.$3', $valStr);
-                        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca" title="Nomenclatura Comum do Mercosul">' . $formatado . '</span>';
+                        return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca" title="Nomenclatura Comum do Mercosul">' . $formatado . '</span>';
                     }
-                    return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #4338ca">' . $valor . '</span>';
+                    return '<span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #4338ca">' . $valor . '</span>';
                 }
 
                 // Destaque para descrição de Produto
@@ -438,7 +441,7 @@
                         '900' => 'SN - Outros',
                     ];
                     $desc = $cstDict[(string)$valor] ?? 'Código de Situação Tributária';
-                    return '<span class="cursor-help font-mono text-xs text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200" title="' . $desc . '">' . $valor . '</span>';
+                    return '<span class="cursor-help font-mono text-sm text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200" title="' . $desc . '">' . $valor . '</span>';
                 }
                 
                 // Formatar Moeda
@@ -533,16 +536,16 @@
         <div class="mt-6 sm:mt-8 bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-3">
-                    <h3 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <h3 class="text-base font-semibold text-gray-900 flex items-center gap-2">
                         <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
                         Registros Afetados
                     </h3>
                     <div class="flex items-center gap-2">
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">
                             {{ $alerta->total_afetados ?? count($isList ? $dados : [$dados]) }} registro(s)
                         </span>
                         @if($hasImpact)
-                        <span class="whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857" title="Impacto Financeiro Estimado (somatório)">
+                        <span class="whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857" title="Impacto Financeiro Estimado (somatório)">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             R$&nbsp;{{ number_format($impactoFinanceiro, 2, ',', '.') }}
                         </span>
@@ -564,11 +567,11 @@
                     <thead>
                         <tr class="border-b border-gray-300">
                             @foreach($headers as $header)
-                            <th scope="col" class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap bg-gray-50">
+                            <th scope="col" class="px-4 py-3 text-left text-sm font-semibold text-gray-600 whitespace-nowrap bg-gray-50">
                                 {{ $formatarChave($header) }}
                             </th>
                             @endforeach
-                            <th scope="col" class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide whitespace-nowrap bg-gray-50">
+                            <th scope="col" class="px-4 py-3 text-left text-sm font-semibold text-gray-600 whitespace-nowrap bg-gray-50">
                                 Ação
                             </th>
                         </tr>
@@ -584,11 +587,11 @@
                             <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-700" data-label="{{ $formatarChave($header) }}">
                                 @if($isChave && $val)
                                 <div class="flex items-center gap-2 group">
-                                    <span class="font-mono text-xs text-gray-800">{{ $val }}</span>
-                                    <button onclick="copiarTexto(this, '{{ $val }}')" class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-900 transition-all flex-shrink-0 focus:opacity-100" title="Copiar Chave">
+                                    <span class="font-mono text-sm text-gray-800">{{ $val }}</span>
+                                    <button onclick="copiarTexto(this, '{{ $val }}')" class="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-gray-900 transition-all flex-shrink-0 focus:opacity-100" title="Copiar Chave">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                     </button>
-                                    <a href="https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=&chave={{ $val }}" target="_blank" rel="noopener noreferrer" class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-900 transition-all flex-shrink-0 focus:opacity-100" title="Consultar na SEFAZ">
+                                    <a href="https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=&chave={{ $val }}" target="_blank" rel="noopener noreferrer" class="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-gray-900 transition-all flex-shrink-0 focus:opacity-100" title="Consultar na SEFAZ">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                     </a>
                                 </div>
@@ -599,7 +602,7 @@
                             @endforeach
                             <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-700" data-label="Ação">
                                 @if(!empty($item['nota_id']))
-                                    <a href="/app/notas/efd/{{ $item['nota_id'] }}" data-link class="inline-flex items-center gap-1 text-xs text-gray-700 hover:text-gray-900 hover:underline font-medium">
+                                    <a href="/app/notas/efd/{{ $item['nota_id'] }}" data-link class="inline-flex items-center gap-1 text-sm text-gray-700 hover:text-gray-900 hover:underline font-medium">
                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                         Abrir Nota
                                     </a>
@@ -618,15 +621,15 @@
                         $isChave = strtolower($key) === 'chnfe' || strtolower($key) === 'chave';
                     @endphp
                     <div class="bg-gray-50 rounded border border-gray-200 p-3.5 transition-colors">
-                        <dt class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">{{ $formatarChave($key) }}</dt>
+                        <dt class="text-base font-bold text-gray-900 mb-1">{{ $formatarChave($key) }}</dt>
                         <dd class="text-sm font-medium text-gray-900 break-words">
                             @if($isChave && $val)
                             <div class="flex items-center gap-2 flex-wrap group">
-                                <span class="font-mono text-xs">{{ $val }}</span>
-                                <button onclick="copiarTexto(this, '{{ $val }}')" class="text-gray-400 hover:text-gray-900 transition-colors inline-block" title="Copiar Chave">
+                                <span class="font-mono text-sm">{{ $val }}</span>
+                                <button onclick="copiarTexto(this, '{{ $val }}')" class="text-gray-500 hover:text-gray-900 transition-colors inline-block" title="Copiar Chave">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                                 </button>
-                                <a href="https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=&chave={{ $val }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-gray-900 transition-colors inline-block" title="Consultar na SEFAZ">
+                                <a href="https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&tipoConteudo=7PhJ+gAVw2g=&chave={{ $val }}" target="_blank" rel="noopener noreferrer" class="text-gray-500 hover:text-gray-900 transition-colors inline-block" title="Consultar na SEFAZ">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                 </a>
                             </div>
@@ -639,7 +642,7 @@
                 </div>
                 @if(!empty($dados['nota_id']))
                 <div class="px-5 pb-5">
-                    <a href="/app/notas/efd/{{ $dados['nota_id'] }}" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-xs font-semibold rounded hover:bg-gray-50 transition-colors">
+                    <a href="/app/notas/efd/{{ $dados['nota_id'] }}" data-link class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm font-semibold rounded hover:bg-gray-50 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         Ir para Nota Fiscal
                     </a>
@@ -740,7 +743,7 @@
         {{-- Faixa "rede de segurança": alinhada ao comportamento (resolvido reativa). --}}
         <div class="flex gap-2.5 rounded px-3 py-2.5" style="border: 1px solid var(--ui-tint-action-border); background-color:var(--ui-tint-action-bg)">
             <svg class="w-4 h-4 flex-shrink-0 mt-0.5" style="color:#2563eb" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <p class="text-[13px] leading-5 text-gray-700">
+            <p class="text-sm leading-5 text-gray-700">
                 Pode marcar sem medo: os alertas são recalculados a partir dos seus dados.
                 Se o problema <strong>ainda aparecer</strong> na próxima verificação, o alerta
                 <strong>reaparece sozinho</strong> — resolver não esconde um problema que não foi corrigido.
@@ -749,13 +752,13 @@
 
         @if(!empty($guia['texto_acao']))
             <div>
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Como resolver de verdade</p>
-                <p class="text-[13px] text-gray-600 leading-5">{{ $guia['texto_acao'] }}</p>
+                <p class="text-sm font-semibold text-gray-600 mb-1">Como resolver de verdade</p>
+                <p class="text-sm text-gray-600 leading-5">{{ $guia['texto_acao'] }}</p>
             </div>
         @endif
 
         <div>
-            <label for="alerta-nota-resolucao" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Nota de resolução (opcional)</label>
+            <label for="alerta-nota-resolucao" class="block text-sm font-semibold text-gray-600 mb-1">Nota de resolução (opcional)</label>
             <textarea id="alerta-nota-resolucao" rows="2" class="block w-full rounded border border-gray-300 shadow-sm focus:border-gray-400 focus:ring-1 focus:ring-gray-400 text-sm" placeholder="Ex: corrigido no ERP e reimportado o SPED em 04/07"></textarea>
         </div>
     </div>

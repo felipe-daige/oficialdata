@@ -90,17 +90,16 @@
                     'min-w-0',
                     'sm:col-span-2' => $campoLarguraTotal,
                 ]) @if($campoLongo) data-registro-campo-longo @endif>
-                    <dt @class([
-                        'font-medium text-gray-500',
-                        'text-[11px] leading-snug' => $ehResultadoEncontrado,
-                        'text-xs leading-snug' => ! $ehResultadoEncontrado,
-                    ])>
+                    {{-- Rótulo em 14px nas duas variantes: o piso de legibilidade do design
+                         system não muda com o resultado. A diferença entre elas vive no VALOR
+                         (`dd`), que ganha peso e cor quando o registro foi encontrado. --}}
+                    <dt class="text-sm font-medium leading-snug text-gray-600">
                         {{ $campoRegistro['rotulo'] }}
                     </dt>
                     <dd @class([
                         'min-w-0 break-words text-sm select-text',
                         'mt-0.5 font-medium leading-relaxed text-gray-800' => $ehResultadoEncontrado,
-                        'font-mono text-[13px] tabular-nums' => $campoTecnico,
+                        'font-mono text-sm tabular-nums' => $campoTecnico,
                         'mt-0.5 font-medium leading-relaxed text-gray-900' => ! $ehResultadoEncontrado,
                     ])>
                         {{ $campoRegistro['valor'] }}
@@ -120,7 +119,7 @@
             data-registro-layout="minimalista"
         @endif>
         @if(! $ehResultadoEncontrado)
-            <span class="text-gray-400 select-none" aria-hidden="true">▪</span>
+            <span class="text-gray-500 select-none" aria-hidden="true">▪</span>
         @endif
         <span class="break-words select-text">{{ $textoRegistro }}</span>
     </li>

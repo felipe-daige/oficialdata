@@ -28,10 +28,13 @@
         'busca' => $busca ?? '',
         'filtro' => $filtro ?? '',
         'area' => $area ?? '',
+        'grau' => $grau ?? '',
+        'tribunal' => $tribunal ?? '',
+        'ordem' => $ordem ?? '',
         'alvo' => $alvoSelecionado['chave'] ?? '',
         'modo' => $modo === 'clientes' ? '' : 'lista',
     ];
-    $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '';
+    $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '';
     // O que a paginação está contando muda com o modo: em `clientes` a linha é uma PARTE, e dizer
     // "132 processos" ao lado de 14 linhas faria o usuário achar que a tela perdeu 118.
     $unidade = $modo === 'clientes' ? 'parte' : 'processo';
@@ -46,7 +49,7 @@
      lista desmarcada justamente na vez em que o usuário clicou nele. O servidor sabe qual recorte
      ele entregou; a URL é só como ele foi pedido. --}}
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" id="processos-page"
-     data-filtro="{{ $filtro ?? '' }}">
+     data-filtro="{{ $filtro ?? '' }}" data-acervo-filtros="{{ json_encode($queryFiltros) }}">
 
     {{-- ── HEADER ────────────────────────────────────────────────────────────────────────
          Faixa NAVY (#1e4679) — a mesma âncora de `processos/index` e `processos/show`. O título
@@ -57,13 +60,13 @@
         <div class="px-4 py-3 flex items-start justify-between gap-3 flex-wrap"
              style="background-color: var(--ui-action)">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-white uppercase tracking-wide">
+                <h1 class="text-lg sm:text-xl font-bold text-white">
                     Acervo de Processos
                 </h1>
                 {{-- O "voltar" divide a linha do subtítulo em vez de ter a própria: em linha
                      separada a faixa media 96px contra os 70px de `processos/index`, que é a
                      referência de altura do cabeçalho em todas as telas. --}}
-                <p class="text-xs mt-0.5" style="color: #bfd4ec">
+                <p class="text-sm mt-0.5" style="color: #bfd4ec">
                     Tudo que já conhecemos do seu escritório &mdash; monitorado ou não.
                     <span aria-hidden="true" style="color: #7fa3cf">&middot;</span>
                     <a href="{{ route('app.processos.index') }}" data-link
@@ -98,7 +101,7 @@
                 <p class="text-sm font-semibold text-gray-900">
                     {{ $travados.($travados === 1 ? ' processo movimentou' : ' processos movimentaram').' e você não está acompanhando' }}
                 </p>
-                <p class="text-xs text-gray-600 mt-0.5">
+                <p class="text-sm text-gray-600 mt-0.5">
                     Encontramos movimentação nova depois da descoberta. Assine o monitoramento para
                     ver o que aconteceu e ser avisado das próximas — {{ \App\Support\Dinheiro::brl($precoVarredura) }} por verificação.
                 </p>
@@ -117,33 +120,29 @@
         </div>
     @endif
 
-    {{-- A espera da busca mora AQUI, não no modal: com o lote na URL ela sobrevive a reload, ao
-         voltar do SPA e à aba fechada — e a página continua útil enquanto isso. --}}
-    @include('autenticado.processos._banner-progresso', [
-        'bannerVisivel' => (bool) $loteBusca,
-        'bannerLote' => $loteBusca,
-        'bannerAlvo' => $alvoSelecionado['chave'] ?? null,
-        'bannerTab' => $tabBusca ?? null,
-        'bannerTitulo' => 'Buscando processos no tribunal…',
-        'bannerDetalhe' => 'A relação aparece aqui assim que o tribunal responder.',
-    ])
+    {{-- A espera da busca NÃO mora mais aqui (2026-09-06). Ela tem tela própria
+         (`/app/processos/busca/{lote}`), onde o processamento roda em cima do próprio resultado,
+         como em toda outra consulta paga. Aqui ela era uma faixa espremida entre a oferta de
+         monitoramento e uma lista que já tinha centenas de linhas antes do primeiro clique.
+         `?lote=` antigo (link de e-mail, favorito, histórico do navegador) é redirecionado pelo
+         `ProcessosController::acervo` — ver o guard no topo do método. --}}
 
     {{-- Recorte por parte: sem esta faixa, a listagem filtrada é indistinguível do acervo inteiro
          e o usuário conclui que só tem aqueles processos. --}}
     @if($alvoSelecionado)
         <div class="border border-gray-300 rounded overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+                <span class="text-base font-semibold text-gray-900">
                     Processos desta parte
                 </span>
             </div>
             <div class="bg-white px-4 py-3 flex items-start justify-between gap-3 flex-wrap">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold text-gray-900">{{ $alvoSelecionado['nome'] }}</p>
-                    <p class="text-[11px] text-gray-500 mt-0.5 font-mono">{{ $alvoSelecionado['documento'] }}</p>
+                    <p class="text-sm text-gray-500 mt-0.5 font-mono">{{ $alvoSelecionado['documento'] }}</p>
                 </div>
                 <a href="{{ route('app.processos.acervo') }}" data-link
-                   class="text-xs text-gray-600 hover:text-gray-900 hover:underline shrink-0">
+                   class="text-sm text-gray-600 hover:text-gray-900 hover:underline shrink-0">
                     Ver o acervo inteiro
                 </a>
             </div>
@@ -151,10 +150,15 @@
     @endif
 
     {{-- ═══ Filtros ═══ --}}
+    @if($modo === 'clientes')
+    <details class="border border-gray-300 rounded overflow-hidden mb-4" @if($temFiltro) open @endif>
+        <summary class="bg-white px-4 py-3 text-base font-semibold text-gray-900 cursor-pointer">Buscar em todo o acervo</summary>
+    @else
     <div class="border border-gray-300 rounded overflow-hidden mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+            <span class="text-base font-semibold text-gray-900">Filtros</span>
         </div>
+    @endif
         <div class="bg-white p-4">
             {{-- `data-mobile-filters`: abaixo de 768px o mobile-filters.js transforma isto numa
                  gaveta "Filtros" fechada, e reinicializa depois de navegação SPA. --}}
@@ -169,27 +173,30 @@
                 @if($modo !== 'clientes')
                     <input type="hidden" name="modo" value="lista">
                 @endif
+                @if($tribunal ?? '')
+                    <input type="hidden" name="tribunal" value="{{ $tribunal }}">
+                @endif
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                     <div class="{{ $areasDisponiveis ? '' : 'lg:col-span-2' }}">
-                        <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                        <label class="block text-sm font-semibold text-gray-500 mb-1">
                             Busca
                         </label>
                         {{-- O placeholder cita a numeração antiga de propósito: quem tem processo
                              de 1995 na pasta pelo número físico não descobriria sozinho que dá
                              para procurar por ele. --}}
                         <input type="text" name="busca" value="{{ $busca ?? '' }}"
-                               placeholder="Número (inclusive o antigo), classe ou assunto"
-                               class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                               placeholder="Cliente, parte, número, classe ou assunto" aria-label="Buscar no acervo"
+                               class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
 
                     {{-- Só aparece quando o acervo TEM área: filtro de uma opção só é moldura. --}}
                     @if($areasDisponiveis)
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">
                                 Área
                             </label>
                             <select name="area"
-                                    class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                    class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todas</option>
                                 @foreach($areasDisponiveis as $opcaoArea)
                                     <option value="{{ $opcaoArea }}" @selected(($area ?? '') === $opcaoArea)>
@@ -201,11 +208,11 @@
                     @endif
 
                     <div>
-                        <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                        <label class="block text-sm font-semibold text-gray-500 mb-1">
                             Situação
                         </label>
                         <select name="filtro"
-                                class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="">Todos</option>
                             <option value="monitorados" @selected(($filtro ?? '') === 'monitorados')>Só monitorados</option>
                             <option value="movimentados" @selected(($filtro ?? '') === 'movimentados')>Com novidade</option>
@@ -224,11 +231,11 @@
                          por prazo ou por valor não tinha caminho. --}}
                     @if($modo !== 'clientes')
                         <div>
-                            <label class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">
+                            <label class="block text-sm font-semibold text-gray-500 mb-1">
                                 Ordenar por
                             </label>
                             <select name="ordem"
-                                    class="w-full text-[13px] border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                    class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 @foreach(\App\Http\Controllers\Dashboard\ProcessosController::ORDENS as $valor => $rotulo)
                                     <option value="{{ $valor }}" @selected(($ordem ?? '') === $valor)>{{ $rotulo }}</option>
                                 @endforeach
@@ -236,6 +243,14 @@
                         </div>
                     @endif
 
+                    <div>
+                        <label for="acervo-grau" class="block text-sm font-semibold text-gray-500 mb-1">Instância</label>
+                        <select id="acervo-grau" name="grau" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
+                            <option value="">Todas as instâncias</option>
+                            <option value="1" @selected(($grau ?? '') == '1')>1º grau</option>
+                            <option value="2" @selected(($grau ?? '') == '2')>2º grau</option>
+                        </select>
+                    </div>
                     <div class="flex gap-2 mobile-filter-actions">
                         <button type="submit"
                                 class="filtro-acao text-white hover:opacity-90 rounded text-sm font-medium px-4 py-2"
@@ -253,13 +268,13 @@
                 </div>
             </form>
         </div>
-    </div>
+    @if($modo === 'clientes')</details>@else</div>@endif
 
     {{-- ═══ Acervo ═══ --}}
     <div class="border border-gray-300 rounded overflow-hidden">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-3 flex-wrap">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Acervo</span>
+                <span class="text-base font-semibold text-gray-900">Acervo</span>
 
                 {{-- Alternador de leitura. Some no recorte por parte: ali já existe UM grupo só, e
                      agrupar de novo devolveria uma árvore de um galho. --}}
@@ -272,13 +287,16 @@
                         ] as $opcao)
                             <a href="{{ route('app.processos.acervo', array_filter([
                                    'modo' => $opcao['modo'],
+                                   'area' => $queryFiltros['area'],
                                    'busca' => $queryFiltros['busca'],
                                    'filtro' => $queryFiltros['filtro'],
+                                   'grau' => $queryFiltros['grau'],
+                                   'tribunal' => $queryFiltros['tribunal'],
                                ])) }}"
                                data-link aria-current="{{ $opcao['ativo'] ? 'true' : 'false' }}"
                                {{-- Cor do estado ativo inline: badge com classe Tailwind de fundo
                                     compila para oklch() e não renderiza em todos os browsers. --}}
-                               class="px-2.5 py-1 text-[11px] font-semibold {{ $opcao['ativo'] ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
+                               class="px-2.5 py-1 text-sm font-semibold {{ $opcao['ativo'] ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
                                style="{{ $opcao['ativo'] ? 'background-color:var(--ui-action)' : '' }}">
                                 {{ $opcao['rotulo'] }}
                             </a>
@@ -287,7 +305,7 @@
                 @endunless
 
                 @if($modo !== 'clientes' && $processos->contains(fn ($p) => ! $p->monitorado))
-                    <label class="flex items-center gap-1.5 text-[10px] text-gray-500 uppercase tracking-wide cursor-pointer">
+                    <label class="flex items-center gap-1.5 text-sm text-gray-500 cursor-pointer">
                         <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
                         Selecionar os não monitorados
                     </label>
@@ -310,6 +328,8 @@
                                    'modo' => $queryFiltros['modo'],
                                    'busca' => $queryFiltros['busca'],
                                    'filtro' => $queryFiltros['filtro'],
+                                   'grau' => $queryFiltros['grau'],
+                                   'tribunal' => $queryFiltros['tribunal'],
                                    'area' => $queryFiltros['area'],
                                    'alvo' => $queryFiltros['alvo'],
                                    'ordem' => ($ordem ?? '') === \App\Http\Controllers\Dashboard\ProcessosController::ORDEM_PADRAO ? '' : ($ordem ?? ''),
@@ -318,7 +338,7 @@
                                data-link aria-current="{{ $ativo ? 'true' : 'false' }}"
                                {{-- Cor do ativo inline: classe Tailwind de fundo compila para
                                     oklch() e não renderiza em todos os browsers. --}}
-                               class="px-2.5 py-1 text-[11px] font-semibold {{ $ativo ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
+                               class="px-2.5 py-1 text-sm font-semibold {{ $ativo ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
                                style="{{ $ativo ? 'background-color:var(--ui-action)' : '' }}">
                                 {{ $opcao['rotulo'] }}
                             </a>
@@ -326,7 +346,7 @@
                     </div>
                 @endif
 
-                <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">
+                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
                     {{ $paginacao['total'] }}{{ $modo === 'clientes' ? ' partes' : '' }}
                 </span>
             </div>
@@ -337,7 +357,7 @@
              dito uma vez, e a linha só repete quando DIVERGE. --}}
         @if($modo !== 'clientes' && ($verificadoRef ?? null))
             <div class="bg-white px-4 py-1.5 border-b border-gray-100">
-                <p class="text-[10px] text-gray-400">
+                <p class="text-sm text-gray-500">
                     Última varredura deste acervo:
                     <span class="font-mono">{{ $verificadoRef->format('d/m/Y H:i') }}</span>
                     — a data reaparece na linha só quando aquele processo ficou de fora.
@@ -350,7 +370,7 @@
                 <p class="text-sm font-semibold text-gray-900">
                     {{ $temFiltro ? 'Nenhum processo com esses filtros' : 'Nenhum processo ainda' }}
                 </p>
-                <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto leading-relaxed">
+                <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto leading-relaxed">
                     @if($temFiltro)
                         Ajuste a busca ou a situação para ver o resto do acervo.
                     @else
@@ -372,33 +392,33 @@
         @if($paginacao['total'] > 0)
             @if($paginacao['total_pages'] > 1)
                 <div class="px-4 py-3 border-t border-gray-300 bg-white flex items-center justify-between">
-                    <span class="text-[10px] text-gray-500 uppercase tracking-wide">
+                    <span class="text-sm text-gray-500">
                         Mostrando {{ ($paginacao['page'] - 1) * $paginacao['per_page'] + 1 }}–{{ min($paginacao['page'] * $paginacao['per_page'], $paginacao['total']) }}
                         de {{ $paginacao['total'] }} {{ $unidade }}(s)
                     </span>
                     <div class="flex gap-1">
                         @if($paginacao['page'] > 1)
                             <a href="{{ route('app.processos.acervo', array_merge($queryFiltros, ['page' => $paginacao['page'] - 1])) }}"
-                               data-link class="px-2 py-1 text-[10px] border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&laquo;</a>
+                               data-link class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&laquo;</a>
                         @endif
                         @for($pg = max(1, $paginacao['page'] - 2); $pg <= min($paginacao['total_pages'], $paginacao['page'] + 2); $pg++)
                             @if($pg == $paginacao['page'])
-                                <span class="px-2 py-1 text-[10px] font-bold rounded text-white"
+                                <span class="px-2 py-1 text-sm font-bold rounded text-white"
                                       style="background-color: var(--ui-action)">{{ $pg }}</span>
                             @else
                                 <a href="{{ route('app.processos.acervo', array_merge($queryFiltros, ['page' => $pg])) }}"
-                                   data-link class="px-2 py-1 text-[10px] border border-gray-300 rounded hover:bg-gray-50 text-gray-700">{{ $pg }}</a>
+                                   data-link class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">{{ $pg }}</a>
                             @endif
                         @endfor
                         @if($paginacao['page'] < $paginacao['total_pages'])
                             <a href="{{ route('app.processos.acervo', array_merge($queryFiltros, ['page' => $paginacao['page'] + 1])) }}"
-                               data-link class="px-2 py-1 text-[10px] border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&raquo;</a>
+                               data-link class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&raquo;</a>
                         @endif
                     </div>
                 </div>
             @else
                 <div class="px-4 py-3 border-t border-gray-300 bg-white">
-                    <span class="text-[10px] text-gray-500 uppercase tracking-wide">
+                    <span class="text-sm text-gray-500">
                         {{ $paginacao['total'] }} {{ $unidade }}(s)
                         @if($modo === 'clientes')
                             · {{ $paginacao['total_processos'] ?? 0 }} processo(s)
@@ -432,12 +452,12 @@
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 flex-wrap">
         <div class="min-w-0">
             <p class="text-sm font-semibold text-gray-900" id="barra-lote-resumo"></p>
-            <p class="text-[11px] text-gray-500 mt-0.5" id="barra-lote-detalhe"></p>
+            <p class="text-sm text-gray-500 mt-0.5" id="barra-lote-detalhe"></p>
         </div>
 
         <div class="flex items-center gap-2">
             <select id="barra-lote-periodo"
-                    class="text-[13px] border border-gray-300 rounded py-2 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    class="text-sm border border-gray-300 rounded py-2 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 <option value="">Automático</option>
                 @foreach(\App\Models\Processo::PERIODOS as $dias => $opt)
                     <option value="{{ $dias }}">{{ $opt['label'] }}{{ $opt['recomendado'] ? ' (recomendado)' : '' }}</option>
@@ -464,6 +484,7 @@
      de cair no `confirm()` nativo. Remover o include seria trocar um diálogo explicativo por um
      "OK/Cancelar" na primeira vez que alguém reintroduzisse o botão. --}}
 @include('autenticado.processos._modal-parar-monitoramento')
+@include('autenticado.processos._modal-confirmar-monitoramento')
 
 {{-- Motor da compra de páginas restantes (modal de confirmação + funções globais). O acervo por
      cliente oferece a mesma compra do detalhe da consulta, e usa exatamente o mesmo caminho. --}}

@@ -52,6 +52,10 @@ class PricingCatalogService
 
     public function userCanUseProduct(User $user, string $productCode): bool
     {
+        if ($this->entitlements->consumoGratuito($user)) {
+            return true;
+        }
+
         if (! $this->productRequiresFirstPurchase($productCode)) {
             return true;
         }
@@ -225,8 +229,12 @@ class PricingCatalogService
      * A escada morreu na migração à la carte (2026-07-22) — o preço real vem de fonte_precos/kits;
      * este método só alimenta telas legadas e vale o custo do PlanoCatalog (sem override comercial).
      */
-    public function getProductPriceByPlan(MonitoramentoPlano $plan): float
+    public function getProductPriceByPlan(MonitoramentoPlano $plan, ?User $user = null): float
     {
+        if (\App\Support\Consultas\ConsumoPlano::gratuito($user)) {
+            return 0.0;
+        }
+
         return round((float) $plan->custo_creditos, 2);
     }
 
@@ -283,9 +291,9 @@ class PricingCatalogService
      */
     public function getCommercialSummaryForUser(User $user): array
     {
-        $products = array_map(function (array $product) {
+        $products = array_map(function (array $product) use ($user) {
             $plano = MonitoramentoPlano::where('codigo', $product['slug'])->first();
-            $price = $plano ? $this->getProductPriceByPlan($plano) : 0.0;
+            $price = $plano ? $this->getProductPriceByPlan($plano, $user) : 0.0;
 
             return [
                 'slug' => $product['slug'],

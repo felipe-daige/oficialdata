@@ -298,13 +298,16 @@ class PersistenciaProcessos
             // existia quando começamos a olhar, e só aparece agora porque a janela da origem
             // ficou mais funda. Nasce com `notificada_em` preenchida — entra na timeline (que é
             // o ganho da origem nova) sem virar alerta.
-            $backfill = $maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida;
+            // A primeira captura de movimentações pode chegar muito depois do cadastro.
+            $backfill = $conhecidos === []
+                || ($maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida);
 
             $criada = ProcessoMovimentacao::firstOrCreate(
                 ['processo_id' => $processo->id, 'data' => $mov['data'], 'hash' => $hash],
                 [
                     'texto' => $mov['texto'],
                     'teor' => $mov['teor'] ?? null,
+                    'historica' => $backfill,
                     'tier' => $sinais['tier'],
                     'rotulo' => $sinais['rotulo'],
                     'prazo_inicio_em' => $sinais['prazo_inicio_em'],

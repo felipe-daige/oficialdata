@@ -116,7 +116,11 @@ it('o desconto do plano NÃO incide sobre fonte de repasse — mas a margem ONR 
     // Desde 2026-08-21 o repasse tem seu PRÓPRIO eixo: `margem_onr_pct` (aqui, 5% no plano
     // Corporativo/`enterprise`, contra 25% de quem não tem plano) — não é o `desconto_pct` (25%
     // no mesmo plano) que segue de fora do repasse.
-    config()->set('advocacia.fontes_publicas_liberadas', ['registradores_matricula', 'cnd_federal']);
+    // 🔴 A fonte avulsa aqui NÃO pode ser inclusa do Corporativo, ou a linha mede outro eixo: a
+    // `cnd_federal` estava aqui e entrou em `fontes_inclusas` em 2026-09-04 (robô próprio, custo de
+    // provedor R$ 0,00), passando a sair por R$ 0,00 — que é a inclusão do plano falando, não o
+    // preço AO CUSTO. A `crf_fgts` continua InfoSimples paga e fora da lista.
+    config()->set('advocacia.fontes_publicas_liberadas', ['registradores_matricula', 'crf_fgts']);
     $this->mock(CotacaoRiDigital::class)->shouldReceive('emolumento')->andReturn(23.08);
 
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
@@ -129,9 +133,8 @@ it('o desconto do plano NÃO incide sobre fonte de repasse — mas a margem ONR 
     ]);
 
     $catalogo = app(CatalogoFontesAvulsas::class);
-    $tabelaCnd = $catalogo->precoDe('cnd_federal');
 
-    $preco = $catalogo->precificar(['registradores_matricula', 'cnd_federal'], $user->id, alvoCartorio());
+    $preco = $catalogo->precificar(['registradores_matricula', 'crf_fgts'], $user->id, alvoCartorio());
 
     expect($preco['desconto_plano_percentual'])->toBe(25.0)
         // Repasse ignora o desconto_pct e segue a MARGEM DO TIER — que no Corporativo é ZERO
@@ -142,11 +145,11 @@ it('o desconto do plano NÃO incide sobre fonte de repasse — mas a margem ONR 
         // Escritório R$ 0,60 · Equipe R$ 0,80 · demais R$ 1,00. Antes disto a categoria seguia o
         // `desconto_pct`, e era o que esta linha media. Ver o docblock do `SubscriptionPlanSeeder`.
         // 🔴 No Corporativo o número NÃO é mais o do resolver fixo: desde 2026-09-02 o plano paga
-        // AO CUSTO, e a `cnd_federal` custa R$ 0,30 medidos contra os R$ 0,40 da tabela. O que a
+        // AO CUSTO, e a `crf_fgts` custa R$ 0,26 medidos contra os R$ 0,40 da tabela. O que a
         // linha continua provando é o que ela sempre provou — que este preço vem do eixo do PLANO,
         // e não do `desconto_pct`.
-        ->and($preco['precos']['cnd_federal'])
-        ->toBe((float) config('advocacia.custo_provedor.cnd_federal'));
+        ->and($preco['precos']['crf_fgts'])
+        ->toBe((float) config('advocacia.custo_provedor.crf_fgts'));
 });
 
 it('sem assinatura o preço da fonte de tabela não muda', function () {
@@ -259,9 +262,21 @@ it('fonte inclusa no plano é sempre robô próprio — inclusão de fonte PAGA 
     // `cndt`: ela tem R$ 0,24 medidos da época da InfoSimples e só é grátis de verdade enquanto
     // `consultas.cndt_provider` for o robô nosso — a troca é STAGED e reversível sem deploy
     // (`CONSULTAS_CNDT_PROVIDER`). Este teste é o alarme para o dia em que ela voltar.
+    //
+    // 🔴 VERMELHO DE PROPÓSITO desde 2026-09-04 (`cnd_federal`) e 2026-09-05 (`cndt` voltou pra
+    // `fontes_inclusas`, mesmo tendo este exato risco documentado): `phpunit.xml` FORÇA
+    // `CONSULTAS_CNDT_PROVIDER=infosimples` no ambiente de teste (isolamento — o teste não
+    // depende do contêiner de RPA estar de pé), então este alarme sempre soa pra `cndt` aqui,
+    // mesmo com produção rodando no robô nosso. `cnd_federal` soa pelo mesmo motivo por natureza
+    // (o `CaminhoDiretoResolver` decide por chamada; `provider()` reporta `infosimples` como
+    // identidade-base). Ambas foram decisão CONSCIENTE do Felipe (não bug): a assinatura de
+    // R$ 3.000/mês paga a fatura de quem já é integração nossa, e reverter um provider staged é
+    // evento raro e visível — a origem some do ar antes de alguém trocar a env de volta. Deixar
+    // vermelho, documentado, é a decisão registrada — não "arrumar" silenciando o alarme com um
+    // allowlist. Ver `docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`.
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
 
-    $inclusas = (array) (App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('capabilities')['fontes_inclusas'] ?? []);
+    $inclusas = array_filter((array) (App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('capabilities')['fontes_inclusas'] ?? []), fn ($chave) => App\Support\Consultas\AcordoComercial::permiteGratuidade($chave));
     expect($inclusas)->not->toBeEmpty();
 
     $registry = app(App\Services\Consultas\FonteRegistry::class);

@@ -17,13 +17,19 @@
     eyebrow="Cliente"
 >
     <x-slot:badges>
-        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $tipoPessoaBadge['hex'] }}">{{ $tipoPessoaBadge['label'] }}</span>
-        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusBadge['hex'] }}">{{ $statusBadge['label'] }}</span>
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $tipoPessoaBadge['hex'] }}">{{ $tipoPessoaBadge['label'] }}</span>
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusBadge['hex'] }}">{{ $statusBadge['label'] }}</span>
         @if($cliente->is_empresa_propria)
-            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $empresaBadge['hex'] }}">{{ $empresaBadge['label'] }}</span>
+            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $empresaBadge['hex'] }}">{{ $empresaBadge['label'] }}</span>
         @endif
     </x-slot:badges>
 
+
+    @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
+
+    {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há
+         pendência, não editar o cadastro. Antes deste bloco descer, a primeira coisa da
+         página era uma fileira de botões de cadastro. --}}
     <x-proximos-passos
         titulo="Ações do cliente"
         descricao="Atualize, compartilhe ou retorne à sua carteira de clientes."
@@ -44,8 +50,8 @@
                        titulo="Exportar dossiê" class="w-full whitespace-nowrap xl:w-auto"
                        descricao="Dossiê de {{ $clienteNome }}. Escolha o formato.">
             <div>
-                <label class="block text-[11px] text-gray-500 mb-1" for="dossie-show-top">Participantes no dossiê (só PDF)</label>
-                <select id="dossie-show-top" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded">
+                <label class="block text-sm text-gray-500 mb-1" for="dossie-show-top">Participantes no dossiê (só PDF)</label>
+                <select id="dossie-show-top" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                     <option value="0">Nenhum — somente o cliente</option>
                     <option value="10" selected>Top 10 por volume EFD</option>
                     <option value="20">Top 20 por volume EFD</option>
@@ -85,8 +91,6 @@
             </x-slot:perigo>
         @endif
     </x-proximos-passos>
-
-    @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
 
         {{-- Overlay do download (spinner) — usado pelo modal Exportar dossiê (GET via iframe). --}}
         <x-download-overlay id="download-overlay-cliente-show" texto="Gerando arquivo…" />

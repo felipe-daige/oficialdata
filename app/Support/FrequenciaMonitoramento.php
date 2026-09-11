@@ -37,10 +37,33 @@ final class FrequenciaMonitoramento
         'mensal' => 'Mensal',
     ];
 
+    /**
+     * O mesmo vocabulário concordando com "Frequência" — é como a ficha do painel e a resposta
+     * de `alterarFrequencia` nomeiam a cadência de um monitoramento já contratado.
+     *
+     * Existe separado do `ROTULO` porque lá a frase é "com que frequência: Diário", uma resposta
+     * à pergunta da contratação, e aqui é o VALOR do campo "Frequência: Diária". Nasceu de um
+     * `match` inline no `MonitoramentoController::painel` — sexto lugar a repetir a tabela.
+     *
+     * @var array<string, string>
+     */
+    public const ROTULO_CADENCIA = [
+        'diario' => 'Diária',
+        'semanal' => 'Semanal',
+        'quinzenal' => 'Quinzenal',
+        'mensal' => 'Mensal',
+    ];
+
     /** Chaves aceitas no request, incluindo a que não assina nada. */
     public static function chaves(): array
     {
         return array_keys(self::ROTULO);
+    }
+
+    /** Rótulo da cadência de um contrato vivo ("Diária"), a partir da chave. */
+    public static function rotuloCadencia(?string $frequencia): string
+    {
+        return self::ROTULO_CADENCIA[$frequencia] ?? 'Não informada';
     }
 
     /** Dias entre ciclos, ou `null` quando a escolha é não repetir. */

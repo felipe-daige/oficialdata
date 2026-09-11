@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Dto\SancaoCguConsultaV1;
+use App\Services\Consultas\PortalTransparencia\ComprovanteOficialCgu;
 use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\PortalTransparencia\PortalTransparenciaTradutor;
 use Illuminate\Http\Client\Response;
@@ -24,7 +25,10 @@ use Illuminate\Support\Facades\Http;
  */
 class PortalTransparenciaProvider implements ConsultaProvider
 {
-    public function __construct(private PortalTransparenciaTradutor $tradutor = new PortalTransparenciaTradutor) {}
+    public function __construct(
+        private PortalTransparenciaTradutor $tradutor = new PortalTransparenciaTradutor,
+        private ?ComprovanteOficialCgu $comprovante = null,
+    ) {}
 
     public function nome(): string
     {
@@ -42,7 +46,10 @@ class PortalTransparenciaProvider implements ConsultaProvider
         $consulta = SancaoCguConsultaV1::de($params);
         $doc = $consulta->documento;
 
-        if (! $consulta->documentoValido() || (! $endpoint->aceitaCpf() && strlen($doc) !== 14)) {
+        if (! $consulta->documentoValido()
+            || (! $endpoint->aceitaCpf() && strlen($doc) !== 14)
+            || ($endpoint->apenasCpf() && strlen($doc) !== 11)
+        ) {
             return new RespostaProvider(
                 'fatal', 422, ['_faltando' => 'documento'],
                 'A consulta de sanção não foi feita: o alvo veio sem CPF/CNPJ válido para esta fonte. O valor volta ao seu saldo.',
@@ -159,6 +166,23 @@ class PortalTransparenciaProvider implements ConsultaProvider
 
         $envelope = $this->tradutor->paraEnvelope($slug, $itens, $doc, $truncado);
 
+        // 🔴 O comprovante OFICIAL — a página de detalhe do portal, impressa pelo contêiner de RPA.
+        // Só no POSITIVO, e só porque ali a página existe: não há, no portal, tela que afirme
+        // "este CPF não está no cadastro". Ver `ComprovanteOficialCgu`. Best-effort: `null` deixa a
+        // fonte com o comprovante sintético, que é o que ela já tinha.
+        $arquivo = $itens === []
+            ? null
+            : $this->comprovante()->paraSancao(
+                $endpoint->chaveFonte(),
+                $this->nomesSancionados($endpoint, $itens),
+                $doc,
+                $endpoint->chaveFonte().'-'.$doc,
+            );
+
+        if ($arquivo !== null) {
+            $envelope['arquivo_rpa'] = $arquivo;
+        }
+
         // 🔴 `billable`/`price` são o custo do PROVEDOR, não o preço de venda — o
         // `RegistroCustoProvedor` grava `custo_reais = price` sempre que `billable === true`, e a
         // CGU não fatura nada. Declarar o preço da fonte aqui inventaria R$ 1,00 de gasto por
@@ -237,7 +261,55 @@ class PortalTransparenciaProvider implements ConsultaProvider
                 fn ($s) => $so($s['cnpj'] ?? ''),
                 (array) ($item['sancoes'] ?? []),
             ), true),
+            // 🔴 CEAF mascara o CPF na resposta (`***.435.151-**`) mesmo no item POSITIVO — não
+            // dá pra conferir o documento INTEIRO como nas demais famílias. Só o miolo (dígitos
+            // 4-9) fica visível; é a única verificação possível sem o CPF completo na origem.
+            'ceaf' => $this->miolosCpfBatem($item['pessoa']['cpfFormatado'] ?? '', $doc),
         };
+    }
+
+    /**
+     * Nomes dos sancionados, como a origem os publicou — a chave com que o PORTAL é pesquisado.
+     *
+     * A API e o portal não compartilham identificador (a API dá `id`/`pessoa.id`, o portal usa
+     * `skSancao`), então o par (nome, documento) é a única ponte. Cada família guarda o nome num
+     * lugar; nome vazio simplesmente não entra, e sem nome nenhum não há comprovante oficial.
+     *
+     * @param  list<mixed>  $itens
+     * @return list<string>
+     */
+    private function nomesSancionados(EndpointCgu $endpoint, array $itens): array
+    {
+        $nomes = [];
+
+        foreach ($itens as $item) {
+            $item = (array) $item;
+
+            $nome = match ($endpoint->familia()) {
+                'ceaf' => $item['pessoa']['nome'] ?? $item['punicao']['nomePunido'] ?? null,
+                'cepim' => $item['pessoaJuridica']['nome'] ?? $item['pessoaJuridica']['razaoSocialReceita'] ?? null,
+                default => $item['pessoa']['nome'] ?? $item['pessoa']['razaoSocialReceita'] ?? $item['nomeInformado'] ?? null,
+            };
+
+            if (is_string($nome) && trim($nome) !== '') {
+                $nomes[] = trim($nome);
+            }
+        }
+
+        return array_values(array_unique($nomes));
+    }
+
+    private function comprovante(): ComprovanteOficialCgu
+    {
+        return $this->comprovante ??= app(ComprovanteOficialCgu::class);
+    }
+
+    /** Compara só os dígitos 4-9 do CPF (posição 3, 6 dígitos) contra a máscara `***.NNN.NNN-**`. */
+    private function miolosCpfBatem(string $mascarado, string $doc): bool
+    {
+        $miolo = preg_replace('/\D/', '', $mascarado);
+
+        return strlen($doc) === 11 && strlen($miolo) === 6 && substr($doc, 3, 6) === $miolo;
     }
 
     private function retry(string $motivo): RespostaProvider

@@ -36,7 +36,7 @@
           role="textbox"
           aria-readonly="true"
           aria-label="{{ $rotulo }}"
-          class="flex-1 min-w-0 select-all text-xs bg-white border border-gray-300 rounded px-2 py-2 font-mono break-all"
+          class="flex-1 min-w-0 select-all text-sm leading-relaxed bg-white border border-gray-300 rounded px-2 py-2 font-mono break-all"
           style="color: var(--ui-text-muted); letter-spacing: 0.14em;">{{ $mascara }}</code>
 
     <button type="button"
@@ -44,7 +44,7 @@
             aria-pressed="false"
             aria-label="Revelar {{ $rotulo }}"
             title="Revelar"
-            class="shrink-0 px-3 py-2 text-xs font-semibold rounded cursor-pointer bg-white border border-gray-300"
+            class="shrink-0 min-h-11 px-3 py-2 text-sm font-semibold rounded cursor-pointer bg-white border border-gray-300"
             style="color: var(--ui-text-soft);">
         {{-- Dois traçados, um visível por vez: trocar o `d` de um <path> só faria o olho piscar. --}}
         <svg data-segredo-icone="revelar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
@@ -66,14 +66,14 @@
     <button type="button"
             data-segredo-acao="copiar"
             aria-label="Copiar {{ $rotulo }}"
-            class="shrink-0 px-3 py-2 text-xs font-semibold text-white rounded cursor-pointer"
+            class="shrink-0 min-h-11 px-3 py-2 text-sm font-semibold text-white rounded cursor-pointer"
             style="background-color: var(--ui-action);">Copiar</button>
 </div>
 
 <noscript>
-    <p class="text-xs mt-2" style="color: var(--ui-tint-red-text);">
+    <p class="text-sm leading-relaxed mt-2" style="color: var(--ui-tint-red-text);">
         Os botões acima dependem de JavaScript. Como este segredo só aparece uma vez, ele vai aqui em
         claro — selecione e copie antes de sair da página.
     </p>
-    <code class="block text-xs bg-white border border-gray-300 rounded px-2 py-2 mt-1 font-mono break-all select-all">{{ $valor }}</code>
+    <code class="block text-sm leading-relaxed bg-white border border-gray-300 rounded px-2 py-2 mt-1 font-mono break-all select-all">{{ $valor }}</code>
 </noscript>

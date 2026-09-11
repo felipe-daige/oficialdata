@@ -20,6 +20,8 @@ return [
         // documento sem validade nenhuma no registro — e sem validade não há alerta de vencimento,
         // que é metade do que o cliente compra quando compra certidão.
         'certidao_florestal_mg' => 120,
+        // A SVMA não publica validade no serviço do SP156; fica no default do sistema até que um
+        // documento real diga outra coisa. Inventar prazo aqui geraria alerta de vencimento falso.
     ],
 
     // Rótulo curto no alerta de vencimento, quando o nome de catálogo é descritivo demais para

@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteAutoDescrita;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
@@ -26,10 +27,33 @@ use App\Support\DataBr;
  * O teto de `RelacaoProcessualCompleta` (200) continua valendo por baixo, mas com página de 25 ele
  * nunca morde — está aqui para não regredir ao default 20 caso a origem passe a devolver mais.
  */
-abstract class TjspProcessosFonteBase extends FonteListaInfoSimples implements FontePaginada, FonteProcessual
+abstract class TjspProcessosFonteBase extends FonteListaInfoSimples implements FonteAutoDescrita, FontePaginada, FonteProcessual
 {
     use ProcessosDeRelacaoSimples;
     use RelacaoProcessualCompleta;
+
+    /**
+     * Pesquisa processual — relação de processos por parte, sem número e sem fé pública. É o
+     * grupo que carrega o chip "Não é certidão".
+     */
+    public function grupoDaVitrine(): string
+    {
+        return 'processual';
+    }
+
+    /**
+     * `TJSP-1` / `TJSP-2`. Deriva da PRÓPRIA chave — os dois acervos do e-SAJ são distintos, e a
+     * strip de progresso mostra só a sigla quando o lote traz uma dúzia de tribunais.
+     */
+    public function siglaCurta(): string
+    {
+        return str_contains($this->chave(), 'segundo') ? 'TJSP-2' : 'TJSP-1';
+    }
+
+    public function origemPorExtenso(): string
+    {
+        return 'O Tribunal de Justiça de São Paulo (TJSP)';
+    }
 
     /** Chave do data[0] com o TOTAL de páginas (varia entre os endpoints do próprio TJSP). */
     abstract protected function chaveTotalPaginas(): string;

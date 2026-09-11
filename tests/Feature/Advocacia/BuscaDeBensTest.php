@@ -239,9 +239,13 @@ it('o acervo mostra todos os possiveis imoveis, empresas e documentos registrais
         $indice->assertSee('Matrícula '.$imovel['matricula'], false);
     }
 
+    // 🔴 No DOSSIÊ a contagem não repete o nome do tipo: o `h2` do grupo já diz "Imóvel com
+    // matrícula", e "Imóvel com matrícula · 18 possíveis imóveis" imprimia a mesma palavra duas
+    // vezes na mesma linha. O índice (`/app/bens`) continua com a forma longa — lá a contagem
+    // aparece sem cabeçalho de tipo ao lado.
     $this->actingAs($user)->get("/app/bens/participante/{$participante->id}")
         ->assertOk()
-        ->assertSee('18 possíveis imóveis', false)
+        ->assertSee('18 possíveis', false)
         ->assertSee('Documentos em mãos', false)
         ->assertSee('Visualização da matrícula', false)
         ->assertSee('Certidão de inteiro teor', false);
@@ -915,9 +919,13 @@ it('o dossie MOSTRA o bloco registral — sem ele o aprofundamento pago some da 
         // no render de 2026-08-15, que os assertSee não pegavam.
         ->assertDontSee('Onde a fazenda está registrada', false)
         // O passo SEGUINTE continua ofertado: é outro documento, e ainda não foi comprado.
-        // Mas o rótulo carrega a ressalva e NOMEIA a matrícula — o aviso acima é parágrafo, e
-        // quem age lê o botão.
-        ->assertSee('Ver a matrícula 4528 assim mesmo', false)
+        // 🔴 O título NOMEIA a matrícula e a ressalva vai para o BOTÃO — quem age lê o botão, e o
+        // aviso acima é parágrafo. Até 2026-09-05 as duas coisas viviam na mesma string
+        // ("Ver a matrícula 4528 assim mesmo"), que virava o TÍTULO da oferta no canvas e deixava
+        // o CTA de lá genérico justamente no caso em que o clique aposta emolumento.
+        ->assertSee('Visualização da matrícula 4528', false)
+        ->assertSee('Cotar assim mesmo', false)
+        ->assertSee('O INCRA não confirma este registro', false)
         ->assertSee('o emolumento não volta', false)
         // 🔴 O link leva matrícula, UF, município e o ORDINAL do cartório derivado de "1º Serviço
         // Registral...". Sem isso o usuário redigita o que a tela acabou de imprimir, e errar o
@@ -1219,17 +1227,17 @@ it('abrir o CANVAS nao abre o acervo junto — as janelas sao independentes', fu
         ->assertSee('O que vai rastrear', false);
 });
 
-it('o selo Breve fica na sidebar de TODO MUNDO — inclusive do admin que abre a tela', function () {
+it('o selo Breve nao aparece para quem ja acessa o acervo real', function () {
     $this->seed(ConsultaKitSeeder::class);
     config(['busca_bens.acervo_publico' => false]);
     $admin = User::factory()->create(['is_admin' => true]);
 
     $html = $this->actingAs($admin)->get('/app/bens')->assertOk()->getContent();
 
-    // O selo anuncia o estado do PRODUTO, não o privilégio de quem olha: some quando a tela abrir
-    // para a base, não quando um admin passa por ela.
+    // A tela e o menu precisam dizer a mesma coisa. Mostrar "Breve" ao lado de uma tela funcional
+    // fazia a demonstração parecer uma promessa, não um produto que já pode ser usado.
     expect($html)->toContain('href="/app/bens"')
-        ->and(preg_match('/href="\/app\/bens".{0,900}?Breve/s', $html))->toBe(1);
+        ->and(preg_match('/href="\/app\/bens".{0,900}?Breve/s', $html))->toBe(0);
     // E o admin continua caindo no dossiê real, não na vitrine.
     expect($html)->not->toContain('O que vai rastrear');
 });
@@ -1967,4 +1975,113 @@ it('recusa classificar bem de outra conta, valor fora do vocabulário e bem que 
     $this->actingAs($intruso)
         ->postJson("/app/bens/bem/{$marca->id}/classificacao", ['zona' => Bem::ZONA_RURAL])
         ->assertNotFound();
+});
+
+/**
+ * 🔴 HIERARQUIA DO DOSSIÊ (2026-09-05).
+ *
+ * O que estes três testes travam é a diferença entre uma tela que RESPONDE e uma que despeja: o
+ * resumo antes da prova, o campo que distingue no título da linha, e a loja depois do achado. Cada
+ * um deles nasceu de uma medição na tela real do CNPJ 14.972.350/0001-24 — 3.424px e 1.627 palavras
+ * para dizer "dez glebas da mesma fazenda".
+ */
+it('o dossie ABRE pela resposta: quantidade, area somada e local, antes de qualquer lista', function () {
+    [$user, $participante, $resultado] = alvoComResultado([
+        'sigef_parcelas' => [
+            'status' => 'Positiva',
+            'nada_consta' => false,
+            'parcelas' => [
+                ['codigo_parcela' => 'p-1', 'nome' => 'Fazenda Rio Corrente - GLEBA A', 'municipio' => 'Itiquira', 'uf' => 'MT', 'area' => 100.5, 'matricula' => '4528 (1 de 12)'],
+                ['codigo_parcela' => 'p-2', 'nome' => 'Fazenda Rio Corrente - GLEBA B', 'municipio' => 'Itiquira', 'uf' => 'MT', 'area' => 200.25, 'matricula' => '4528 (2 de 12)'],
+            ],
+        ],
+    ]);
+    app(PatrimonioService::class)->persistir($resultado);
+
+    $html = $this->actingAs($user)->get("/app/bens/participante/{$participante->id}")
+        ->assertOk()
+        // A frase que a tela não dizia: total de bens, área somada e onde.
+        ->assertSee('imóveis rurais', false)
+        // Duas casas no TOTAL — as quatro do hectare são do registro individual, não da soma.
+        ->assertSee('300,75 ha', false)
+        ->assertSee('Itiquira/MT', false)
+        // O "de 12" da origem é a prova aritmética do truncamento, e sobe para o resumo.
+        ->assertSee('de 12 que a origem numera', false)
+        ->getContent();
+
+    // O bem individual mantém as quatro casas do INCRA: arredondar o registro divergiria da certidão.
+    expect($html)->toContain('200,2500 ha');
+});
+
+it('o titulo da linha e o campo que DISTINGUE — matricula repetida sobe para o cabecalho', function () {
+    [$user, $participante, $resultado] = alvoComResultado([
+        'sigef_parcelas' => [
+            'status' => 'Positiva',
+            'nada_consta' => false,
+            'parcelas' => [
+                ['codigo_parcela' => 'p-1', 'nome' => 'Fazenda Rio Corrente - GLEBA A', 'municipio' => 'Itiquira', 'uf' => 'MT', 'area' => 100.5, 'matricula' => '4528 (1 de 12)'],
+                ['codigo_parcela' => 'p-2', 'nome' => 'Fazenda Rio Corrente - GLEBA B', 'municipio' => 'Itiquira', 'uf' => 'MT', 'area' => 200.25, 'matricula' => '4528 (2 de 12)'],
+            ],
+        ],
+    ]);
+    app(PatrimonioService::class)->persistir($resultado);
+
+    $html = $this->actingAs($user)->get("/app/bens/participante/{$participante->id}")
+        ->assertOk()->getContent();
+
+    // A matrícula é a MESMA nas duas linhas: aparece UMA vez, no cabeçalho do grupo, e limpa do
+    // ordinal da origem. Antes, "Matrícula 4528 (1 de 12)" e "(2 de 12)" eram dois títulos
+    // diferentes para o mesmo registro, e a gleba — o único campo que variava — virava subtítulo.
+    // Rótulo e valor agora ocupam células distintas; verifica o texto lido, sem depender da tag.
+    $texto = preg_replace('/\s+/u', ' ', strip_tags($html));
+
+    expect(substr_count($texto, 'Matrícula 4528'))->toBe(1)
+        ->and($html)->not->toContain('4528 (1 de 12)')
+        ->and($html)->not->toContain('4528 (2 de 12)')
+        // O prefixo comum também é repetição: sai das linhas e vai para a meta do grupo.
+        ->and(substr_count($html, 'Fazenda Rio Corrente'))->toBe(1)
+        ->and($html)->toContain('GLEBA A')
+        ->and($html)->toContain('GLEBA B');
+});
+
+it('a loja fica DEPOIS do achado — e so abre sozinha quando nao ha bem nenhum', function () {
+    [$user, $participante, $resultado] = alvoComResultado([
+        'sigef_parcelas' => [
+            'status' => 'Positiva',
+            'nada_consta' => false,
+            'parcelas' => [
+                ['codigo_parcela' => 'p-1', 'nome' => 'Fazenda Boa Vista', 'municipio' => 'Sorriso', 'uf' => 'MT', 'area' => 100.5],
+            ],
+        ],
+    ]);
+    app(PatrimonioService::class)->persistir($resultado);
+
+    $comBem = $this->actingAs($user)->get("/app/bens/participante/{$participante->id}")
+        ->assertOk()->getContent();
+
+    // 🔴 Ordem no HTML: o grupo de bens vem ANTES do painel de compra. Com a loja em cima, quem
+    // abria o dossiê para ver o que o alvo tem encontrava primeiro uma vitrine de seis itens — e
+    // no celular a primeira tela inteira não continha um único bem.
+    // A gaveta ABERTA é `<details id="bensAmpliar" ... open>`; casar a tag inteira, e não a lista de
+    // classes, mantém o teste vivo quando o estilo mudar.
+    $lojaAberta = '/<details[^>]*id="bensAmpliar"[^>]*\bopen\b/';
+
+    expect(strpos($comBem, 'Fazenda Boa Vista'))->toBeLessThan(strpos($comBem, 'id="bensAmpliar"'))
+        // Fechada: existe, mas é pedida.
+        ->and($comBem)->toContain('id="bensAmpliar"')
+        ->and($comBem)->not->toMatch($lojaAberta);
+
+    // Sem NENHUM bem a loja é a única ação da tela, e abre.
+    $vazio = Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id,
+        'documento' => '11222333000181',
+        'razao_social' => 'SEM BUSCA',
+        'uf' => 'SP',
+    ]);
+
+    $semBem = $this->actingAs($user)->get("/app/bens/participante/{$vazio->id}")
+        ->assertOk()->getContent();
+
+    expect($semBem)->toMatch($lojaAberta);
 });

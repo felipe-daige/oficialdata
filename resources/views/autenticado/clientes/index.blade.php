@@ -1,61 +1,129 @@
 {{-- Clientes - Autenticado --}}
-<x-cadastro-lista-layout
-    container-id="clientes-container"
-    titulo="Clientes"
-    subtitulo="Cadastros operacionais, vínculos com participantes e ações da base de clientes."
->
-    <x-slot:acoes>
-        <button type="button" id="btn-dossie-lote-header" class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4 sm:text-sm">
-            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-            </svg>
-            <span class="truncate sm:hidden">Dossiê</span>
-            <span class="hidden sm:inline">Dossiê PDF</span>
-        </button>
-    </x-slot:acoes>
-    <x-slot:principal>
-        <a href="/app/cliente/novo" data-link class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded bg-gray-800 px-3 py-2 text-xs font-medium text-white transition hover:bg-gray-700 sm:gap-2 sm:px-4 sm:text-sm">
+{{--
+    🔴 ESTA TELA NÃO USA MAIS O COCKPIT (`x-cadastro-lista-layout`). O desenho canônico da lista é
+    o do acervo de bens (`autenticado/bens/index.blade.php`): cabeçalho NU sobre o cinza da página
+    e UMA caixa branca só, com faixa `bg-gray-50` carregando título, contagem e filtros.
+
+    O cockpit empilhava quatro caixas brancas — identidade, filtros, ações em lote e lista —, todas
+    com a mesma borda e a mesma margem: a tela virava uma pilha de retângulos em que nada dizia o
+    que era moldura e o que era conteúdo, e o topo gastava uma caixa inteira para repetir o nome do
+    menu. Com uma caixa só, a borda passa a significar "aqui está a lista", e título, contagem e
+    filtros ficam na mesma linha do que governam.
+
+    O componente segue vivo e intocado para `monitoramento/participantes-importados`.
+
+    O que NÃO pode mudar de nome aqui, porque o `<script>` no fim do arquivo e o `mobile-filters.js`
+    dependem: `#clientes-container` (raiz que o init procura), `#form-filtros-clientes` com
+    `data-mobile-filters` + `data-mobile-filters-native`, `#filtros-clientes-toggle`/`-corpo`,
+    `#acoes-lote` (a classe `hidden` é o toggle), `#clientes-list-view`, `#clientes-error-region`.
+--}}
+<div id="clientes-container" class="min-h-screen bg-gray-100">
+<div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+        <div class="max-w-2xl">
+            <p class="text-base font-semibold text-gray-900 mb-1">Cadastros</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Clientes</h1>
+            <p class="text-sm text-gray-500 mt-1">
+                Cadastros operacionais, vínculos com participantes e ações da base de clientes.
+            </p>
+        </div>
+
+        <a href="/app/cliente/novo" data-link class="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded bg-gray-800 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-700 sm:gap-2 sm:px-4">
             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
             </svg>
             <span class="truncate sm:hidden">Novo</span>
             <span class="hidden sm:inline">Novo Cliente</span>
         </a>
-    </x-slot:principal>
+    </div>
 
             <div id="clientes-error-region" class="hidden"></div>
 
-            <form id="form-filtros-clientes" method="GET" action="/app/clientes" class="bg-white rounded border border-gray-300 overflow-hidden" data-mobile-filters>
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
-                </div>
-                <div class="p-4">
-                    @php
-                        $avancadosCliKeys = ['tipo', 'uf', 'regime', 'status', 'importacao'];
-                        $avancadosCliAtivos = collect($avancadosCliKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
-                    @endphp
+            <section class="overflow-hidden rounded border border-gray-300 bg-white" aria-labelledby="clientes-lista-titulo">
 
-                    {{-- Filtros básicos (sempre visíveis) --}}
+            {{-- `data-mobile-filters-native`: o colapso agora é NATIVO da tela e vale em qualquer
+                 largura, então o `mobile-filters.js` não deve injetar o dele — sem o atributo o
+                 celular ganhava dois botões "Filtros", um dentro do outro. --}}
+            {{-- Sem `bg-white rounded border`: a moldura agora é do `<section>`. O form continua
+                 envolvendo busca E painel para o Enter submeter com o painel fechado. --}}
+            <form id="form-filtros-clientes" method="GET" action="/app/clientes" data-mobile-filters data-mobile-filters-native>
+                @php
+                    $avancadosCliKeys = ['tipo', 'uf', 'regime', 'status', 'importacao'];
+                    $avancadosCliAtivos = collect($avancadosCliKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
+                    // Contagem do botão: TODO filtro que está segurando a lista, básico ou
+                    // avançado. `ordem` fica de fora — ordenar não esconde linha nenhuma, e
+                    // contá-la faria o botão acusar "1 filtro" numa tela sem filtro algum.
+                    $filtrosCliKeys = ['busca', 'status_consulta', 'regularidade', 'situacao', ...$avancadosCliKeys];
+                    $filtrosCliAtivos = collect($filtrosCliKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
+                @endphp
+
+                {{-- Faixa de comando da caixa — o mesmo papel da faixa de `bens/index`: quem é a
+                     lista, quantos são, e como estreitá-la, tudo na borda superior dela.
+                     Busca sempre à vista e o expansível AO LADO — o arranjo de /app/consultas.
+                     Enter na busca submete mesmo com o painel fechado: o input está no form. --}}
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-4">
+                    <div class="flex items-center gap-2">
+                        <h2 id="clientes-lista-titulo" class="text-base font-semibold text-gray-900">Clientes</h2>
+                        <span class="rounded px-2 py-1 text-sm font-semibold text-gray-600 tabular-nums" style="background-color: var(--ui-surface-strong)">
+                            {{ number_format($clientes->total(), 0, ',', '.') }} {{ $clientes->total() === 1 ? 'cliente' : 'clientes' }}
+                        </span>
+                    </div>
+
+                    <div class="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+                        {{-- `w-full sm:w-72` (e NÃO `flex-1`) pelo mesmo motivo do campo de bens:
+                             com `flex-1` os três controles couberam na mesma linha em 390px e a
+                             busca desceu para 110px — o placeholder saía cortado em "Nome, CN".
+                             Largura cheia força a quebra: busca numa linha, botões na seguinte. --}}
+                        <label class="relative block w-full min-w-0 sm:w-72">
+                            <span class="sr-only">Buscar cliente</span>
+                            <svg class="pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input
+                                type="text"
+                                name="busca"
+                                id="busca-clientes"
+                                value="{{ $filtros['busca'] ?? '' }}"
+                                placeholder="Nome, CNPJ ou CPF..."
+                                class="w-full border border-gray-300 rounded text-sm py-2.5 pl-10 pr-4 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
+                            >
+                        </label>
+                        {{-- A contagem no botão conta TODO filtro que segura a lista (menos `ordem`,
+                             que ordena sem esconder ninguém): recolhido é diferente de inexistente, e
+                             filtro ligado atrás de um painel fechado é a lista curta sem explicação. --}}
+                        <button type="button" id="filtros-clientes-toggle" aria-expanded="{{ $filtrosCliAtivos > 0 ? 'true' : 'false' }}" aria-controls="filtros-clientes-corpo"
+                                onclick="var c=document.getElementById('filtros-clientes-corpo'); var aberto=c.hasAttribute('hidden'); c.toggleAttribute('hidden'); this.setAttribute('aria-expanded', aberto ? 'true' : 'false'); this.querySelector('[data-seta]').classList.toggle('rotate-180', aberto);"
+                                class="inline-flex min-h-[44px] flex-shrink-0 items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M7 12h10M10 18h4"/></svg>
+                            Filtros
+                            @if($filtrosCliAtivos > 0)
+                                <span class="rounded-full px-1.5 text-sm font-semibold text-white" style="background-color:#374151;">{{ $filtrosCliAtivos }}</span>
+                            @endif
+                            <svg data-seta class="w-3 h-3 flex-shrink-0 text-gray-400 transition-transform {{ $filtrosCliAtivos > 0 ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
+                            </svg>
+                        </button>
+                        {{-- Vinha do `<nav>` de ações do cockpit, que morreu junto com ele. Fica aqui
+                             porque age sobre a lista, e não sobre a página. --}}
+                        <button type="button" id="btn-dossie-lote-header" class="inline-flex min-h-[44px] min-w-0 flex-shrink-0 items-center justify-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:gap-2 sm:px-4">
+                            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            <span class="truncate sm:hidden">Dossiê</span>
+                            <span class="hidden sm:inline">Dossiê PDF</span>
+                        </button>
+                    </div>
+                </div>{{-- /faixa de comando --}}
+
+                {{-- Painel recolhido é bloco interno da caixa, não card à parte: `px-4 py-4` e
+                     `border-b` no lugar do antigo `mt-3` dentro do `p-4`. --}}
+                <div id="filtros-clientes-corpo" class="border-b border-gray-200 px-4 py-4" @if($filtrosCliAtivos === 0) hidden @endif>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Buscar</label>
-                            <div class="relative">
-                                <input
-                                    type="text"
-                                    name="busca"
-                                    id="busca-clientes"
-                                    value="{{ $filtros['busca'] ?? '' }}"
-                                    placeholder="Nome, CNPJ ou CPF..."
-                                    class="w-full border border-gray-300 rounded text-[13px] py-2.5 pl-10 pr-4 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
-                                >
-                                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                                </svg>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Status da consulta</label>
-                            <select name="status_consulta" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Status da consulta</label>
+                            <select name="status_consulta" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Qualquer status</option>
                                 <option value="nunca" {{ ($filtros['status_consulta'] ?? '') === 'nunca' ? 'selected' : '' }}>Nunca consultado</option>
                                 <option value="desatualizada" {{ ($filtros['status_consulta'] ?? '') === 'desatualizada' ? 'selected' : '' }}>Desatualizada (+30 dias)</option>
@@ -63,8 +131,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Regularidade (CND)</label>
-                            <select name="regularidade" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Regularidade (CND)</label>
+                            <select name="regularidade" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todas</option>
                                 <option value="regular" {{ ($filtros['regularidade'] ?? '') === 'regular' ? 'selected' : '' }}>Regular</option>
                                 <option value="irregular" {{ ($filtros['regularidade'] ?? '') === 'irregular' ? 'selected' : '' }}>Irregular</option>
@@ -73,8 +141,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Situação cadastral</label>
-                            <select name="situacao" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Situação cadastral</label>
+                            <select name="situacao" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todas</option>
                                 <option value="ATIVA" {{ ($filtros['situacao'] ?? '') === 'ATIVA' ? 'selected' : '' }}>Ativa</option>
                                 <option value="BAIXADA" {{ ($filtros['situacao'] ?? '') === 'BAIXADA' ? 'selected' : '' }}>Baixada</option>
@@ -83,8 +151,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Ordenar por</label>
-                            <select name="ordem" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Ordenar por</label>
+                            <select name="ordem" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="movimentacao" {{ ($filtros['ordem'] ?? 'movimentacao') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
                                 <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Mais recentes</option>
                                 <option value="nome" {{ ($filtros['ordem'] ?? '') === 'nome' ? 'selected' : '' }}>Nome (A–Z)</option>
@@ -95,11 +163,11 @@
                     {{-- Toggle "Mais filtros" --}}
                     <div class="mt-3">
                         <button type="button" onclick="var a=document.getElementById('filtros-avancados-cli'); a.classList.toggle('hidden'); this.querySelector('svg').classList.toggle('rotate-180');"
-                            class="inline-flex items-center gap-1.5 text-[13px] text-gray-600 hover:text-gray-900 font-medium">
+                            class="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 font-medium">
                             <svg class="w-3.5 h-3.5 transition-transform {{ $avancadosCliAtivos > 0 ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             Mais filtros
                             @if($avancadosCliAtivos > 0)
-                                <span class="text-[10px] text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">{{ $avancadosCliAtivos }}</span>
+                                <span class="text-sm text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">{{ $avancadosCliAtivos }}</span>
                             @endif
                         </button>
                     </div>
@@ -107,16 +175,16 @@
                     {{-- Filtros avançados (colapsável) --}}
                     <div id="filtros-avancados-cli" class="{{ $avancadosCliAtivos > 0 ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mt-3 pt-4 border-t border-gray-200">
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Tipo de pessoa</label>
-                            <select name="tipo" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Tipo de pessoa</label>
+                            <select name="tipo" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todos</option>
                                 <option value="PJ" {{ ($filtros['tipo'] ?? '') === 'PJ' ? 'selected' : '' }}>Pessoa Jurídica (CNPJ)</option>
                                 <option value="PF" {{ ($filtros['tipo'] ?? '') === 'PF' ? 'selected' : '' }}>Pessoa Física (CPF)</option>
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">UF</label>
-                            <select name="uf" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">UF</label>
+                            <select name="uf" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todas</option>
                                 @foreach($ufs ?? [] as $uf)
                                     <option value="{{ $uf }}" {{ ($filtros['uf'] ?? '') === $uf ? 'selected' : '' }}>{{ $uf }}</option>
@@ -124,8 +192,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Regime</label>
-                            <select name="regime" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Regime</label>
+                            <select name="regime" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todos</option>
                                 <option value="simples nacional" {{ ($filtros['regime'] ?? '') === 'simples nacional' ? 'selected' : '' }}>Simples Nacional</option>
                                 <option value="lucro presumido" {{ ($filtros['regime'] ?? '') === 'lucro presumido' ? 'selected' : '' }}>Lucro Presumido</option>
@@ -134,16 +202,16 @@
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Cadastro</label>
-                            <select name="status" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Cadastro</label>
+                            <select name="status" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todos</option>
                                 <option value="ativos" {{ ($filtros['status'] ?? '') === 'ativos' ? 'selected' : '' }}>Ativos</option>
                                 <option value="inativos" {{ ($filtros['status'] ?? '') === 'inativos' ? 'selected' : '' }}>Inativos</option>
                             </select>
                         </div>
                         <div>
-                            <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Importação</label>
-                            <select name="importacao" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Importação</label>
+                            <select name="importacao" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                 <option value="">Todas</option>
                                 @foreach($importacoes ?? [] as $imp)
                                     <option value="{{ $imp->id }}" {{ (string)($filtros['importacao'] ?? '') === (string)$imp->id ? 'selected' : '' }}>{{ $imp->filename }} · {{ $imp->tipo_efd }} · {{ $imp->created_at?->format('d/m/Y') }}</option>
@@ -157,22 +225,26 @@
                             <a href="/app/clientes" data-link class="bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium px-4 py-2">Limpar</a>
                         </div>
                     </div>
-                </div>
+                </div>{{-- /filtros-clientes-corpo --}}
             </form>
 
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            {{-- Faixa interna da caixa (era um bloco solto entre dois cards). Branca e não
+                 `gray-50`: a faixa de comando logo acima já é cinza, e duas cinzas coladas
+                 borravam a divisão entre "filtrar a lista" e "agir sobre o que está marcado". --}}
+            <div class="flex flex-col gap-2 border-b border-gray-200 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                     <button type="button" id="btn-selecionar-todos-clientes" class="text-gray-700 hover:text-gray-900 font-medium underline">
                         Selecionar todos (<span id="total-filtrado-clientes">{{ $clientes->total() }}</span>)
                     </button>
                     <button type="button" id="btn-limpar-selecao-clientes" class="text-gray-500 hover:text-gray-700 hidden">Limpar seleção</button>
                 </div>
-                <span id="total-selecionados-clientes-info" class="text-xs text-gray-500 hidden sm:text-right">
+                <span id="total-selecionados-clientes-info" class="text-sm text-gray-500 hidden sm:text-right">
                     <span id="total-selecionados-clientes">0</span> selecionados (todas as páginas)
                 </span>
             </div>
 
-            <div id="acoes-lote" class="hidden bg-white border border-gray-300 rounded p-4">
+            {{-- `hidden` continua sendo o toggle do script — só a moldura mudou. --}}
+            <div id="acoes-lote" class="hidden border-b border-gray-200 bg-gray-50 px-4 py-3">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex min-w-0 items-center gap-3">
                         <span class="inline-flex items-center justify-center w-8 h-8 rounded text-white text-sm font-bold" id="clientes-selecionados-count" style="background-color: #374151">0</span>
@@ -225,7 +297,7 @@
                 </div>
             </div>
 
-            <div id="clientes-list-view" class="bg-white rounded border border-gray-300 overflow-hidden">
+            <div id="clientes-list-view">
                 <div class="overflow-x-auto">
                         {{-- min-w: sem ele o table-fixed espreme a coluna de nome a ~0 no mobile em vez
                              de acionar o scroll horizontal do overflow-x-auto --}}
@@ -235,12 +307,12 @@
                                     <th class="w-10 px-3 py-2.5 text-left bg-gray-50">
                                         <input type="checkbox" id="select-all-clientes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                     </th>
-                                    <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cliente</th>
-                                    <th class="w-[160px] px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Movimentação</th>
-                                    <th class="hidden lg:table-cell w-[140px] px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Regime</th>
-                                    <th class="w-[280px] px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Situação / Certidões</th>
-                                    <th class="w-[140px] px-3 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Participantes</th>
-                                    <th class="w-20 px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Ações</th>
+                                    <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cliente</th>
+                                    <th class="w-[160px] px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Movimentação</th>
+                                    <th class="hidden lg:table-cell w-[140px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Regime</th>
+                                    <th class="w-[280px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Situação / Certidões</th>
+                                    <th class="w-[140px] px-4 py-3 text-center text-sm font-semibold text-gray-600 bg-gray-50">Participantes</th>
+                                    <th class="w-20 px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50">Ações</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100" id="clientes-tbody">
@@ -256,20 +328,20 @@
                                                 <a
                                                     href="/app/cliente/{{ $cliente->id }}"
                                                     data-link
-                                                    class="text-sm text-gray-900 hover:text-gray-600 hover:underline truncate max-w-full"
+                                                    class="text-base font-semibold text-gray-900 hover:text-gray-600 hover:underline truncate max-w-full"
                                                     title="{{ $cliente->razao_social ?? $cliente->nome ?? '-' }}"
                                                 >
                                                     {{ $cliente->razao_social ?? $cliente->nome ?? '-' }}
                                                 </a>
-                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white flex-shrink-0" style="background-color: {{ $cliente->tipo_pessoa === 'PJ' ? '#374151' : '#9ca3af' }}">
+                                                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: {{ $cliente->tipo_pessoa === 'PJ' ? '#374151' : '#9ca3af' }}">
                                                     {{ $cliente->tipo_pessoa }}
                                                 </span>
                                                 @if($cliente->is_empresa_propria)
-                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white flex-shrink-0" style="background-color: #047857">Empresa Própria</span>
+                                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white flex-shrink-0" style="background-color: #047857">Empresa Própria</span>
                                                 @endif
                                             </div>
                                             @if($cliente->nome_fantasia)
-                                                <div class="text-[11px] text-gray-500 mt-1">
+                                                <div class="text-sm text-gray-500 mt-1">
                                                     <a
                                                         href="/app/cliente/{{ $cliente->id }}"
                                                         data-link
@@ -279,7 +351,7 @@
                                                     </a>
                                                 </div>
                                             @elseif($cliente->tipo_pessoa === 'PJ' && $cliente->nome)
-                                                <div class="text-[11px] text-gray-500 mt-1">
+                                                <div class="text-sm text-gray-500 mt-1">
                                                     <a
                                                         href="/app/cliente/{{ $cliente->id }}"
                                                         data-link
@@ -289,15 +361,15 @@
                                                     </a>
                                                 </div>
                                             @endif
-                                            <div class="text-[11px] font-mono text-gray-500 mt-1" title="{{ $cliente->documento_formatado }}">
+                                            <div class="text-base font-mono text-gray-700 mt-1" title="{{ $cliente->documento_formatado }}">
                                                 {{ $cliente->documento_formatado }}
                                             </div>
                                             <div class="mt-1 flex items-center gap-2 flex-wrap">
-                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $cliente->consulta_status_hex }}">
+                                                <span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $cliente->consulta_status_hex }}">
                                                     {{ $cliente->consulta_status_label }}
                                                 </span>
                                             </div>
-                                            <div class="text-[11px] text-gray-500 mt-1">
+                                            <div class="text-sm text-gray-500 mt-1">
                                                 {{ $cliente->consulta_status_meta }}
                                             </div>
                                         </td>
@@ -306,16 +378,16 @@
                                                 <div class="text-sm font-semibold text-gray-900 whitespace-nowrap" title="Valor total movimentado nas notas desta empresa (EFD + XML, sem duplicar a mesma nota; entradas + saídas)">
                                                     R$&nbsp;{{ number_format($cliente->mov_valor, 2, ',', '.') }}
                                                 </div>
-                                                <div class="text-[11px] mt-0.5 whitespace-nowrap">
+                                                <div class="text-sm mt-0.5 whitespace-nowrap">
                                                     <span style="color:#2563eb" title="Entradas (compras)">↓ {{ number_format($cliente->mov_entradas, 0, ',', '.') }}</span>
                                                     <span class="text-gray-300 mx-0.5">·</span>
                                                     <span style="color:var(--ui-tint-green-text)" title="Saídas (vendas)">↑ {{ number_format($cliente->mov_saidas, 0, ',', '.') }}</span>
                                                 </div>
-                                                <div class="text-[11px] text-gray-500 mt-0.5 whitespace-nowrap">
+                                                <div class="text-sm text-gray-500 mt-0.5 whitespace-nowrap">
                                                     {{ number_format($cliente->mov_qtd, 0, ',', '.') }} {{ $cliente->mov_qtd === 1 ? 'nota' : 'notas' }}@if($cliente->mov_ultima_nota) · até {{ $cliente->mov_ultima_nota }}@endif
                                                 </div>
                                             @else
-                                                <span class="text-[11px] text-gray-400">Sem notas fiscais</span>
+                                                <span class="text-sm text-gray-500">Sem notas fiscais</span>
                                             @endif
                                         </td>
                                         <td class="hidden lg:table-cell px-3 py-3 text-center text-sm text-gray-700">
@@ -325,16 +397,16 @@
                                             <div class="flex flex-col items-center gap-1" title="{{ $cliente->situacao_cadastral ?? '' }}">
                                                 <div class="flex items-center justify-center gap-1.5 flex-wrap">
                                                     @if(($cliente->situacao_cadastral ?? '') === 'ATIVA')
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #047857" title="Situação cadastral (Receita Federal)">Ativa</span>
+                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857" title="Situação cadastral (Receita Federal)">Ativa</span>
                                                     @elseif($cliente->situacao_cadastral)
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #b45309" title="Situação cadastral (Receita Federal)">{{ $cliente->situacao_cadastral }}</span>
+                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #b45309" title="Situação cadastral (Receita Federal)">{{ $cliente->situacao_cadastral }}</span>
                                                     @else
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #9ca3af" title="Situação cadastral">{{ $cliente->ativo ? 'Ativo' : 'Inativo' }}</span>
+                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #9ca3af" title="Situação cadastral">{{ $cliente->ativo ? 'Ativo' : 'Inativo' }}</span>
                                                     @endif
                                                     @forelse($cliente->certidoes_badges ?? [] as $b)
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: {{ $b['hex'] }}" title="{{ $b['titulo'] }}: {{ $b['label'] }}">{{ $b['curto'] }}</span>
+                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: {{ $b['hex'] }}" title="{{ $b['titulo'] }}: {{ $b['label'] }}">{{ $b['curto'] }}</span>
                                                     @empty
-                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #9ca3af">Sem certidões consultadas</span>
+                                                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #9ca3af">Sem certidões consultadas</span>
                                                     @endforelse
                                                 </div>
                                             </div>
@@ -362,7 +434,7 @@
                                                 <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                                                 </svg>
-                                                <h3 class="text-lg font-semibold text-gray-900 mb-2 uppercase tracking-wide">Nenhum cliente encontrado</h3>
+                                                <h3 class="text-lg font-semibold text-gray-900 mb-2">Nenhum cliente encontrado</h3>
                                                 <p class="text-sm text-gray-600 mb-4">Ajuste os filtros ou cadastre um novo cliente.</p>
                                                 <a href="/app/cliente/novo" data-link class="inline-flex items-center gap-2 px-4 py-2 rounded bg-gray-800 text-white text-sm font-medium transition hover:bg-gray-700">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -393,9 +465,9 @@
                     </div>
                 --}}
                 @if($clientes->hasPages())
-                    <div class="border-t border-gray-300 px-4 py-3">
+                    <div class="border-t border-gray-200 px-4 py-3">
                         <div class="flex items-center justify-between gap-3">
-                            <p class="text-[10px] text-gray-500 uppercase tracking-wide">
+                            <p class="text-sm text-gray-500">
                                 Mostrando {{ $clientes->firstItem() }}-{{ $clientes->lastItem() }} de {{ $clientes->total() }}
                             </p>
                             <div>
@@ -404,8 +476,11 @@
                         </div>
                     </div>
                 @endif
-            </div>
-</x-cadastro-lista-layout>
+            </div>{{-- /clientes-list-view --}}
+            </section>
+
+</div>
+</div>
 
 {{-- Exclusão: o fundo não fecha e o peso visual fica no botão que PRESERVA — não há desfazer. --}}
 <x-modal-painel id="modal-excluir" titulo="Excluir cliente?" largura="28rem" :fundo="false"
@@ -443,8 +518,8 @@
 <x-modal-painel id="modal-dossie-lote" titulo="Gerar dossiê (PDF)" largura="28rem"
                 subtitulo="Um PDF por cliente, com os participantes de maior volume EFD."
                 fechar-id="btn-cancelar-dossie-lote">
-    <label class="block text-[11px] text-gray-500 mb-1" for="dossie-lote-cliente">Cliente</label>
-    <select id="dossie-lote-cliente" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded mb-4">
+    <label class="block text-sm text-gray-500 mb-1" for="dossie-lote-cliente">Cliente</label>
+    <select id="dossie-lote-cliente" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded mb-4">
         <option value="selecionados" id="dossie-lote-opt-selecionados" class="hidden">Clientes selecionados</option>
         <option value="">Todos os clientes (carteira)</option>
         @foreach($clientesDossie ?? [] as $cli)
@@ -455,8 +530,8 @@
             @endif
         @endforeach
     </select>
-    <label class="block text-[11px] text-gray-500 mb-1" for="dossie-lote-top">Participantes por cliente</label>
-    <select id="dossie-lote-top" class="w-full text-[13px] py-2.5 px-3 border border-gray-300 rounded">
+    <label class="block text-sm text-gray-500 mb-1" for="dossie-lote-top">Participantes por cliente</label>
+    <select id="dossie-lote-top" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
         <option value="10" selected>Top 10 por volume</option>
         <option value="20">Top 20 por volume</option>
         <option value="50">Top 50 por volume</option>
@@ -544,7 +619,7 @@
                 if (cb.checked) checked++;
             });
             selectAll.checked = checked > 0 && checked === checkboxes.length && checkboxes.length > 0;
-            selectAll.indeterminate = checked > 0 && checked < checkboxes.length;
+            selectAll.indeterminate = checked > 0 && checked <checkboxes.length;
             selectAll.disabled = checkboxes.length === 0;
             salvarSelecao(clientesSelecionados);
         }

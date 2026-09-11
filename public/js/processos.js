@@ -339,6 +339,7 @@
                 });
         });
 
+        var iniciarMonitoramento = ligarConfirmacaoMonitoramento(page);
         var pararMonitoramento = ligarPararMonitoramento();
         ligarChaveEproc();
 
@@ -351,28 +352,7 @@
 
             var monitorarUm = e.target.closest('[data-monitorar]');
             if (monitorarUm) {
-                post('/app/processos/monitorar', { numero: monitorarUm.dataset.monitorar })
-                    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-                    .then(function (res) {
-                        if (!res.ok) {
-                            banner('Não foi possível monitorar este processo.', res.d.erro || '',
-                                { parado: true, tom: 'atencao', rotulo: 'Não concluído' });
-                            return;
-                        }
-
-                        // O abatimento sai do `alert()`: é a confirmação de uma promessa feita na
-                        // tela de busca ("devolvemos no primeiro processo") e o usuário precisa
-                        // poder CONFERIR. Alerta nativo fecha e não deixa rastro.
-                        if (res.d.abatido > 0) {
-                            guardarAviso({
-                                titulo: 'Devolvemos ' + brl(res.d.abatido) + ' da busca ao seu saldo.',
-                                detalhe: 'A busca que encontrou este processo é abatida na primeira '
-                                    + 'assinatura da parte.',
-                            });
-                        }
-
-                        irPara('/app/processos/' + res.d.processo_id);
-                    });
+                iniciarMonitoramento(monitorarUm);
             }
         });
 
@@ -410,6 +390,102 @@
                 });
                 irPara(window.location.pathname + window.location.search);
             });
+    }
+
+    /** A prévia lê preço e acervo locais; só a confirmação ativa a consulta paga. */
+    function ligarConfirmacaoMonitoramento(page) {
+        var confirmar = document.getElementById('confirmar-monitoramento');
+        var cancelar = document.getElementById('cancelar-monitoramento');
+        var erro = document.getElementById('confirmar-monitoramento-erro');
+        var pendente = null;
+        var enviando = false;
+
+        function texto(id, valor) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = valor;
+        }
+
+        function mostrar(previa, numero) {
+            if (!confirmar) throw new Error('Não foi possível abrir a confirmação. Recarregue a página.');
+            pendente = { numero: numero, preco: previa.preco_verificacao };
+            texto('confirmar-monitoramento-numero', previa.numero_formatado);
+            texto('confirmar-monitoramento-inicial', brl(previa.preco_inicial));
+            texto('confirmar-monitoramento-preco', brl(previa.preco_verificacao));
+            texto('confirmar-monitoramento-historico', previa.consulta_inicial
+                ? 'Consultamos o tribunal assim que você confirmar.'
+                : 'O histórico já está no acervo. Não cobramos uma nova consulta agora.');
+            erro.textContent = '';
+            confirmar.disabled = false;
+            confirmar.textContent = 'Confirmar e monitorar';
+            painel('modal-confirmar-monitoramento', true);
+            cancelar?.focus();
+        }
+
+        async function ativar(numero, preco) {
+            var resposta = await post('/app/processos/monitorar', { numero: numero, preco_confirmado: preco });
+            var dados = await resposta.json();
+            if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível monitorar este processo.');
+            if (dados.abatido > 0) {
+                guardarAviso({
+                    titulo: 'Devolvemos ' + brl(dados.abatido) + ' da busca ao seu saldo.',
+                    detalhe: 'A busca que encontrou este processo é abatida na primeira assinatura da parte.',
+                });
+            }
+            painel('modal-confirmar-monitoramento', false);
+            irPara('/app/processos/' + dados.processo_id);
+        }
+
+        cancelar?.addEventListener('click', function () {
+            pendente = null;
+            painel('modal-confirmar-monitoramento', false);
+        });
+        confirmar?.addEventListener('click', async function () {
+            if (!pendente || enviando) return;
+            enviando = true;
+            confirmar.disabled = true;
+            confirmar.textContent = 'Ativando…';
+            try {
+                await ativar(pendente.numero, pendente.preco);
+            } catch (e) {
+                erro.textContent = e.message || 'Não foi possível confirmar. Tente novamente.';
+            } finally {
+                enviando = false;
+                confirmar.disabled = false;
+                confirmar.textContent = 'Confirmar e monitorar';
+            }
+        });
+
+        return async function (botao) {
+            if (botao.disabled || enviando) return;
+            var rotulo = botao.textContent;
+            botao.disabled = true;
+            botao.textContent = 'Conferindo…';
+            try {
+                var resposta = await post('/app/processos/verificar-cobertura', { numero: botao.dataset.monitorar });
+                var previa = await resposta.json();
+                if (!document.body.contains(page)) return;
+                if (!resposta.ok || !previa.coberto) throw new Error(previa.motivo || 'Não foi possível verificar o monitoramento.');
+                if (previa.ja_monitorado) {
+                    irPara('/app/processos/' + previa.processo_id);
+                    return;
+                }
+                if (!Number.isFinite(previa.preco_verificacao) || !Number.isFinite(previa.preco_inicial)) {
+                    throw new Error('Não foi possível conferir o preço. Tente novamente.');
+                }
+                if (previa.preco_verificacao === 0 && previa.preco_inicial === 0) {
+                    botao.textContent = 'Ativando grátis…';
+                    await ativar(botao.dataset.monitorar, 0);
+                } else {
+                    mostrar(previa, botao.dataset.monitorar);
+                }
+            } catch (e) {
+                banner('Monitoramento não ativado.', e.message || 'Tente novamente.',
+                    { parado: true, tom: 'atencao', rotulo: 'Não concluído' });
+            } finally {
+                botao.disabled = false;
+                botao.textContent = rotulo;
+            }
+        };
     }
 
     /**
@@ -631,61 +707,143 @@
     // ─────────────────────────────────────────────────────────────────────────────────────────
 
     function ligarGruposClientes(page) {
-        page.addEventListener('click', function (e) {
-            var botao = e.target.closest('[data-abrir-grupo]');
-            if (!botao) return;
+        var painel = page.querySelector('.acervo-clientes');
+        if (!painel) return;
+        // A entrada sempre pede uma escolha. Filtros e página são retomados ao selecionar o cliente.
+        var memoriaChave = 'acervo:navegacao:' + (page.dataset.acervoFiltros || '');
+        var memoria = { ativo: '', urls: {} };
+        try {
+            var anterior = JSON.parse(sessionStorage.getItem(memoriaChave));
+            if (anterior && typeof anterior.ativo === 'string' && anterior.urls && typeof anterior.urls === 'object') memoria = anterior;
+        } catch (_) { /* Armazenamento indisponível: a navegação continua funcionando. */ }
+        function salvarMemoria() {
+            try { sessionStorage.setItem(memoriaChave, JSON.stringify(memoria)); } catch (_) { /* Sem persistência. */ }
+        }
 
+        function limparSelecao() {
+            page.querySelectorAll('[data-selecionar-processo]:checked, [data-grupo-selecionar-pagina]:checked').forEach(function (cb) {
+                cb.checked = false;
+            });
+            page.dispatchEvent(new CustomEvent('acervo:selecao-atualizada'));
+        }
+
+        function carregar(corpo, url, focar) {
+            var slot = corpo.querySelector('[data-grupo-slot]');
+            if (corpo._acervoRequest) corpo._acervoRequest.abort();
+            var controller = new AbortController();
+            corpo._acervoRequest = controller;
+            slot.setAttribute('aria-busy', 'true');
+            corpo.dataset.ultimaUrl = url;
+            memoria.urls[corpo.dataset.grupo] = url;
+            salvarMemoria();
+            fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+                credentials: 'same-origin', signal: controller.signal,
+            }).then(function (r) {
+                return r.ok ? r.text() : Promise.reject(new Error(r.status));
+            }).then(function (html) {
+                if (!page.isConnected || corpo._acervoRequest !== controller) return;
+                if (!corpo.classList.contains('hidden')) limparSelecao();
+                slot.innerHTML = html;
+                corpo.dataset.carregado = '1';
+                if (focar && !corpo.classList.contains('hidden')) {
+                    slot.focus({ preventScroll: true });
+                    corpo.querySelector('[data-grupo-filtros]').scrollIntoView({ block: 'start', behavior: 'auto' });
+                }
+            }).catch(function (erro) {
+                if (erro.name === 'AbortError' || !page.isConnected) return;
+                if (!corpo.classList.contains('hidden')) limparSelecao();
+                corpo.dataset.carregado = '';
+                slot.innerHTML = '<div class="acervo-grupo__estado" role="alert">'
+                    + '<p>Não foi possível carregar os processos deste cliente.</p>'
+                    + '<button type="button" class="acervo-botao" data-grupo-retentar>Tentar novamente</button></div>';
+            }).finally(function () {
+                if (corpo._acervoRequest === controller) slot.setAttribute('aria-busy', 'false');
+            });
+        }
+
+        function urlDoForm(form) {
+            return form.action + '?' + new URLSearchParams(new FormData(form)).toString();
+        }
+
+        var ultimoCliente = null;
+
+        function abrir(botao) {
             var corpo = document.getElementById(botao.dataset.grupoAlvo);
             if (!corpo) return;
-
-            var abrindo = corpo.classList.contains('hidden');
-            corpo.classList.toggle('hidden', !abrindo);
-            botao.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
-
-            // Rotação por style inline: `rotate-90` condicional exigiria classe montada em runtime,
-            // que o Tailwind não gera porque varre o TEXTO dos arquivos.
-            var seta = botao.querySelector('[data-grupo-seta]');
-            if (seta) seta.style.transform = abrindo ? 'rotate(90deg)' : '';
-
-            // O slot é o filho que o servidor deixou vazio para o AJAX. Trocar o `innerHTML` do
-            // CORPO varreria junto o rodapé "Fim dos N processos de X", que só o servidor sabe
-            // montar (nome e contagem do grupo não viajam no partial da lista).
-            var slot = corpo.querySelector('[data-grupo-slot]') || corpo;
-
-            // Uma busca por grupo, e só na primeira abertura: fechar e reabrir não repete a
-            // requisição, e o conteúdo já carregado continua na tela.
-            if (!abrindo || corpo.dataset.carregado === '1') return;
-            corpo.dataset.carregado = '1';
-
-            var chave = botao.dataset.abrirGrupo;
-            // Processo sem vínculo é a AUSÊNCIA de parte, não uma parte de id vazio — o endpoint
-            // recusa alvo em branco justamente para não devolver o acervo inteiro por engano.
-            var params = chave === 'sem-vinculo'
-                ? 'grupo=sem-vinculo'
-                : 'alvo=' + encodeURIComponent(chave);
-
-            // Os filtros da tela viajam junto: sem eles o grupo abriria um conjunto diferente do
-            // que ele próprio contou no badge, e o usuário veria 8 processos numa linha que diz 3.
-            var atual = new URLSearchParams(window.location.search);
-            ['busca', 'filtro'].forEach(function (chaveFiltro) {
-                var valor = atual.get(chaveFiltro);
-                if (valor) params += '&' + chaveFiltro + '=' + encodeURIComponent(valor);
+            ultimoCliente = botao;
+            painel.classList.remove('acervo-clientes--escolha');
+            limparSelecao();
+            memoria.ativo = botao.dataset.abrirGrupo;
+            salvarMemoria();
+            painel.querySelectorAll('[data-grupo-corpo]').forEach(function (outro) {
+                outro.classList.toggle('hidden', outro !== corpo);
             });
+            painel.querySelectorAll('[data-abrir-grupo]').forEach(function (outro) {
+                outro.setAttribute('aria-expanded', outro === botao ? 'true' : 'false');
+            });
+            var titulo = corpo.querySelector('h2');
+            titulo.focus({ preventScroll: true });
+            corpo.scrollIntoView({ block: 'start', behavior: 'auto' });
+            if (corpo.dataset.carregado !== '1') {
+                var form = corpo.querySelector('[data-grupo-filtros]');
+                var url = urlDoForm(form);
+                try {
+                    var salva = new URL(memoria.urls[corpo.dataset.grupo]);
+                    var original = new URL(url);
+                    // Estado salvo só pode ler o mesmo endpoint e a mesma parte desta tela.
+                    if (salva.origin === original.origin && salva.pathname === original.pathname
+                        && salva.searchParams.get('alvo') === original.searchParams.get('alvo')
+                        && salva.searchParams.get('grupo') === original.searchParams.get('grupo')) {
+                        url = salva.href;
+                        ['busca', 'grau', 'filtro', 'ordem'].forEach(function (nome) {
+                            form.elements[nome].value = salva.searchParams.get(nome) || '';
+                        });
+                    }
+                } catch (_) { /* URL ausente ou inválida: começa na primeira página. */ }
+                carregar(corpo, url, false);
+            }
+        }
 
-            fetch('/app/processos/grupo?' + params, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
-                credentials: 'same-origin',
-            })
-                .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error(r.status)); })
-                .then(function (html) { slot.innerHTML = html; })
-                .catch(function () {
-                    // Volta ao estado "não carregado" para o próximo clique tentar de novo: erro
-                    // que trava o grupo para sempre é pior que erro que pede um segundo clique.
-                    corpo.dataset.carregado = '';
-                    slot.innerHTML = '<div class="py-2 text-sm" style="color:#b45309">'
-                        + 'Não foi possível carregar os processos desta parte. Clique de novo para tentar.</div>';
+        page.addEventListener('click', function (e) {
+            if (e.target.closest('[data-voltar-clientes]')) {
+                limparSelecao();
+                memoria.ativo = '';
+                salvarMemoria();
+                painel.classList.add('acervo-clientes--escolha');
+                painel.querySelectorAll('[data-grupo-corpo]').forEach(function (corpo) {
+                    corpo.classList.add('hidden');
                 });
+                painel.querySelectorAll('[data-abrir-grupo]').forEach(function (botao) {
+                    botao.setAttribute('aria-expanded', 'false');
+                });
+                if (ultimoCliente) ultimoCliente.focus({ preventScroll: true });
+                painel.scrollIntoView({ block: 'start', behavior: 'auto' });
+                return;
+            }
+            var botao = e.target.closest('[data-abrir-grupo]');
+            if (botao) { abrir(botao); return; }
+            var link = e.target.closest('[data-grupo-pagina]');
+            var retentar = e.target.closest('[data-grupo-retentar]');
+            if (!link && !retentar) return;
+            e.preventDefault();
+            var corpo = e.target.closest('[data-grupo-corpo]');
+            carregar(corpo, link ? link.href : corpo.dataset.ultimaUrl, true);
         });
+        page.addEventListener('submit', function (e) {
+            if (!e.target.matches('[data-grupo-filtros], [data-grupo-ir-pagina]')) return;
+            e.preventDefault();
+            carregar(e.target.closest('[data-grupo-corpo]'), urlDoForm(e.target), true);
+        });
+        page.addEventListener('change', function (e) {
+            if (e.target.matches('[data-grupo-selecionar-pagina]')) {
+                e.target.closest('[data-grupo-slot]').querySelectorAll('[data-selecionar-processo]').forEach(function (cb) {
+                    cb.checked = e.target.checked;
+                });
+                page.dispatchEvent(new CustomEvent('acervo:selecao-atualizada'));
+            }
+        });
+        // Nenhum grupo é aberto nem consultado antes da escolha explícita do usuário.
     }
 
     // ─────────────────────────────────────────────────────────────────────────────────────────
@@ -903,15 +1061,20 @@
     }
 
     /**
-     * Recarrega UMA vez por espera.
+     * Recarrega UMA vez por resultado da espera.
      *
      * A tela foi renderizada antes de o job persistir, então a recarga é inevitável; sem a marca,
      * o poll recarregaria a cada passada seguinte.
      */
-    function recarregarUmaVez(marca) {
+    function recarregarUmaVez(marca, processos) {
+        // O mesmo processo pode ser consultado novamente nesta aba. Uma marca fixa em '1'
+        // bloquearia todas as próximas atualizações até o usuário fechar a sessão.
+        var versao = JSON.stringify(processos.map(function (p) {
+            return [p.id, p.progresso?.atualizado_em, p.verificado_em, p.movimentacoes];
+        }));
         try {
-            if (sessionStorage.getItem(marca)) return;
-            sessionStorage.setItem(marca, '1');
+            if (sessionStorage.getItem(marca) === versao) return;
+            sessionStorage.setItem(marca, versao);
         } catch (e) { /* modo privado: recarregar mesmo assim é melhor que tela parada */ }
 
         window.location.reload();
@@ -1095,10 +1258,10 @@
 
                     // Movimentação no banco é o melhor desfecho possível: a tela precisa reaparecer
                     // com a timeline preenchida, e isso só acontece com uma recarga.
-                    if (lista.length > 0 && faltam.length === 0) {
+                    if (lista.length > 0 && faltam.length === 0 && (!p || (p.concluido && p.estado === 'concluido'))) {
                         renderStrip(etapas, etapas.length + 1, 100);
                         banner('Movimentações coletadas.', 'Atualizando a tela…', { parado: true });
-                        recarregarUmaVez('proc-base-' + ids);
+                        recarregarUmaVez('proc-base-' + ids, lista);
                         return;
                     }
 
@@ -1119,6 +1282,14 @@
                     // jeito que pararia com dez movimentações.
                     if (p && p.concluido) {
                         var ok = p.estado === 'concluido';
+
+                        // A ficha (partes, classe, vara etc.) também é resultado. Zero
+                        // movimentações não dispensa atualizar o HTML renderizado antes do job.
+                        if (ok) {
+                            encerrar(etapas, 'Consulta ao tribunal concluída.', 'Atualizando a tela…');
+                            recarregarUmaVez('proc-base-' + ids, lista);
+                            return;
+                        }
 
                         encerrar(
                             etapas,
@@ -1269,6 +1440,8 @@
         page.addEventListener('change', function (e) {
             if (e.target.matches('[data-selecionar-processo]')) atualizar();
         });
+
+        page.addEventListener('acervo:selecao-atualizada', atualizar);
 
         document.getElementById('check-todos-processos')?.addEventListener('change', function (e) {
             page.querySelectorAll('[data-selecionar-processo]').forEach(function (cb) {

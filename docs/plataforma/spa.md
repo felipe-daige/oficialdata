@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-20
+atualizado: 2026-09-09
 owner: Codex
 tags: [plataforma, spa]
 ---
@@ -71,6 +71,24 @@ A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#ap
   `overflow-hidden` do body se o órfão estava aberto), e cada handler ainda deduplica e lê os
   filhos DENTRO da própria instância — swap parcial de container não passa pelo `limparRecursos()`.
 
+- 2026-09-09 — **Fragmento do SPA sai `no-store`: o cache do navegador indexa por URL.** Todo
+  controller da área logada responde DUAS coisas no mesmo endereço (`Concerns\RespondeAjax`): a
+  página inteira na navegação e, sob `X-Requested-With`/`Accept: json`, só o fragmento do `#app` —
+  sem `<html>`, sem `<head>`, sem `@vite`, sem sidebar. Nenhuma das duas declarava `Vary`, e
+  `no-cache, private` deixa a resposta **armazenável**; como andar pelo produto é andar pelo SPA, o
+  fragmento era quase sempre o último gravado sob o endereço da página. Carregamento comum não
+  mostrava nada: `no-cache` obriga revalidar e o servidor devolve a página inteira. Mas
+  **restauração de sessão e recarga de aba descartada pulam a revalidação**
+  (`LOAD_SKIP_CACHE_VALIDATION`) — e aí o navegador pinta o fragmento cru como documento. Era o
+  "site abre só com HTML" ao restaurar as abas depois de reiniciar o PC: dados certos, zero CSS, e
+  **nem sidebar nem topbar** — é isso que denuncia fragmento, e não folha de estilo faltando. O
+  corte está em `App\Http\Middleware\RespostaParcialNaoArmazenavel` (global, no
+  `bootstrap/app.php`): resposta escolhida por cabeçalho não entra no cache, então não há o que
+  pintar. Nada se perde — o SPA tem cache próprio em memória (`_prefetchCache`) e nunca dependeu do
+  cache HTTP. `text/event-stream` não é atingido (o `EventSource` não manda nenhum dos dois
+  cabeçalhos), e a página inteira segue `no-cache, private`. Teste:
+  `tests/Feature/Spa/RespostaParcialNaoEArmazenavelTest.php`.
+
 ## Decisões em aberto
 
 - Nenhuma para esta correção.
@@ -95,3 +113,9 @@ A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#ap
   defeito atingia o modal de compra de páginas (`_expansao-paginas`), onde a conta — páginas,
   total, saldo depois — era escrita na cópia errada e o usuário via os campos vazios com o botão
   de confirmar sem `origem`.
+- 2026-09-09 — Reproduzido fora do navegador, em rota pública: `GET /precos` devolve 375.567 bytes
+  com `<html>` e `assets/app-*.css`; o MESMO `GET /precos` com `X-Requested-With: XMLHttpRequest`
+  devolve 340.870 bytes sem `<html>` e sem CSS — e os dois com cabeçalhos idênticos
+  (`cache-control: no-cache, private`, `vary: Accept-Encoding`). `Vary` não aparecia em lugar nenhum
+  do código. Depois do middleware, em produção: página inteira `no-cache, private`; fragmento
+  `max-age=0, no-cache, no-store, private`.

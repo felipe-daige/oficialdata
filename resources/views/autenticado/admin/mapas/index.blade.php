@@ -24,15 +24,15 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Admin — Mapas e geolocalização</h1>
-                <p class="text-xs text-gray-500 mt-0.5">
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Mapas e geolocalização</h1>
+                <p class="text-sm text-gray-500 mt-0.5">
                     Gasto da OficialData na API do Google Maps. Custo NOSSO — não passa pelo saldo do cliente.
                 </p>
             </div>
             <form method="GET" action="/app/admin/mapas" class="shrink-0">
                 <label for="mes" class="sr-only">Mês</label>
                 <select id="mes" name="mes" onchange="this.form.submit()"
-                        class="text-xs border border-gray-300 rounded px-2 py-1.5 bg-white">
+                        class="text-sm border border-gray-300 rounded px-2 py-1.5 bg-white">
                     @foreach($meses as $chave => $rotulo)
                         <option value="{{ $chave }}" @selected($mes->format('Y-m') === $chave)>{{ ucfirst($rotulo) }}</option>
                     @endforeach
@@ -74,14 +74,14 @@
         <section class="grid grid-cols-1 gap-4 mb-4 admin-mapas-grade">
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                    <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Consumo do mês por API</h2>
+                    <h2 class="text-base font-semibold text-gray-900">Consumo do mês por API</h2>
                 </div>
                 <div class="p-4 sm:p-5 space-y-4">
                     @foreach($resumo as $tipo => $linha)
                         <div>
                             <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                                 <span class="text-sm font-semibold text-gray-800">{{ $linha['rotulo'] }}</span>
-                                <span class="text-xs text-gray-500">
+                                <span class="text-sm text-gray-500">
                                     {{ number_format($linha['usadas'], 0, ',', '.') }}
                                     @if($linha['gratis'])
                                         chamadas · <span style="color:var(--ui-tint-green-text)">sem cobrança</span>
@@ -95,7 +95,7 @@
                                 <div class="mt-1.5 h-2 rounded-full overflow-hidden" style="background-color:var(--ui-surface-strong)">
                                     <div class="h-full rounded-full" style="width:{{ $linha['percentual'] }}%; background-color:{{ $corDe($linha['percentual']) }}"></div>
                                 </div>
-                                <p class="mt-1 text-[11px] text-gray-500">
+                                <p class="mt-1 text-sm text-gray-500">
                                     {{ number_format($linha['restantes'], 0, ',', '.') }} restantes na franquia deste mês
                                     ({{ $linha['percentual'] }}% usada).
                                 </p>
@@ -107,38 +107,38 @@
 
             <div class="bg-white rounded border border-gray-300 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                    <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Teto de gasto mensal</h2>
+                    <h2 class="text-base font-semibold text-gray-900">Teto de gasto mensal</h2>
                 </div>
                 <div class="p-4 sm:p-5">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Estimado neste mês</p>
+                    <p class="text-sm font-semibold text-gray-600">Estimado neste mês</p>
                     <p class="mt-0.5 text-2xl font-bold text-gray-900">R$ {{ number_format($custoMes, 2, ',', '.') }}</p>
 
                     @if($teto > 0)
                         <div class="mt-2 h-2 rounded-full overflow-hidden" style="background-color:var(--ui-surface-strong)">
                             <div class="h-full rounded-full" style="width:{{ $pctTeto }}%; background-color:{{ $corDe($pctTeto) }}"></div>
                         </div>
-                        <p class="mt-1 text-[11px] text-gray-500">{{ $pctTeto }}% de R$ {{ number_format($teto, 2, ',', '.') }}</p>
+                        <p class="mt-1 text-sm text-gray-500">{{ $pctTeto }}% de R$ {{ number_format($teto, 2, ',', '.') }}</p>
                     @else
-                        <p class="mt-1 text-[11px]" style="color:var(--ui-tint-amber-text)">Sem teto: o gasto não tem freio.</p>
+                        <p class="mt-1 text-sm" style="color:var(--ui-tint-amber-text)">Sem teto: o gasto não tem freio.</p>
                     @endif
 
                     <form method="POST" action="/app/admin/mapas/teto" class="mt-4">
                         @csrf
-                        <label for="teto_mensal_reais" class="block text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
+                        <label for="teto_mensal_reais" class="block text-sm font-semibold text-gray-500">
                             Teto mensal (R$)
                         </label>
                         <input type="number" step="0.01" min="0" max="100000" id="teto_mensal_reais" name="teto_mensal_reais"
                                value="{{ old('teto_mensal_reais', $teto) }}"
                                class="mt-1 w-full text-sm border border-gray-300 rounded px-2 py-1.5">
                         @error('teto_mensal_reais')
-                            <p class="mt-1 text-[11px]" style="color:var(--ui-tint-red-text)">{{ $message }}</p>
+                            <p class="mt-1 text-sm" style="color:var(--ui-tint-red-text)">{{ $message }}</p>
                         @enderror
-                        <p class="mt-1.5 text-[11px] text-gray-500">
+                        <p class="mt-1.5 text-sm text-gray-500">
                             Atingido o teto, a prévia para de emitir imagem e o nó de localização volta a ser
                             texto. <strong>0 desliga o freio.</strong>
                         </p>
                         <button type="submit"
-                                class="mt-2 w-full text-xs font-semibold text-white rounded px-3 py-2 cursor-pointer"
+                                class="mt-2 w-full text-sm font-semibold text-white rounded px-3 py-2 cursor-pointer"
                                 style="background-color:var(--ui-action)">Salvar teto</button>
                     </form>
                 </div>
@@ -147,7 +147,7 @@
 
         <section class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Curva do mês</h2>
+                <h2 class="text-base font-semibold text-gray-900">Curva do mês</h2>
             </div>
             <div class="p-4 sm:p-5 overflow-x-auto">
                 @if($porDia === [])
@@ -163,7 +163,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="mt-1 flex justify-between text-[10px] text-gray-400">
+                    <div class="mt-1 flex justify-between text-sm text-gray-500">
                         <span>{{ \Carbon\Carbon::parse($porDia[0]['dia'])->format('d/m') }}</span>
                         <span>{{ \Carbon\Carbon::parse(end($porDia)['dia'])->format('d/m') }}</span>
                     </div>
@@ -175,7 +175,7 @@
              bate com ela, custa mais confiança do que número nenhum. --}}
         <section class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
-                <h2 class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">O quanto este número vale</h2>
+                <h2 class="text-base font-semibold text-gray-900">O quanto este número vale</h2>
             </div>
             <div class="p-4 sm:p-5 text-sm text-gray-600 space-y-2">
                 <p>
@@ -193,7 +193,7 @@
                     e aplicada em crédito — o que a torna a única parte deste cálculo que pode divergir para
                     mais na virada do mês.
                 </p>
-                <p class="text-[11px] text-gray-500">
+                <p class="text-sm text-gray-500">
                     Fachada {{ $fachadaAtiva ? 'ligada' : 'desligada' }} (<code>MAPAS_FACHADA_ATIVA</code>).
                     Ledger em <code>provedor_custos</code>, provedor <code>google_maps</code>.
                 </p>

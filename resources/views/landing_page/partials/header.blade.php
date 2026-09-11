@@ -46,12 +46,17 @@
     .lp-header-menu:focus-within .lp-header-dropdown { opacity: 1; visibility: visible; transform: translateY(0); }
     .lp-header-dropdown a {
         display: block; padding: 0.5rem 0.65rem; border-radius: 0.45rem;
-        font-size: 0.84rem; font-weight: 500; line-height: 1.35;
+        font-size: 0.875rem; font-weight: 500; line-height: 1.35;
         color: rgba(255, 255, 255, 0.78); transition: background-color 0.15s ease, color 0.15s ease;
     }
     .lp-header-dropdown a:hover, .lp-header-dropdown a:focus-visible { background-color: rgba(148, 197, 255, 0.12); color: #ffffff; }
-    .lp-header-dropdown a small { display: block; margin-top: 0.1rem; font-size: 0.7rem; color: rgba(255, 255, 255, 0.45); }
-    .lp-header-mobile-sub { padding-left: 0.9rem; border-left: 1px solid rgba(148, 197, 255, 0.18); display: flex; flex-direction: column; gap: 0.75rem; }
+    .lp-header-dropdown a small { display: block; margin-top: 0.1rem; font-size: 0.875rem; color: rgba(255, 255, 255, 0.45); }
+    .lp-header-mobile-sub { padding-left: 0.9rem; border-left: 1px solid rgba(148, 197, 255, 0.18); display: flex; flex-direction: column; }
+    .lp-header-mobile-solutions summary { cursor: pointer; list-style: none; justify-content: space-between; }
+    .lp-header-mobile-solutions summary::-webkit-details-marker { display: none; }
+    .lp-header-mobile-solutions summary::after { content: '+'; font-size: 1.25rem; }
+    .lp-header-mobile-solutions[open] summary::after { content: '−'; }
+    .lp-header-mobile-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
     @media (prefers-reduced-motion: reduce) { .lp-header-dropdown { transition: none; } }
 
     .lp-header-link {
@@ -94,6 +99,27 @@
         background-color: rgba(255, 255, 255, 0.08);
         border-color: rgba(255, 255, 255, 0.45);
     }
+    .lp-header .btn-cta {
+        background-color: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+        box-shadow: none;
+    }
+    .lp-header .btn-cta:hover {
+        background-color: #1d4ed8;
+        border-color: #1d4ed8;
+        box-shadow: none;
+    }
+    .lp-header .btn-cta:active {
+        background-color: #1e40af;
+        border-color: #1e40af;
+        box-shadow: none;
+    }
+    .lp-header .btn-cta:focus-visible {
+        outline: 2px solid #93c5fd;
+        outline-offset: 3px;
+        box-shadow: none;
+    }
     .lp-header-burger {
         display: none;
         align-items: center;
@@ -105,7 +131,9 @@
     }
     .lp-header-burger:hover { color: #ffffff; }
     .lp-header-mobile-link {
-        display: block;
+        display: flex;
+        align-items: center;
+        min-height: 44px;
         padding: 0.5rem 0;
         font-weight: 500;
         color: rgba(255, 255, 255, 0.8);
@@ -187,21 +215,24 @@
             </button>
         </nav>
 
-        <div id="mobile-menu" class="hidden lg:hidden flex-col gap-4 py-4" style="border-top: 1px solid rgba(255, 255, 255, 0.12);">
-            <a href="/solucoes" class="lp-header-mobile-link {{ request()->is('solucoes') ? 'lp-header-mobile-link--active' : '' }}">Soluções</a>
-            <div class="lp-header-mobile-sub">
-                @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
-                    <a href="/solucoes/{{ $verticalHeader['slug'] }}" class="lp-header-mobile-link {{ request()->is('solucoes/'.$verticalHeader['slug']) ? 'lp-header-mobile-link--active' : '' }}">{{ $verticalHeader['nav'] }}</a>
-                @endforeach
-            </div>
+        <div id="mobile-menu" class="hidden lg:hidden flex-col py-2" style="border-top: 1px solid rgba(255, 255, 255, 0.12);">
+            <details class="lp-header-mobile-solutions">
+                <summary class="lp-header-mobile-link {{ request()->is('solucoes*') ? 'lp-header-mobile-link--active' : '' }}">Soluções</summary>
+                <div class="lp-header-mobile-sub">
+                    <a href="/solucoes" class="lp-header-mobile-link {{ request()->is('solucoes') ? 'lp-header-mobile-link--active' : '' }}">Visão geral</a>
+                    @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
+                        <a href="/solucoes/{{ $verticalHeader['slug'] }}" class="lp-header-mobile-link {{ request()->is('solucoes/'.$verticalHeader['slug']) ? 'lp-header-mobile-link--active' : '' }}">{{ $verticalHeader['nav'] }}</a>
+                    @endforeach
+                </div>
+            </details>
             <a href="/precos" class="lp-header-mobile-link {{ request()->is('precos') ? 'lp-header-mobile-link--active' : '' }}">Preços</a>
             <a href="/consulta" class="lp-header-mobile-link {{ request()->is('consulta*') ? 'lp-header-mobile-link--active' : '' }}">Consulta CNPJ</a>
             <a href="/apis" class="lp-header-mobile-link {{ request()->is('apis*') ? 'lp-header-mobile-link--active' : '' }}">APIs</a>
             <a href="/conteudos" class="lp-header-mobile-link {{ request()->is('conteudos*') ? 'lp-header-mobile-link--active' : '' }}">Conteúdos</a>
             <a href="/duvidas" class="lp-header-mobile-link {{ request()->is('duvidas') ? 'lp-header-mobile-link--active' : '' }}">Dúvidas</a>
             <x-theme-toggle class="theme-toggle--inverse theme-toggle--text self-start" :label="true" />
-            <div class="pt-4 flex flex-col gap-4" style="border-top: 1px solid rgba(255, 255, 255, 0.12);">
-                <a href="/login" class="lp-header-mobile-link {{ request()->is('login') ? 'lp-header-mobile-link--active' : '' }}">Login</a>
+            <div class="lp-header-mobile-actions">
+                <a href="/login" class="lp-header-btn w-full">Entrar</a>
                 <a href="/cadastro" class="btn-cta btn-cta--block">
                     Criar conta grátis
                 </a>

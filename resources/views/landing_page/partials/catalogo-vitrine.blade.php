@@ -90,15 +90,15 @@
         display: inline-flex; align-items: center; gap: .35rem;
         min-height: 42px; padding: .4rem .85rem; cursor: pointer;
         border: 1px solid #cbd5e1; border-radius: 9px; background: #fff;
-        font-size: .8125rem; font-weight: 700; color: #374151;
+        font-size: 0.875rem; font-weight: 700; color: #374151;
     }
     .od-cat-filtros button span {
         border-radius: 999px; background: #f3f4f6; padding: .05rem .4rem;
-        font-size: .7rem; font-weight: 800; color: #6b7280;
+        font-size: 0.875rem; font-weight: 800; color: #6b7280;
     }
     .od-cat-filtros button[aria-pressed="true"] { border-color: #1e4fa0; background: #eaf1fb; color: #133a73; }
     .od-cat-filtros button[aria-pressed="true"] span { background: #1e4fa0; color: #fff; }
-    .od-cat-contador { margin-bottom: .9rem; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; }
+    .od-cat-contador { margin-bottom: .9rem; font-size: 0.875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; }
     .od-cat-vazio { padding: 2rem 0; text-align: center; font-size: .875rem; color: #6b7280; }
     @media (max-width: 620px) {
         .od-cat-filtros { width: 100%; }
@@ -120,13 +120,13 @@
     }
     .od-cat-card__top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     .od-cat-card__top img { width: 28px; height: 28px; object-fit: contain; }
-    .od-cat-card__preco { font-size: .75rem; font-weight: 800; color: #133a73; }
+    .od-cat-card__preco { font-size: 0.875rem; font-weight: 800; color: #133a73; }
     .od-cat-card h3 { font-size: .875rem; font-weight: 700; line-height: 1.3; }
-    .od-cat-card p { font-size: .75rem; color: #6b7280; line-height: 1.5; }
+    .od-cat-card p { font-size: 0.875rem; color: #6b7280; line-height: 1.5; }
     .od-cat-card footer { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: auto; padding-top: .3rem; }
     .od-cat-card__tag {
         border-radius: 999px; background: #f3f4f6; padding: .15rem .5rem;
-        font-size: .65rem; font-weight: 700; color: #374151;
+        font-size: 0.875rem; font-weight: 700; color: #374151;
     }
     .od-cat-card__tag--alerta { background: #fef3c7; color: #92400e; }
     @media (prefers-reduced-motion: reduce) { .od-cat-card { transition: none; } }
@@ -145,7 +145,7 @@
         pointer-events: none;
     }
     .od-cat-mais__botao { gap: .5rem; }
-    .od-cat-mais p { flex: 1 1 15rem; margin: 0; font-size: .8125rem; color: #6b7280; line-height: 1.5; }
+    .od-cat-mais p { flex: 1 1 15rem; margin: 0; font-size: 0.875rem; color: #6b7280; line-height: 1.5; }
 
     /* O corte é do JS (`hidden` nos cartões além do limite), não do CSS: assim busca e filtro
        enxergam o catálogo inteiro e o botão some quando não há mais nada a revelar. */

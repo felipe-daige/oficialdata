@@ -50,16 +50,9 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
     public function descricao(): array
     {
         return [
-            'Responde "em quais matrículas este CPF/CNPJ aparece", varrendo os cartórios de registro '
-                .'de imóveis integrados ao ONR na UF escolhida. É a busca inversa: encontra o imóvel a '
-                .'partir da pessoa, e não a pessoa a partir do imóvel.',
-            'O resultado é INDÍCIO de titularidade, nunca confirmação. A prévia diz que o documento '
-                .'consta na matrícula — não a que título ele consta. Quem responde "é dono?" é a '
-                .'Pesquisa Qualificada, que é outro produto e cobra de novo.',
-            'A resposta traz, além dos achados, a PROVA DE ALCANCE: quantos cartórios foram '
-                .'efetivamente consultados, quantos estavam indisponíveis e quantos declararam acervo '
-                .'incompleto. É o que separa "esta pessoa não tem imóvel" de "procuramos em 320 '
-                .'cartórios e não achamos" — a segunda frase é a única que se sustenta num laudo.',
+            'Busca matrículas em que um CPF ou CNPJ aparece nos cartórios de registro de imóveis do estado escolhido.',
+            'A pesquisa roda em segundo plano: o POST devolve um protocolo e o GET busca o resultado por ele. Acompanhar não cobra de novo.',
+            'Achar o documento em uma matrícula não confirma propriedade atual. O resultado também diz quais cartórios responderam e quais têm acervo incompleto.',
         ];
     }
 
@@ -109,15 +102,14 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'CPF (11 dígitos) ou CNPJ (14 dígitos) do alvo da busca. Aceita com ou sem máscara.',
+                'descricao' => 'CPF (11 dígitos) ou CNPJ (14 dígitos) da pessoa ou empresa pesquisada. Aceita com ou sem pontuação.',
                 'exemplo' => '12345678000190',
             ],
             [
                 'nome' => 'uf',
                 'tipo' => 'string(2)',
                 'obrigatorio' => true,
-                'descricao' => '🔴 UMA UF por chamada — é assim que a origem funciona. Busca nacional são 26 '
-                    .'chamadas e 26 cobranças. Ver a nota "Uma UF por pedido".',
+                'descricao' => 'Informe um estado por pedido, por exemplo SP. Cada estado pesquisado tem uma cobrança separada.',
                 'exemplo' => 'SP',
             ],
             [
@@ -147,11 +139,8 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
                 'obrigatorio' => true,
-                'descricao' => '🔴 Cabeçalho HTTP, obrigatório: cada chamada protocola um ato e debita '
-                    .'emolumento; sem esta chave um retry seu paga duas vezes. Janela de '
-                    .(int) config('api.idempotencia.janela_horas', 24).' h. Nunca use CPF/CNPJ como '
-                    .'chave — documento pessoal em header fica em log de acesso. Ver a nota "Repetir '
-                    .'custa dinheiro de verdade".',
+                'descricao' => 'Cabeçalho obrigatório. Use um UUID por pedido e mantenha a mesma chave ao repetir o mesmo POST por falha de conexão. A proteção vale por '
+                    .(int) config('api.idempotencia.janela_horas', 24).' horas. Não use CPF/CNPJ como chave.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ];
@@ -161,40 +150,40 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
     {
         return [
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Positiva` quando houve achado, `Negativa` quando não houve.'],
-            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '🔴 Só é `true` quando a busca FECHOU sem achado. Negativa provisória (`provisorio: true`) devolve `false` — ver a nota "Negativa provisória não é nada consta".'],
-            ['caminho' => 'provisorio', 'tipo' => 'boolean', 'descricao' => 'A origem ainda está retentando cartório que não respondeu. O resultado pode mudar.'],
+            ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` quando a busca terminou sem registros encontrados. Confira também as limitações de cobertura.'],
+            ['caminho' => 'provisorio', 'tipo' => 'boolean', 'descricao' => '`true` quando ainda há respostas pendentes na origem. O resultado pode mudar.'],
             ['caminho' => 'confianca', 'tipo' => 'string', 'descricao' => 'Sempre `INDICIO`. A prévia não confirma titularidade.'],
-            ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => 'Quantos imóveis foram encontrados.'],
-            ['caminho' => 'protocolo', 'tipo' => 'string', 'descricao' => 'Protocolo do pedido na origem. É a chave de reconciliação — guarde.', 'nulo' => true],
+            ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => 'Quantidade de ocorrências encontradas nas matrículas.'],
+            ['caminho' => 'protocolo', 'tipo' => 'string', 'descricao' => 'Protocolo do ONR. Pode ser diferente do protocolo de acompanhamento recebido no POST.', 'nulo' => true],
             ['caminho' => 'data_pesquisa', 'tipo' => 'string (ISO 8601)', 'descricao' => 'Quando a origem executou a busca.', 'nulo' => true],
             ['caminho' => 'uf', 'tipo' => 'string(2)', 'descricao' => 'UF efetivamente pesquisada.', 'nulo' => true],
 
-            ['caminho' => 'pesquisado_nome', 'tipo' => 'string', 'descricao' => '🔴 QUEM a origem diz ter pesquisado, com a grafia do cadastro dela — não quem você mandou. Confira: nome trocado invalida a busca inteira.', 'nulo' => true],
-            ['caminho' => 'pesquisado_documento', 'tipo' => 'string', 'descricao' => 'Documento efetivamente pesquisado, formatado. Mesma conferência.', 'nulo' => true],
-            ['caminho' => 'nome_digitado_manualmente', 'tipo' => 'boolean', 'descricao' => '🔴 NÃO use como prova de identidade. A origem repete no resultado o nome que foi enviado no pedido, sem conferi-lo contra o documento — a única chave da busca é o CPF/CNPJ.'],
+            ['caminho' => 'pesquisado_nome', 'tipo' => 'string', 'descricao' => 'Nome retornado pela origem. Confira junto com o documento.', 'nulo' => true],
+            ['caminho' => 'pesquisado_documento', 'tipo' => 'string', 'descricao' => 'CPF/CNPJ pesquisado, com pontuação. Compare com o documento enviado.', 'nulo' => true],
+            ['caminho' => 'nome_digitado_manualmente', 'tipo' => 'boolean', 'descricao' => '`true` quando a origem apenas repetiu o nome informado no pedido, sem confirmar a identidade.'],
 
-            ['caminho' => 'imoveis[]', 'tipo' => 'array', 'descricao' => '🔴 Um item por MATRÍCULA EM QUE O DOCUMENTO APARECE — não é uma lista de imóveis do pesquisado. A origem não qualifica o papel: pode ser proprietário atual, ex-proprietário, cônjuge que deu anuência, fiador, usufrutuário, credor ou herdeiro. Não há data de ato no retorno. Confirmação de titularidade atual só por Pesquisa Qualificada ou certidão de inteiro teor.'],
-            ['caminho' => 'imoveis[].matricula', 'tipo' => 'string', 'descricao' => '🔴 `null` quando a origem devolveu "matrícula não informada" — que NÃO é o mesmo que "não tem". Nesse caso só a Pesquisa Qualificada resolve, e ela cobra de novo.', 'nulo' => true],
-            ['caminho' => 'imoveis[].cartorio', 'tipo' => 'string', 'descricao' => 'Serventia onde a ocorrência foi encontrada.', 'nulo' => true],
+            ['caminho' => 'imoveis[]', 'tipo' => 'array', 'descricao' => 'Matrículas em que o documento aparece. A lista não confirma que a pessoa seja proprietária atual.'],
+            ['caminho' => 'imoveis[].matricula', 'tipo' => 'string', 'descricao' => 'Número da matrícula. `null` significa que o cartório não informou o número.', 'nulo' => true],
+            ['caminho' => 'imoveis[].cartorio', 'tipo' => 'string', 'descricao' => 'Nome do cartório onde o registro foi encontrado.', 'nulo' => true],
             ['caminho' => 'imoveis[].cns', 'tipo' => 'string', 'descricao' => 'Código Nacional de Serventia do cartório.', 'nulo' => true],
-            ['caminho' => 'imoveis[].uf', 'tipo' => 'string(2)', 'descricao' => 'UF da serventia.', 'nulo' => true],
-            ['caminho' => 'imoveis[].acervo_incompleto', 'tipo' => 'boolean', 'descricao' => 'O cartório declarou acervo incompleto. Um achado daqui vale menos que um de cartório íntegro.'],
-            ['caminho' => 'imoveis[].indisponivel', 'tipo' => 'boolean', 'descricao' => 'O cartório não respondeu nesta corrida.'],
+            ['caminho' => 'imoveis[].uf', 'tipo' => 'string(2)', 'descricao' => 'Estado do cartório.', 'nulo' => true],
+            ['caminho' => 'imoveis[].acervo_incompleto', 'tipo' => 'boolean', 'descricao' => '`true` quando o cartório informou que sua base de registros está incompleta.'],
+            ['caminho' => 'imoveis[].indisponivel', 'tipo' => 'boolean', 'descricao' => '`true` quando o cartório não respondeu nesta pesquisa.'],
 
             // O objeto ganha linha própria, como `imoveis[]`: sem ela a tabela abria um bloco
             // `cobertura.*` sem dizer o que o bloco é, e é justamente ele que sustenta o laudo.
-            ['caminho' => 'cobertura', 'tipo' => 'object', 'descricao' => 'A PROVA DE ALCANCE da busca: onde se procurou e o quanto disso respondeu. É o que separa "não tem imóvel" de "procuramos e não achamos".'],
-            ['caminho' => 'cobertura.cartorios_consultados', 'tipo' => 'integer', 'descricao' => 'Serventias DISTINTAS que responderam. Confere com o "Total de cartórios pesquisados" do relatório oficial do ONR.'],
-            ['caminho' => 'cobertura.linhas_na_origem', 'tipo' => 'integer', 'descricao' => 'Linhas devolvidas pela origem. Passa do total de serventias sempre que há ocorrência: a serventia que acha volta repetida, uma linha por matrícula. Só serve para conferir a paginação (`leitura_parcial`).'],
-            ['caminho' => 'cobertura.cartorios_na_origem', 'tipo' => 'integer', 'descricao' => 'Idêntico a `linhas_na_origem`. Mantido por compatibilidade; o nome engana e não deve ser usado como contagem de cartórios.'],
-            ['caminho' => 'cobertura.indisponiveis', 'tipo' => 'integer', 'descricao' => 'Quantas estavam fora do ar.'],
-            ['caminho' => 'cobertura.acervo_incompleto', 'tipo' => 'integer', 'descricao' => 'Quantas declararam acervo incompleto.'],
-            ['caminho' => 'cobertura.leitura_parcial', 'tipo' => 'boolean', 'descricao' => '🔴 `true` quando lemos MENOS do que a origem declara existir. Um "nada consta" com leitura parcial não é conclusivo.'],
+            ['caminho' => 'cobertura', 'tipo' => 'object', 'descricao' => 'Informa o alcance da pesquisa e as limitações dos dados.'],
+            ['caminho' => 'cobertura.cartorios_consultados', 'tipo' => 'integer', 'descricao' => 'Quantidade de cartórios distintos que responderam à pesquisa.'],
+            ['caminho' => 'cobertura.linhas_na_origem', 'tipo' => 'integer', 'descricao' => 'Quantidade de linhas retornadas pela origem. Um cartório pode aparecer em várias linhas.'],
+            ['caminho' => 'cobertura.cartorios_na_origem', 'tipo' => 'integer', 'descricao' => 'Campo antigo, igual a `linhas_na_origem`. Para contar cartórios, use `cartorios_consultados`.'],
+            ['caminho' => 'cobertura.indisponiveis', 'tipo' => 'integer', 'descricao' => 'Quantidade de cartórios que não responderam.'],
+            ['caminho' => 'cobertura.acervo_incompleto', 'tipo' => 'integer', 'descricao' => 'Quantidade de cartórios com base de registros incompleta.'],
+            ['caminho' => 'cobertura.leitura_parcial', 'tipo' => 'boolean', 'descricao' => '`true` quando parte dos dados da origem não foi lida. Um resultado sem registros pode ser incompleto.'],
             ['caminho' => 'cobertura.retries_pendentes', 'tipo' => 'boolean', 'descricao' => 'A origem ainda não fechou a busca.'],
             ['caminho' => 'cobertura.retries_executados', 'tipo' => 'integer', 'descricao' => 'Quantas retentativas a origem já fez.'],
 
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Resumo em português do que aconteceu, pronto para exibir ao usuário final.'],
-            ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => 'Comprovante oficial arquivado: a tela do ONR impressa, com protocolo e data. É a peça que o cliente anexa ao processo.'],
+            ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => 'Links dos comprovantes oficiais. Ficam na raiz da resposta, fora de `data`.'],
         ];
     }
 
@@ -230,7 +219,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'protocolo' => '4713',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4713',
-                'consultar_daqui_s' => 72,
+                'intervalo_consulta_segundos' => 72,
             ]],
             'site_receipts' => [],
             'errors' => [],
@@ -241,129 +230,83 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
     {
         return [
             [
-                'titulo' => 'Repetir custa dinheiro de verdade',
+                'titulo' => 'Como evitar pedidos duplicados',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'Esta não é uma consulta comum. Cada chamada PROTOCOLA UM ATO no cartório e debita o '
-                        .'emolumento do saldo pré-pago. Não existe estorno depois do ato: se você repetir, '
-                        .'você paga de novo.',
-                    'Por isso o cabeçalho `Idempotency-Key` é obrigatório e não opcional. Mande a mesma chave e a mesma '
-                        .'resposta volta, sem novo protocolo e sem nova cobrança. Chave nova é pedido novo.',
-                    '🔴 Cuidado com retry automático de biblioteca HTTP. Um timeout de rede do SEU lado não '
-                        .'significa que o pedido não foi protocolado do NOSSO — significa só que você não viu '
-                        .'a resposta. Reenvie com a MESMA chave, nunca com uma nova.',
+                    'O POST inicia a pesquisa e desconta o valor do saldo. O GET apenas acompanha o pedido, sem nova cobrança.',
+                    'Mande uma `Idempotency-Key` em cada pedido. Se a conexão falhar, repita o POST com a mesma chave e os mesmos dados, dentro de '.(int) config('api.idempotencia.janela_horas', 24).' horas. Chave nova cria outro pedido e cobra de novo.',
+                    'Recebeu o protocolo? Acompanhe pelo GET. Não reenvie o CPF/CNPJ.',
                 ],
             ],
             [
-                // 🔴 Título e corpo DERIVAM da tabela de preço, nunca de número escrito à mão. Em
-                // 2026-08-21 a margem do ONR virou por tier de assinatura e os valores mudaram no
-                // mesmo dia: um "R$ 12,19 a R$ 195,82" fixo aqui já teria virado mentira, dentro da
-                // própria página que exibe a tabela certa logo abaixo.
-                'titulo' => 'Uma UF por pedido, e o preço varia '.$this->dispersaoPreco().'×',
+                'titulo' => 'Cada estado tem um preço',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'A origem busca por estado, não nacionalmente. Uma varredura Brasil inteiro são 26 '
-                        .'chamadas e 26 cobranças — não existe parâmetro que faça isso numa só.',
-                    'E o preço é emolumento de cartório, fixado por lei ESTADUAL, mais a nossa margem: '
-                        .'entre a UF mais barata e a mais cara há '.$this->dispersaoPreco().' vezes de '
-                        .'diferença. Orçar antes de disparar não é boa prática, é requisito.',
-                    'O Maranhão está fora: a origem devolve emolumento R$ 0,00, e valor zero significa '
-                        .'DESCONHECIDO, nunca grátis. Vender por R$ 0,00 seria prejuízo silencioso, então a '
-                        .'UF não se oferece — falhamos fechado em vez de virar surpresa na fatura.',
+                    'Cada pedido pesquisa um estado. Para pesquisar em outro, faça um novo pedido, com cobrança separada.',
+                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a margem do seu plano.',
+                    'O Maranhão está fora da venda: a origem devolve emolumento R$ 0,00, que é preço desconhecido, não gratuito.',
                 ],
             ],
             [
-                'titulo' => 'Negativa provisória não é "nada consta"',
+                'titulo' => 'Quando o resultado ainda é provisório',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'O ONR retenta cartório que não respondeu. Enquanto `cobertura.retries_pendentes` for '
-                        .'`true`, a busca não fechou e o resultado ainda pode mudar.',
-                    'Nesse estado, `nada_consta` volta `false` mesmo sem achado nenhum — de propósito. '
-                        .'`nada_consta: true` é conclusão, e conclusão dispara evidência de ausência em laudo. '
-                        .'Entregar como definitivo o que a origem ainda não fechou é vender conclusão que '
-                        .'ninguém deu.',
-                    'Mesma lógica para `cobertura.leitura_parcial`: se lemos menos cartórios do que a origem '
-                        .'declara existir, um "não achamos" não cobre o estado inteiro.',
+                    'Se `provisorio` ou `cobertura.retries_pendentes` vier `true`, o ONR ainda tem respostas pendentes. Não trate esse resultado como nada consta definitivo, mesmo sem registros.',
+                    'Se `cobertura.leitura_parcial` vier `true`, nem todos os dados da origem foram lidos. Marque o resultado como incompleto do seu lado.',
                 ],
             ],
             [
-                'titulo' => 'Confira quem foi pesquisado',
+                'titulo' => 'Confira o documento pesquisado',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'A resposta traz `pesquisado_nome` e `pesquisado_documento` — quem a ORIGEM diz ter '
-                        .'pesquisado, com a grafia do cadastro dela. Pode divergir do que você mandou.',
-                    'Divergência real já medida: alvo "JOAO PEDRO SCOZZAFAVE SALOMAO" e origem devolvendo '
-                        .'"João Salomão". Um documento com um dígito diferente invalida a busca inteira, e sem '
-                        .'esses dois campos ninguém percebe. Compare programaticamente antes de arquivar.',
+                    'Compare `pesquisado_documento` com o CPF/CNPJ enviado. `pesquisado_nome` mostra o nome retornado pela origem e pode ter diferenças de grafia.',
+                    'Se `nome_digitado_manualmente` vier `true`, o nome foi informado no pedido e não serve como confirmação de identidade.',
                 ],
             ],
             [
-                'titulo' => 'Matrícula nula não é ausência de imóvel',
+                'titulo' => 'Quando a matrícula vem sem número',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'Um item de `imoveis[]` com `matricula: null` significa que a origem devolveu "matrícula '
-                        .'não informada". O imóvel EXISTE e o documento consta nele; o que falta é o número.',
-                    'Tratar isso como "não achou" é o erro de leitura mais caro deste contrato. Para obter o '
-                        .'número é preciso a Pesquisa Qualificada, que é outro pedido e outra cobrança.',
+                    'Item com `matricula: null` é ocorrência sem o número informado pelo cartório. Não descarte como se nada tivesse sido achado.',
+                    'Para chegar ao número, contrate uma Pesquisa Qualificada à parte.',
                 ],
             ],
             [
-                'titulo' => 'Finalidade é declaração legal',
+                'titulo' => 'Informe o motivo correto da pesquisa',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'O campo `imovel_finalidade` é declarado AO CARTÓRIO. Não é preferência técnica nem '
-                        .'filtro de busca. 🔴 Não confunda com `finalidade`, que é outra coisa: a declaração '
-                        .'de LGPD exigida para cadastrar uma pessoa física, texto livre, que fica na trilha '
-                        .'de auditoria e não vai ao cartório.',
-                    '🔴 O valor `3` afirma que o solicitante É titular de direito real sobre o imóvel. Due '
-                        .'diligence de imóvel de terceiro não é titularidade — marcar `3` ali é declaração '
-                        .'falsa feita em nome do seu cliente. Por isso o padrão é `2`.',
+                    '`imovel_finalidade` informa o motivo ao cartório. O padrão `2` significa investigação jurídica sobre o imóvel e sua titularidade. O valor `3` só se aplica quando o solicitante é titular de direito real sobre o imóvel.',
+                    '`finalidade` é outro campo: um texto com o motivo da pesquisa, exigido para cadastrar um CPF novo. Ele não substitui `imovel_finalidade`.',
                 ],
             ],
             [
-                'titulo' => 'Resultado é indício, não titularidade',
+                'titulo' => 'Encontrar uma matrícula não confirma propriedade atual',
                 'nivel' => 'info',
                 'paragrafos' => [
-                    'A prévia responde "este documento aparece nesta matrícula". Aparecer não é ser dono: '
-                        .'pode ser credor hipotecário, parte em averbação, ex-proprietário numa cadeia '
-                        .'dominial.',
-                    '`confianca` volta sempre `INDICIO`, e não existe valor que a faça voltar diferente. '
-                        .'Quem confirma é a Pesquisa Qualificada.',
+                    'A pesquisa acha matrículas em que o documento aparece. A pessoa pode ser proprietária, ex-proprietária ou ter outra relação com o imóvel.',
+                    'Por isso `confianca` vem sempre como `INDICIO`. Para confirmar titularidade, use a Pesquisa Qualificada.',
                 ],
             ],
             [
-                'titulo' => 'São ~50 pedidos por hora, e eles entram em fila',
-                'nivel' => 'atencao',
-                'paragrafos' => [
-                    'A origem atende um pedido de cada vez: a sessão do portal do ONR é única, e dois '
-                        .'pedidos simultâneos se atropelariam no meio de um ato pago. Por isso as chamadas '
-                        .'passam enfileiradas, uma a uma, a cerca de 50 por hora.',
-                    'O limite é FÍSICO, não uma cota comercial — e não recusa ninguém: mandar 200 alvos '
-                        .'funciona, eles só são atendidos em ordem, ao longo de uma tarde. Cada um responde '
-                        .'`202` na hora, com o protocolo, e você acompanha por `GET /v1/consultas/{protocolo}` '
-                        .'ou pelo webhook.',
-                    'O número vive em `limites.teto_hora`, que o orçamento devolve — não é preciso '
-                        .'descobrir na prática. Se o seu volume for maior que isso de forma sustentada, fale '
-                        .'com a gente antes de contratar: ampliar a capacidade é operacional do nosso lado e '
-                        .'não muda uma linha da sua integração.',
-                ],
-            ],
-            [
-                'titulo' => 'Alcance temporal',
+                'titulo' => 'A pesquisa pode levar alguns minutos',
                 'nivel' => 'info',
                 'paragrafos' => [
-                    'A busca alcança registros a partir de '.$this->registroMinimoBr().'. O que é anterior '
-                        .'está em livro de transcrição, fora da base indexada — e não aparece por nenhum '
-                        .'parâmetro.',
+                    'Os pedidos entram em fila. `limites.teto_hora` diz a capacidade; acima dela a espera cresce.',
+                    'A resposta `202` traz o protocolo e `intervalo_consulta_segundos`. Espere esse intervalo e busque o resultado com GET — é orientação de espera, não prazo garantido.',
                 ],
             ],
             [
-                'titulo' => 'Comprovante nos dois desfechos',
+                'titulo' => 'Período dos registros',
                 'nivel' => 'info',
                 'paragrafos' => [
-                    '`site_receipts[]` traz a tela do ONR impressa, com protocolo e data. Ela sai tanto no '
-                        .'achado quanto no "nada consta" — a prova de que a busca foi feita vale exatamente '
-                        .'nos casos em que não se achou nada.',
+                    'A busca alcança registros a partir de '.$this->registroMinimoBr().'. Registro anterior, em livro de transcrição, fica fora dessa pesquisa.',
+                ],
+            ],
+            [
+                'titulo' => 'Comprovante da pesquisa',
+                'nivel' => 'info',
+                'paragrafos' => [
+                    '`site_receipts` traz os comprovantes da pesquisa, inclusive quando nada foi encontrado. Leia na raiz do JSON, fora de `data`.',
                 ],
             ],
         ];

@@ -131,7 +131,7 @@
             box-shadow: 0 0 0 1px var(--auth-tinta);
         }
         .opt-titulo { font-size: .9375rem; font-weight: 600; color: var(--auth-texto); }
-        .opt-ajuda { display: block; font-size: .8125rem; color: var(--auth-suave); margin-top: .125rem; }
+        .opt-ajuda { display: block; font-size: 0.875rem; color: var(--auth-suave); margin-top: .125rem; }
 
         /* Fase visível x escondida: `hidden` puro cortaria a animação de entrada. */
         .fase[hidden] { display: none; }

@@ -71,7 +71,7 @@ class FichaJucespService
             return null;
         }
 
-        $preco = (float) config('advocacia.jucesp.preco_ficha_nire', 0.50);
+        $preco = \App\Support\Consultas\ConsumoPlano::valor((int) $resultado->lote->user_id, (float) config('advocacia.jucesp.preco_ficha_nire', 0.50));
 
         return [
             'nires' => $nires,

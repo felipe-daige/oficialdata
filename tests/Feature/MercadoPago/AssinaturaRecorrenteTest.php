@@ -178,8 +178,9 @@ it('assinar recusa cobrança acima do teto do MP (R$4k) → checkout assistido',
     // Anual: estoura o teto → 422 ANTES de chamar o MP.
     postJson(route('app.assinatura.criar'), ['plano' => 'escritorio', 'ciclo' => 'anual', 'token' => 't'])
         ->assertStatus(422)
-        // A recusa entrega o caminho da venda: WhatsApp do atendimento, na própria mensagem.
-        ->assertJsonPath('error', 'Valor acima do limite de cobrança automática do cartão. Fechamos este ciclo pelo WhatsApp: '.config('support.whatsapp_url'));
+        // A recusa entrega o caminho da venda: WhatsApp do atendimento (COMERCIAL, não o suporte
+        // técnico), na própria mensagem.
+        ->assertJsonPath('error', 'Valor acima do limite de cobrança automática do cartão. Fechamos este ciclo pelo WhatsApp: '.config('support.comercial_whatsapp_url'));
 
     // Mensal (R$599) está abaixo do teto e segue normal.
     postJson(route('app.assinatura.criar'), ['plano' => 'escritorio', 'ciclo' => 'mensal', 'token' => 't'])->assertOk();
@@ -388,7 +389,12 @@ it('a página /app/planos renderiza o gatilho de assinar com o SDK do MP e a pub
     // teto do MP + WhatsApp expostos pro front decidir checkout assistido
     expect($html)->toContain('__MP_TETO_CENTAVOS');
     expect($html)->toContain('__WHATSAPP_URL');
-    expect($html)->toContain('5567999844366'); // número do WhatsApp (barras escapadas pelo @json)
+    // Venda: o número exposto é o COMERCIAL, nunca o do suporte técnico. O assert de ausência é
+    // sobre a VARIÁVEL, não sobre a página: a área logada carrega os dois canais de propósito —
+    // o layout expõe o suporte técnico para o erro inline, que é defeito nosso.
+    expect($html)->toContain('551151042175'); // número do WhatsApp (barras escapadas pelo @json)
+    preg_match('/__WHATSAPP_URL = (.+);/', $html, $mWhats);
+    expect($mWhats[1] ?? '')->toContain('551151042175')->not->toContain('5567999844366');
 });
 
 it('trocar de plano cria a nova preapproval e cancela a antiga no MP (upgrade)', function () {

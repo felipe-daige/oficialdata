@@ -60,6 +60,13 @@ class Breadcrumb
     ];
 
     /**
+     * Prefixo do detalhe de um lote de consulta. Não é destino do catálogo (o painel mora em
+     * `/app/consultas` e a lista em `/app/consulta/historico`), então nenhum prefixo casa e o
+     * caminho precisa da trilha montada à mão — ver `trilhaDoLoteDeConsulta()`.
+     */
+    private const LOTE_DE_CONSULTA = '/app/consulta/lote';
+
+    /**
      * Todo crumb do caminho de volta leva href (Home, grupo, tela) — trilha que só informa
      * obriga a pessoa a achar o caminho de volta na sidebar. Só a tela ATUAL fica sem link, e
      * ela é a única em negrito (ver `.topbar__trilha-atual`).
@@ -88,6 +95,14 @@ class Breadcrumb
         // fica dentro da Visão Geral, o que não é verdade em lugar nenhum do produto.
         if (str_starts_with($caminho, '/app/admin')) {
             return self::marcarAtual(self::trilhaDoConsole($caminho, $inicial));
+        }
+
+        // Resultado de consulta (`/app/consulta/lote/{id}`): o fallback por segmentos entregava
+        // "Consulta › Lote" — dois crumbs mudos, sem volta para a lista e sem dizer QUAL lote.
+        // Aqui a trilha assume esse papel (2026-09-07), e o link "Histórico de consultas" que
+        // abria o cabeçalho da view saiu junto: era a mesma volta, repetida um palmo abaixo.
+        if ($caminho === self::LOTE_DE_CONSULTA || str_starts_with($caminho, self::LOTE_DE_CONSULTA.'/')) {
+            return self::marcarAtual(self::trilhaDoLoteDeConsulta($caminho, $inicial));
         }
 
         $melhor = self::melhorDestino($caminho);
@@ -288,9 +303,42 @@ class Breadcrumb
     }
 
     /**
-     * @param  list<array{rotulo: string, href: ?string}>  $trilha
+     * `Home › Consulta › Histórico › Lote {id}`.
+     *
+     * Os dois crumbs do meio são rota de verdade — "Consulta" abre o painel (primeiro destino do
+     * grupo que este acesso enxerga) e "Histórico" abre a lista —, então os dois são clicáveis,
+     * ao contrário do fallback por segmentos, onde o link daria 404. O href do histórico sai do
+     * REGISTRO (gateado): acesso que não abre a lista não recebe o link, só o texto.
+     *
+     * O id entra no último crumb porque "Lote" sozinho nomeia todas as telas de resultado do
+     * produto — o número é o que distingue uma consulta da outra no histórico do navegador.
+     *
      * @return list<array{rotulo: string, href: ?string}>
      */
+    private static function trilhaDoLoteDeConsulta(string $caminho, string $inicial): array
+    {
+        $id = self::segmentos(substr($caminho, strlen(self::LOTE_DE_CONSULTA)))[0] ?? null;
+
+        return [
+            ['rotulo' => 'Home', 'href' => $inicial],
+            ['rotulo' => 'Consulta', 'href' => self::hrefDoGrupo('Consultas', $caminho)],
+            ['rotulo' => self::humanizar('historico'), 'href' => self::hrefRegistrado('/app/consulta/historico')],
+            ['rotulo' => $id !== null && ctype_digit($id) ? 'Lote '.$id : 'Lote', 'href' => null],
+        ];
+    }
+
+    /** Href só quando o destino está no registro gateado — link para rota fechada é rota anunciada. */
+    private static function hrefRegistrado(string $href): ?string
+    {
+        foreach (self::registro() as $item) {
+            if ($item['href'] === $href) {
+                return $href;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * `Home › Admin › <tela>`. Três níveis e não quatro (com o grupo no meio) porque o GRUPO já
      * está dito na sidebar, no item ativo — repeti-lo aqui alongaria a trilha para informar o que
@@ -344,6 +392,10 @@ class Breadcrumb
         return $rotuloDoGrupo;
     }
 
+    /**
+     * @param  list<array{rotulo: string, href: ?string}>  $trilha
+     * @return list<array{rotulo: string, href: ?string}>
+     */
     private static function marcarAtual(array $trilha): array
     {
         $ultimo = count($trilha) - 1;

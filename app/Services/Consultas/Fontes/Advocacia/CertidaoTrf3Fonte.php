@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Fontes\Concerns\VereditoNadaConsta;
 use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
 
 /**
@@ -17,6 +18,8 @@ use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
  */
 class CertidaoTrf3Fonte extends FonteCertidaoInfoSimples
 {
+    use VereditoNadaConsta;
+
     public function chave(): string
     {
         return 'certidao_trf3';
@@ -76,11 +79,14 @@ class CertidaoTrf3Fonte extends FonteCertidaoInfoSimples
 
     protected function mapearSucesso(array $data): array
     {
-        // O resultado sai na etapa 1: nada_consta define o veredito; o PDF vem em site_receipt.
-        $nadaConsta = (bool) ($data['nada_consta'] ?? true);
+        // O resultado sai na etapa 1 e o PDF vem em `site_receipt`. 🔴 O `?? true` que estava
+        // aqui inventava um nada-consta quando a origem omitia o campo — desfecho seguro para o
+        // alvo e errado para quem paga pela diligência. Regra canônica no trait.
+        $status = $this->vereditoNadaConsta($data['nada_consta'] ?? null, $data['mensagem'] ?? null);
+        $nadaConsta = $status === 'Negativa';
 
         return [
-            'status' => $nadaConsta ? 'Negativa' : 'Positiva',
+            'status' => $status,
             'nada_consta' => $nadaConsta,
             'certidao_codigo' => $data['numero_certidao'] ?? null,
             'codigo_verificacao' => $data['codigo_verificacao'] ?? null,

@@ -60,8 +60,8 @@
     @vite(['resources/css/app.css', 'resources/js/motion.js'])
     <script>
         window.systemSupportConfig = @json([
-            'whatsappUrl' => config('support.whatsapp_url'),
-            'contactLabel' => config('support.contact_label'),
+            'whatsappUrl' => config('support.comercial_whatsapp_url'),
+            'contactLabel' => config('support.comercial_label'),
         ]);
     </script>
     {{-- jQuery e jquery.mask SERVIDOS DAQUI, não de CDN de terceiro. Esta é a tela que coleta

@@ -390,6 +390,29 @@ test('a tela oferece a busca por documento com o preco de cada tribunal', functi
         ->assertSee('abatida do primeiro processo');
 });
 
+test('a lista de tribunais tem o comando de marcar e desmarcar todos', function () {
+    // A lista nasce inteira marcada e hoje tem 17 tribunais: sem o comando, quem quer UM tribunal
+    // desmarca 16 na mão, e quem desmarcou demais não tem volta em um clique. O `id` é contrato com
+    // `ligarBuscaPorDocumento` no `public/js/processos.js`.
+    $this->actingAs($this->user)->get('/app/processos')
+        ->assertOk()
+        ->assertSee('id="check-todas-fontes"', false)
+        ->assertSee('Todos os tribunais')
+        ->assertSee('id="contagem-fontes"', false);
+});
+
+test('a tela identifica a parte pelo documento antes de gastar a consulta', function () {
+    // A busca é chamada PAGA: sem a ficha, ela saía sabendo só 14 dígitos e um dígito trocado só
+    // aparecia na tela de resultado vazia, com o dinheiro gasto. Os `id` são lidos pelo JS, que
+    // chama o peek do `resolverAlvo` e o prefill gratuito da razão social — os mesmos de
+    // /app/consultas.
+    $this->actingAs($this->user)->get('/app/processos')
+        ->assertOk()
+        ->assertSee('id="identidade-busca"', false)
+        ->assertSee('id="identidade-nome"', false)
+        ->assertSee('id="status-nome-busca"', false);
+});
+
 test('a busca ja nasce com TODOS os tribunais marcados', function () {
     // Buscar uma parte é perguntar pelo acervo dela: um tribunal marcado de saída entregava
     // relação parcial com cara de completa. O custo somado fica visível no rodapé do modal.

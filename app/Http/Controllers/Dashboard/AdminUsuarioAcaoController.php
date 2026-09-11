@@ -110,6 +110,10 @@ class AdminUsuarioAcaoController extends Controller
             'ciclo' => ['required_with:subscription_plan_id', 'in:mensal,anual'],
             'iniciada_em' => ['nullable', 'date'],
             'renova_em' => ['nullable', 'date'],
+            'duracao_meses' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'mensalidade_reais' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
+            'termina_em' => ['nullable', 'date'],
+            'condicoes' => ['sometimes', 'array'],
             'proximo_grant_em' => ['nullable', 'date'],
             'ultimo_grant_em' => ['nullable', 'date'],
             // Digitados em R$ no modal — convertidos pra unidade do ledger abaixo.
@@ -144,9 +148,9 @@ class AdminUsuarioAcaoController extends Controller
             'trial_used' => ['nullable', 'boolean'],
             'trial_started_at' => ['nullable', 'date'],
             'trial_expires_at' => ['nullable', 'date'],
-            'trial_credits_granted' => ['nullable', 'integer', 'min:0'],
-            'trial_credits_remaining' => ['nullable', 'integer', 'min:0'],
-            'trial_credits_expired' => ['nullable', 'integer', 'min:0'],
+            'trial_credits_granted' => ['nullable', 'numeric', 'min:0'],
+            'trial_credits_remaining' => ['nullable', 'numeric', 'min:0'],
+            'trial_credits_expired' => ['nullable', 'numeric', 'min:0'],
             'trial_source' => ['nullable', 'string', 'max:80'],
             'motivo' => ['required', 'string', 'min:3', 'max:500'],
         ]);

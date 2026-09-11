@@ -128,9 +128,9 @@ class GeradorOpenApi
             'get' => [
                 'tags' => ['Token'],
                 'summary' => 'Resultado de uma consulta já pedida',
-                'description' => 'Lê a linha que o motor escreveu. NÃO cobra e não fala com a origem — '
-                    .'polling que reexecuta é polling que cobra duas vezes. Enquanto está em fila '
-                    .'responde `202` com `consultar_daqui_s`.',
+                'description' => 'Busca o resultado do pedido existente, sem nova cobrança. Se retornar `202`, aguarde '
+                    .'`data[0].intervalo_consulta_segundos` segundos e repita o GET no mesmo protocolo. '
+                    .'Não repita o POST para acompanhar.',
                 'operationId' => 'consultarProtocolo',
                 'parameters' => [$this->parametroProtocolo()],
                 'responses' => [
@@ -141,7 +141,7 @@ class GeradorOpenApi
                         'Consulta concluída. `data[0]` traz o resultado da fonte — o formato varia por fonte.',
                         $this->exemplosPorFonte(),
                     ),
-                    '202' => $this->respostaEnvelope('Ainda em execução. Consulte de novo em `data[0].consultar_daqui_s` segundos.'),
+                    '202' => $this->respostaEnvelope('Ainda em execução. Consulte de novo em `data[0].intervalo_consulta_segundos` segundos.'),
                     '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
                     '404' => $this->respostaEnvelope('Protocolo inexistente ou de outra conta.'),
                 ],

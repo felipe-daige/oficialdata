@@ -2,15 +2,15 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 
 uses(RefreshDatabase::class);
 
-// Dark mode está em liberação assistida: só `is_admin` resolve preferência salva/sistema e
-// enxerga o alternador funcional. Fora do admin, `<x-theme-toggle>` renderiza um botão idêntico
-// na posição, mas desabilitado e sem `data-theme-toggle` — theme.js ignora esse botão de propósito,
-// e theme-head.blade.php trava `data-theme="light"` antes da pintura pra qualquer um. Ver
-// resources/views/components/theme-toggle.blade.php e partials/theme-head.blade.php.
+// Dark mode está em liberação assistida: `is_admin` resolve preferência salva/sistema em toda a
+// plataforma, e qualquer visitante recebe o mesmo recurso no host dedicado da API. Fora desses
+// dois casos, `<x-theme-toggle>` fica desabilitado e sem `data-theme-toggle`, e theme-head trava
+// `data-theme="light"` antes da pintura. Ver components/theme-toggle e partials/theme-head.
 
 it('mantém um único alternador acessível e reutilizável para quem tem o tema liberado', function () {
     $admin = User::factory()->trialAtivo()->create(['is_admin' => true]);
@@ -47,7 +47,7 @@ it('aplica o tema antes do css e preserva a preferência local', function () {
         ->toContain("matchMedia('(prefers-color-scheme: dark)')")
         ->toContain('root.dataset.theme = theme')
         ->and($script)
-        ->toContain("localStorage.setItem(STORAGE_KEY, theme)")
+        ->toContain('localStorage.setItem(STORAGE_KEY, theme)')
         ->toContain("window.addEventListener('storage'")
         ->toContain("CustomEvent('oficialdata:themechange'")
         ->toContain('MutationObserver');
@@ -96,6 +96,27 @@ it('trava o tema em claro nas telas autenticadas para quem não tem o tema liber
     expect(substr_count($dashboard, 'data-theme-toggle'))->toBe(0)
         ->and($dashboard)->toContain("root.dataset.theme = 'light'")
         ->and($dashboard)->toContain('content="light"');
+});
+
+it('libera o tema para todos somente no host dedicado da API', function () {
+    config()->set('app.api_url', 'https://api.oficialdata.com.br');
+
+    app()->instance('request', Request::create('https://api.oficialdata.com.br/docs'));
+    $api = Blade::render("@include('partials.theme-head') <x-theme-toggle />");
+
+    expect($api)
+        ->toContain('content="light dark"')
+        ->toContain('data-theme-toggle')
+        ->toContain("localStorage.getItem('oficialdata-theme')")
+        ->toContain('/js/theme.js');
+
+    app()->instance('request', Request::create('https://oficialdata.com.br/'));
+    $site = Blade::render("@include('partials.theme-head') <x-theme-toggle />");
+
+    expect($site)
+        ->toContain('content="light"')
+        ->toContain("root.dataset.theme = 'light'")
+        ->not->toContain('data-theme-toggle');
 });
 
 it('centraliza a paleta escura em tokens sem alterar os tokens claros', function () {

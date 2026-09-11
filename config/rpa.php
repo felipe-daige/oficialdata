@@ -23,6 +23,21 @@ return [
     'token' => env('RPA_TOKEN'),
 
     /**
+     * Nó SEPARADO para a CND Federal — 🔴 **contorno ENCERRADO em 2026-09-06, bloco ainda de pé.**
+     *
+     * A condição escrita no fim deste comentário ("no dia em que a VPS for amd64") se cumpriu: a
+     * produção migrou para Hostinger/São Paulo, `x86_64`, e o `oficialdata-rpa-1` passou a trazer
+     * `google-chrome` 153 amd64 no próprio contêiner. Conferido em 2026-09-10:
+     * `RPA_CND_FEDERAL_BASE_URL` vazia e `rpa-cnd-tunel.service` inativo — `/cnd-federal/*` já cai
+     * no `base_url` normal, que hoje serve. A limpeza deste bloco é mudança de comportamento
+     * (`RpaClient::baseUrlDe()` lê esta chave) e está no backlog, não foi feita junto da revisão
+     * dos docs.
+     *
+     * O texto abaixo é o registro do porquê — vale enquanto o roteamento por rota existir, porque
+     * é ele que permite religar um nó externo sem tocar em fonte nenhuma.
+     *
+     * ---
+     *
      * Nó SEPARADO para a CND Federal, enquanto a VPS principal for `aarch64`.
      *
      * 🔴 O motivo é o binário, medido: o hCaptcha do portal de certidões da Receita recusa o
@@ -500,6 +515,20 @@ return [
     'cndt' => [
         'ativo' => (bool) env('RPA_CNDT_ATIVO', false),
 
+        // 🔴 Saída residencial para falar com o TST. Medido no corte da VPS (2026-09-06): do
+        // datacenter de São Paulo a origem dá 5/5 timeouts e os outros hosts do TST devolvem `403`;
+        // do IP alemão respondia `200`; pelo proxy, `200` em 2,3 s. O bloqueio é do IP de saída e
+        // pode mudar nos dois sentidos sem aviso — por isso é env, e não código: religar a fonte
+        // (ou parar de pagar banda quando o bloqueio cair) não exige deploy.
+        'via_proxy_residencial' => (bool) env('RPA_CNDT_VIA_PROXY_RESIDENCIAL', false),
+
+        // Voltas do TRANSPORTE no passo do desafio, trocando de nó residencial a cada uma. Não
+        // confundir com `tentativas_captcha`, que é de OCR. Nó ruim existe (o PJe mediu ~1 em 3
+        // devolvendo `504` do próprio proxy) e sem esta volta ele virava `ORIGEM_INALCANCAVEL`,
+        // abrindo o disjuntor e tirando a fonte do catálogo por 10 min. Grátis: o desafio é `GET`
+        // idempotente. A EMISSÃO não repete — POST que pode ter emitido não se repete às cegas.
+        'tentativas_transporte' => (int) env('RPA_CNDT_TENTATIVAS_TRANSPORTE', 3),
+
         // 🔴🔴 TRAVA DE ATO. Espelhada no container (`RPA_CNDT_PERMITIR_EMISSAO`). Enquanto `false`,
         // nenhum caminho emite — `abrirDesafio` monta a tela e o parser se desenvolve sem emitir.
         // Ligar é decisão do Felipe, uma vez por vez.
@@ -539,5 +568,34 @@ return [
         'latencia_p95_s' => filter_var(env('RPA_CNDT_LATENCIA_P95_S'), FILTER_VALIDATE_INT, ['options' => ['default' => null]]),
         'teto_hora' => (int) env('RPA_CNDT_TETO_HORA', 300),
         'timeout_maximo_s' => (int) env('RPA_CNDT_TIMEOUT_MAXIMO_S', 90),
+    ],
+
+    // MPSP — certidões cível e criminal (Atendimento ao Cidadão), sem login.
+    'jucesp' => [
+        // Login por certificado + busca avançada + (às vezes) um captcha de imagem. O padrão de
+        // 180 s cobre com folga; fica explícito para poder encurtar sem mexer no resto do RPA.
+        'timeout' => (int) env('RPA_JUCESP_TIMEOUT', 180),
+
+        // Quantas vezes tentar o código da imagem antes de desistir. O OCR erra às vezes, e cada
+        // recusa devolve um desafio NOVO — repetir é o caminho normal, não teimosia. Baixo de
+        // propósito: cada rodada é uma busca a mais na conta, e é a cadência que faz a origem
+        // passar a pedir captcha em toda consulta.
+        'tentativas_captcha' => (int) env('RPA_JUCESP_TENTATIVAS_CAPTCHA', 3),
+    ],
+
+    'mpsp' => [
+        // Três telas mais um desafio de borda que às vezes pede recarga. O padrão de 180 s cobre;
+        // fica explícito para poder encurtar sem mexer no resto do RPA.
+        'timeout' => (int) env('RPA_MPSP_TIMEOUT', 180),
+
+        // reCAPTCHA v2 de CAIXINHA (`size=normal` no iframe do anchor, sem badge) — medido em
+        // 2026-09-09. Quem resolve é a `RecaptchaV2Cascata` do Laravel, e o token vai pronto ao robô.
+        'captcha' => [
+            'sitekey' => env('RPA_MPSP_CAPTCHA_SITEKEY', '6LcvVqcUAAAAAPEDFST6zv6VZGc1-8eHBWDniWx8'),
+            'pagina' => env(
+                'RPA_MPSP_CAPTCHA_PAGINA',
+                'https://sis.mpsp.mp.br/atendimentocidadao/Ouvidoria/Manifestacao/Certidao?tipoCertidaoManifestacaoOuvidoria=Civil',
+            ),
+        ],
     ],
 ];

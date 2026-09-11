@@ -68,6 +68,7 @@ class AcervoAgrupado
             ->selectRaw(
                 'coalesce(sum((select count(*) from processo_movimentacoes m'
                 .' where m.processo_id = processos.id'
+                .' and not m.historica'
                 .' and (processos.visto_em is null or m.detectada_em > processos.visto_em)'
                 ." and m.tier <> '".ProcessoMovimentacao::TIER_RUIDO."')), 0) as nao_vistas",
             )
@@ -87,6 +88,7 @@ class AcervoAgrupado
                 'coalesce(sum(case when not monitorado and exists ('
                 .'select 1 from processo_movimentacoes m'
                 .' where m.processo_id = processos.id'
+                .' and not m.historica'
                 ." and m.tier <> '".ProcessoMovimentacao::TIER_RUIDO."'"
                 .' and m.detectada_em > processos.primeira_vez_em + interval \''
                 .ProcessoMovimentacao::TOLERANCIA_DESCOBERTA_MINUTOS.' minutes\''

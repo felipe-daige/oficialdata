@@ -35,10 +35,11 @@ class ProcessoMovimentacao extends Model
         // 🔴 `teor` fica FORA do hash de propósito — ver `hashDe()`. A identidade do ato é o que o
         // tribunal publicou (data + descrição); o teor é enriquecimento que pode chegar depois.
         'processo_id', 'data', 'texto', 'teor', 'hash', 'tier', 'rotulo',
-        'prazo_inicio_em', 'detectada_em', 'notificada_em', 'vespera_avisada_em',
+        'historica', 'prazo_inicio_em', 'detectada_em', 'notificada_em', 'vespera_avisada_em',
     ];
 
     protected $casts = [
+        'historica' => 'boolean',
         'data' => 'date',
         'prazo_inicio_em' => 'date',
         'detectada_em' => 'datetime',
@@ -78,7 +79,7 @@ class ProcessoMovimentacao extends Model
      */
     public function foraDaCobertura(Processo $processo): bool
     {
-        return $processo->foraDaCobertura($this->detectada_em);
+        return ! $this->historica && $processo->foraDaCobertura($this->detectada_em);
     }
 
     /**
@@ -90,13 +91,19 @@ class ProcessoMovimentacao extends Model
      */
     public function scopeForaDaCobertura($query)
     {
-        return $query->whereRaw(
+        return $query->novas()->whereRaw(
             "processo_movimentacoes.detectada_em > processos.primeira_vez_em + interval '"
                 .self::TOLERANCIA_DESCOBERTA_MINUTOS." minutes'",
         )->whereRaw(
             '(processos.monitorado_ate is null'
                 .' or processo_movimentacoes.detectada_em > processos.monitorado_ate)',
         );
+    }
+
+    /** Atos surgidos após a linha de base; leitura e notificação são critérios separados. */
+    public function scopeNovas($query)
+    {
+        return $query->where($this->qualifyColumn('historica'), false);
     }
 
     public function processo(): BelongsTo

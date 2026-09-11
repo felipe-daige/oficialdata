@@ -104,3 +104,40 @@ it('nav admin mostra aba pendencias e badge de vencidas', function () {
     expect($html)->toContain('/app/admin/pendencias');   // aba presente
     expect($html)->toContain('background-color:#dc2626'); // badge de vencida (hex inline: compatibilidade Tailwind v4)
 });
+
+it('move tarefas entre etapas e mantém a trilha de conclusão', function () {
+    $a = adminUser();
+    $p = novaPendencia($a, ['lembrar_em' => now()->subDay()]);
+    foreach (['em_desenvolvimento', 'em_revisao', 'resolvida', 'aberta'] as $status) {
+        actingAs($a)->patchJson("/app/admin/pendencias/{$p->id}", ['status' => $status])->assertOk();
+        $p->refresh();
+        expect($p->status)->toBe($status);
+        expect($p->resolvido_por)->toBe($status === 'resolvida' ? $a->id : null);
+        expect($p->resolvido_em !== null)->toBe($status === 'resolvida');
+        expect($p->esta_vencida)->toBe($status !== 'resolvida');
+        expect(AdminPendencia::abertas()->whereKey($p->id)->exists())->toBe($status !== 'resolvida');
+    }
+});
+
+it('valida a etapa e impede edição por não admin', function () {
+    $a = adminUser();
+    $p = novaPendencia($a);
+    actingAs($a)->patchJson("/app/admin/pendencias/{$p->id}", ['status' => 'inexistente'])->assertUnprocessable();
+    actingAs(User::factory()->create(['is_admin' => false]))
+        ->patchJson("/app/admin/pendencias/{$p->id}", ['status' => 'resolvida'])->assertForbidden();
+    expect($p->fresh()->status)->toBe('aberta');
+});
+
+it('edita contexto sem alterar autor ou etapa e renderiza todas as colunas via SPA', function () {
+    $a = adminUser();
+    $p = novaPendencia($a, ['status' => 'em_revisao']);
+    actingAs($a)->patchJson("/app/admin/pendencias/{$p->id}", [
+        'titulo' => 'Revisar importação', 'nota' => 'Validar totais', 'lembrar_em' => null,
+        'criado_por' => 999,
+    ])->assertOk();
+    expect($p->fresh()->criado_por)->toBe($a->id);
+    expect($p->fresh()->status)->toBe('em_revisao');
+    actingAs($a)->get('/app/admin/pendencias', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee('Revisar importação')->assertSee('Validar totais')
+        ->assertSee('Backlog')->assertSee('Em desenvolvimento')->assertSee('Em revisão')->assertSee('Concluído');
+});

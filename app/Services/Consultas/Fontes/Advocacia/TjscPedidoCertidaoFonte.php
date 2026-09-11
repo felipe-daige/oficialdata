@@ -204,11 +204,27 @@ class TjscPedidoCertidaoFonte extends FonteGovBrInfoSimples implements FonteDuas
             ];
         }
 
+        // ⚠️ Aqui o campo NÃO é o `nada_consta` das irmãs — é `conseguiu_emitir_certidao_negativa`,
+        // e a diferença de nome é diferença de semântica: `false` COM certidão emitida significa
+        // que o documento que saiu é o POSITIVO, não que a flag falhou. Por isso esta fonte não
+        // usa o `VereditoNadaConsta` no ramo do `false`: generalizar aqui transformaria positivo
+        // real — o achado pelo qual se paga — em INDETERMINADO. O ramo ambíguo (`false` sem
+        // certidão e sem data) já vira INDETERMINADO no guard acima.
+        //
+        // 🔴 O que ESTAVA errado era a AUSÊNCIA: `$negativa !== false` mandava `null` para
+        // "Negativa", um nada-consta que a origem nunca afirmou. Liberar quem não deveria passar
+        // custa tanto quanto acusar quem está limpo.
+        $status = match (true) {
+            $negativa === false => 'Positiva',
+            $negativa === true => 'Negativa',
+            default => 'INDETERMINADO',
+        };
+
         return [
             'pronta' => true,
             'bloco' => [
-                'status' => $negativa === false ? 'Positiva' : 'Negativa',
-                'nada_consta' => $negativa !== false,
+                'status' => $status,
+                'nada_consta' => $status === 'Negativa',
                 'certidao_codigo' => $numeroCertidao !== '' ? $numeroCertidao : null,
                 'emissao_data' => $this->emissao($data),
                 'data_validade' => null, // o TJSC não devolve validade (§4.6)

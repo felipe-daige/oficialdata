@@ -30,6 +30,16 @@ class CertidaoEmailQuarentena extends Model
     /** E-mail sem PDF anexo: arquivado direto, fora da fila (não é acionável). */
     public const MOTIVO_SEM_ANEXO = 'sem_anexo';
 
+    /**
+     * Cópia de certidão que JÁ foi entregue por outra via — reconhecida pelo código de validação
+     * de dentro do PDF, que a consulta síncrona gravou no `consulta_resultados`. Arquivada direto,
+     * fora da fila: não há decisão a tomar sobre um documento que o cliente já tem.
+     *
+     * É o caso dominante nesta caixa: o CJF manda cópia de cortesia de TODA certidão, inclusive das
+     * que saíram na hora pela API. As 19 linhas paradas em 2026-09-09 eram todas isso.
+     */
+    public const MOTIVO_DUPLICATA = 'duplicata_entregue';
+
     protected $fillable = [
         'message_id', 'remetente', 'assunto', 'resumo', 'anexo_path',
         'motivo', 'recebido_em', 'resolvido_em', 'resolvido_pedido_id',
@@ -58,6 +68,32 @@ class CertidaoEmailQuarentena extends Model
     public function scopeSemAnexoEmAberto(Builder $q): Builder
     {
         return $q->whereNull('resolvido_em')->whereNull('anexo_path');
+    }
+
+    /**
+     * Tipo de certidão que este e-mail provavelmente traz, derivado do REMETENTE — `certidao_trf`
+     * para o CJF, `certidao_tjsp*` para o TJSP, e assim por diante.
+     *
+     * Serve de trava do casamento manual: com ele a tela oferece só pedidos do mesmo órgão. Sem
+     * isso, o select listava TODO pedido aberto e dava para fechar uma certidão florestal do IEF-MG
+     * com um PDF da Justiça Federal — o cliente receberia o documento de outra pessoa e o pedido de
+     * verdade morreria dado como entregue. Foi o estado da tela até 2026-09-09.
+     *
+     * `null` = remetente que não mapeia órgão nenhum (spam que passou pela allowlist): aí não há
+     * pedido compatível e sobra só descartar, que é o desfecho correto.
+     */
+    public function tipoProvavel(): ?string
+    {
+        $dominio = strtolower((string) strrchr((string) $this->remetente, '@'));
+
+        return match (true) {
+            str_contains($dominio, 'cjf.jus.br') => 'certidao_trf',
+            str_contains($dominio, 'trf6.jus.br') => 'certidao_trf6',
+            str_contains($dominio, 'tjsp.jus.br') => 'certidao_tjsp',
+            str_contains($dominio, 'tjmg.jus.br') => 'certidao_tjmg',
+            str_contains($dominio, 'ief.mg.gov.br'), str_contains($dominio, 'meioambiente.mg.gov.br') => 'certidao_florestal_mg',
+            default => null,
+        };
     }
 
     /**

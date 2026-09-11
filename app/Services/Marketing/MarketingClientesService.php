@@ -230,11 +230,11 @@ class MarketingClientesService
 
         $linha = $q->selectRaw(
             'count(*) as cadastros,
-             count(*) filter (where '.$existe('').") as contatados,
-             count(*) filter (where ".$existe("and cm.resultado in ('respondeu', 'agendado', 'convertido')").") as responderam,
-             count(*) filter (where ".$existe("and cm.resultado in ('agendado', 'convertido')").") as agendaram,
-             count(*) filter (where ".$existe("and cm.resultado = 'convertido'").") as converteram,
-             count(*) filter (where ".$existe("and cm.resultado = 'descartado'").') as descartaram'
+             count(*) filter (where '.$existe('').') as contatados,
+             count(*) filter (where '.$existe("and cm.resultado in ('respondeu', 'agendado', 'convertido')").') as responderam,
+             count(*) filter (where '.$existe("and cm.resultado in ('agendado', 'convertido')").') as agendaram,
+             count(*) filter (where '.$existe("and cm.resultado = 'convertido'").') as converteram,
+             count(*) filter (where '.$existe("and cm.resultado = 'descartado'").') as descartaram'
         )->first();
 
         return array_map('intval', (array) $linha);
@@ -312,8 +312,8 @@ class MarketingClientesService
             ->selectRaw(
                 "users.$coluna as chave,
                  count(*) as cadastros,
-                 count(*) filter (where ".$existe().") as contatados,
-                 count(*) filter (where ".$existe("and cm.resultado = 'convertido'").') as converteram'
+                 count(*) filter (where ".$existe().') as contatados,
+                 count(*) filter (where '.$existe("and cm.resultado = 'convertido'").') as converteram'
             )
             ->groupBy('chave')
             ->orderByDesc('cadastros')

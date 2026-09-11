@@ -149,7 +149,7 @@ class ValidacaoContabilService
         $notas = $this->carregarNotasPorOrigem($notaIds, $origens, $userId);
         $totalNotas = $notas->count();
 
-        $custoUnitario = self::custoUnitarioPorTier($tipo);
+        $custoUnitario = self::custoUnitarioPorTier($tipo, $userId);
         $custoTotal = $totalNotas * $custoUnitario;
 
         return [
@@ -167,9 +167,11 @@ class ValidacaoContabilService
      * basico = R$ 1,00 (status SEFAZ) | full = R$ 2,00 (+ regularidade da contraparte).
      * Preco identico em lote e busca avulsa — o que muda o preco e o TIER, nunca a origem.
      */
-    public static function custoUnitarioPorTier(string $tipo): float
+    public static function custoUnitarioPorTier(string $tipo, \App\Models\User|int|null $user = null): float
     {
-        return $tipo === 'full' ? self::CUSTO_DOCUMENTO_FULL : self::CUSTO_DOCUMENTO;
+        return \App\Support\Consultas\ConsumoPlano::valor(
+            $user, $tipo === 'full' ? self::CUSTO_DOCUMENTO_FULL : self::CUSTO_DOCUMENTO,
+        );
     }
 
     /**

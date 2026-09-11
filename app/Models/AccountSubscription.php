@@ -22,7 +22,7 @@ class AccountSubscription extends Model
         'user_id', 'subscription_plan_id', 'status', 'ciclo', 'iniciada_em',
         'renova_em', 'creditos_inclusos_saldo', 'limite_consumo_automatico', 'assentos_extras',
         'espaco_extra_pacotes', 'mp_preapproval_id', 'proximo_grant_em', 'ultimo_grant_em',
-        'proration_pendente',
+        'proration_pendente', 'acordo_personalizado',
     ];
 
     protected $casts = [
@@ -35,7 +35,25 @@ class AccountSubscription extends Model
         'proximo_grant_em' => 'datetime',
         'ultimo_grant_em' => 'datetime',
         'proration_pendente' => 'array',
+        'acordo_personalizado' => 'array',
     ];
+
+    /** A concessão administrativa vale no intervalo [início, fim). */
+    public function vigente(): bool
+    {
+        if ($this->status !== self::STATUS_ATIVA) {
+            return false;
+        }
+
+        if ($this->plan?->codigo !== SubscriptionPlan::CODIGO_PERSONALIZADO) {
+            return true;
+        }
+
+        $fim = $this->acordo_personalizado['termina_em'] ?? null;
+
+        return (! $this->iniciada_em || $this->iniciada_em->lte(now()))
+            && ($fim === null || now()->lt(\Illuminate\Support\Carbon::parse($fim)));
+    }
 
     public function user(): BelongsTo
     {

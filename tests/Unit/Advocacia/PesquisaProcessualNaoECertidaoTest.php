@@ -111,26 +111,40 @@ test('toda fonte do grupo processual carrega o chip "Nao e certidao"', function 
     expect(config('advocacia.grupos.processual.label'))->toBe('Pesquisa processual');
 });
 
-test('a certidao do TJSP na vitrine e a que FUNCIONA — a familia quebrada saiu', function () {
-    // 🔄 DECISÃO REVISTA em 2026-08-30. Até então a `certidao_tjsp` (família `pedido-civel` →
-    // `obter-cert-1grau`, com a etapa 2 INDISPONÍVEL na origem) ficava visível em manutenção,
-    // porque sem ela quem procurasse a certidão do TJSP não achava NADA com esse nome e acabava
-    // comprando a pesquisa processual — foi o que houve com o usuário 533.
+test('as DUAS civeis de 1º grau do TJSP convivem, e o rotulo diz qual e qual', function () {
+    // 🔄 DECISÃO REVISTA DUAS VEZES, e a segunda revisão desfez um erro nosso.
     //
-    // Essa razão deixou de existir: as 5 certidões de DISTRIBUIÇÃO do TJSP entraram e foram
-    // provadas ponta a ponta (docs/verticais/advocacia/certidoes-distribuicao-tjsp.md). Quem
-    // procura agora acha documento que a origem entrega, sem GOV.BR. Manter a velha ao lado
-    // ofereceria ao comprador justamente a que cobra o pedido e nunca entrega o download.
+    // 1) Até 2026-08-30 a `certidao_tjsp` ficava visível em manutenção: sem ela, quem procurasse a
+    //    certidão do TJSP não achava NADA com esse nome e comprava a pesquisa processual — foi o
+    //    que houve com o usuário 533, a origem deste arquivo.
+    // 2) Em 2026-08-30 ela SAIU, por duas razões. A primeira era boa (a etapa 2 estava `615` na
+    //    origem: cobraria o pedido sem entregar). A segunda era FALSA — a de que a
+    //    `certidao_tjsp_civel` "entrega o mesmo documento".
+    // 3) Em 2026-09-10 as duas razões caíram. A etapa 2 voltou (medida em `608`, erro de negócio,
+    //    em 2026-09-08) e o acervo cível do TJSP mostrou-se PARTIDO EM DOIS: `certidao_tjsp` é o
+    //    **eproc**, `certidao_tjsp_civel` é o **SAJ**, e o tribunal manda somar as duas desde
+    //    31/03/2025. Enquanto esta ficou fora, vendemos meia resposta sem o cliente saber.
+    //
+    // O invariante que o teste protege é o mesmo desde o usuário 533 — quem procura certidão do
+    // TJSP acha certidão, e sabe qual está comprando. O que mudou é que agora são DUAS, e o teste
+    // trava justamente o que impede a confusão: elas coexistem e os rótulos as distinguem.
     $catalogo = app(CatalogoFontesAvulsas::class);
     $judicial = collect($catalogo->grupos()['judicial']['fontes'])->keyBy('chave');
 
-    expect($judicial)->not->toHaveKey('certidao_tjsp')
-        ->and($catalogo->chavesDisponiveis())->not->toContain('certidao_tjsp');
+    expect($judicial)->toHaveKey('certidao_tjsp')
+        ->and($judicial)->toHaveKey('certidao_tjsp_civel');
 
-    // O nome "TJSP" continua achável na vitrine, que era o ponto do teste original — e agora
-    // com o checkbox habilitado, não com um selo de manutenção.
-    expect($judicial)->toHaveKey('certidao_tjsp_civel')
-        ->and($judicial['certidao_tjsp_civel']['selecionavel'])->toBeTrue()
+    $eproc = (string) $judicial['certidao_tjsp']['nome'];
+    $saj = (string) $judicial['certidao_tjsp_civel']['nome'];
+
+    expect($eproc)->not->toBe($saj)
+        ->and(mb_strtolower($eproc))->toContain('eproc')
+        ->and(mb_strtolower($saj))->toContain('saj');
+
+    // A do SAJ não depende de credencial e segue vendável. A do eproc exige login do solicitante:
+    // sem ele fica INDISPONÍVEL em vez de cobrar — por isso `selecionavel` dela não é asserção
+    // deste teste, e sim de `TjspPedidoCertidaoFonteTest`.
+    expect($judicial['certidao_tjsp_civel']['selecionavel'])->toBeTrue()
         ->and($catalogo->chavesDisponiveis())->toContain('certidao_tjsp_civel');
 });
 

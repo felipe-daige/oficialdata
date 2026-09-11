@@ -12,6 +12,7 @@ return [
         'TRIAL_SALDO_REAIS',
         env('TRIAL_CREDITOS') !== null ? (float) env('TRIAL_CREDITOS') * 0.20 : 20
     ),
+    'plano_codigo' => 'enterprise', // Nome comercial: Corporativo.
     'validade_dias' => (int) env('TRIAL_VALIDADE_DIAS', 30),
     'limite_consultas_gratuito' => (int) env('TRIAL_LIMITE_GRATUITO', 3),
 ];

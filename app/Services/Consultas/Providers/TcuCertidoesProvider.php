@@ -1,0 +1,288 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Tcu\TcuCertidaoEmissor;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * TCU — API pública dos webservices de certidão, no lugar da revenda InfoSimples de
+ * `certidao_tcu`, `tcu_cni_inidoneo` e `tcu_cni_inabilitado`. Contrato medido AO VIVO em
+ * 2026-09-04, sem qualquer autenticação/chave:
+ *
+ *  - **Consolidada** (`tcu/consolidada-pj`): `GET
+ *    certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/{cnpj}` — devolve `certidoes[]`,
+ *    uma por base (TCU Inidôneos, CNIA/CNJ, CEIS, CNEP), cada uma com `situacao` em
+ *    `NADA_CONSTA`/`CONSTAM_REGISTROS`. CNPJ only.
+ *  - **CNI** (`tcu/cni`, diferenciado por `tipo_relacao`): `POST
+ *    certidoes.apps.tcu.gov.br/api/publico/responsaveis-{inidoneos,inabilitados}`, corpo
+ *    `{cnpj: "..."}` ou `{cpf: "..."}`. Devolve a LISTA de processos que batem com o documento
+ *    (`[]` = nada consta).
+ *
+ * 🔴 **O endpoint de responsáveis NÃO valida corpo vazio/param errado**: `POST {}` devolve a lista
+ * NACIONAL INTEIRA (milhares de registros), igual ao defeito já conhecido do Portal da
+ * Transparência. Por isso o documento é validado (11/14 dígitos) ANTES de qualquer chamada — nunca
+ * um POST sem filtro sai daqui.
+ *
+ * 🔴 **O DOCUMENTO OFICIAL sai do mesmo TCU, de graça** (2026-09-05). Sem ele o caminho nativo
+ * entregava o veredito certo e um comprovante autorado por nós, enquanto a revenda entregava a
+ * peça do órgão — quem paga certidão quer o código de controle conferível no portal do TCU. São
+ * dois caminhos diferentes, um por família:
+ *
+ *  - **Consolidada:** MESMA URL do JSON, trocando só o header — `Accept: application/pdf` devolve
+ *    o relatório "Consulta Consolidada de Pessoa Jurídica" (~15 KB, ~6,5 s). É uma segunda
+ *    consulta às 4 bases, não um render do JSON.
+ *  - **CNI:** portal SEPARADO do endpoint de responsáveis, com captcha Altcha (prova de trabalho,
+ *    resolvida em PHP puro — ver `Tcu\AltchaPow`) → `Tcu\TcuCertidaoEmissor`. Traz de brinde o
+ *    `codigoControle` e a `dataValidade`, que o endpoint de responsáveis não tem.
+ *
+ * Nos dois casos a emissão é BEST-EFFORT: o veredito já está em mãos, então falhar ali devolve
+ * `sucesso` sem PDF e o `ProcessarConsultaJob` cai no comprovante sintético (mesma degradação do
+ * `CnjImprobidadeProvider`). Kill-switch sem deploy: `TCU_CERTIDOES_EMITIR_PDF=false`.
+ *
+ * Sem fallback: falha do caminho nativo vira `retry` billable:false. Origem gratuita — `billable`/
+ * `price` são sempre falso/0.0 no sucesso (mesma razão do `PortalTransparenciaProvider`: são o
+ * custo do PROVEDOR, e o TCU não fatura).
+ */
+class TcuCertidoesProvider implements ConsultaProvider
+{
+    public function __construct(private TcuCertidaoEmissor $emissor = new TcuCertidaoEmissor) {}
+
+    public function nome(): string
+    {
+        return 'tcu_certidoes';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        return match ($slug) {
+            'tcu/consolidada-pj' => $this->consultarConsolidada($params),
+            'tcu/cni' => $this->consultarCni($params),
+            default => $this->retry("slug fora do mapa do TCU: {$slug}"),
+        };
+    }
+
+    private function consultarConsolidada(array $params): RespostaProvider
+    {
+        $doc = preg_replace('/\D/', '', (string) ($params['cnpj'] ?? ''));
+
+        if (strlen($doc) !== 14) {
+            return $this->docInvalido();
+        }
+
+        $base = rtrim((string) config('consultas.providers.tcu_certidoes.base_url_certidoes'), '/');
+        $timeout = (int) config('consultas.providers.tcu_certidoes.timeout', 30);
+        $url = "{$base}/{$doc}";
+
+        try {
+            $resp = Http::timeout($timeout)->acceptJson()->get($url);
+        } catch (\Throwable $e) {
+            return $this->retry('exceção: '.$e->getMessage());
+        }
+
+        if (! $resp->successful()) {
+            return $this->retry('HTTP '.$resp->status());
+        }
+
+        $body = $resp->json();
+        if (! is_array($body) || ! is_array($body['certidoes'] ?? null)) {
+            return $this->retry('corpo sem "certidoes"');
+        }
+
+        $certidoes = array_map(fn (array $c) => [
+            'emissor' => $c['emissor'] ?? null,
+            'descricao' => $c['descricao'] ?? null,
+            // `situacao` chega `NADA_CONSTA`/`CONSTAM_REGISTROS` (snake caixa-alta); trocar `_` por
+            // espaço basta para o BasesConsultadas::estadoDaBase() (que já dobra ASCII+minúsculo)
+            // reconhecer "nada consta"/"consta" sem precisar de tabela de tradução.
+            'resultado_consulta' => is_string($c['situacao'] ?? null) ? str_replace('_', ' ', $c['situacao']) : null,
+            'observacao' => $c['observacao'] ?? null,
+            'certidao_orgao_original_url' => $c['linkConsultaManual'] ?? null,
+        ], $body['certidoes']);
+
+        $data0 = [
+            'certidoes' => $certidoes,
+            // O relatório do próprio TCU, quando ele sai. Vira `comprovante_bytes_base64` na
+            // fonte; ausente, o comprovante sintético cobre.
+            'certidao_pdf_base64' => $this->pdfConsolidada($url, $timeout),
+            // A origem não tem código de controle na consolidada (só nas certidões do CNI), mas
+            // carimba a hora da geração — é o que o cartão do resultado tem para datar a peça.
+            'data_emissao' => $this->dataDaGeracao($body['dataHoraGeracaoInMillis'] ?? null),
+        ];
+
+        return new RespostaProvider(
+            'sucesso', 200, ['data' => [$data0]], null,
+            billable: false, price: 0.0,
+            paginas: [$this->procedencia($url, 'GET', ['cnpj' => $doc], $resp)],
+        );
+    }
+
+    /**
+     * O PDF oficial da consolidada — MESMA URL do JSON, só com `Accept: application/pdf`.
+     *
+     * Best-effort de propósito: são ~6,5 s e uma segunda passada nas 4 bases, e o veredito já foi
+     * decidido pelo JSON. Falhar aqui não pode derrubar consulta entregue.
+     */
+    private function pdfConsolidada(string $url, int $timeout): ?string
+    {
+        if (! config('consultas.providers.tcu_certidoes.emitir_certidao', true)) {
+            return null;
+        }
+
+        try {
+            $resp = Http::timeout($timeout)
+                ->withHeaders(['Accept' => 'application/pdf,application/json'])
+                ->get($url);
+        } catch (\Throwable $e) {
+            Log::warning('tcu: PDF da consolidada inalcançável', ['erro' => $e->getMessage()]);
+
+            return null;
+        }
+
+        $corpo = $resp->body();
+
+        if (! $resp->successful() || ! str_starts_with($corpo, '%PDF')) {
+            Log::warning('tcu: consolidada não devolveu PDF', [
+                'http' => $resp->status(),
+                'bytes' => strlen($corpo),
+            ]);
+
+            return null;
+        }
+
+        return base64_encode($corpo);
+    }
+
+    /** `dataHoraGeracaoInMillis` da origem em data ISO; qualquer outra coisa vira `null`. */
+    private function dataDaGeracao(mixed $millis): ?string
+    {
+        return is_numeric($millis) && (int) $millis > 0
+            ? date('Y-m-d', (int) ((int) $millis / 1000))
+            : null;
+    }
+
+    private function consultarCni(array $params): RespostaProvider
+    {
+        $tipoRelacao = (int) ($params['tipo_relacao'] ?? 0);
+        if (! in_array($tipoRelacao, [1, 2], true)) {
+            return $this->retry("tipo_relacao inválido: {$params['tipo_relacao']}");
+        }
+
+        $cnpj = preg_replace('/\D/', '', (string) ($params['cnpj'] ?? ''));
+        $cpf = preg_replace('/\D/', '', (string) ($params['cpf'] ?? ''));
+
+        if (strlen($cnpj) === 14) {
+            $chave = 'cnpj';
+            $doc = $cnpj;
+        } elseif (strlen($cpf) === 11) {
+            $chave = 'cpf';
+            $doc = $cpf;
+        } else {
+            return $this->docInvalido();
+        }
+
+        $base = rtrim((string) config('consultas.providers.tcu_certidoes.base_url_cni'), '/');
+        $caminho = $tipoRelacao === 1 ? 'responsaveis-inidoneos' : 'responsaveis-inabilitados';
+        $url = "{$base}/{$caminho}";
+        $timeout = (int) config('consultas.providers.tcu_certidoes.timeout', 30);
+
+        try {
+            $resp = Http::timeout($timeout)->acceptJson()->asJson()->post($url, [$chave => $doc]);
+        } catch (\Throwable $e) {
+            return $this->retry('exceção: '.$e->getMessage());
+        }
+
+        if (! $resp->successful()) {
+            return $this->retry('HTTP '.$resp->status());
+        }
+
+        $itens = $resp->json();
+        if (! is_array($itens) || ! array_is_list($itens)) {
+            return $this->retry('corpo não é uma lista JSON');
+        }
+
+        $processos = array_map(fn (array $i) => [
+            'processo' => $i['numeroProcessoFormatado'] ?? null,
+            'acordao' => $i['numeroAcordaoFormatado'] ?? null,
+            // Mapeamento assumido (não confirmado num contrato oficial de campos, só por
+            // semântica): "entrada no cadastro" = data do trânsito em julgado (quando a sanção
+            // vira definitiva e a pessoa/empresa passa a constar); "saída do cadastro" = fim do
+            // prazo de sanção. Revisar se algum dia houver um shape de referência da InfoSimples
+            // para comparar campo a campo.
+            'entrada_cadastro' => $this->dataBrParaIso($i['dataTransitoEmJulgado'] ?? null),
+            'saida_cadastro' => $this->dataBrParaIso($i['dataFinalSancao'] ?? null),
+        ], $itens);
+
+        // Certidão OFICIAL do TCU. Roda DEPOIS do veredito, e nunca o desmente: se a emissão cair,
+        // a consulta sai entregue e sem PDF (o job monta o comprovante sintético).
+        $certidao = config('consultas.providers.tcu_certidoes.emitir_certidao', true)
+            ? $this->emissor->emitir($tipoRelacao, $chave, $doc, $base, $timeout)
+            : ['codigo' => null, 'emissao' => null, 'validade' => null, 'pdf_base64' => null];
+
+        $data0 = [
+            'conseguiu_emitir_certidao_negativa' => $itens === [],
+            'nome' => $itens[0]['nome'] ?? null,
+            'normalizado_cpf_cnpj' => $doc,
+            'processos' => $processos,
+            // Códigos e datas REAIS da certidão — o endpoint de responsáveis não os tem, então
+            // sem a emissão o cartão do resultado ficava com "código" e "validade" vazios.
+            'codigo_controle' => $certidao['codigo'],
+            'data_emissao' => $certidao['emissao'],
+            'data_validade' => $certidao['validade'],
+            'certidao_pdf_base64' => $certidao['pdf_base64'],
+        ];
+
+        return new RespostaProvider(
+            'sucesso', 200, ['data' => [$data0]], null,
+            billable: false, price: 0.0,
+            paginas: [$this->procedencia($url, 'POST', [$chave => $doc], $resp)],
+        );
+    }
+
+    private function dataBrParaIso(?string $data): ?string
+    {
+        if (! is_string($data) || ! preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $data, $m)) {
+            return null;
+        }
+
+        return "{$m[3]}-{$m[2]}-{$m[1]}";
+    }
+
+    /** @param  array<string,mixed>  $params */
+    private function procedencia(string $url, string $metodo, array $params, Response $resp): array
+    {
+        $corpo = $resp->body();
+
+        return [
+            'titulo' => 'TCU — '.$url,
+            'url' => $url,
+            'metodo' => $metodo,
+            'params' => $params,
+            'http' => $resp->status(),
+            'bytes' => strlen($corpo),
+            'sha256' => hash('sha256', $corpo),
+            'formato' => 'json',
+            'corpo' => $corpo,
+        ];
+    }
+
+    private function docInvalido(): RespostaProvider
+    {
+        return new RespostaProvider(
+            'fatal', 422, ['_faltando' => 'documento'],
+            'A consulta ao TCU não foi feita: o alvo veio sem CPF/CNPJ válido para esta fonte. O valor volta ao seu saldo.',
+            billable: false, price: 0.0,
+        );
+    }
+
+    private function retry(string $motivo): RespostaProvider
+    {
+        return new RespostaProvider('retry', 0, ['_motivo' => $motivo],
+            'A consulta ao TCU está temporariamente indisponível. O valor não foi cobrado.',
+            billable: false, price: 0.0);
+    }
+}

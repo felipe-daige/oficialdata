@@ -38,7 +38,7 @@ class FichaParser
      * A ficha inteira → um registro do shape `data[0].processos[]`.
      *
      * @param  array<string, mixed>  $ficha  corpo de `GET /processos/{id}`
-     * @return array<string, mixed>  vazio quando o corpo não é uma ficha
+     * @return array<string, mixed> vazio quando o corpo não é uma ficha
      */
     public function ficha(array $ficha, int $grau): array
     {
@@ -86,7 +86,6 @@ class FichaParser
      * hash de deduplicação da persistência é `data|texto`, e um ISO com microssegundos faria o
      * MESMO ato nascer com identidade nova a cada consulta.
      *
-     * @param  mixed  $itens
      * @return list<array{data: string, texto: string}>
      */
     private function movimentacoes(mixed $itens): array
@@ -126,7 +125,6 @@ class FichaParser
      * ele abre sem login. Nada é baixado aqui: uma ficha com 21 peças viraria 21 requisições
      * numa consulta só.
      *
-     * @param  mixed  $itens
      * @return list<array<string, mixed>>
      */
     private function documentos(mixed $itens): array
@@ -166,7 +164,6 @@ class FichaParser
      *
      * `fechado` diz que o expediente já se encerrou — expediente aberto é prazo em curso.
      *
-     * @param  mixed  $itens
      * @return list<array<string, mixed>>
      */
     private function expedientes(mixed $itens): array
@@ -203,7 +200,6 @@ class FichaParser
      * razão social com vírgula. A diferença aqui é que o DOCUMENTO vem estruturado da origem, e
      * ele viaja junto — é por ele que a vigilância casa a parte com o cliente.
      *
-     * @param  mixed  $polo
      * @return list<string>
      */
     private function polo(mixed $polo): array
@@ -253,7 +249,6 @@ class FichaParser
      * O `tipo` do representante é quem diz — a mesma lista carrega perito e procurador, e chamar
      * todos de advogado publicaria papel errado na ficha.
      *
-     * @param  mixed  $representantes
      * @return list<string>
      */
     private function advogados(mixed $representantes): array
@@ -295,7 +290,6 @@ class FichaParser
         return Documento::formatar($digitos);
     }
 
-    /** @param mixed $assuntos */
     private function assuntoPrincipal(mixed $assuntos): ?string
     {
         if (! is_array($assuntos)) {
@@ -322,7 +316,6 @@ class FichaParser
     /**
      * Assuntos com o CÓDIGO da tabela do CNJ, que é o que permite comparar entre tribunais.
      *
-     * @param  mixed  $assuntos
      * @return list<array<string, mixed>>
      */
     private function assuntos(mixed $assuntos): array

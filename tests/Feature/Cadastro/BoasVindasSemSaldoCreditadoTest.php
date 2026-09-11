@@ -6,23 +6,20 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-/**
- * O e-mail de boas-vindas é disparado no cadastro, quando o saldo AINDA NÃO existe (2026-09-08).
- * Dizer "já creditamos" ali manda a pessoa abrir o painel esperando R$ 20 e encontrar R$ 0,00 —
- * e é justamente este e-mail que carrega o link de confirmação que libera o valor.
- */
-it('não afirma que o saldo já foi creditado', function () {
+/** O e-mail acompanha a concessão de saldo e benefícios no cadastro. */
+it('informa saldo disponível desde o cadastro', function () {
     $user = User::factory()->create(['name' => 'Joana']);
 
-    $corpo = (new BoasVindasNotification(20.0, 60))->toMail($user)->render()->toHtml();
+    $corpo = (new BoasVindasNotification(config('trial.saldo_reais'), config('trial.validade_dias')))->toMail($user)->render()->toHtml();
 
-    expect($corpo)->not->toContain('já creditamos');
+    expect($corpo)->toContain('Saldo de boas-vindas · disponível')->toContain('a partir do cadastro');
 });
 
-it('diz que o saldo depende de confirmar o e-mail', function () {
+it('informa Corporativo e retorno ao Gratuito sem exigir confirmação para o saldo', function () {
     $user = User::factory()->create(['name' => 'Joana']);
 
-    $corpo = (new BoasVindasNotification(20.0, 60))->toMail($user)->render()->toHtml();
+    $corpo = (new BoasVindasNotification(config('trial.saldo_reais'), config('trial.validade_dias')))->toMail($user)->render()->toHtml();
 
-    expect($corpo)->toContain('confirmar seu e-mail');
+    expect($corpo)->toContain('benefícios do Corporativo')->toContain('volta ao Gratuito')
+        ->not->toContain('aguardando confirmação');
 });

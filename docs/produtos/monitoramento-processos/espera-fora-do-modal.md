@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-07
+atualizado: 2026-09-10
 owner: OficialData
 tags: [produtos, monitoramento-processos, espera-fora-do-modal]
 ---
@@ -36,6 +36,21 @@ O denominador comum: **o modal decide e também espera.** Espera não cabe em mo
 sobrevive a reload, não tem URL, e some junto com a aba.
 
 ## O que muda
+
+**Correção de 2026-09-10:** abrir processo ligado já existente no acervo apenas lê a ficha,
+sem nova consulta ou cobrança. Quando há varredura em andamento, o cartão continua ativo mesmo
+que o cadastro já tenha sido gravado. O poll espera o desfecho explícito e atualiza a página
+também com zero movimentações: classe, partes e demais campos da ficha são resultado da consulta.
+Antes, esse desfecho encerrava o cartão sem recarregar e exigia F5 para mostrar o cadastro.
+Validação: 68 testes PHP (espera e vínculos) e `node tests/Frontend/processos-progresso.test.mjs`
+(6 casos: sucesso sem movimentos, gravação parcial, erro, acervo pronto, marca antiga de sessão
+e nova consulta do mesmo processo). A trava de recarga usa a versão do resultado
+(`atualizado_em`, `verificado_em` e contagem), em vez de bloquear o processo pela sessão inteira;
+a mesma conclusão não recarrega novamente, mas uma consulta posterior atualiza a ficha.
+
+Verificação complementar da trava de sessão em 2026-09-10: JavaScript 6/6 e sintaxe válidos.
+`EsperaForaDoModalTest` teve 6 testes aprovados e 34 falhas na preparação do banco de testes
+(tabelas ausentes e colisões de criação de tabelas); a suíte PHP não ficou verde nesta execução.
 
 Uma gramática só para os dois botões: **o modal decide, a tela de destino mostra o progresso, o
 estado mora na URL.**

@@ -34,14 +34,14 @@
 
         <div class="flex items-start justify-between gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
             <div class="min-w-0">
-                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Documento legal</p>
+                <p class="text-base font-semibold text-gray-900">Documento legal</p>
                 <h3 id="legal-leitor-titulo" class="text-base font-bold text-gray-900 mt-0.5">Carregando…</h3>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                    <span id="legal-leitor-versao" class="px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide text-white" style="background-color: #0b1f3a">VERSÃO —</span>
-                    <span id="legal-leitor-vigencia" class="text-[11px] text-gray-500"></span>
+                    <span id="legal-leitor-versao" class="px-1.5 py-0.5 rounded text-sm font-bold tracking-wide text-white" style="background-color: #0b1f3a">VERSÃO —</span>
+                    <span id="legal-leitor-vigencia" class="text-sm text-gray-500"></span>
                 </div>
             </div>
-            <button type="button" aria-label="Fechar" class="cursor-pointer text-gray-400 hover:text-gray-700 text-2xl leading-none"
+            <button type="button" aria-label="Fechar" class="cursor-pointer text-gray-500 hover:text-gray-700 text-2xl leading-none"
                     onclick="window.legalLeitor.fechar()">&times;</button>
         </div>
 
@@ -55,22 +55,22 @@
         </div>
 
         <div class="border-t border-gray-200 bg-white px-4 py-3">
-            <p id="legal-leitor-erro" class="empty:hidden text-[12px] text-red-600 mb-2"></p>
+            <p id="legal-leitor-erro" class="empty:hidden text-sm text-red-600 mb-2"></p>
 
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <div class="min-w-0">
-                    <p id="legal-leitor-pct" class="hidden text-[12px] font-semibold text-gray-700 tabular-nums" aria-live="polite">0% lido</p>
+                    <p id="legal-leitor-pct" class="hidden text-sm font-semibold text-gray-700 tabular-nums" aria-live="polite">0% lido</p>
                     {{-- versão pública em aba nova: sem data-link, senão o SPA sequestra a rota --}}
                     <a id="legal-leitor-publico" href="#" target="_blank" rel="noopener"
-                       class="text-[11px] text-gray-500 hover:underline">Abrir versão pública em nova aba</a>
+                       class="text-sm text-gray-500 hover:underline">Abrir versão pública em nova aba</a>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="window.legalLeitor.fechar()"
-                            class="cursor-pointer px-3 py-2 rounded border border-gray-300 text-[13px] text-gray-700 hover:bg-gray-50">Fechar</button>
+                            class="cursor-pointer min-h-10 px-3 py-2 rounded border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">Fechar</button>
                     {{-- NUNCA fica desabilitado: enquanto falta texto ele avança a leitura, no fim
                          ele confirma. Botão travado é o que fazia o usuário achar que quebrou. --}}
                     <button type="button" id="legal-leitor-confirmar" data-acao="rolar"
-                            class="hidden cursor-pointer px-4 py-2 rounded text-[13px] font-bold uppercase tracking-wide text-white hover:opacity-90"
+                            class="hidden cursor-pointer min-h-10 px-4 py-2 rounded text-sm font-semibold text-white hover:opacity-90"
                             style="background-color: #374151">Continuar lendo</button>
                 </div>
             </div>

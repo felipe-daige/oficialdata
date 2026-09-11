@@ -81,8 +81,8 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="flex items-start justify-between gap-4 mb-4 sm:mb-6">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Planos de Consulta</h1>
-                <p class="text-xs text-gray-500 mt-1">Comparativo operacional dos níveis de consulta para fornecedores, clientes e parceiros.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Planos de Consulta</h1>
+                <p class="text-sm text-gray-500 mt-1">Comparativo operacional dos níveis de consulta para fornecedores, clientes e parceiros.</p>
             </div>
             <a
                 href="/app/consultas"
@@ -98,14 +98,14 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Leitura Operacional</span>
+                <span class="text-base font-semibold text-gray-900">Leitura Operacional</span>
             </div>
             <div class="bg-white rounded border-l-4 border-l-blue-500 p-4">
                 <p class="text-sm text-gray-700">
                     Cada plano define o conjunto de consultas executadas por CNPJ. O custo é calculado por participante consultado e pela frequência de uso. O objetivo desta tela é facilitar a escolha do nível de cobertura mais adequado ao seu fluxo operacional.
                 </p>
                 @if(! $hasMadeFirstPurchase)
-                    <p class="text-xs text-gray-600 mt-2">
+                    <p class="text-sm text-gray-600 mt-2">
                         <span class="font-semibold text-gray-800">Período de teste:</span>
                         você tem até <strong>{{ $tetoTeste }} consultas gratuitas</strong> no plano Gratuito; depois, é só adicionar saldo para continuar consultando.
                     </p>
@@ -116,8 +116,8 @@
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-6">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                 <div class="flex items-center justify-between gap-3">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Comparativo de Planos</span>
-                    <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">Custo por CNPJ</span>
+                    <span class="text-base font-semibold text-gray-900">Comparativo de Planos</span>
+                    <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">Custo por CNPJ</span>
                 </div>
             </div>
 
@@ -125,12 +125,12 @@
                 <table class="min-w-full">
                     <thead>
                         <tr class="border-b border-gray-300">
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 whitespace-nowrap">Plano</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 whitespace-nowrap">Custo / CNPJ</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Cobertura</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50">Quando usar</th>
-                            <th class="px-3 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 whitespace-nowrap">Status</th>
-                            <th class="px-3 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide bg-gray-50 whitespace-nowrap">Ação</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Plano</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Custo / CNPJ</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Cobertura</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50">Quando usar</th>
+                            <th class="px-4 py-3 text-left text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Status</th>
+                            <th class="px-4 py-3 text-right text-sm font-semibold text-gray-600 bg-gray-50 whitespace-nowrap">Ação</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -157,26 +157,26 @@
                                     <div class="flex items-center gap-2">
                                         <span class="text-sm font-medium text-gray-900">{{ $plano['nome'] }}</span>
                                         @if($plano['popular'] && ! $plano['coming_soon'])
-                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">Popular</span>
+                                            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">Popular</span>
                                         @endif
                                     </div>
                                     @if($plano['descricao'])
-                                        <p class="text-[11px] text-gray-500 mt-1">{{ $plano['descricao'] }}</p>
+                                        <p class="text-sm text-gray-500 mt-1">{{ $plano['descricao'] }}</p>
                                     @endif
                                     @if(($plano['locked'] ?? false) && ! $isEmBreve)
-                                        <p class="text-[11px] text-gray-500 mt-1">Disponível após adicionar saldo.</p>
+                                        <p class="text-sm text-gray-500 mt-1">Disponível após adicionar saldo.</p>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 text-sm text-gray-700">
                                     @if($plano['coming_soon'])
-                                        <span class="text-gray-400 whitespace-nowrap">—</span>
+                                        <span class="text-gray-500 whitespace-nowrap">—</span>
                                     @elseif($plano['gratuito'])
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #047857">R$ 0,00</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857">R$ 0,00</span>
                                     @elseif($plano['promo'])
-                                        <div class="text-gray-400 line-through text-[11px] whitespace-nowrap">@brl((($plano['preco_original'] ?? 0)))</div>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap mt-1" style="background-color: #b45309">@brl($plano['valor_reais'])</span>
+                                        <div class="text-gray-500 line-through text-sm whitespace-nowrap">@brl((($plano['preco_original'] ?? 0)))</div>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap mt-1" style="background-color: #b45309">@brl($plano['valor_reais'])</span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #374151">@brl($plano['valor_reais'])</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #374151">@brl($plano['valor_reais'])</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 align-top">
@@ -190,41 +190,41 @@
                                                 @if($quebraAntes)
                                                     <div style="flex-basis: 100%; height: 0;"></div>
                                                 @endif
-                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium whitespace-nowrap" style="background-color: var(--ui-canvas); color: var(--ui-text-soft)">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-medium whitespace-nowrap" style="background-color: var(--ui-canvas); color: var(--ui-text-soft)">
                                                     {{ $consulta }}
                                                     @if($consultaEmBreve)
-                                                        <span class="inline-flex items-center px-1.5 py-0 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #ca8a04">Em breve</span>
+                                                        <span class="inline-flex items-center px-1.5 py-0 rounded text-sm font-semibold text-white" style="background-color: #ca8a04">Em breve</span>
                                                     @endif
                                                 </span>
                                             @endforeach
                                         </div>
                                     @else
-                                        <span class="text-xs text-gray-400">Cobertura em definição</span>
+                                        <span class="text-sm text-gray-500">Cobertura em definição</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3 align-top">
                                     @if(count($plano['casos_uso']))
                                         <div class="flex flex-wrap gap-1">
                                             @foreach($plano['casos_uso'] as $caso)
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">{{ $caso }}</span>
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">{{ $caso }}</span>
                                             @endforeach
                                         </div>
                                     @else
-                                        <span class="text-xs text-gray-400">Uso futuro</span>
+                                        <span class="text-sm text-gray-500">Uso futuro</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: {{ $statusHex }}">{{ $statusLabel }}</span>
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: {{ $statusHex }}">{{ $statusLabel }}</span>
                                 </td>
                                 <td class="px-3 py-3 text-right">
                                     @if($isEmBreve)
-                                        <span class="text-xs text-gray-400 whitespace-nowrap">Em breve</span>
+                                        <span class="text-sm text-gray-500 whitespace-nowrap">Em breve</span>
                                     @elseif($plano['locked'] ?? false)
-                                        <a href="/app/saldo" data-link class="text-xs text-gray-900 hover:text-gray-600 hover:underline">Adicionar saldo</a>
+                                        <a href="/app/saldo" data-link class="text-sm text-gray-900 hover:text-gray-600 hover:underline">Adicionar saldo</a>
                                     @elseif($plano['coming_soon'])
-                                        <span class="text-xs text-gray-400">Indisponível</span>
+                                        <span class="text-sm text-gray-500">Indisponível</span>
                                     @else
-                                        <a href="/app/consultas" data-link class="text-xs text-gray-900 hover:text-gray-600 hover:underline whitespace-nowrap">Usar plano</a>
+                                        <a href="/app/consultas" data-link class="text-sm text-gray-900 hover:text-gray-600 hover:underline whitespace-nowrap">Usar plano</a>
                                     @endif
                                 </td>
                             </tr>
@@ -257,32 +257,32 @@
                             <div class="min-w-0">
                                 <p class="text-sm font-medium text-gray-900">{{ $plano['nome'] }}</p>
                                 @if($plano['descricao'])
-                                    <p class="text-xs text-gray-500 mt-1">{{ $plano['descricao'] }}</p>
+                                    <p class="text-sm text-gray-500 mt-1">{{ $plano['descricao'] }}</p>
                                 @endif
                                 @if(($plano['locked'] ?? false) && ! $isEmBreve)
-                                    <p class="text-[11px] text-gray-500 mt-1">Disponível após adicionar saldo.</p>
+                                    <p class="text-sm text-gray-500 mt-1">Disponível após adicionar saldo.</p>
                                 @endif
                             </div>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: {{ $statusHex }}">{{ $statusLabel }}</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: {{ $statusHex }}">{{ $statusLabel }}</span>
                         </div>
                         <div class="grid grid-cols-1 gap-2 mt-3 text-sm text-gray-700">
                             <div>
-                                <p class="text-[10px] text-gray-400 uppercase">Custo / CNPJ</p>
+                                <p class="text-sm text-gray-500 uppercase">Custo / CNPJ</p>
                                 <p>
                                     @if($plano['coming_soon'])
                                         —
                                     @elseif($plano['gratuito'])
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #047857">R$ 0,00</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #047857">R$ 0,00</span>
                                     @elseif($plano['promo'])
-                                        <span class="text-gray-400 line-through text-[11px] whitespace-nowrap">@brl((($plano['preco_original'] ?? 0)))</span>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap mt-1" style="background-color: #b45309">@brl($plano['valor_reais'])</span>
+                                        <span class="text-gray-500 line-through text-sm whitespace-nowrap">@brl((($plano['preco_original'] ?? 0)))</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap mt-1" style="background-color: #b45309">@brl($plano['valor_reais'])</span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap" style="background-color: #374151">@brl($plano['valor_reais'])</span>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap" style="background-color: #374151">@brl($plano['valor_reais'])</span>
                                     @endif
                                 </p>
                             </div>
                             <div>
-                                <p class="text-[10px] text-gray-400 uppercase mb-1">Cobertura</p>
+                                <p class="text-sm text-gray-500 uppercase mb-1">Cobertura</p>
                                 @if(count($plano['consultas']))
                                     <div class="flex flex-wrap gap-1">
                                         @foreach($plano['consultas'] as $consulta)
@@ -293,39 +293,39 @@
                                             @if($quebraAntes)
                                                 <div style="flex-basis: 100%; height: 0;"></div>
                                             @endif
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium whitespace-nowrap" style="background-color: var(--ui-canvas); color: var(--ui-text-soft)">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-medium whitespace-nowrap" style="background-color: var(--ui-canvas); color: var(--ui-text-soft)">
                                                 {{ $consulta }}
                                                 @if($consultaEmBreve)
-                                                    <span class="inline-flex items-center px-1.5 py-0 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: #ca8a04">Em breve</span>
+                                                    <span class="inline-flex items-center px-1.5 py-0 rounded text-sm font-semibold text-white" style="background-color: #ca8a04">Em breve</span>
                                                 @endif
                                             </span>
                                         @endforeach
                                     </div>
                                 @else
-                                    <span class="text-xs text-gray-400">Cobertura em definição</span>
+                                    <span class="text-sm text-gray-500">Cobertura em definição</span>
                                 @endif
                             </div>
                             <div>
-                                <p class="text-[10px] text-gray-400 uppercase mb-1">Quando usar</p>
+                                <p class="text-sm text-gray-500 uppercase mb-1">Quando usar</p>
                                 @if(count($plano['casos_uso']))
                                     <div class="flex flex-wrap gap-1">
                                         @foreach($plano['casos_uso'] as $caso)
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">{{ $caso }}</span>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium" style="background-color: var(--ui-tint-purple-bg); color: var(--ui-tint-purple-text)">{{ $caso }}</span>
                                         @endforeach
                                     </div>
                                 @else
-                                    <span class="text-xs text-gray-400">Uso futuro</span>
+                                    <span class="text-sm text-gray-500">Uso futuro</span>
                                 @endif
                             </div>
                             <div>
                                 @if($isEmBreve)
-                                    <span class="text-xs text-gray-400 whitespace-nowrap">Em breve</span>
+                                    <span class="text-sm text-gray-500 whitespace-nowrap">Em breve</span>
                                 @elseif($plano['locked'] ?? false)
-                                    <a href="/app/saldo" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline">Adicionar saldo</a>
+                                    <a href="/app/saldo" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Adicionar saldo</a>
                                 @elseif($plano['coming_soon'])
-                                    <span class="text-xs text-gray-400">Indisponível</span>
+                                    <span class="text-sm text-gray-500">Indisponível</span>
                                 @else
-                                    <a href="/app/consultas" data-link class="text-xs text-gray-600 hover:text-gray-900 hover:underline whitespace-nowrap">Usar plano</a>
+                                    <a href="/app/consultas" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline whitespace-nowrap">Usar plano</a>
                                 @endif
                             </div>
                         </div>
@@ -336,13 +336,13 @@
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Simulador de Custo</span>
+                <span class="text-base font-semibold text-gray-900">Simulador de Custo</span>
             </div>
 
             <div class="px-4 py-4">
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
                     <div>
-                        <label for="calc-cnpjs" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Quantidade de CNPJs</label>
+                        <label for="calc-cnpjs" class="block text-sm font-semibold text-gray-600 mb-1">Quantidade de CNPJs</label>
                         <input
                             type="number"
                             id="calc-cnpjs"
@@ -355,7 +355,7 @@
                     </div>
 
                     <div>
-                        <label for="calc-frequencia" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Frequência</label>
+                        <label for="calc-frequencia" class="block text-sm font-semibold text-gray-600 mb-1">Frequência</label>
                         <select
                             id="calc-frequencia"
                             class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
@@ -367,7 +367,7 @@
                     </div>
 
                     <div>
-                        <label for="calc-plano" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Plano</label>
+                        <label for="calc-plano" class="block text-sm font-semibold text-gray-600 mb-1">Plano</label>
                         <select
                             id="calc-plano"
                             class="w-full px-3 py-2 border border-gray-300 rounded text-sm text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
@@ -381,10 +381,10 @@
                     </div>
 
                     <div class="border border-gray-300 rounded px-4 py-3">
-                        <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Custo mensal</p>
+                        <p class="text-sm font-semibold text-gray-600">Custo mensal</p>
                         <div class="flex items-baseline gap-2 mt-1">
                             <span class="text-lg font-bold text-gray-900" id="calc-valor">—</span>
-                            <span class="text-[11px] text-gray-500">/mês</span>
+                            <span class="text-sm text-gray-500">/mês</span>
                         </div>
                     </div>
                 </div>

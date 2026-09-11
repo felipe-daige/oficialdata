@@ -36,11 +36,14 @@ use Illuminate\Support\Facades\Log;
 class AvisoConsultaConcluidaService
 {
     /**
-     * Chaves que NÃO são fonte: `resultado_dados` mistura o cadastro do CNPJ na raiz com um bloco
-     * por fonte. `consultas_realizadas` é a lista autoritativa do que rodou, mas ela também carrega
-     * as chaves de controle.
+     * Chaves de plumbing que nunca foram consulta de coisa alguma.
+     *
+     * ⚠️ Isto NÃO é a lista de "o que não é fonte" — essa pergunta quem responde é o
+     * {@see FonteRegistry}, e mantê-la à mão aqui foi exatamente o defeito de 2026-09-04.
      */
     private const NAO_FONTES = ['consultas_realizadas', '_fontes_meta', '_alvo_contexto'];
+
+    public function __construct(private readonly FonteRegistry $fontes) {}
 
     public function avisar(?ConsultaLote $lote): void
     {
@@ -109,6 +112,38 @@ class AvisoConsultaConcluidaService
                     continue;
                 }
 
+                // 🔴 **Linha sem VEREDITO não vai para o e-mail.** `consultas_realizadas` guarda,
+                // junto das fontes, os pedaços internos do pipeline cadastral — `endereco`,
+                // `cnaes`, `qsa`, `historico_simples`. Eles não têm status nem documento, e o
+                // e-mail do lote 574 os imprimia como quatro linhas com "—", ainda anunciando
+                // "Consultamos 5 fontes oficiais" onde havia UMA. Célula vazia não é informação:
+                // faz o leitor procurar o que não existe e desconfiar do que está preenchido.
+                //
+                // ⚠️ O teste é ter STATUS, e não "estar no {@see FonteRegistry}". A diferença
+                // importa: fonte cuja chave o registry ainda não conhece sumiria do e-mail EM
+                // SILÊNCIO — o cliente pagou, o resultado existe na tela, e o aviso o esconde. É
+                // o modo de falha caro; a linha vazia é só feia. Medido em 2026-09-04: nenhuma
+                // chave da base tem status sem estar registrada, e o registry entra abaixo apenas
+                // para PROTEGER quem tem status mas é plumbing declarado.
+                if ($this->status($bloco) === null) {
+                    continue;
+                }
+
+                // Plumbing que um dia passe a carregar status também não é fonte. Só descarta
+                // quando o registry AFIRMA que a chave não é fonte E o bloco não trouxe documento
+                // — com documento arquivado, o cliente pagou por algo e o e-mail entrega.
+                if ($this->fontes->get($chave) === null && $this->documentoDoBloco($bloco) === null) {
+                    continue;
+                }
+
+                // 🔴 Um produto, uma linha. Quando o robô não emite, ele ainda grava bloco (para
+                // não sumir da tela) e a fonte paga entra no lugar: `consultas_realizadas` fica com
+                // as DUAS chaves do mesmo par, e o e-mail contava "2 fontes consultadas" da mesma
+                // CND Federal — uma delas com o desfecho que NÃO valeu. Ver lote 573 (2026-09-04).
+                if ($this->suplantadaPelaVendida($chave, $dados)) {
+                    continue;
+                }
+
                 $fontes[] = [
                     'chave' => $chave,
                     'status' => $this->status($bloco),
@@ -130,6 +165,19 @@ class AvisoConsultaConcluidaService
         }
 
         return $alvos;
+    }
+
+    /**
+     * A chave é a de um caminho DIRETO cujo produto já foi fechado pela chave VENDIDA? O
+     * pareamento mora no {@see CaminhoDiretoResolver}, que é quem decide a troca.
+     *
+     * @param  array<string, mixed>  $dados
+     */
+    private function suplantadaPelaVendida(string $chave, array $dados): bool
+    {
+        $vendida = array_search($chave, CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+
+        return $vendida !== false && is_array($dados[$vendida] ?? null) && $dados[$vendida] !== [];
     }
 
     /** Ao menos um comprovante ARQUIVADO — é ele que justifica o e-mail existir. */

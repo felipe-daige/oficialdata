@@ -21,7 +21,7 @@
     ],
     'contactPoint' => [
         '@type' => 'ContactPoint',
-        'telephone' => '+55-67-99984-4366',
+        'telephone' => '+55'.\App\Support\TelefoneBr::canonico(config('support.comercial_telefone')),
         'email' => \App\Support\Marca::emailContato(),
         'contactType' => 'customer support',
         'areaServed' => 'BR',
@@ -352,7 +352,7 @@
         }
         .od-tool__kicker {
             display: inline-block; border-radius: 999px; background: #eaf1fb;
-            padding: .3rem .8rem; font-size: .7rem; font-weight: 800;
+            padding: .3rem .8rem; font-size: 0.875rem; font-weight: 800;
             letter-spacing: .08em; text-transform: uppercase; color: #133a73;
         }
         .od-tool__card h2 {
@@ -370,7 +370,7 @@
         .od-tool__form input:focus {
             outline: none; border-color: #1e4fa0; box-shadow: 0 0 0 4px rgba(30, 79, 160, .14);
         }
-        .od-tool__examples { margin-top: .85rem; font-size: .8125rem; color: #6b7280; }
+        .od-tool__examples { margin-top: .85rem; font-size: 0.875rem; color: #6b7280; }
         .od-tool__examples a { color: #1e4fa0; text-decoration: underline; }
         .od-tool__facts { display: grid; gap: .75rem; align-content: start; }
         .od-tool__facts li {
@@ -378,7 +378,7 @@
             list-style: none;
         }
         .od-tool__facts strong { display: block; font-size: 1rem; font-weight: 700; color: #0b1f3a; }
-        .od-tool__facts span { font-size: .8125rem; color: #6b7280; line-height: 1.45; }
+        .od-tool__facts span { font-size: 0.875rem; color: #6b7280; line-height: 1.45; }
         /* O número que abre o catálogo é <button> (abre modal, não navega) mas precisa ler como o
            resto da lista: mesma fonte e mesmo peso do <strong> que o embrulha, com o sublinhado
            dizendo que dá para clicar. Tailwind v4 não põe `cursor: pointer` em <button>. */
@@ -776,7 +776,7 @@
                 <article class="od-price-step od-reveal">
                     <span class="od-price-step__number">Experimente</span>
                     <h3>Conta gratuita</h3>
-                    <p>Entre sem cartão, confirme seu e-mail para liberar o saldo de boas-vindas e use em consultas e recursos elegíveis.</p>
+                    <p>Entre sem cartão e receba saldo de boas-vindas com os benefícios do Corporativo durante o trial.</p>
                     <strong>@brl($trialSaldo) por {{ $trialDias }} dias</strong>
                 </article>
                 <article class="od-price-step od-price-step--accent od-reveal">
@@ -861,4 +861,3 @@
         </div>
     </section>
 </div>
-

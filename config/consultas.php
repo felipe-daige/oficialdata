@@ -96,7 +96,12 @@ return [
     // certificado já está pago). `webcidadao` NÃO entra — lá cada emissão gasta um captcha.
     // `assistido` entra aqui porque a etapa 1 NÃO faz chamada externa — o custo dela é trabalho
     // humano nosso, que vive no preço da fonte, não numa fatura de provedor.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'datageo', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia'],
+    // `pje` entrou em 2026-09-08: é o nosso container de RPA lendo a consulta pública, sem
+    // provedor e sem fatura (zero linhas em `provedor_custos`), exatamente como o `esaj` ao
+    // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
+    // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
+    // do InfoSimples para deixar rodar o que não custa nada.
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -167,10 +172,20 @@ return [
              * Forma curta (só a URL) quando o tribunal responde DIRETO; forma completa
              * (`['url' => …, 'via_proxy' => true]`) quando ele exige saída BR.
              *
-             * 🔴 A diferença é MEDIDA, não preferência: o TJSP responde `200` do host alemão e por
-             * isso NÃO passa pelo proxy — é o maior acervo do país e não pode depender de uma VM
-             * que pode cair. TJAL e TJAM resolvem o DNS daqui e estouram o tempo na conexão; pelo
-             * proxy de São Paulo respondem na hora.
+             * 🔴 A diferença era MEDIDA do host ALEMÃO: o TJSP respondia `200` direto e por isso
+             * NÃO passa pelo proxy; TJAL e TJAM não resolviam o DNS de lá e estouravam o tempo na
+             * conexão, respondendo na hora pelo proxy de São Paulo.
+             *
+             * ⚠️ **Essa justificativa caducou em 2026-09-06**, quando a produção mudou para São
+             * Paulo. Remedido em 2026-09-10 do host novo, SEM proxy: TJAL, TJCE, TJAC e TJAM
+             * respondem `200` com DNS em 0,02–0,37 s, e a relação por `DOCPARTE` sai idêntica pelas
+             * duas rotas (TJCE 431 · TJAC 10, exatos). Os `via_proxy => true` abaixo seguem ligados
+             * de propósito — desligar é mudança de comportamento e o proxy funciona —, mas quem os
+             * ler não deve procurar DNS quebrado: não há mais.
+             *
+             * 🔴 **Estar no Brasil NÃO dispensa proxy em geral.** A CNDT mede o inverso (TST aceita
+             * o IP alemão e dá 5/5 timeouts ao IP do datacenter BR): o eixo é o ASN de saída, não o
+             * país. Ver `docs/plataforma/egresso-e-proxies.md`.
              */
             'portais' => [
                 // ✅ PROVADO 2026-09-01, DIRETO: relação por CNPJ (1.000 processos) e ficha completa.
@@ -324,10 +339,15 @@ return [
                     'url' => env('ESAJ_TJMS_URL', 'https://esaj.tjms.jus.br'),
                     'via_proxy' => true,
                     // Segundo interruptor do 1º grau — ver `TjmsEsajPrimeiroGrauFonte::pronta()`.
-                    // Só ligue depois de um smoke por DOCPARTE devolver contador: sem o solve
-                    // plugado no provider, a origem responde o formulário com `200` e o parser
-                    // lê isso como "nada consta".
-                    'captcha_pronto' => (bool) env('ESAJ_TJMS_1G_CAPTCHA_PRONTO', false),
+                    //
+                    // ✅ LIGADO em 2026-09-11: o solve foi plugado (`EsajProvider::comCaptcha()`) e o
+                    // smoke por DOCPARTE devolveu contador — Itaú 500, Banco do Brasil 500, Magazine
+                    // Luiza 125, totais distintos por alvo. Antes disso o portal respondia o
+                    // FORMULÁRIO com `200`, que o parser lê como página não reconhecida.
+                    'captcha_pronto' => (bool) env('ESAJ_TJMS_1G_CAPTCHA_PRONTO', true),
+                    // O reCAPTCHA v3 é gasto NOSSO (~US$ 0,001 no CapSolver, ~7 s). Declarado aqui
+                    // para nascer em `provedor_custos` em vez de virar margem invisível.
+                    'custo_captcha' => (float) env('ESAJ_TJMS_CUSTO_CAPTCHA', 0.01),
                     'cadernos' => [
                         'primeiro-grau' => 'cpopg5',
                         'segundo-grau' => 'cposg5',
@@ -393,6 +413,39 @@ return [
             // Pausa entre requisições, em milissegundos. Educação com origem pública gratuita —
             // é o que mantém a porta aberta.
             'pausa_ms' => (int) env('ESAJ_PAUSA_MS', 350),
+        ],
+
+        /*
+         * ═══ SAJ de certidões — as duas etapas por HTTP, R$ 0,00 de origem ═══
+         *
+         * `sco/` do MESMO portal do `esaj` acima. Medido em 2026-09-11 do IP de produção: a
+         * conferência (`realizarDownload.do`) é HTTP puro; o protocolo (`salvarCadastro.do`)
+         * exige reCAPTCHA v3, conferido pelo servidor antes dos campos. Ver
+         * `App\Services\Consultas\Providers\SajCertidoesProvider`.
+         */
+        'saj_certidoes' => [
+            // TJMS entrou em 2026-09-11: mesmo produto SAJ (chave de captcha própria, modelos 91–95),
+            // com o DOWNLOAD provado sem ato (pedido inexistente → recado "Pedido não encontrado").
+            // O protocolo dele nunca foi exercido; a `certidao_tjms_direta` segue fora da liberação.
+            'portais' => [
+                'tjsp' => env('SAJ_CERTIDOES_TJSP_URL', 'https://esaj.tjsp.jus.br'),
+                'tjms' => env('SAJ_CERTIDOES_TJMS_URL', 'https://esaj.tjms.jus.br'),
+            ],
+            // 🔴 Protocolar é ATO JURÍDICO em nome do consultado. LIGADO em 2026-09-11, por decisão do
+            // dono do repo, depois de dois protocolos reais pelo motor com o token do CapSolver aceito:
+            // TJSP 100280308 (pedido #31) e TJMS 10678723 (pedido #32, certidão 596652 ENTREGUE).
+            // Vale só para PJ (`aplicavelPara` das diretas); PF segue na revenda. Desligar é uma env —
+            // a conferência continua saindo por aqui, porque quem a governa é `fontes_publicas_liberadas`.
+            'protocolo_direto' => (bool) env('SAJ_CERTIDOES_PROTOCOLO_DIRETO', true),
+            // A ação faz parte da assinatura do token; o provider a lê do JS da página e cai
+            // aqui só se a página mudar de forma.
+            'acao_recaptcha' => env('SAJ_CERTIDOES_ACAO_RECAPTCHA', 'consulta'),
+            // ~US$ 1 por mil tokens v3 no CapSolver: o que o ledger registra por protocolo.
+            'custo_captcha' => (float) env('SAJ_CERTIDOES_CUSTO_CAPTCHA', 0.01),
+            'timeout' => (int) env('SAJ_CERTIDOES_TIMEOUT', 30),
+            // Educação com origem pública gratuita: um protocolo são 5 requisições.
+            'pausa_ms' => (int) env('SAJ_CERTIDOES_PAUSA_MS', 300),
+            'rate_limit_por_segundo' => (float) env('SAJ_CERTIDOES_RPS', 1),
         ],
 
         /*
@@ -481,28 +534,49 @@ return [
             // para outro processo (medido: reusar devolve `200` com desafio novo no corpo).
             'custo_captcha' => (float) env('PJE_CONSULTA_API_CUSTO_CAPTCHA', 0.015),
             'portais' => [
+                /*
+                 * 🔴 `via_proxy_residencial` é MEDIDO, e a medida é do par TRIBUNAL × IP DE SAÍDA —
+                 * não do tribunal sozinho. Quem não declara nada usa o proxy (o default é `true`),
+                 * que é o lado seguro: pagar banda é caro, `403` numa consulta paga é pior.
+                 *
+                 * Medido em 2026-09-06, do IP do datacenter em São Paulo (Hostinger), no endpoint
+                 * REAL `pje-consulta-api/api/processos/dadosbasicos` com número inexistente — a
+                 * origem devolve `400`/`204` e nada é cobrado:
+                 *
+                 * | direto (proxy dispensado) | 6, 8, 9, 10, 11, 15, 16, 18, 20, 23, 24 |
+                 * | 403 direto, 200 pelo proxy | 2, 4, 5, 7, 13, 14, 17, 21, 22          |
+                 * | ambíguo, mantidos no proxy | 1 (`202`), 19 (`405`)                   |
+                 *
+                 * ⚠️ Sondar a PÁGINA engana: o TRT5 responde `200` em `/consultaprocessual/` e
+                 * `403` na API. Só a rota que o provider usa vale como prova.
+                 *
+                 * Direto também é mais RÁPIDO: 0,03–0,2 s contra 1,8–7,5 s pelo proxy.
+                 *
+                 * 🔴 TROCOU DE SERVIDOR? Esta tabela morre junto. Refazer a medição antes de
+                 * confiar nela — o método está em `docs/plataforma/egresso-e-proxies.md`.
+                 */
                 'trt1' => ['url' => env('PJE_CONSULTA_API_TRT1_URL', 'https://pje.trt1.jus.br')],  // Rio de Janeiro
                 'trt2' => ['url' => env('PJE_CONSULTA_API_TRT2_URL', 'https://pje.trt2.jus.br')],  // São Paulo — capital e Grande SP
                 'trt4' => ['url' => env('PJE_CONSULTA_API_TRT4_URL', 'https://pje.trt4.jus.br')],  // Rio Grande do Sul
                 'trt5' => ['url' => env('PJE_CONSULTA_API_TRT5_URL', 'https://pje.trt5.jus.br')],  // Bahia
-                'trt6' => ['url' => env('PJE_CONSULTA_API_TRT6_URL', 'https://pje.trt6.jus.br')],  // Pernambuco
+                'trt6' => ['url' => env('PJE_CONSULTA_API_TRT6_URL', 'https://pje.trt6.jus.br'), 'via_proxy_residencial' => false],  // Pernambuco
                 'trt7' => ['url' => env('PJE_CONSULTA_API_TRT7_URL', 'https://pje.trt7.jus.br')],  // Ceará
-                'trt8' => ['url' => env('PJE_CONSULTA_API_TRT8_URL', 'https://pje.trt8.jus.br')],  // Pará e Amapá
-                'trt9' => ['url' => env('PJE_CONSULTA_API_TRT9_URL', 'https://pje.trt9.jus.br')],  // Paraná
-                'trt10' => ['url' => env('PJE_CONSULTA_API_TRT10_URL', 'https://pje.trt10.jus.br')],  // Distrito Federal e Tocantins
-                'trt11' => ['url' => env('PJE_CONSULTA_API_TRT11_URL', 'https://pje.trt11.jus.br')],  // Amazonas e Roraima
+                'trt8' => ['url' => env('PJE_CONSULTA_API_TRT8_URL', 'https://pje.trt8.jus.br'), 'via_proxy_residencial' => false],  // Pará e Amapá
+                'trt9' => ['url' => env('PJE_CONSULTA_API_TRT9_URL', 'https://pje.trt9.jus.br'), 'via_proxy_residencial' => false],  // Paraná
+                'trt10' => ['url' => env('PJE_CONSULTA_API_TRT10_URL', 'https://pje.trt10.jus.br'), 'via_proxy_residencial' => false],  // Distrito Federal e Tocantins
+                'trt11' => ['url' => env('PJE_CONSULTA_API_TRT11_URL', 'https://pje.trt11.jus.br'), 'via_proxy_residencial' => false],  // Amazonas e Roraima
                 'trt13' => ['url' => env('PJE_CONSULTA_API_TRT13_URL', 'https://pje.trt13.jus.br')],  // Paraíba
                 'trt14' => ['url' => env('PJE_CONSULTA_API_TRT14_URL', 'https://pje.trt14.jus.br')],  // Rondônia e Acre
-                'trt15' => ['url' => env('PJE_CONSULTA_API_TRT15_URL', 'https://pje.trt15.jus.br')],  // São Paulo — Campinas e interior
-                'trt16' => ['url' => env('PJE_CONSULTA_API_TRT16_URL', 'https://pje.trt16.jus.br')],  // Maranhão
+                'trt15' => ['url' => env('PJE_CONSULTA_API_TRT15_URL', 'https://pje.trt15.jus.br'), 'via_proxy_residencial' => false],  // São Paulo — Campinas e interior
+                'trt16' => ['url' => env('PJE_CONSULTA_API_TRT16_URL', 'https://pje.trt16.jus.br'), 'via_proxy_residencial' => false],  // Maranhão
                 'trt17' => ['url' => env('PJE_CONSULTA_API_TRT17_URL', 'https://pje.trt17.jus.br')],  // Espírito Santo
-                'trt18' => ['url' => env('PJE_CONSULTA_API_TRT18_URL', 'https://pje.trt18.jus.br')],  // Goiás
+                'trt18' => ['url' => env('PJE_CONSULTA_API_TRT18_URL', 'https://pje.trt18.jus.br'), 'via_proxy_residencial' => false],  // Goiás
                 'trt19' => ['url' => env('PJE_CONSULTA_API_TRT19_URL', 'https://pje.trt19.jus.br')],  // Alagoas
-                'trt20' => ['url' => env('PJE_CONSULTA_API_TRT20_URL', 'https://pje.trt20.jus.br')],  // Sergipe
+                'trt20' => ['url' => env('PJE_CONSULTA_API_TRT20_URL', 'https://pje.trt20.jus.br'), 'via_proxy_residencial' => false],  // Sergipe
                 'trt21' => ['url' => env('PJE_CONSULTA_API_TRT21_URL', 'https://pje.trt21.jus.br')],  // Rio Grande do Norte
                 'trt22' => ['url' => env('PJE_CONSULTA_API_TRT22_URL', 'https://pje.trt22.jus.br')],  // Piauí
-                'trt23' => ['url' => env('PJE_CONSULTA_API_TRT23_URL', 'https://pje.trt23.jus.br')],  // Mato Grosso
-                'trt24' => ['url' => env('PJE_CONSULTA_API_TRT24_URL', 'https://pje.trt24.jus.br')],  // Mato Grosso do Sul
+                'trt23' => ['url' => env('PJE_CONSULTA_API_TRT23_URL', 'https://pje.trt23.jus.br'), 'via_proxy_residencial' => false],  // Mato Grosso
+                'trt24' => ['url' => env('PJE_CONSULTA_API_TRT24_URL', 'https://pje.trt24.jus.br'), 'via_proxy_residencial' => false],  // Mato Grosso do Sul
             ],
         ],
 
@@ -598,6 +672,58 @@ return [
             // Latência medida no 1º lote real — null = não medido (nunca estimativa).
             'latencia_p50_s' => env('PORTAL_TRANSPARENCIA_LATENCIA_P50_S') !== null ? (int) env('PORTAL_TRANSPARENCIA_LATENCIA_P50_S') : null,
             'latencia_p95_s' => env('PORTAL_TRANSPARENCIA_LATENCIA_P95_S') !== null ? (int) env('PORTAL_TRANSPARENCIA_LATENCIA_P95_S') : null,
+
+            /*
+             * ═══ Comprovante OFICIAL: a página do PORTAL, impressa ═══
+             *
+             * A API acima é dado; isto é PAPEL. A CGU não emite certidão por estes cadastros, então
+             * a peça de maior qualidade que a fonte admite é a página de detalhe da sanção no
+             * portal HTML — a mesma que a revenda InfoSimples entregava como `site_receipt`.
+             *
+             * 🔴 Nasce DESLIGADO. Ligar significa: gastar ~US$ 0,002 de CapSolver por token de AWS
+             * WAF, ocupar o contêiner de RPA por ~20 s e depender do proxy BR — tudo isso só no
+             * desfecho POSITIVO, que nestas fontes é raro. Quem liga aceita esse custo.
+             */
+            'comprovante_oficial' => filter_var(env('PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL', false), FILTER_VALIDATE_BOOLEAN),
+            // Vida do cookie `aws-waf-token` no cache. Curta de propósito: ele vence sozinho e tem
+            // orçamento de requisições, e token vencido custa uma ida e volta ao portal.
+            'waf_token_ttl' => (int) env('PORTAL_TRANSPARENCIA_WAF_TTL', 300),
+            // User-Agent do consumo. 🔴 O WAF pontua o UA junto do cookie: o padrão do cliente HTTP
+            // (e o `HeadlessChrome` do chromium) leva 403 pelo MESMO IP em que um navegador passa.
+            'user_agent' => env(
+                'PORTAL_TRANSPARENCIA_USER_AGENT',
+                'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+            ),
+            // Teto de linhas lidas da busca do portal ao procurar a página de detalhe do alvo.
+            'comprovante_max_linhas' => (int) env('PORTAL_TRANSPARENCIA_COMPROVANTE_MAX_LINHAS', 30),
+            // Espera, no navegador, entre o `200` e o print: a página é SPA e o conteúdo chega por
+            // AJAX. Curta demais imprime o esqueleto — um PDF que parece documento e não é.
+            'comprovante_espera_ms' => (int) env('PORTAL_TRANSPARENCIA_COMPROVANTE_ESPERA_MS', 3500),
+            'comprovante_timeout' => (int) env('PORTAL_TRANSPARENCIA_COMPROVANTE_TIMEOUT', 120),
+        ],
+
+        /*
+         * TCU — webservices públicos oficiais, SEM AUTENTICAÇÃO, no lugar da revenda InfoSimples
+         * de `certidao_tcu`, `tcu_cni_inidoneo` e `tcu_cni_inabilitado`. Medido ao vivo em
+         * 2026-09-04 (`docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`).
+         *
+         * 🔴 `base_url_cni` NÃO valida corpo vazio: um POST sem filtro devolve a lista nacional
+         * inteira. `TcuCertidoesProvider` nunca chama sem documento de 11/14 dígitos.
+         */
+        'tcu_certidoes' => [
+            'base_url_certidoes' => env('TCU_CERTIDOES_BASE_URL', 'https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes'),
+            'base_url_cni' => env('TCU_CNI_BASE_URL', 'https://certidoes.apps.tcu.gov.br/api/publico'),
+            'timeout' => (int) env('TCU_CERTIDOES_TIMEOUT', 30),
+            // 🔴 Kill-switch do DOCUMENTO oficial, não da consulta. Desligado, as 3 fontes seguem
+            // entregando veredito pelo caminho nativo e o comprovante volta a ser o sintético —
+            // é a saída sem deploy caso o TCU mude o captcha ou o endpoint da certidão.
+            'emitir_certidao' => filter_var(env('TCU_CERTIDOES_EMITIR_PDF', true), FILTER_VALIDATE_BOOLEAN),
+            // Orçamento da prova de trabalho do captcha Altcha do portal de certidões (`AltchaPow`).
+            // Medido no contêiner do app: ~10 s por emissão. O teto existe para que um aumento de
+            // dificuldade na origem não prenda o worker — estourou, a consulta sai sem PDF.
+            'pow_teto_segundos' => (int) env('TCU_CERTIDOES_POW_TETO_S', 45),
+            'latencia_p50_s' => env('TCU_CERTIDOES_LATENCIA_P50_S') !== null ? (int) env('TCU_CERTIDOES_LATENCIA_P50_S') : null,
+            'latencia_p95_s' => env('TCU_CERTIDOES_LATENCIA_P95_S') !== null ? (int) env('TCU_CERTIDOES_LATENCIA_P95_S') : null,
         ],
 
         'siam' => [
@@ -646,6 +772,20 @@ return [
             // do filtro, que é o que o resultado declara. Nome curto casa milhares (3.401 em
             // `%POSTO%`): sem teto, uma consulta traria 5,8 MB para dentro do resultado.
             'max_feicoes' => (int) env('DATAGEO_MAX_FEICOES', 200),
+        ],
+        // GeoSampa — GeoServer público do MUNICÍPIO de São Paulo (SMUL/Prodam). Irmão do `datageo`
+        // no protocolo (WFS 2.0.0, sem token, R$ 0) e diferente na pergunta: aqui a consulta é
+        // ESPACIAL — o SQL do imóvel vira geometria e se pergunta o que incide sobre ela.
+        //
+        // 🔴 A URL é a do subdomínio de DADO (`wfs.`). Os portais INTERATIVOS da Prodam
+        // (`iptu.`, `duc.`, `geosampa.`, `itbi.`) estão atrás de F5 TSPD com desafio de imagem e
+        // recusam cliente HTTP; medido em 2026-09-08. Não trocar por eles.
+        'geosampa' => [
+            'base_url' => env('GEOSAMPA_BASE_URL', 'http://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs'),
+            'timeout' => (int) env('GEOSAMPA_TIMEOUT', 45),
+            // Teto de feições DETALHADAS. `totalFeatures` continua trazendo o total real do filtro
+            // espacial, então o corte aparece no resultado e nunca some em silêncio.
+            'max_feicoes' => (int) env('GEOSAMPA_MAX_FEICOES', 200),
         ],
         // Direct Data v3 — 2º provedor. Cobre o que a InfoSimples não tem: veículo por CPF
         // nacional, varredura processual por parte, vínculo societário com entrada E saída.
@@ -974,6 +1114,17 @@ return [
     'cnep_provider' => env('CONSULTAS_CNEP_PROVIDER', 'infosimples'),
     'cepim_provider' => env('CONSULTAS_CEPIM_PROVIDER', 'infosimples'),
     'leniencia_provider' => env('CONSULTAS_LENIENCIA_PROVIDER', 'infosimples'),
+    // CEAF é a 5ª da família — ficou de fora da leva de 2026-09-04, migrada depois (mesmo padrão).
+    'ceaf_provider' => env('CONSULTAS_CEAF_PROVIDER', 'infosimples'),
+
+    // Troca STAGED das 3 fontes do TCU: qual provider cada uma usa. `infosimples` (default) é a
+    // revenda atual; `tcu_certidoes` é o webservice público SEM AUTENTICAÇÃO do TCU
+    // (`docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`). Grátis, sem captcha,
+    // sem chave. Reversível sem deploy, por fonte — `chave`/`slug`/`custoCreditos` não mudam.
+    // ENV: CONSULTAS_{CERTIDAO_TCU,TCU_CNI_INIDONEO,TCU_CNI_INABILITADO}_PROVIDER.
+    'certidao_tcu_provider' => env('CONSULTAS_CERTIDAO_TCU_PROVIDER', 'infosimples'),
+    'tcu_cni_inidoneo_provider' => env('CONSULTAS_TCU_CNI_INIDONEO_PROVIDER', 'infosimples'),
+    'tcu_cni_inabilitado_provider' => env('CONSULTAS_TCU_CNI_INABILITADO_PROVIDER', 'infosimples'),
 
     // GUARD DE TESTE: se NÃO vazio, só estes CNPJs (14 dígitos, CSV) realmente chamam o
     // InfoSimples — qualquer outro é bloqueado ANTES da chamada (sem cobrança). Use durante os
@@ -1014,6 +1165,8 @@ return [
         'sigef_detalhes_parcela' => 'o SIGEF/INCRA é lento e pode levar 1–2 minutos',
         'cenprot_sp_protestos' => 'a central de protestos de SP pode levar 1–3 minutos',
         'certidao_tjsp' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
+        'certidao_tjsp_civel_2grau' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
+        'certidao_tjsp_criminal_eproc' => 'o portal de certidões do TJSP é lento na hora de baixar a certidão',
         // 🔴 MEDIDO em 2026-09-03: 74,9 s para 30 processos (a paga que ela substituiu levava
         // 9,3 s). O tempo é o preço de abrir 25 fichas em vez de devolver 30 números crus — mas
         // sem este aviso o cliente encara um minuto e meio de tela parada achando que travou.
@@ -1036,18 +1189,29 @@ return [
         // Vertical advocacia (grupos novos do strip — só aparecem em lote avulso).
         'certidao_stj' => 'certidoes_judiciais',
         'certidao_trf' => 'certidoes_judiciais',
+        'certidao_trf_criminal' => 'certidoes_judiciais',
         'ceat_trt' => 'certidoes_judiciais',
+        'ceat_trt_digital' => 'certidoes_judiciais',
         'certidao_mpt' => 'certidoes_judiciais',
         'certidao_mpf' => 'certidoes_judiciais',
         'certidao_tjms' => 'certidoes_judiciais',
+        'certidao_tjms_direta' => 'certidoes_judiciais',
         'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
+        'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
+        'certidao_tjsp_criminal_2grau' => 'certidoes_judiciais',
+        'certidao_tjsp_criminal_eproc' => 'certidoes_judiciais',
         // As 5 certidões de DISTRIBUIÇÃO do TJSP (família `pedido-certidao`, sem GOV.BR).
         'certidao_tjsp_falencias' => 'certidoes_judiciais',
         'certidao_tjsp_inventarios' => 'certidoes_judiciais',
         'certidao_tjsp_civel' => 'certidoes_judiciais',
         'certidao_tjsp_criminal' => 'certidoes_judiciais',
         'certidao_tjsp_execucao_penal' => 'certidoes_judiciais',
+        'certidao_tjsp_falencias_direta' => 'certidoes_judiciais',
+        'certidao_tjsp_inventarios_direta' => 'certidoes_judiciais',
+        'certidao_tjsp_civel_direta' => 'certidoes_judiciais',
+        'certidao_tjsp_criminal_direta' => 'certidoes_judiciais',
+        'certidao_tjsp_execucao_penal_direta' => 'certidoes_judiciais',
         'certidao_tjsc' => 'certidoes_judiciais',
         'certidao_trf3' => 'certidoes_judiciais',
         'certidao_trf6_civel' => 'certidoes_judiciais',
@@ -1062,7 +1226,16 @@ return [
          */
         'tjmg_pje_processos' => 'processual',
         'sefaz_mg_cadin' => 'passivo',
+        'sefaz_sp_cadin' => 'passivo',
         'certidao_florestal_mg' => 'ambiental',
+        'cetesb_cnd' => 'ambiental',
+        // Societária: o RCPJ é o registro das PJs que a Junta não guarda.
+        'cartorio_pj_certidao' => 'cadastrais',
+        'svma_certidao_ambiental' => 'ambiental',
+        // Multa administrativa é dívida do IMÓVEL, como o IPTU — etapa de passivo, não ambiental.
+        'pref_sp_multas_unai' => 'passivos',
+        'certidao_mpsp_civel' => 'certidoes_judiciais',
+        'certidao_mpsp_criminal' => 'certidoes_judiciais',
         'sefaz_mg_protesto' => 'passivo',
         'certidao_tcu' => 'integridade',
         'improbidade' => 'integridade',
@@ -1115,6 +1288,19 @@ return [
         'cetesb_areas_contaminadas' => 'ambiental',
         'cnd_municipal_direta' => 'certidoes_estaduais',
         'cnd_estadual_direta_mg' => 'certidoes_estaduais',
+        'geosampa_melhoramento_viario' => 'imoveis',
+        'geosampa_tombamento' => 'imoveis',
+        'geosampa_areas_contaminadas' => 'imoveis',
+        'geosampa_geotecnico' => 'imoveis',
+        'geosampa_desapropriacao' => 'imoveis',
+        'geosampa_metro_cptm' => 'imoveis',
+        // Certidão FEDERAL, mas a etapa é a do IMÓVEL de propósito: o strip agrupa pelo que o
+        // cliente está fazendo, e quem pede a certidão da obra está lendo o checklist do imóvel —
+        // não a regularidade de uma empresa. Ver `CndObraFonte`.
+        'cnd_obra' => 'imoveis',
+        'geosampa_imovel_notificado' => 'imoveis',
+        'geosampa_tca' => 'imoveis',
+        'geosampa_vegetacao_significativa' => 'imoveis',
         'sigef_parcelas' => 'imoveis',
         'sigef_detalhes_parcela' => 'imoveis',
         'vinculos_societarios' => 'patrimonio',
@@ -1143,7 +1329,14 @@ return [
         'pref_sp_ccm' => 'cadastrais',
         'jucesp_ficha' => 'cadastrais',
         'jucesp_completa' => 'cadastrais',
+        'jucesp_simplificada' => 'cadastrais',
+        'jucesp_documentos' => 'cadastrais',
+        'jucesp_documento' => 'cadastrais',
         'jucesp_nire_socio' => 'cadastrais',
+        // Caminho DIRETO da linha acima (robô próprio, R$ 0,00): a chave PERSISTIDA é a do
+        // caminho que rodou, então o presenter precisa conhecê-la ou a entrega some da tela —
+        // foi o buraco do lote 553 com a `cnd_federal_direta`.
+        'jucesp_nire_socio_direta' => 'cadastrais',
         'anvisa_empresa' => 'cadastrais',
         'pm_sp_licenca_bombeiros' => 'cadastrais',
         'sivisa_sp' => 'cadastrais',
@@ -1207,21 +1400,38 @@ return [
         'sintegra' => 'SINTEGRA',
         'certidao_stj' => 'Certidão STJ',
         'certidao_trf' => 'Certidão Justiça Federal (TRFs)',
+        'certidao_trf_criminal' => 'Certidão Criminal da Justiça Federal (TRFs)',
         'ceat_trt' => 'CEAT — Ações Trabalhistas (TRT da sede)',
+        'ceat_trt_digital' => 'CEAT Digital — Ações Trabalhistas eletrônicas (PJe)',
         'certidao_mpt' => 'Certidão MPT (feitos trabalhistas)',
         'certidao_mpf' => 'Certidão MPF',
         // Sem "(2 etapas)" no nome: a vitrine já mostra o chip "2 etapas" no rodapé do card, e o
         // sufixo comia duas linhas do título (que corta em 2) para repetir o chip vizinho.
         'certidao_tjms' => 'Certidão Cível TJMS',
+        'certidao_tjms_direta' => 'Certidão Cível TJMS',
         'certidao_tjrj' => 'Certidão Cível TJRJ',
-        'certidao_tjsp' => 'Certidão Cível TJSP',
+        // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
+        // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
+        // precisa das DUAS (o TJSP manda complementar uma com a outra). Enquanto se chamou
+        // "Certidão Cível TJSP" era indistinguível da irmã do SAJ — e foi assim que ela passou por
+        // duplicata e ficou fora da vitrine. Travado por `TjspPedidoCertidaoFonteTest`.
+        'certidao_tjsp' => 'Certidão Cível TJSP — eproc (1º grau)',
+        'certidao_tjsp_civel_2grau' => 'Certidão de Distribuição Cível — 2º grau (TJSP)',
+        'certidao_tjsp_criminal_2grau' => 'Certidão de Distribuição Criminal — 2º grau (TJSP)',
+        'certidao_tjsp_criminal_eproc' => 'Certidão Criminal TJSP — eproc (1º grau)',
         // O rótulo diz o OBJETO da distribuição, não o modelo da origem: é por ele que o comprador
         // reconhece o documento que o cartório/contrato pede.
         'certidao_tjsp_falencias' => 'Certidão de Falências e Recuperações (TJSP)',
         'certidao_tjsp_inventarios' => 'Certidão de Inventários e Testamentos (TJSP)',
-        'certidao_tjsp_civel' => 'Certidão de Distribuição Cível (TJSP)',
+        'certidao_tjsp_civel' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
         'certidao_tjsp_criminal' => 'Certidão de Distribuição Criminal (TJSP)',
         'certidao_tjsp_execucao_penal' => 'Certidão de Execução Criminal (TJSP)',
+        // Mesmo nome de PRODUTO dos caminhos diretos: a rota de execução é detalhe nosso.
+        'certidao_tjsp_falencias_direta' => 'Certidão de Falências e Recuperações (TJSP)',
+        'certidao_tjsp_inventarios_direta' => 'Certidão de Inventários e Testamentos (TJSP)',
+        'certidao_tjsp_civel_direta' => 'Certidão de Distribuição Cível — SAJ (TJSP)',
+        'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal (TJSP)',
+        'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal (TJSP)',
         'certidao_tjsc' => 'Certidão TJSC',
         'certidao_trf3' => 'Certidão de Distribuição TRF3',
         // O rótulo diz MINAS GERAIS, não "6ª Região": a sigla não localiza ninguém que não seja do
@@ -1233,7 +1443,14 @@ return [
         'certidao_trf6_criminal' => 'Certidão Criminal da Justiça Federal de Minas Gerais (TRF6)',
         'tjmg_processos' => 'Processos no TJMG (Minas Gerais)',
         'sefaz_mg_cadin' => 'CADIN de Minas Gerais (SEFAZ-MG)',
+        'sefaz_sp_cadin' => 'CADIN do Estado de São Paulo (SEFAZ-SP)',
         'certidao_florestal_mg' => 'Certidão de Regularidade Florestal (IEF-MG)',
+        'cetesb_cnd' => 'Certidão Negativa de Débitos Ambientais (CETESB-SP)',
+        'cartorio_pj_certidao' => 'Certidão do Cartório de Registro Civil de PJ (RCPJ)',
+        'svma_certidao_ambiental' => 'Certidão Ambiental — multas e denúncias (SVMA-SP)',
+        'pref_sp_multas_unai' => 'Certidão de Auto de Multa — UNAI (Prefeitura de SP)',
+        'certidao_mpsp_civel' => 'Certidão Cível (MPSP)',
+        'certidao_mpsp_criminal' => 'Certidão Criminal (MPSP)',
         'sefaz_mg_protesto' => 'Protesto de Dívida Ativa de Minas Gerais (SEFAZ-MG)',
         'certidao_tcu' => 'TCU — Consolidada (inidôneos/inabilitados)',
         'improbidade' => 'CNJ — Improbidade Administrativa',
@@ -1268,6 +1485,16 @@ return [
         'cetesb_licenciamento' => 'Licenciamento Ambiental de São Paulo (CETESB)',
         'cetesb_areas_contaminadas' => 'Áreas Contaminadas de São Paulo (CETESB)',
         'siam_processos' => 'Processos Ambientais de Minas Gerais (SIAM/MG)',
+        'geosampa_melhoramento_viario' => 'Melhoramento Viário de São Paulo (GeoSampa)',
+        'geosampa_tombamento' => 'Tombamento e Patrimônio Cultural de São Paulo (GeoSampa)',
+        'geosampa_areas_contaminadas' => 'Áreas Contaminadas por imóvel de São Paulo (GeoSampa/SVMA)',
+        'geosampa_geotecnico' => 'Restrições Geotécnicas do terreno em São Paulo (GeoSampa)',
+        'geosampa_desapropriacao' => 'Desapropriação do imóvel em São Paulo (GeoSampa/PIDE)',
+        'geosampa_metro_cptm' => 'Metrô e CPTM sobre o imóvel em São Paulo (GeoSampa)',
+        'cnd_obra' => 'Certidão de Regularidade Fiscal de Obra (CNO)',
+        'geosampa_imovel_notificado' => 'Imóvel Notificado por Função Social — PEUC (GeoSampa)',
+        'geosampa_tca' => 'Termo de Compromisso Ambiental — TCA (GeoSampa/SVMA)',
+        'geosampa_vegetacao_significativa' => 'Vegetação Significativa do lote (GeoSampa)',
         // Mesmo nome da `cnd_municipal`, de propósito: os dois são o MESMO produto, e este rótulo
         // aparece na barra de progresso e no histórico. "(prefeitura direta)" ali contava ao
         // comprador qual fornecedor respondeu o pedido dele, que é informação nossa, não dele.
@@ -1433,7 +1660,11 @@ return [
         'pref_sp_ccm' => 'Prefeitura de São Paulo — CCM',
         'jucesp_ficha' => 'JUCESP — Ficha cadastral (quadro societário)',
         'jucesp_completa' => 'JUCESP — Ficha completa (histórico de atos)',
+        'jucesp_simplificada' => 'JUCESP — Certidão Simplificada',
+        'jucesp_documentos' => 'JUCESP — Documentos arquivados (contrato social e alterações)',
+        'jucesp_documento' => 'JUCESP — Inteiro teor de ato arquivado',
         'jucesp_nire_socio' => 'JUCESP — Empresas do sócio (busca inversa)',
+        'jucesp_nire_socio_direta' => 'JUCESP — Empresas do sócio (busca inversa)',
         'anvisa_empresa' => 'ANVISA — Autorização de Funcionamento (AFE)',
         'pm_sp_licenca_bombeiros' => 'Bombeiros SP — AVCB/CLCB do endereço',
         'sivisa_sp' => 'SIVISA-SP — Licença sanitária estadual',
@@ -1785,7 +2016,9 @@ return [
         // `cnd_federal`. Ali ela é auditável, editável sem deploy e some junto com o plano —
         // ver `FontesInclusasResolver`. Zerar aqui atropelaria esse eixo inteiro.
         'cnd_federal_direta' => (float) env('CONSULTA_CREDITOS_CND_FEDERAL', 0.40),
-        // ⚠️ Ver também `consultas.cnd_federal_direta.fallback_pago`, logo abaixo desta seção.
+        // ⚠️ Não existe `consultas.cnd_federal_direta.fallback_pago` — a chave saiu junto com a
+        // decisão SEM FALLBACK de 2026-09-04 (docblock do `RfbCertidoesProvider`). Conferido em
+        // 2026-09-10: o que o robô não entrega não cai na revenda paga, e ninguém é cobrado.
         'cndt' => (float) env('CONSULTA_CREDITOS_CNDT', 0.40),
         'crf_fgts' => (float) env('CONSULTA_CREDITOS_CRF_FGTS', 0.40),
         'cnd_estadual' => (float) env('CONSULTA_CREDITOS_CND_ESTADUAL', 0.40),
@@ -1797,12 +2030,25 @@ return [
         // cujo estorno usa precosVenda (não este valor); aqui é fallback/consistência.
         'certidao_stj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_STJ', 1.00),
         'certidao_trf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF', 1.00),
+        'certidao_trf_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF_CRIMINAL', 1.00),
         'ceat_trt' => (float) env('CONSULTA_CREDITOS_CEAT_TRT', 1.00),
+        'ceat_trt_digital' => (float) env('CONSULTA_CREDITOS_CEAT_TRT_DIGITAL', 1.00),
         'certidao_mpt' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPT', 1.00),
         'certidao_mpf' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPF', 1.00),
         'certidao_tjms' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMS', 1.00),
+        // Mesma env da vendida: o preço é do PRODUTO.
+        'certidao_tjms_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMS', 1.00),
         'certidao_tjrj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
+        'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),
+        // 🔴 R$ 1,00, e NÃO os R$ 2,00 das irmãs: aquele preço paga as N conferências pagas da
+        // etapa 2 na InfoSimples. Aqui a origem não cobra custas e não há chamada a provedor
+        // nenhum — o que se vende é requerer, acompanhar por 5 dias úteis e arquivar.
+        'certidao_tjsp_criminal_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_2GRAU', 1.00),
+        // 2 etapas na InfoSimples (pedido ~R$ 0,26 + N conferências a R$ 0,24), como a irmã cível
+        // do eproc — por isso R$ 2,00 e não o R$ 1,00 da criminal de 2º grau, que sai por
+        // requerimento gratuito ao DEPRO e não tem custo de provedor.
+        'certidao_tjsp_criminal_eproc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL_EPROC', 2.00),
         // Distribuição do TJSP: 2 etapas (pedido R$ 0,04 adicional + N conferências de R$ 0,20),
         // mesma conta que já pôs TJMS/TJRJ/TJSP/TJSC em R$ 2,00 — a R$ 1,00 a margem vira negativa
         // no pior caso de polling.
@@ -1811,6 +2057,13 @@ return [
         'certidao_tjsp_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 2.00),
         'certidao_tjsp_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 2.00),
         'certidao_tjsp_execucao_penal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 2.00),
+        // 🔴 Os caminhos diretos leem a MESMA env da vendida: o preço é do PRODUTO. Zero aqui daria
+        // a certidão de graça a todo plano quando o caminho direto fosse ligado.
+        'certidao_tjsp_falencias_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_FALENCIAS', 2.00),
+        'certidao_tjsp_inventarios_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_INVENTARIOS', 2.00),
+        'certidao_tjsp_civel_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 2.00),
+        'certidao_tjsp_criminal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 2.00),
+        'certidao_tjsp_execucao_penal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 2.00),
         'certidao_tjsc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSC', 2.00),
         'certidao_trf3' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TRF3', 1.00),
         // `tipo_certidao` é escalar na origem: cível e criminal são DUAS chamadas pagas
@@ -1824,10 +2077,16 @@ return [
         'certidao_tjmg_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMG_CIVEL', 1.00),
         'certidao_tjmg_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMG_CRIMINAL', 1.00),
         'sefaz_mg_cadin' => (float) env('CONSULTA_CREDITOS_SEFAZ_MG_CADIN', 1.00),
+        'sefaz_sp_cadin' => (float) env('CONSULTA_CREDITOS_SEFAZ_SP_CADIN', 1.00),
         // 🔴 Nasce em 0,00 DE PROPÓSITO, e `pronta()` recusa vender a zero: o preço desta fonte
         // paga TRABALHO HUMANO por pedido (protocolo no SEI) mais a DAE do estado, e só o dono
         // pode dizer quanto é. Definir o número aqui liga a venda.
         'certidao_florestal_mg' => (float) env('CONSULTA_CREDITOS_CERTIDAO_FLORESTAL_MG', 0.00),
+        // Preço vem do emolumento (UFESP) + margem, em `FontePrecoDinamico` — este stub fica 0.
+        'cetesb_cnd' => (float) env('CONSULTA_CREDITOS_CETESB_CND', 0.00),
+        // 0,00 porque o preço é DINÂMICO (emolumento + margem do tier), como o do ONR e o da
+        // CETESB: quem responde é `precoPara()`, nunca esta tabela.
+        'cartorio_pj_certidao' => (float) env('CONSULTA_CREDITOS_CARTORIO_PJ_CERTIDAO', 0.00),
         'sefaz_mg_protesto' => (float) env('CONSULTA_CREDITOS_SEFAZ_MG_PROTESTO', 1.00),
         'certidao_tcu' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TCU', 1.00),
         'improbidade' => (float) env('CONSULTA_CREDITOS_IMPROBIDADE', 1.00),
@@ -1883,6 +2142,26 @@ return [
         // argumento da CETESB e do SIAM — o que se vende é a consulta pronta, normalizada e
         // arquivada, não o repasse de uma tarifa que não existe.
         'cetesb_areas_contaminadas' => (float) env('CONSULTA_CREDITOS_CETESB_AREAS_CONTAMINADAS', 1.00),
+        // Mesmo argumento da CETESB acima: a origem é dado aberto e não cobra nada — o que se
+        // vende é a consulta pronta (SQL → geometria → incidência), normalizada e arquivada com
+        // procedência. Custo de PROVEDOR é R$ 0 e vive no `price` da resposta, não aqui.
+        'geosampa_melhoramento_viario' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_MELHORAMENTO_VIARIO', 1.00),
+        'geosampa_tombamento' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_TOMBAMENTO', 1.00),
+        'geosampa_areas_contaminadas' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_AREAS_CONTAMINADAS', 1.00),
+        'geosampa_geotecnico' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_GEOTECNICO', 1.00),
+        'geosampa_desapropriacao' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_DESAPROPRIACAO', 1.00),
+        'geosampa_metro_cptm' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_METRO_CPTM', 1.00),
+        // Certidão de Obra (CNO), emitida pelo NOSSO robô no portal da Receita: R$ 0 de provedor,
+        // como a família acima. ⚠️ NÃO acompanha o R$ 0,40 da `cnd_federal_direta`: aquele preço é
+        // ancorado na revenda InfoSimples da MESMA certidão, e a de obra não é revendida por
+        // ninguém — não há âncora, e o que se cobra é a consulta pronta e arquivada.
+        'cnd_obra' => (float) env('CONSULTA_CREDITOS_CND_OBRA', 1.00),
+        // Mesma família das seis do GeoSampa: origem é dado aberto, custo de PROVEDOR R$ 0, e
+        // o que se vende é a consulta pronta (SQL → geometria/atributo → incidência), normalizada
+        // e arquivada com procedência.
+        'geosampa_imovel_notificado' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_IMOVEL_NOTIFICADO', 1.00),
+        'geosampa_tca' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_TCA', 1.00),
+        'geosampa_vegetacao_significativa' => (float) env('CONSULTA_CREDITOS_GEOSAMPA_VEGETACAO_SIGNIFICATIVA', 1.00),
         // Origem GRATUITA (sistema da própria prefeitura), mas com custo nosso por consulta: cada
         // emissão gasta uma resolução de captcha (~US$ 0,0008). O preço acompanha a `cnd_municipal`
         // porque para quem compra é a MESMA certidão — só muda por onde ela é buscada.
@@ -1959,6 +2238,11 @@ return [
         // dois divergindo faz o estorno devolver valor diferente do cobrado — foi o que acontecia
         // com o 1,50 aqui contra o 1,00 da venda.
         'jucesp_completa' => (float) env('CONSULTA_CREDITOS_JUCESP_COMPLETA', 1.00),
+        'jucesp_simplificada' => (float) env('CONSULTA_CREDITOS_JUCESP_SIMPLIFICADA', 1.50),
+        'jucesp_documentos' => (float) env('CONSULTA_CREDITOS_JUCESP_DOCUMENTOS', 1.00),
+        'jucesp_documento' => (float) env('CONSULTA_CREDITOS_JUCESP_DOCUMENTO', 2.00),
+        'certidao_mpsp_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPSP_CIVEL', 1.00),
+        'certidao_mpsp_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_MPSP_CRIMINAL', 1.00),
         'jucesp_nire_socio' => (float) env('CONSULTA_CREDITOS_JUCESP_NIRE_SOCIO', 1.00),
         'anvisa_empresa' => (float) env('CONSULTA_CREDITOS_ANVISA_EMPRESA', 1.00),
         'pm_sp_licenca_bombeiros' => (float) env('CONSULTA_CREDITOS_PM_SP_LICENCA_BOMBEIROS', 1.00),

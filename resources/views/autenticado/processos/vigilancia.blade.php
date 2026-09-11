@@ -626,7 +626,7 @@
     /* No celular as duas listas empilham: com 34vh cada, a segunda nascia fora da área visível e
        "Onde vigiar" parecia não existir. Media query em <style> porque variante responsiva de
        valor arbitrário também precisaria de build do Tailwind. */
-    @media (max-width: 640px) {
+    @media (max-width: 639px) {
         /* Rolagem ÚNICA: a lista tinha altura fixa e barra própria DENTRO do corpo rolável do
            modal. No dedo isso é loteria — o toque ora rola a lista, ora o modal, e nas bordas
            não rola nada. Sem altura fixa, quem rola é só o corpo. */
@@ -667,6 +667,47 @@
     [data-vigilancia-lista]::-webkit-scrollbar { width: 6px }
     [data-vigilancia-lista]::-webkit-scrollbar-thumb { background: var(--ui-tint-action-bg); border-radius: 3px }
     [data-vigilancia-lista]::-webkit-scrollbar-track { background: transparent }
+
+    /* Mesma anatomia dos modais de cobertura e busca: cabeçalho destacado, identificação
+       lateral e catálogo em cards. Os seletores de estado continuam sob o controlador da tela. */
+    #vigilancia-modal > div > div:first-child { padding: 20px 24px; background: var(--ui-action-solido) !important; }
+    #vigilancia-modal-titulo { font-size: 24px; line-height: 1.25; }
+    #vigilancia-modal-titulo + p { margin-top: 8px; color: #d4e2f3 !important; }
+    #vigilancia-modal > div > div:first-child > button { width: 44px; height: 44px; margin: 0; border: 1px solid #ffffff45; border-radius: 6px; color: white !important; }
+    .vig-frequencia { padding: 20px 24px; }
+    .vig-passo { width: 24px; height: 24px; border-radius: 50%; background: var(--ui-action-solido); color: white; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .vig-selecao { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; padding: 0; }
+    #vigilancia-modal [data-vig-painel] { border: 0; border-radius: 0; padding: 20px 24px; }
+    #vigilancia-modal [data-vig-painel="partes"] { background: var(--ui-surface-muted); border-right: 1px solid var(--ui-border); }
+    .vig-selecao-cabecalho { padding: 0 0 12px; flex-wrap: wrap; background: transparent; border: 0; }
+    .vig-selecao-cabecalho > h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 16px; color: var(--ui-text); }
+    #vigilancia-modal [data-vig-painel="partes"] [data-vigilancia-lista] { margin-top: 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
+    #vigilancia-filtro { font-size: 16px; }
+    #vigilancia-modal .vig-linha-nome { font-size: 16px; white-space: normal; overflow-wrap: anywhere; }
+    #vigilancia-modal input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ui-action-solido); }
+    #vigilancia-modal .vig-linha:focus-within, #vigilancia-modal .vig-cadencia:focus-within { outline: 2px solid var(--ui-action); outline-offset: -2px; }
+    .vig-tribunais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; padding: 2px 3px 12px; scrollbar-gutter: stable; }
+    #vigilancia-modal .vig-tribunais .vig-linha { flex-wrap: wrap; align-content: start; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
+    #vigilancia-modal .vig-tribunais .vig-linha:has(input:checked) { border-color: var(--ui-action); background: var(--ui-tint-action-bg); }
+    .vig-tribunais .vig-linha > span:nth-of-type(1) { flex-basis: calc(100% - 32px); }
+    .vig-tribunais .vig-linha > span:nth-of-type(1) > span { white-space: normal; overflow-wrap: anywhere; }
+    .vig-tribunais [data-destino-preco] { width: 100%; border-top: 1px solid var(--ui-border); padding-top: 10px; text-align: right; }
+    #vigilancia-modal [data-vigilancia-lista] { overscroll-behavior: contain; }
+    #vigilancia-resumo-modal { padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
+    #vigilancia-botao-modal { background: var(--ui-action-solido) !important; white-space: normal; }
+    @media (min-width: 640px) and (max-width: 899px) {
+        .vig-selecao { grid-template-columns: 280px minmax(0, 1fr); }
+        .vig-tribunais { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 639px) {
+        #vigilancia-modal > div > div:first-child, .vig-frequencia { padding: 16px; }
+        #vigilancia-modal-titulo { font-size: 20px; }
+        .vig-selecao { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 16px; }
+        #vigilancia-modal [data-vig-painel] { padding: 0; }
+        #vigilancia-modal [data-vig-painel="partes"] { border: 0; background: transparent; }
+        .vig-tribunais { grid-template-columns: minmax(0, 1fr); }
+        #vigilancia-modal [data-vig-aba], #vigilancia-modal .vig-linha { min-height: 44px; }
+    }
 </style>
 {{-- Chrome do componente canônico (`x-modal-painel`): a faixa navy, a folha no celular, o corpo
      rolável e o rodapé fixo são os mesmos das telas de processos. O que continua desta tela é o
@@ -676,8 +717,8 @@
      internas (frequência, abas, listas) desenham de ponta a ponta. --}}
 <x-modal-painel id="vigilancia-modal" data-aba="partes"
                 titulo="Escolher partes e tribunais"
-                subtitulo="Cada parte × tribunal × grau vira uma assinatura mensal."
-                largura="48rem"
+                subtitulo="Escolha a frequência, as partes e os tribunais para acompanhar novos processos."
+                largura="960px"
                 fechar="vigilanciaModal(false)"
                 :fundo="false"
                 onclick="vigilanciaModalFundo(event)">
@@ -687,9 +728,10 @@
             {{-- ── Frequência: é ela que define o preço ──
                  Continua no topo e em cartão: as quatro opções e os quatro preços precisam estar à
                  vista de uma vez — é a tabela de preços, não uma preferência. --}}
-            <div class="px-5 pt-4 pb-4 border-b border-gray-200" style="background-color: var(--ui-surface)">
+            <div class="vig-frequencia border-b border-gray-200" style="background-color: var(--ui-surface)">
                 <div class="flex items-baseline justify-between gap-3 mb-2.5">
-                    <span class="text-sm font-semibold text-gray-500">
+                    <span class="flex items-center gap-2 text-base font-semibold text-gray-900">
+                        <span class="vig-passo" aria-hidden="true">1</span>
                         <span class="sm:hidden">Frequência</span>
                         <span class="hidden sm:inline">Com que frequência verificamos</span>
                     </span>
@@ -768,7 +810,7 @@
                 </p>
             </div>
 
-            <div class="px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+            <div class="vig-selecao items-stretch">
 
                 {{-- Abas do celular. No desktop as duas listas ficam lado a lado e não há o que
                      alternar; aqui elas empilhariam, e a de baixo não existia para quem não
@@ -789,10 +831,11 @@
 
                 {{-- ── Partes: várias de uma vez ── --}}
                 <div data-vig-painel="partes" class="min-w-0 border border-gray-200 rounded-lg overflow-hidden flex flex-col">
-                    <div class="px-3 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <label class="block text-sm font-semibold text-gray-600">
+                    <div class="vig-selecao-cabecalho flex items-center justify-between gap-2">
+                        <h3 class="font-semibold">
+                            <span class="vig-passo" aria-hidden="true">2</span>
                             Partes <span id="vigilancia-conta-partes" class="font-normal normal-case tracking-normal text-gray-500">(0 de {{ count($partes) }})</span>
-                        </label>
+                        </h3>
                         <button type="button" onclick="vigilanciaMarcarTodas('parte', this)" @disabled(! $habilitada)
                                 class="text-sm font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed shrink-0" style="color: var(--ui-action)">
                             Marcar todas
@@ -809,6 +852,7 @@
                                     <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
                                 </svg>
                                 <input type="text" id="vigilancia-filtro" @disabled(! $habilitada)
+                                       aria-label="Filtrar partes por nome ou documento"
                                        oninput="vigilanciaFiltrar(this.value)" placeholder="Filtrar por nome ou documento…"
                                        class="auth-control w-full text-sm border border-gray-300 rounded bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400"
                                        style="padding-left: 2rem">
@@ -837,16 +881,17 @@
 
                 {{-- ── Destinos: vários tribunais/graus de uma vez ── --}}
                 <div data-vig-painel="destinos" class="min-w-0 border border-gray-200 rounded-lg overflow-hidden flex flex-col">
-                    <div class="px-3 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
-                        <label class="block text-sm font-semibold text-gray-600">
+                    <div class="vig-selecao-cabecalho flex items-center justify-between gap-2">
+                        <h3 class="font-semibold">
+                            <span class="vig-passo" aria-hidden="true">3</span>
                             Onde vigiar <span id="vigilancia-conta-destinos" class="font-normal normal-case tracking-normal text-gray-500">(0 de {{ count($destinos) }})</span>
-                        </label>
+                        </h3>
                         <button type="button" onclick="vigilanciaMarcarTodas('destino', this)" @disabled(! $habilitada)
                                 class="text-sm font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed shrink-0" style="color: var(--ui-action)">
                             Marcar todos
                         </button>
                     </div>
-                    <div data-vigilancia-lista class="divide-y divide-gray-100 flex-1"
+                    <div data-vigilancia-lista class="vig-tribunais flex-1"
                          style="max-height: 34vh; min-height: 9rem; overflow-y: auto">
                         @foreach($destinos as $destino)
                             <label class="vig-linha flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors">

@@ -136,7 +136,7 @@ it('deixa a palavra em digitação ser um começo — "cnd f" acha a CND Federal
     $js = (string) file_get_contents(public_path('js/catalogo-fontes.js'));
 
     expect($js)->toContain('function casadorExato(termo, prefixoCurto)')
-        ->toContain("if (termo.length > 2 || prefixoCurto) {")
+        ->toContain('if (termo.length > 2 || prefixoCurto) {')
         // A soltura é só para a ÚLTIMA palavra de uma busca de VÁRIOS termos: o primeiro termo já
         // estreitou o catálogo. Termo curto sozinho continua exigindo palavra inteira no 1º passe.
         ->toContain('return casadorExato(termo, i === ultimo && termos.length > 1);')
@@ -189,5 +189,9 @@ it('mantém todas as fontes do catálogo dentro de alguma categoria', function (
         'cnd_municipal_direta', 'cnd_estadual_direta_mg', 'jucesp_ficha', 'trt_processos',
         'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjal_esaj_primeiro_grau',
         'analise_fiscal',
+        // Caminhos de execução das certidões de distribuição pelo SAJ lido por nós (2026-09-11). O
+        // cliente compra a vendida; publicar a direta daria duas linhas da MESMA certidão na tela.
+        'certidao_tjsp_falencias_direta', 'certidao_tjsp_inventarios_direta', 'certidao_tjsp_civel_direta',
+        'certidao_tjsp_criminal_direta', 'certidao_tjsp_execucao_penal_direta', 'certidao_tjms_direta',
     ])))->toBe([]);
 });

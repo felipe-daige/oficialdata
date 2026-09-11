@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-08
+atualizado: 2026-09-11
 owner: OficialData
 tags: [rpa, pje, tribunais, consulta-processual, monitoramento]
 ---
@@ -57,6 +57,29 @@ Chromium em `/usr/bin/chromium` no `oficialdata-rpa-1`, via proxy BR:
 
 **Smoke 2026-09-02, TJMG, CNPJ `02558157000162`: 30 resultados**, com nomes reais
 (`TELEFONICA BRASIL S.A. X MEB CELULAR LTDA`), número, classe, assunto e última movimentação.
+
+🔴 **CORRIGIDO em 2026-09-11 — "30 resultados" não é contagem, é o que a tela exibe.** Oito medições
+em cinco tribunais deram exatamente 30: Telefônica (TJMG, TRF1, TRF6), Bradesco (TJMA), Banco do
+Brasil e Telefônica (TJPE), INSS no TRF1 e Itaú no TJMG — o INSS é o réu mais processado da Justiça
+Federal. O `regexTotal` lê o texto `N resultados encontrados` da própria página, e o robô não
+percorre a relação além dela. Se o portal limita a busca em 30 ou pagina de 30 em 30 segue **em
+aberto**. A fonte afirmava "30 processo(s) localizado(s) na origem" como se fosse o acervo; hoje
+`PjeProcessosFonteBase::LIMITE_DA_TELA` marca `relacao_limitada`, a mensagem diz que o número é o que
+a tela mostra e o chip do card sai `30+ processos`. Testes: `tests/Unit/Advocacia/PjeMensagemLimiteTelaTest.php`.
+
+🔴 **FORA DE VENDA desde 2026-09-11** (decisão do Felipe: "prefiro não vender do que vender algo
+incompleto"). As 5 fontes estão em `advocacia.fontes_em_manutencao`, e o `TribunalRouter::vendavel()`
+faz a mesma pergunta — então monitoramento e vigilância da parte também pararam de oferecer TJMG,
+TJMA, TJPE e TRF1. O TRF6 passou ao eproc. Elas seguem `pronta()`: o kit de conferência continua
+rodando. Ver `docs/verticais/advocacia/conferencia-tribunais.md`.
+
+⚠️ **Ainda abertos, medidos no mesmo dia:**
+- **Os 30 são os mais antigos.** TRF1 entregou processos de 1968 a 1990; TJMG, de 1988 a 1996. Somado
+  ao limite, processo recente nunca aparece numa parte com acervo grande.
+- **TRF1 sem polos.** A ficha volta com `janela.polo_ativo.declarados = null` e as 25 linhas dizem
+  "0 no polo ativo, 0 no passivo" — sobre o INSS, que é parte em todas.
+- **Partes só contadas** ("1 no polo ativo, 3 no passivo"), nunca nome nem polo do alvo.
+- A relação é **estável**: duas buscas do INSS no TRF1 deram os mesmos 25, na mesma ordem.
 
 ### Ficha do processo
 

@@ -40,29 +40,29 @@
     {{-- Coluna de data: é por ela que se lê a agenda, então tem largura fixa e não disputa
          espaço com o título. --}}
     <div class="w-[52px] shrink-0 text-center">
-        <div class="text-[17px] font-bold leading-none {{ $passou ? 'text-gray-400' : 'text-gray-900' }}">
+        <div class="text-[17px] font-bold leading-none {{ $passou ? 'text-gray-500' : 'text-gray-900' }}">
             {{ $item['data']->format('d') }}
         </div>
-        <div class="text-[10px] uppercase tracking-wide text-gray-400 mt-0.5">
+        <div class="text-sm text-gray-500 mt-0.5">
             {{ $item['data']->locale('pt_BR')->isoFormat('MMM') }}
         </div>
         {{-- O dia da semana importa para prazo: o advogado que lê "sexta" já sabe que o fim de
              semana come dois dias da contagem. --}}
-        <div class="text-[10px] uppercase tracking-wide text-gray-300 leading-none">
+        <div class="text-sm text-gray-300 leading-none">
             {{ $item['data']->locale('pt_BR')->isoFormat('ddd') }}
         </div>
     </div>
     <div class="flex-1 min-w-0">
         <div class="flex items-center gap-1.5 flex-wrap">
             {{-- Cor inline: regra dura do design system. --}}
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white"
+            <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                   style="background-color: {{ $item['cor'] }}">
                 {{ $item['tipo'] === 'prazo' ? 'Prazo' : 'Audiência' }}
             </span>
             @if($passou)
                 {{-- Prazo que já começou continua correndo: some da agenda só depois de duas
                      semanas. Marcar é diferente de esconder. --}}
-                <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded uppercase tracking-wide">
+                <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
                     Em curso
                 </span>
             @endif
@@ -70,7 +70,7 @@
                 {{-- Contorno e não preenchido: o badge cheio já é do tipo (Prazo/Audiência), e
                      dois sólidos lado a lado disputam o mesmo peso. Contorno lê como ressalva,
                      que é o que é. --}}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide border bg-white"
+                <span class="text-sm font-semibold px-2 py-0.5 rounded border bg-white"
                       style="color: {{ $alerta }}; border-color: {{ $alerta }}"
                       title="O tribunal não é reconsultado neste processo — movimentação e prazo novos não chegam.">
                     Sem monitoramento
@@ -84,12 +84,12 @@
              que se aciona. Em preto ele não se distinguia da linha de texto abaixo, e nada dizia
              que o nome do cliente é onde se clica para abrir o caso. --}}
         <a href="{{ route('app.processos.show', $item['processo_id']) }}" data-link
-           class="block text-[13px] font-semibold mt-1 hover:underline leading-snug break-words
-                  {{ $semDono ? 'text-gray-400 italic font-normal' : '' }}"
+           class="block text-sm font-semibold mt-1 hover:underline leading-snug break-words
+                  {{ $semDono ? 'text-gray-500 italic font-normal' : '' }}"
            @if(! $semDono) style="color: var(--ui-action)" @endif>
             {{ $item['parte'] ?? 'Sem cliente vinculado' }}
         </a>
-        <p class="text-[12px] text-gray-700 mt-0.5 leading-snug">
+        <p class="text-sm text-gray-700 mt-0.5 leading-snug">
             {{ $item['acao'] ?? $item['titulo'] }}
         </p>
         {{-- Número em linha própria e `whitespace-nowrap`: no celular ele quebrava no meio
@@ -97,7 +97,7 @@
              errado. O botão de cópia existe pelo mesmo motivo — selecionar 25 dígitos com o dedo
              na tela do celular é onde o erro nasce. --}}
         <p class="flex items-center gap-1.5 mt-0.5">
-            <span class="font-mono text-[11px] text-gray-500 leading-snug overflow-x-auto whitespace-nowrap">
+            <span class="font-mono text-sm text-gray-500 leading-snug overflow-x-auto whitespace-nowrap">
                 {{ $item['processo'] }}
             </span>
             <button type="button" class="pz-copiar" data-copiar="{{ $item['processo'] }}"
@@ -109,7 +109,7 @@
                 </svg>
             </button>
         </p>
-        <p class="text-[11px] text-gray-500 mt-0.5 leading-snug break-words">
+        <p class="text-sm text-gray-500 mt-0.5 leading-snug break-words">
             {{-- A validade do dado entra AQUI, em cinza, e não numa linha âmbar própria: o selo já
                  deu o alerta, e repetir a cor de atenção em toda linha faz o olho parar de vê-la.
                  O que a data acrescenta é o que muda de processo para processo. --}}

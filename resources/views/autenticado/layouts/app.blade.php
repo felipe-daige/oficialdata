@@ -164,14 +164,15 @@
                    style="min-height: 2.75rem">
                     Abrir chamado
                 </a>
-                {{-- Alvo principal: o WhatsApp do suporte com a mensagem pronta — o mesmo número
-                     das telas de erro (`config('support.whatsapp_url')`). --}}
-                <a href="{{ config('support.whatsapp_url') }}?text={{ rawurlencode('Olá! Cliquei no tour guiado da plataforma e queria treinamento / tirar dúvidas.') }}"
+                {{-- Alvo principal: o WhatsApp da EMPRESA, com a mensagem pronta. Treinamento não
+                     é defeito da plataforma, então não é o canal de suporte técnico
+                     (`config('support.whatsapp_url')`) — é o comercial. --}}
+                <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Cliquei no tour guiado da plataforma e queria treinamento / tirar dúvidas.') }}"
                    target="_blank" rel="noopener"
                    onclick="modalPainel('modal-tour-breve', false)"
                    class="inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90"
                    style="background-color: var(--ui-action); min-height: 2.75rem">
-                    {{ config('support.contact_label') }}
+                    {{ config('support.comercial_label') }}
                 </a>
             </div>
         </x-slot:rodape>

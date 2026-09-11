@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-21
+atualizado: 2026-09-09
 owner: OficialData
 tags: [verticais, advocacia, certidoes]
 ---
@@ -265,13 +265,64 @@ Contrato `FonteEntregaEmail`, para origem que **não** deixa re-consultar e mand
   `CERTIDOES_IMAP_*`; sem creds, `disponivel()` é falso e tudo vira no-op. Marca `Seen` só depois de
   processar, para ser idempotente. Tem fallback de remetente por Return-Path e `message_id`
   sintético `sha1(raw)` — há emissor de tribunal que manda e-mail sem `Message-ID` nem `From`.
+- 🔴 **A correlação mais forte é o endereço de DESTINO** (`certidoes-<hash>@`, um por pedido, sobre o
+  catch-all — `EmailPedidoCertidao`, gravado em `correlacao.email_envio` na etapa 1 e nunca
+  recalculado). Ela não depende de o tribunal ecoar protocolo nem documento. Sub-endereço que não é
+  de pedido aberto nenhum é **IGNORADO** — é assim que a cópia de cortesia de uma certidão que saiu
+  SÍNCRONA deixa de virar fila.
+- 🔴 **Duas correlações do CJF morriam DENTRO do leitor** (achado em 2026-09-09, com 19 PDFs parados
+  na fila — todos duplicata de documento já entregue). O ingestor estava certo e coberto por teste;
+  quem entregava o DTO errado era o adaptador IMAP:
+  1. `(array) $mensagem->getTo()` **não devolve endereço nenhum.** `Webklex\PHPIMAP\Attribute` guarda
+     a lista numa propriedade PROTEGIDA, então o cast entrega `["\0*\0name" => "to", …]` e o laço lia
+     `->mail` de uma string. `To: certidoes-8cf50faf@` chegava íntegro da caixa e virava `''` —
+     o endereço por pedido de 2026-09-03 nunca rodou. Use `->all()`/`->toArray()`.
+  2. **O CJF manda o corpo como PARTE `text/html`**, e o e-mail chega com `getTextBody()` e
+     `getHTMLBody()` vazios. É dentro dessa parte que estão `CPF/CNPJ consultado:` e
+     `Número da solicitação:` — as duas chaves que o casamento por texto procura. Sem a queda para a
+     parte, `textoBusca()` ficava só com o assunto genérico, a fila enchia de linhas idênticas e o
+     `resumo` da tela de quarentena aparecia em branco. A parte vem CRUA (boundary + cabeçalhos
+     próprios + quoted-printable): decapitar o envelope antes, senão o token hex de infra entra no
+     texto reduzido a dígitos e um CPF pode casar por acidente.
+  Teste: `tests/Feature/Advocacia/InboxCorrelacaoCjfTest.php` (monta a mensagem no formato do
+  webklex 6 — `Attribute` + parte crua —, o formato em que o bug existia).
 - **`CertidaoEmailIngestor`** valida o remetente contra `consultas.inbox.remetentes_permitidos`,
   casa com pedido aberto `entrega=email`, extrai o PDF e chama
   `CertidaoPedidoService::finalizarPorEmail($pedido, $bloco, $pdfBytes)` — variante que recebe
   **bytes**, não URL, e grava via `ComprovanteArquivador::arquivarBytes()`. Idempotente por
   `message_id`.
-- **Ambíguo, sem match ou sem PDF → `certidao_emails_quarentena`**, nunca chuta. Revisão manual em
-  `AdminCertidaoQuarentenaController` (aba no nav admin): listar, casar manualmente, descartar.
+#### A distribuição é AUTOMÁTICA — a quarentena é o resto
+
+A cascata do `CertidaoEmailIngestor`, na ordem. Cada degrau existe porque o anterior não cobre o caso:
+
+| # | Critério | Resolve |
+|---|---|---|
+| 1 | **sub-endereço do catch-all** (`certidoes-<hash>@`) casa `correlacao.email_envio` | pedido exato, sem depender do que o tribunal escreve |
+| 1b | sub-endereço **sem pedido aberto** | `ignorado` — é a cópia de cortesia de uma certidão que saiu SÍNCRONA |
+| 2 | **`codigo_validacao` do PDF** já está em `consulta_resultados` | `arquivado` como `MOTIVO_DUPLICATA`, fora da fila |
+| 3 | **protocolo** no texto | pedido exato |
+| 4 | **documento** (CPF/CNPJ) no texto — que vem na parte `text/html` | pedido exato |
+| 5 | empate cível × criminal → **classe lida no PDF** (`CertidaoPdf::classe()`) | desempata `certidao_trf` de `certidao_trf_criminal` |
+| — | sobrou empate real, ou nada casou | quarentena (humano) |
+
+O leitor do PDF é `App\Services\Consultas\Inbox\CertidaoPdf` — **PHP puro**, sem dependência nova
+(`vendor/` vem da imagem: pacote novo em código de ingestão derruba a produção antes do rebuild).
+Extrai código de validação, titular e classe; devolve vazio/`null` em lixo, e `null` **nunca vira
+palpite**. Validado contra os 19 PDFs reais da fila: 19/19 código e titular, 17/19 classe.
+
+- **Ambíguo ou nada casou → `certidao_emails_quarentena`**, nunca chuta. Revisão em
+  `AdminCertidaoQuarentenaController` (aba no nav admin): listar, casar, descartar. A fila mostra
+  **titular e código lidos do PDF** — sem isso ela é ilegível, porque remetente e assunto do CJF são
+  idênticos em toda linha e o operador tinha de baixar cada anexo para saber de quem era.
+- 🔴 **Casar exige o MESMO ÓRGÃO** (`CertidaoPedido::compativeisCom($item->tipoProvavel())`), tela e
+  POST. Até 2026-09-09 o select oferecia TODO pedido aberto: dava para fechar uma certidão florestal
+  do IEF-MG com um PDF da Justiça Federal — o cliente receberia o documento de outra pessoa e o
+  pedido real morreria dado como entregue.
+- ⚠️ **Fila cheia é sintoma, não trabalho.** As 19 linhas de 2026-09-09 eram todas cópia de certidão
+  já entregue; a causa era o leitor IMAP, não falta de gente clicando. Antes de tratar item a item,
+  desconfie da correlação. `certidoes:limpar-quarentena` reavalia o que já está gravado (ensaio por
+  padrão, grava com `--force`, **nunca deleta** — marca `resolvido_em` + motivo, a trilha fica). Não
+  está no scheduler de propósito: faxineiro automático esconderia o sintoma.
 - **Timeout:** pedido `entrega=email` que não chega dentro de `prazoEmailDias` falha e estorna, pelo
   sweep `certidoes:verificar-pedidos`.
 - **`CertidaoProntaNotification`** ENTREGA o documento: cartão com o resultado + leitura, ficha

@@ -211,7 +211,7 @@ class ExecutarConsultaController extends Controller
                 'consultar_em' => '/'.config('api.versao', 'v1').'/consultas/'.$lote->id,
                 // Escada de polling publicada: intervalo fixo faz o cliente martelar ou esperar à
                 // toa. O primeiro degrau sai da latência MEDIDA da fonte.
-                'consultar_daqui_s' => $limites['latencia_p50_s'] ?? 30,
+                'intervalo_consulta_segundos' => $limites['latencia_p50_s'] ?? 30,
                 'escada_polling_s' => [$limites['latencia_p50_s'] ?? 30, 30, 60, 120],
                 'alvo' => ['documento' => '***'.substr($documento, -4), 'tipo_pessoa' => $tipoPessoa],
             ]],

@@ -76,6 +76,12 @@ class ResumoSemanalService
 
         $alertas = Alerta::where('user_id', $user->id)
             ->whereBetween('created_at', [$inicio, $fim])
+            // 🔴 `rede` fica FORA de todo canal de e-mail, inclusive deste. O cruzamento com o
+            // cadastro é útil e não é urgente: nada vence, nada prescreve, e ele continua
+            // verdadeiro na semana que vem. Decisão do usuário em 2026-09-04 — e-mail só para o
+            // que é realmente importante. O achado vive no centro de alertas, onde quem procura
+            // encontra, sem gastar a atenção de quem não estava procurando.
+            ->where('categoria', '!=', 'rede')
             // Monitoramento já entregue por outro canal não volta aqui. A guarda é a MESMA
             // `notificado_em` que o digest e o resumo de monitoramento usam para fechar a fila.
             ->where(fn ($q) => $q

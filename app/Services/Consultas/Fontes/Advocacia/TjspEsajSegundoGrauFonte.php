@@ -100,6 +100,18 @@ class TjspEsajSegundoGrauFonte extends EsajProcessosFonteBase
      * ⚠️ A lição que fica no lugar da regra antiga: **negativo em um alvo não mede um índice.**
      * Para declarar que uma origem não indexa por documento, o alvo do teste precisa ser um que
      * comprovadamente TEM acervo naquele grau.
+     *
+     * 🔴 **CORRIGIDO em 2026-09-11 o que estes docblocks diziam sobre o `02558157000162`.**
+     *
+     * Ele aparece acima como "alvo com 1.000 processos no 1º grau e NENHUM em 2ª instância", o que
+     * sustentava tanto a medição de 2026-09-01 quanto o "vazio honesto" da conferência #2. As duas
+     * coisas eram o mesmo defeito da ORIGEM: o `cposg` não acha parte por documento começado em
+     * **zero** — medido em 9 CNPJs (Banco do Brasil, Telefônica, TIM, Ambev, B3, PagSeguro, Gol,
+     * Azul, Banco Pan), em qualquer grafia, contra 9 controles sem zero que respondem normalmente.
+     * De quebra: aquele CNPJ é da **Telefônica**, não do Bradesco.
+     *
+     * Quem trata isso é `EsajProvider::cegoParaZeroAEsquerda()`, com alvo de controle, devolvendo
+     * INDETERMINADO em vez de "nada consta". Ver `docs/verticais/advocacia/conferencia-tribunais.md`.
      */
     public function aceitaBuscaPorDocumento(): bool
     {

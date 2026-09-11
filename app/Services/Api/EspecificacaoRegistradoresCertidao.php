@@ -122,7 +122,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 'protocolo' => '4712',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4712',
-                'consultar_daqui_s' => 30,
+                'intervalo_consulta_segundos' => 30,
             ]],
             'site_receipts' => [],
             'errors' => [],

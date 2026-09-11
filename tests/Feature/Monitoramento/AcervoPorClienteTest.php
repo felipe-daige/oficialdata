@@ -95,11 +95,9 @@ test('o acervo lista numero, classe, foro e parte na linha', function () {
         ->assertSee('Execução Fiscal')
         ->assertSee('Foro de Santos')
         ->assertSee('Acme Comércio')
-        // Os RÓTULOS da faixa saíram em 2026-08-06: rótulo só se paga quando o valor varia, e
-        // `Tribunal` tinha UM valor distinto em 82 processos, `Movimentações` era número sem função
-        // decisória. O que importa é o VALOR estar na linha — é isso que as asserções acima cobrem.
+        // Contexto legível na prévia, sem contagem avulsa de movimentações.
         ->assertDontSee('Movimentações')
-        ->assertDontSee('Foro / vara');
+        ->assertSee('Foro / vara');
 });
 
 test('coluna que nao varia nao vira dado na linha', function () {
@@ -427,7 +425,7 @@ test('o grupo oferece as paginas restantes quando a origem avisou que ha mais', 
     // custaria dinheiro para responder.
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=clientes')
         ->assertOk()
-        ->assertSee('3</strong> página(s) de processos desta parte', false)
+        ->assertSee('3 páginas disponíveis')
         // Preço exato, e o aceite continua sendo o do fluxo pago de sempre.
         //
         // ⚠️ R$ 3,00 e não R$ 1,50 desde 2026-09-06: a página adicional deixou de ter tabela
@@ -638,7 +636,7 @@ test('o grupo do cliente conta quantos processos dele estao sem acompanhamento',
         ->assertOk()
         // PROCESSOS, não movimentações: a assinatura é por processo, e contar movimentação faria o
         // usuário esperar um número de cobranças que não é o que vai acontecer.
-        ->assertSee('2 sem acompanhar', false);
+        ->assertSee('2 processos sem monitoramento', false);
 });
 
 // ── Reforma da linha: prazo no cabeçalho, ordenação, densidade ──────────────────
@@ -796,3 +794,140 @@ test('prazo dentro da janela da agenda continua aparecendo', function () {
         ->assertOk()
         ->assertSee('Prazo há', false);
 });
+
+test('carteira grande permite navegar alem dos primeiros 200 processos sem repetir linhas', function () {
+    $cliente = Cliente::create([
+        'user_id' => $this->user->id, 'documento' => '00000000000191',
+        'razao_social' => 'INSS', 'ativo' => true,
+    ]);
+    for ($i = 1; $i <= 211; $i++) {
+        acervoProcesso($this->user, str_pad((string) $i, 20, '0', STR_PAD_LEFT), [
+            'cliente_id' => $cliente->id, 'classe' => 'Benefício previdenciário',
+        ]);
+    }
+    $url = '/app/processos/grupo?alvo=cliente:'.$cliente->id;
+    $primeira = $this->actingAs($this->user)->get($url)->assertOk()
+        ->assertSee('1–15 de 211 processos')->assertSee('Próxima');
+    $ultima = $this->actingAs($this->user)->get($url.'&page=15')->assertOk()
+        ->assertSee('211–211 de 211 processos');
+    preg_match_all('/data-selecionar-processo="([0-9]+)"/', $primeira->getContent(), $ids);
+    expect($ids[1])->toHaveCount(15);
+    foreach ($ids[1] as $numero) {
+        $ultima->assertDontSee('data-selecionar-processo="'.$numero.'"', false);
+    }
+    $ultima->assertSee('data-selecionar-processo="00000000000000000001"', false);
+    $this->get($url.'&page=999')->assertOk()->assertSee('211–211 de 211 processos');
+    Bus::assertNotDispatched(VarrerProcessosJob::class);
+});
+
+test('buscar cliente e parte contraria encontra processos sem sair do escopo do dono', function () {
+    $cliente = Cliente::create([
+        'user_id' => $this->user->id, 'documento' => '00000000000191',
+        'razao_social' => 'INSS', 'ativo' => true,
+    ]);
+    acervoProcesso($this->user, '00419136220068260224', [
+        'cliente_id' => $cliente->id, 'polos' => ['reqte' => 'Maria da Silva', 'reqdo' => 'INSS'],
+    ]);
+    acervoProcesso(User::factory()->create(), '15058994220208260344', [
+        'polos' => ['reqte' => 'Maria da Silva', 'reqdo' => 'INSS'],
+    ]);
+    foreach (['INSS', 'Maria da Silva', '00.000.000/0001-91'] as $busca) {
+        $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&busca='.urlencode($busca))
+            ->assertOk()->assertSee('0041913-62.2006.8.26.0224')->assertDontSee('1505899-42.2020.8.26.0344');
+    }
+});
+
+test('grupo preserva instancia area tribunal busca e ordem nos links da paginacao', function () {
+    $cliente = Cliente::create([
+        'user_id' => $this->user->id, 'documento' => '00000000000191',
+        'razao_social' => 'INSS', 'ativo' => true,
+    ]);
+    for ($i = 1; $i <= 16; $i++) {
+        acervoProcesso($this->user, str_pad((string) $i, 20, '0', STR_PAD_LEFT), [
+            'cliente_id' => $cliente->id, 'grau' => 2, 'tribunal' => '8.26',
+            'area' => 'Cível', 'classe' => 'Apelação', 'valor_acao' => $i,
+        ]);
+    }
+    acervoProcesso($this->user, '00419136220068260224', ['cliente_id' => $cliente->id, 'grau' => 1]);
+    $this->actingAs($this->user)->get('/app/processos/grupo?'.http_build_query([
+        'alvo' => 'cliente:'.$cliente->id, 'grau' => 2, 'tribunal' => '8.26',
+        'area' => 'Cível', 'busca' => 'Apelação', 'ordem' => 'valor',
+    ]))->assertOk()->assertSee('1–15 de 16 processos')->assertDontSee('0041913-62.2006.8.26.0224')
+        ->assertSee('grau=2')->assertSee('tribunal=8.26')->assertSee('ordem=valor');
+});
+
+test('previa mostra partes separadas dos advogados e movimentacao extensa pode ser expandida', function () {
+    $p = acervoProcesso($this->user, '00419136220068260224', [
+        'monitorado' => true, 'polos' => ['reqte' => 'Maria da Silva Advogado: João Souza', 'reqdo' => 'INSS'],
+        'valor_acao' => 12500, 'grau' => 2,
+    ]);
+    acervoMovimentacao($p, str_repeat('Juntada de documento aos autos. ', 12));
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
+        ->assertOk()->assertSee('Maria da Silva × INSS')->assertDontSee('João Souza')
+        ->assertSee('Valor da causa')->assertSee('12.500,00')->assertSee('2º grau')
+        ->assertSee('Última movimentação')->assertSee('Ler movimentação completa');
+});
+
+// Regressão INSS: 2.701 atos da descoberta e quatro primeiras capturas atrasadas.
+test('historico inicial nao vira novidade nem trava mesmo quando a captura atrasa', function (int $atraso) {
+    $this->travelTo(\Carbon\Carbon::parse('2026-09-06 20:00:00'));
+    $cliente = Cliente::create([
+        'user_id' => $this->user->id, 'documento' => '29979036000140',
+        'razao_social' => 'INSS', 'ativo' => true,
+    ]);
+    $processo = acervoProcesso($this->user, '00419136220068260224', [
+        'cliente_id' => $cliente->id, 'primeira_vez_em' => now(),
+    ]);
+    $this->travel($atraso)->minutes();
+    $raw = fn (array $movs) => ['data' => [['processos' => [[
+        'processo' => $processo->numero_formatado,
+        'ultimas_movimentacoes' => $movs,
+    ]]]]];
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte;
+    $persistencia = app(\App\Services\Consultas\Persistencia\PersistenciaProcessos::class);
+    $inicial = ['data' => '04/09/2026', 'movimento' => 'Conclusos para despacho'];
+    $persistencia->gravar($fonte, $raw([$inicial]), $this->user->id, clienteId: $cliente->id);
+
+    $mov = $processo->movimentacoes()->sole();
+    expect($mov->historica)->toBeTrue()
+        ->and($mov->foraDaCobertura($processo))->toBeFalse();
+    $resposta = $this->actingAs($this->user)->get('/app/processos/acervo')->assertOk();
+    expect($resposta->viewData('grupos')[0])->toMatchArray(['nao_vistas' => 0, 'travados' => 0]);
+    $resposta->assertSee('1 processo sem monitoramento')->assertDontSee('nova movimentação');
+    $this->get('/app/processos/acervo?modo=lista&filtro=movimentados')
+        ->assertOk()->assertDontSee($processo->numero_formatado);
+    $this->get('/app/processos/acervo?modo=lista&filtro=travados')
+        ->assertOk()->assertDontSee($processo->numero_formatado);
+
+    // A visita é anterior à captura: mesmo assim o histórico não recebe destaque.
+    $eventos = app(\App\Services\Monitoramento\LinhaDoTempoProcesso::class)
+        ->montar($processo->fresh(), null, now()->subHour());
+    expect($eventos->where('tipo', 'travado'))->toHaveCount(0)
+        ->and($eventos->where('tipo', 'movimentacao'))->toHaveCount(1)
+        ->and($eventos->where('tipo', 'movimentacao')->first()['nova'])->toBeFalse();
+
+    // Captura seguinte: um ato antigo recém-publicado no MESMO dia da linha de base é
+    // novidade; a ampliação para 2012 é histórico. Não usamos "data >= hoje".
+    $this->travel(1)->days();
+    $resumo = $persistencia->gravar($fonte, $raw([
+        $inicial,
+        ['data' => '04/09/2026', 'movimento' => 'Juntada de petição'],
+        ['data' => '03/08/2012', 'movimento' => 'Despacho antigo'],
+    ]), $this->user->id, clienteId: $cliente->id);
+    expect($resumo)->toMatchArray(['movimentacoes_novas' => 1, 'movimentacoes_historicas' => 1]);
+    $resposta = $this->get('/app/processos/acervo')->assertOk();
+    expect($resposta->viewData('grupos')[0])->toMatchArray(['nao_vistas' => 1, 'travados' => 1]);
+    expect($processo->movimentacoes()->count())->toBe(3);
+    $novas = $processo->movimentacoes()->novas()->get();
+    expect($novas)->toHaveCount(1)
+        ->and($novas->first()->texto)->toBe('Juntada de petição');
+    $eventos = app(\App\Services\Monitoramento\LinhaDoTempoProcesso::class)
+        ->montar($processo->fresh(), null, now()->subHour());
+    expect($eventos->where('tipo', 'travado')->first()['quantas'])->toBe(1)
+        ->and($eventos->where('tipo', 'movimentacao'))->toHaveCount(2);
+
+    // Leitura zera só a novidade; o histórico é preservado e a cobertura continua independente.
+    $processo->update(['visto_em' => now()]);
+    $resposta = $this->get('/app/processos/acervo')->assertOk();
+    expect($resposta->viewData('grupos')[0])->toMatchArray(['nao_vistas' => 0, 'travados' => 1]);
+})->with([0, 39]);

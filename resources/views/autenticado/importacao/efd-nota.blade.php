@@ -54,7 +54,7 @@
 <div class="bg-gray-100 min-h-screen">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-8">
-            <a href="/app/notas" data-link class="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-gray-900 hover:underline">
+            <a href="/app/notas" data-link class="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 hover:underline">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -63,54 +63,54 @@
 
             <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
                         Nota Fiscal {{ $nota->numero ?? 'Sem número' }}{{ $nota->serie ? ' / Série ' . $nota->serie : '' }}
                     </h1>
-                    <p class="text-xs text-gray-500">{{ $subtitulo }}</p>
+                    <p class="text-sm text-gray-500">{{ $subtitulo }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #374151">{{ strtoupper($modeloLabel) }}</span>
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $origemBadge['hex'] }}">{{ $origemBadge['label'] }}</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $tipoBadge['hex'] }}">{{ $tipoBadge['label'] }}</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #374151">{{ strtoupper($modeloLabel) }}</span>
+                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $origemBadge['hex'] }}">{{ $origemBadge['label'] }}</span>
                 </div>
             </div>
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Resumo da Nota</span>
+                <span class="text-base font-semibold text-gray-900">Resumo da Nota</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-5 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Emissão</p>
+                    <p class="text-sm font-semibold text-gray-600">Emissão</p>
                     <p class="text-lg font-bold text-gray-900">{{ $nota->data_emissao ? \Carbon\Carbon::parse($nota->data_emissao)->format('d/m/Y') : '—' }}</p>
-                    <p class="text-[11px] text-gray-500">{{ $nota->data_emissao ? 'Documento escriturado no período' : 'Data não informada' }}</p>
+                    <p class="text-sm text-gray-500">{{ $nota->data_emissao ? 'Documento escriturado no período' : 'Data não informada' }}</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor Total</p>
+                    <p class="text-sm font-semibold text-gray-600">Valor Total</p>
                     <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ $nota->valor_total !== null ? number_format($nota->valor_total, 2, ',', '.') : '—' }}</p>
-                    <p class="text-[11px] text-gray-500">Total contabilizado da nota</p>
+                    <p class="text-sm text-gray-500">Total contabilizado da nota</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Itens</p>
+                    <p class="text-sm font-semibold text-gray-600">Itens</p>
                     <p class="text-lg font-bold text-gray-900">{{ number_format($itensExibir->count(), 0, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500">{{ $viaTwin ? 'Detalhados pela EFD gêmea' : ($itensExibir->count() === 1 ? 'Item escriturado' : 'Itens escriturados') }}</p>
+                    <p class="text-sm text-gray-500">{{ $viaTwin ? 'Detalhados pela EFD gêmea' : ($itensExibir->count() === 1 ? 'Item escriturado' : 'Itens escriturados') }}</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Desconto</p>
+                    <p class="text-sm font-semibold text-gray-600">Desconto</p>
                     <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format((float) ($nota->valor_desconto ?? 0), 2, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500">Valor total de descontos</p>
+                    <p class="text-sm text-gray-500">Valor total de descontos</p>
                 </div>
                 <div class="p-4">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tributos</p>
+                    <p class="text-sm font-semibold text-gray-600">Tributos</p>
                     <p class="text-lg font-bold text-gray-900">R$&nbsp;{{ number_format($totalTributos, 2, ',', '.') }}</p>
-                    <p class="text-[11px] text-gray-500">ICMS do consolidado (C190) + PIS/COFINS dos itens</p>
+                    <p class="text-sm text-gray-500">ICMS do consolidado (C190) + PIS/COFINS dos itens</p>
                 </div>
             </div>
             @if($nota->chave_acesso)
                 <div class="px-4 py-3 border-t border-gray-200">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Chave de Acesso</p>
-                    <p class="text-xs font-mono text-gray-700 break-all">{{ implode(' ', str_split($nota->chave_acesso, 4)) }}</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1">Chave de Acesso</p>
+                    <p class="text-sm font-mono text-gray-700 break-all">{{ implode(' ', str_split($nota->chave_acesso, 4)) }}</p>
                 </div>
             @endif
         </div>
@@ -128,8 +128,8 @@
         @if($nota->participante || $nota->cliente)
             <div class="mb-3 flex items-end justify-between gap-3">
                 <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-500">Partes da operação</p>
-                    <p class="mt-1 text-[11px] text-gray-500">Identificação cadastral das pessoas vinculadas a este documento.</p>
+                    <p class="text-base font-semibold text-gray-900">Partes da operação</p>
+                    <p class="mt-1 text-sm text-gray-500">Identificação cadastral das pessoas vinculadas a este documento.</p>
                 </div>
             </div>
         @endif
@@ -172,8 +172,8 @@
         @if($nota->participante || $nota->cliente)
             <section class="bg-white rounded border border-gray-300 overflow-hidden mb-4" data-regularidade-partes>
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Regularidade fiscal das partes</span>
-                    <p class="mt-1 text-[11px] text-gray-500">Últimas fontes consultadas para cada cadastro, separadas dos dados da operação.</p>
+                    <span class="text-base font-semibold text-gray-900">Regularidade fiscal das partes</span>
+                    <p class="mt-1 text-sm text-gray-500">Últimas fontes consultadas para cada cadastro, separadas dos dados da operação.</p>
                 </div>
                 <div class="divide-y divide-gray-200">
                     @if($nota->participante)

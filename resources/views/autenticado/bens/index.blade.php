@@ -68,22 +68,8 @@
      são o contrato: enquanto forem fixas, trocar "Buscar imóveis" por "Relatório da busca" não
      move nada em volta. --}}
 <style>
-    /* ── Faixa do alvo ───────────────────────────────────────────────────────────────────────
-       Três larguras, e a escolha entre elas é a largura da LINHA, não gosto:
-
-       - **>= 1280px** — os cinco trilhos cabem folgados.
-       - **1150–1279px** — mesmos trilhos, apertados. Com os valores largos a coluna elástica
-         caía para ~190px e "MARCOS CARDOSO TALARICO" virava "MARCOS CA…" enquanto os selos
-         seguiam com folga: espremer o NOME para preservar um chip de 10px é a troca errada.
-       - **< 1150px** — os trilhos não cabem de jeito nenhum e a mesma marcação vira `flex-wrap`.
-
-       ⚠️ O corte é por VIEWPORT e a linha também depende da sidebar (256px expandida, 64px no
-       rail), então os limites acima são calculados para o caso PIOR (sidebar expandida). No rail
-       sobra folga — nunca falta.
-
-       ⚠️ Na conta da coluna elástica NÃO esquecer os ~74px que a seta, o bloco de iniciais e os
-       dois vãos comem antes da primeira letra: foi o erro que fez a primeira versão cortar em
-       1024px e entregar "MARCOS C…" com os selos folgados ao lado. */
+    /* Cinco colunas no desktop largo; abaixo de 1280px, identidade ocupa a primeira linha.
+       Os trilhos acomodam fontes de 14–18px sem reduzir o nome para preservar ações. */
     /* Fundo e hover moram AQUI, não num `style` inline no elemento: a faixa inteira é o alvo de
        clique, então quem tem de acender no hover é ela — e inline venceria a regra de hover.
        Hex literal, não utility de cor: Tailwind v4 compila cor para `oklch()`. */
@@ -92,7 +78,7 @@
         cursor: pointer;
         display: grid;
         /* identidade (elástica) · selo a confirmar · contagem · evidência da busca · dossiê */
-        grid-template-columns: minmax(0, 1fr) 8.5rem 5.5rem 9.5rem 7.5rem;
+        grid-template-columns: minmax(0, 1fr) 10.5rem 6rem 11rem 9rem;
         align-items: center;
         column-gap: 0.75rem;
         padding-right: 1rem;
@@ -118,47 +104,66 @@
     .bens-alvo-acao > *,
     .bens-alvo-dossie > * { width: 100%; }
 
-    @media (max-width: 1279px) {
-        .bens-alvo-faixa {
-            grid-template-columns: minmax(0, 1fr) 7.5rem 5rem 8.5rem 7rem;
-            column-gap: 0.5rem;
-        }
-    }
-
-    /* Abaixo de 1150px os cinco trilhos não cabem sem comer o nome. Vira `flex-wrap` com a MESMA
+    /* Abaixo de 1280px os cinco trilhos não cabem sem comer o nome. Vira `flex-wrap` com a MESMA
        marcação: identidade na linha inteira (sangrando até as bordas, por isso as margens
        negativas), selos e ações descendo juntos — e não cinco linhas empilhadas. O dossiê fica
        ancorado na direita para a coluna de ação principal continuar previsível. */
-    @media (max-width: 1149px) {
+    @media (max-width: 1279px) {
         .bens-alvo-faixa {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.5rem;
-            padding: 0 1rem 0.75rem;
+            gap: 0.75rem;
+            padding: 0 1rem 1rem;
         }
         .bens-alvo-id { flex: 1 1 100%; margin-left: -1rem; margin-right: -1rem; }
         .bens-alvo-acao > *,
         .bens-alvo-dossie > * { width: auto; }
         .bens-alvo-dossie { margin-left: auto; }
     }
+
+    .bens-alvo-conteudo { padding-left: 2.75rem; }
+    .bens-acervo :is(a, button):focus-visible {
+        outline: 2px solid var(--ui-action);
+        outline-offset: 3px;
+    }
+    .bens-tabela { table-layout: fixed; }
+    .bens-tabela :is(th, td) { overflow-wrap: anywhere; }
+
+    @media (max-width: 767px) {
+        .bens-alvo-conteudo { padding-left: 0.75rem; }
+        .bens-alvo-trilho { display: none; }
+        .bens-acervo .bens-tabela td { padding: 0.75rem 1rem; }
+        .bens-acervo .bens-tabela td[data-label] { display: block; }
+        .bens-acervo .bens-tabela td[data-label]::before {
+            display: block;
+            margin-bottom: 0.375rem;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--ui-text-soft);
+        }
+        .bens-acervo .bens-tabela td[data-label] > * { text-align: left; }
+        .bens-acervo .bens-tabela .bens-mais td { padding: 0; }
+    }
 </style>
 
-<div class="min-h-screen bg-gray-100">
+<div class="bens-acervo min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
     <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
         <div class="max-w-2xl">
-            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1">Acervo</p>
-            <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Patrimônio localizado</h1>
-            <p class="text-xs text-gray-500 mt-1">
+            <p class="text-base font-semibold text-gray-900 mb-1">Acervo</p>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Patrimônio localizado</h1>
+            <p class="text-sm text-gray-500 mt-1">
                 Bens e participações encontrados nas suas investigações, reunidos por pessoa ou empresa.
                 Para pesquisar, ampliar vínculos ou consultar uma nova fonte, use o canvas.
             </p>
         </div>
 
-        <a href="/app/investigacao" data-link
-           class="inline-flex min-h-[38px] items-center justify-center gap-2 rounded px-4 py-2 text-xs font-semibold text-white"
+        <a href="/app/investigacao" data-link data-no-active
+           class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded px-4 py-2 text-sm font-semibold text-white"
            style="background-color: var(--ui-action)">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="6" cy="6" r="2.5" stroke-width="1.8"></circle>
@@ -171,13 +176,13 @@
     </div>
 
     <section class="overflow-hidden rounded border border-gray-300 bg-white" aria-labelledby="bens-acervo-titulo">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-gray-50 px-4 py-4">
             <div class="flex items-center gap-2">
-                <h2 id="bens-acervo-titulo" class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+                <h2 id="bens-acervo-titulo" class="text-base font-semibold text-gray-900">
                     Bens e participações
                 </h2>
                 @if(count($alvos) > 0)
-                    <span class="rounded bg-gray-200 px-2 py-0.5 text-[10px] font-semibold text-gray-500 tabular-nums">
+                    <span class="rounded px-2 py-1 text-sm font-semibold text-gray-600 tabular-nums" style="background-color: var(--ui-surface-strong)">
                         {{ number_format($totalBens, 0, ',', '.') }} em {{ count($alvos) }} {{ count($alvos) === 1 ? 'alvo' : 'alvos' }}
                     </span>
                 @endif
@@ -188,7 +193,7 @@
                     @if(count($tiposPresentes) > 1)
                         <label class="block">
                             <span class="sr-only">Filtrar por tipo de bem</span>
-                            <select id="bensTipo" class="auth-control rounded border border-gray-300 py-1.5 pl-2 pr-7 text-[12px]"
+                            <select id="bensTipo" class="auth-control rounded border border-gray-300 py-1.5 pl-2 pr-7 text-sm"
                                     onchange="bensFiltrar()">
                                 <option value="">Todos os tipos</option>
                                 @foreach($tiposPresentes as $tipo => $rotulo)
@@ -200,12 +205,12 @@
 
                     {{-- `sm:w-72`, não `sm:w-64`: o mesmo bloco canônico que fixa o padding fixa também
                          `font-size: 0.875rem` no `.auth-control` — o campo NÃO renderiza no
-                         `text-[12px]` que a marcação pede, e em 16rem o placeholder saía cortado
+                         `text-sm` que a marcação pede, e em 16rem o placeholder saía cortado
                          em "…matríc". Alargar mantém o campo no tamanho canônico (o mesmo do
                          select ao lado) em vez de encolher a letra só aqui. --}}
                     <label class="relative block w-full sm:w-72">
                         <span class="sr-only">Filtrar por nome, documento ou matrícula</span>
-                        <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                        <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
                              fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="11" cy="11" r="7" stroke-width="1.8"></circle>
                             <path stroke-linecap="round" stroke-width="1.8" d="m16.5 16.5 4 4"></path>
@@ -216,7 +221,7 @@
                              largura), e placeholder e ícone saíam sobrepostos. Inline é o único
                              nível que ganha do bloco canônico sem reescrevê-lo para todas as telas. --}}
                         <input type="search" id="bensFiltro" placeholder="Nome, documento ou matrícula"
-                               class="auth-control w-full rounded border border-gray-300 py-1.5 pr-3 text-[12px]"
+                               class="auth-control w-full rounded border border-gray-300 py-1.5 pr-3 text-sm"
                                style="padding-left: 2.25rem"
                                oninput="bensFiltrar()">
                     </label>
@@ -233,10 +238,10 @@
                     </svg>
                 </div>
                 <p class="mt-3 text-sm font-semibold text-gray-800">Nenhum patrimônio localizado ainda</p>
-                <p class="mx-auto mt-1 max-w-md text-xs text-gray-500">
+                <p class="mx-auto mt-1 max-w-md text-sm text-gray-500">
                     Abra uma investigação e consulte as fontes aplicáveis ao alvo. Os achados entram neste acervo automaticamente.
                 </p>
-                <a href="/app/investigacao" data-link class="mt-4 inline-flex text-xs font-semibold hover:underline" style="color: var(--ui-action)">
+                <a href="/app/investigacao" data-link class="mt-4 inline-flex text-sm font-semibold hover:underline" style="color: var(--ui-action)">
                     Abrir primeira investigação →
                 </a>
             </div>
@@ -361,7 +366,7 @@
                              desloca as de baixo (sem isso o auto-placement puxaria a contagem para a
                              coluna vaga). O que varia é só o conteúdo dentro do seu trilho.
 
-                             Abaixo de 900px a mesma marcação vira `flex-wrap`: a identidade ocupa a
+                             Abaixo de 1280px a mesma marcação vira `flex-wrap`: a identidade ocupa a
                              linha inteira e selos + ações descem juntos, sem virar cinco linhas. --}}
                         {{-- A FAIXA INTEIRA abre e fecha, não só o bloco do nome: alvo de clique
                              pequeno numa lista é atrito, e aqui a metade direita da faixa era área
@@ -371,7 +376,7 @@
                              `aria-expanded`; a faixa é só a área de mouse. --}}
                         <div class="bens-alvo-faixa" onclick="bensCliqueNaFaixa(event, this)">
                             <button type="button"
-                                    class="bens-alvo-id min-w-0 cursor-pointer px-4 py-3 text-left"
+                                    class="bens-alvo-id min-w-0 cursor-pointer px-4 py-4 text-left"
                                     aria-expanded="{{ $abrirPorPadrao ? 'true' : 'false' }}" aria-controls="{{ $grupoId }}"
                                     onclick="bensAlternarAlvo(this)">
                                 <div class="flex min-w-0 items-center gap-2.5">
@@ -388,24 +393,22 @@
                                     </span>
 
                                     <span class="shrink-0 inline-flex items-center justify-center rounded font-bold"
-                                          style="width:34px;height:34px;background-color:var(--ui-surface-strong);color:var(--ui-text-soft);font-size:12px"
+                                          style="width:40px;height:40px;background-color:var(--ui-surface-strong);color:var(--ui-text-soft);font-size:14px"
                                           aria-hidden="true">{{ $iniciais }}</span>
 
                                     <div class="min-w-0">
                                         {{-- Nome em corpo maior que a matrícula: o alvo é o TÍTULO
-                                             do grupo, e em text-[13px] ele pesava igual às linhas
+                                             do grupo, e em text-base ele pesava igual às linhas
                                              de dentro. --}}
-                                        {{-- `title` nas duas linhas: a coluna é elástica e nome longo
-                                             trunca de propósito (a alternativa era espremer os selos
-                                             ou quebrar a altura da faixa) — o texto inteiro fica a
-                                             um hover, e continua no DOM para o Ctrl+F. --}}
-                                        <p class="truncate text-base font-bold leading-tight text-gray-900"
+                                        {{-- Nomes e datas podem quebrar linha: a identidade permanece
+                                             legível também no celular, sem depender de tooltip. --}}
+                                        <p class="break-words text-lg font-bold leading-normal text-gray-900"
                                            title="{{ $alvo['nome'] }}">{{ $alvo['nome'] }}</p>
-                                        <p class="mt-0.5 truncate text-xs text-gray-500 tabular-nums"
+                                        <p class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm text-gray-500 tabular-nums"
                                            title="{{ $documentoFormatado }}{{ $alvo['ultima_busca'] ? ' · atualizado em '.$alvo['ultima_busca']->format('d/m/Y') : '' }}">
                                             <span class="font-mono">{{ $documentoFormatado }}</span>
                                             @if($alvo['ultima_busca'])
-                                                <span class="text-gray-400"> · </span>atualizado em {{ $alvo['ultima_busca']->format('d/m/Y') }}
+                                                <span>Atualizado em {{ $alvo['ultima_busca']->format('d/m/Y') }}</span>
                                             @endif
                                         </p>
                                     </div>
@@ -416,7 +419,7 @@
                                  justamente por isso que ela declara `grid-column`. --}}
                             @if($possiveis > 0)
                                 <div class="bens-alvo-selo">
-                                    <span class="whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold"
+                                    <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold"
                                           style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
                                         {{ $possiveis }} {{ $possiveis === 1 ? 'possível imóvel' : 'possíveis imóveis' }}
                                     </span>
@@ -428,7 +431,7 @@
                                      então o cinza-100 do badge desaparecia nela e sobrava um número
                                      solto. (Cor de badge por classe Tailwind também é proibida pelo
                                      design system — v4 compila para oklch.) --}}
-                                <span class="whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold text-gray-600"
+                                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-gray-600"
                                       style="background-color: var(--ui-surface-strong)">
                                     {{ $alvo['total'].' achado'.($alvo['total'] === 1 ? '' : 's') }}
                                 </span>
@@ -444,7 +447,7 @@
                                              injetaria o binário dentro do `#app`
                                              ([[feedback-spa-datalink-download]]). --}}
                                         <a href="{{ $relatorio['preview_url'] }}" target="_blank" rel="noopener"
-                                           class="inline-flex items-center justify-center rounded border border-gray-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-700 hover:bg-gray-100">
+                                           class="inline-flex items-center justify-center rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100">
                                             Relatório da busca
                                         </a>
                                     @endforeach
@@ -452,7 +455,7 @@
                                     {{-- Selo, não botão: a busca já foi paga e não há arquivo para
                                          abrir ainda. Oferecer "Buscar imóveis" aqui revenderia o que
                                          está em produção neste instante. --}}
-                                    <span class="inline-flex items-center justify-center rounded px-2.5 py-1 text-[11px] font-semibold"
+                                    <span class="inline-flex items-center justify-center rounded px-3 py-2 text-sm font-semibold"
                                           style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)"
                                           title="A Pesquisa Nacional de Bens deste alvo já foi paga; a origem ainda está preparando o relatório.">
                                         Relatório em emissão
@@ -461,7 +464,7 @@
                                     {{-- Abre o dossiê já no painel de busca (`#bensAmpliar`), onde o
                                          ESTADO se escolhe com o emolumento de cada um à vista. --}}
                                     <a href="{{ $hrefBuscarImoveis }}" data-link data-no-active
-                                       class="inline-flex items-center justify-center rounded border bg-white px-2.5 py-1 text-[11px] font-semibold hover:bg-blue-50"
+                                       class="inline-flex items-center justify-center rounded border bg-white px-3 py-2 text-sm font-semibold hover:bg-blue-50"
                                        style="border-color: var(--ui-tint-action-border); color: var(--ui-action)"
                                        title="Pesquisa Nacional de Bens — a única porta que acha imóvel com matrícula, urbano ou rural, a partir do CPF/CNPJ. Roda por estado: abre o painel de busca deste alvo para você escolher a UF e ver o emolumento.">
                                         Buscar imóveis
@@ -475,7 +478,7 @@
                                      que não seja `btn-*`, e o rótulo branco nasce disputando com
                                      cinza — o mesmo defeito que a topbar já documenta. --}}
                                 <a href="/app/bens/{{ $alvo['alvo_tipo'] }}/{{ $alvo['alvo_id'] }}" data-link data-no-active
-                                   class="inline-flex items-center justify-center rounded px-2.5 py-1 text-[11px] font-semibold text-white"
+                                   class="inline-flex items-center justify-center rounded px-3 py-2 text-sm font-semibold text-white"
                                    style="background-color: var(--ui-action)">
                                     Abrir dossiê →
                                 </a>
@@ -489,23 +492,23 @@
                              precisam comparar na vertical, e card não compara. --}}
                         <div id="{{ $grupoId }}" class="border-t border-gray-300 {{ $abrirPorPadrao ? '' : 'hidden' }}"
                              style="background-color: var(--ui-canvas)" data-alvo-corpo>
-                            <div class="relative py-3 pr-3" style="padding-left: 2.75rem">
-                                <span aria-hidden="true" class="absolute"
+                            <div class="bens-alvo-conteudo relative py-4 pr-3">
+                                <span aria-hidden="true" class="bens-alvo-trilho absolute"
                                       style="left:1.65rem;top:0.75rem;bottom:0.75rem;width:2px;background-color:var(--ui-tint-action-bg);border-radius:2px"></span>
 
                                 <div class="overflow-hidden rounded border border-gray-200 bg-white">
                                     <div class="overflow-x-auto">
-                                        <table class="tabela-cards w-full">
+                                        <table class="bens-tabela tabela-cards w-full">
                                             <colgroup>
                                                 <col style="width: 26%"><col style="width: 34%"><col style="width: 12%"><col style="width: 13%"><col style="width: 15%">
                                             </colgroup>
                                             <thead>
                                                 <tr class="border-b border-gray-200">
-                                                    <th class="bg-gray-50 px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-gray-400">Bem</th>
-                                                    <th class="bg-gray-50 px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-gray-400">Onde está registrado</th>
-                                                    <th class="bg-gray-50 px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-gray-400">Vínculo</th>
-                                                    <th class="bg-gray-50 px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-gray-400">Evidência</th>
-                                                    <th class="bg-gray-50 px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wide text-gray-400">Documento</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Bem</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Onde está registrado</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Vínculo</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Evidência</th>
+                                                    <th class="bg-gray-50 px-4 py-3 text-left text-sm font-semibold text-gray-600">Documento</th>
                                                 </tr>
                                             </thead>
 
@@ -533,37 +536,37 @@
                                                     <tr class="bens-linha transition-colors hover:bg-gray-50/50"
                                                         data-busca="{{ $buscaLinha }}" data-tipo="{{ $bem->tipo }}"
                                                         @if($loop->index >= $previa) style="display: none" @endif>
-                                                        <td class="px-3 py-2 align-top">
-                                                            <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">{{ Bem::rotuloTipo($bem->tipo) }}</p>
-                                                            <p class="mt-0.5 break-words text-[13px] font-semibold text-gray-900">{{ $identificacao }}</p>
+                                                        <td class="px-4 py-4 align-top">
+                                                            <p class="text-sm font-medium text-gray-600">{{ Bem::rotuloTipo($bem->tipo) }}</p>
+                                                            <p class="mt-0.5 break-words text-base font-semibold text-gray-900">{{ $identificacao }}</p>
                                                             @if($medida)
-                                                                <p class="mt-0.5 text-[11px] text-gray-500 tabular-nums">{{ $medida }}</p>
+                                                                <p class="mt-0.5 text-sm text-gray-500 tabular-nums">{{ $medida }}</p>
                                                             @endif
                                                         </td>
 
-                                                        <td class="px-3 py-2 align-top" data-label="Onde está registrado">
-                                                            <p class="text-[12px] leading-snug text-gray-700">{{ $onde ?: '—' }}</p>
+                                                        <td class="px-4 py-4 align-top" data-label="Onde está registrado">
+                                                            <p class="text-base leading-relaxed text-gray-700">{{ $onde ?: '—' }}</p>
                                                             @if($praca !== '')
-                                                                <p class="mt-0.5 text-[11px] text-gray-400">{{ $praca }}</p>
+                                                                <p class="mt-0.5 text-sm text-gray-500">{{ $praca }}</p>
                                                             @endif
                                                         </td>
 
-                                                        <td class="px-3 py-2 align-top" data-label="Vínculo">
-                                                            <span class="cursor-help whitespace-nowrap text-[12px] leading-snug text-gray-700"
+                                                        <td class="px-4 py-4 align-top" data-label="Vínculo">
+                                                            <span class="cursor-help text-base leading-relaxed text-gray-700"
                                                                   title="{{ $possivelImovel ? 'O CPF/CNPJ aparece nesta matrícula; a titularidade atual precisa ser confirmada no documento registral.' : Bem::explicacaoVinculo($bem->vinculo) }}">
                                                                 {{ $possivelImovel ? 'A confirmar' : Bem::rotuloVinculo($bem->vinculo) }}
                                                             </span>
                                                         </td>
 
-                                                        <td class="px-3 py-2 align-top" data-label="Evidência">
+                                                        <td class="px-4 py-4 align-top" data-label="Evidência">
                                                             @if($possivelImovel)
-                                                                <span class="inline-block cursor-help whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold"
+                                                                <span class="inline-block cursor-help rounded px-2 py-0.5 text-sm font-semibold"
                                                                       style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)"
                                                                       title="A busca ligou a matrícula ao documento, mas não confirmou a que título. Confirmar exige pesquisa qualificada ou a matrícula.">
                                                                     Possível imóvel
                                                                 </span>
                                                             @else
-                                                                <span class="inline-block cursor-help whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold text-white"
+                                                                <span class="inline-block cursor-help rounded px-2 py-0.5 text-sm font-semibold text-white"
                                                                       style="background-color: {{ Bem::corConfianca($bem->confianca) }}"
                                                                       title="{{ Bem::explicacaoConfianca($bem->confianca) }}">
                                                                     {{ $bem->rotuloConfianca() }}
@@ -571,24 +574,24 @@
                                                             @endif
                                                         </td>
 
-                                                        <td class="px-3 py-2 align-top" data-label="Documento">
+                                                        <td class="px-4 py-4 align-top" data-label="Documento">
                                                             @if($documentosBem === [])
-                                                                <span class="text-[11px] text-gray-400">—</span>
+                                                                <span class="text-sm text-gray-500">—</span>
                                                             @else
                                                                 <div class="space-y-1.5">
                                                                     @foreach($documentosBem as $documentoRegistral)
                                                                         <div class="flex flex-wrap items-center gap-1.5">
-                                                                            <span class="whitespace-nowrap text-[11px]" style="color: var(--ui-tint-green-text)"
+                                                                            <span class="text-sm" style="color: var(--ui-tint-green-text)"
                                                                                   title="{{ $documentoRegistral['fe_publica'] ? 'Documento oficial com fé pública' : 'Consulta visual do registro' }}">
                                                                                 {{ $documentoRegistral['titulo'] }}
                                                                             </span>
                                                                             @if($documentoRegistral['disponivel'])
                                                                                 <a href="{{ $documentoRegistral['preview_url'] }}" target="_blank" rel="noopener"
-                                                                                   class="rounded px-2 py-0.5 text-[10px] font-semibold text-white" style="background-color: #166534">Abrir</a>
+                                                                                   class="rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #166534">Abrir</a>
                                                                                 <a href="{{ $documentoRegistral['download_url'] }}"
-                                                                                   class="rounded border px-2 py-0.5 text-[10px] font-semibold" style="border-color: var(--ui-tint-green-border); color: var(--ui-tint-green-text)">Baixar</a>
+                                                                                   class="rounded border px-2 py-0.5 text-sm font-semibold" style="border-color: var(--ui-tint-green-border); color: var(--ui-tint-green-text)">Baixar</a>
                                                                             @else
-                                                                                <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                                                                                <span class="rounded px-1.5 py-0.5 text-sm font-semibold"
                                                                                       style="background-color: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text)">Em emissão</span>
                                                                             @endif
                                                                         </div>
@@ -608,7 +611,7 @@
                                                     <tr class="bens-mais">
                                                         <td colspan="5" class="p-0">
                                                             <button type="button" onclick="bensAlternarPrevia(this)"
-                                                                    class="flex w-full cursor-pointer items-center justify-center gap-1.5 bg-gray-50 px-3 py-2 text-[11px] font-semibold text-gray-600 hover:bg-gray-100"
+                                                                    class="flex w-full cursor-pointer items-center justify-center gap-1.5 bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-100"
                                                                     data-rotulo-mais="Ver os outros {{ $excedente }} {{ $excedente === 1 ? 'achado' : 'achados' }}"
                                                                     data-rotulo-menos="Mostrar só os {{ $previa }} primeiros"
                                                                     aria-expanded="false">
@@ -627,7 +630,7 @@
 
                                 {{-- Fim explícito do alvo: com 19 linhas abertas, a borda inferior
                                      sozinha chega longe demais do nome para ainda significar algo. --}}
-                                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500"
+                                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-500"
                                      data-alvo-fim>
                                     <span>
                                         {{-- Numa interpolação só, e com o singular escrito por
@@ -645,12 +648,12 @@
                     </div>
                 @endforeach
 
-                <div id="bensVazio" hidden class="px-4 py-8 text-center text-[12px] text-gray-500">
+                <div id="bensVazio" hidden class="px-4 py-8 text-center text-sm text-gray-500">
                     Nenhum bem corresponde ao filtro.
                 </div>
             </div>
 
-            <p class="border-t border-gray-200 px-4 py-2.5 text-[11px] leading-snug text-gray-500">
+            <p class="border-t border-gray-200 px-4 py-4 text-sm leading-relaxed text-gray-500">
                 <strong class="font-semibold text-gray-600">Como ler:</strong>
                 a coluna <em>Evidência</em> diz quanto o achado vale como prova — “Possível imóvel” é a matrícula
                 ligada ao documento sem confirmação de titularidade. Quem confirma dono é a matrícula ou a certidão,

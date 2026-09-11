@@ -25,7 +25,12 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  * ⚠️ **Só o 1º grau.** O `cposg` deste tribunal NÃO passou no smoke de 2026-09-02 — declarar grau 2
  * sem medição faria o `TribunalRouter` prometer o que ninguém verificou.
  *
- * ⚠️ `via_proxy` está LIGADO na config deste tribunal: direto, a conexão não completa.
+ * ⚠️ `via_proxy` está LIGADO na config deste tribunal: direto DO HOST ALEMÃO a conexão não completava.
+ *
+ * ✅ **Remedido em 2026-09-10, do host de São Paulo: responde DIRETO, sem proxy.** A produção saiu
+ * da Alemanha em 2026-09-06, e a relação por `DOCPARTE` sai idêntica pelas duas rotas (TJCE 431 e
+ * TJAC 10, exatos, batendo com a medição de 2026-09-02). `via_proxy` segue LIGADO por decisão de
+ * operação — desligar é mudança de comportamento e o proxy funciona —, não por falta de rota.
  */
 class TjceEsajPrimeiroGrauFonte extends EsajProcessosFonteBase
 {

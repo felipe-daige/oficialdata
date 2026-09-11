@@ -29,8 +29,8 @@ test('cada fonte manda o SEU modelo e o par correto de pessoa', function () use 
     expect((new TjspFalenciasFonte)->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and((new TjspInventariosFonte)->aceitaPessoa())->toBe(['PF'])
         ->and((new TjspCivelDistribuicaoFonte)->aceitaPessoa())->toBe(['PF', 'PJ'])
-        ->and((new TjspCriminalFonte)->aceitaPessoa())->toBe(['PF'])
-        ->and((new TjspExecucaoPenalFonte)->aceitaPessoa())->toBe(['PF']);
+        ->and((new TjspCriminalFonte)->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and((new TjspExecucaoPenalFonte)->aceitaPessoa())->toBe(['PF', 'PJ']);
 });
 
 test('PJ manda razao_social + cnpj; PF manda nome_completo + cpf', function () use ($pj, $pf) {
@@ -230,4 +230,59 @@ test('dado que existe no cadastro VAI junto mesmo onde o modelo nao o exige', fu
 
     // Sem o dado, a chave nem aparece — string vazia seria param vazio, que a origem recusa.
     expect((new TjspFalenciasFonte)->params($pf()))->not->toHaveKey('nome_mae');
+});
+
+// 🔴 As duas fontes criminais nasceram `['PF']` por PRESUNÇÃO nossa, não por medição: a origem
+// exige `nome_mae`/`genero`/`birthdate` só de PF, e alguém leu isso como "o modelo é PF-only".
+// Custou 4 linhas em branco (A115–A118) no Anexo III do checklist do cliente, no documento que
+// ele monta justamente para uma pessoa jurídica.
+//
+// Medido em 2026-09-10 com o CNPJ da nossa própria empresa (pedido 100242980, R$ 0,24): o
+// `tribunal/tjsp/pedido-certidao` aceitou `modelo=6` + `cnpj` + `razao_social` e devolveu `200`
+// ecoando `pessoa: "Jurídica"` e `modelo: "CERTIDÃO DE DISTRIBUIÇÃO DE AÇÕES CRIMINAIS"`, com
+// todos os campos de PF nulos. O bloqueio era declaração nossa.
+test('criminal e execucao penal aceitam PJ — a origem protocolou o modelo 6 como Juridica', function () {
+    expect((new TjspCriminalFonte)->aceitaPessoa())->toBe(['PF', 'PJ'])
+        ->and((new TjspExecucaoPenalFonte)->aceitaPessoa())->toBe(['PF', 'PJ']);
+});
+
+test('PJ no criminal nao carrega nenhuma exigencia do ramo PF', function () use ($pj) {
+    // Todas medidas como `606` billable — e todas com a mensagem dizendo "para PF". Mandar
+    // qualquer uma num pedido de CNPJ é inventar dado de pessoa que não existe.
+    foreach ([new TjspCriminalFonte, new TjspExecucaoPenalFonte] as $fonte) {
+        expect($fonte->aplicavelPara($pj()))->toBeTrue();
+
+        $params = $fonte->params($pj());
+        expect($params)->toHaveKeys(['cnpj', 'razao_social'])
+            ->and($params)->not->toHaveKey('genero')
+            ->and($params)->not->toHaveKey('nome_mae')
+            ->and($params)->not->toHaveKey('birthdate')
+            ->and($params)->not->toHaveKey('rg')
+            ->and($params)->not->toHaveKey('nome_completo');
+    }
+});
+
+// A venda em PJ só abriu DEPOIS da etapa 2, e é isso que este teste guarda. Etapa 1 aceita não é
+// entrega: `200` no `pedido-certidao` significa que o tribunal recebeu o requerimento, e o TJMS
+// ficou vendável em 2026-07-31 exatamente por essa confusão.
+//
+// Provado ponta a ponta em 2026-09-10, com o PDF ABERTO (a resposta não devolve `tipo_certidao`):
+//   pedido 100242980 → certidão 4557964 — "distribuições de AÇÕES CRIMINAIS ... NADA CONSTAR"
+//   pedido 100243044 → certidão 4558014 — "distribuições de EXECUÇÕES CRIMINAIS ... NADA CONSTAR"
+// Os dois contra `F. D. D. SERVICOS LTDA, CNPJ: 63.112.970/0001-07`, com fé pública.
+test('a vitrine de PJ vende as duas certidoes criminais do TJSP', function () {
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'test-token');
+
+    $fontes = [];
+    foreach (app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos('PJ') as $grupo) {
+        foreach ($grupo['fontes'] as $fonte) {
+            $fontes[$fonte['chave']] = $fonte['selecionavel'];
+        }
+    }
+
+    expect($fontes)->toHaveKey('certidao_tjsp_criminal')
+        ->and($fontes['certidao_tjsp_criminal'])->toBeTrue()
+        ->and($fontes)->toHaveKey('certidao_tjsp_execucao_penal')
+        ->and($fontes['certidao_tjsp_execucao_penal'])->toBeTrue();
 });

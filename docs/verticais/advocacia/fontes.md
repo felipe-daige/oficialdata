@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-14
+atualizado: 2026-09-08
 owner: OficialData
 tags: [verticais, advocacia, fontes]
 ---
@@ -45,6 +45,13 @@ Fonte que descobre entrada faltando devolve `INDISPONIVEL` **sem cobrar**. Nunca
 | `ceat_trt` | **razão social** (`nome`), **`cpf_solicitante`** e **TRT no ar** | sem `nome` a origem devolve 606; alguns TRTs (ex. TRT24) exigem o CPF de quem solicita; 5 TRTs estão fora do ar (ver abaixo) |
 | `certidao_mpt` | **`uf`** | 607 sem ela |
 | `certidao_trf` | **`tipo`** (1 = cível) e **`email`** | 606 sem eles |
+| `certidao_trf_criminal` | **`tipo=2`** e **`email`** | mesmo endpoint da cível — `tipo` é escalar, então são 2 chamadas e 2 fontes |
+| `certidao_tjsp_civel_2grau` | **`instancia=2`** + credencial GOV.BR | só no CÍVEL: o `pedido-criminal` não publica o param, e o portal público de 2º grau (`scosg`) tem 1 modelo só (eleitoral) |
+| `certidao_mpsp_civel` / `_criminal` | nome + documento | robô próprio, origem gratuita; veredito e validade lidos do PDF por `pdftotext` |
+| `jucesp_simplificada` | sede em **SP** + credencial GOV.BR | a Junta só tem ato de empresa registrada em SP; `612` é billable |
+| `jucesp_documentos` | **`nire`** + sede em SP + credencial | a origem **recusa CNPJ**: `606` billable (R$ 0,28) dizendo "NIRE deve ser informado". O NIRE sai da simplificada ou da ficha |
+| `jucesp_documento` | **`registro`** (+ `protocolo`) + `nire` | o param é `registro`, NÃO `protocolo` — descoberto em `606` billable. Os dois saem de `jucesp_documentos` |
+| `sefaz_sp_cadin` | sede/alvo em **SP** para fazer sentido | consulta ao CADIN do ESTADO; nada-consta de outro ente não vale aqui |
 | `cnd_municipal` | município mapeado, no ar e (às vezes) **inscrição municipal** | slug `pref/{uf}/{cidade}/cnd` não é gerável do nome; mapa tem **76 entradas / 71 municípios** após a poda de 2026-07-29 |
 | `cnd_estadual` | UF coberta | UF fora da cobertura é chamada cobrada à toa |
 | `cadastro_pf` | nascimento | — |

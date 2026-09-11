@@ -13,6 +13,29 @@ class ConsultaLote extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::created(function (self $lote): void {
+            if (! app()->bound(\App\Support\AccountContext::class)) {
+                return;
+            }
+            $contexto = app(\App\Support\AccountContext::class);
+            if ((int) $contexto->account()->owner_user_id !== (int) $lote->user_id) {
+                return;
+            }
+            // Registra autoria também quando a consulta não debita saldo.
+            AccountActivityLog::create([
+                'account_id' => $contexto->account()->id,
+                'actor_user_id' => $contexto->actor()->id,
+                'acao' => \App\Support\TrilhaConta::CONSULTA_CRIADA,
+                'subject_type' => self::class,
+                'subject_id' => $lote->id,
+                'detalhes' => ['titulo' => 'Consulta criada', 'lote_id' => $lote->id],
+                'created_at' => now(),
+            ]);
+        });
+    }
+
     protected $table = 'consulta_lotes';
 
     public const STATUS_PENDENTE = 'pendente';

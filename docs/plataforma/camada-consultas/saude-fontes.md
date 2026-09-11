@@ -599,6 +599,30 @@ mexer no painel da InfoSimples.
 
 ## Log de progresso
 
+- 2026-09-04 — **A pendência é do PRODUTO, e a entrega diferida entrega mesmo.** O lote 573 mostrou
+  os três defeitos do par de caminhos da CND Federal de uma vez:
+  - `pendurar()` gravava a fonte que EXECUTOU. Como o `CaminhoDiretoResolver` pode trocar de porta a
+    cada tentativa, o mesmo produto abriu DUAS pendências (#21 `cnd_federal`, que entregou às 21:19,
+    e #23 `cnd_federal_direta`, aberta quando o reteste saiu pelo robô). A #23 nunca encerraria — e
+    seguia consumindo o nó de RPA por uma certidão que o cliente já tinha. Agora a chave gravada é a
+    VENDIDA (`EntregaPendencia::chaveDoProduto()`).
+  - `entregou()` lia uma chave só. A regra saiu do comando para `EntregaPendencia` (testável direto)
+    e passou a ler o PAR: sucesso em qualquer porta entrega; `retry`/`fatal` em qualquer porta ou
+    erro registrado não entrega. A ordem importa — no 573 a direta seguia em `_fontes_erro` com o
+    PDF da paga já arquivado.
+  - `ConsultaPendenteResolvida` mandava só o recado. Passou a ler o resultado (pelo par), mostrar o
+    VEREDITO de cada fonte na ficha e anexar o kit em ZIP, pelo `App\Support\Mail\KitDocumentos`
+    — a mesma peça que a `ConsultaConcluidaNotification` usa. A leitura da linha ("Positiva
+    (Irregular)") virou `App\Support\Mail\VereditoFonte`, também compartilhada.
+  - Produção: a #23 foi encerrada à mão (produto entregue pela irmã) e as 5 pendências abertas sob a
+    chave direta foram renomeadas para `cnd_federal`.
+  - 13 testes novos (`PendenciaCaminhoDiretoTest`, `PendenciaResolvidaEmailTest`,
+    `CaminhoDiretoUmCardTest`); Consultas 572✓.
+  - ⚠️ **Commitado em duas levas.** A pendência, o presenter e os testes deles entraram agora; o
+    pedaço do e-mail (`ConsultaPendenteResolvida`, `KitDocumentos`, `VereditoFonte` e
+    `PendenciaResolvidaEmailTest`) depende de `App\Support\FonteSemVeredito`, que anda com a
+    feature do e-mail do lote síncrono e ainda não estava no git — vai no commit dela.
+
 - 2026-08-23 — **`/app/status` reconciliado com o gate comercial real.** A tela lia apenas
   `integracao_statuses` + pausa por env e, por isso, 20 fontes que o catálogo bloqueava por
   `Fonte::pronta()=false` apareciam falsamente como operacionais. `StatusIntegracoesService`

@@ -35,6 +35,8 @@ class TrilhaConta
     /** Débito no caixa da conta, com valor e origem. */
     public const CONSUMO = 'saldo_consumido';
 
+    public const CONSULTA_CRIADA = 'consulta_criada';
+
     /** Entrada no caixa: recarga, bônus, ajuste manual e ESTORNO de fonte que falhou. */
     public const CREDITO = 'saldo_creditado';
 
@@ -74,6 +76,7 @@ class TrilhaConta
         self::DOWNLOAD => ['label' => 'Baixou', 'grupo' => self::GRUPO_ARQUIVOS],
         self::ACAO => ['label' => 'Executou', 'grupo' => self::GRUPO_DADOS],
         self::CONSUMO => ['label' => 'Consumiu', 'grupo' => self::GRUPO_CONSUMO],
+        self::CONSULTA_CRIADA => ['label' => 'Criou consulta', 'grupo' => self::GRUPO_CONSUMO],
         self::CREDITO => ['label' => 'Entrou no caixa', 'grupo' => self::GRUPO_CONSUMO],
         self::COTA_ESTOUROU => ['label' => 'Cota esgotada', 'grupo' => self::GRUPO_CONSUMO],
         self::COTA_DEFINIDA => ['label' => 'Cota alterada', 'grupo' => self::GRUPO_EQUIPE],

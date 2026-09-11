@@ -21,8 +21,8 @@
         <div class="mb-4 sm:mb-8">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div>
-                    <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Dashboard de Notas Fiscais</h1>
-                    <p class="mt-0.5 text-xs text-gray-500">Análise consolidada das notas fiscais importadas</p>
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Dashboard de Notas Fiscais</h1>
+                    <p class="mt-0.5 text-sm text-gray-500">Análise consolidada das notas fiscais importadas</p>
                 </div>
 
                 {{-- Exportações do "Raio-X do acervo": só as seções que os outros relatórios
@@ -65,7 +65,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
                 {{-- Competência inicial --}}
                 <div>
-                    <label for="dnf-periodo-inicio" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Competência inicial</label>
+                    <label for="dnf-periodo-inicio" class="block text-sm font-semibold text-gray-600 mb-1">Competência inicial</label>
                     <select id="dnf-periodo-inicio" lang="pt-BR"
                             class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         @foreach($periodos as $periodo)
@@ -78,7 +78,7 @@
 
                 {{-- Competência final --}}
                 <div>
-                    <label for="dnf-periodo-fim" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Competência final</label>
+                    <label for="dnf-periodo-fim" class="block text-sm font-semibold text-gray-600 mb-1">Competência final</label>
                     <select id="dnf-periodo-fim" lang="pt-BR"
                             class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         @foreach($periodos as $periodo)
@@ -91,7 +91,7 @@
 
                 {{-- Cliente --}}
                 <div>
-                    <label for="dnf-cliente" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Cliente</label>
+                    <label for="dnf-cliente" class="block text-sm font-semibold text-gray-600 mb-1">Cliente</label>
                     <select id="dnf-cliente"
                             class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos os Clientes</option>
@@ -108,14 +108,14 @@
             </div>
 
             <details class="mt-3 border-t border-gray-200 pt-3 group">
-                <summary class="cursor-pointer select-none inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wide hover:text-gray-700">
+                <summary class="cursor-pointer select-none inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-gray-700">
                     <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     Filtros avançados
                 </summary>
                 <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {{-- Participante --}}
                 <div>
-                    <label for="dnf-participante" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Participante</label>
+                    <label for="dnf-participante" class="block text-sm font-semibold text-gray-600 mb-1">Participante</label>
                     <select id="dnf-participante"
                             class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos os Participantes</option>
@@ -127,7 +127,7 @@
 
                 {{-- Tipo EFD --}}
                 <div>
-                    <label for="dnf-tipo-efd" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Tipo EFD</label>
+                    <label for="dnf-tipo-efd" class="block text-sm font-semibold text-gray-600 mb-1">Tipo EFD</label>
                     <select id="dnf-tipo-efd"
                             class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="todos" {{ $filtros['tipo_efd'] === 'todos' ? 'selected' : '' }}>Todos</option>
@@ -138,7 +138,7 @@
 
                 {{-- Importacao --}}
                 <div>
-                    <label for="dnf-importacao" class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Importação</label>
+                    <label for="dnf-importacao" class="block text-sm font-semibold text-gray-600 mb-1">Importação</label>
                     <select id="dnf-importacao"
                             class="w-full px-3 py-2 rounded border border-gray-300 bg-white text-gray-700 text-sm focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todas as importações</option>
@@ -192,47 +192,47 @@
             <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6 mb-4 sm:mb-6">
                 {{-- Total Notas --}}
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6 min-h-[88px] sm:min-h-[112px]">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 whitespace-nowrap">Total de Notas</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2 whitespace-nowrap">Total de Notas</p>
                     <p class="text-lg font-bold text-gray-900 whitespace-nowrap" id="dnf-kpi-total">
                         <span class="dnf-skeleton inline-block w-16 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-xs text-gray-400 mt-1 sm:mt-2 whitespace-nowrap">Notas no período</p>
+                    <p class="text-sm text-gray-500 mt-1 sm:mt-2 whitespace-nowrap">Notas no período</p>
                 </div>
 
                 {{-- Valor Entradas --}}
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6 min-h-[88px] sm:min-h-[112px]">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 whitespace-nowrap">Entradas</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2 whitespace-nowrap">Entradas</p>
                     <p class="text-lg font-bold text-gray-900 whitespace-nowrap" id="dnf-kpi-entradas">
                         <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-xs text-gray-400 mt-1 sm:mt-2 whitespace-nowrap">Valor total de entradas</p>
+                    <p class="text-sm text-gray-500 mt-1 sm:mt-2 whitespace-nowrap">Valor total de entradas</p>
                 </div>
 
                 {{-- Valor Saidas --}}
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6 min-h-[88px] sm:min-h-[112px]">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 whitespace-nowrap">Saídas</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2 whitespace-nowrap">Saídas</p>
                     <p class="text-lg font-bold text-gray-900 whitespace-nowrap" id="dnf-kpi-saidas">
                         <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-xs text-gray-400 mt-1 sm:mt-2 whitespace-nowrap">Valor total de saídas</p>
+                    <p class="text-sm text-gray-500 mt-1 sm:mt-2 whitespace-nowrap">Valor total de saídas</p>
                 </div>
 
                 {{-- Saldo --}}
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6 min-h-[88px] sm:min-h-[112px]">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 whitespace-nowrap">Saldo</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2 whitespace-nowrap">Saldo</p>
                     <p class="text-lg font-bold whitespace-nowrap" id="dnf-kpi-saldo">
                         <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-xs text-gray-400 mt-1 sm:mt-2 whitespace-nowrap">Saídas − Entradas</p>
+                    <p class="text-sm text-gray-500 mt-1 sm:mt-2 whitespace-nowrap">Saídas − Entradas</p>
                 </div>
 
                 {{-- Participantes Unicos --}}
                 <div class="col-span-2 lg:col-span-1 bg-white rounded border border-gray-300 p-3 sm:p-6 min-h-[88px] sm:min-h-[112px]">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2 whitespace-nowrap">Participantes</p>
+                    <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2 whitespace-nowrap">Participantes</p>
                     <p class="text-lg font-bold text-gray-900 whitespace-nowrap" id="dnf-kpi-participantes">
                         <span class="dnf-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                     </p>
-                    <p class="text-xs text-gray-400 mt-1 sm:mt-2 whitespace-nowrap">Únicos no período</p>
+                    <p class="text-sm text-gray-500 mt-1 sm:mt-2 whitespace-nowrap">Únicos no período</p>
                 </div>
             </div>
 
@@ -240,7 +240,7 @@
             <div class="bg-white rounded border border-gray-300 p-4 sm:p-6 mb-4 sm:mb-6">
                 <h3 class="text-sm font-medium text-gray-700 mb-4">Evolução Mensal — Entradas vs Saídas</h3>
                 <div id="dnf-chart-evolucao" style="min-height: 320px;">
-                    <div class="flex items-center justify-center h-64 text-gray-400">
+                    <div class="flex items-center justify-center h-64 text-gray-500">
                         <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
                         Carregando...
                     </div>
@@ -278,14 +278,14 @@
             {{-- Estado vazio (hidden por padrao) --}}
             <div id="dnf-empty-state" class="hidden">
                 <div class="bg-white rounded border border-gray-300">
-                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-400">
+                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-500">
                         <div class="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mb-4">
                             <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
                         </div>
                         <p class="text-lg font-medium text-gray-500">Nenhuma nota encontrada</p>
-                        <p class="text-sm text-gray-400 mt-1">Importe arquivos EFD para visualizar os dados</p>
+                        <p class="text-sm text-gray-500 mt-1">Importe arquivos EFD para visualizar os dados</p>
                     </div>
                 </div>
             </div>
@@ -300,11 +300,11 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">CFOPs de Entrada</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">CFOPs de Entrada</p>
                             <p class="text-xl sm:text-2xl font-semibold text-green-600 whitespace-nowrap" id="dnf-cfop-entradas-valor">
                                 <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                             </p>
-                            <p class="text-xs text-gray-400 mt-1 sm:mt-2" id="dnf-cfop-entradas-info">
+                            <p class="text-sm text-gray-500 mt-1 sm:mt-2" id="dnf-cfop-entradas-info">
                                 <span class="dnf-skeleton inline-block w-32 h-4">&nbsp;</span>
                             </p>
                         </div>
@@ -318,11 +318,11 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">CFOPs de Saída</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">CFOPs de Saída</p>
                             <p class="text-lg font-bold text-gray-900 whitespace-nowrap" id="dnf-cfop-saidas-valor">
                                 <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                             </p>
-                            <p class="text-xs text-gray-400 mt-1 sm:mt-2" id="dnf-cfop-saidas-info">
+                            <p class="text-sm text-gray-500 mt-1 sm:mt-2" id="dnf-cfop-saidas-info">
                                 <span class="dnf-skeleton inline-block w-32 h-4">&nbsp;</span>
                             </p>
                         </div>
@@ -338,28 +338,28 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                     <div class="flex items-center gap-3">
                         <h3 class="text-sm font-medium text-gray-700">Ranking de CFOPs</h3>
-                        <div class="flex items-center gap-1 text-xs text-gray-400" id="dnf-cfop-sort-controls">
+                        <div class="flex items-center gap-1 text-sm text-gray-500" id="dnf-cfop-sort-controls">
                             <span>Ordenar:</span>
                             <button data-cfop-sort="valor_total" class="cfop-sort-btn px-1.5 py-0.5 rounded text-gray-800 font-medium">Valor ↓</button>
                             <span>·</span>
-                            <button data-cfop-sort="qtd_itens" class="cfop-sort-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-gray-600">Qtd</button>
+                            <button data-cfop-sort="qtd_itens" class="cfop-sort-btn px-1.5 py-0.5 rounded text-gray-500 hover:text-gray-600">Qtd</button>
                             <span>·</span>
-                            <button data-cfop-sort="cfop" class="cfop-sort-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-gray-600">CFOP</button>
+                            <button data-cfop-sort="cfop" class="cfop-sort-btn px-1.5 py-0.5 rounded text-gray-500 hover:text-gray-600">CFOP</button>
                         </div>
                     </div>
                     <div class="mobile-filter-scroll flex gap-1 bg-gray-100 rounded p-0.5" id="dnf-cfop-filtro-local">
-                        <button data-cfop-filtro="todos" class="cfop-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md bg-white text-gray-700 shadow-sm">Todos</button>
-                        <button data-cfop-filtro="entrada" class="cfop-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700">Entradas</button>
-                        <button data-cfop-filtro="saida" class="cfop-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700">Saídas</button>
+                        <button data-cfop-filtro="todos" class="cfop-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md bg-white text-gray-700 shadow-sm">Todos</button>
+                        <button data-cfop-filtro="entrada" class="cfop-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700">Entradas</button>
+                        <button data-cfop-filtro="saida" class="cfop-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700">Saídas</button>
                     </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400 mb-3 pb-3 border-b border-gray-100">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500 mb-3 pb-3 border-b border-gray-100">
                     <span>Barra = volume relativo de itens</span>
                     <span class="hidden sm:inline">&middot;</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-[10px] font-bold inline-flex items-center justify-center text-white" style="background-color: #047857">E</span> Entrada</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-[10px] font-bold inline-flex items-center justify-center text-white" style="background-color: #b45309">S</span> Saída</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-[10px] font-bold inline-flex items-center justify-center text-white" style="background-color: #b45309">D</span> Devolução</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-[10px] font-bold inline-flex items-center justify-center text-white" style="background-color: #7c3aed">T</span> Transferência</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-sm font-bold inline-flex items-center justify-center text-white" style="background-color: #047857">E</span> Entrada</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-sm font-bold inline-flex items-center justify-center text-white" style="background-color: #b45309">S</span> Saída</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-sm font-bold inline-flex items-center justify-center text-white" style="background-color: #b45309">D</span> Devolução</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded text-sm font-bold inline-flex items-center justify-center text-white" style="background-color: #7c3aed">T</span> Transferência</span>
                 </div>
                 <div id="dnf-cfop-table">
                     <div class="space-y-3">
@@ -375,14 +375,14 @@
             {{-- Estado vazio CFOP --}}
             <div id="dnf-cfop-empty" class="hidden">
                 <div class="bg-white rounded border border-gray-300">
-                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-400">
+                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-500">
                         <div class="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mb-4">
                             <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
                             </svg>
                         </div>
                         <p class="text-lg font-medium text-gray-500">Nenhum CFOP encontrado</p>
-                        <p class="text-sm text-gray-400 mt-1">Importe arquivos EFD para visualizar os dados</p>
+                        <p class="text-sm text-gray-500 mt-1">Importe arquivos EFD para visualizar os dados</p>
                     </div>
                 </div>
             </div>
@@ -397,7 +397,7 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Total Participantes</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Total Participantes</p>
                             <p class="text-xl sm:text-2xl font-semibold text-gray-900 whitespace-nowrap" id="dnf-part-total">
                                 <span class="dnf-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                             </p>
@@ -412,7 +412,7 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Fornecedores</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Fornecedores</p>
                             <p class="text-xl sm:text-2xl font-semibold text-green-600 whitespace-nowrap" id="dnf-part-fornecedores">
                                 <span class="dnf-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                             </p>
@@ -427,7 +427,7 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Clientes</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Clientes</p>
                             <p class="text-lg font-bold text-gray-900 whitespace-nowrap" id="dnf-part-clientes">
                                 <span class="dnf-skeleton inline-block w-12 h-7 sm:h-9">&nbsp;</span>
                             </p>
@@ -457,9 +457,9 @@
                         <input type="text" id="dnf-part-busca" placeholder="Buscar por nome ou CNPJ..."
                                class="px-3 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-gray-400 focus:border-gray-400 w-full sm:w-56">
                         <div class="mobile-filter-scroll flex gap-1 bg-gray-100 rounded p-0.5" id="dnf-part-filtro-local">
-                            <button data-part-filtro="todos" class="part-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md bg-white text-gray-700 shadow-sm">Todos</button>
-                            <button data-part-filtro="fornecedor" class="part-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700">Fornecedores</button>
-                            <button data-part-filtro="cliente" class="part-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700">Clientes</button>
+                            <button data-part-filtro="todos" class="part-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md bg-white text-gray-700 shadow-sm">Todos</button>
+                            <button data-part-filtro="fornecedor" class="part-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700">Fornecedores</button>
+                            <button data-part-filtro="cliente" class="part-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700">Clientes</button>
                         </div>
                     </div>
                 </div>
@@ -478,14 +478,14 @@
             {{-- Estado vazio --}}
             <div id="dnf-part-empty" class="hidden">
                 <div class="bg-white rounded border border-gray-300">
-                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-400">
+                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-500">
                         <div class="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mb-4">
                             <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                             </svg>
                         </div>
                         <p class="text-lg font-medium text-gray-500">Nenhum participante encontrado</p>
-                        <p class="text-sm text-gray-400 mt-1">Importe arquivos EFD para visualizar os dados</p>
+                        <p class="text-sm text-gray-500 mt-1">Importe arquivos EFD para visualizar os dados</p>
                     </div>
                 </div>
             </div>
@@ -508,11 +508,11 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Saldo ICMS</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Saldo ICMS</p>
                             <p class="text-xl sm:text-2xl font-semibold whitespace-nowrap" id="dnf-trib-icms">
                                 <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                             </p>
-                            <p class="text-xs text-gray-400 mt-1 sm:mt-2" id="dnf-trib-icms-detalhe">
+                            <p class="text-sm text-gray-500 mt-1 sm:mt-2" id="dnf-trib-icms-detalhe">
                                 <span class="dnf-skeleton inline-block w-40 h-4">&nbsp;</span>
                             </p>
                         </div>
@@ -526,11 +526,11 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Saldo PIS</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Saldo PIS</p>
                             <p class="text-xl sm:text-2xl font-semibold whitespace-nowrap" id="dnf-trib-pis">
                                 <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                             </p>
-                            <p class="text-xs text-gray-400 mt-1 sm:mt-2" id="dnf-trib-pis-detalhe">
+                            <p class="text-sm text-gray-500 mt-1 sm:mt-2" id="dnf-trib-pis-detalhe">
                                 <span class="dnf-skeleton inline-block w-40 h-4">&nbsp;</span>
                             </p>
                         </div>
@@ -544,11 +544,11 @@
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-6">
                     <div class="flex items-center justify-between">
                         <div class="flex-1 min-w-0">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1 sm:mb-2">Saldo COFINS</p>
+                            <p class="text-sm font-semibold text-gray-600 mb-1 sm:mb-2">Saldo COFINS</p>
                             <p class="text-xl sm:text-2xl font-semibold whitespace-nowrap" id="dnf-trib-cofins">
                                 <span class="dnf-skeleton inline-block w-24 h-7 sm:h-9">&nbsp;</span>
                             </p>
-                            <p class="text-xs text-gray-400 mt-1 sm:mt-2" id="dnf-trib-cofins-detalhe">
+                            <p class="text-sm text-gray-500 mt-1 sm:mt-2" id="dnf-trib-cofins-detalhe">
                                 <span class="dnf-skeleton inline-block w-40 h-4">&nbsp;</span>
                             </p>
                         </div>
@@ -563,7 +563,7 @@
             <div class="bg-white rounded border border-gray-300 p-4 sm:p-6 mb-4 sm:mb-6">
                 <h3 class="text-sm font-medium text-gray-700 mb-4">Evolução Mensal — Débito vs Crédito ICMS</h3>
                 <div id="dnf-trib-chart" style="min-height: 320px;">
-                    <div class="flex items-center justify-center h-64 text-gray-400">
+                    <div class="flex items-center justify-center h-64 text-gray-500">
                         <svg class="animate-spin h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
                         Carregando...
                     </div>
@@ -599,14 +599,14 @@
             {{-- Estado vazio --}}
             <div id="dnf-trib-empty" class="hidden">
                 <div class="bg-white rounded border border-gray-300">
-                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-400">
+                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-500">
                         <div class="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mb-4">
                             <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
                             </svg>
                         </div>
                         <p class="text-lg font-medium text-gray-500">Nenhum dado tributário encontrado</p>
-                        <p class="text-sm text-gray-400 mt-1">Importe arquivos EFD para visualizar os dados</p>
+                        <p class="text-sm text-gray-500 mt-1">Importe arquivos EFD para visualizar os dados</p>
                     </div>
                 </div>
             </div>
@@ -626,7 +626,7 @@
                             </svg>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide tracking-wide">Alta</p>
+                            <p class="text-sm font-semibold text-gray-600 tracking-wide">Alta</p>
                             <p class="text-2xl font-semibold text-red-600" id="dnf-alertas-alta">
                                 <span class="dnf-skeleton inline-block w-8 h-7">&nbsp;</span>
                             </p>
@@ -642,7 +642,7 @@
                             </svg>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide tracking-wide">Média</p>
+                            <p class="text-sm font-semibold text-gray-600 tracking-wide">Média</p>
                             <p class="text-2xl font-semibold text-yellow-600" id="dnf-alertas-media">
                                 <span class="dnf-skeleton inline-block w-8 h-7">&nbsp;</span>
                             </p>
@@ -658,7 +658,7 @@
                             </svg>
                         </div>
                         <div>
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide tracking-wide">Baixa</p>
+                            <p class="text-sm font-semibold text-gray-600 tracking-wide">Baixa</p>
                             <p class="text-2xl font-semibold text-gray-600" id="dnf-alertas-baixa">
                                 <span class="dnf-skeleton inline-block w-8 h-7">&nbsp;</span>
                             </p>
@@ -677,14 +677,14 @@
             {{-- Empty state --}}
             <div id="dnf-alertas-empty" class="hidden">
                 <div class="bg-white rounded border border-gray-300">
-                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-400">
+                    <div class="flex flex-col items-center justify-center py-16 sm:py-24 text-gray-500">
                         <div class="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mb-4">
                             <svg class="w-8 h-8 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7"/>
                             </svg>
                         </div>
                         <p class="text-lg font-medium text-gray-500">Nenhum alerta encontrado</p>
-                        <p class="text-sm text-gray-400 mt-1">Suas notas fiscais estão em conformidade</p>
+                        <p class="text-sm text-gray-500 mt-1">Suas notas fiscais estão em conformidade</p>
                     </div>
                 </div>
             </div>
@@ -695,32 +695,32 @@
             {{-- 4 KPI cards de cobertura --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
-                    <p class="text-xs text-gray-500 mb-1">Consultados</p>
+                    <p class="text-sm text-gray-500 mb-1">Consultados</p>
                     <p id="dnf-comp-consultados" class="text-lg sm:text-xl font-bold text-gray-900">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-consultados-pct" class="text-xs text-gray-400 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-consultados-pct" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
-                    <p class="text-xs text-gray-500 mb-1">Regulares</p>
+                    <p class="text-sm text-gray-500 mb-1">Regulares</p>
                     <p id="dnf-comp-regulares" class="text-lg sm:text-xl font-bold text-green-600">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-regulares-pct" class="text-xs text-gray-400 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-regulares-pct" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
-                    <p class="text-xs text-gray-500 mb-1">Exposição fiscal</p>
+                    <p class="text-sm text-gray-500 mb-1">Exposição fiscal</p>
                     <p id="dnf-comp-exposicao" class="text-lg sm:text-xl font-bold text-red-600">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-exposicao-sub" class="text-xs text-gray-400 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-exposicao-sub" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
                 </div>
                 <div class="bg-white rounded border border-gray-300 p-3 sm:p-4">
-                    <p class="text-xs text-gray-500 mb-1">Não consultados</p>
+                    <p class="text-sm text-gray-500 mb-1">Não consultados</p>
                     <p id="dnf-comp-nao-consultados" class="text-lg sm:text-xl font-bold text-yellow-600">
                         <span class="inline-block h-6 w-16 bg-gray-200 rounded animate-pulse"></span>
                     </p>
-                    <p id="dnf-comp-nao-consultados-sub" class="text-xs text-gray-400 mt-0.5">&mdash;</p>
+                    <p id="dnf-comp-nao-consultados-sub" class="text-sm text-gray-500 mt-0.5">&mdash;</p>
                 </div>
             </div>
 
@@ -728,13 +728,13 @@
             <div class="bg-white rounded border border-gray-300 p-3 sm:p-4 mb-4 sm:mb-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="mobile-filter-scroll flex gap-2" id="dnf-comp-filtro-local">
-                        <button data-filtro="todos" class="px-3 py-1.5 text-xs font-medium rounded text-white" style="background-color: #1f2937">Todos</button>
-                        <button data-filtro="regulares" class="px-3 py-1.5 text-xs font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">Regulares</button>
-                        <button data-filtro="irregulares" class="px-3 py-1.5 text-xs font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">Irregulares</button>
-                        <button data-filtro="nao_consultados" class="px-3 py-1.5 text-xs font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">Não consultados</button>
+                        <button data-filtro="todos" class="px-3 py-1.5 text-sm font-medium rounded text-white" style="background-color: #1f2937">Todos</button>
+                        <button data-filtro="regulares" class="px-3 py-1.5 text-sm font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">Regulares</button>
+                        <button data-filtro="irregulares" class="px-3 py-1.5 text-sm font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">Irregulares</button>
+                        <button data-filtro="nao_consultados" class="px-3 py-1.5 text-sm font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50">Não consultados</button>
                     </div>
                     <div class="flex gap-2">
-                        <select id="dnf-comp-ordenar" class="text-xs border border-gray-300 rounded-md px-2 py-1.5">
+                        <select id="dnf-comp-ordenar" class="text-sm border border-gray-300 rounded-md px-2 py-1.5">
                             <option value="volume">Maior volume</option>
                             <option value="consulta">Última consulta</option>
                             <option value="nome">Nome</option>
@@ -742,7 +742,7 @@
                         {{-- Consulta CNPJ está viva: leva pro fluxo real (seleção + custo) em vez de
                              botão cinza eterno. Bulk direto daqui seria feature nova (custo/plano). --}}
                         <a href="/app/consultas" data-link
-                           class="px-3 py-1.5 text-xs font-medium rounded text-white hover:opacity-90"
+                           class="px-3 py-1.5 text-sm font-medium rounded text-white hover:opacity-90"
                            style="background-color: var(--ui-action)"
                            title="Abrir a Consulta de CNPJ para escolher os participantes e consultar">
                             Consultar CNPJs
@@ -757,14 +757,14 @@
                     <table class="min-w-full text-sm">
                         <thead class="bg-gray-50">
                             <tr class="border-b border-gray-300">
-                                <th class="px-3 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CNPJ</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">UF</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Regime</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Volume</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Última consulta</th>
-                                <th class="px-3 sm:px-4 py-2.5 text-center text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Ação</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-600">Participante</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-600">CNPJ</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-600">UF</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-600">Situação</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-600">Regime</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-right text-sm font-semibold text-gray-600">Volume</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-left text-sm font-semibold text-gray-600">Última consulta</th>
+                                <th class="px-3 sm:px-4 py-2.5 text-center text-sm font-semibold text-gray-600">Ação</th>
                             </tr>
                         </thead>
                         <tbody id="dnf-comp-tbody">
@@ -788,7 +788,7 @@
                     </svg>
                 </div>
                 <p class="text-lg font-medium text-gray-500">Nenhum participante encontrado</p>
-                <p class="text-sm text-gray-400 mt-1">Importe arquivos EFD para ver dados de compliance</p>
+                <p class="text-sm text-gray-500 mt-1">Importe arquivos EFD para ver dados de compliance</p>
             </div>
 
             {{-- Secao informativa: consultas futuras --}}
@@ -799,25 +799,25 @@
                         <div class="w-10 h-10 bg-white rounded flex items-center justify-center mb-2 border border-gray-300">
                             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         </div>
-                        <p class="text-xs font-medium text-gray-600">SINTEGRA</p>
-                        <p class="text-[10px] text-gray-400 mt-0.5">Valida IE estadual</p>
-                        <span class="mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-gray-100 text-gray-500">Em breve</span>
+                        <p class="text-sm font-medium text-gray-600">SINTEGRA</p>
+                        <p class="text-sm text-gray-500 mt-0.5">Valida IE estadual</p>
+                        <span class="mt-1.5 px-2 py-0.5 text-sm font-medium rounded-full bg-gray-100 text-gray-500">Em breve</span>
                     </div>
                     <div class="flex flex-col items-center text-center p-3 rounded border border-dashed border-gray-300 bg-gray-50">
                         <div class="w-10 h-10 bg-white rounded flex items-center justify-center mb-2 border border-gray-300">
                             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
                         </div>
-                        <p class="text-xs font-medium text-gray-600">Simples Nacional</p>
-                        <p class="text-[10px] text-gray-400 mt-0.5">Regime tributário</p>
-                        <span class="mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-gray-100 text-gray-500">Em breve</span>
+                        <p class="text-sm font-medium text-gray-600">Simples Nacional</p>
+                        <p class="text-sm text-gray-500 mt-0.5">Regime tributário</p>
+                        <span class="mt-1.5 px-2 py-0.5 text-sm font-medium rounded-full bg-gray-100 text-gray-500">Em breve</span>
                     </div>
                     <div class="flex flex-col items-center text-center p-3 rounded border border-dashed border-gray-300 bg-gray-50">
                         <div class="w-10 h-10 bg-white rounded flex items-center justify-center mb-2 border border-gray-300">
                             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </div>
-                        <p class="text-xs font-medium text-gray-600">CND Federal</p>
-                        <p class="text-[10px] text-gray-400 mt-0.5">Regularidade fiscal</p>
-                        <span class="mt-1.5 px-2 py-0.5 text-[10px] font-medium rounded-full bg-gray-100 text-gray-500">Em breve</span>
+                        <p class="text-sm font-medium text-gray-600">CND Federal</p>
+                        <p class="text-sm text-gray-500 mt-0.5">Regularidade fiscal</p>
+                        <span class="mt-1.5 px-2 py-0.5 text-sm font-medium rounded-full bg-gray-100 text-gray-500">Em breve</span>
                     </div>
                 </div>
             </div>
@@ -1067,7 +1067,7 @@
         }
 
         if (!evolucao || evolucao.length === 0) {
-            chartEl.innerHTML = '<div class="flex items-center justify-center h-64 text-gray-400 text-sm">Sem dados para o periodo selecionado</div>';
+            chartEl.innerHTML = '<div class="flex items-center justify-center h-64 text-gray-500 text-sm">Sem dados para o periodo selecionado</div>';
             return;
         }
 
@@ -1137,7 +1137,7 @@
         if (!el) return;
 
         if (!modelos || modelos.length === 0) {
-            el.innerHTML = '<p class="text-sm text-gray-400 text-center py-8">Sem dados</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500 text-center py-8">Sem dados</p>';
             return;
         }
 
@@ -1156,8 +1156,8 @@
             html += '<div class="flex items-center justify-between mb-1.5">';
             html += '  <span class="text-sm font-medium text-gray-800">' + escapeHtml(m.label) + '</span>';
             html += '  <div class="flex items-center gap-2">';
-            html += '    <span class="text-xs text-gray-500">' + formatNum(m.quantidade) + ' notas</span>';
-            html += '    <span class="text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full font-medium">' + m.percentual + '%</span>';
+            html += '    <span class="text-sm text-gray-500">' + formatNum(m.quantidade) + ' notas</span>';
+            html += '    <span class="text-sm bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full font-medium">' + m.percentual + '%</span>';
             html += '  </div>';
             html += '</div>';
             // Stacked proportion bar
@@ -1166,7 +1166,7 @@
             if (m.saidas.valor > 0) html += '<div class="transition-all duration-500" style="width:' + saiPct + '%;background-color:#b45309"></div>';
             html += '</div>';
             // Sub-rows: entradas e saidas
-            html += '<div class="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs">';
+            html += '<div class="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">';
             html += '  <span class="text-gray-600"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background-color:#047857"></span>' + formatNum(m.entradas.quantidade) + ' entradas &middot; ' + formatBrl(m.entradas.valor) + '</span>';
             html += '  <span class="text-gray-600"><span class="inline-block w-2 h-2 rounded-full mr-1" style="background-color:#b45309"></span>' + formatNum(m.saidas.quantidade) + ' sa\u00eddas &middot; ' + formatBrl(m.saidas.valor) + '</span>';
             html += '</div>';
@@ -1250,7 +1250,7 @@
         };
         const c = map[papel];
         if (!c) return '';
-        return '<span class="flex-shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full" style="background-color:' + c.bg + ';color:' + c.fg + '">' + c.txt + '</span>';
+        return '<span class="flex-shrink-0 text-sm font-medium px-1.5 py-0.5 rounded-full" style="background-color:' + c.bg + ';color:' + c.fg + '">' + c.txt + '</span>';
     }
 
     function renderTopParticipantes(participantes) {
@@ -1258,22 +1258,22 @@
         if (!el) return;
 
         if (!participantes || participantes.length === 0) {
-            el.innerHTML = '<p class="text-sm text-gray-400 text-center py-8">Sem dados</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500 text-center py-8">Sem dados</p>';
             return;
         }
 
         let html = '<div class="overflow-x-auto"><table class="w-full text-sm">';
         html += '<thead><tr class="border-b border-gray-200">';
-        html += '<th class="text-left py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>';
-        html += '<th class="text-right py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas</th>';
-        html += '<th class="text-right py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor Total</th>';
+        html += '<th class="text-left py-2 px-2 text-sm font-semibold text-gray-600">Participante</th>';
+        html += '<th class="text-right py-2 px-2 text-sm font-semibold text-gray-600">Notas</th>';
+        html += '<th class="text-right py-2 px-2 text-sm font-semibold text-gray-600">Valor Total</th>';
         html += '</tr></thead><tbody>';
 
         participantes.forEach((p, i) => {
             const bg = i % 2 === 0 ? '' : 'bg-gray-50';
             html += '<tr class="' + bg + '">';
             html += '<td class="py-2 px-2"><div class="flex items-center gap-1.5 max-w-[220px]"><a href="/app/participante/' + p.participante_id + '\" data-link class=\"truncate text-gray-900 hover:text-gray-600 hover:underline">' + escapeHtml(p.razao_social) + '</a>' + papelBadge(p.papel) + '</div>';
-            if (p.cnpj) html += '<div class="text-xs text-gray-400">' + escapeHtml(p.cnpj) + '</div>';
+            if (p.cnpj) html += '<div class="text-sm text-gray-500">' + escapeHtml(p.cnpj) + '</div>';
             html += '</td>';
             html += '<td class="py-2 px-2 text-right text-gray-600">' + formatNum(p.total_notas) + '</td>';
             html += '<td class="py-2 px-2 text-right text-gray-600">' + formatBrl(p.valor_total) + '</td>';
@@ -1350,13 +1350,13 @@
             let va = a[cfopSortCol], vb = b[cfopSortCol];
             if (typeof va === 'string') va = va.toLowerCase();
             if (typeof vb === 'string') vb = vb.toLowerCase();
-            if (va < vb) return cfopSortAsc ? -1 : 1;
+            if (va <vb) return cfopSortAsc ? -1 : 1;
             if (va > vb) return cfopSortAsc ? 1 : -1;
             return 0;
         });
 
         if (filtered.length === 0) {
-            el.innerHTML = '<p class="text-sm text-gray-400 text-center py-8">Sem dados para o filtro selecionado</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500 text-center py-8">Sem dados para o filtro selecionado</p>';
             return;
         }
 
@@ -1373,35 +1373,35 @@
 
             // Desktop
             html += '<div class="hidden sm:flex items-center gap-3 py-1.5">';
-            html += '  <span class="text-xs font-bold text-gray-400 w-6 shrink-0">#' + (i + 1) + '</span>';
+            html += '  <span class="text-sm font-bold text-gray-500 w-6 shrink-0">#' + (i + 1) + '</span>';
             html += '  <span class="font-mono text-sm font-semibold text-gray-800 w-12 shrink-0">' + c.cfop + '</span>';
-            html += '  <span class="inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold text-white shrink-0" style="' + badge.style + '" title="' + badge.label + '">' + badge.letter + '</span>';
+            html += '  <span class="inline-flex items-center justify-center w-5 h-5 rounded text-sm font-bold text-white shrink-0" style="' + badge.style + '" title="' + badge.label + '">' + badge.letter + '</span>';
             html += '  <span class="text-sm text-gray-600 truncate flex-1 min-w-0" title="' + escapeHtml(c.descricao) + '">' + escapeHtml(c.descricao) + '</span>';
             html += '  <div class="w-32 lg:w-48 shrink-0"><div class="bg-gray-100 rounded-full h-2"><div class="' + badge.barColor + ' rounded-full h-2 transition-all duration-500" style="width: ' + barWidth + '%"></div></div></div>';
             html += '  <span class="text-sm font-semibold text-gray-800 w-14 text-right shrink-0 whitespace-nowrap">' + formatNum(c.qtd_itens) + '</span>';
-            html += '  <span class="text-xs text-gray-400 w-12 text-right shrink-0 whitespace-nowrap">(' + c.percentual.toFixed(1).replace('.', ',') + '%)</span>';
+            html += '  <span class="text-sm text-gray-500 w-12 text-right shrink-0 whitespace-nowrap">(' + c.percentual.toFixed(1).replace('.', ',') + '%)</span>';
             html += '  <span class="text-sm font-semibold text-gray-700 w-36 text-right shrink-0 whitespace-nowrap">' + formatBrl(c.valor_total) + '</span>';
             html += '</div>';
 
             // Mobile
             html += '<div class="sm:hidden">';
             html += '  <div class="flex items-center gap-2 mb-1.5">';
-            html += '    <span class="text-xs font-bold text-gray-400">#' + (i + 1) + '</span>';
+            html += '    <span class="text-sm font-bold text-gray-500">#' + (i + 1) + '</span>';
             html += '    <span class="font-mono text-sm font-semibold text-gray-800">' + c.cfop + '</span>';
-            html += '    <span class="inline-flex items-center justify-center w-5 h-5 rounded text-xs font-bold text-white" style="' + badge.style + '" title="' + badge.label + '">' + badge.letter + '</span>';
-            html += '    <span class="text-xs text-gray-600 truncate flex-1 min-w-0">' + escapeHtml(c.descricao) + '</span>';
+            html += '    <span class="inline-flex items-center justify-center w-5 h-5 rounded text-sm font-bold text-white" style="' + badge.style + '" title="' + badge.label + '">' + badge.letter + '</span>';
+            html += '    <span class="text-sm text-gray-600 truncate flex-1 min-w-0">' + escapeHtml(c.descricao) + '</span>';
             html += '  </div>';
             html += '  <div class="flex items-center gap-2">';
             html += '    <div class="flex-1"><div class="bg-gray-100 rounded-full h-1.5"><div class="' + badge.barColor + ' rounded-full h-1.5 transition-all duration-500" style="width: ' + barWidth + '%"></div></div></div>';
-            html += '    <span class="text-xs font-semibold text-gray-800 shrink-0 whitespace-nowrap">' + formatNum(c.qtd_itens) + '</span>';
-            html += '    <span class="text-xs text-gray-400 shrink-0 whitespace-nowrap">(' + c.percentual.toFixed(1).replace('.', ',') + '%)</span>';
-            html += '    <span class="text-xs font-semibold text-gray-700 shrink-0 whitespace-nowrap">' + formatBrl(c.valor_total) + '</span>';
+            html += '    <span class="text-sm font-semibold text-gray-800 shrink-0 whitespace-nowrap">' + formatNum(c.qtd_itens) + '</span>';
+            html += '    <span class="text-sm text-gray-500 shrink-0 whitespace-nowrap">(' + c.percentual.toFixed(1).replace('.', ',') + '%)</span>';
+            html += '    <span class="text-sm font-semibold text-gray-700 shrink-0 whitespace-nowrap">' + formatBrl(c.valor_total) + '</span>';
             html += '  </div>';
             html += '</div>';
         });
 
         // Subtotais footer
-        html += '<div class="border-t border-gray-200 pt-3 mt-3 flex items-center justify-between text-xs text-gray-500 font-medium">';
+        html += '<div class="border-t border-gray-200 pt-3 mt-3 flex items-center justify-between text-sm text-gray-500 font-medium">';
         html += '  <span>' + formatNum(filtered.length) + ' CFOPs &middot; ' + formatNum(totalItens) + ' itens</span>';
         html += '  <span>Total ' + formatBrl(totalValor) + '</span>';
         html += '</div>';
@@ -1432,7 +1432,7 @@
                 const labels = { 'valor_total': 'Valor', 'qtd_itens': 'Qtd', 'cfop': 'CFOP' };
                 btn.textContent = (labels[col] || col) + ' ' + arrows[cfopSortAsc];
             } else {
-                btn.className = 'cfop-sort-btn px-1.5 py-0.5 rounded text-gray-400 hover:text-gray-600';
+                btn.className = 'cfop-sort-btn px-1.5 py-0.5 rounded text-gray-500 hover:text-gray-600';
                 const labels = { 'valor_total': 'Valor', 'qtd_itens': 'Qtd', 'cfop': 'CFOP' };
                 btn.textContent = labels[col] || col;
             }
@@ -1451,9 +1451,9 @@
 
             filtroContainer.querySelectorAll('.cfop-filtro-btn').forEach(b => {
                 if (b.getAttribute('data-cfop-filtro') === cfopFiltroLocal) {
-                    b.className = 'cfop-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md bg-white text-gray-700 shadow-sm';
+                    b.className = 'cfop-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md bg-white text-gray-700 shadow-sm';
                 } else {
-                    b.className = 'cfop-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700';
+                    b.className = 'cfop-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700';
                 }
             });
 
@@ -1549,7 +1549,7 @@
         txt += ' \u00b7 Top 5 clientes = ' + conc.top5_saidas_pct.toFixed(1).replace('.', ',') + '% das saídas';
 
         if (conc.top5_entradas_pct > 80 || conc.top5_saidas_pct > 80) {
-            txt += ' <span class="whitespace-nowrap inline-block ml-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#dc2626">Alta concentração</span>';
+            txt += ' <span class="whitespace-nowrap inline-block ml-1 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#dc2626">Alta concentração</span>';
         }
 
         el.innerHTML = txt;
@@ -1560,28 +1560,28 @@
         if (!el) return;
 
         if (!participantes || participantes.length === 0) {
-            el.innerHTML = '<p class="text-sm text-gray-400 text-center py-8">Sem dados para o filtro selecionado</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500 text-center py-8">Sem dados para o filtro selecionado</p>';
             return;
         }
 
         let html = '<div class="overflow-x-auto"><table class="w-full text-sm">';
         html += '<thead><tr class="border-b border-gray-200">';
-        html += '<th class="text-left py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>';
-        html += '<th class="text-center py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">UF</th>';
-        html += '<th class="text-right py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas</th>';
-        html += '<th class="text-right py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Entradas</th>';
-        html += '<th class="text-right py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saídas</th>';
-        html += '<th class="text-center py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Papel</th>';
-        html += '<th class="text-center py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Situação</th>';
-        html += '<th class="text-left py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Regime</th>';
-        html += '<th class="text-center py-2 px-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide"></th>';
+        html += '<th class="text-left py-2 px-2 text-sm font-semibold text-gray-600">Participante</th>';
+        html += '<th class="text-center py-2 px-2 text-sm font-semibold text-gray-600">UF</th>';
+        html += '<th class="text-right py-2 px-2 text-sm font-semibold text-gray-600">Notas</th>';
+        html += '<th class="text-right py-2 px-2 text-sm font-semibold text-gray-600">Entradas</th>';
+        html += '<th class="text-right py-2 px-2 text-sm font-semibold text-gray-600">Saídas</th>';
+        html += '<th class="text-center py-2 px-2 text-sm font-semibold text-gray-600">Papel</th>';
+        html += '<th class="text-center py-2 px-2 text-sm font-semibold text-gray-600">Situação</th>';
+        html += '<th class="text-left py-2 px-2 text-sm font-semibold text-gray-600">Regime</th>';
+        html += '<th class="text-center py-2 px-2 text-sm font-semibold text-gray-600"></th>';
         html += '</tr></thead><tbody>';
 
         participantes.forEach((p, i) => {
             const bg = i % 2 === 0 ? '' : 'bg-gray-50';
             html += '<tr class="' + bg + ' hover:bg-gray-100 transition-colors">';
             html += '<td class="py-2 px-2"><div class="truncate max-w-[220px]" title="' + escapeHtml(p.razao_social) + '"><a href="/app/participante/' + p.participante_id + '\" data-link class=\"text-gray-900 hover:text-gray-600 hover:underline">' + escapeHtml(p.razao_social) + '</a></div>';
-            if (p.cnpj) html += '<div class="text-xs text-gray-400">' + escapeHtml(p.cnpj) + '</div>';
+            if (p.cnpj) html += '<div class="text-sm text-gray-500">' + escapeHtml(p.cnpj) + '</div>';
             html += '</td>';
             html += '<td class="py-2 px-2 text-center text-gray-600">' + escapeHtml(p.uf || '\u2014') + '</td>';
             html += '<td class="py-2 px-2 text-right text-gray-600">' + formatNum(p.total_notas) + '</td>';
@@ -1590,7 +1590,7 @@
             html += '<td class="py-2 px-2 text-center">' + papelBadge(p.papel) + '</td>';
             html += '<td class="py-2 px-2 text-center">' + situacaoBadge(p.situacao_cadastral) + '</td>';
             html += '<td class="py-2 px-2 text-gray-600 text-sm truncate max-w-[120px]">' + escapeHtml(p.regime_tributario || '\u2014') + '</td>';
-            html += '<td class="py-2 px-2 text-center"><a href="/app/participante/' + p.participante_id + '\" data-link class=\"text-gray-600 hover:text-gray-900 hover:underline text-xs font-medium">Ver</a></td>';
+            html += '<td class="py-2 px-2 text-center"><a href="/app/participante/' + p.participante_id + '\" data-link class=\"text-gray-600 hover:text-gray-900 hover:underline text-sm font-medium">Ver</a></td>';
             html += '</tr>';
         });
 
@@ -1603,12 +1603,12 @@
         if (!el) return;
 
         if (pag.last_page <= 1) {
-            el.innerHTML = '<p class="text-xs text-gray-400">' + pag.total + ' participante' + (pag.total !== 1 ? 's' : '') + '</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500">' + pag.total + ' participante' + (pag.total !== 1 ? 's' : '') + '</p>';
             return;
         }
 
         let html = '<div class="flex items-center justify-between">';
-        html += '<p class="text-xs text-gray-400">' + pag.total + ' participantes \u00b7 Pagina ' + pag.current_page + ' de ' + pag.last_page + '</p>';
+        html += '<p class="text-sm text-gray-500">' + pag.total + ' participantes \u00b7 Pagina ' + pag.current_page + ' de ' + pag.last_page + '</p>';
         html += '<div class="flex gap-1">';
 
         if (pag.current_page > 1) {
@@ -1622,7 +1622,7 @@
             html += '<button data-part-page="' + i + '" class="part-page-btn px-3 py-1 text-sm rounded border ' + active + '">' + i + '</button>';
         }
 
-        if (pag.current_page < pag.last_page) {
+        if (pag.current_page <pag.last_page) {
             html += '<button data-part-page="' + (pag.current_page + 1) + '" class="part-page-btn px-3 py-1 text-sm rounded border border-gray-300 text-gray-600 hover:bg-gray-50">Proximo</button>';
         }
 
@@ -1644,19 +1644,19 @@
             'ambos': ['#4338ca', 'Ambos'],
         };
         const [hex, label] = map[papel] || ['#9ca3af', papel];
-        return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:' + hex + '">' + label + '</span>';
+        return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:' + hex + '">' + label + '</span>';
     }
 
     function situacaoBadge(situacao) {
         if (!situacao) return '<span class="text-gray-300">\u2014</span>';
         const lower = situacao.toLowerCase();
         if (lower === 'ativa') {
-            return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#047857">Ativa</span>';
+            return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#047857">Ativa</span>';
         }
         if (['baixada', 'inapta', 'suspensa', 'nula'].includes(lower)) {
-            return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#dc2626">' + escapeHtml(situacao) + '</span>';
+            return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#dc2626">' + escapeHtml(situacao) + '</span>';
         }
-        return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#9ca3af">' + escapeHtml(situacao) + '</span>';
+        return '<span class="whitespace-nowrap inline-block px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#9ca3af">' + escapeHtml(situacao) + '</span>';
     }
 
     function setupPartFiltroLocal() {
@@ -1672,9 +1672,9 @@
 
             filtroContainer.querySelectorAll('.part-filtro-btn').forEach(b => {
                 if (b.getAttribute('data-part-filtro') === partFiltroLocal) {
-                    b.className = 'part-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md bg-white text-gray-700 shadow-sm';
+                    b.className = 'part-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md bg-white text-gray-700 shadow-sm';
                 } else {
-                    b.className = 'part-filtro-btn px-3 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700';
+                    b.className = 'part-filtro-btn px-3 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-700';
                 }
             });
 
@@ -1761,7 +1761,7 @@
                 var cor = saldo > 0 ? 'text-red-600' : (saldo < 0 ? 'text-green-600' : 'text-gray-800');
                 var label = saldo > 0 ? 'A pagar' : (saldo < 0 ? 'Crédito acum.' : '');
                 el.innerHTML = '<span class="' + cor + '">' + formatBrl(saldo) + '</span>'
-                    + (label ? ' <span class="text-xs font-normal text-gray-400">' + label + '</span>' : '');
+                    + (label ? ' <span class="text-sm font-normal text-gray-500">' + label + '</span>' : '');
             }
 
             if (detalheEl) {
@@ -1807,29 +1807,29 @@
         if (!el) return;
 
         function valCell(val, colorize) {
-            if (!colorize) return '<td class="px-2 sm:px-3 py-2 text-xs text-right text-gray-700">' + formatBrl(val) + '</td>';
+            if (!colorize) return '<td class="px-2 sm:px-3 py-2 text-sm text-right text-gray-700">' + formatBrl(val) + '</td>';
             var cor = val > 0 ? 'text-red-600' : (val < 0 ? 'text-green-600' : 'text-gray-600');
-            return '<td class="px-2 sm:px-3 py-2 text-xs text-right ' + cor + ' font-medium">' + formatBrl(val) + '</td>';
+            return '<td class="px-2 sm:px-3 py-2 text-sm text-right ' + cor + ' font-medium">' + formatBrl(val) + '</td>';
         }
 
-        var html = '<div class="overflow-x-auto -mx-4 sm:mx-0"><table class="min-w-full text-xs">'
+        var html = '<div class="overflow-x-auto -mx-4 sm:mx-0"><table class="min-w-full text-sm">'
             + '<thead><tr class="bg-gray-50 border-b">'
-            + '<th class="px-2 sm:px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Período</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">ICMS Déb</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">ICMS Créd</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saldo ICMS</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">PIS Déb</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">PIS Créd</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saldo PIS</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">COF Déb</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">COF Créd</th>'
-            + '<th class="px-2 sm:px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Saldo COF</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-left text-sm font-semibold text-gray-600">Período</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">ICMS Déb</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">ICMS Créd</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">Saldo ICMS</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">PIS Déb</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">PIS Créd</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">Saldo PIS</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">COF Déb</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">COF Créd</th>'
+            + '<th class="px-2 sm:px-3 py-2 text-right text-sm font-semibold text-gray-600">Saldo COF</th>'
             + '</tr></thead><tbody>';
 
         porPeriodo.forEach(function(r, idx) {
             var bg = idx % 2 === 0 ? '' : ' bg-gray-50';
             html += '<tr class="border-b' + bg + '">'
-                + '<td class="px-2 sm:px-3 py-2 text-xs font-medium text-gray-800">' + mesLabel(r.mes) + '</td>'
+                + '<td class="px-2 sm:px-3 py-2 text-sm font-medium text-gray-800">' + mesLabel(r.mes) + '</td>'
                 + valCell(r.icms_debito, false)
                 + valCell(r.icms_credito, false)
                 + valCell(r.saldo_icms, true)
@@ -1843,7 +1843,7 @@
         });
 
         html += '</tbody><tfoot><tr class="border-t-2 border-gray-300 bg-gray-50 font-semibold">'
-            + '<td class="px-2 sm:px-3 py-2 text-xs text-gray-800">Total</td>'
+            + '<td class="px-2 sm:px-3 py-2 text-sm text-gray-800">Total</td>'
             + valCell(saldos.icms.debito, false)
             + valCell(saldos.icms.credito, false)
             + valCell(saldos.icms.saldo, true)
@@ -1863,25 +1863,25 @@
         if (!el) return;
 
         if (!csts || csts.length === 0) {
-            el.innerHTML = '<p class="text-sm text-gray-400">Nenhum CST encontrado</p>';
+            el.innerHTML = '<p class="text-sm text-gray-500">Nenhum CST encontrado</p>';
             return;
         }
 
-        var html = '<div class="overflow-x-auto -mx-4 sm:mx-0"><table class="min-w-full text-xs">'
+        var html = '<div class="overflow-x-auto -mx-4 sm:mx-0"><table class="min-w-full text-sm">'
             + '<thead><tr class="bg-gray-50 border-b">'
-            + '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CST</th>'
-            + '<th class="px-3 py-2 text-left text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Descrição</th>'
-            + '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Qtd Itens</th>'
-            + '<th class="px-3 py-2 text-right text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor Total</th>'
+            + '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">CST</th>'
+            + '<th class="px-3 py-2 text-left text-sm font-semibold text-gray-600">Descrição</th>'
+            + '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600">Qtd Itens</th>'
+            + '<th class="px-3 py-2 text-right text-sm font-semibold text-gray-600">Valor Total</th>'
             + '</tr></thead><tbody>';
 
         csts.forEach(function(c, idx) {
             var bg = idx % 2 === 0 ? '' : ' bg-gray-50';
             html += '<tr class="border-b' + bg + '">'
-                + '<td class="px-3 py-2 text-xs font-mono font-medium text-gray-800">' + escapeHtml(c.cst || '—') + '</td>'
-                + '<td class="px-3 py-2 text-xs text-gray-700">' + escapeHtml(c.descricao) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-right text-gray-700">' + formatNum(c.qtd_itens) + '</td>'
-                + '<td class="px-3 py-2 text-xs text-right text-gray-700">' + formatBrl(c.valor_total) + '</td>'
+                + '<td class="px-3 py-2 text-sm font-mono font-medium text-gray-800">' + escapeHtml(c.cst || '—') + '</td>'
+                + '<td class="px-3 py-2 text-sm text-gray-700">' + escapeHtml(c.descricao) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-right text-gray-700">' + formatNum(c.qtd_itens) + '</td>'
+                + '<td class="px-3 py-2 text-sm text-right text-gray-700">' + formatBrl(c.valor_total) + '</td>'
                 + '</tr>';
         });
 
@@ -1983,15 +1983,15 @@
             html += '<div class="min-w-0">';
             html += '<span class="text-sm font-medium text-gray-900">' + escapeHtml(alerta.titulo) + '</span>';
             if (alerta.total_afetados > 0) {
-                html += ' <span class="text-xs text-gray-500">(' + alerta.total_afetados + ')</span>';
+                html += ' <span class="text-sm text-gray-500">(' + alerta.total_afetados + ')</span>';
             }
             html += '</div>';
             html += '</div>';
             html += '<div class="flex items-center gap-2 flex-shrink-0">';
             if (isPaid) {
-                html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#374151">Pro</span>';
+                html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">Pro</span>';
             }
-            html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="' + cfg.badgeStyle + '">' + sevLabel + '</span>';
+            html += '<span class="whitespace-nowrap inline-flex items-center px-2 py-0.5 rounded text-sm font-semibold text-white" style="' + cfg.badgeStyle + '">' + sevLabel + '</span>';
             html += '<svg class="w-4 h-4 text-gray-400 transition-transform dnf-alerta-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
             html += '</div>';
             html += '</button>';
@@ -2052,13 +2052,13 @@
     }
 
     function renderDetalheDuplicadas(detalhes) {
-        var h = '<div class="overflow-x-auto"><table class="min-w-full text-xs">';
+        var h = '<div class="overflow-x-auto"><table class="min-w-full text-sm">';
         h += '<thead><tr class="border-b border-gray-200">';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Número</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Série</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Modelo</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>';
-        h += '<th class="text-right py-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Ocorrências</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Número</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Série</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Modelo</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Participante</th>';
+        h += '<th class="text-right py-2 text-sm font-semibold text-gray-600">Ocorrências</th>';
         h += '</tr></thead><tbody>';
         detalhes.forEach(function(d) {
             h += '<tr class="border-b border-gray-100">';
@@ -2070,19 +2070,19 @@
             h += '</tr>';
         });
         h += '</tbody></table></div>';
-        if (detalhes.length >= 50) h += '<p class="text-xs text-gray-400 mt-2">Exibindo os 50 primeiros resultados</p>';
+        if (detalhes.length >= 50) h += '<p class="text-sm text-gray-500 mt-2">Exibindo os 50 primeiros resultados</p>';
         return h;
     }
 
     function renderDetalheNotas(detalhes) {
-        var h = '<div class="overflow-x-auto"><table class="min-w-full text-xs">';
+        var h = '<div class="overflow-x-auto"><table class="min-w-full text-sm">';
         h += '<thead><tr class="border-b border-gray-200">';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Número</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Série</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Modelo</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Participante</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Data</th>';
-        h += '<th class="text-right py-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Número</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Série</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Modelo</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Participante</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Data</th>';
+        h += '<th class="text-right py-2 text-sm font-semibold text-gray-600">Valor</th>';
         h += '</tr></thead><tbody>';
         detalhes.forEach(function(d) {
             h += '<tr class="border-b border-gray-100">';
@@ -2095,20 +2095,20 @@
             h += '</tr>';
         });
         h += '</tbody></table></div>';
-        if (detalhes.length >= 50) h += '<p class="text-xs text-gray-400 mt-2">Exibindo os 50 primeiros resultados</p>';
+        if (detalhes.length >= 50) h += '<p class="text-sm text-gray-500 mt-2">Exibindo os 50 primeiros resultados</p>';
         return h;
     }
 
     function renderDetalheParticipantes(detalhes) {
-        var h = '<div class="overflow-x-auto"><table class="min-w-full text-xs">';
+        var h = '<div class="overflow-x-auto"><table class="min-w-full text-sm">';
         h += '<thead><tr class="border-b border-gray-200">';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CNPJ/CPF</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Razão Social</th>';
-        h += '<th class="text-right py-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Notas</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">CNPJ/CPF</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Razão Social</th>';
+        h += '<th class="text-right py-2 text-sm font-semibold text-gray-600">Notas</th>';
         h += '</tr></thead><tbody>';
         detalhes.forEach(function(d) {
             h += '<tr class="border-b border-gray-100">';
-            h += '<td class="py-1.5 pr-4 text-gray-700 font-mono text-xs">' + escapeHtml(String(d.cnpj || '')) + '</td>';
+            h += '<td class="py-1.5 pr-4 text-gray-700 font-mono text-sm">' + escapeHtml(String(d.cnpj || '')) + '</td>';
             h += '<td class="py-1.5 pr-4 truncate max-w-[200px]">' + (d.participante_id ? '<a href="/app/participante/' + d.participante_id + '\" data-link class=\"text-gray-900 hover:text-gray-600 hover:underline">' + escapeHtml(String(d.razao_social || '')) + '</a>' : escapeHtml(String(d.razao_social || ''))) + '</td>';
             h += '<td class="py-1.5 text-right text-gray-700">' + d.total_notas + '</td>';
             h += '</tr>';
@@ -2118,12 +2118,12 @@
     }
 
     function renderDetalheCfops(detalhes) {
-        var h = '<div class="overflow-x-auto"><table class="min-w-full text-xs">';
+        var h = '<div class="overflow-x-auto"><table class="min-w-full text-sm">';
         h += '<thead><tr class="border-b border-gray-200">';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Nota N.</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Série</th>';
-        h += '<th class="text-left py-2 pr-4 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Operação</th>';
-        h += '<th class="text-left py-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wide">CFOP</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Nota N.</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Série</th>';
+        h += '<th class="text-left py-2 pr-4 text-sm font-semibold text-gray-600">Operação</th>';
+        h += '<th class="text-left py-2 text-sm font-semibold text-gray-600">CFOP</th>';
         h += '</tr></thead><tbody>';
         detalhes.forEach(function(d) {
             h += '<tr class="border-b border-gray-100">';
@@ -2134,7 +2134,7 @@
             h += '</tr>';
         });
         h += '</tbody></table></div>';
-        if (detalhes.length >= 50) h += '<p class="text-xs text-gray-400 mt-2">Exibindo os 50 primeiros resultados</p>';
+        if (detalhes.length >= 50) h += '<p class="text-sm text-gray-500 mt-2">Exibindo os 50 primeiros resultados</p>';
         return h;
     }
 
@@ -2142,7 +2142,7 @@
         var labels = detalhes.map(function(m) { return mesLabel(m); });
         var h = '<div class="flex flex-wrap gap-2">';
         labels.forEach(function(l) {
-            h += '<span class="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#b45309">' + escapeHtml(l) + '</span>';
+            h += '<span class="inline-flex items-center px-2.5 py-1 rounded text-sm font-semibold text-white" style="background-color:#b45309">' + escapeHtml(l) + '</span>';
         });
         h += '</div>';
         return h;
@@ -2151,15 +2151,15 @@
     function renderDetalhePisCofins(detalhes) {
         var h = '<div class="grid grid-cols-3 gap-4 text-center">';
         h += '<div class="bg-gray-50 rounded p-3">';
-        h += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Total de itens</p>';
+        h += '<p class="text-sm font-semibold text-gray-600">Total de itens</p>';
         h += '<p class="text-lg font-bold text-gray-900">' + formatNum(detalhes.total_itens) + '</p>';
         h += '</div>';
         h += '<div class="bg-gray-50 rounded p-3">';
-        h += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Itens sem tributo</p>';
+        h += '<p class="text-sm font-semibold text-gray-600">Itens sem tributo</p>';
         h += '<p class="text-lg font-bold text-gray-900">' + formatNum(detalhes.itens_sem_tributo) + '</p>';
         h += '</div>';
         h += '<div class="bg-gray-50 rounded p-3">';
-        h += '<p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Percentual</p>';
+        h += '<p class="text-sm font-semibold text-gray-600">Percentual</p>';
         h += '<p class="text-lg font-bold text-gray-900">' + detalhes.percentual + '%</p>';
         h += '</div>';
         h += '</div>';
@@ -2259,7 +2259,7 @@
 
         const tbody = document.getElementById('dnf-comp-tbody');
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">Nenhum participante neste filtro</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">Nenhum participante neste filtro</td></tr>';
             return;
         }
 
@@ -2271,27 +2271,27 @@
             const ehCpf = (p.cnpj || '').replace(/\D/g, '').length === 11;
             let badgeSituacao;
             if (!p.situacao_cadastral && ehCpf) {
-                badgeSituacao = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded text-white" style="background-color:#374151">CPF (pessoa física)</span>';
+                badgeSituacao = '<span class="px-2 py-0.5 text-sm font-semibold rounded text-white" style="background-color:#374151">CPF (pessoa física)</span>';
             } else if (!p.situacao_cadastral) {
-                badgeSituacao = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded text-white" style="background-color:#9ca3af">Não consultado</span>';
+                badgeSituacao = '<span class="px-2 py-0.5 text-sm font-semibold rounded text-white" style="background-color:#9ca3af">Não consultado</span>';
             } else if (p.situacao_cadastral === 'ATIVA') {
-                badgeSituacao = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded text-white" style="background-color:#047857">ATIVA</span>';
+                badgeSituacao = '<span class="px-2 py-0.5 text-sm font-semibold rounded text-white" style="background-color:#047857">ATIVA</span>';
             } else {
-                badgeSituacao = '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded text-white" style="background-color:#dc2626">' + escapeHtml(p.situacao_cadastral) + '</span>';
+                badgeSituacao = '<span class="px-2 py-0.5 text-sm font-semibold rounded text-white" style="background-color:#dc2626">' + escapeHtml(p.situacao_cadastral) + '</span>';
             }
 
             const volumeClass = p.irregular && p.volume > 0 ? 'text-red-600 font-semibold' : 'text-gray-900';
 
             html += '<tr class="border-t border-gray-100 ' + rowBg + '">'
                 + '<td class="px-3 sm:px-4 py-3 font-medium max-w-[200px] truncate" title="' + escapeHtml(p.razao_social) + '"><a href="/app/participante/' + p.id + '\" data-link class=\"text-gray-900 hover:text-gray-600 hover:underline">' + escapeHtml(p.razao_social) + '</a></td>'
-                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-xs font-mono">' + formatCnpj(p.cnpj) + '</td>'
+                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm font-mono">' + formatCnpj(p.cnpj) + '</td>'
                 + '<td class="px-3 sm:px-4 py-3 text-gray-600">' + escapeHtml(p.uf || '—') + '</td>'
                 + '<td class="px-3 sm:px-4 py-3">' + badgeSituacao + '</td>'
-                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-xs">' + escapeHtml(p.regime_tributario || '—') + '</td>'
+                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm">' + escapeHtml(p.regime_tributario || '—') + '</td>'
                 + '<td class="px-3 sm:px-4 py-3 text-right ' + volumeClass + '">' + formatBrl(p.volume) + '</td>'
-                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-xs">' + (p.ultima_consulta_em || '<span class="text-yellow-600">Nunca</span>') + '</td>'
+                + '<td class="px-3 sm:px-4 py-3 text-gray-600 text-sm">' + (p.ultima_consulta_em || '<span class="text-yellow-600">Nunca</span>') + '</td>'
                 + '<td class="px-3 sm:px-4 py-3 text-center">'
-                + '<a href="/app/consultas" data-link class="inline-block px-2.5 py-1 text-xs font-medium rounded border border-gray-300 text-gray-700 hover:bg-gray-50" title="Abrir a Consulta de CNPJ (selecione o participante lá)">Consultar</a>'
+                + '<a href="/app/consultas" data-link class="inline-block px-2.5 py-1 text-sm font-medium rounded border border-gray-300 text-gray-700 hover:bg-gray-50" title="Abrir a Consulta de CNPJ (selecione o participante lá)">Consultar</a>'
                 + '</td>'
                 + '</tr>';
         });
@@ -2311,8 +2311,8 @@
             compFiltroLocal = filtro;
             filtroEl.querySelectorAll('[data-filtro]').forEach(b => {
                 b.className = b.getAttribute('data-filtro') === filtro
-                    ? 'px-3 py-1.5 text-xs font-medium rounded bg-gray-800 text-white'
-                    : 'px-3 py-1.5 text-xs font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50';
+                    ? 'px-3 py-1.5 text-sm font-medium rounded bg-gray-800 text-white'
+                    : 'px-3 py-1.5 text-sm font-medium rounded bg-white border border-gray-300 text-gray-600 hover:bg-gray-50';
             });
 
             if (compData && compData.participantes) {

@@ -28,11 +28,11 @@
             <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-200 bg-gray-50 shrink-0">
                 <span id="preview-arquivo-titulo" class="text-sm font-semibold text-gray-800 truncate"></span>
                 <div class="flex items-center gap-2 shrink-0">
-                    <a id="preview-arquivo-abrir" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
+                    <a id="preview-arquivo-abrir" href="#" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-100">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5h5m0 0v5m0-5l-7 7M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"></path></svg>
                         Abrir em nova aba
                     </a>
-                    <a id="preview-arquivo-baixar" href="#" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[11px] font-semibold text-white hover:opacity-90" style="background-color: var(--ui-action)">
+                    <a id="preview-arquivo-baixar" href="#" class="inline-flex items-center gap-1.5 min-h-10 px-3 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color: var(--ui-action)">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0l-4-4m4 4l4-4M5 20h14"></path></svg>
                         Baixar
                     </a>

@@ -159,7 +159,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             return 'A Pesquisa Prévia é por estado: informe a UF do alvo. Cada UF é um pedido e uma cobrança.';
         }
 
-        return "A Pesquisa Prévia ainda não tem preço medido para {$uf} — sem preço confiável não vendemos.";
+        return "A Pesquisa Prévia não tem preço medido para {$uf}: a origem não publica o emolumento, então a UF fica fora da venda.";
     }
 
     /**

@@ -64,7 +64,25 @@ class CertidaoEmailIngestor
             return $this->quarentenar($email, CertidaoEmailQuarentena::MOTIVO_REMETENTE);
         }
 
-        // 3. Casa com pedido(s) aberto(s) entrega=email. O endereço de destino, quando existe, é a
+        // 3. O PDF é lido ANTES do casamento: dele saem as chaves que o e-mail não dá — código de
+        // validação (âncora do documento) e classe cível/criminal (desempate). Ver `CertidaoPdf`.
+        $pdf = $email->primeiroPdf();
+        $leitura = ($pdf !== null && ($pdf['conteudo'] ?? '') !== '')
+            ? CertidaoPdf::de((string) $pdf['conteudo'])
+            : null;
+
+        // 3.1 CÓPIA DE CERTIDÃO JÁ ENTREGUE. O CJF manda cópia de cortesia de toda certidão,
+        // inclusive das que saíram SÍNCRONAS pela API — e essas não têm pedido nenhum, por
+        // construção. Se o código de validação do PDF já está num resultado nosso, o cliente já tem
+        // o documento: arquiva fora da fila em vez de pedir decisão humana sobre nada.
+        //
+        // Só vale quando o endereço não identificou pedido: sub-endereço de pedido ABERTO é a
+        // correlação exata e manda mais que qualquer heurística.
+        if ($pedidoDoEndereco === null && $leitura !== null && $this->jaEntregue($leitura->codigoValidacao())) {
+            return $this->quarentenar($email, CertidaoEmailQuarentena::MOTIVO_DUPLICATA, acionavel: false);
+        }
+
+        // 3.2 Casa com pedido(s) aberto(s) entrega=email. O endereço de destino, quando existe, é a
         // correlação mais forte que há: não depende de o tribunal ecoar protocolo nem documento.
         $candidatos = $pedidoDoEndereco !== null
             ? collect([$pedidoDoEndereco])
@@ -73,7 +91,12 @@ class CertidaoEmailIngestor
             return $this->quarentenar($email, CertidaoEmailQuarentena::MOTIVO_SEM_MATCH);
         }
         if ($candidatos->count() > 1) {
-            // Ambiguidade: nunca chuta qual pedido. Revisão manual.
+            // Empate típico: o mesmo alvo pediu cível E criminal, e o assunto do CJF é o mesmo nos
+            // dois. Quem sabe a diferença é o PDF — resolver por ali é automático e exato.
+            $candidatos = $this->desempatarPorClasse($candidatos, $leitura);
+        }
+        if ($candidatos->count() > 1) {
+            // Sobrou ambiguidade real: nunca chuta qual pedido. Revisão manual.
             return $this->quarentenar($email, CertidaoEmailQuarentena::MOTIVO_AMBIGUO);
         }
 
@@ -82,8 +105,7 @@ class CertidaoEmailIngestor
 
         // 4. PDF anexo é o comprovante. Sem PDF não dá pra finalizar (o veredito real vem no doc) —
         // quarentena p/ revisão (pode ser um e-mail intermediário do tribunal, ex.: "recebemos").
-        $pdf = $email->primeiroPdf();
-        if ($pdf === null || ($pdf['conteudo'] ?? '') === '') {
+        if ($leitura === null) {
             return $this->quarentenar($email, CertidaoEmailQuarentena::MOTIVO_SEM_MATCH);
         }
 
@@ -165,6 +187,55 @@ class CertidaoEmailIngestor
         })->values();
     }
 
+    /**
+     * Esse código de validação já pertence a uma certidão que entregamos?
+     *
+     * O código vive no `consulta_resultados.resultado_dados` (`codigo_validacao`) da consulta que
+     * emitiu o documento. Comparação exata, sem heurística: se está lá, este e-mail é cópia.
+     * Janela de 120 dias porque certidão fora dela não tem pedido aberto para confundir, e a varredura
+     * roda a cada 5 min.
+     */
+    private function jaEntregue(string $codigoValidacao): bool
+    {
+        // Formato fixo (`XXXX.XXXX...`): sem isto um código vazio ou torto viraria LIKE '%%'.
+        if (! preg_match('/^[A-Z0-9]{4}(?:\.[A-Z0-9]{4}){3,4}$/', $codigoValidacao)) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\DB::table('consulta_resultados')
+            ->where('created_at', '>=', now()->subDays(120))
+            ->whereRaw('resultado_dados::text LIKE ?', ['%'.$codigoValidacao.'%'])
+            ->exists();
+    }
+
+    /**
+     * Reduz o empate usando a CLASSE lida no PDF (cível/criminal) contra o `tipo` do pedido.
+     *
+     * `certidao_trf` e `certidao_trf_criminal` são fontes distintas, chegam no mesmo assunto genérico
+     * e casam pelo mesmo documento — sem isto, quem pede as duas de um alvo só cai em ambiguidade
+     * sempre. Se o PDF não diz a classe (`null`), devolve o empate intacto: palpite aqui entrega o
+     * documento errado.
+     *
+     * @param  \Illuminate\Support\Collection<int, CertidaoPedido>  $candidatos
+     * @return \Illuminate\Support\Collection<int, CertidaoPedido>
+     */
+    private function desempatarPorClasse(\Illuminate\Support\Collection $candidatos, ?CertidaoPdf $leitura): \Illuminate\Support\Collection
+    {
+        $classe = $leitura?->classe();
+        if ($classe === null) {
+            return $candidatos;
+        }
+
+        $filtrados = $candidatos->filter(function (CertidaoPedido $p) use ($classe) {
+            $ehCriminal = str_contains((string) $p->tipo, 'criminal');
+
+            return $classe === 'criminal' ? $ehCriminal : ! $ehCriminal;
+        })->values();
+
+        // Filtro que zera não desempata nada — devolve o empate para a revisão decidir.
+        return $filtrados->isEmpty() ? $candidatos : $filtrados;
+    }
+
     /** Veredito textual (leitura rápida do card). O PDF anexo é a prova real. */
     private function extrairBloco(EmailRecebido $email): array
     {
@@ -196,7 +267,7 @@ class CertidaoEmailIngestor
      * A linha continua sendo gravada (evidência de que o e-mail chegou e por quê foi recusado),
      * só que já resolvida: aparece no histórico, não na fila.
      */
-    private function quarentenar(EmailRecebido $email, string $motivo): string
+    private function quarentenar(EmailRecebido $email, string $motivo, ?bool $acionavel = null): string
     {
         $anexoPath = null;
         $pdf = $email->primeiroPdf();
@@ -210,7 +281,9 @@ class CertidaoEmailIngestor
             $anexoPath = $arq['path'] ?? null;
         }
 
-        $acionavel = $anexoPath !== null;
+        // `acionavel` explícito é para o desfecho que o motivo já decidiu (duplicata comprovada);
+        // sem ele, o critério é o de sempre: tem PDF, logo há algo que um humano poderia casar.
+        $acionavel = $acionavel ?? ($anexoPath !== null);
 
         CertidaoEmailQuarentena::create([
             'message_id' => $email->messageId ?: null,
@@ -218,7 +291,9 @@ class CertidaoEmailIngestor
             'assunto' => mb_substr($email->assunto, 0, 500),
             'resumo' => mb_substr($email->corpo, 0, 1000),
             'anexo_path' => $anexoPath,
-            'motivo' => $acionavel ? $motivo : CertidaoEmailQuarentena::MOTIVO_SEM_ANEXO,
+            // Sem anexo o motivo é sobrescrito (a causa real é a falta do PDF); com anexo, o motivo
+            // informado é o que explica a linha — inclusive quando ele mesmo já a resolve.
+            'motivo' => $anexoPath !== null ? $motivo : CertidaoEmailQuarentena::MOTIVO_SEM_ANEXO,
             'recebido_em' => $email->recebidoEm ?? now(),
             'resolvido_em' => $acionavel ? null : now(),
         ]);

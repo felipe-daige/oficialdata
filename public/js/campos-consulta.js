@@ -34,6 +34,16 @@
             if (d.length > 3) return d.slice(0,3) + '.' + d.slice(3);
             return d;
         },
+        // CNO da obra: 12 dígitos exibidos como 00.000.00000/00, a grafia da própria tela da
+        // Receita. O `padStart` que ela faz ao sair do campo é do backend (`App\Support\Cno`) —
+        // aqui só se formata o que já foi digitado, para não completar número por conta própria.
+        cno: function (v) {
+            var d = String(v).replace(/\D/g, '').slice(0, 12);
+            if (d.length > 10) return d.slice(0,2) + '.' + d.slice(2,5) + '.' + d.slice(5,10) + '/' + d.slice(10);
+            if (d.length > 5) return d.slice(0,2) + '.' + d.slice(2,5) + '.' + d.slice(5);
+            if (d.length > 2) return d.slice(0,2) + '.' + d.slice(2);
+            return d;
+        },
         // CAR e códigos de imóvel: alfanumérico com hífen/ponto, sempre em caixa alta.
         codigo: function (v) { return String(v).replace(/[^a-zA-Z0-9.\-\/]/g, '').toUpperCase(); },
         // Nome de município: letras, espaço, hífen e apóstrofo. Dígito aqui é erro de digitação.
@@ -132,6 +142,30 @@
 
             return d.length === 0 || d.length === 11 ? '' : 'O SQL tem 11 dígitos (faltam ' + (11 - d.length) + ').';
         },
+        // 🔴 CNO com DV, o MESMO algoritmo da origem (`App\Support\Cno::valido`, portado do bundle
+        // da Receita). Não é o mod-11 de CPF/CNPJ: pesos [7,4,1,8,5,2,1,6,3,7,4] e o fechamento
+        // mistura a dezena com a unidade da soma. Vale a pena aqui porque o erro é caro do jeito
+        // mais chato: sem esta checagem, um dígito trocado só é descoberto DEPOIS de dezenas de
+        // minutos de robô contra o captcha da Receita, para a origem responder "não cadastrado".
+        cno: function (v) {
+            var d = v.replace(/\D/g, '');
+
+            if (d.length === 0) return '';
+            if (d.length > 12) return 'O CNO tem 12 dígitos.';
+
+            var cno = d.padStart(12, '0');
+
+            // 🔴 Ponto cego do algoritmo da origem: com tudo zerado a soma é zero e o DV fecha —
+            // `000000000000` PASSA na conta e só é recusado depois de uma corrida de robô inteira.
+            // Gêmeo do guard em `App\Support\Cno::valido`; mudou aqui, mude lá.
+            if (/^0+$/.test(cno)) return 'O CNO informado é só zeros. Confira o número.';
+            var pesos = [7,4,1,8,5,2,1,6,3,7,4];
+            var soma = 0;
+            for (var i = 0; i < 11; i++) soma += parseInt(cno[i], 10) * pesos[i];
+            var dv = (10 - (Math.floor(soma / 10) % 10 + soma % 10) % 10) % 10;
+
+            return dv === parseInt(cno[11], 10) ? '' : 'O dígito verificador do CNO não confere. Confira o número.';
+        },
         // Cartório vai por NÚMERO ordinal: "1º RI" ou "01" devolvem 607 FATURADO na origem.
         imovel_cartorio: function (v) {
             return v === '' || /^[1-9]\d{0,2}$/.test(v) ? '' : 'Use só o número do RI (1 para 1º RI), sem zero à esquerda.';
@@ -170,6 +204,13 @@
         { chave: 'comarca', label: 'Comarca do TJMG', controle: 'lista', escopo: true, largura: 'sm:col-span-2' },
         { chave: 'ano', label: 'Ano consultado', tipo: 'number', min: '1900', max: function () { return String(new Date().getFullYear()); }, mascara: 'digitos' },
         { chave: 'sql', label: 'SQL do imóvel (11 dígitos)', inputMode: 'numeric', maxLength: 20, placeholder: '000.000.0000-0', mascara: 'sql', valida: 'sql' },
+        // Certidão de Obra (CNO). O par vem SEMPRE do cliente — não derivamos nenhum dos dois do
+        // SQL, da matrícula ou do CNPJ do incorporador.
+        { chave: 'cno', label: 'CNO da obra', inputMode: 'numeric', maxLength: 16, placeholder: '00.000.00000/00', mascara: 'cno', valida: 'cno' },
+        // 🔴 Opcional de propósito, e o placeholder diz o padrão: a aferição é obrigatória na
+        // ORIGEM, mas o valor de quem não tem uma é `000` — que o backend completa. Exigi-la aqui
+        // deixaria a fonte indisponível para quem só tem o CNO, que é o caso comum de quem compra.
+        { chave: 'afericao', label: 'Aferição da obra (opcional)', inputMode: 'numeric', maxLength: 3, placeholder: '000', mascara: 'digitos', largura: 'sm:col-span-1' },
         { chave: 'cib', label: 'CIB do imóvel rural', maxLength: 30, mascara: 'codigo' },
         { chave: 'nirf', label: 'NIRF do imóvel rural', maxLength: 30, mascara: 'codigo' },
         { chave: 'car', label: 'Nº do CAR', maxLength: 60, placeholder: 'UF-0000000-XXXX...', mascara: 'codigo' },
@@ -194,6 +235,15 @@
         // comprimento — nem todo identificador do SIGEF é UUID. Cortar em 36 aqui truncaria em
         // SILÊNCIO um código que o backend aceitaria, e código truncado não dá erro: dá 606 pago.
         { chave: 'parcela_codigo', label: 'Código da parcela (SIGEF)', maxLength: 60, placeholder: 'vem da Busca de Bens', mascara: 'codigo' },
+        // JUCESP. O NIRE é o número de registro da empresa na Junta e endereça a família inteira:
+        // a origem RECUSA o CNPJ na relação de atos e cobra `606` de R$ 0,28 para dizer isso. Vem
+        // por prefill da Certidão Simplificada (ou da Ficha completa), que o devolvem — digitá-lo
+        // de cabeça é possível, mas raro.
+        { chave: 'nire', label: 'NIRE da empresa (JUCESP)', inputMode: 'numeric', maxLength: 20, placeholder: 'vem da Certidão Simplificada', mascara: 'digitos' },
+        // O ato a baixar. Chega SEMPRE por prefill da relação de documentos, como o UUID do SIGEF:
+        // ninguém sabe um número de registro de cabeça. `registro` e não `protocolo` — os dois vêm
+        // no mesmo item da relação, e mandar o protocolo devolve `606` FATURADO.
+        { chave: 'registro', label: 'Registro do ato (JUCESP)', maxLength: 30, placeholder: 'vem de Documentos arquivados', mascara: 'codigo' },
         // Confirmação de proprietário. Chega por prefill do bem descoberto (o identificador do bem
         // É a placa), mas é campo DIGITÁVEL na venda avulsa de propósito: a placa que se quer
         // conferir costuma vir de fora do sistema — foto de boletim, contrato, o carro na porta do

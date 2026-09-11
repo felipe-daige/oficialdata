@@ -80,8 +80,8 @@
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>
         window.systemSupportConfig = @json([
-            'whatsappUrl' => config('support.whatsapp_url'),
-            'contactLabel' => config('support.contact_label'),
+            'whatsappUrl' => config('support.comercial_whatsapp_url'),
+            'contactLabel' => config('support.comercial_label'),
         ]);
     </script>
     @if($usesInputMasks)
@@ -153,7 +153,7 @@
         }
         .lp-footer-tagline {
             font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-            font-size: 0.62rem;
+            font-size: 0.875rem;
             font-weight: 600;
             letter-spacing: 0.2em;
             text-transform: uppercase;
@@ -170,7 +170,7 @@
             align-items: center;
             gap: 0.6rem;
             font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-            font-size: 0.66rem;
+            font-size: 0.875rem;
             font-weight: 600;
             letter-spacing: 0.22em;
             text-transform: uppercase;
@@ -217,7 +217,7 @@
         }
         .lp-footer-legal {
             font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-            font-size: 0.62rem;
+            font-size: 0.875rem;
             letter-spacing: 0.16em;
             text-transform: uppercase;
             color: rgba(255, 255, 255, 0.4);
@@ -270,11 +270,11 @@
                         </svg>
                         <span>{{ \App\Support\Marca::emailContato() }}</span>
                     </a>
-                    <a href="https://wa.me/5567999844366" target="_blank" rel="noopener" class="lp-footer-contact mb-3">
+                    <a href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="lp-footer-contact mb-3">
                         <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M19.05 4.91A9.82 9.82 0 0012.03 2C6.55 2 2.1 6.46 2.1 11.93c0 1.75.46 3.47 1.33 4.98L2 22l5.24-1.37a9.9 9.9 0 004.77 1.22h.01c5.47 0 9.92-4.45 9.92-9.92 0-2.65-1.03-5.13-2.89-7.02zM12.03 20.17h-.01a8.2 8.2 0 01-4.18-1.15l-.3-.18-3.11.82.83-3.03-.2-.31a8.21 8.21 0 01-1.27-4.39c0-4.52 3.68-8.2 8.21-8.2 2.19 0 4.24.85 5.79 2.4a8.14 8.14 0 012.4 5.8c0 4.52-3.68 8.2-8.16 8.2zm4.5-6.16c-.25-.13-1.47-.72-1.7-.8-.23-.09-.39-.13-.56.12-.16.25-.64.8-.78.96-.14.17-.28.19-.53.07-.25-.13-1.05-.39-2-1.24a7.46 7.46 0 01-1.39-1.73c-.15-.25-.02-.38.11-.51.11-.11.25-.28.37-.42.12-.14.16-.25.25-.41.08-.17.04-.32-.02-.45-.06-.13-.56-1.34-.76-1.84-.2-.47-.4-.41-.56-.42h-.48c-.16 0-.42.06-.64.31s-.84.82-.84 2 .86 2.32.98 2.48c.13.17 1.69 2.58 4.09 3.62.57.25 1.02.4 1.37.5.58.18 1.1.16 1.51.1.46-.07 1.47-.6 1.68-1.19.21-.58.21-1.08.15-1.19-.06-.1-.23-.16-.48-.29z"/>
                         </svg>
-                        <span>(67) 99984-4366</span>
+                        <span>{{ config('support.comercial_telefone') }}</span>
                     </a>
                     <a href="{{ route('agendar') }}" class="lp-footer-btn mt-4">
                         Falar com especialista

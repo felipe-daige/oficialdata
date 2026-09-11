@@ -761,3 +761,38 @@ it('cai para as portas públicas quando a chave não abre a ficha', function () 
         // O captcha da porta da chave FOI gasto e é declarado, mesmo com a ficha vindo do e-SAJ.
         ->and($resposta->price)->toBe(0.01);
 });
+
+// ------------------------------------ a trilha que a origem NÃO serviu ≠ trilha que não existe
+
+/**
+ * 🔴 Medido em produção no lote 618 (2026-09-10): o MESMO processo que na véspera veio com 92
+ * movimentações voltou numa ficha de 59 KB (contra 163 KB) **sem nenhuma tabela de movimentação** —
+ * a seção "Movimentações" no HTML, e nenhuma linha dentro. O parser devolvia lista vazia e a fonte
+ * gravava `total_movimentacoes: 0`, afirmando ao cliente que nada aconteceu num feito com 92 atos.
+ *
+ * É a mesma cegueira que o eproc já declara em `janela_movimentacoes` ("os 10 últimos eventos
+ * públicos"): no banco, uma trilha COMPLETA e uma trilha que a origem não serviu têm exatamente o
+ * mesmo formato. A diferença tem de ser DECLARADA, nunca deduzida do vazio.
+ */
+it('declara que a origem não serviu a trilha, em vez de afirmar zero movimentações', function () {
+    $ficha = (new ProcessoParser)->ficha(esajFicha('tjsp_cpopg_ficha_sem_movimentacoes'));
+
+    // A ficha é boa no resto — é justamente o que torna o vazio traiçoeiro.
+    expect($ficha['processo'])->toBe('1008315-79.2019.8.26.0019')
+        ->and($ficha['apensos'])->toHaveCount(3)
+        ->and($ficha['ultimas_movimentacoes'] ?? [])->toBe([])
+        ->and($ficha['movimentacoes_nao_servidas'])->toBeTrue()
+        // 🔴 NUNCA o campo do eproc: ele liga a oferta da chave do eproc, que num e-SAJ não compra nada.
+        ->and($ficha)->not->toHaveKey('janela_movimentacoes');
+});
+
+/**
+ * ⚠️ A contrapartida: ficha COM a tabela não pode ganhar a declaração. No e-SAJ a janela é o
+ * processo inteiro — declarar rasura onde não há faria o cliente desconfiar de dado íntegro.
+ */
+it('não declara janela rasa na ficha que veio com a tabela de movimentações', function () {
+    $ficha = (new ProcessoParser)->ficha(esajFicha('tjsp_cpopg_ficha'));
+
+    expect($ficha['ultimas_movimentacoes'])->not->toBeEmpty()
+        ->and($ficha)->not->toHaveKey('movimentacoes_nao_servidas');
+});

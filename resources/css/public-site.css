@@ -67,7 +67,7 @@
     margin: 0 0 18px;
     color: var(--od-blue-700);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.16em;
     line-height: 1.4;
@@ -430,7 +430,7 @@
     background: rgba(29, 79, 145, 0.07);
     color: var(--od-blue-700);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -503,7 +503,7 @@
     gap: 9px;
     margin: 13px 0 0;
     color: var(--od-muted);
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.5;
 }
 
@@ -555,7 +555,7 @@
     display: block;
     margin-top: 7px;
     color: var(--od-muted);
-    font-size: 11px;
+    font-size: 14px;
     line-height: 1.4;
 }
 
@@ -666,7 +666,7 @@
     display: block;
     color: #6c7f95;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.13em;
     line-height: 1.3;
@@ -693,7 +693,7 @@
     padding: 7px 10px;
     background: #eaf7f2;
     color: #176d57;
-    font-size: 9px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 800;
     letter-spacing: 0.03em;
@@ -733,7 +733,7 @@
     display: block;
     color: rgba(208, 228, 251, 0.6);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -753,7 +753,7 @@
     display: block;
     margin-top: 4px;
     color: rgba(219, 234, 252, 0.58);
-    font-size: 10px;
+    font-size: 14px;
 }
 
 .od-feature-card__subject dl {
@@ -772,7 +772,7 @@
 
 .od-feature-card__subject dt {
     color: rgba(206, 227, 251, 0.54);
-    font-size: 9px;
+    font-size: 14px;
     line-height: 1;
 }
 
@@ -808,7 +808,7 @@
 .od-feature-card__section-head > span {
     color: #203650;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -816,7 +816,7 @@
 
 .od-feature-card__section-head small {
     color: #7b8da2;
-    font-size: 9px;
+    font-size: 14px;
 }
 
 .od-feature-card__rows,
@@ -850,7 +850,7 @@
     background: #ffffff;
     color: #31557e;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.05em;
 }
@@ -874,7 +874,7 @@
 .od-feature-card__rows small,
 .od-feature-card__events small {
     color: #75879c;
-    font-size: 9px;
+    font-size: 14px;
     line-height: 1.2;
 }
 
@@ -882,7 +882,7 @@
 .od-feature-card__events strong {
     margin-top: 4px;
     color: #1a2d46;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 750;
     line-height: 1.2;
 }
@@ -893,7 +893,7 @@
     align-items: center;
     gap: 6px;
     color: #537066;
-    font-size: 9px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 750;
     white-space: nowrap;
@@ -924,7 +924,7 @@
 .od-feature-card__events time {
     color: #63778e;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
+    font-size: 14px;
     font-weight: 700;
 }
 
@@ -962,7 +962,7 @@
     display: block;
     color: var(--od-yellow-400);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 9px;
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.12em;
     line-height: 1.2;
@@ -973,7 +973,7 @@
     display: block;
     margin-top: 5px;
     color: #ffffff;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 780;
     line-height: 1.35;
 }
@@ -982,7 +982,7 @@
     max-width: 410px;
     margin: 4px 0 0;
     color: rgba(220, 234, 251, 0.65);
-    font-size: 10px;
+    font-size: 14px;
     line-height: 1.4;
 }
 
@@ -1010,7 +1010,7 @@
 
 .od-feature-card__checks dt {
     color: #718398;
-    font-size: 8px;
+    font-size: 14px;
     line-height: 1.25;
 }
 
@@ -1018,7 +1018,7 @@
     overflow: hidden;
     margin: 5px 0 0;
     color: #1d3a58;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 800;
     line-height: 1.2;
     text-overflow: ellipsis;
@@ -1042,7 +1042,7 @@
     display: block;
     margin-top: 5px;
     color: #2b3544;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 800;
     line-height: 1.25;
 }
@@ -1050,7 +1050,7 @@
 .od-feature-card__credit-risk p {
     margin: 4px 0 0;
     color: #526172;
-    font-size: 10px;
+    font-size: 14px;
     line-height: 1.4;
 }
 
@@ -1060,7 +1060,7 @@
     border-top: 1px solid rgba(156, 118, 0, 0.18);
     padding-top: 7px;
     color: #80651c;
-    font-size: 8px;
+    font-size: 14px;
     font-weight: 650;
     line-height: 1.35;
 }
@@ -1129,13 +1129,13 @@
 .od-feature-deck__controls button > span {
     color: #b4840c;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 8px;
+    font-size: 14px;
     font-weight: 800;
 }
 
 .od-feature-deck__controls button > strong {
     overflow: hidden;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1178,7 +1178,7 @@
 .od-source-rail__label {
     color: var(--od-blue-700);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1198,7 +1198,7 @@
     align-items: center;
     gap: 7px;
     color: #607086;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 620;
     white-space: nowrap;
 }
@@ -1275,7 +1275,7 @@
     padding: 9px 20px 10px;
     background: #f7f9fc;
     color: #64748b;
-    font-size: 11px;
+    font-size: 14px;
     letter-spacing: 0.01em;
     line-height: 1.4;
 }
@@ -1290,7 +1290,7 @@
 .od-vertical-card__label {
     align-self: flex-start;
     color: var(--od-blue-700);
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.13em;
     text-transform: uppercase;
@@ -1321,7 +1321,7 @@
 .od-shots-nota {
     margin: 20px 0 0;
     color: #7c8899;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.5;
 }
 
@@ -1383,7 +1383,7 @@
     box-shadow: 0 0 0 8px var(--od-navy-950);
     color: rgba(218, 233, 251, 0.82);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 600;
     letter-spacing: 0.02em;
     line-height: 1.35;
@@ -1392,7 +1392,7 @@
 .od-flow__tag strong {
     margin-right: 4px;
     color: var(--od-yellow-400);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 750;
 }
 
@@ -1406,7 +1406,7 @@
 .od-flow p {
     margin: 10px 0 0;
     color: rgba(218, 233, 251, 0.6);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.62;
 }
 
@@ -1454,7 +1454,7 @@
     display: block;
     color: rgba(207, 226, 248, 0.62);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 8px;
+    font-size: 14px;
     font-weight: 780;
     letter-spacing: 0.14em;
     line-height: 1.2;
@@ -1480,7 +1480,7 @@
     padding: 7px 9px;
     background: rgba(255, 255, 255, 0.04);
     color: rgba(225, 238, 253, 0.72);
-    font-size: 8px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 700;
     white-space: nowrap;
@@ -1513,7 +1513,7 @@
 .od-workspace__summary span {
     display: block;
     color: #7b8999;
-    font-size: 8px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.08em;
     line-height: 1.2;
@@ -1524,7 +1524,7 @@
     display: block;
     margin-top: 6px;
     color: #24364d;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 760;
     line-height: 1.35;
 }
@@ -1553,7 +1553,7 @@
 .od-workspace__copy p {
     margin: 12px 0 0;
     color: var(--od-muted);
-    font-size: 11px;
+    font-size: 14px;
     line-height: 1.58;
 }
 
@@ -1590,7 +1590,7 @@
     background: #ffffff;
     color: var(--od-blue-700);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 7px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 800;
 }
@@ -1608,7 +1608,7 @@
 
 .od-workspace__steps strong {
     color: #27394e;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 760;
     line-height: 1.3;
 }
@@ -1616,7 +1616,7 @@
 .od-workspace__steps small {
     margin-top: 3px;
     color: #7c8b9d;
-    font-size: 8.5px;
+    font-size: 14px;
     line-height: 1.35;
 }
 
@@ -1635,7 +1635,7 @@
     padding: 5px 8px;
     background: #ffffff;
     color: #5c6b7d;
-    font-size: 8px;
+    font-size: 14px;
     font-weight: 680;
     line-height: 1;
 }
@@ -1678,7 +1678,7 @@
 .od-cap__index {
     color: var(--od-blue-600);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -1720,7 +1720,7 @@
     max-width: 340px;
     margin-top: 12px;
     color: rgba(223, 237, 254, 0.68);
-    font-size: 11.5px;
+    font-size: 14px;
     line-height: 1.55;
 }
 
@@ -1752,7 +1752,7 @@
     padding: 6px 9px;
     background: #ffffff;
     color: #46566b;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 650;
 }
 
@@ -1791,7 +1791,7 @@
     gap: 7px;
     color: rgba(216, 233, 253, 0.62);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 7px;
+    font-size: 14px;
     font-weight: 720;
     letter-spacing: 0.13em;
     text-transform: uppercase;
@@ -1893,7 +1893,7 @@
     margin-top: 6px;
     color: rgba(215, 232, 251, 0.47);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 6px;
+    font-size: 14px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
@@ -1999,7 +1999,7 @@ html:not(.od-js) .od-target-alert {
     background: var(--od-target-alert-bg);
     color: var(--od-target-alert-ink);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 6px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 800;
 }
@@ -2012,7 +2012,7 @@ html:not(.od-js) .od-target-alert {
 
 .od-target-alert strong {
     color: #ffffff;
-    font-size: 8px;
+    font-size: 14px;
     font-weight: 760;
     line-height: 1.15;
 }
@@ -2020,7 +2020,7 @@ html:not(.od-js) .od-target-alert {
 .od-target-alert small {
     overflow: hidden;
     color: rgba(218, 233, 251, 0.54);
-    font-size: 6px;
+    font-size: 14px;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2032,7 +2032,7 @@ html:not(.od-js) .od-target-alert {
     padding: 3px 6px;
     background: var(--od-target-alert-bg);
     color: var(--od-target-alert-ink);
-    font-size: 5px;
+    font-size: 14px;
     font-style: normal;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -2130,13 +2130,13 @@ html:not(.od-js) .od-target-alert {
 .od-monitor-event strong {
     display: block;
     color: #243750;
-    font-size: 10px;
+    font-size: 14px;
 }
 
 .od-monitor-event span,
 .od-monitor-event time {
     color: #78889b;
-    font-size: 8px;
+    font-size: 14px;
 }
 
 /* Mantém a primeira linha realmente em 390px no desktop. O card de monitoramento era quem
@@ -2158,7 +2158,7 @@ html:not(.od-js) .od-target-alert {
 
     .od-cap--monitor p {
         margin-top: 8px;
-        font-size: 11px;
+        font-size: 14px;
         line-height: 1.45;
     }
 
@@ -2211,7 +2211,7 @@ html:not(.od-js) .od-target-alert {
     display: block;
     margin-top: 7px;
     color: var(--od-muted);
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.6;
 }
 
@@ -2243,7 +2243,7 @@ html:not(.od-js) .od-target-alert {
 .od-price-step__number {
     color: var(--od-blue-600);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
-    font-size: 10px;
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -2269,7 +2269,7 @@ html:not(.od-js) .od-target-alert {
 .od-price-step p {
     margin: 13px 0 0;
     color: var(--od-muted);
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.62;
 }
 
@@ -2281,7 +2281,7 @@ html:not(.od-js) .od-target-alert {
     display: block;
     margin-top: 20px;
     color: var(--od-blue-700);
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .od-price-step--accent strong {
@@ -2635,7 +2635,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-hero__fact span {
-        font-size: 10px;
+        font-size: 14px;
     }
 
     .od-feature-deck {
@@ -2678,7 +2678,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__index {
-        font-size: 8px;
+        font-size: 14px;
         letter-spacing: 0.1em;
     }
 
@@ -2695,7 +2695,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__subject > div > span {
-        font-size: 8px;
+        font-size: 14px;
     }
 
     .od-feature-card__subject > div > strong {
@@ -2704,7 +2704,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__subject > div > small {
-        font-size: 9px;
+        font-size: 14px;
     }
 
     .od-feature-card__subject dl {
@@ -2717,7 +2717,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__subject dt {
-        font-size: 8px;
+        font-size: 14px;
     }
 
     .od-feature-card__subject dd {
@@ -2742,7 +2742,7 @@ html:not(.od-js) .od-target-alert {
     .od-feature-card__rows b {
         width: 36px;
         height: 25px;
-        font-size: 8px;
+        font-size: 14px;
     }
 
     .od-feature-card__rows em {
@@ -2770,11 +2770,11 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__footer strong {
-        font-size: 12px;
+        font-size: 14px;
     }
 
     .od-feature-card__footer p {
-        font-size: 9px;
+        font-size: 14px;
     }
 
     .od-feature-card__body--decision {
@@ -2786,11 +2786,11 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__checks dt {
-        font-size: 7px;
+        font-size: 14px;
     }
 
     .od-feature-card__checks dd {
-        font-size: 9px;
+        font-size: 14px;
     }
 
     .od-feature-card__credit-risk {
@@ -2799,17 +2799,17 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-card__credit-risk strong {
-        font-size: 12px;
+        font-size: 14px;
     }
 
     .od-feature-card__credit-risk p {
-        font-size: 9px;
+        font-size: 14px;
     }
 
     .od-feature-card__credit-risk small {
         margin-top: 6px;
         padding-top: 6px;
-        font-size: 7px;
+        font-size: 14px;
     }
 
     .od-feature-deck[data-deck-motion='auto'] .od-feature-deck__controls {
@@ -2832,7 +2832,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-feature-deck__controls button > strong {
-        font-size: 9px;
+        font-size: 14px;
     }
 
     .od-feature-deck__pause {
@@ -2920,7 +2920,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-workspace__summary strong {
-        font-size: 9px;
+        font-size: 14px;
     }
 
     .od-workspace__body {
@@ -2934,7 +2934,7 @@ html:not(.od-js) .od-target-alert {
     }
 
     .od-workspace__copy p {
-        font-size: 12px;
+        font-size: 14px;
     }
 
     .od-workspace__modules {
@@ -3124,7 +3124,7 @@ html:not(.od-js) .od-target-alert {
 }
 
 .od-api__eyebrow {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--od-blue-200);
@@ -3167,7 +3167,7 @@ html:not(.od-js) .od-target-alert {
 .od-api__numero span {
     display: block;
     margin-top: 0.35rem;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     color: #b6c7de;
 }
 
@@ -3232,7 +3232,7 @@ html:not(.od-js) .od-target-alert {
     color: var(--od-muted);
     border-radius: 999px;
     padding: 0.45rem 0.85rem;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
 }
@@ -3260,7 +3260,7 @@ html:not(.od-js) .od-target-alert {
 
 .od-api__grupo-conta {
     color: var(--od-muted);
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     margin: 0 0 1.1rem;
 }
 
@@ -3316,12 +3316,12 @@ html:not(.od-js) .od-target-alert {
     display: grid;
     place-items: center;
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     flex: none;
 }
 
 .od-api-card__orgao {
-    font-size: 0.74rem;
+    font-size: 0.875rem;
     color: var(--od-muted);
     line-height: 1.3;
     margin: 0;
@@ -3335,7 +3335,7 @@ html:not(.od-js) .od-target-alert {
 }
 
 .od-api-card__desc {
-    font-size: 0.86rem;
+    font-size: 0.875rem;
     color: var(--od-muted);
     line-height: 1.5;
     margin: 0;
@@ -3363,7 +3363,7 @@ html:not(.od-js) .od-target-alert {
 .od-api-card__preco small {
     display: block;
     font-weight: 500;
-    font-size: 0.68rem;
+    font-size: 0.875rem;
     color: var(--od-muted);
 }
 
@@ -3375,7 +3375,7 @@ html:not(.od-js) .od-target-alert {
 }
 
 .od-api__chip {
-    font-size: 0.7rem;
+    font-size: 0.875rem;
     font-weight: 600;
     padding: 0.22rem 0.5rem;
     border-radius: 999px;
@@ -3405,7 +3405,7 @@ html:not(.od-js) .od-target-alert {
 
 /* --- Página da fonte --- */
 .od-api__breadcrumb {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     color: #b6c7de;
     margin: 0 0 1.1rem;
 }
@@ -3434,7 +3434,7 @@ html:not(.od-js) .od-target-alert {
     align-items: center;
     gap: 0.35rem;
     color: var(--od-blue-200);
-    font-size: 0.86rem;
+    font-size: 0.875rem;
     text-decoration: none;
     border-bottom: 1px solid rgba(185, 214, 251, 0.4);
 }
@@ -3468,7 +3468,7 @@ html:not(.od-js) .od-target-alert {
 }
 
 .od-api__ficha dt {
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--od-muted);
@@ -3505,7 +3505,7 @@ html:not(.od-js) .od-target-alert {
 }
 
 .od-api__tabela th {
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     text-transform: uppercase;
     letter-spacing: 0.07em;
     color: var(--od-muted);
@@ -3515,7 +3515,7 @@ html:not(.od-js) .od-target-alert {
 
 .od-api__mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.85em;
+    font-size: 1em;
     background: var(--od-blue-50);
     border: 1px solid var(--od-blue-100);
     border-radius: 6px;
@@ -3553,7 +3553,7 @@ html:not(.od-js) .od-target-alert {
 }
 
 .od-api__clausula span {
-    font-size: 0.87rem;
+    font-size: 0.875rem;
     color: var(--od-muted);
     line-height: 1.55;
 }

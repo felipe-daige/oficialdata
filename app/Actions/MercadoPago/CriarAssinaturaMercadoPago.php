@@ -28,7 +28,7 @@ class CriarAssinaturaMercadoPago
         // como Corporativo) deixou de ser "sob consulta" em 2026-08-17: tem preço de tabela
         // (R$ 3.000/mês) e assina self-service como qualquer outro — o ciclo ANUAL dele cai no
         // teto do MP logo abaixo e vai para o checkout assistido.
-        if ($plan === null || $plan->codigo === 'free') {
+        if ($plan === null || in_array($plan->codigo, ['free', SubscriptionPlan::CODIGO_PERSONALIZADO], true)) {
             throw new RuntimeException('Plano não assinável.');
         }
 
@@ -43,7 +43,7 @@ class CriarAssinaturaMercadoPago
             // própria mensagem de erro — o front mostra esse texto direto ao usuário.
             throw new RuntimeException(
                 'Valor acima do limite de cobrança automática do cartão. '
-                .'Fechamos este ciclo pelo WhatsApp: '.config('support.whatsapp_url')
+                .'Fechamos este ciclo pelo WhatsApp: '.config('support.comercial_whatsapp_url')
             );
         }
 

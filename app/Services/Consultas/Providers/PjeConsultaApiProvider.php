@@ -6,6 +6,7 @@ use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeConsultaApi\FichaParser;
+use App\Support\ProxyResidencial;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -394,29 +395,15 @@ class PjeConsultaApiProvider implements ConsultaProvider
      */
     private function proxyResidencial(array $portal, int $tentativa): ?string
     {
-        if (! $portal['via_proxy_residencial'] || ! config('rpa.proxy_residencial.ativo')) {
+        if (! $portal['via_proxy_residencial']) {
             return null;
         }
 
-        $host = (string) config('rpa.proxy_residencial.host');
-        $porta = (int) config('rpa.proxy_residencial.porta');
-
-        if ($host === '' || $porta === 0) {
-            return null;
-        }
-
-        $senha = (string) config('rpa.proxy_residencial.senha');
-
-        foreach ([config('rpa.proxy_residencial.pais'), 'session-'.$this->sessao.$tentativa, config('rpa.proxy_residencial.sessao_ttl')] as $sufixo) {
-            if (($sufixo = trim((string) $sufixo)) !== '') {
-                $senha .= '_'.$sufixo;
-            }
-        }
-
-        $usuario = rawurlencode((string) config('rpa.proxy_residencial.usuario'));
-        $credencial = $usuario !== '' ? $usuario.':'.rawurlencode($senha).'@' : '';
-
-        return sprintf('%s://%s%s:%d', config('rpa.proxy_residencial.tipo', 'http'), $credencial, $host, $porta);
+        // A montagem (sufixos de senha, escape, gate de credencial) vive em {@see ProxyResidencial}
+        // desde 2026-09-06, quando a CNDT passou a precisar da mesma saída: eram duas cópias da
+        // mesma regra frágil, e a segunda erraria em silêncio — sufixo mandado como querystring não
+        // dá erro, dá saída em outro país.
+        return ProxyResidencial::url($this->sessao.$tentativa);
     }
 
     /** @param array{base: string, grau: int, via_proxy_residencial: bool} $portal */

@@ -6,12 +6,19 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
+use App\Support\Cno;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * CND Federal (RFB/PGFN) direto de `servicos.receitafederal.gov.br`, pelo contêiner de RPA — no
- * lugar da revenda InfoSimples.
+ * Certidões da Receita Federal direto de `servicos.receitafederal.gov.br`, pelo contêiner de RPA —
+ * no lugar da revenda InfoSimples.
+ *
+ * 🟢 **Atende TRÊS alvos da mesma SPA** (`params['tipo']`), e é por isso que a classe se chama pelo
+ * provedor e não pela certidão: `PJ` e `PF` são a CND Federal ({@see CndFederalDiretaFonte}); `OBRA`
+ * é a Certidão de Regularidade Fiscal de Obra ({@see \App\Services\Consultas\Fontes\CndObraFonte}),
+ * que entra pelo CNO + aferição e é a linha A52 do checklist de imóvel urbano. Mesmo host, mesmo
+ * captcha, mesma fila, mesmos desfechos — muda a rota da SPA e um campo de formulário.
  *
  * Molde do {@see RpaCndtProvider} (mesma casa: `RpaClient` injetado, `RespostaProvider` na saída),
  * com três diferenças que valem registro:
@@ -50,7 +57,8 @@ use Illuminate\Support\Facades\Log;
  * ⚠️ **CONSULTAR PODE SER EMITIR.** Quando não há certidão válida no período, o contêiner emite uma
  * nova — documento real, com código de autenticidade e 180 dias de validade. Não há dry-run.
  *
- * ⚠️ **Exige Google Chrome em amd64 no nó de RPA.** Com o chromium do Debian em arm64 o placar é
+ * ⚠️ **Exige Google Chrome em amd64 no nó de RPA** — satisfeito pelo contêiner padrão desde
+ * 2026-09-06, quando a produção virou `x86_64`. Com o chromium do Debian em arm64 o placar é
  * 0/120; com o `.deb` oficial do Google em amd64, 8/10 — a diferença é o binário, e o Google não
  * publica Chrome para Linux arm64. Contrato e medições: `docs/plataforma/rpa/cnd-federal.md`.
  */
@@ -58,6 +66,25 @@ class RfbCertidoesProvider implements ConsultaProvider
 {
     /** A origem devolve isto quando se recusa a emitir por dado insuficiente. É o `611`. */
     private const SEM_DIREITO = 'SemDireitoCertidao';
+
+    /**
+     * A situação cadastral do contribuinte/obra impede a emissão. Como o `611`: resposta definitiva
+     * da origem, e **nunca** veredito sobre dívida.
+     */
+    private const SITUACAO_IMPEDITIVA = 'SituacaoCadastralImpeditiva';
+
+    /**
+     * Desfechos em que a origem RECUSA o identificador que o cliente informou — o CNO não existe no
+     * cadastro, ou aquela aferição foi cancelada.
+     *
+     * 🔴 Viram `erro_participante`, e não `retry`: retentar devolve a mesma frase, e devolver
+     * `retry` faria o motor gastar outras dezenas de minutos de robô contra uma resposta que já
+     * chegou. `erro_participante` é literalmente a classe de "alguém respondeu recusando os dados do
+     * alvo" — a mesma que o lote fora da base do GeoSampa usa.
+     *
+     * ⚠️ Nenhum dos dois diz nada sobre débito da obra. Sem documento não há veredito.
+     */
+    private const IDENTIFICADOR_RECUSADO = ['NaoCadastrado', 'AfericaoCancelada'];
 
     /**
      * Códigos que precisam de MÃO HUMANA — viram `fatal`, que estorna e alerta.
@@ -76,7 +103,7 @@ class RfbCertidoesProvider implements ConsultaProvider
     }
 
     /**
-     * @param  array{ni?:string, tipo?:string, nascimento?:string, teto?:int}  $params
+     * @param  array{ni?:string, tipo?:'PJ'|'PF'|'OBRA', nascimento?:string, afericao?:string, teto?:int}  $params
      */
     public function consultar(string $slug, array $params): RespostaProvider
     {
@@ -84,7 +111,17 @@ class RfbCertidoesProvider implements ConsultaProvider
         $tipo = strtoupper((string) ($params['tipo'] ?? 'PJ'));
         $nascimento = $params['nascimento'] ?? null;
 
-        if (strlen($documento) !== 11 && strlen($documento) !== 14) {
+        // 🔴 A OBRA é o terceiro tipo desta SPA, e a checagem dela é OUTRA: 12 dígitos com dígito
+        // verificador próprio (`App\Support\Cno`), não 11/14. Conferir aqui é o que impede uma
+        // corrida de dezenas de minutos contra o hCaptcha para a origem responder "não cadastrado"
+        // no fim — é a mesma checagem que a tela da Receita faz antes de habilitar o botão.
+        if ($tipo === 'OBRA') {
+            if (! Cno::valido($documento)) {
+                return new RespostaProvider('fatal', 422, ['_faltando' => 'cno'],
+                    'A Certidão de Obra não chegou a ser pedida: o CNO informado não passou no dígito verificador.',
+                    billable: false, price: 0.0);
+            }
+        } elseif (strlen($documento) !== 11 && strlen($documento) !== 14) {
             // Defeito nosso (o alvo chegou ao motor sem documento): `fatal`, nunca
             // `erro_participante` — essa é a única classe que não devolve o valor.
             return new RespostaProvider('fatal', 422, ['_faltando' => 'documento'],
@@ -113,20 +150,31 @@ class RfbCertidoesProvider implements ConsultaProvider
         //
         // Chave por DOCUMENTO e TTL curto: outro cliente pedindo o mesmo CNPJ depois da janela
         // merece a tentativa gratuita.
-        $jaFalhou = "cnd_federal_direta:falhou:{$documento}";
+        //
+        // ⚠️ O TIPO entra na chave porque a mesma classe atende três alvos desde 2026-09-09. Sem
+        // ele, um CNO de 12 dígitos e um documento de 12 dígitos compartilhariam a pendura — e,
+        // pior, a obra herdaria o cooldown da certidão do dono dela.
+        $jaFalhou = "rfb_certidoes:falhou:{$tipo}:{$documento}";
 
         if (Cache::get($jaFalhou)) {
-            Log::info('cnd-federal-direta: robô já falhou para este alvo nesta janela, encerrando sem repetir', [
+            Log::info('rfb-certidoes: robô já falhou para este alvo nesta janela, encerrando sem repetir', [
+                'tipo' => $tipo,
                 'documento' => $documento,
             ]);
 
             return $this->naoConcluiu('COOLDOWN');
         }
 
-        $r = $this->rpa->cndFederalEmitir($documento, $tipo, $nascimento, (int) ($params['teto'] ?? 40));
+        $r = $this->rpa->cndFederalEmitir(
+            $documento,
+            $tipo,
+            $nascimento,
+            (int) ($params['teto'] ?? 40),
+            $tipo === 'OBRA' ? Cno::afericao($params['afericao'] ?? null) : null,
+        );
 
         if (($r['estado'] ?? '') === EstadoLeitura::SUCESSO->value && filled($r['pdf'] ?? null)) {
-            return $this->sucesso($r);
+            return $this->sucesso($r, $tipo, $documento, $params['afericao'] ?? null);
         }
 
         $codigo = (string) ($r['codigo'] ?? 'DESCONHECIDO');
@@ -139,6 +187,25 @@ class RfbCertidoesProvider implements ConsultaProvider
             ], null, billable: false, price: 0.0);
         }
 
+        // Mesma família do `611`: a origem não emite, e o motivo é o cadastro — não a dívida.
+        if ($codigo === self::SITUACAO_IMPEDITIVA) {
+            return new RespostaProvider('indeterminado', 200, [
+                'mensagem' => (string) ($r['mensagem'] ?? 'A situação cadastral impede a emissão da certidão pela Internet.'),
+            ], null, billable: false, price: 0.0);
+        }
+
+        // 🔴 O identificador que o cliente informou foi RECUSADO pela origem (CNO não cadastrado,
+        // aferição cancelada). Resposta definitiva sobre o alvo, sem documento e sem veredito —
+        // retentar só gastaria robô para ouvir a mesma coisa.
+        if (in_array($codigo, self::IDENTIFICADOR_RECUSADO, true)) {
+            return new RespostaProvider('erro_participante', 200, [
+                '_codigo' => $codigo,
+                'mensagem' => (string) ($r['mensagem'] ?? ($codigo === 'NaoCadastrado'
+                    ? 'A Receita Federal não encontrou este CNO no cadastro de obras.'
+                    : 'A aferição informada para esta obra está cancelada.')),
+            ], null, billable: false, price: 0.0);
+        }
+
         // Defeito NOSSO ou veredito da origem: não há o que a fonte paga resolva.
         if (in_array($codigo, self::EXIGE_HUMANO, true)) {
             return $this->daFalhaDoContainer($r);
@@ -147,7 +214,8 @@ class RfbCertidoesProvider implements ConsultaProvider
         // Marca o alvo: a reexecução do job encerra na hora em vez de gastar outros 9 minutos.
         Cache::put($jaFalhou, 1, (int) config('consultas.cnd_federal_direta.cooldown_falha', 900));
 
-        Log::info('cnd-federal-direta: robô não entregou', [
+        Log::info('rfb-certidoes: robô não entregou', [
+            'tipo' => $tipo,
             'codigo' => $codigo,
             'tentativas' => $r['tentativas'] ?? null,
         ]);
@@ -188,11 +256,17 @@ class RfbCertidoesProvider implements ConsultaProvider
      *
      * @param  array<string, mixed>  $r
      */
-    private function sucesso(array $r): RespostaProvider
+    private function sucesso(array $r, string $tipo, string $ni, ?string $afericao): RespostaProvider
     {
         $certidao = (array) ($r['certidao'] ?? []);
 
         return new RespostaProvider('sucesso', 200, [
+            // 🔴 A obra é identificada pelo par CNO + aferição, e ele é ECOADO da entrada porque a
+            // origem não o repete na resposta. Sem isto o card da certidão sairia sem dizer DE QUAL
+            // obra ele fala — e o cliente que consultou três obras no mesmo lote não teria como
+            // distinguir os documentos.
+            'cno' => $tipo === 'OBRA' ? $ni : null,
+            'afericao' => $tipo === 'OBRA' ? $afericao : null,
             // 🔴 O tipo vai como a ORIGEM declarou. "Positiva com efeitos de negativa" NÃO é
             // "Negativa": é débito com exigibilidade suspensa, e quem lê um parecer precisa saber a
             // diferença.

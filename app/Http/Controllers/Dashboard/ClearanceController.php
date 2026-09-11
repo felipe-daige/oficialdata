@@ -78,10 +78,10 @@ class ClearanceController extends Controller
             // Verificação em lote (na Listagem de Notas): básico/completo por documento.
             // Verificação avulsa por chave (botão "Verificar nota"): custo próprio.
             'custosTiers' => [
-                'basico' => ValidacaoContabilService::custoUnitarioPorTier('basico'),
-                'full' => ValidacaoContabilService::custoUnitarioPorTier('full'),
+                'basico' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
+                'full' => ValidacaoContabilService::custoUnitarioPorTier('full', Auth::user()),
             ],
-            'custoConsultaUnitaria' => self::CLEARANCE_NFE_AVULSA_CUSTO,
+            'custoConsultaUnitaria' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
         ];
 
         return $this->render($request, 'index', $data);
@@ -154,8 +154,8 @@ class ClearanceController extends Controller
             'escopoNotas' => $this->buildEscopoNotasResumo($userId),
             'saldoAtual' => $this->saldoService->getBalance(Auth::user()),
             'custosTiers' => [
-                'basico' => ValidacaoContabilService::custoUnitarioPorTier('basico'),
-                'full' => ValidacaoContabilService::custoUnitarioPorTier('full'),
+                'basico' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
+                'full' => ValidacaoContabilService::custoUnitarioPorTier('full', Auth::user()),
             ],
             'ultimasVerificacoesDfe' => $this->listarUltimasVerificacoesDfe($userId, 5),
             'sort' => $sort,
@@ -233,7 +233,7 @@ class ClearanceController extends Controller
 
         $data = [
             'saldoAtual' => $this->saldoService->getBalance(Auth::user()),
-            'custoEstimadoCreditos' => self::CLEARANCE_NFE_AVULSA_CUSTO,
+            'custoEstimadoCreditos' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
             'clientes' => Cliente::where('user_id', Auth::id())
                 ->orderByDesc('is_empresa_propria')
                 ->orderBy('razao_social')
@@ -584,7 +584,7 @@ class ClearanceController extends Controller
                 'success' => true,
                 'no_acervo' => false,
                 'snapshot' => $snapshot,
-                'custo_avulsa' => self::CLEARANCE_NFE_AVULSA_CUSTO,
+                'custo_avulsa' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
             ]);
         }
 
@@ -611,8 +611,8 @@ class ClearanceController extends Controller
                 'origem_acervo_hex' => $resumo->origem_acervo_hex,
             ],
             'snapshot' => $snapshot,
-            'custo_clearance' => ValidacaoContabilService::custoUnitarioPorTier('basico'),
-            'custo_avulsa' => self::CLEARANCE_NFE_AVULSA_CUSTO,
+            'custo_clearance' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
+            'custo_avulsa' => ValidacaoContabilService::custoUnitarioPorTier('basico', Auth::user()),
         ]);
     }
 
@@ -985,7 +985,7 @@ class ClearanceController extends Controller
         $tierAvulsa = ($validated['tipo'] ?? 'basico') === 'full' && config('clearance.full.habilitado')
             ? 'full'
             : 'basico';
-        $custoUnitAvulsa = ValidacaoContabilService::custoUnitarioPorTier($tierAvulsa);
+        $custoUnitAvulsa = ValidacaoContabilService::custoUnitarioPorTier($tierAvulsa, Auth::user());
 
         $quantidadeNotas = $notasParaConsultar->count();
         $quantidadeItens = $notasPreparadas->count();

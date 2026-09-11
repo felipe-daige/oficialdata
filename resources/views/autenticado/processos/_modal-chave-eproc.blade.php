@@ -29,7 +29,7 @@
     {{-- A tarja de BETA fica no cabeçalho, não num rodapé: quem abre o modal tem de saber o que
          está experimentando ANTES de colar uma credencial. Sólida, para sobreviver ao navy. --}}
     <x-slot:chip>
-        <span class="align-middle ml-2 text-[10px] font-bold tracking-normal normal-case rounded px-2 py-0.5"
+        <span class="align-middle ml-2 text-sm font-bold tracking-normal normal-case rounded px-2 py-0.5"
               style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">Beta</span>
     </x-slot:chip>
 
@@ -40,8 +40,8 @@
 
             {{-- O PROBLEMA, com o número medido. "A consulta pública é limitada" não move ninguém;
                  "10 de 71 atos" explica por que vale procurar a chave na intimação. --}}
-            <div class="rounded px-3 py-2 text-[11px] leading-relaxed border border-gray-200 text-gray-600">
-                <p class="font-semibold uppercase tracking-wide text-[10px] text-gray-500">Por que isto existe</p>
+            <div class="rounded px-3 py-2 text-sm leading-relaxed border border-gray-200 text-gray-600">
+                <p class="font-semibold text-sm text-gray-500">Por que isto existe</p>
                 <p class="mt-1">
                     Processos do <strong>eproc</strong> aparecem na consulta pública só com os
                     <strong>10 atos mais recentes</strong> &mdash; num processo que medimos, eram 10
@@ -60,24 +60,24 @@
                  conhecimento-zero. Omitir essa parte seria vender uma garantia que não existe, e é
                  pior que não falar de segurança nenhuma. --}}
             <div class="rounded px-3 py-2 border" style="background-color: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border)">
-                <p class="text-[11px] font-semibold flex items-center gap-1.5" style="color: var(--ui-action)">
+                <p class="text-sm font-semibold flex items-center gap-1.5" style="color: var(--ui-action)">
                     <span aria-hidden="true">🔒</span>
                     Guardada criptografada, só para este processo
                 </p>
-                <p class="text-[11px] text-gray-600 leading-relaxed mt-1">
+                <p class="text-sm text-gray-600 leading-relaxed mt-1">
                     A chave é cifrada antes de entrar no banco e nunca volta para a tela — nem para
                     você, depois de salva. Usamos só para consultar <strong>este</strong> processo
                     no tribunal, e apagar o campo remove de vez.
                 </p>
 
                 <details class="group mt-1.5">
-                    <summary class="text-[11px] font-semibold cursor-pointer list-none hover:underline"
+                    <summary class="text-sm font-semibold cursor-pointer list-none hover:underline"
                              style="color: var(--ui-action)">
                         <span class="group-open:hidden">Clique aqui para ver os detalhes técnicos</span>
                         <span class="hidden group-open:inline">Recolher os detalhes técnicos</span>
                     </summary>
 
-                    <div class="mt-2 space-y-2 text-[11px] text-gray-600 leading-relaxed">
+                    <div class="mt-2 space-y-2 text-sm text-gray-600 leading-relaxed">
                         <div>
                             <p class="font-semibold text-gray-700">Como é cifrada</p>
                             <p>
@@ -129,7 +129,7 @@
             </div>
 
             <div>
-                <label for="input-chave-eproc" class="block text-[11px] font-semibold text-gray-600 mb-1">
+                <label for="input-chave-eproc" class="block text-sm font-semibold text-gray-600 mb-1">
                     Chave de acesso
                 </label>
                 {{-- ⚠️ 16px (`text-base`): abaixo disso o Safari do iPhone dá zoom ao focar e não
@@ -138,16 +138,16 @@
                 <input type="text" id="input-chave-eproc" autocomplete="off" spellcheck="false"
                        placeholder="Cole aqui a chave que aparece na intimação"
                        class="w-full font-mono text-base border border-gray-300 rounded py-3 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                <p class="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
+                <p class="text-sm text-gray-500 mt-1.5 leading-relaxed">
                     Ela vem na intimação que você recebeu do processo, ou no painel do eproc.
                 </p>
             </div>
 
             {{-- ⚠️ O aviso de BETA repetido junto do botão, com a verdade inteira: não sabemos se
                  funciona. Prometer que funciona e falhar seria pior que avisar. --}}
-            <div class="rounded px-3 py-2 text-[11px] leading-relaxed"
+            <div class="rounded px-3 py-2 text-sm leading-relaxed"
                  style="background-color: var(--ui-tint-purple-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)">
-                <p class="font-semibold uppercase tracking-wide text-[10px]">Recurso em beta</p>
+                <p class="font-semibold text-sm">Recurso em beta</p>
                 <p class="mt-1">
                     Ainda não testamos com uma chave real. Ao salvar, tentamos abrir o processo na
                     hora e dizemos o que aconteceu. <strong>Se não funcionar, nada se perde</strong>
@@ -156,7 +156,7 @@
             </div>
 
             {{-- Resultado do teste, preenchido pelo processos.js. --}}
-            <div id="chave-resultado" class="hidden rounded px-3 py-2 text-[11px] leading-relaxed"></div>
+            <div id="chave-resultado" class="hidden rounded px-3 py-2 text-sm leading-relaxed"></div>
         </div>
 
     <x-slot:rodape>

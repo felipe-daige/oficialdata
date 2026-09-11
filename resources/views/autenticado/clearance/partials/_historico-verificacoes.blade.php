@@ -5,16 +5,16 @@
 <section class="mt-4 sm:mt-6 bg-white rounded border border-gray-300 overflow-hidden" data-history-flow="clearance-lote">
     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
         <div>
-            <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Histórico de verificações</span>
-            <p class="text-[10px] text-gray-400 mt-0.5">Lotes disparados em Verificar Notas</p>
+            <span class="text-base font-semibold text-gray-900">Histórico de verificações</span>
+            <p class="text-sm text-gray-500 mt-0.5">Lotes disparados em Verificar Notas</p>
         </div>
-        <span class="text-[10px] font-semibold text-gray-400 bg-gray-200 px-2 py-0.5 rounded">{{ $ultimasVerificacoesDfe->count() }}</span>
+        <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">{{ $ultimasVerificacoesDfe->count() }}</span>
     </div>
 
     @if($ultimasVerificacoesDfe->isEmpty())
         <div class="px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-900">Nenhuma verificação ainda</p>
-            <p class="text-xs text-gray-500 mt-1">Os lotes de notas selecionadas nesta tela aparecerão aqui.</p>
+            <p class="text-sm text-gray-500 mt-1">Os lotes de notas selecionadas nesta tela aparecerão aqui.</p>
         </div>
     @else
         <div class="divide-y divide-gray-100">
@@ -33,18 +33,18 @@
                    class="grid grid-cols-2 sm:grid-cols-[minmax(0,1.4fr)_auto_auto_auto] items-center gap-3 px-4 py-3 hover:bg-gray-50">
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-gray-900">Lote #{{ $loteHistorico->id }}</p>
-                        <p class="text-[11px] text-gray-500 mt-0.5">{{ $loteHistorico->created_at->format('d/m/Y H:i') }}</p>
+                        <p class="text-sm text-gray-500 mt-0.5">{{ $loteHistorico->created_at->format('d/m/Y H:i') }}</p>
                     </div>
                     <div>
-                        <p class="text-[10px] text-gray-400 uppercase">Escopo</p>
-                        <p class="text-xs text-gray-700">{{ $tier }} · {{ number_format($loteHistorico->total_participantes, 0, ',', '.') }} doc.</p>
+                        <p class="text-sm text-gray-500 uppercase">Escopo</p>
+                        <p class="text-sm text-gray-700">{{ $tier }} · {{ number_format($loteHistorico->total_participantes, 0, ',', '.') }} doc.</p>
                     </div>
                     <div>
-                        <p class="text-[10px] text-gray-400 uppercase">Custo</p>
-                        <p class="text-xs font-mono font-semibold text-gray-900">{{ \App\Support\Dinheiro::brl(($loteHistorico->creditos_cobrados)) }}</p>
+                        <p class="text-sm text-gray-500 uppercase">Custo</p>
+                        <p class="text-sm font-mono font-semibold text-gray-900">{{ \App\Support\Dinheiro::brl(($loteHistorico->creditos_cobrados)) }}</p>
                     </div>
                     <div class="col-span-2 sm:col-span-1 sm:text-right">
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $statusMeta['hex'] }}">{{ $statusMeta['label'] }}</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">{{ $statusMeta['label'] }}</span>
                     </div>
                 </a>
             @endforeach

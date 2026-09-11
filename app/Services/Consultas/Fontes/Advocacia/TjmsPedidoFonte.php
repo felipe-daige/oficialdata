@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Fontes\Concerns\FalhaTransitoriaEtapa2;
+use App\Services\Consultas\Fontes\Concerns\VereditoNadaConsta;
 use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
 
 /**
@@ -20,6 +21,7 @@ use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
 class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapas, FonteEtapa2FalhaTransitoria
 {
     use FalhaTransitoriaEtapa2;
+    use VereditoNadaConsta;
 
     public function chave(): string
     {
@@ -149,14 +151,22 @@ class TjmsPedidoFonte extends FonteCertidaoInfoSimples implements FonteDuasEtapa
             return ['pronta' => false, 'bloco' => []];
         }
 
-        // `nada_consta` true → Negativa (regular); false → Positiva (constam feitos).
-        $nadaConsta = (bool) ($data['nada_consta'] ?? false);
+        // 🔴 O `(bool) (… ?? false)` que estava aqui ACUSAVA POR OMISSÃO: flag ausente virava
+        // `false`, e `false` virava "Positiva" — o alvo saía com processo sem a origem ter dito
+        // isso. O TJSP provou em 2026-09-08 que essa flag chega errada até quando existe.
+        // Regra canônica no trait: o texto da certidão vence, e `false` sozinho não acusa.
+        $status = $this->vereditoNadaConsta(
+            $data['nada_consta'] ?? null,
+            trim(((string) ($data['titulo'] ?? '')).' '.((string) ($data['observacoes'] ?? ''))),
+        );
 
         return [
             'pronta' => true,
             'bloco' => [
-                'status' => $nadaConsta ? 'Negativa' : 'Positiva',
-                'nada_consta' => $nadaConsta,
+                'status' => $status,
+                // Espelha o veredito, nunca a flag crua: os dois no mesmo bloco dizendo coisas
+                // opostas é como um leitor de campo conclui o contrário do card.
+                'nada_consta' => $status === 'Negativa',
                 'certidao_codigo' => $data['numero_certidao'] ?? ($data['numero_pedido'] ?? null),
                 'emissao_data' => $data['emissao_data'] ?? null,
                 'data_validade' => null, // TJMS não devolve validade

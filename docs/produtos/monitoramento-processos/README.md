@@ -1,15 +1,53 @@
 ---
 status: em-andamento
-atualizado: 2026-08-22
+atualizado: 2026-09-10
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
 # Monitoramento de movimentações processuais
 
-> **Status:** pendente — desenho fechado, código não iniciado
+> **Status:** em andamento — painel, acervo e cobertura implementados; os planos históricos abaixo não representam o estado completo atual.
 > **Owner:** Felipe
 > **Backlog:** adicionar entrada em `docs/backlog.md`
+
+## Ajustes recentes de interface
+
+- [x] 2026-09-10 — Atualização após “Monitorar também” identifica o resultado da consulta, permitindo novas atualizações do mesmo processo na mesma aba sem loop de recarga; 6 testes JavaScript passaram, incluindo marca antiga de sessão.
+
+- [x] 2026-09-10 — Processos ligados: ficha existente abre sem nova consulta/cobrança; consulta em andamento mantém o cartão padrão mesmo após gravar o cadastro, e a conclusão atualiza a ficha também quando retorna zero movimentações. Validação: 68 testes de espera/vínculos e 4 testes JavaScript; nenhuma chamada paga.
+
+- [x] 2026-09-09 — Seletores de clientes nas buscas por CNJ e CPF/CNPJ usam `Cliente::nomeExibicao()` com os campos de PF/PJ carregados e ordenação pelo rótulo; cadastros sem nome exibem documento formatado (ou ID). Corrigidas opções em branco para PF. `ProcessosTelaTest`: 22 testes, 94 asserções, incluindo renderização nos dois seletores do painel/acervo e isolamento entre contas.
+
+- [x] 2026-09-09 — “Escolher partes e tribunais” segue os modais de cobertura e busca: largura de 960 px, cabeçalho destacado, frequência e seleções numeradas, partes na lateral, tribunais em cards com preço e resumo no rodapé fixo. Celular mantém abas e rolagem única; nomes completos, foco visível e filtro com rótulo acessível.
+
+  Validação: Blade renderizado como `www-data` com dados fictícios; Chromium em 320, 390, 640, 768 e 1440 px, claro/escuro, sem overflow horizontal e com rodapé visível. Abas, seleção, frequência e fechamento passaram sem erro JavaScript. `PartesEVigilanciaTest`: 30 passaram e 48 falharam, incluindo ausência de `vigilancias_parte`/`participantes.documento` no banco de testes e expectativa de preço divergente; suíte não está verde.
+
+- [x] 2026-09-08 — Histórico inicial e ampliação do histórico separados de novidades por `processo_movimentacoes.historica`; badges, filtros, painel, trava e linha do tempo usam a mesma classificação. Badge âmbar conta todos os processos sem monitoramento; [detalhes e validação](acervo-por-cliente.md#historico-e-novidades).
+
+- [x] 2026-09-08 — Clientes do acervo em lista com divisórias, identificação e avisos à esquerda, métricas alinhadas e ação à direita; layout responsivo, sem espaço reservado para avisos ausentes; [detalhes](acervo-por-cliente.md).
+
+- [x] 2026-09-07 — Acervo redesenhado com grade inicial de clientes na largura inteira, painel aberto somente após seleção e retorno à grade; busca e paginação dentro do cliente (15 processos, acesso além dos 200), filtros e página retomados ao selecionar novamente e cards com partes, identificação e movimentação expansível; [estado e validação](acervo-por-cliente.md).
+
+- [x] 2026-09-07 — Cobertura da vigilância exibe preço unitário por varredura e tribunal/grau via PrecoMonitoramento::anotarCobertura, conforme o plano do usuário, sem multiplicação pela frequência mensal.
+
+- [x] 2026-09-07 — Cadastro na busca compactado: documento novo usa o nome editável sem ficha duplicada, aviso repetido removido, espaçamentos menores e custo alinhado à contagem em card lateral compacto.
+
+- [x] 2026-09-06 — Busca por CPF/CNPJ: a seleção de tribunais deixou de ser descartada a cada abertura do modal (`localStorage['processos:busca:tribunais-fora']`, guardando as exclusões) e o botão passou a dizer `Buscar em N tribunais · R$ X,XX`. O lote #591 saiu nos 17 tribunais com o usuário achando que marcara 2 — ver [`busca-por-documento.md`](busca-por-documento.md).
+
+- [x] 2026-09-07 — Botão de entrada e modal por CNJ renomeados para “Buscar por número CNJ”, com identificação em card, título destacado, custo por verificação em card e ação explícita “Buscar e monitorar”.
+
+- [x] 2026-09-07 — Busca por CPF/CNPJ compartilhada pelo painel e acervo: modal de 960 px, identificação lateral, tribunais em cards com seleção e preços, custo em card na coluna esquerda e ação no rodapé; celular em coluna única, seguindo Cobertura e limites.
+
+- [x] 2026-09-06 — Restaurada largura do redesign (modal 960 px, lateral 240 px); textos de funcionamento e limites encurtados em processos/acervo e vigilância, mantendo ressalvas e regras de cobrança. Lateral sem rolagem própria.
+
+- [x] 2026-09-06 — Corrigido 500 do modal causado por cache Blade gerado como root. Propriedade de `storage/framework/views` restaurada para `www-data`; executar cache de views com `docker exec --user www-data oficialdata-app-1 php artisan view:cache`. Renderização real como www-data e 7 testes de cobertura validados.
+
+- [x] 2026-09-06 — Contexto da cobertura em coluna mais larga, tipografia de 14 px e espaçamentos compactos, sem rolagem própria. Somente o catálogo rola no desktop; celular mantém fluxo único.
+
+- [x] 2026-09-06 — Redesign do modal de cobertura: painel lateral com total e limites, catálogo em cards com preços por grau, busca local por sigla/estado sem distinção de acentos, resultado vazio e rodapé fixo. Layout de uma coluna no celular, cores dos temas claro/escuro.
+
+- [x] 2026-09-06 — Modal compartilhado de cobertura no painel, acervo e vigilância: título com hierarquia própria, contagem junto da lista, largura de 768 px no desktop, descrição e instâncias sem truncamento no celular e ressalva com borda âmbar. Build e compilação Blade concluídos; `CoberturaTribunaisTest`: 7 testes, 24 asserções.
 
 ## Documentos neste diretório
 
@@ -936,3 +974,9 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - **Pausa por saldo em produto de prazo.** Aviso antes, badge explícito, termo.
 - **Deploy:** rota nova referenciada na sidebar derruba a área logada inteira em 500 se faltar
   `route:cache` (memory `feedback-deploy-route-cache`).
+
+## Log de progresso
+
+- 2026-09-10 — Trava de recarga da trilha passou de marca permanente por processo para versão do resultado; conferidos os vínculos 2712/2713 do processo 2711, com consultas concluídas sem movimentações.
+
+- 2026-09-10 — Corrigida a espera no detalhe de processos ligados: conclusão sem movimentações atualiza a ficha automaticamente; abrir acervo pronto não consulta novamente.

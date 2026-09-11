@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-09-06
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -1124,7 +1124,7 @@ pendurar o cruzamento:
 | `titular_telefone` | `titular_documento` (UM titular, com endereço) | só impresso |
 | `titular_email` | `candidatos[].documento` (lista) | só impresso |
 | `investigativa_cpf` | `parentes[].cpf` | nó no canvas com `alvo = null` |
-| `busca_cpf_por_nome` | `documento` | só impresso |
+| `busca_cpf_por_nome` | `candidatos[].cpf` | só impresso |
 
 **`App\Services\Investigacao\AlvosDoCadastro`** passou a ser a peça ÚNICA que responde "este
 documento é gente minha?" — escopo de conta no `WHERE`, cliente vencendo participante, empresa
@@ -1134,9 +1134,17 @@ contato local, que só o canvas usa) e `DonosDeVeiculo` passou a depender dela e
 
 **Onde aparece.** No detalhe da consulta, como campo `No seu cadastro` com "NOME (seu cliente |
 seu participante | sua empresa)": item próprio no card do telefone, e campo da LINHA nas listas de
-e-mail e de parentes. No canvas, o parente que já é cadastro nasce com `alvo` preenchido e com o
-nome que o usuário deu — antes desenhava o CPF do próprio cliente de quem consulta como
-desconhecido.
+e-mail, de parentes e da busca por nome. No canvas, o parente que já é cadastro nasce com `alvo`
+preenchido e com o nome que o usuário deu — antes desenhava o CPF do próprio cliente de quem
+consulta como desconhecido.
+
+🔴 **A linha da `busca_cpf_por_nome` ficou de fora até 2026-09-06, e o motivo é uma chave que não
+existe.** `carregarCruzamento` lia `busca_cpf_por_nome.documento`; a fonte devolve `candidatos`, e
+`documento` nunca foi gravado — o cruzamento simplesmente não acontecia, em silêncio, na fonte em
+que ele mais decide: homônimo é o caso NORMAL dela, e entre onze CPFs indistinguíveis o que já é
+gente do usuário é justamente o que ele reconhece. A lista dos documentos nomeados virou
+`App\Services\Consultas\DocumentosNomeados` — peça única, porque a porta que CRIA cadastro a
+partir deles usa a mesma lista como guard (ver `docs/verticais/advocacia/feats/buscas-de-pessoa-skynet.md` §7).
 
 🔴 **O selo diz QUEM é, nunca o quanto vale.** A força continua vindo do rótulo em volta:
 "CPF/CNPJ do titular" é a origem nomeando UMA pessoa (é o indício que `promoveSozinha()` aceita);
@@ -1154,6 +1162,17 @@ lida por `GrafoService` hoje), e não há alerta quando um cruzamento acende.
 Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
+
+- [x] **2026-09-05 — Legibilidade do dossiê e acervo:** apoio em 14 px, dados em 16 px, campos
+  com rótulos e valores separados, ações com mais espaço e tabela mobile empilhada; build,
+  67 testes/421 asserções e Pint aprovados. Acervo conferido em seis larguras e claro/escuro,
+  com filtros e acordeões funcionais. Últimos ajustes do link da ficha e select de UF no dossiê
+  ainda pedem reinspeção visual. Expansão global no [handoff do design system](../../plataforma/design-system/handoff-legibilidade-2026-09-05.md).
+
+- **2026-09-05 — O selo `Breve` passou a acompanhar o acesso real ao acervo.** Em janela fechada,
+  o admin que já abre `/app/bens` não recebe mais um rótulo contraditório na sidebar; usuários que
+  ainda recebem a vitrine continuam vendo o selo. A abertura pública e o gate do dossiê não foram
+  alterados.
 
 - **2026-08-31 — Valor de Referência de SP também entrou, e o SQL veio de um edital de leilão.**
   A fonte exigia o `sql` do imóvel e nunca tivera um número real para provar — o SQL é dado do

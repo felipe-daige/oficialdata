@@ -161,42 +161,42 @@
         var vista = '';
         if (temAlgo) {
             if (cls.zona_rotulo) {
-                vista += '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46">' + esc(cls.zona_rotulo) + '</span>';
+                vista += '<span class="px-1.5 py-0.5 rounded text-sm font-semibold" style="background-color: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46">' + esc(cls.zona_rotulo) + '</span>';
             }
             if (cls.dominio_rotulo) {
-                vista += '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a">' + esc(cls.dominio_rotulo) + '</span>';
+                vista += '<span class="px-1.5 py-0.5 rounded text-sm font-semibold" style="background-color: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a">' + esc(cls.dominio_rotulo) + '</span>';
             }
             if (cls.origem_rotulo) {
-                vista += '<span class="text-[10px] text-gray-500">' + esc(cls.origem_rotulo) + '</span>';
+                vista += '<span class="text-sm text-gray-500">' + esc(cls.origem_rotulo) + '</span>';
             }
         } else {
             // Ausência DECLARADA: o registro de imóveis não publica zona, e calar aqui faria o
             // leitor assumir urbano — o defeito corrigido em 2026-08-29.
-            vista += '<span class="text-[10px] text-gray-500">Zona não informada</span>';
+            vista += '<span class="text-sm text-gray-500">Zona não informada</span>';
         }
 
         return '<div class="bem-classificacao" data-classificacao data-url="' + esc(url) + '">'
             + '<div data-classificacao-vista class="flex flex-wrap items-center gap-1.5">' + vista
-            + '<button type="button" data-classificacao-abrir class="text-[10px] text-blue-700 underline underline-offset-2 hover:text-blue-900 cursor-pointer">'
+            + '<button type="button" data-classificacao-abrir class="text-sm text-blue-700 underline underline-offset-2 hover:text-blue-900 cursor-pointer">'
             + (temAlgo ? 'Alterar' : 'Classificar') + '</button></div>'
             + '<div data-classificacao-form hidden class="mt-1.5 rounded border border-gray-300 bg-gray-50 p-2">'
-            + '<p class="text-[11px] text-gray-600 leading-snug">O que a matrícula diz sobre este imóvel? Fica gravado como informação sua — não vira resposta de origem oficial.</p>'
+            + '<p class="text-sm text-gray-600 leading-snug">O que a matrícula diz sobre este imóvel? Fica gravado como informação sua — não vira resposta de origem oficial.</p>'
             + '<div class="mt-1.5 flex flex-wrap items-end gap-2">'
-            + '<label class="flex flex-col gap-0.5"><span class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Zona</span>'
-            + '<select data-classificacao-zona class="rounded border border-gray-300 bg-white px-2 text-[13px] text-gray-800" style="height:30px">'
+            + '<label class="flex flex-col gap-0.5"><span class="text-sm font-semibold text-gray-500">Zona</span>'
+            + '<select data-classificacao-zona class="rounded border border-gray-300 bg-white px-2 text-sm text-gray-800" style="height:30px">'
             + opcoes(ZONAS, cls.zona, 'Não informada') + '</select></label>'
-            + '<label class="flex flex-col gap-0.5"><span class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">Domínio</span>'
-            + '<select data-classificacao-dominio class="rounded border border-gray-300 bg-white px-2 text-[13px] text-gray-800" style="height:30px">'
+            + '<label class="flex flex-col gap-0.5"><span class="text-sm font-semibold text-gray-500">Domínio</span>'
+            + '<select data-classificacao-dominio class="rounded border border-gray-300 bg-white px-2 text-sm text-gray-800" style="height:30px">'
             + opcoes(DOMINIOS, cls.dominio, 'Não informado') + '</select></label>'
-            + '<button type="button" data-classificacao-salvar class="cursor-pointer rounded bg-blue-700 px-2.5 text-[12px] font-semibold text-white hover:bg-blue-800" style="height:30px">Salvar</button>'
-            + '<button type="button" data-classificacao-cancelar class="cursor-pointer rounded border border-gray-300 bg-white px-2.5 text-[12px] text-gray-700 hover:bg-gray-100" style="height:30px">Cancelar</button>'
-            + '<span data-classificacao-erro hidden class="text-[11px] font-semibold" style="color:#b91c1c"></span>'
+            + '<button type="button" data-classificacao-salvar class="cursor-pointer rounded bg-blue-700 px-2.5 text-sm font-semibold text-white hover:bg-blue-800" style="height:30px">Salvar</button>'
+            + '<button type="button" data-classificacao-cancelar class="cursor-pointer rounded border border-gray-300 bg-white px-2.5 text-sm text-gray-700 hover:bg-gray-100" style="height:30px">Cancelar</button>'
+            + '<span data-classificacao-erro hidden class="text-sm font-semibold" style="color:#b91c1c"></span>'
             + '</div></div></div>';
     };
 
     function chip(texto, fundo, borda, cor) {
         var s = document.createElement('span');
-        s.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold';
+        s.className = 'px-1.5 py-0.5 rounded text-sm font-semibold';
         s.setAttribute('style', 'background-color: ' + fundo + '; border: 1px solid ' + borda + '; color: ' + cor);
         s.textContent = texto;
         return s;
@@ -221,7 +221,7 @@
         }
 
         var nota = document.createElement('span');
-        nota.className = 'text-[10px] text-gray-500';
+        nota.className = 'text-sm text-gray-500';
         if (temAlgo) {
             nota.textContent = cls.origem_rotulo || '';
         } else {

@@ -645,19 +645,27 @@ Etapa 1 (R$ 0,06 adicional, real ~0,26). Idem `tribunal/tjsp/pedido-criminal` (s
 (`TjspCriminalEprocFonte`), e o que ela responde no produto são as linhas **A52/A118** do
 [checklist de antecessores](../../verticais/imobiliaria/anexo-antecessores-sp.md#eproc).
 
-- 🟢 **O slug é vivo e saudável:** 100% / 43 s no snapshot de status do painel (2026-08-29), ao lado
-  do `pedido-civel` (100% / 37 s).
-- 🔴 **Mandar `instancia` aqui arrisca `607`, que é BILLABLE.** Por isso a classe declara
-  `instancia() = null` em vez de herdar o `1` da mãe.
-- ⚠️ **A etapa 2 é INFERIDA, não medida.** `obter-cert-1grau` é o único download da família do
-  portal novo (`obter-certidao` bate no `realizarDownload.do` do SAJ) e já serve o `pedido-civel`
-  nas duas instâncias — o que sugere que ele é o download do PORTAL, não do produto. Enquanto isso
-  não for exercido no criminal, sai por `advocacia.tjsp.slug_obter_criminal`.
-- ⚠️ **Não se sabe por qual ACERVO ela responde.** No cível a divisão eproc × SAJ está provada (o
-  PDF da 2502822 imprime *"Necessário complementar com a certidão de distribuição Cível em Geral –
-  SAJ SGC"*); no criminal é simetria não medida. Por isso a fonte nasce em janela de admin: se o
-  primeiro PDF repetir o acervo do SAJ, ela é duplicata da `certidao_tjsp_criminal` (`modelo=6`) e
-  o certo é apagá-la, não abri-la.
+✅ **PROVADA ponta a ponta no mesmo dia — R$ 0,52, certidão 2515707.** Ledger em
+[`smokes.md`](smokes.md#2026-09-10--certidao_tjsp_criminal_eproc-a52a118--r-052-linha-fechada).
+
+| Param | Obrig. | Nota |
+|---|---|---|
+| iguais aos do `pedido-civel` acima | | `email`, `finalidade`, PF `cpf`+`nome` · PJ `cnpj`+`razao_social`+`pais`+`uf`+`municipio` + credencial |
+| `instancia` | ⛔ **não existe** | mandar arrisca `607`, **billable** |
+
+Saída da etapa 1: **`numero_pedido`**, `tipo_certidao`, eco do pedido, `site_receipt`. Etapa 2:
+`tribunal/tjsp/obter-cert-1grau`, o MESMO do cível — **exercido e confirmado no criminal**
+(`200`, R$ 0,24, colheu na 1ª conferência). Ele é o download do PORTAL, não do produto.
+
+- 🔴 **O preço da etapa 1 é R$ 0,28, não os R$ 0,26 do `pedido-civel`.** Herdar o número da irmã
+  subestima o ciclo em R$ 0,06, e o piso do Corporativo (R$ 0,40) já fica abaixo dos dois.
+- 🔴 **Só o PDF diz por qual acervo a certidão responde — o payload NÃO diz.** O documento imprime
+  *"pesquisando os registros de distribuições de AÇÕES CRIMINAIS **no sistema eproc**"* e
+  *"**Necessário complementar com a Certidão de Distribuição de Ações Criminais SAJ SGC**"*. Logo é a
+  outra metade do 1º grau criminal, e não duplicata do `modelo=6`.
+- ✅ `tipo_certidao` ecoa `"Comarcas e Turmas Recursais (Primeiro Grau) - Criminal"` — útil, mas
+  nomeia a INSTÂNCIA, não o sistema. Não substitui abrir o arquivo.
+- 🟢 100% / 43 s no snapshot de status do painel (2026-08-29), ao lado do `pedido-civel` (100%/37 s).
 
 **Formulário real conferido em 2026-07-31** (`certidoes.tjsp.jus.br/pedidoCertidao`, página colada,
 custo zero): `instancia` bate (1 = Comarcas/Turmas Recursais · 2 = Tribunal de Justiça);
@@ -744,6 +752,10 @@ a etapa 2 **pede**) e `pedido-civel|criminal → obter-cert-1grau`. Não mistura
 `numero_pedido` de uma não é aceito pela etapa 2 da outra, e a etapa 1 é onde a cobrança acontece.
 
 #### TJSP — `pedido-certidao` → `obter-certidao` 🟢 sem credencial (5 modelos)
+
+> ⚠️ **Desde 2026-09-11 o `obter-certidao` não é mais chamado:** a conferência dos pedidos desta família sai
+> pelo SAJ lido por nós (`SajCertidoesProvider`, R$ 0,00). O `pedido-certidao` segue em uso até o protocolo
+> direto ser ligado. Ver [`certidoes-distribuicao-tjsp.md`](../../verticais/advocacia/certidoes-distribuicao-tjsp.md) §5.
 
 ✅ **NO AR desde 2026-08-30, provada ponta a ponta**: `TjspDistribuicaoFonteBase` + 5 filhas
 (`certidao_tjsp_{falencias,inventarios,civel,criminal,execucao_penal}`), R$ 2,00 cada. Os 5 pedidos

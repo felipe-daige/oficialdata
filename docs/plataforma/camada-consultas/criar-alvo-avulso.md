@@ -1,13 +1,14 @@
 ---
 status: concluido
-atualizado: 2026-08-29
+atualizado: 2026-09-05
 owner: Felipe / Claude
 tags: [plataforma, camada-consultas, criar-alvo-avulso]
 ---
 
 # Criar alvo de consulta na hora (CPF/CNPJ fora do sistema)
 
-> **Status:** F1–F7 concluídas (2026-08-23). Backend + UI + 48 testes direcionados verdes.
+> **Status:** F1–F9 concluídas (2026-09-05). Backend + UI com preenchimento assistido e proteção
+> contra cobrança duplicada.
 >
 > ✅ **As duas pendências do cabeçalho fecharam — conferido em 2026-08-15:** o código **está
 > commitado** (`38a5a326` e a série `b143b67..faa2eb9`), e o **ALTER de produção foi aplicado** —
@@ -19,11 +20,10 @@ tags: [plataforma, camada-consultas, criar-alvo-avulso]
 
 ## Contexto
 
-Hoje a consulta avulsa (`/app/consultas`, `ConsultaController::fontesIndex` + `executarFontes`)
-só deixa consultar **alvos que já existem** no sistema: o picker lista `Participante` (PF|PJ) e
-`Cliente` do usuário via `getParticipantes`/`nova/clientes`, e o `executarFontes` valida os IDs
-selecionados contra o banco (`whereIn('id', ...)`). Quem quer investigar um CPF/CNPJ que ainda não
-está cadastrado não tem caminho — precisa cadastrar antes, em outra tela.
+Na motivação original, a consulta avulsa (`/app/consultas`, `ConsultaController::fontesIndex` +
+`executarFontes`) só aceitava **alvos que já existiam** no sistema. O fluxo atual acrescenta o
+documento novo no próprio picker, resolve a associação e cria o `Participante`/`Cliente` antes de
+executar, sem exigir passagem por outra tela.
 
 O `executarFontes` já aceita **campos PF ad-hoc** (`dados_pf.*`: nome, birthdate, nome_mae,
 nome_pai, uf_nascimento, titulo_eleitoral, ano) — mas só para IDs de participante/cliente que já
@@ -70,15 +70,18 @@ CNPJ/CPF. Reusar, não reinventar.
 ## Fluxos
 
 ### Fluxo A — documento novo, criar + associar
-1. Usuário digita CPF/CNPJ no picker de alvos + (opcional) campos (nome, nascimento…).
+1. Usuário digita CPF/CNPJ no picker de alvos.
 2. Front normaliza e checa: **já existe** como participante/cliente do usuário?
    - **Sim** → não cria; carrega a entidade existente, exibe os dados, segue para seleção de fontes.
    - **Não** → segue ao passo 3.
 3. Guard de máscara: documento mascarado → bloqueia com mensagem (não cria).
 4. **Modal de associação (obrigatório):** (a) participante da empresa-própria · (b) participante de
-   um cliente escolhido · (c) tornar cliente. Sem escolha, o consultar fica travado.
+   um cliente escolhido · (c) tornar cliente. O nome também é obrigatório. Para CNPJ, a Minha
+   Receita tenta preencher a razão social gratuitamente; para CPF, o perfil da conta é relido e,
+   se estiver vazio, a consulta privada paga é apenas oferecida. Sem escolha e nome, o botão fica
+   travado.
 5. Criação conforme a escolha, respeitando a invariante (ver regra dura 1). Persistir os campos
-   digitados + os que a consulta cadastral (grátis PJ / paga PF) devolver.
+   confirmados pelo usuário no modal.
 6. Segue para o fluxo normal de seleção de fontes + `executarFontes` com o ID recém-criado.
 
 ### Fluxo B — documento já existente
@@ -99,8 +102,9 @@ Ignora criação, carrega a entidade, exibe dados atuais, vai direto pra seleç�
   é `unique(user_id, documento)` com `cliente_id` único e **não há pivot** participante↔cliente; o
   app inteiro lê `cliente_id` como valor único. Multi-cliente já emerge do MOVIMENTO
   (`efd_notas.contraparte_cliente_id`), não do cadastro. Pivot N:N ficou como task separada.
-- **Enriquecimento cadastral:** cria com o que foi digitado; **não** faz chamada externa no create.
-  O PJ enriquece de graça no 1º consult (CadastroFonte roda em todo plano); PF nunca cobra na criação.
+- **Enriquecimento cadastral:** o POST de criação continua sem chamada externa. Antes dele, o modal
+  pode preencher CNPJ pela ficha pública gratuita e só consulta CPF após aceite explícito, preço
+  visível e finalidade LGPD.
 
 ## Gaps / Plano de fases
 - [x] **F1 — Endpoint de resolução/criação de alvo.** `POST /app/consulta/nova/alvo/resolver`
@@ -178,6 +182,14 @@ Ignora criação, carrega a entidade, exibe dados atuais, vai direto pra seleç�
   `consulta_alvo_avulso`, CPF válido e livre na conta, antes de qualquer dependência operacional.
   Perfil privado do CPF antigo não migra. Com histórico, a única saída segura é cadastrar o CPF
   correto como novo alvo. Actions: `AtualizarNomeAlvoPf` e `CorrigirDocumentoAlvoPf`.
+- [x] **F9 — Nome assistido no modal, sem compra automática nem cobrança duplicada.**
+  `POST /app/consulta/nova/alvo/prefill` preenche CNPJ pela Minha Receita e, em CPF, só relê o
+  perfil privado; se faltar nome, devolve a oferta e o preço atual de `investigativa_cpf` sem
+  chamar a origem. `POST /app/consulta/nova/alvo/descobrir-cpf` exige clique, finalidade e chave
+  idempotente. A resposta fica no `PreconsultaCpfStore` sob token opaco escopado à conta + CPF +
+  aba; preview e execução zeram a fonte já paga, e `ProcessarConsultaJob` consome a mesma resposta
+  pelo pipeline normal sem segunda chamada. Sete testes em
+  `tests/Feature/Consultas/PreenchimentoNomeAlvoTest.php`.
 
 ## Testes
 - Documento novo PJ → cria participante da própria / de cliente / vira cliente (3 caminhos).
@@ -191,10 +203,17 @@ Ignora criação, carrega a entidade, exibe dados atuais, vai direto pra seleç�
 ## Decisões em aberto
 - ~~(b) associa a 1 ou N clientes?~~ → **1** (schema não comporta N sem pivot; ver Decisões de escopo).
 - ~~(c) alvo PF vira cliente?~~ → **sim, PF e PJ**.
-- ~~Cobrar cadastral PF na criação?~~ → **não**; PJ enriquece grátis no 1º consult, PF não cobra na criação.
+- ~~Cobrar cadastral PF na criação?~~ → **nunca automaticamente**; o modal apenas oferece a busca
+  privada, com preço e aceite explícito. PJ usa a ficha pública gratuita.
 - Pivot participante↔cliente (multi-arquivamento) — só se aparecer demanda real; refactor transversal.
 
 ## Log de progresso
+- 2026-09-05 — **F9 entregue:** modal preenche a razão social do CNPJ gratuitamente, relê nome de
+  CPF já conhecido e oferece a descoberta privada com preço por plano. Resposta paga é
+  reaproveitada no lote por token opaco, sem segunda cobrança/chamada; token cru nunca vira dado
+  persistido do alvo. Endurecimento no mesmo dia: spinner/`aria-live` em cada operação, bloqueio de
+  fechamento durante a compra, cache do token na aba, preservação de nome digitado, throttle por
+  endpoint, lock natural conta+CPF e recálculo obrigatório quando o token expira.
 - 2026-08-29 — **F8 entregue: a consulta paga passou a ensinar o perfil durável.** Ver F8 acima. O
   consumidor imediato é o canvas de investigação, onde o card `Ficha da pessoa` (`cadastro_pf`, que
   exige `birthdate` por contrato de `receita-federal/cpf`) pedia uma data que o acervo do cliente já

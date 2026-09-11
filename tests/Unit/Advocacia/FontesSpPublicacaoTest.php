@@ -92,6 +92,58 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjsp_civel',
         'certidao_tjsp_criminal',
         'certidao_tjsp_execucao_penal',
+        // 2026-09-08 — o 2º GRAU cível, que as 5 acima não cobrem: o formulário público do TJSP
+        // (`sco/abrirCadastro.do`) tem 6 modelos e nenhum campo de instância. Sai pela família
+        // ANTIGA (`pedido-civel` + `instancia=2`), que voltou a ser possível quando
+        // `obter-cert-1grau` saiu do ar em 2026-08-01 e VOLTOU antes de 2026-09-08. Mesmo critério
+        // forte das 5: pedido REAL protocolado (2488753) e certidão REAL colhida.
+        'certidao_tjsp_civel_2grau',
+        // 2026-09-10 — o 1º grau do EPROC, irmã da de cima pelo mesmo par de slugs
+        // (`pedido-civel` → `obter-cert-1grau`), com `instancia=1` em vez de `2`.
+        //
+        // 🔴 Não é fonte nova: é uma que estava PRONTA e ficou fora por diagnóstico errado nosso.
+        // O critério forte das outras (pedido real protocolado + PDF conferido) foi satisfeito pelo
+        // par: a etapa 2 está provada pela certidão 2488753, e foi o PDF dela que revelou por que
+        // esta precisa existir — o rodapé declara os feitos "nos sistemas informatizados SAJ **e
+        // eproc**", denunciando que a família `pedido-certidao` (só SAJ) entrega METADE do 1º grau.
+        // ✅ O par completo em `instancia=1` FOI provado em 2026-09-10 (smoke pago R$ 0,52,
+        // certidão 2502822) — este comentário dizia que faltava; ver
+        // docs/verticais/imobiliaria/anexo-antecessores-sp.md#eproc.
+        'certidao_tjsp',
+        // 2026-09-10 — A52/A118: a irmã CRIMINAL da de cima, `tribunal/tjsp/pedido-criminal`.
+        //
+        // 🔴 Está liberada e **NÃO está à venda**, e as duas coisas são deliberadas. Liberada
+        // porque `FonteGovBrInfoSimples::pronta()` exige esta lista para a fonte sequer executar;
+        // fora da venda porque ela nasce em `advocacia.fontes_janela_admin`, onde só o admin
+        // seleciona. É o mesmo par que `obito_registro`/`certidao_obito` usam.
+        //
+        // ⚠️ O critério forte das irmãs (pedido protocolado + PDF conferido) NÃO foi satisfeito
+        // aqui, e é justamente por isso que ela está na janela: falta abrir o primeiro PDF e ler
+        // se ela responde pelo **eproc** — fechando A52/A118 — ou se repete o acervo do **SAJ**
+        // que a `certidao_tjsp_criminal` já vende, caso em que a fonte deve ser APAGADA, não
+        // aberta. O caminho, esse, está medido: 100% / 43 s no painel do provedor.
+        'certidao_tjsp_criminal_eproc',
+        // 2026-09-09 — a segunda fonte de ATENDIMENTO ASSISTIDO do catálogo (a primeira é a
+        // florestal do IEF). Não há smoke porque não há chamada externa: quem protocola é o
+        // operador, no Portal SP156. O critério de publicação é o equivalente — taxa e prazo lidos
+        // na fonte oficial, e o gate do imóvel impedindo pedido que o balcão recusaria.
+        'svma_certidao_ambiental',
+        // 2026-09-09 — a irmã dela: Certidão de Auto de Multa (UNAI), linha A31 do checklist de
+        // imóvel urbano. Mesmo Portal SP156, mesma chave (Código de Contribuinte), mesmo
+        // atendimento assistido. O critério de publicação aqui é o PREÇO, não o smoke: ela nasceu
+        // gateada porque a taxa é por página impressa, e só entrou quando o valor foi lido na fonte
+        // oficial — item `10.1.5.` ("Certidões em geral - por lauda", SAF 8295, R$ 14,60) da Tabela
+        // de Preços Públicos da Prefeitura. Sem esse número `pronta()` continua false por
+        // construção, mesmo com a chave listada aqui.
+        'pref_sp_multas_unai',
+        // 2026-09-09 — MPSP cível por ROBÔ PRÓPRIO (origem gratuita, sem login). Não há smoke de
+        // provedor porque não há provedor: o critério de publicação é a prova ponta a ponta pela
+        // pilha real — `sucesso` em 23 s, PDF de 50.113 bytes arquivado, código de validação
+        // conferido. A criminal fica FORA: mesma origem devolve `Erro 400` (3 medições).
+        'certidao_mpsp_civel',
+        // A irmã criminal, liberada horas depois: devolvia `Erro 400` pela manhã e voltou à
+        // tarde — instabilidade da origem. Natureza conferida no PDF (cabeçalho `CAOCRIM`).
+        'certidao_mpsp_criminal',
         // TJSP 1º grau lido DIRETO do e-SAJ público, 2026-09-01. Primeira entrada desta lista que
         // não abre produto novo: ela SUBSTITUI a origem de `tjsp_primeiro_grau`, que já se vende,
         // por uma gratuita. Critério de publicação cumprido pelo lado mais forte — a resposta real
@@ -122,6 +174,43 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          * classe CSS do TJSP. Smoke real ponta a ponta (`esaj:smoke`) nos três: `200`, R$ 0,00,
          * com partes, petições, audiências e 31/55/1118 movimentações.
          */
+        /*
+         * 2026-09-08 — as 4 fontes abertas para fechar a "Lista Padrão Antecessor(es) SP", o
+         * checklist de due diligence que um cliente mandou. Todas com smoke pago no mesmo dia:
+         *
+         * - `sefaz_sp_cadin`: `612` R$ 0,20 (nada consta com comprovante). Mesmo critério do
+         *   `pref_sp_cadin` acima — numa fonte de lista o `612` prova a grafia dos params.
+         * - `jucesp_simplificada`: `200` R$ 0,28, PDF com 31 filiais e 49 participantes.
+         * - `jucesp_documentos` + `jucesp_documento`: `200` R$ 0,28 cada, 1.826 atos na relação e
+         *   o PDF de 9 páginas do ato escolhido.
+         */
+        'sefaz_sp_cadin',
+        'jucesp_simplificada',
+        'jucesp_documentos',
+        'jucesp_documento',
+        // Religada em 2026-09-09 com POSITIVO provado (7 empresas). Ficou fora por 5 `612`
+        // que eram defeito nosso: documento sem máscara. Ver JucespNireSocioFonteTest.
+        'jucesp_nire_socio',
+        // Caminho DIRETO da de cima: o MESMO portal, pelo nosso robô, a R$ 0,00. Liberada em
+        // 2026-09-09 com paridade medida (as mesmas 7 empresas do mesmo alvo, no mesmo dia).
+        'jucesp_nire_socio_direta',
+        /*
+         * CEAT DIGITAL — o acervo ELETRÔNICO (PJe) do TRT, 2026-09-09. Fecha A64/A130 do Anexo III
+         * de antecessores: a `ceat_trt` cobre só o acervo FÍSICO, e a certidão de um não fala do
+         * outro. Smoke pago (Itaú, TRT2): `200` R$ 0,24, 76 ações em 57 varas — e o preço mediu
+         * 6x o que o painel listava (R$ 0,04), como já tinha acontecido no `obter-cert-1grau`.
+         * PJ apenas: o contrato publica `cpf`, mas o smoke foi CNPJ.
+         */
+        'ceat_trt_digital',
+        /*
+         * CETESB — Certidão Negativa de Débitos Financeiros, 2026-09-09. Fecha A28/A94 do Anexo III.
+         *
+         * 🔴 Não tem smoke pago porque não TEM chamada: é atendimento assistido, como a florestal
+         * de MG e a SVMA. O que foi medido (R$ 0, na página do serviço) é o contrato — 4 UFESP,
+         * requerente obrigatoriamente PESSOA FÍSICA, busca pelo CNPJ base, autenticidade pública.
+         * Liberar aqui foi decisão OPERACIONAL do dono do produto, não resultado de chamada.
+         */
+        'cetesb_cnd',
         'tjce_esaj_primeiro_grau',
         'tjac_esaj_primeiro_grau',
         'tjam_esaj_primeiro_grau',
@@ -150,6 +239,7 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          * ⚠️ Só o 2º grau entra: o 1º exige reCAPTCHA v3 e nasce desligado por DUAS travas
          * (fora desta lista, e `pronta()` ainda cobra `ESAJ_TJMS_1G_CAPTCHA_PRONTO`).
          */
+        'tjms_esaj_primeiro_grau',
         'tjms_esaj_segundo_grau',
         /*
          * TRF6 pelo EPROC (2026-09-02) — mesmo tribunal, acervo CERTO.
@@ -178,6 +268,43 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          */
         'tjmg_pje_processos',
         'tjma_pje_processos',
+        /*
+         * GeoSampa — melhoramento viário por SQL do imóvel (2026-09-08). Primeira fonte de uma
+         * família: o WFS ABERTO do município de São Paulo (478 camadas, R$ 0, sem token), fora do
+         * F5 TSPD que protege os portais interativos da Prodam.
+         *
+         * Smoke real nos TRÊS desfechos, custo R$ 0,00: incide (SQL 001.001.0002 → Decreto-Lei
+         * 105/1941), não incide (099.024.0025) e lote fora da base (999.999.9999 →
+         * `erro_participante`, que estorna).
+         *
+         * 🔴 É DADO, não certidão: entra em `FonteSemVeredito`, e o texto diz que não substitui a
+         * Certidão de Melhoramento Viário da Prefeitura. Contrato em
+         * `docs/plataforma/rpa/geosampa.md`.
+         */
+        'geosampa_melhoramento_viario',
+        // Mesma família, 4 camadas numa consulta (bem tombado + 3 envoltórias). Smoke real
+        // 2026-09-08: lote 018.064.0017 volta TOMBADO e em envoltória municipal e estadual.
+        'geosampa_tombamento',
+        'geosampa_areas_contaminadas',
+        'geosampa_geotecnico',
+        'geosampa_desapropriacao',
+        'geosampa_metro_cptm',
+        // 2026-09-09 — as duas achadas varrendo as 477 camadas do WFS, que a planilha do cliente
+        // NÃO pede. Mesmo critério das seis acima: smoke real contra a origem viva, R$ 0, com
+        // controle POSITIVO nomeado — `005.082.0042` (Av. da Liberdade 338) volta notificado por
+        // função social com IPTU progressivo aplicado, e `248.230.0012` (Tv Tropicana 160) volta
+        // com vegetação significativa do levantamento de 1988.
+        //
+        //
+        // A terceira (`geosampa_tca`) entrou horas depois, quando o "não incide" que a segurava foi
+        // EXPLICADO: o índice espacial da camada não responde a polígono contra polígono. No mesmo
+        // lote (186.006.3274), `DWITHIN` com o polígono dá 0 até a 50 m e `BBOX` da envoltória dá 5.
+        // Trocado o filtro, o controle positivo fechou — 6 TCAs da mesma incorporadora, com 150 e 35
+        // árvores cortadas contra 349 e 131 de plantio devido. ⚠️ A envoltória sobre-seleciona, e
+        // por isso o texto dela diz "pode incidir" e manda confirmar na SVMA.
+        'geosampa_imovel_notificado',
+        'geosampa_vegetacao_significativa',
+        'geosampa_tca',
         /*
          * Segunda leva do PJe, 2026-09-02 — os três que a PRIMEIRA medição reprovou por engano.
          *
@@ -315,6 +442,10 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // processos — ver `TjspEsajSegundoGrauFonte::aceitaBuscaPorDocumento()`.
         // Complemento por número, sem busca por parte — a vitrine vende por CPF/CNPJ.
         'datajud_historico',
+        // Caminho DIRETO da `jucesp_nire_socio`: o cliente compra a chave paga e o
+        // `CaminhoDiretoResolver` troca a INSTÂNCIA por esta, que lê o mesmo portal a R$ 0,00.
+        // Card próprio duplicaria o produto — quem escolhe o caminho é o motor, não o cliente.
+        'jucesp_nire_socio_direta',
         /*
          * TRF6 pelo eproc: MESMO critério do `tjmg_pje_processos` acima — o TRF6 já tem card
          * (`trf6_pje_processos`), e dois cards "TRF6" fariam o cliente escolher entre sistemas

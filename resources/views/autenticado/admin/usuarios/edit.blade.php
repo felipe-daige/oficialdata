@@ -14,27 +14,27 @@
         <div class="bg-white rounded border border-gray-300 border-t-2 mb-4 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="border-top-color:var(--ui-tint-action-text)">
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <h1 class="text-lg font-bold text-gray-900 truncate">{{ $nomeCompleto }}</h1>
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900 break-words">{{ $nomeCompleto }}</h1>
                     @if($usuario->is_admin)
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#475569">admin</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#475569">admin</span>
                     @endif
                     @if($usuario->bloqueado_em)
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#b91c1c">bloqueado</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#b91c1c">bloqueado</span>
                     @endif
                     @if($trialAtivo)
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:var(--ui-action)">trial</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:var(--ui-action)">trial</span>
                     @endif
                     @if($usuario->deletion_requested_at)
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#dc2626">exclusão pedida</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#dc2626">exclusão pedida</span>
                     @endif
                     @if($usuario->anonimizado_em)
-                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color:#6b7280">anonimizado</span>
+                        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#6b7280">anonimizado</span>
                     @endif
                 </div>
-                <p class="text-[11px] text-gray-400 mt-0.5">{{ $usuario->email }} · ID <code class="text-gray-600">#{{ $usuario->id }}</code></p>
+                <p class="text-sm text-gray-500 mt-0.5">{{ $usuario->email }} · ID <code class="text-gray-600">#{{ $usuario->id }}</code></p>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-                <a href="{{ route('app.admin.usuarios.show', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center px-3 py-2 rounded border border-gray-300 text-[12px] font-semibold text-gray-700 bg-white hover:bg-gray-50 whitespace-nowrap">Detalhe completo</a>
+                <a href="{{ route('app.admin.usuarios.show', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center px-3 py-2 rounded border border-gray-300 text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 whitespace-nowrap">Detalhe completo</a>
             </div>
         </div>
 

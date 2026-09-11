@@ -10,6 +10,8 @@ class SubscriptionPlan extends Model
     /** Tier sem assinatura. É o fallback de `planFor()` — "não assina", não "assina o grátis". */
     public const CODIGO_FREE = 'free';
 
+    public const CODIGO_PERSONALIZADO = 'personalizado';
+
     protected $table = 'subscription_plans';
 
     protected $fillable = [
@@ -70,7 +72,7 @@ class SubscriptionPlan extends Model
      */
     public static function allActive(): \Illuminate\Support\Collection
     {
-        $rows = static::where('is_active', true)->orderBy('ordem')->get();
+        $rows = static::where('is_active', true)->where('codigo', '!=', self::CODIGO_PERSONALIZADO)->orderBy('ordem')->get();
 
         if ($rows->isNotEmpty()) {
             return $rows->toBase();

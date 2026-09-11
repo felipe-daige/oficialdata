@@ -254,6 +254,7 @@
 
 @include('autenticado.processos._modais')
 @include('autenticado.processos._modal-parar-monitoramento')
+@include('autenticado.processos._modal-confirmar-monitoramento')
 @include('autenticado.consulta.partials._expansao-paginas')
 </div>
 

@@ -39,9 +39,11 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Resultado da Busca de Nota</h1>
                 <p class="text-sm text-gray-500 mt-1">A consulta abre nesta página e acompanha o processamento até a finalização do DF-e.</p>
             </div>
-            <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white self-start" style="background-color: {{ $statusMeta['hex'] }}">
-                {{ $statusMeta['label'] }}
-            </span>
+            @if(! in_array($statusLote, ['pendente', 'processando'], true))
+                <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white self-start" style="background-color: {{ $statusMeta['hex'] }}">
+                    {{ $statusMeta['label'] }}
+                </span>
+            @endif
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">

@@ -164,12 +164,19 @@ class CertidaoPedidoService
             ? $fonte->precoPara($alvo)
             : null;
 
-        return CertidaoPedido::create($escopo + [
+        $pedido = CertidaoPedido::create($escopo + [
             'cliente_id' => $alvoTipo === 'cliente' ? $alvoId : null,
             'participante_id' => $alvoTipo === 'participante' ? $alvoId : null,
             'alvo_tipo' => $alvoTipo,
             'alvo_documento' => $documento,
-            'alvo_contexto' => $preco !== null ? ['preco' => ['total' => $preco]] : null,
+            // 🔴 Guarda TAMBÉM o que o operador precisa para protocolar. Sem isto, a fila de
+            // atendimento assistido mostrava o CPF/CNPJ do consulente e mais nada — enquanto a UNAI
+            // e a SVMA são emitidas sobre o IMÓVEL, pelo SQL, que ficava só no lote. O provider
+            // `assistido` devolve esses campos em `params_operador` justamente para chegarem aqui.
+            'alvo_contexto' => array_filter([
+                'preco' => $preco !== null ? ['total' => $preco] : null,
+                'operador' => $this->paramsDoOperador($fonte, $alvo),
+            ]) ?: null,
             'slug_obter' => null,
             'estado' => CertidaoPedido::SOLICITADA,
             'correlacao' => $correlacao,
@@ -179,6 +186,92 @@ class CertidaoPedidoService
             'proxima_verificacao_em' => now()->addDays($fonte->prazoEmailDias()),
             'solicitado_em' => now(),
         ]);
+
+        $this->avisarEquipeAssistida($fonte, $pedido);
+
+        return $pedido;
+    }
+
+    /**
+     * Avisa a equipe que há pedido pago esperando UMA PESSOA.
+     *
+     * 🔴 Só para o atendimento assistido, e a razão é a assimetria: nas outras fontes, se ninguém
+     * olhar, o robô entrega. Aqui a fila fica parada e **o prazo do órgão nem começou** — ele conta
+     * do protocolo, não da compra. Um fim de semana sem ninguém ver come dias que o cliente acredita
+     * estarem sendo usados.
+     *
+     * Destinatário é o mesmo dos demais avisos de operação (`is_admin` + `alertas_operacionais`),
+     * sem papel novo: quem opera a fila é quem já recebe alerta de fonte fora do ar.
+     *
+     * ⚠️ **Nunca derruba a criação do pedido.** O pedido pago existir vale mais que o aviso sair; se
+     * o e-mail falhar, a fila continua na tela e o `report()` deixa rastro.
+     */
+    private function avisarEquipeAssistida(FonteEntregaEmail $fonte, CertidaoPedido $pedido): void
+    {
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\FonteAtendimentoAssistido) {
+            return;
+        }
+
+        try {
+            $destinatarios = \App\Models\User::where('is_admin', true)
+                ->where('alertas_operacionais', true)
+                ->whereNotNull('email')
+                ->get();
+
+            if ($destinatarios->isEmpty()) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\Notification::send(
+                $destinatarios,
+                new \App\Notifications\AtendimentoAssistidoPendenteAdmin(
+                    pedidoId: $pedido->id,
+                    fonte: \App\Support\NomeFonte::de($fonte->chave()),
+                    alvo: $pedido->alvo_documento,
+                    balcao: $fonte->balcaoOperador(),
+                    portal: $fonte->portalOperador(),
+                    campos: (array) ($pedido->alvo_contexto['operador'] ?? []),
+                    passos: $fonte->passosOperador(),
+                    prazo: $fonte->prazoEmailDias().' dias',
+                ),
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Os campos que a fila do operador exibe, e só eles.
+     *
+     * 🔴 Sai da PRÓPRIA FONTE: `params()` dá os valores e `camposOperador()` diz quais deles a fila
+     * mostra, com o rótulo que a ORIGEM usa. O filtro não é decoração — `params()` carrega tudo o
+     * que a origem receberia, e o que não ajuda a protocolar só polui uma tela de trabalho.
+     *
+     * Fonte que não implementa o contrato devolve `[]` e a tela degrada para o que já mostrava, em
+     * vez de quebrar. Quem cobra a implementação é o teste, não um erro em produção.
+     *
+     * @param  array<string, mixed>  $alvo
+     * @return array<string, string>
+     */
+    private function paramsDoOperador(FonteEntregaEmail $fonte, array $alvo): array
+    {
+        if (! $fonte instanceof \App\Services\Consultas\Contracts\FonteAtendimentoAssistido) {
+            return [];
+        }
+
+        $params = $fonte->params($alvo);
+
+        $saida = [];
+
+        foreach ($fonte->camposOperador() as $chave => $rotulo) {
+            $valor = trim((string) ($params[$chave] ?? ''));
+
+            if ($valor !== '') {
+                $saida[$rotulo] = $valor;
+            }
+        }
+
+        return $saida;
     }
 
     /**
@@ -227,6 +320,13 @@ class CertidaoPedidoService
             return;
         }
 
+        // 🔴 A CONFERÊNCIA também é execução de fonte, e pode sair pelo caminho direto. O pedido é
+        // do PRODUTO: o protocolo pode ter saído pela revenda e a conferência pelo SAJ nosso — no
+        // tribunal é o mesmo pedido. Quem decide é o resolver, pelo gate da direta; tirá-la de
+        // `fontes_publicas_liberadas` devolve a conferência à revenda, sem deploy.
+        $vendida = $fonte;
+        $fonte = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($fonte);
+
         // Prazo DESTE cartório, congelado na etapa 1. É o que decide onde o backoff denso termina —
         // e a fonte é instância única do registry, então gravar aqui (mesmo com null) é o que
         // impede o pedido anterior de ditar a agenda deste.
@@ -256,7 +356,8 @@ class CertidaoPedidoService
             ];
             $this->throttle->aguardar($fonte->provider());
             $resp = $this->providerResolver->resolver($fonte->provider())->consultar(
-                $pedido->slug_obter,
+                // O slug gravado é o do caminho que PROTOCOLOU; trocado o conferente, vale o dele.
+                $fonte === $vendida ? $pedido->slug_obter : $fonte->slugObter($alvo),
                 $fonte->paramsObter($alvo, $pedido->correlacao ?? []),
             );
         } catch (\Throwable $e) {
@@ -384,6 +485,27 @@ class CertidaoPedidoService
             );
             $arquivoPath = $arq['path'] ?? null;
         }
+
+        // Documento que chega em BYTES: o SAJ serve o PDF na sessão que o baixou, e não há URL a
+        // guardar. O rótulo é o do PRODUTO — o nome do arquivo que o cliente guarda não diz por qual
+        // caminho a certidão saiu. A chave sai do bloco SEMPRE: PDF em base64 no `resultado_bloco`
+        // e no card do lote incharia o jsonb sem servir a nada (mesma regra do job).
+        if ($arquivoPath === null && ! empty($bloco['comprovante_bytes_base64'])) {
+            $bytes = base64_decode((string) $bloco['comprovante_bytes_base64'], true);
+
+            if (is_string($bytes) && $bytes !== '') {
+                $produto = array_search($pedido->tipo, CaminhoDiretoResolver::CAMINHOS_DIRETOS, true) ?: $pedido->tipo;
+                $arq = $this->arquivador->arquivarBytes(
+                    $bytes,
+                    $pedido->user_id,
+                    'pdf',
+                    ComprovanteArquivador::rotuloFonte($produto, $pedido->alvo_documento),
+                    ComprovanteArquivador::tamanhoMaximoDe($pedido->tipo),
+                );
+                $arquivoPath = $arq['path'] ?? null;
+            }
+        }
+        unset($bloco['comprovante_bytes_base64']);
 
         $bloco = $this->carimbarCodigoDoPdf($fonte, $bloco, $arquivoPath);
 

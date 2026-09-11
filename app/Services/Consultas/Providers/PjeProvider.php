@@ -118,7 +118,10 @@ class PjeProvider implements ConsultaProvider
 
         return $this->sucesso([
             'pagina_atual' => 1,
-            // A origem não pagina a relação como o e-SAJ: devolve tudo de uma vez e declara o total.
+            // 🔴 CORRIGIDO em 2026-09-11. Dizia "a origem devolve tudo de uma vez e declara o total", e
+            // o INSS no TRF1 voltou com 30 — o número que a tela pública EXIBE, não o acervo (oito
+            // medições, oito vezes 30). `paginas = 1` é o que o robô lê, não afirmação de completude;
+            // quem trata o limite é `PjeProcessosFonteBase::LIMITE_DA_TELA`.
             'paginas' => 1,
             'total_encontrado' => $total,
             'fichas_truncadas' => (int) ($r['fichas_truncadas'] ?? 0),
@@ -134,7 +137,7 @@ class PjeProvider implements ConsultaProvider
      * um parser de nome de parte, que erra em nome composto e em razão social com vírgula. A linha
      * crua é honesta e o cliente lê exatamente o que o tribunal publicou.
      *
-     * @param array<string, mixed> $f
+     * @param  array<string, mixed>  $f
      * @return array<string, mixed>
      */
     private function registro(array $f): array
@@ -189,7 +192,7 @@ class PjeProvider implements ConsultaProvider
      * como `retry` e não como `nao_encontrado` — dizer "nada consta" porque um captcha apareceu
      * apagaria do acervo processos que existem.
      *
-     * @param array<string, mixed> $r
+     * @param  array<string, mixed>  $r
      */
     private function doContainer(array $r): RespostaProvider
     {

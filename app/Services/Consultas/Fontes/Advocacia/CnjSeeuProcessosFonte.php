@@ -2,11 +2,33 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
+use App\Services\Consultas\Fontes\Concerns\RelacaoProcessualCompleta;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 
-/** Processos de execução penal na consulta pública do SEEU/CNJ. */
-class CnjSeeuProcessosFonte extends FonteListaInfoSimples
+/**
+ * Processos de execução penal na consulta pública do SEEU/CNJ.
+ *
+ * 🔴 **Alimenta o ACERVO** (`FonteProcessual`): sem a interface, `ProcessarConsultaJob` roda, cobra
+ * e o processo NÃO entra em `processos` — sem erro nenhum, só o acervo sem a linha.
+ *
+ * ⚠️ **E não entra no ROTEAMENTO** — ver `tribunaisAtendidos()`. As duas coisas são gateadas por
+ * portões diferentes, e é de propósito.
+ *
+ * ⚠️ **A relação não traz movimentações** (só o `primeiro_processo` traz), então o processo entra no
+ * acervo com a trilha vazia. É estrutural desta origem, não falha de captura. Declarar a janela
+ * como o eproc faz NÃO serve: lá o campo liga a oferta da chave do eproc, que aqui não compra nada.
+ */
+class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProcessual
 {
+    // `registrosDe()` e `dadosProcessoDe()` vêm do trait: a relação do SEEU é lista de OBJETOS em
+    // `data[0].processos_encontrados`, que é exatamente o caso comum que ele cobre. Medido no smoke
+    // de 2026-09-10: `classe_processual`, `data_distribuicao` e `partes` já são chaves que o trait
+    // reconhece, então não sobra tradução manual para divergir.
+    use ProcessosDeRelacaoSimples;
+    use RelacaoProcessualCompleta;
+
     public function chave(): string
     {
         return 'cnj_seeu_processos';
@@ -39,6 +61,71 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples
     protected function chavesLista(): array
     {
         return ['processos_encontrados'];
+    }
+
+    /**
+     * 🔴 VAZIO, e é a verdade MEDIDA — não um TODO.
+     *
+     * O SEEU é índice NACIONAL de execução penal, não porta de um tribunal: no smoke de 2026-09-10
+     * os 7 processos de um único CNPJ vieram de **três** tribunais na MESMA resposta (`4.01`,
+     * `4.03`, `4.04`). `TribunalRouter` varre o registry atrás de `FonteProcessual` e casa por esta
+     * lista; declarar aqueles três faria o roteador eleger o SEEU para monitorar um processo do
+     * TRF1 — e ele só enxerga execução penal, uma fatia estreita, não o acervo do tribunal. O
+     * usuário pagaria vigilância que não cobre o feito.
+     *
+     * Lista vazia nunca casa (`in_array($x, [])`), então a fonte alimenta o acervo sem entrar no
+     * roteamento. Mesma situação do `datajud_historico`, quando ele for para a vitrine.
+     */
+    public function tribunaisAtendidos(): array
+    {
+        return [];
+    }
+
+    /** Execução penal corre em 1º grau — é o grau dos números medidos no smoke. */
+    public function grausAtendidos(): array
+    {
+        return [1];
+    }
+
+    /**
+     * O painel lista `numero_processo` entre os modos de busca, mas o fluxo preparado aqui manda
+     * exatamente cpf ou cnpj. `false` até haver smoke que prove o contrário — mesma postura do
+     * `TjrjProcessosFonte`, e pelo mesmo motivo: prometer endereçamento por número e falhar custa
+     * uma chamada paga e um destino que a tela ofereceu.
+     */
+    public function aceitaNumeroProcesso(): bool
+    {
+        return false;
+    }
+
+    /** MEDIDO: o smoke de 2026-09-10 buscou por CNPJ e voltou `200` com 7 processos. */
+    public function aceitaBuscaPorDocumento(): bool
+    {
+        return true;
+    }
+
+    public function chaveParamProcesso(): string
+    {
+        return 'numero_processo';
+    }
+
+    /**
+     * 🔴 `numero_processo`, não `processo` — medido. Chave errada aqui grava processo SEM número, e
+     * registro sem número não casa com nada no acervo (nem com a próxima varredura).
+     */
+    public function chaveNumeroNoRegistro(): string
+    {
+        return 'numero_processo';
+    }
+
+    /**
+     * A relação do SEEU não carrega movimentação — ver o aviso no topo da classe. Devolver lista
+     * vazia aqui é o que a origem dá; o que NÃO se pode é traduzir isso em "o processo não teve
+     * atos", e por isso nada é gravado em vez de gravar zero.
+     */
+    public function movimentacoesDe(array $registro): array
+    {
+        return [];
     }
 
     /**

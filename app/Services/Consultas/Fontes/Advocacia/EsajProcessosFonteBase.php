@@ -248,6 +248,10 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             // "Refer. ao Evento: 58" e "Complementar ao evento nº 65", ou seja, há pelo menos 68
             // eventos e enxergamos 10. Quem lê a tela sem esta declaração conclui "nada aconteceu".
             'janela_movimentacoes',
+            // ⚠️ NÃO é o `janela_movimentacoes` acima, e a diferença decide o que a tela oferece:
+            // aquele é janela estrutural do eproc (e liga a oferta da CHAVE do eproc), este diz que
+            // NESTA captura a origem do e-SAJ não serviu a lista — na próxima pode servir.
+            'movimentacoes_nao_servidas',
             // Os números do eproc: `maior` é o total de eventos do processo, `visiveis` o que a
             // porta pública mostrou. É o que troca "não sei o que falta" por "10 de 71".
             'eventos_janela',
@@ -372,6 +376,22 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         }
 
         $data = $raw['data'][0] ?? [];
+
+        // 🔴 O portal está cego para este documento (ver `EsajProvider::cegoParaZeroAEsquerda`):
+        // sem veredito, nunca "nada consta". Dizer Negativa aqui seria afirmar ausência de processo
+        // sobre uma busca que não foi feita — e era o que acontecia com 34% do nosso cadastro.
+        if (($data['documento_nao_indexado'] ?? false) === true) {
+            return $this->bloco([
+                'status' => 'INDETERMINADO',
+                'nada_consta' => false,
+                'total_registros' => 0,
+                'registros' => [],
+                'mensagem' => 'A 2ª instância deste tribunal não localiza partes cujo documento começa com zero — '
+                    .'conferido no mesmo momento com um alvo de controle que tem acervo lá. Esta consulta NÃO afirma '
+                    .'ausência de processos: use o número do processo ou o 1º grau.',
+            ]);
+        }
+
         $registros = $this->registrosDe($raw);
         $total = (int) ($data['total_encontrado'] ?? count($registros));
         $truncadas = (int) ($data['fichas_truncadas'] ?? 0);
@@ -517,6 +537,11 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         $movimentacoes = $this->movimentacoesDe($registro);
         $ultima = $movimentacoes[0] ?? null;
 
+        // 🔴 `0` é uma AFIRMAÇÃO, e não pode ser feita sobre uma trilha que a origem não serviu.
+        // O parser declara o caso em `janela_movimentacoes`; aqui a contagem dá lugar à frase, e a
+        // última movimentação some em vez de sair vazia. Ver `ProcessoParser::serviuMovimentacoes`.
+        $naoServida = ($registro['movimentacoes_nao_servidas'] ?? false) === true;
+
         return array_filter([
             'processo' => (string) ($registro['processo'] ?? ''),
             'classe' => (string) ($registro['classe'] ?? ''),
@@ -525,11 +550,147 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'vara' => (string) ($registro['vara'] ?? ''),
             'valor_acao' => (string) ($registro['valor_acao'] ?? ''),
             'distribuicao' => (string) ($registro['distribuicao'] ?? ''),
+            // 🔴 Quem é quem no processo, e o magistrado. Sem o polo, uma relação de 364 processos
+            // não diz em nenhum deles se o alvo processa ou é processado — que é a pergunta que o
+            // cliente faz. Conferido no TJAL em 2026-09-10: o portal mostra "Apelante:"/"Apelado:"
+            // em cada linha da relação, e a nossa saía sem.
+            'partes' => $this->partesDaLinha($registro),
+            // 🔴 A parte CONSULTADA e o polo dela — o dado que responde "meu cliente processa ou é
+            // processado?", que é a pergunta que faz alguém comprar a pesquisa.
+            //
+            // Vem da LINHA da relação, não da ficha: a ficha trunca a lista de partes atrás de um
+            // "Mais", e por isso o alvo sumia. Conferido no portal em 2026-09-11 (conferência #2,
+            // TJSP 2º grau): buscando o CNPJ do INSS, ele aparecia em 14 das 25 linhas — nas outras
+            // 11 o cliente não achava o próprio alvo entre as partes. Hoje aparece nas 23 que a
+            // origem publica; as 2 restantes ela deixa em branco, e nós também.
+            'parte_consultada' => $this->parteConsultadaDaLinha($registro),
+            // 🔴 O DESFECHO, e a quarta vez que esta lista branca perdeu dado já lido (antes: a
+            // última movimentação, os apensos e o polo). "Remetido a Outro Tribunal" significa que
+            // o recurso saiu do TJSP rumo ao STJ — sem isso o cliente vê um processo com cara de
+            // vivo, com julgamento e petições, sem saber que ele mudou de casa.
+            'situacao' => (string) ($registro['situacao'] ?? ''),
+            // ⚠️ Campo PRÓPRIO, e só no 2º grau — de propósito. A 2ª instância não tem distribuição,
+            // tem ingresso do recurso no tribunal; mapear um no outro faria o advogado ler data de
+            // distribuição onde está data de recebimento. No 1º grau a `distribuicao` já vem da
+            // ficha e é o dado certo, então aqui não se repete.
+            'recebido_em' => $this->caderno() === 'segundo-grau' ? (string) ($registro['recebido_em'] ?? '') : '',
+            // ⚠️ O parser lê `juizProcesso` e `relatorProcesso` na MESMA chave (`juiz`), porque a
+            // ficha nomeia o campo conforme o grau. Aqui a chave se separa de novo: o presenter
+            // tem rótulos distintos (`Juiz` / `Relator`), e chamar desembargador de juiz num card
+            // de 2ª instância é errado na cara de quem entende do assunto — o advogado.
+            'juiz' => $this->caderno() === 'segundo-grau' ? '' : (string) ($registro['juiz'] ?? ''),
+            'relator' => $this->caderno() === 'segundo-grau' ? (string) ($registro['juiz'] ?? '') : '',
+            // 🔴 Os três vínculos que a ficha conta de graça e a linha jogava fora. No lote 603
+            // (2026-09-09) a ficha do TJSP trazia quatro apensos — um deles Incidente de
+            // Desconsideração de Personalidade Jurídica — e o card saía sem citar nenhum: dado
+            // pago sumindo entre o parser e a tela, como já tinha acontecido com a última
+            // movimentação. São relações DIFERENTES e ficam em campos separados de propósito
+            // (ver `chavesExtras()`): `processo_principal` não é apenso.
+            'apensos' => $this->apensosDaLinha($registro),
+            'apensado' => (string) ($registro['apensado'] ?? ''),
+            'processo_principal' => (string) ($registro['processo_principal'] ?? ''),
             'ultima_movimentacao' => $ultima === null
                 ? ''
                 : $ultima['data'].' — '.mb_strimwidth($ultima['texto'], 0, 180, '…'),
-            'total_movimentacoes' => (string) count($movimentacoes),
+            'total_movimentacoes' => $naoServida
+                ? 'não servidas pela origem nesta consulta'
+                : (string) count($movimentacoes),
         ], fn (string $v) => $v !== '');
+    }
+
+    /**
+     * `Impetrado: Instituto Nacional do Seguro Social - Inss` — quem foi consultado, e em que polo.
+     *
+     * Sai vazia (e o `array_filter` da `linha()` a descarta) quando a origem não publica a parte
+     * naquela linha: 2 dos 25 processos da página medida em 2026-09-11 vêm assim. **Silêncio da
+     * origem é silêncio nosso** — preencher no chute seria o mesmo pecado do `total_movimentacoes`
+     * afirmando `0` sobre trilha que o tribunal não serviu.
+     *
+     * @param  array<string, mixed>  $registro
+     */
+    private function parteConsultadaDaLinha(array $registro): string
+    {
+        $nome = trim((string) ($registro['parte_consultada'] ?? ''));
+
+        if ($nome === '') {
+            return '';
+        }
+
+        $polo = trim((string) ($registro['parte_consultada_polo'] ?? ''));
+
+        return $polo === '' ? $nome : $polo.': '.$nome;
+    }
+
+    /**
+     * As partes em UMA string: `Agravante: Fulano; Agravado: Sicrano`.
+     *
+     * 🔴 **Os rótulos vêm da ORIGEM, não de lista nossa.** O e-SAJ nomeia o polo pela classe
+     * processual — `exeqte`/`reqdo` na execução fiscal, `apelante`/`apelado` na apelação,
+     * `agravante`/`agravado` no agravo —, e é por isso que `ProcessoParser::partes()` guarda o
+     * rótulo original e declara a lista em `partes_rotulos`. Nenhuma lista fixa cobre as classes
+     * todas: `chavesPolo()` conhece só rótulos de 1º grau, e foi assim que a 2ª instância inteira
+     * saiu sem partes até 2026-09-10.
+     *
+     * `chavesPolo()` fica de RESERVA, para payload que não declara os rótulos (o da fonte paga).
+     *
+     * @param  array<string, mixed>  $registro
+     */
+    private function partesDaLinha(array $registro): string
+    {
+        $rotulos = $registro['partes_rotulos'] ?? null;
+
+        if (! is_array($rotulos) || $rotulos === []) {
+            $rotulos = $this->chavesPolo();
+        }
+
+        $partes = [];
+
+        foreach ($rotulos as $rotulo) {
+            $nome = trim((string) ($registro[$rotulo] ?? ''));
+
+            if ($nome === '' || ! is_string($rotulo)) {
+                continue;
+            }
+
+            $partes[] = mb_strtoupper(mb_substr($rotulo, 0, 1)).mb_substr($rotulo, 1).': '.$nome;
+        }
+
+        // ⚠️ `; ` e não ` · ` pelo mesmo motivo dos apensos: o `_registro-estruturado.blade.php`
+        // quebra a linha do card em ` · ` para montar a grade rótulo/valor.
+        return implode('; ', $partes);
+    }
+
+    /**
+     * Os apensos de um processo em UMA string: `2 (numero — classe; numero — classe)`.
+     *
+     * ⚠️ A CONTAGEM vem antes da lista porque a lista é truncada no mesmo teto do
+     * `ultima_movimentacao` — com ela no fim, o corte esconderia justamente quantos são.
+     *
+     * ⚠️ O separador interno é `; ` e não ` · `: `_registro-estruturado.blade.php` quebra a linha
+     * do card em ` · ` para montar a grade rótulo/valor, então um ` · ` aqui dentro faria cada
+     * apenso virar um campo sem rótulo.
+     *
+     * @param  array<string, mixed>  $registro
+     */
+    private function apensosDaLinha(array $registro): string
+    {
+        $itens = [];
+
+        foreach ((array) ($registro['apensos'] ?? []) as $apenso) {
+            $apenso = (array) $apenso;
+            $numero = trim((string) ($apenso['numero'] ?? ''));
+            $classe = trim((string) ($apenso['classe'] ?? ''));
+
+            if ($numero === '') {
+                continue;
+            }
+
+            $itens[] = $classe === '' ? $numero : $numero.' — '.$classe;
+        }
+
+        return $itens === []
+            ? ''
+            : count($itens).' ('.mb_strimwidth(implode('; ', $itens), 0, 180, '…').')';
     }
 
     /** Frase que NÃO afirma um total que não temos, quando houve truncamento ou paginação. */
@@ -563,8 +724,16 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             'vara' => 'Vara',
             'valor_acao' => 'Valor da ação',
             'distribuicao' => 'Distribuição',
+            'apensos' => 'Apensos',
+            'apensado' => 'Apensado a',
+            'processo_principal' => 'Processo principal',
             'ultima_movimentacao' => 'Última movimentação',
             'total_movimentacoes' => 'Movimentações',
+            // Conferência #2 (2026-09-11): sem estes rótulos o comprovante provaria a consulta sem
+            // mostrar QUEM foi consultado — e é o documento que o cliente guarda.
+            'parte_consultada' => 'Parte consultada',
+            'situacao' => 'Situação',
+            'recebido_em' => 'Recebido em',
         ];
     }
 

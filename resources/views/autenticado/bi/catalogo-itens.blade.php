@@ -6,7 +6,7 @@
     $chips = function (?string $raw, bool $cfop = false, int $max = 6) {
         $vals = array_values(array_filter(array_map('trim', explode(',', (string) $raw)), fn ($v) => $v !== ''));
         if ($vals === []) {
-            return '<span class="text-gray-400">—</span>';
+            return '<span class="text-gray-500">—</span>';
         }
         $tint = [
             'entrada' => ['#eff6ff', '#1d4ed8'],
@@ -19,10 +19,10 @@
             [$bg, $fg] = $tint[$tipo];
             // title por chip: daltônico não distingue entrada(azul)/saída(verde) só pela cor.
             $title = $cfop && $tipo !== 'indefinido' ? ' title="'.e($v.' — '.$tipo).'"' : '';
-            $html .= '<span class="font-mono text-[10px] leading-none px-1.5 py-1 rounded"'.$title.' style="background-color:'.$bg.';color:'.$fg.'">'.e($v).'</span>';
+            $html .= '<span class="font-mono text-sm leading-none px-1.5 py-1 rounded"'.$title.' style="background-color:'.$bg.';color:'.$fg.'">'.e($v).'</span>';
         }
         if (count($vals) > $max) {
-            $html .= '<span class="text-[10px] leading-none px-1 py-1 text-gray-400 font-semibold">+'.(count($vals) - $max).'</span>';
+            $html .= '<span class="text-sm leading-none px-1 py-1 text-gray-500 font-semibold">+'.(count($vals) - $max).'</span>';
         }
 
         return $html.'</div>';
@@ -41,8 +41,8 @@
 
         <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div>
-                <h1 class="text-lg sm:text-xl font-bold text-gray-900 uppercase tracking-wide">Catálogo × Itens de Nota</h1>
-                <p class="text-xs text-gray-500 mt-0.5">Itens movimentados nas notas (XML + EFD), cruzados com o catálogo do contribuinte.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Catálogo × Itens de Nota</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Itens movimentados nas notas (XML + EFD), cruzados com o catálogo do contribuinte.</p>
             </div>
             {{-- Botão único Exportar → modal de formato → overlay (preserva os filtros da URL). --}}
             @php $qsCatalogo = http_build_query(request()->query()); @endphp
@@ -83,33 +83,33 @@
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-3 mb-3">
             {{-- HERO: valor movimentado --}}
             <div class="bg-white rounded border border-gray-300 border-l-4 p-4 lg:col-span-2 flex flex-col justify-center" style="border-left-color:var(--ui-text-soft)">
-                <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Valor movimentado</p>
+                <p class="text-sm font-semibold text-gray-600">Valor movimentado</p>
                 <p class="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums mt-1">{{ $fmtMoeda($kpis['valor_movimentado']) }}</p>
-                <p class="text-[11px] text-gray-500 mt-1">{{ number_format($tot, 0, ',', '.') }} item(ns) movimentado(s) no período/filtro</p>
+                <p class="text-sm text-gray-500 mt-1">{{ number_format($tot, 0, ',', '.') }} item(ns) movimentado(s) no período/filtro</p>
             </div>
 
             {{-- Cobertura de catálogo (0200) --}}
             <div class="bg-white rounded border border-gray-300 p-4 flex flex-col justify-center">
                 <div class="flex items-baseline justify-between gap-2">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Cobertura de catálogo</p>
+                    <p class="text-sm font-semibold text-gray-600">Cobertura de catálogo</p>
                     <p class="text-lg font-bold tabular-nums" style="color:{{ $corPct($pctCatalogo) }}">{{ $pctCatalogo }}%</p>
                 </div>
                 <div class="h-1.5 rounded-full mt-2 overflow-hidden" style="background-color:var(--ui-canvas)">
                     <div class="h-full rounded-full" style="width:{{ $pctCatalogo }}%;background-color:{{ $corPct($pctCatalogo) }}"></div>
                 </div>
-                <p class="text-[11px] text-gray-500 mt-1.5">{{ number_format($comCatalogo, 0, ',', '.') }} de {{ number_format($tot, 0, ',', '.') }} com registro 0200</p>
+                <p class="text-sm text-gray-500 mt-1.5">{{ number_format($comCatalogo, 0, ',', '.') }} de {{ number_format($tot, 0, ',', '.') }} com registro 0200</p>
             </div>
 
             {{-- Cobertura de NCM --}}
             <div class="bg-white rounded border border-gray-300 p-4 flex flex-col justify-center">
                 <div class="flex items-baseline justify-between gap-2">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Itens com NCM</p>
+                    <p class="text-sm font-semibold text-gray-600">Itens com NCM</p>
                     <p class="text-lg font-bold tabular-nums" style="color:{{ $corPct($pctNcm) }}">{{ $pctNcm }}%</p>
                 </div>
                 <div class="h-1.5 rounded-full mt-2 overflow-hidden" style="background-color:var(--ui-canvas)">
                     <div class="h-full rounded-full" style="width:{{ $pctNcm }}%;background-color:{{ $corPct($pctNcm) }}"></div>
                 </div>
-                <p class="text-[11px] text-gray-500 mt-1.5">{{ number_format($comNcm, 0, ',', '.') }} de {{ number_format($tot, 0, ',', '.') }} com NCM preenchido</p>
+                <p class="text-sm text-gray-500 mt-1.5">{{ number_format($comNcm, 0, ',', '.') }} de {{ number_format($tot, 0, ',', '.') }} com NCM preenchido</p>
             </div>
         </div>
 
@@ -129,12 +129,12 @@
             <div class="bg-white rounded border border-gray-300 p-4 mb-4">
                 <div class="flex items-center justify-between gap-3 mb-3">
                     <div>
-                        <p class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">Reconciliação documento × declarado</p>
-                        <p class="text-[10px] text-gray-400 mt-0.5">XML (contador) × EFD (SPED), por chave de acesso</p>
+                        <p class="text-sm font-semibold text-gray-500">Reconciliação documento × declarado</p>
+                        <p class="text-sm text-gray-500 mt-0.5">XML (contador) × EFD (SPED), por chave de acesso</p>
                     </div>
                     <div class="text-right shrink-0">
                         <p class="text-xl font-bold tabular-nums leading-none" style="color:{{ $corTaxa }}">{{ $pctOk }}%</p>
-                        <p class="text-[10px] text-gray-400 uppercase tracking-wide mt-1">reconciliado</p>
+                        <p class="text-sm text-gray-500 mt-1">reconciliado</p>
                     </div>
                 </div>
 
@@ -157,24 +157,24 @@
                             <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background-color:{{ $cor }}"></span>
                             <div class="min-w-0">
                                 <p class="text-lg font-bold tabular-nums leading-none" style="color:{{ $cor }}">{{ number_format($val, 0, ',', '.') }}</p>
-                                <p class="text-[10px] text-gray-500 uppercase tracking-wide mt-1">{{ $lbl }}</p>
-                                <p class="text-[10px] text-gray-400">{{ $sub }}</p>
+                                <p class="text-sm text-gray-500 mt-1">{{ $lbl }}</p>
+                                <p class="text-sm text-gray-500">{{ $sub }}</p>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
                 @if(($reconciliacao['efd_sem_xml'] ?? 0) > 0)
-                    <p class="text-[11px] text-gray-400 mt-3 pt-3 border-t border-gray-100">Cobertura: {{ number_format($reconciliacao['efd_sem_xml'], 0, ',', '.') }} nota(s) declarada(s) no EFD sem XML no acervo (informativo, não é alerta).</p>
+                    <p class="text-sm text-gray-500 mt-3 pt-3 border-t border-gray-100">Cobertura: {{ number_format($reconciliacao['efd_sem_xml'], 0, ',', '.') }} nota(s) declarada(s) no EFD sem XML no acervo (informativo, não é alerta).</p>
                 @endif
             </div>
         @endif
 
         {{-- Toggle dispensados --}}
         @if($mostrarDispensados)
-            <div class="mb-4 text-[12px]"><a href="/app/bi/catalogo-itens" data-link class="text-blue-600">← Voltar (ocultar ignorados)</a> <span class="text-gray-400">— alertas ignorados aparecem com opacidade; use “Restaurar” para reativar.</span></div>
+            <div class="mb-4 text-sm"><a href="/app/bi/catalogo-itens" data-link class="text-blue-600">← Voltar (ocultar ignorados)</a> <span class="text-gray-500">— alertas ignorados aparecem com opacidade; use “Restaurar” para reativar.</span></div>
         @elseif($totalDispensados > 0)
-            <div class="mb-4 text-[12px]"><a href="/app/bi/catalogo-itens?dispensados=1" data-link class="text-blue-600">Mostrar {{ $totalDispensados }} alerta(s) ignorado(s)</a></div>
+            <div class="mb-4 text-sm"><a href="/app/bi/catalogo-itens?dispensados=1" data-link class="text-blue-600">Mostrar {{ $totalDispensados }} alerta(s) ignorado(s)</a></div>
         @endif
 
         {{-- NCM a revisar (documento × cadastro) --}}
@@ -190,7 +190,7 @@
                         <td class="px-3 py-2 text-gray-700 truncate max-w-xs" title="{{ $d['descricao'] }}">{{ $d['descricao'] ?: '—' }}</td>
                         <td class="px-3 py-2 font-mono font-semibold" style="color:var(--ui-tint-amber-text)">{{ $d['ncm_xml'] ?: '—' }}</td>
                         <td class="px-3 py-2 font-mono text-gray-600">{{ $d['cat_ncm'] ?: '—' }}</td>
-                        <td class="px-3 py-2 text-[11px]"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $d['importacoes'] }}">{{ $d['importacoes'] ?: '—' }}</div></td>
+                        <td class="px-3 py-2 text-sm"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $d['importacoes'] }}">{{ $d['importacoes'] ?: '—' }}</div></td>
                         <td class="px-3 py-2 text-right whitespace-nowrap">
                             <x-catalogo.botao-alerta tipo="ncm_divergente" :codigo="$d['codigo_item']" :dispensado="$d['dispensado']" />
                         </td>
@@ -210,8 +210,8 @@
                     <tr data-alerta-row @if($i['dispensado']) style="opacity:.5" @endif>
                         <td class="px-3 py-2 font-mono text-gray-900">{{ $i['codigo_item'] }}</td>
                         <td class="px-3 py-2 text-gray-700 truncate max-w-xs" title="{{ $i['descricao'] }}">{{ $i['descricao'] ?: '—' }}</td>
-                        <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase text-white" style="background-color: {{ $origemCor($i['fontes']) }}">{{ $i['fontes'] }}</span></td>
-                        <td class="px-3 py-2 text-[11px]"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $i['importacoes'] }}">{{ $i['importacoes'] ?: '—' }}</div></td>
+                        <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $origemCor($i['fontes']) }}">{{ $i['fontes'] }}</span></td>
+                        <td class="px-3 py-2 text-sm"><div class="max-w-[200px] truncate text-blue-600 underline" title="{{ $i['importacoes'] }}">{{ $i['importacoes'] ?: '—' }}</div></td>
                         <td class="px-3 py-2 text-right whitespace-nowrap">
                             <x-catalogo.botao-alerta tipo="sem_catalogo" :codigo="$i['codigo_item']" :dispensado="$i['dispensado']" />
                         </td>
@@ -242,14 +242,14 @@
              painel absoluto que seria cortado. Header arredondado com rounded-t no lugar. --}}
         <form method="GET" class="bg-white rounded border border-gray-300 mb-4" data-mobile-filters>
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 rounded-t">
-                <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">Filtros</span>
+                <span class="text-base font-semibold text-gray-900">Filtros</span>
             </div>
             <div class="p-4">
                 {{-- Básicos (sempre visíveis): contexto do cruzamento --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                     <div>
-                        <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Cliente</label>
-                        <select name="cliente_id" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        <label class="text-sm font-semibold text-gray-500 mb-1 block">Cliente</label>
+                        <select name="cliente_id" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="">Todos</option>
                             @foreach($clientes as $c)
                                 <option value="{{ $c->id }}" @selected(($filtros['cliente_id'] ?? null) == $c->id)>{{ $c->razao_social }}</option>
@@ -257,31 +257,31 @@
                         </select>
                     </div>
                     <div>
-                        <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Fonte</label>
-                        <select name="fonte" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        <label class="text-sm font-semibold text-gray-500 mb-1 block">Fonte</label>
+                        <select name="fonte" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                             <option value="">Ambas</option>
                             <option value="efd" @selected(($filtros['fonte'] ?? null) === 'efd')>EFD</option>
                             <option value="xml" @selected(($filtros['fonte'] ?? null) === 'xml')>XML</option>
                         </select>
                     </div>
                     <div>
-                        <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">De</label>
-                        <input type="date" name="periodo_de" value="{{ $filtros['periodo_de'] ?? '' }}" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        <label class="text-sm font-semibold text-gray-500 mb-1 block">De</label>
+                        <input type="date" name="periodo_de" value="{{ $filtros['periodo_de'] ?? '' }}" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                     <div>
-                        <label class="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1 block">Até</label>
-                        <input type="date" name="periodo_ate" value="{{ $filtros['periodo_ate'] ?? '' }}" class="w-full border border-gray-300 rounded text-[13px] py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                        <label class="text-sm font-semibold text-gray-500 mb-1 block">Até</label>
+                        <input type="date" name="periodo_ate" value="{{ $filtros['periodo_ate'] ?? '' }}" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                     </div>
                 </div>
 
                 {{-- Toggle "Mais filtros" --}}
                 <div class="mt-3">
                     <button type="button" onclick="var a=document.getElementById('filtros-avancados-cat'); a.classList.toggle('hidden'); this.querySelector('svg').classList.toggle('rotate-180');"
-                        class="inline-flex items-center gap-1.5 text-[13px] text-gray-600 hover:text-gray-900 font-medium">
+                        class="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 font-medium">
                         <svg class="w-3.5 h-3.5 transition-transform {{ $avancadosAtivos > 0 ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         Mais filtros
                         @if($avancadosAtivos > 0)
-                            <span class="text-[10px] text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">{{ $avancadosAtivos }}</span>
+                            <span class="text-sm text-white rounded-full px-1.5 py-0.5" style="background-color:#374151;">{{ $avancadosAtivos }}</span>
                         @endif
                     </button>
                 </div>
@@ -292,16 +292,16 @@
                     <x-multi-select-pop grupo="cfop" label="CFOP" :selecionados="$cfopsSel" width="w-80"
                         placeholder="buscar código ou descrição…" :temOpcoes="count($cfopOpcoes) > 0">
                         @forelse($cfopOpcoes as $cf)
-                            <label data-row data-search="{{ strtolower($cf['codigo'].' '.$cf['descricao']) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                            <label data-row data-search="{{ strtolower($cf['codigo'].' '.$cf['descricao']) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                 <input type="checkbox" name="cfops[]" value="{{ $cf['codigo'] }}" onchange="catFiltro.contar('cfop')" @checked(in_array($cf['codigo'], $cfopsSel, true))>
                                 <span class="font-mono font-semibold text-gray-900">{{ $cf['codigo'] }}</span>
                                 @if($cf['tipo'] !== 'indefinido')
-                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white shrink-0" style="background-color: {{ $cf['tipo'] === 'entrada' ? '#1d4ed8' : '#047857' }}">{{ $cf['tipo'] }}</span>
                                 @endif
                                 <span class="text-gray-600 truncate" title="{{ $cf['descricao'] }}">{{ $cf['descricao'] ?: '—' }}</span>
                             </label>
                         @empty
-                            <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem dados no período/filtro.</span>
+                            <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados no período/filtro.</span>
                         @endforelse
                     </x-multi-select-pop>
 
@@ -309,29 +309,29 @@
                     <x-multi-select-pop grupo="cst" label="CST" :selecionados="$cstsSel" width="w-52"
                         :temOpcoes="count($facetas['csts'] ?? []) > 0">
                         @forelse($facetas['csts'] ?? [] as $ct)
-                            <label data-row data-search="{{ strtolower($ct) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                            <label data-row data-search="{{ strtolower($ct) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                 <input type="checkbox" name="csts[]" value="{{ $ct }}" onchange="catFiltro.contar('cst')" @checked(in_array($ct, $cstsSel, true))>
                                 <span class="font-mono font-semibold text-gray-900">{{ $ct }}</span>
                             </label>
                         @empty
-                            <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem dados.</span>
+                            <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados.</span>
                         @endforelse
                     </x-multi-select-pop>
 
                     {{-- NCM (+ opção sentinela "Sem NCM (ausente)") --}}
                     <x-multi-select-pop grupo="ncm" label="NCM" :selecionados="array_merge($ncmsSel, $ncmAusente ? ['__sem__'] : [])"
                         width="w-72" placeholder="buscar NCM…" :temOpcoes="count($facetas['ncms'] ?? []) > 0">
-                        <label data-row data-search="sem ncm ausente vazio" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-amber-50" style="background-color:var(--ui-tint-amber-bg)">
+                        <label data-row data-search="sem ncm ausente vazio" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-amber-50" style="background-color:var(--ui-tint-amber-bg)">
                             <input type="checkbox" name="ncms[]" value="__sem__" onchange="catFiltro.contar('ncm')" @checked($ncmAusente)>
                             <span class="font-semibold" style="color:var(--ui-tint-amber-text)">Sem NCM (ausente)</span>
                         </label>
                         @forelse($facetas['ncms'] ?? [] as $ncm)
-                            <label data-row data-search="{{ $ncm.' '.$fmtNcm($ncm) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-[12px] cursor-pointer hover:bg-gray-50">
+                            <label data-row data-search="{{ $ncm.' '.$fmtNcm($ncm) }}" class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer hover:bg-gray-50">
                                 <input type="checkbox" name="ncms[]" value="{{ $ncm }}" onchange="catFiltro.contar('ncm')" @checked(in_array($ncm, $ncmsSel, true))>
                                 <span class="font-mono font-semibold text-gray-900">{{ $fmtNcm($ncm) }}</span>
                             </label>
                         @empty
-                            <span class="block px-2.5 py-2 text-[11px] text-gray-400">Sem dados.</span>
+                            <span class="block px-2.5 py-2 text-sm text-gray-500">Sem dados.</span>
                         @endforelse
                     </x-multi-select-pop>
                 </div>
@@ -348,7 +348,7 @@
 
         {{-- Contagem/intervalo (reflete o filtro atual; sem filtro = todos) --}}
         <div class="mb-2">
-            <p class="text-[12px] text-gray-500">
+            <p class="text-sm text-gray-500">
                 @if($itensPaginados->total() > 0)
                     {{ number_format($itensPaginados->firstItem(), 0, ',', '.') }}–{{ number_format($itensPaginados->lastItem(), 0, ',', '.') }}
                     de {{ number_format($itensPaginados->total(), 0, ',', '.') }} item(ns)
@@ -363,7 +363,7 @@
         <div class="bg-white rounded border border-gray-300 overflow-x-auto hidden md:block">
             <table class="w-full text-sm table-fixed">
                 <caption class="sr-only">Itens movimentados em notas cruzados com o catálogo</caption>
-                <thead class="bg-gray-50 text-[10px] uppercase tracking-wide text-gray-400">
+                <thead class="bg-gray-50 text-sm text-gray-500">
                     <tr>
                         <th scope="col" class="text-left px-3 py-2.5" style="width:9%">Código</th>
                         <th scope="col" class="text-left px-3 py-2.5" style="width:15%">Descrição</th>
@@ -385,18 +385,18 @@
                         <td class="px-3 py-2 font-mono text-gray-900 align-top break-all">{{ $item['codigo_item'] }}</td>
                         <td class="px-3 py-2 text-gray-700 align-top truncate" title="{{ $item['descricao'] }}">{{ $item['descricao'] ?: '—' }}</td>
                         <td class="px-3 py-2 align-top">
-                            <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase text-white" style="background-color: {{ $origemCor($item['fontes']) }}">{{ $item['fontes'] }}</span>
+                            <span class="inline-block px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $origemCor($item['fontes']) }}">{{ $item['fontes'] }}</span>
                         </td>
-                        <td class="px-3 py-2 text-[11px] align-top hidden lg:table-cell">
+                        <td class="px-3 py-2 text-sm align-top hidden lg:table-cell">
                             @php $imps = collect($item['importacoes']); @endphp
                             <div class="max-w-[200px] space-y-0.5" @if($imps->count() > 2) title="{{ $imps->pluck('label')->implode(' · ') }}" @endif>
                                 @forelse($imps->take(2) as $imp)
                                     <a href="{{ $imp['fonte'] === 'xml' ? route('app.importacao.xml.detalhes', $imp['id']) : route('app.importacao.efd.detalhes', $imp['id']) }}" data-link class="block truncate text-blue-600 underline cursor-pointer" title="{{ $imp['label'] }}">{{ $imp['label'] }}</a>
                                 @empty
-                                    <span class="text-gray-400">—</span>
+                                    <span class="text-gray-500">—</span>
                                 @endforelse
                                 @if($imps->count() > 2)
-                                    <span class="block text-[10px] text-gray-400 font-semibold">+{{ $imps->count() - 2 }} outra(s)</span>
+                                    <span class="block text-sm text-gray-500 font-semibold">+{{ $imps->count() - 2 }} outra(s)</span>
                                 @endif
                             </div>
                         </td>
@@ -409,14 +409,14 @@
                         <td class="px-3 py-2 text-right text-gray-900 font-semibold align-top whitespace-nowrap">{{ $fmtMoeda($item['valor_total']) }}</td>
                         <td class="px-3 py-2 align-top truncate">
                             @if($item['tem_catalogo'])
-                                <span class="text-[11px] text-gray-600" title="{{ $item['catalogo']['descr_item'] }}">{{ $item['catalogo']['descr_item'] }}</span>
+                                <span class="text-sm text-gray-600" title="{{ $item['catalogo']['descr_item'] }}">{{ $item['catalogo']['descr_item'] }}</span>
                             @else
-                                <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase text-white" style="background-color: #b45309">sem catálogo</span>
+                                <span class="inline-block px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: #b45309">sem catálogo</span>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="12" class="px-3 py-6 text-center text-gray-400 text-sm">Nenhum item movimentado no período/filtro.</td></tr>
+                    <tr><td colspan="12" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhum item movimentado no período/filtro.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -428,39 +428,39 @@
                 <div class="bg-white rounded border border-gray-300 p-3">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="font-mono text-[13px] text-gray-900 break-all leading-tight">{{ $item['codigo_item'] }}</p>
-                            <p class="text-[12px] text-gray-600 mt-0.5 line-clamp-2">{{ $item['descricao'] ?: '—' }}</p>
+                            <p class="font-mono text-sm text-gray-900 break-all leading-tight">{{ $item['codigo_item'] }}</p>
+                            <p class="text-sm text-gray-600 mt-0.5 line-clamp-2">{{ $item['descricao'] ?: '—' }}</p>
                         </div>
-                        <span class="shrink-0 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase text-white" style="background-color: {{ $origemCor($item['fontes']) }}">{{ $item['fontes'] }}</span>
+                        <span class="shrink-0 inline-block px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $origemCor($item['fontes']) }}">{{ $item['fontes'] }}</span>
                     </div>
 
                     <div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-gray-100">
                         <div class="min-w-0">
-                            <p class="text-[9px] text-gray-400 uppercase tracking-wide">NCM</p>
-                            <p class="font-mono text-[12px] text-gray-700">{{ $item['ncm'] ?: '—' }}</p>
+                            <p class="text-sm text-gray-500">NCM</p>
+                            <p class="font-mono text-sm text-gray-700">{{ $item['ncm'] ?: '—' }}</p>
                         </div>
                         <div class="text-right shrink-0">
-                            <p class="text-[9px] text-gray-400 uppercase tracking-wide">Valor movimentado</p>
-                            <p class="text-[13px] font-semibold text-gray-900 whitespace-nowrap">{{ $fmtMoeda($item['valor_total']) }}</p>
+                            <p class="text-sm text-gray-500">Valor movimentado</p>
+                            <p class="text-sm font-semibold text-gray-900 whitespace-nowrap">{{ $fmtMoeda($item['valor_total']) }}</p>
                         </div>
                     </div>
 
                     <div class="mt-2">
-                        <p class="text-[9px] text-gray-400 uppercase tracking-wide mb-1">CFOP</p>
+                        <p class="text-sm text-gray-500 mb-1">CFOP</p>
                         {!! $chips($item['cfops'], cfop: true, max: 8) !!}
                     </div>
 
                     <div class="mt-2 pt-2 border-t border-gray-100">
                         @if($item['tem_catalogo'])
-                            <p class="text-[9px] text-gray-400 uppercase tracking-wide">Catálogo</p>
-                            <p class="text-[12px] text-gray-600 line-clamp-1">{{ $item['catalogo']['descr_item'] }}</p>
+                            <p class="text-sm text-gray-500">Catálogo</p>
+                            <p class="text-sm text-gray-600 line-clamp-1">{{ $item['catalogo']['descr_item'] }}</p>
                         @else
-                            <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase text-white" style="background-color: #b45309">sem catálogo</span>
+                            <span class="inline-block px-1.5 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: #b45309">sem catálogo</span>
                         @endif
                     </div>
                 </div>
             @empty
-                <div class="bg-white rounded border border-gray-300 px-3 py-6 text-center text-gray-400 text-sm">Nenhum item movimentado no período/filtro.</div>
+                <div class="bg-white rounded border border-gray-300 px-3 py-6 text-center text-gray-500 text-sm">Nenhum item movimentado no período/filtro.</div>
             @endforelse
         </div>
 
@@ -473,10 +473,10 @@
 
     {{-- Modal de confirmação de dispensa --}}
     <x-modal id="catalogoAlertaModal" titulo="Ignorar alerta?">
-        <p class="text-[12px] text-gray-500 mb-4">O alerta sai da lista e das contagens. Você pode revê-lo depois em “Mostrar ignorados”.</p>
+        <p class="text-sm text-gray-500 mb-4">O alerta sai da lista e das contagens. Você pode revê-lo depois em “Mostrar ignorados”.</p>
         <div class="flex justify-end gap-2">
-            <button type="button" onclick="catalogoAlerta.cancelar()" class="px-3 py-1.5 text-[12px] rounded border border-gray-300 text-gray-600">Cancelar</button>
-            <button type="button" onclick="catalogoAlerta.confirmar()" class="px-3 py-1.5 text-[12px] rounded text-white font-semibold" style="background-color:#dc2626">Ignorar</button>
+            <button type="button" onclick="catalogoAlerta.cancelar()" class="px-3 py-1.5 text-sm rounded border border-gray-300 text-gray-600">Cancelar</button>
+            <button type="button" onclick="catalogoAlerta.confirmar()" class="px-3 py-1.5 text-sm rounded text-white font-semibold" style="background-color:#dc2626">Ignorar</button>
         </div>
     </x-modal>
 </div>

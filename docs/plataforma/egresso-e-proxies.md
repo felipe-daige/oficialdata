@@ -1,0 +1,152 @@
+---
+status: concluido
+atualizado: 2026-09-10
+owner: OficialData
+tags: [plataforma, rede, proxy, rpa, consultas, migracao]
+---
+
+# Egresso e proxies — de qual IP cada fonte é falada
+
+> 🔴 **A regra que este documento existe para gravar: alcance é do par ORIGEM × IP DE SAÍDA, nunca
+> da fonte sozinha.** "A fonte X funciona sem proxy" é uma afirmação **datada e amarrada ao endereço
+> em que foi medida**. Trocar de servidor invalida a medição inteira — nos dois sentidos: origem que
+> exigia proxy pode passar a aceitar direto, e origem que aceitava direto pode passar a recusar.
+>
+> Foi exatamente o que a migração de 2026-09-06 (Hetzner/Alemanha → Hostinger/São Paulo) provou, e
+> as duas surpresas vieram em direções opostas.
+
+## 1. Os dois proxies, que não são a mesma coisa
+
+Confundi-los custa tempo: eles servem camadas diferentes e se ligam por variáveis diferentes.
+
+| | **Proxy do NAVEGADOR** | **Proxy RESIDENCIAL** |
+|---|---|---|
+| Variáveis | `RPA_PROXY_ATIVO`, `RPA_PROXY_SERVIDOR` | `RPA_PROXY_RESIDENCIAL_*` |
+| Quem usa | o Chrome dentro do contêiner de RPA | o cliente HTTP do Laravel |
+| Como se aplica | flag `--proxy-server` no lançamento — vale para **o navegador inteiro**, não dá para escolher por fonte | por requisição, decidido em código |
+| Fornecedor | nó Oracle de IP fixo em São Paulo | IPRoyal, saída residencial `country-br` |
+| Estado hoje | **DESLIGADO** desde 2026-09-06 | **LIGADO**, e necessário — ver §4 |
+
+🔴 **No IPRoyal, país, sessão e validade são SUFIXOS DA SENHA**
+(`<senha>_country-br_session-<id>_lifetime-30m`), não parâmetros de URL. Mandados como querystring
+**não dão erro** — dão saída em outro país, que a origem recusa igual. Por isso a montagem vive num
+lugar só: `App\Support\ProxyResidencial`. Não reescrever em consumidor novo.
+
+## 2. Por que o proxy do navegador morreu
+
+Ele existia por um motivo só: dar **saída brasileira** enquanto a VPS era alemã. O IP dele
+(`147.15.13.82`) é Oracle/São Paulo. Com a VPS em São Paulo, a saída já é brasileira
+(`179.199.144.223`) e ele virou custo puro.
+
+Só que não era custo neutro — **ele estava quebrando o ONR desde 2026-09-05**, e o sintoma não
+apontava para ele:
+
+| Prova | Com proxy | Sem proxy |
+|---|---|---|
+| `curl` a `ridigital.org.br` (1 requisição) | `200` em 0,2 s | `200` em 0,2 s |
+| Navegação real do Chrome (página com 61 subrecursos) | **timeout, 61 requisições penduradas** | **ok em 1,06 s** |
+| `rpa:canario --alvo=onr` | `TIMEOUT` | `Forma OK` |
+| `rpa:sessao-manter` | "a sessão caiu (TIMEOUT)" | "Sessão mantida" |
+
+⚠️ **A lição de diagnóstico:** `curl` passando não prova que o navegador passa. O proxy aguentava
+uma conexão e engasgava com concorrência; como `domcontentloaded` espera os scripts síncronos, a
+navegação estourava os 45 s. A mensagem do comando dizia "a sessão caiu", o que empurrava para
+"relogar" — conserto errado, porque a sessão estava viva.
+
+Os três alvos do navegador (`ridigital.org.br`, `rupe.tjmg.jus.br`, `servicos.receitafederal.gov.br`)
+respondem **direto** do IP novo. Reverter é uma linha: `RPA_PROXY_ATIVO=true` + recriar o contêiner.
+
+## 3. Por que o proxy residencial NÃO morreu
+
+O roteiro da migração previa que o IP brasileiro dispensaria o proxy. Em duas frentes deu o
+contrário: **origens que aceitavam o IP alemão recusam o IP do datacenter brasileiro.**
+
+### 3.1 CNDT / TST — 5 de 5 timeouts
+
+`cndt-certidao.tst.jus.br` responde `200` ao IP alemão e dá 5/5 timeouts ao IP novo; os demais hosts
+do TST devolvem `403` para ele. Pelo proxy residencial, `200` em 2,3 s. Não é rota (o `ping` já
+falhava dos dois lados — o TST bloqueia ICMP) e não é país.
+
+Ligado por `RPA_CNDT_VIA_PROXY_RESIDENCIAL=true`. Detalhe em [`rpa/cndt-tst.md`](rpa/cndt-tst.md).
+
+### 3.2 Nove TRTs barram o datacenter
+
+Medido no endpoint real do provider, com número inexistente (não cobra, não compra captcha):
+
+| Desfecho | Tribunais |
+|---|---|
+| **Direto** (`400`/`200` — a API respondeu) | 6, 8, 9, 10, 11, 15, 16, 18, 20, 23, 24 |
+| **`403` direto, `200` pelo proxy** | 2, 4, 5, 7, 13, 14, 17, 21, 22 |
+| **Ambíguo** — mantidos no proxy | 1 (`202`), 19 (`405`) |
+
+⚠️ **Sondar a página engana.** O TRT5 devolve `200` em `/consultaprocessual/` e `403` na API. Só a
+rota que o provider realmente chama vale como prova.
+
+Direto também é **mais rápido**: 0,03–0,2 s contra 1,8–7,5 s pelo proxy.
+
+O gate mora em `config/consultas.php`, por portal (`via_proxy_residencial`), e **o default é
+`true`** — o lado seguro: pagar banda é caro, `403` numa consulta paga é pior. `tests/Unit/Consultas/ProxyResidencialTest.php`
+trava a tabela para ninguém a mudar sem medir.
+
+### 3.3 eSAJ, eproc e os demais
+
+`www2.tjal`, `esaj.tjce`, `esaj.tjac`, `consultasaj.tjam`, `esaj.tjms`, `esaj.tjsp`, `eproc1g.trf6`
+e `eproc2g.trf6` responderam `200` **direto** no caminho de consulta. Eles ainda carregam
+`via_proxy => true` na config por medição antiga; **não foram alterados**.
+
+✅ **Promovido de candidato a FATO em 2026-09-10.** O que faltava era exercer o fluxo real, e ele
+foi exercido — `cpopg/search.do` e `cposg5/search.do` por `DOCPARTE`, pelo próprio `EsajProvider`,
+alternando `via_proxy` no runtime, mesmo CNPJ nas duas rotas:
+
+| portal · caderno | direto | pelo proxy BR |
+|---|---|---|
+| TJCE `cpopg` | 665 processos, 25 na página | 665, idêntico |
+| TJAC `cpopg` | 104 | 104 |
+| TJAM `cpopg` | 1 | 1 |
+| TJAL `cpopg` | 564 | — |
+
+Por `curl` puro o formulário também abre direto, com DNS em 0,02–0,37 s (TJAL 215 ms · TJCE 327 ms ·
+TJAC 573 ms · TJAM 395 ms). **Desligar o `via_proxy` desses portais é economia disponível**, e passou
+a ser decisão de operação, não de medição. Continua sem ser feito de propósito: é mudança de
+comportamento em produção e o proxy funciona.
+
+## 4. Como REFAZER a medição depois de trocar de servidor
+
+Esta é a parte que importa: a tabela acima envelhece no dia em que o IP mudar.
+
+```bash
+# 1. Qual IP as origens veem, direto e por cada proxy
+docker exec oficialdata-rpa-1 sh -c 'wget -qO- https://ifconfig.me/ip'   # saída do navegador
+curl -s https://ifconfig.me/ip                                            # saída do host
+
+# 2. PJe — o endpoint REAL, com número inexistente (não cobra, não compra captcha).
+#    400/204/200 = caminho livre · 403 = WAF barrando o IP
+UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36'
+for t in 1 2 4 5 6 7 8 9 10 11 13 14 15 16 17 18 19 20 21 22 23 24; do
+  printf '%-18s ' "trt$t"
+  curl -4 -s -o /dev/null -w '%{http_code}\n' --max-time 20 -A "$UA" \
+    -H 'X-Grau-Instancia: 1' -H "Referer: https://pje.trt$t.jus.br/consultaprocessual/" \
+    "https://pje.trt$t.jus.br/pje-consulta-api/api/processos/dadosbasicos/00000000000000000000"
+done
+
+# 3. Navegador — o teste que `curl` NÃO faz: página inteira, com concorrência.
+#    Compare com e sem proxy; o sintoma do proxy ruim é requisição pendurada, não erro.
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan rpa:canario --alvo=onr --sem-aviso
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan rpa:canario --alvo=cndt --sem-aviso
+```
+
+Depois de mexer em qualquer gate: `config:cache` em **todos** os contêineres (app, scheduler e cada
+worker — `bootstrap/cache` não é bind-mount) e `queue:restart`. Mexeu no `.env` do navegador?
+`docker compose up -d --force-recreate rpa`, porque a env vem do compose, não do arquivo.
+
+## 5. Log
+
+- **2026-09-10** — e-SAJ remedido pelo FLUXO REAL (§3.3), não mais pela borda: TJCE, TJAC e TJAM
+  devolvem a mesma relação por `DOCPARTE` com e sem proxy, e o total do TJCE (431 no 2º grau) e do
+  TJAC (10) reproduz exatamente a medição paga de 2026-09-02. O `via_proxy` desses portais virou
+  economia disponível. Comentários que atribuíam o proxy a "DNS que não resolve daqui" foram
+  corrigidos em `config/consultas.php` e no docblock do `EsajProvider` — o "daqui" era a Alemanha.
+- **2026-09-06** — Migração Alemanha → São Paulo. Proxy do navegador DESLIGADO (função extinta e
+  estava quebrando o ONR desde 05/09). Proxy residencial MANTIDO e agora também usado pela CNDT.
+  Onze TRTs liberados do proxy por medição; nove confirmados como dependentes dele. Método acima
+  registrado para a próxima troca de servidor.

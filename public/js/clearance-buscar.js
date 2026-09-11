@@ -699,7 +699,7 @@ function initClearanceBuscar() {
         if (!POSSUI_CLIENTES_DISPONIVEIS) {
             button.disabled = true;
             feedback.textContent = 'Cadastre ou regularize a empresa própria para consultar um documento.';
-            feedback.className = 'text-[11px] text-amber-700';
+            feedback.className = 'text-sm text-amber-700';
             count.textContent = '0';
             return;
         }
@@ -715,27 +715,27 @@ function initClearanceBuscar() {
         if (!clienteId) {
             button.disabled = true;
             feedback.textContent = 'Selecione o cliente associado antes de consultar.';
-            feedback.className = 'text-[11px] text-amber-700';
+            feedback.className = 'text-sm text-amber-700';
             return;
         }
 
         if (length === 0) {
             button.disabled = true;
             feedback.textContent = 'Cole a chave com 44 dígitos para consultar o documento do cliente selecionado.';
-            feedback.className = 'text-[11px] text-gray-500';
+            feedback.className = 'text-sm text-gray-500';
             return;
         }
 
         if (length < 44) {
             button.disabled = true;
             feedback.textContent = `Chave incompleta: faltam ${44 - length} dígito(s).`;
-            feedback.className = 'text-[11px] text-amber-700';
+            feedback.className = 'text-sm text-amber-700';
             return;
         }
 
         button.disabled = false;
         feedback.textContent = 'Chave válida (44 dígitos) e cliente associado. Pronto para consultar.';
-        feedback.className = 'text-[11px] text-green-700';
+        feedback.className = 'text-sm text-green-700';
     }
 
     input.addEventListener('input', updateState);

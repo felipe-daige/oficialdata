@@ -69,6 +69,13 @@ RUN apt-get update \
       fonts-crosextra-carlito \
       fonts-crosextra-caladea \
       fonts-cantarell \
+      # 🔴 poppler-utils = `pdftotext`. Entrou em 2026-09-09 para ler o VEREDITO das certidões que
+      # chegam em PDF (a do MPSP é a primeira). Extração manual de literais do PDF não serve nessa
+      # família: a fonte é CID e o `ToUnicode` é identidade, então o texto sai como substituição
+      # sequencial. O poppler resolve porque implementa o mapeamento de verdade — e por isso NÃO
+      # foi preciso OCR (tesseract chegou a ser cogitado; o binário aqui tem 52 KB contra ~30 MB
+      # do tesseract com o pacote de português).
+      poppler-utils \
  && wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
  && apt-get install -y --no-install-recommends /tmp/chrome.deb \
  && rm /tmp/chrome.deb \
@@ -92,13 +99,22 @@ ENV LANG=pt_BR.UTF-8 \
 # 🔴 O `CN` é o do EMISSOR e bate letra por letra. O apelido que o `certutil -L` lista termina em
 # " - ICP-Brasil"; o CN, não. Com o sufixo errado a política carrega, `chrome://policy` mostra
 # "Mandatory OK", e o modal abre assim mesmo.
+#
+# ✅ `jucesponline.sp.gov.br` entrou em 2026-09-09, e ele SUBSTITUI o gov.br em vez de depender
+# dele: o botão "Acesso por certificado" da JUCESP loga o e-CNPJ direto, sem passar pelo SSO — que
+# nesse fluxo serve um **hCaptcha invisível** (`size=invisible`) já na tela do CPF e não deixa a
+# senha nem ser digitada. Medido nos dois caminhos no mesmo dia. Sem esta linha o clique no botão
+# do certificado trava a corrida com `Runtime.callFunctionOn timed out` — que é o modal nativo,
+# exatamente o sintoma que o parágrafo acima descreve.
 ENV RPA_CHROMIUM=/usr/bin/google-chrome
 RUN mkdir -p /etc/opt/chrome/policies/managed \
  && printf '%s\n' \
     '{' \
     '  "AutoSelectCertificateForUrls": [' \
     '    "{\"pattern\":\"https://certificado.sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
-    '    "{\"pattern\":\"https://[*.]sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
+    '    "{\"pattern\":\"https://[*.]sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://jucesponline.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://[*.]jucesponline.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
     '  ]' \
     '}' \
     > /etc/opt/chrome/policies/managed/oficialdata-a1.json

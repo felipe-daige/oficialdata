@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
 use App\Services\Consultas\Contracts\FonteEntregaEmail;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Fontes\FonteCertidaoInfoSimples;
@@ -44,7 +45,7 @@ use App\Support\Documento;
  * A etapa 1 vai ao `AtendimentoAssistidoProvider` (aceita sem sair para a rede); a etapa 2 é a
  * trilha de E-MAIL já existente. Nenhuma máquina nova.
  */
-class CertidaoObitoFonte extends FonteCertidaoInfoSimples implements FonteEntregaEmail, FontePrecoDinamico
+class CertidaoObitoFonte extends FonteCertidaoInfoSimples implements FonteAtendimentoAssistido, FonteEntregaEmail, FontePrecoDinamico
 {
     public const CHAVE = 'certidao_obito';
 
@@ -248,5 +249,42 @@ class CertidaoObitoFonte extends FonteCertidaoInfoSimples implements FonteEntreg
     private function ufDoObito(array $alvo): ?string
     {
         return EmolumentoCrc::normalizar((string) ($alvo['uf'] ?? $alvo['uf_domicilio'] ?? ''));
+    }
+
+    // ── O que a fila do operador mostra. Ver `FonteAtendimentoAssistido`.
+
+    public function portalOperador(): string
+    {
+        return 'https://www.registrocivil.org.br/';
+    }
+
+    public function balcaoOperador(): string
+    {
+        return 'Cartório de Registro Civil de origem · pedido da certidão';
+    }
+
+    /** @return list<string> */
+    public function passosOperador(): array
+    {
+        return [
+            'Pedir a certidão ao cartório DE ORIGEM do assento (o que a busca de óbito identificou).',
+            'Pagar o emolumento da UF e registrar o protocolo aqui na fila.',
+            'Quando a certidão chegar, anexá-la por aqui; se vier no e-mail do pedido, o robô faz sozinho.',
+        ];
+    }
+
+    /**
+     * ⚠️ Rótulos da ORIGEM, não os nossos — o operador procura o campo com o nome que o formulário
+     * dela usa.
+     *
+     * @return array<string, string>
+     */
+    public function camposOperador(): array
+    {
+        return [
+            'nome' => 'Nome do falecido',
+            'municipio' => 'Município do cartório',
+            'uf' => 'UF',
+        ];
     }
 }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-30
+atualizado: 2026-09-10
 owner: OficialData
 tags: [verticais, utam, expansao-fontes, rpa, cliente]
 ---
@@ -85,8 +85,8 @@ federal e a CNDT. A medição está em F0.
 | Protesto · CENPROT-SP | ✅ cartórios de SP, com detalhe por título | ✅ |
 | Protesto · IEPTB nacional (país inteiro) | ✅ **NO AR 2026-08-27** — trocou de fornecedor: saiu da InfoSimples (pausada em `615`, exigia login GOV.BR do solicitante e tinha 80 req/dia) e passou para a **Direct Data** (`ProtestosOnline`), que lê o mesmo IEPTB sem login. Uma linha por TÍTULO, com data e valor | ✅ |
 | Protesto · dívida ativa MG (SEFAZ-MG) | ✅ | ✅ |
-| Cível SP | ✅ **NO AR 2026-08-30** — `certidao_tjsp_civel` (distribuição cível em geral) e `certidao_tjsp_falencias`, pela família `pedido-certidao` → `obter-certidao`, **sem GOV.BR**. A `certidao_tjsp` velha (`pedido-civel`) saiu da vitrine: era ela que cobrava o pedido sem o tribunal entregar o download. Provadas ponta a ponta, PDF conferido | ✅ idem, mais `certidao_tjsp_inventarios` |
-| Criminal SP | — (PJ não tem antecedente criminal) | ✅ **duas portas, e são coisas diferentes.** `antecedentes_pf` (Polícia Federal) e, desde 2026-08-30, as certidões do TRIBUNAL: `certidao_tjsp_criminal` (ações criminais distribuídas) e `certidao_tjsp_execucao_penal`. ❌ `antecedentes_sp` (atestado da SSP-SP) segue **sem vender** — desligado por env, e exige RG paulista. ⚠️ As do TJSP exigem RG (de qualquer estado), gênero e nome da mãe; a criminal pede também o nascimento |
+| Cível SP | ✅ **NO AR, e são DUAS por natureza desde 2026-09-10.** O acervo do TJSP está partido em SAJ e eproc, que não se enxergam: `certidao_tjsp_civel` + `certidao_tjsp_falencias` (SAJ, `pedido-certidao`, sem GOV.BR) **e** `certidao_tjsp` (eproc, `pedido-civel`). O PDF de cada uma manda complementar com a outra — vender só uma entrega metade do 1º grau. Provadas ponta a ponta, PDFs conferidos | ✅ idem, mais `certidao_tjsp_inventarios` |
+| Criminal SP | ✅ **PJ TEM certidão criminal de distribuição** (o "—" anterior estava errado): `certidao_tjsp_criminal` e `certidao_tjsp_criminal_eproc` vendem em PJ desde 2026-09-10, PDF conferido | ✅ **duas portas, e são coisas diferentes.** `antecedentes_pf` (Polícia Federal) e, desde 2026-08-30, as certidões do TRIBUNAL: `certidao_tjsp_criminal` (SAJ) — mais `certidao_tjsp_criminal_eproc` (eproc) desde 2026-09-10, que o PDF manda somar à do SAJ — e `certidao_tjsp_execucao_penal`. ❌ `antecedentes_sp` (atestado da SSP-SP) segue **sem vender** — desligado por env, e exige RG paulista. ⚠️ As do TJSP exigem RG (de qualquer estado), gênero e nome da mãe; a criminal pede também o nascimento |
 | Fiscal SP | ✅ PGE-SP dívida ativa · PGE-SP CNDT · CADIN municipal | ✅ **PGE-SP dívida ativa liberada 2026-08-24** (smoke `612`) · PGE-SP CNDT · CADIN municipal |
 | Cível/criminal **federal de MG** | ✅ TRF6 cível + criminal | ✅ |
 | Cível/criminal **estadual de MG** | ✅ **NO AR desde 2026-08-27** — `certidao_tjmg_civel` e `certidao_tjmg_criminal`, pelo **RUPE** (`rupe.tjmg.jus.br`), R$ 0 de provedor. O `403` era só do host institucional `www.tjmg.jus.br`. Pedido real protocolado e **liberado no mesmo minuto** (solicitação `202608270035507109`), PDF com brasão e código de autenticação, validade de 90 dias. A certidão é **POR COMARCA**, escolhível na tela, e desde 2026-08-28 os **853 municípios de MG** resolvem a comarca sozinhos. ✅ **As DUAS naturezas estão no ar.** A criminal saiu da venda por algumas horas em 2026-08-28, porque o primeiro pedido criminal real devolveu uma certidão CÍVEL — entregar cível como criminal viraria ficha criminal limpa falsa. A causa não era a ordem dos controles na tela (hipótese medida e refutada): era a espera, um sleep cego que não garantia a resposta do RichFaces, então o cliente mostrava CRIMINAL e o servidor ficava no default. Corrigido no mesmo dia e **provado com PDF real** (solicitação `202608280035512616`, "CERTIDÃO CRIMINAL E DE EXECUÇÃO PENAL NEGATIVA"), com um guard novo: `RpaTjmgProvider::exigirNatureza` recusa a entrega, estorna e descarta o arquivo se o PDF liberado não for da natureza pedida. [`advocacia/certidao-tjmg-rupe.md`](advocacia/certidao-tjmg-rupe.md) | ✅ idem |
@@ -114,8 +114,13 @@ federal e a CNDT. A medição está em F0.
    criminal. As cinco foram protocoladas e baixadas na primeira conferência, com o PDF de cada uma
    conferido contra o modelo pedido. Ver
    [`advocacia/certidoes-distribuicao-tjsp.md`](advocacia/certidoes-distribuicao-tjsp.md).
-   ⚠️ A de falências avisa, no próprio texto, que precisa ser complementada pela certidão de
-   Comarcas e Turmas Recursais — que é outro documento, e continua sem caminho.
+   ✅ **E a complementar JÁ SAI — corrigido em 2026-09-11.** Esta linha dizia que a certidão de
+   Comarcas e Turmas Recursais "continua sem caminho"; ela **vende desde 2026-09-10**. O acervo do
+   TJSP está partido em dois sistemas (SAJ e eproc) e nós cobrimos **os dois**, no cível e no
+   criminal: `certidao_tjsp` (Cível TJSP — eproc) e `certidao_tjsp_criminal_eproc` (Criminal TJSP —
+   eproc), ao lado das do SAJ. O próprio tribunal manda somar, e a frase sai impressa nos PDFs —
+   conferida nas certidões 2502822 (cível) e 2515707 (criminal). Para uma resposta completa de 1º
+   grau em SP, são **duas certidões por natureza**, e o cliente precisa saber disso na proposta.
 
 ## O comprovante das origens que não emitem documento (2026-08-25)
 
@@ -415,10 +420,16 @@ Contrato, as 6 armadilhas e o rito de município novo:
 hosts, o solucionador e as 5 armadilhas em
 [`../plataforma/rpa/junta-comercial-ro.md`](../plataforma/rpa/junta-comercial-ro.md).
 
-- [x] **ES está FORA DO ALCANCE DA NOSSA REDE.** Todo serviço da JUCEES mora em
-      `simplifica.es.gov.br`, que dá *drop* silencioso no nosso IP (Hetzner/Alemanha) e
-      `ECONNREFUSED` num IP dos EUA — cerca por geo/ASN. `jucees.es.gov.br` responde, mas só tem
-      menu. Sem saída de rede no Brasil, ES não é implementável
+- [x] ~~**ES está FORA DO ALCANCE DA NOSSA REDE.**~~ 🔴 **REABRIU EM 2026-09-10 — a cerca era
+      geo/ASN e nós mudamos de lado dela.** O veto dizia: todo serviço da JUCEES mora em
+      `simplifica.es.gov.br`, que dava *drop* silencioso no nosso IP (Hetzner/**Alemanha**) e
+      `ECONNREFUSED` num IP dos EUA. Com a produção em São Paulo desde 2026-09-06, o mesmo host
+      responde **`200` em 0,15 s, direto**.
+      ⚠️ Medição de BORDA, não de fluxo: foram 1,4 KB de resposta na raiz, e o caminho real da
+      consulta (formulário, sessão, captcha) não foi exercido. Vale como **destravamento a
+      investigar**, não como "ES implementável" — a mesma disciplina que
+      [`../plataforma/egresso-e-proxies.md`](../plataforma/egresso-e-proxies.md) §3.3 aplicou ao
+      e-SAJ antes de promover borda a fato
 - [x] **RO responde e foi mapeado inteiro**: portal `www.empresafacil.ro.gov.br` (**Sigfácil**, da
       Vox — mesma plataforma de ES/PB/MA/SE/PR/AL, então um adapter serviria vários estados), API
       legado em `legacy.…/sigfacil`, login por OIDC do gov.br (`client_id=auth.empresafacil.ro.gov.br`)

@@ -477,7 +477,7 @@ it('não reaponta investigação que já tem documento', function () {
     expect($investigacao->fresh()->alvo_documento)->toBe('08403652178');
 });
 
-it('fecha as duas rotas para quem não é admin e para investigação alheia', function () {
+it('recusa investigação alheia e respeita o gate quando o produto está fechado', function () {
     $dono = usuarioPorNome();
     $investigacao = investigacaoSoNome($dono);
     $outro = usuarioPorNome();
@@ -485,6 +485,9 @@ it('fecha as duas rotas para quem não é admin e para investigação alheia', f
     $this->actingAs($outro)
         ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/definir', ['documento' => '52998224725'])
         ->assertStatus(404);
+
+    // O rollout é configuração operacional; não herdar a abertura do ambiente.
+    config()->set('busca_bens.publica', false);
 
     $this->actingAs(User::factory()->create(['is_admin' => false]))
         ->postJson('/app/investigacao/'.$investigacao->id.'/alvo/buscar', [

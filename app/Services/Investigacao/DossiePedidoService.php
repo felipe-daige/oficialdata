@@ -37,6 +37,10 @@ final class DossiePedidoService
 
     public function precoPara(User $user): float
     {
+        if ($this->entitlements->consumoGratuito($user)) {
+            return 0.0;
+        }
+
         $codigo = $this->entitlements->planFor($user)->codigo;
 
         return in_array($codigo, self::PLANOS_COM_DOSSIE_INCLUSO, true) ? 0.0 : self::PRECO;

@@ -1614,7 +1614,8 @@ class DashboardController extends Controller
             'assinaturaAtual' => $assinatura,
             'mpPublicKey' => (string) config('services.mercadopago.public_key'),
             'mpTetoCentavos' => (int) config('services.mercadopago.preapproval_teto_centavos', 400000),
-            'whatsappUrl' => (string) config('support.whatsapp_url'),
+            // Checkout assistido de assinatura é VENDA, não defeito: canal comercial.
+            'whatsappUrl' => (string) config('support.comercial_whatsapp_url'),
         ];
 
         if ($this->isAjaxRequest($request)) {

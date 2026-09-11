@@ -258,9 +258,17 @@ done
 while IFS=$'\t' read -r chave quando; do
     [ -z "$chave" ] && continue
     case " $ativos_agora " in *" $chave "*) continue ;; esac
-    if envia "[OK] VPS OficialData: $chave normalizou" \
-        "$(printf 'A condição "%s" saiu do limiar.\nEsteve ativa desde %s.\n\n%s\n' \
-            "$chave" "$(date -d "@$quando" -Is)" "$(retrato)")"; then
+    assunto="[OK] VPS OficialData: $chave normalizou"
+    mensagem="A condição \"$chave\" saiu do limiar."
+    if [ "$chave" = "container_fora" ]; then
+        # Sem resposta do Docker, não é possível confirmar que os serviços voltaram.
+        [ "$docker_disponivel" = "true" ] || continue
+        assunto="[OK] VPS OficialData: servidor voltou a operar"
+        mensagem="O servidor voltou a operar: todos os serviços críticos monitorados estão em execução e nenhum está marcado como unhealthy pelo Docker."
+    fi
+    if envia "$assunto" \
+        "$(printf '%s\nAlerta registrado desde %s.\n\n%s\n' \
+            "$mensagem" "$(date -d "@$quando" -Is)" "$(retrato)")"; then
         grep -v "^$chave	" "$ESTADO" > "$ESTADO.tmp" 2>/dev/null
         mv "$ESTADO.tmp" "$ESTADO"
     fi

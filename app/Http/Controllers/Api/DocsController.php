@@ -69,11 +69,9 @@ class DocsController extends Controller
             'voltarUrl' => Marca::urlApi('/docs'),
             'voltarRotulo' => 'Documentação',
             'suporteUrl' => 'mailto:'.Marca::emailSuporte(),
-            'avisoTopo' => 'Os preços desta página são de <strong>tabela, sem assinatura</strong> — plano '
-                .'reduz o valor por consulta, e fonte de repasse cobra o emolumento da UF do alvo. O número '
-                .'que vale é o do <code class="font-mono bg-gray-100 rounded px-1">POST /'
+            'avisoTopo' => 'Confira o preço antes de iniciar a pesquisa. Envie <code class="font-mono bg-gray-100 rounded px-1">POST /'
                 .e(config('api.versao', 'v1')).'/orcamento/'.e($spec->slug())
-                .'</code>, calculado sobre o alvo real e sem cobrar.',
+                .'</code> com os dados que deseja pesquisar. O orçamento informa o valor e a disponibilidade, sem cobrar.',
             'seo' => [
                 'title' => $spec->nome().' — API de consulta | '.Marca::nome(),
                 'description' => $spec->resumo(),

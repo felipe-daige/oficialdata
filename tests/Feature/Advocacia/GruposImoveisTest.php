@@ -19,6 +19,10 @@ it('não publica mais o balde único que misturava registro com propriedade rura
 it('põe as fontes de registro num grupo que não promete propriedade rural', function () use ($fontesDoGrupo) {
     expect(config('advocacia.grupos.imoveis_registro.label'))->toBe('Registro de imóveis');
 
+    // O grupo cresceu com o checklist de imóvel urbano de São Paulo (Anexo I do cliente): as seis
+    // do GeoSampa entram pelo MESMO SQL do `pref_sp_valor_referencia`, e a certidão de obra fecha a
+    // lista. Ficam aqui, e não em `ambiental` ou nas certidões federais, porque a pergunta é a
+    // mesma das três primeiras — o que pesa sobre ESTE imóvel.
     expect($fontesDoGrupo('imoveis_registro'))->toBe([
         'pesquisa_previa_bens',
         'registradores_matricula',
@@ -26,6 +30,21 @@ it('põe as fontes de registro num grupo que não promete propriedade rural', fu
         'spu_dados_imoveis',
         'spu_certidao_imoveis',
         'pref_sp_valor_referencia',
+        'geosampa_melhoramento_viario',
+        'geosampa_tombamento',
+        'geosampa_areas_contaminadas',
+        'geosampa_geotecnico',
+        'geosampa_desapropriacao',
+        'geosampa_metro_cptm',
+        // As três achadas varrendo o WFS em 2026-09-09, que a planilha do cliente NÃO pede: imóvel
+        // notificado por função social (PEUC), TCA e vegetação significativa. Mesmo grupo pela mesma
+        // razão das seis acima — a pergunta é "o que pesa sobre ESTE imóvel".
+        'geosampa_imovel_notificado',
+        'geosampa_tca',
+        'geosampa_vegetacao_significativa',
+        // Única CERTIDÃO do grupo (as demais são dado cartográfico) e única FEDERAL: o CNO é
+        // cadastro da Receita, então a obra pode estar em qualquer município.
+        'cnd_obra',
     ]);
 });
 

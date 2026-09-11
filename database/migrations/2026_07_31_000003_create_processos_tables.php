@@ -161,6 +161,8 @@ return new class extends Migration
             // avisar antes de o prazo começar a correr.
             $table->date('prazo_inicio_em')->nullable();
 
+            // Captura inicial e ampliação do histórico não são movimentações novas.
+            $table->boolean('historica')->default(false);
             $table->timestamp('detectada_em')->nullable();
             $table->timestamp('notificada_em')->nullable();
             // Fila do aviso de VÉSPERA (um dia antes de `prazo_inicio_em`). Coluna separada de

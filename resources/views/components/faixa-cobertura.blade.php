@@ -26,7 +26,7 @@
      Spec: docs/plataforma/design-system/README.md --}}
 <div {{ $attributes->merge(['class' => 'mb-4 bg-white rounded border border-gray-300 overflow-hidden']) }}>
     <div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span class="text-[10px] font-semibold text-gray-500 uppercase tracking-widest shrink-0">{{ $titulo }}</span>
+        <span class="text-sm font-semibold text-gray-500 shrink-0">{{ $titulo }}</span>
 
         @if(empty($tribunais))
             <span class="text-sm text-gray-500">{{ $vazio }}</span>
@@ -35,7 +35,7 @@
                 @foreach($tribunais as $item)
                     {{-- Chip do tribunal: sigla em peso, grau em normal ao lado. O mesmo desenho da
                          lista de dentro do modal — a faixa é o resumo dela, não outro objeto. --}}
-                    <span class="px-2 py-1 rounded text-xs font-semibold"
+                    <span class="px-2 py-1 rounded text-sm font-semibold"
                           style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-action)"
                           title="{{ $item['descricao'] }} — {{ implode(' e ', array_map(fn ($g) => $g.'º grau', $item['graus'])) }}">
                         {{ $item['sigla'] }}

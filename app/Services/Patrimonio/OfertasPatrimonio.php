@@ -247,9 +247,23 @@ class OfertasPatrimonio
             // documento que ela não entrega. Visto no render de 2026-08-23.
             $incraNaoConfirma = $chave === 'registradores_matricula' && ($registro['confirmado'] ?? null) === false;
 
-            $oferta['rotulo'] = $incraNaoConfirma
-                ? 'Ver a matrícula '.trim((string) ($registro['matricula'] ?? '')).' assim mesmo'
-                : $oferta['titulo'];
+            // 🔴 A ressalva mora no BOTÃO, não no título (2026-09-05). Ela ficava no `rotulo`, e o
+            // rótulo é o TÍTULO da oferta nas duas telas — o que produzia "Ver a matrícula 4528
+            // assim mesmo" como nome de um produto que se chama "Visualização da matrícula", e
+            // deixava o canvas com um CTA genérico ("Cotar visualização") justamente no caso em
+            // que o clique aposta emolumento. Separando os dois, o título volta a nomear o produto
+            // (com o número da matrícula, que é o que o usuário procura) e a advertência vai para
+            // onde a regra sempre quis que ela estivesse: quem age lê o botão.
+            $oferta['rotulo'] = $oferta['titulo'].($incraNaoConfirma
+                ? ' '.trim((string) ($registro['matricula'] ?? ''))
+                : '');
+
+            if ($incraNaoConfirma) {
+                $oferta['botao'] = 'Cotar assim mesmo';
+                // Versão curta para selo. A frase inteira continua em `ressalva`, ao lado do botão;
+                // esta é a que cabe num chip sem virar parágrafo dentro de um chip.
+                $oferta['alerta'] = 'O INCRA não confirma este registro';
+            }
 
             // A frase mora aqui, não no template: as duas telas que vendem esta oferta precisam
             // dizer a MESMA coisa, e é ela que separa "documento que esclarece" de "documento que

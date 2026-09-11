@@ -65,10 +65,10 @@
     data-assinatura-ativa="{{ $assinaturaAtiva ? 'true' : 'false' }}"
 >
     <x-slot:badges>
-        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $situacaoBadge['hex'] }}">
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $situacaoBadge['hex'] }}">
             {{ $situacaoBadge['label'] }}
         </span>
-        <span class="whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: {{ $regimeBadge['hex'] }}">
+        <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $regimeBadge['hex'] }}">
             {{ $regimeBadge['label'] }}
         </span>
     </x-slot:badges>
@@ -76,7 +76,7 @@
     <x-slot:resumo>
         <x-cockpit.indicadores :itens="$resumoParticipante" />
         @if($reatribuicao)
-            <p class="px-4 py-2 sm:px-5 border-t border-gray-200 text-[11px] text-gray-500">
+            <p class="px-4 py-2 sm:px-5 border-t border-gray-200 text-sm text-gray-500">
                 @if(($reatribuicao['motivo'] ?? null) === 'cliente_da_importacao_definido')
                     Veio do cliente <strong>{{ $reatribuicao['de_cliente_nome'] ?? 'sem nome' }}</strong>, ao definir o cliente da importação{{ $reatribuidoEm ? ' em '.$reatribuidoEm : '' }}.
                 @else
@@ -86,6 +86,14 @@
         @endif
     </x-slot:resumo>
 
+
+    <x-download-overlay id="download-overlay-participante-show" texto="Gerando arquivo…" />
+
+    @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
+
+    {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há
+         pendência, não editar o cadastro. Antes deste bloco descer, a primeira coisa da
+         página era uma fileira de botões de cadastro. --}}
     <x-proximos-passos
         titulo="Ações do participante"
         descricao="Consulte, atualize ou compartilhe os dados deste cadastro."
@@ -153,15 +161,11 @@
         </a>
     </x-proximos-passos>
 
-    <x-download-overlay id="download-overlay-participante-show" texto="Gerando arquivo…" />
-
-    @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
-
 
     @if($assinaturaAtiva)
         <x-cockpit.secao titulo="Gestão do Monitoramento" subtitulo="Configuração operacional deste participante.">
             <x-slot:acao>
-                <span class="whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style="background-color: #047857">Assinatura Ativa</span>
+                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #047857">Assinatura Ativa</span>
             </x-slot:acao>
             <x-cockpit.dados :itens="[
                 ['label' => 'Plano', 'valor' => $assinaturaAtiva->plano->nome ?? '—'],
@@ -188,7 +192,7 @@
     <x-slot:corpo>
         <form id="form-criar-assinatura" class="px-4 sm:px-5 py-4 space-y-4">
             <div>
-                <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Selecione o Plano</label>
+                <label class="block text-sm font-semibold text-gray-600 mb-2">Selecione o Plano</label>
                 <select name="plano_id" id="select-plano-assinatura" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400" required>
                     <option value="">Selecione...</option>
                     @foreach($planos as $plano)
@@ -199,7 +203,7 @@
                 </select>
             </div>
             <div>
-                <label class="block text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Frequência</label>
+                <label class="block text-sm font-semibold text-gray-600 mb-2">Frequência</label>
                 <select name="frequencia" id="select-frequencia" class="w-full px-3 py-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-gray-400 focus:border-gray-400" required>
                     <option value="diario" @disabled($freqMinDias > 1)>Diária @if($freqMinDias > 1)— requer plano superior @endif</option>
                     <option value="semanal" @disabled($freqMinDias > 7)>Semanal @if($freqMinDias > 7)— requer plano superior @endif</option>
@@ -207,14 +211,14 @@
                     <option value="mensal" @selected($freqMinDias > 15)>Mensal</option>
                 </select>
                 @if($freqMinDias > 1)
-                    <p class="text-[11px] text-gray-400 mt-1">Seu plano permite no máximo a cada {{ $freqMinDias }} dias. Faça upgrade para monitorar com mais frequência.</p>
+                    <p class="text-sm text-gray-500 mt-1">Seu plano permite no máximo a cada {{ $freqMinDias }} dias. Faça upgrade para monitorar com mais frequência.</p>
                 @endif
             </div>
             {{-- Quem é o participante já está no subtítulo da faixa; aqui fica só o documento, que
                  é o que se confere antes de assinar. --}}
             <div class="bg-gray-50 border border-gray-200 rounded px-3 py-2">
                 <p class="text-sm font-semibold text-gray-900">{{ $participante->razao_social ?? $participante->cnpj_formatado }}</p>
-                <p class="text-xs text-gray-500 font-mono">{{ $participante->cnpj_formatado }}</p>
+                <p class="text-sm text-gray-500 font-mono">{{ $participante->cnpj_formatado }}</p>
             </div>
         </form>
     </x-slot:corpo>

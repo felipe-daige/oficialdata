@@ -6,7 +6,7 @@ use App\Services\Consultas\Providers\InfoSimplesProvider;
 use Illuminate\Console\Command;
 
 /**
- * Probe da F0 nº 1 do vertical imobiliária (`docs/verticais/imobiliaria.md`): a credencial de
+ * Probe da F0 nº 1 do vertical imobiliária (`docs/verticais/imobiliaria/README.md`): a credencial de
  * `pref/sp/sao-paulo/dados-imovel` precisa ser do **proprietário** do imóvel, ou a credencial de
  * SISTEMA consulta imóvel de terceiro?
  *

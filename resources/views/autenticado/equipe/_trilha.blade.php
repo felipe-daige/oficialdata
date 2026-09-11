@@ -16,7 +16,7 @@
 @if($eventos->isEmpty())
     <div class="px-4 py-10 text-center">
         <p class="text-sm text-gray-500">{{ $vazio }}</p>
-        <p class="text-[11px] text-gray-400 mt-1">A trilha registra páginas abertas, downloads, alterações, consumo de saldo e tentativas barradas.</p>
+        <p class="text-sm text-gray-500 mt-1">A trilha registra páginas abertas, downloads, alterações, consumo de saldo e tentativas barradas.</p>
     </div>
 @else
     <ul class="divide-y divide-gray-200">
@@ -32,11 +32,11 @@
             @endphp
             <li class="px-4 py-2.5 flex items-start gap-3 hover:bg-gray-50">
                 <div class="w-[86px] shrink-0 pt-0.5">
-                    <p class="text-[11px] font-semibold text-gray-700 tabular-nums">{{ $evento->created_at?->format('d/m H:i') }}</p>
-                    <p class="text-[10px] text-gray-400">{{ $evento->created_at?->locale('pt_BR')->diffForHumans(['short' => true]) }}</p>
+                    <p class="text-sm font-semibold text-gray-700 tabular-nums">{{ $evento->created_at?->format('d/m H:i') }}</p>
+                    <p class="text-sm text-gray-500">{{ $evento->created_at?->locale('pt_BR')->diffForHumans(['short' => true]) }}</p>
                 </div>
 
-                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide text-white whitespace-nowrap"
+                <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded text-sm font-semibold text-white whitespace-nowrap"
                       style="background-color:{{ $negado ? '#b91c1c' : $hex }}">{{ $verbo }}</span>
 
                 <div class="min-w-0 flex-1">
@@ -50,7 +50,7 @@
                         <p class="text-sm {{ $negado ? 'text-red-700' : 'text-gray-900' }} break-words">{{ $objeto }}</p>
                     @endif
 
-                    <p class="text-[11px] text-gray-400 mt-0.5">
+                    <p class="text-sm text-gray-500 mt-0.5">
                         @if($mostrarPessoa)
                             <span class="font-medium text-gray-500">{{ $evento->ator?->name ?? 'Sistema' }} {{ $evento->ator?->sobrenome }}</span>
                             @if($evento->ip) · @endif

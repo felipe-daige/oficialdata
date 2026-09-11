@@ -48,7 +48,9 @@ class EmissaoRepresadaNotification extends Notification implements ShouldQueue
         // Canal direto durante a espera. Vale nos dois sentidos: o cliente sai do escuro sem abrir
         // chamado, e a mensagem dele funciona como SEGUNDO aviso de que o crédito no portal acabou
         // — o primeiro é o e-mail automático ao admin, que pode passar batido numa caixa cheia.
-        if (($whatsapp = trim((string) config('support.whatsapp_url'))) !== '') {
+        // É o canal COMERCIAL: pedido parado é atendimento, não defeito da plataforma. O aviso do
+        // crédito, portanto, depende de quem atende escalar — ver `_contato-espera.blade.php`.
+        if (($whatsapp = trim((string) config('support.comercial_whatsapp_url'))) !== '') {
             $mail->line('Se for urgente, fale com a gente: '.$whatsapp);
         }
 

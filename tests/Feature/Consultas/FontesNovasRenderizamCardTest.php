@@ -37,6 +37,11 @@ beforeEach(function () {
     // nó remoto é neutralizada pelo cache para o teste não sair para a rede.
     config()->set('rpa.token', 'test-token');
     \Illuminate\Support\Facades\Cache::put('cnd_federal_direta:no_vivo', 1, 60);
+    // O dataset `CEAF` abaixo é a fixture REVENDA (`data[0]['sancoes'] = ['DEMISSÃO']`), igual
+    // CEPIM/Leniência — pinar de volta pra `infosimples` (native é `portal_transparencia` desde
+    // 2026-09-05) mede o shape que este dataset entry foi escrito para exercitar. CEIS/CNEP não
+    // precisam do pin: os dois já foram reescritos em formato NATIVO no smoke pago de 2026-09-02.
+    config()->set('consultas.ceaf_provider', 'infosimples');
 });
 
 /**

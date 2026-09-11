@@ -12,7 +12,12 @@ namespace App\Services\Consultas\Fontes\Advocacia;
  *
  * ## Medido em 2026-09-01
  *
- * - Direto do host alemão: DNS resolve, conexão **estoura o tempo**.
+ * - Direto do host ALEMÃO (medição de 2026-09-01): DNS resolve, conexão **estoura o tempo**.
+ *
+ * ✅ **Remedido em 2026-09-10, do host de São Paulo: responde DIRETO, sem proxy.** A produção saiu
+ * da Alemanha em 2026-09-06, e a relação por `DOCPARTE` sai idêntica pelas duas rotas (TJCE 431 e
+ * TJAC 10, exatos, batendo com a medição de 2026-09-02). `via_proxy` segue LIGADO por decisão de
+ * operação — desligar é mudança de comportamento e o proxy funciona —, não por falta de rota.
  * - Pelo proxy BR (VM Oracle de São Paulo, a mesma do RPA): `200`, **2.000 processos** na relação
  *   por CNPJ, 25 itens na página — o MESMO parser do TJSP, sem uma linha de ajuste.
  *

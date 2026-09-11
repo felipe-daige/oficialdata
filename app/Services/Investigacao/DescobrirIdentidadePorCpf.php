@@ -50,8 +50,7 @@ class DescobrirIdentidadePorCpf
         string $finalidade,
         string $idempotencia,
         ?string $tabId = null,
-    ): array
-    {
+    ): array {
         $cpf = Cpf::digitos($cpf);
 
         if (! Cpf::valido($cpf)) {
@@ -64,8 +63,9 @@ class DescobrirIdentidadePorCpf
             $user->accountOwner()->id,
         ), 2);
 
+        $ownerId = (int) $user->accountOwner()->id;
         $chave = 'investigacao:identidade-cpf:'.hash('sha256', implode('|', [
-            $user->accountOwner()->id,
+            $ownerId,
             $cpf,
             $idempotencia,
             $tabId ?? 'sem-preconsulta',
@@ -82,21 +82,15 @@ class DescobrirIdentidadePorCpf
         // O que já se sabe não se compra de novo. O perfil PF é durável e escopado por CPF: quem
         // pagou uma vez pela identidade não paga na segunda tentativa de abrir o mesmo quadro,
         // nem que ela venha com uma chave de idempotência nova.
-        $conhecida = $this->identidadesPf->identidadeConhecida($cpf);
-
-        if (trim((string) ($conhecida['nome'] ?? '')) !== '') {
-            return [
-                'preco' => 0.0,
-                'cpf' => $cpf,
-                'nome' => $conhecida['nome'],
-                'nascimento' => $conhecida['birthdate'] ?? null,
-                'sexo' => null,
-                'mae' => $conhecida['nome_mae'] ?? null,
-                'do_cache' => true,
-            ];
+        if (($resultadoConhecido = $this->resultadoConhecido($cpf)) !== null) {
+            return $resultadoConhecido;
         }
 
-        $lock = Cache::lock($chave.':lock', (int) config('telegram.skynet.timeout', 90) + 30);
+        // A resposta idempotente continua presa à chave HTTP, mas a trava de execução precisa ser
+        // NATURAL: conta + CPF. Duas abas usam chaves diferentes; travar pela idempotência deixava
+        // ambas debitar e chamar a origem antes de uma delas gravar o perfil durável.
+        $chaveLock = 'investigacao:identidade-cpf:lock:'.hash('sha256', "{$ownerId}|{$cpf}");
+        $lock = Cache::lock($chaveLock, (int) config('telegram.skynet.timeout', 90) + 30);
 
         if (! $lock->get()) {
             throw new RuntimeException('Esta busca já está em andamento. Aguarde a resposta antes de tentar novamente.');
@@ -105,6 +99,12 @@ class DescobrirIdentidadePorCpf
         try {
             if (is_array($anterior = Cache::get($chave))) {
                 return $anterior;
+            }
+
+            // Outra aba pode ter concluído entre a leitura anterior e a aquisição da trava.
+            // Reconsultar o perfil aqui fecha a janela de dupla cobrança sem depender do browser.
+            if (($resultadoConhecido = $this->resultadoConhecido($cpf)) !== null) {
+                return $resultadoConhecido;
             }
 
             if ($preco > 0 && ! $this->saldo->deduct(
@@ -189,5 +189,30 @@ class DescobrirIdentidadePorCpf
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * @return array{preco: float, cpf: string, nome: string, nascimento: ?string, sexo: null,
+     *               mae: ?string, pai?: ?string, do_cache: true}|null
+     */
+    private function resultadoConhecido(string $cpf): ?array
+    {
+        $conhecida = $this->identidadesPf->identidadeConhecida($cpf);
+        $nome = trim((string) ($conhecida['nome'] ?? ''));
+
+        if ($nome === '') {
+            return null;
+        }
+
+        return array_filter([
+            'preco' => 0.0,
+            'cpf' => $cpf,
+            'nome' => $nome,
+            'nascimento' => $conhecida['birthdate'] ?? null,
+            'sexo' => null,
+            'mae' => $conhecida['nome_mae'] ?? null,
+            'pai' => $conhecida['nome_pai'] ?? null,
+            'do_cache' => true,
+        ], fn ($valor, $chave) => $chave !== 'pai' || $valor !== null, ARRAY_FILTER_USE_BOTH);
     }
 }

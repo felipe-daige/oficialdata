@@ -24,8 +24,10 @@
     ]);
 @endphp
 
+@include('autenticado.consulta.partials._resultado-estilos')
+
 <div
-    class="min-h-screen bg-gray-100"
+    class="consulta-resultado min-h-screen bg-gray-100"
     id="consulta-lote-detalhe-root"
     data-status="{{ $statusLote }}"
     data-tab-id="{{ $lote->tab_id ?? '' }}"
@@ -39,19 +41,18 @@
          processando (updated_at), não da consulta original (created_at) — senão marcaria horas. --}}
     data-iniciado-em="{{ optional($statusLote === 'processando' ? $lote->updated_at : $lote->created_at)->timestamp }}"
 >
-    <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <div class="consulta-resultado__pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+        <div class="consulta-resultado__cabecalho mb-4 sm:mb-6 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
-                <a href="/app/consulta/historico" data-link class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 hover:underline mb-3">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                    </svg>
-                    Voltar para histórico
-                </a>
-                <h1 class="text-xl font-bold text-gray-900">Resultado da consulta</h1>
-                <p class="text-sm text-gray-600 mt-1">Veja primeiro o que foi encontrado. Dados técnicos e comprovantes ficam disponíveis no resultado completo.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Resultado da consulta</h1>
+                <div class="consulta-resultado__contexto">
+                    <span>Consulta nº {{ $lote->id }}</span>
+                    @if($lote->created_at)
+                        <span>Solicitada em {{ $lote->created_at->format('d/m/Y · H:i') }}</span>
+                    @endif
+                </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="consulta-resultado__acoes-topo flex flex-wrap items-center gap-2">
                 {{-- Enquanto ainda não existe resultado navegável, preserva a saída que sempre
                      esteve no cabeçalho. No estado final ela desce para "Próximos passos" e não
                      aparece duplicada. --}}
@@ -65,10 +66,8 @@
                         <span>Nova consulta</span>
                     </a>
                 @endif
-                {{-- O badge de status só aparece enquanto o lote NÃO terminou: em lote finalizado ele
-                     repetia o que a própria página já mostra (resultados + Exportar). Nos estados
-                     Pendente/Processando/Erro é a única indicação no topo — não remover. --}}
-                @if($statusLote !== 'finalizado')
+                {{-- Durante a espera, o cartão de progresso já informa o andamento. --}}
+                @if(! in_array($statusLote, ['pendente', 'processando', 'finalizado'], true))
                     <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">
                         {{ $statusMeta['label'] }}
                     </span>
@@ -221,143 +220,7 @@
                 }
             @endphp
 
-            {{-- Uma só barra para as quatro decisões pós-resultado. Antes Exportar/Nova consulta
-                 ficavam no cabeçalho e Reconsultar/Monitorar numa faixa de 11px perto do resultado:
-                 no desktop pareciam funções de pesos diferentes e, no celular, viravam fragmentos
-                 estreitos. Aqui todos seguem o contrato auth-control (40px desktop, 44px mobile),
-                 empilham em largura total e têm uma única ação primária. --}}
-            <x-proximos-passos
-                class="mb-4"
-                descricao="Continue com este resultado ou comece uma seleção diferente."
-                data-consulta-acoes
-            >
-                        <a href="/app/consultas" data-link
-                           class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded text-white transition-opacity hover:opacity-90 xl:w-auto"
-                           style="background-color: var(--ui-action)">
-                            <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14" />
-                            </svg>
-                            <span>Nova consulta</span>
-                        </a>
 
-                        @if(($reconsultaTudo['modo'] ?? null) === 'tela')
-                            @php
-                                $telaMotivo = [
-                                    'indisponivel' => 'está fora do ar agora',
-                                    'incompativel_tipo' => 'não atende o tipo de documento deste lote',
-                                    'incompativel' => 'não atende o tipo de documento deste lote',
-                                    'falta_dado' => 'precisa de dados que este lote não guardou',
-                                    'sem_entrada' => 'precisa de dados que este lote não guardou',
-                                    'fora_de_cobertura' => 'não cobre o município deste alvo',
-                                ][$reconsultaTudo['fontes_removidas'][0]['motivo'] ?? ''] ?? 'não pode ser repetida automaticamente';
-                            @endphp
-                            <a href="{{ $reconsultaTudo['url'] }}" data-link
-                               title="{{ implode(' · ', $reconsultaTudo['fontes_nomes']) }} — {{ $telaMotivo }}. A tela de consulta abre com a mesma seleção marcada."
-                               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border bg-white font-medium transition-colors hover:bg-gray-50 xl:w-auto"
-                               style="border-color: var(--ui-tint-action-border); color: var(--ui-action)">
-                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                                    <polyline points="21 3 21 9 15 9" />
-                                </svg>
-                                <span>Consultar novamente</span>
-                            </a>
-                        @elseif(!empty($reconsultaTudo))
-                            <button type="button"
-                                onclick="modalPainel('modal-reconsulta-{{ $lote->id }}', true)"
-                                class="auth-control inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded border bg-white font-medium transition-colors hover:bg-gray-50 xl:w-auto"
-                                style="border-color: var(--ui-tint-action-border); color: var(--ui-action)">
-                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                                    <polyline points="21 3 21 9 15 9" />
-                                </svg>
-                                <span>Consultar novamente</span>
-                            </button>
-                        @endif
-
-                        @if(($reconsultaTudo['modo'] ?? null) === 'fontes')
-                            <a href="/app/consultas?{{ http_build_query($monQuery) }}" data-link
-                               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border font-medium transition-colors hover:opacity-90 xl:w-auto"
-                               style="background-color: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border); color: var(--ui-action)">
-                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                                    <path d="M10 21h4" />
-                                </svg>
-                                <span>{{ $monLevaAlvos ? 'Monitorar esta seleção' : 'Monitorar estas consultas' }}</span>
-                            </a>
-                        @endif
-
-                        {{-- Ponte para o produto PROCESSUAL. Vizinha do "Monitorar estas consultas" e
-                             deliberadamente com outro rótulo: aquele contrata monitoramento de CNPJ
-                             (regularidade, certidões); este leva aos PROCESSOS que esta consulta
-                             acabou de trazer para o acervo.
-
-                             🔴 É um LINK para `/app/processos/busca/{lote}`, não uma segunda seleção
-                             múltipla dentro do card. Aquela tela já sabe recortar exatamente o que
-                             ESTE lote trouxe (janela `ultima_vez_visto_em` × `processado_em`) e já tem
-                             o "Monitorar selecionados". Duplicar o controle aqui criaria dois lugares
-                             para ligar a mesma assinatura — o defeito que já custou a troca de visão
-                             da sidebar e o sino de alertas. --}}
-                        @if($temProcessual)
-                            <a href="{{ route('app.processos.busca', ['loteId' => $lote->id]) }}" data-link
-                               title="Abre os processos que esta consulta trouxe, com seleção múltipla para monitorar."
-                               class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border bg-white font-medium transition-colors hover:bg-gray-50 xl:w-auto"
-                               style="border-color: var(--ui-tint-action-border); color: var(--ui-action)">
-                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 3v18" />
-                                    <path d="M5 7h14" />
-                                    <path d="M5 7 2 13h6L5 7Z" />
-                                    <path d="M19 7l-3 6h6l-3-6Z" />
-                                </svg>
-                                <span>Monitorar processos encontrados</span>
-                            </a>
-                        @endif
-
-                        {{-- Export — padrão canônico x-export-menu (mesmo das telas de BI/Clearance). --}}
-                        <x-export-menu id="modal-export-lote" titulo="Exportar consulta"
-                                       descricao="Resultado deste lote de consultas — mesmo conteúdo da tela."
-                                       overlay="download-overlay-lote"
-                                       class="w-full whitespace-nowrap xl:w-auto">
-                            {{-- Modelo do relatório — RelatorioPresetRegistry (hoje: contador/advogado/
-                                 imobiliária). Pré-selecionado pela visão do usuário (mesma regra da
-                                 sidebar), trocável na hora do export. Só o PDF varia hoje (bloco fiscal
-                                 EFD some fora de "contador"), mas todo formato já carrega o `preset` na
-                                 querystring — modelo novo que precise mudar coluna de planilha não reabre
-                                 esta view. --}}
-                            <label class="block text-sm text-gray-500 mb-1">Modelo</label>
-                            <select id="export-preset-lote" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded mb-3">
-                                @foreach(\App\Support\Reports\RelatorioPresetRegistry::todos() as $presetOpcao)
-                                    <option value="{{ $presetOpcao->slug }}" @selected($presetOpcao->slug === \App\Support\Reports\RelatorioPresetRegistry::padraoParaUsuario(auth()->user()))>
-                                        {{ $presetOpcao->label }}{{ $presetOpcao->comFiscal ? '' : ' (sem movimentação EFD)' }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @if($lote->hasResultados())
-                                <x-export-grupo label="Documento" />
-                                <x-export-option format="pdf"
-                                    path="/app/consulta/lote/{{ $lote->id }}/baixar" query="formato=pdf"
-                                    modalId="modal-export-lote"
-                                    overlay="download-overlay-lote"
-                                    :extras="['export-preset-lote' => 'preset']"
-                                    senha
-                                    descricao="Relatório do lote com o parecer por CNPJ — pronto para enviar." />
-                            @endif
-                            <x-export-grupo label="Planilhas" />
-                            @if($lote->hasResultados())
-                                <x-export-option format="xlsx"
-                                    path="/app/consulta/lote/{{ $lote->id }}/baixar" query="formato=xlsx"
-                                    modalId="modal-export-lote"
-                                    overlay="download-overlay-lote"
-                                    :extras="['export-preset-lote' => 'preset']"
-                                    descricao="Relatório completo do lote em planilha." />
-                            @endif
-                            <x-export-option format="csv"
-                                path="/app/consulta/lote/{{ $lote->id }}/baixar" query="formato=csv"
-                                modalId="modal-export-lote"
-                                overlay="download-overlay-lote"
-                                :extras="['export-preset-lote' => 'preset']"
-                                descricao="Separador ; com BOM UTF-8 (compatível com Excel)." />
-                        </x-export-menu>
-            </x-proximos-passos>
 
             @if(!empty($analise))
                 {{-- Lote à la carte cobra POR FONTE com erro; lote de plano cobra o plano por
@@ -788,7 +651,7 @@
                     $autoAbrirDetalhe = $resultados->total() === 1;
                     $resultadoUnico = $autoAbrirDetalhe ? $resultados->getCollection()->first() : null;
                 @endphp
-                <div id="consulta-lote-resultados" class="bg-white rounded border border-gray-300 overflow-hidden">
+                <div id="consulta-lote-resultados" class="consulta-resultado__resultados">
                     @if(!empty($resultadoResumoTela))
                         @php
                             $resumoEhFalha = ($resultadoResumoTela['tipo'] ?? null) === 'falha';
@@ -828,7 +691,7 @@
                             </div>
                         </div>
                     @endif
-                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
+                    <div class="consulta-resultado__titulo-lista flex items-center justify-between gap-3 flex-wrap">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-sm font-semibold text-gray-900">{{ $rotulosAlvo['plural'] }} consultados</span>
                             <span class="text-sm font-semibold text-gray-600 px-2 py-0.5 rounded" style="background-color:var(--ui-surface-strong)">{{ number_format((int) $resultados->total(), 0, ',', '.') }}</span>
@@ -847,9 +710,10 @@
                                 </span>
                             @endif
                         </div>
+                        @include('autenticado.consulta.partials._resultado-exportar')
                     </div>
 
-                    <div class="space-y-3 p-3 sm:p-4" data-resultados-lista>
+                    <div class="space-y-5" data-resultados-lista>
                         @foreach($resultados as $resultado)
                             @include('autenticado.consulta.partials._resultado-card', [
                                 'resultado' => $resultado,
@@ -859,7 +723,7 @@
                             ])
                         @endforeach
                     </div>
-                    <div class="border-t border-gray-300 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+                    <div class="consulta-resultado__paginacao flex items-center justify-between gap-3 flex-wrap">
                         <span class="text-sm text-gray-600">
                             Mostrando {{ $resultados->firstItem() }}–{{ $resultados->lastItem() }} de {{ $resultados->total() }} {{ mb_strtolower($resultados->total() === 1 ? $rotulosAlvo['singular'] : $rotulosAlvo['plural']) }}
                         </span>
@@ -886,6 +750,7 @@
                     <p class="mt-2 text-sm text-gray-700">O lote foi finalizado, mas ainda não há linhas individuais disponíveis para exibição.</p>
                 </div>
             @endif
+            @include('autenticado.consulta.partials._resultado-acoes')
             </div>
         @endif
     </div>
@@ -967,6 +832,29 @@
     document.querySelectorAll('[data-consulta-lote-pagination]').forEach(function(link) {
         link.addEventListener('click', storePaginationScroll);
     });
+
+    var raizResultado = document.getElementById('consulta-lote-detalhe-root');
+    if (raizResultado && !raizResultado.dataset.fontesNavBound) {
+        raizResultado.dataset.fontesNavBound = '1';
+        raizResultado.addEventListener('change', function(event) {
+            var seletor = event.target.closest('[data-resultado-fonte-nav]');
+            if (!seletor || !seletor.value) return;
+            var ficha = seletor.closest('[data-resultado-card]');
+            var fonte = Array.from(ficha.querySelectorAll('[data-fonte-chave]')).find(function(item) {
+                return item.dataset.fonteChave === seletor.value;
+            });
+            if (!fonte) return;
+            var botao = fonte.querySelector('button[aria-controls]');
+            if (botao && botao.getAttribute('aria-expanded') === 'false') botao.click();
+            if (botao) botao.focus({ preventScroll: true });
+            fonte.scrollIntoView({
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                block: 'start'
+            });
+            seletor.value = '';
+            ajustarFontesClampadas();
+        });
+    }
 
     // Toggle da ficha completa. Uma única estrutura responsiva substitui a antiga duplicação
     // desktop/mobile e mantém o texto da ação explícito, sem depender de chevron.

@@ -4,6 +4,109 @@
 // validados em smoke real. São públicas por padrão; o admin ainda pode ocultá-las em
 // `fonte_precos.ativo=false`, e o gate global InfoSimples continua obrigatório.
 $fontesPublicasValidadas = [
+    // CETESB — Certidão Negativa de Débitos Financeiros (A28/A94 do Anexo III). Contrato MEDIDO em
+    // 2026-09-09 (R$ 0) na página do serviço no SIGAM: 4 UFESP, requerente obrigatoriamente PESSOA
+    // FÍSICA, busca pelo CNPJ base, autenticidade pública.
+    // 🔴 Liberar esta fonte é um compromisso OPERACIONAL, não um gate de código: cada pedido é
+    // alguém entrando no SIGAM com cadastro PF, pagando o emolumento e baixando o PDF — a origem
+    // recusa requerente PJ por escrito, então conta de sistema não resolve. Autorizado pelo dono do
+    // produto em 2026-09-09.
+    'cetesb_cnd',
+    // JUCESP — busca inversa do sócio pelo NOSSO robô, R$ 0,00 de provedor. Caminho DIRETO da
+    // `jucesp_nire_socio` paga (R$ 0,28): mesma origem, mesmo dado, sem intermediário.
+    //
+    // ✅ PARIDADE MEDIDA em 2026-09-09, mesmo alvo e mesmo dia: as MESMAS 7 empresas, mesmos NIREs.
+    // Destravar as INATIVAS foi obrigatório — no padrão o portal devolve 4 das 7.
+    //
+    // 🔴 Desligar esta chave é a SAÍDA DE EMERGÊNCIA: `pronta()` vira false, a troca deixa de
+    // acontecer e a paga volta a rodar, sem deploy. Mesmo desenho do TJSP.
+    'jucesp_nire_socio_direta',
+    // JUCESP — busca INVERSA do sócio (A11/A76 do Anexo III). ✅ POSITIVO PROVADO em 2026-09-09:
+    // `200` com SETE empresas para o sócio das 20.000 cotas da SD STUDENT TRAVEL LTDA.
+    //
+    // 🔴 Passou 6 semanas fora da vitrine, e por 5 `612` BILLABLE, por um defeito NOSSO: mandávamos
+    // o documento em dígitos crus onde a origem lê MÁSCARA. Medido no portal logado com o nosso
+    // certificado A1, no mesmo campo `txtDocumentoSocio` que a origem preenche por baixo:
+    // `23004658844` devolve "Resultados 0 - 0 de 0" e `230.046.588-44` devolve "1 - 4 de 4".
+    // A conclusão anterior ("a fonte está quebrada, é bug do provedor") estava ERRADA.
+    // Travado por `JucespNireSocioFonteTest > o documento vai COM MÁSCARA`.
+    'jucesp_nire_socio',
+    // CEAT DIGITAL — o acervo ELETRÔNICO (PJe) do TRT, irmão do físico. Smoke pago 2026-09-09
+    // (Itaú, TRT2): `200`, R$ 0,24, 76 ações em 57 varas, comprovante `.html`. **PJ só** — o
+    // contrato publica `cpf`, mas o smoke foi CNPJ e `aceitaPessoa()` segue o gate de env.
+    // 🔴 A origem conta VARAS em `total_processos` (57 sobre 76 processos): a fonte reconta pelo
+    // que a certidão lista. Fecha A64/A130 do Anexo III de antecessores.
+    'ceat_trt_digital',
+    // GeoSampa — melhoramento viário por SQL. PROVADA contra a origem viva em 2026-09-08, nos TRÊS
+    // desfechos e a custo R$ 0: incide (SQL 001.001.0002 → Decreto-Lei 105/1941), não incide
+    // (099.024.0025) e lote fora da base (999.999.9999 → `erro_participante`, que estorna).
+    'geosampa_melhoramento_viario',
+    // GeoSampa — tombamento nas 3 esferas por SQL. Smoke real em 2026-09-08 (R$ 0): lote
+    // 018.064.0017 volta TOMBADO (ZEPEC-097, nível P3, RES. CONPRESP 22/16) e em área envoltória
+    // municipal e estadual, com o IPHAN vazio — os quatro caminhos da camada exercitados de uma vez.
+    'geosampa_tombamento',
+    // GeoSampa — passivo ambiental POR IMÓVEL. Smoke real 2026-09-08 (R$ 0). É a irmã espacial da
+    // `cetesb_areas_contaminadas` (que casa por NOME e devolve indício): esta responde sobre o LOTE,
+    // que é o que decide numa compra e venda — a responsabilidade acompanha o imóvel.
+    'geosampa_areas_contaminadas',
+    // GeoSampa — restrição geotécnica do terreno. Smoke real 2026-09-08 (R$ 0). A unidade da carta
+    // é CARACTERIZAÇÃO (todo lote coberto tem uma); restrição são solo mole e área de risco com
+    // grau R1..R4. `AREA ENCERRADA` fica no histórico e não conta.
+    'geosampa_geotecnico',
+    // GeoSampa — desapropriação (DUP/DIS + plantas expropriatórias). Smoke real 2026-09-08 (R$ 0).
+    // 🔴 `dt_vigencia_dispositivo_legal` é ENTRADA EM VIGOR, não caducidade (mesmo ano do decreto
+    // em 3.605 de 3.786). A caducidade é inferência LEGAL do ano — 5 anos, art. 10 do DL 3.365/41.
+    // Sem isso o acervo, que começa em 1917, acusava 3 de 3 lotes no smoke.
+    'geosampa_desapropriacao',
+    // GeoSampa — Metrô e CPTM (A39/A40). Smoke real 2026-09-08 (R$ 0): lote 308.126.0001 sob a
+    // LINHA 6 - LARANJA projetada. 🔴 TRIAGEM: a planilha pede protocolo do Metrô/CPTM, e a camada
+    // não o entrega — a ressalva vai em toda resposta, inclusive na negativa.
+    'geosampa_metro_cptm',
+    // 🔴 Achadas varrendo as 477 camadas do WFS em 2026-09-09 — a planilha do cliente não pede
+    // nenhuma das duas, e a primeira é a mais grave da família. Provadas contra a origem viva no
+    // mesmo dia, R$ 0, com controle positivo E negativo:
+    //  - `geosampa_imovel_notificado` (005.082.0042, Av. da Liberdade 338): 1 notificação,
+    //    "NAO EDIFICADO", IPTU progressivo = Sim. Casa por `cd_sql_imovel_notificado`, que guarda o
+    //    SQL SEM o dígito (10 caracteres) — mandar 11 devolve zero, e zero aqui viraria "não
+    //    notificado".
+    //  - `geosampa_vegetacao_significativa` (248.230.0012, Tv Tropicana 160): 1 registro,
+    //    levantamento de 1988. A coluna do lote chama `cd_lote_fiscal`, não `cd_lote`.
+    //
+    // ⚠️ `geosampa_tca` fica DE FORA: o desfecho negativo está provado, mas o POSITIVO não — em 3
+    // lotes cujo polígono encosta (0,5 m) num polígono de TCA, a fonte devolveu NAO_ENCONTRADO.
+    // Enquanto isso não for explicado, liberá-la seria vender um "não incide" que pode ser defeito
+    // de filtro, e não resposta da base. Ver docs/plataforma/rpa/geosampa.md.
+    'geosampa_imovel_notificado',
+    'geosampa_vegetacao_significativa',
+    // 🟢 Destravada em 2026-09-09, DEPOIS de explicado o "não incide" que a mantinha gateada: o
+    // índice espacial da camada não responde a POLÍGONO contra polígono — só a ponto e a caixa. O
+    // filtro virou `bbox` e o controle positivo fechou (lote 186.006.3274, R. dos Piemonteses: 6
+    // TCAs da mesma incorporadora, com 150 e 35 árvores cortadas e 349 e 131 de plantio devido).
+    // ⚠️ A envoltória sobre-seleciona e o texto diz "pode incidir" — nunca "incide".
+    'geosampa_tca',
+    // TJSP — certidão cível de 1º grau NO EPROC (`pedido-civel` + `instancia=1` → `obter-cert-1grau`).
+    //
+    // 🔴 Voltou à vitrine em 2026-09-10, e o que a segurava fora era um DIAGNÓSTICO ERRADO nosso,
+    // não a origem. Ela saiu em 2026-07-31 porque a etapa 2 estava `615` (a etapa 1 cobra, e não
+    // havia como entregar) — isso acabou: em 2026-09-08 a sonda mediu `608`, erro de NEGÓCIO, com a
+    // origem processando. Só que ela continuou fora por uma segunda razão, e essa era falsa: a de
+    // que duplicava a `certidao_tjsp_civel`. **São bases diferentes** — aquela é SAJ, esta é eproc,
+    // e o TJSP manda complementar uma com a outra desde 31/03/2025. Enquanto isso valeu, a cível e
+    // a de falências que vendíamos entregavam METADE do acervo, sem o cliente ter como saber.
+    // Medido a R$ 0 em 2026-09-10: docs/verticais/imobiliaria/anexo-antecessores-sp.md#eproc.
+    //
+    // ⚠️ Exige credencial do SOLICITANTE (GOV.BR de sistema hoje, A1 do usuário quando a custódia
+    // existir) — sem ela `pronta()` é false e a fonte fica INDISPONÍVEL, nunca cobrando. E o nome do
+    // titular da credencial sai IMPRESSO na certidão do cliente ("Solicitado por: …"), conferido no
+    // PDF da certidão 2488753.
+    'certidao_tjsp',
+    // TJSP — criminal de 1º grau NO EPROC (`pedido-criminal`, sem `instancia` → `obter-cert-1grau`).
+    // Linhas A52/A118 do Anexo III. Está aqui porque `FonteGovBrInfoSimples::pronta()` exige esta
+    // lista para a fonte sequer executar — e QUEM SEGURA A VENDA é `fontes_janela_admin`, onde ela
+    // também está: só admin seleciona, até alguém abrir o PDF e ler se ela responde pelo eproc ou
+    // repete o SAJ da `certidao_tjsp_criminal`. As duas listas fazem coisas diferentes, e é o mesmo
+    // par que `obito_registro`/`certidao_obito` já usam.
+    'certidao_tjsp_criminal_eproc',
     // TJSP — as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao` → `obter-certidao`).
     // PROVADAS ponta a ponta em 2026-08-30: os 5 pedidos protocolados e BAIXADOS na primeira
     // conferência (certidões 4276280/84/4276313/14/15), PDF com fé pública, "NADA CONSTAR" em
@@ -13,6 +116,23 @@ $fontesPublicasValidadas = [
     'certidao_tjsp_civel',
     'certidao_tjsp_criminal',
     'certidao_tjsp_execucao_penal',
+    // Os caminhos DIRETOS das mesmas 5 (SAJ lido por nós), liberados em 2026-09-11 para a
+    // CONFERÊNCIA: o motor baixa por `realizarDownload.do` o pedido protocolado, venha de onde vier.
+    // Provado: PDF das 5 naturezas aberto e conferido, e o pedido #30 conferido ponta a ponta em
+    // produção (certidão 4593223, md5 idêntico ao baixado por curl). O PROTOCOLO não liga por aqui
+    // — tem chave própria, `consultas.providers.saj_certidoes.protocolo_direto`.
+    // Saída de emergência: tirar daqui + `config:cache` devolve a conferência à revenda.
+    'certidao_tjsp_falencias_direta',
+    'certidao_tjsp_inventarios_direta',
+    'certidao_tjsp_civel_direta',
+    'certidao_tjsp_criminal_direta',
+    'certidao_tjsp_execucao_penal_direta',
+    // TJMS — a certidão cível do estado, liberada em 2026-09-11 junto com o caminho direto. A vendida
+    // estava construída e NUNCA liberada (nenhuma chamada, nenhum pedido, R$ 0,00 de histórico), então
+    // isto ABRE venda nova em vez de trocar o custo de algo que já vendia. Provada ponta a ponta pelo
+    // caminho próprio: pedido 10678723 → certidão 596652, NEGATIVA, com o PDF aberto e conferido.
+    'certidao_tjms',
+    'certidao_tjms_direta',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -117,11 +237,15 @@ $fontesPublicasValidadas = [
     'tjce_esaj_segundo_grau',
     'tjac_esaj_segundo_grau',
     'tjam_esaj_segundo_grau',
-    // TJMS — tribunal NOVO. Só o 2º grau entra: é grátis e sem captcha (783 processos).
-    // ⚠️ `tjms_esaj_primeiro_grau` fica FORA desta lista de propósito. Ele exige reCAPTCHA v3 e o
-    // solve ainda não está plugado no `EsajProvider`; ligado, responderia o formulário com `200`,
-    // que o parser lê como "nada consta". A classe ainda exige um SEGUNDO interruptor
-    // (`ESAJ_TJMS_1G_CAPTCHA_PRONTO`), então nem adicioná-la aqui por engano a acenderia.
+    // TJMS — tribunal NOVO. O 2º grau é grátis e sem captcha (783 processos).
+    //
+    // ✅ **O 1º grau entrou em 2026-09-11**, quando o solve do reCAPTCHA v3 foi plugado no
+    // `EsajProvider::comCaptcha()`. Antes disto ele respondia o FORMULÁRIO com `200` — que o parser
+    // lê como página não reconhecida —, e por isso ficava fora daqui. Smoke por `DOCPARTE` depois do
+    // conserto: Itaú 500, Banco do Brasil 500, Magazine Luiza 125 (totais distintos por alvo, R$ 0,01
+    // de captcha por consulta). O segundo interruptor (`ESAJ_TJMS_1G_CAPTCHA_PRONTO`) continua de pé
+    // e agora nasce ligado.
+    'tjms_esaj_primeiro_grau',
     'tjms_esaj_segundo_grau',
     /*
      * TRF6 pelo EPROC (2026-09-02) — não é tribunal novo, é o mesmo tribunal no acervo certo.
@@ -220,6 +344,65 @@ $fontesPublicasValidadas = [
     // (R$ 0,24 e R$ 0,20) — ver `docs/provedores/infosimples/smokes.md` (rodada 2026-07-27).
     'mp_sp_inquerito_civil',
     'pref_sp_cadin',
+    // JUCESP — CERTIDÃO SIMPLIFICADA. Liberada em 2026-09-08 com smoke `200` REAL
+    // (`60872504000123`, Itaú Unibanco Holding, R$ 0,28, PDF entregue): NIRE, capital, objeto, 31
+    // filiais, 49 participantes e código de autenticidade. O smoke também derrubou a primeira
+    // implementação, que herdava o `mapearFicha()` da base: o shape da simplificada é PLANO e o da
+    // ficha é aninhado, então ela ENTREGAVA sem capital, sem objeto e sem autenticidade — o tipo de
+    // falha que só aparece no parecer do cliente.
+    'jucesp_simplificada',
+    // JUCESP — o par que entrega o CONTRATO SOCIAL. Liberado em 2026-09-08 com smoke `200` nos
+    // dois: `lista-dcs` devolveu 1.826 atos do NIRE 35300010230 (R$ 0,28) e `download-dc` baixou o
+    // registro 10005083 como PDF de 9 páginas, uma imagem por página (é o ato DIGITALIZADO, saído
+    // do e2doc da Junta — não há texto a extrair sem OCR).
+    //
+    // 🔴 As duas cobraram um `606` billable de R$ 0,28 CADA para ensinar o nome do param: a relação
+    // exige `nire` (recusa CNPJ) e o download exige `registro` (não `protocolo`). Os dois gates
+    // agora recusam antes de chamar.
+    'jucesp_documentos',
+    'jucesp_documento',
+    // TJSP 2º GRAU CÍVEL — provado ponta a ponta em 2026-09-08 com o CNPJ do dono da conta
+    // (`63112970000107`), do jeito mais forte: pedido REAL protocolado (nº 2488753, R$ 0,28) e
+    // certidão REAL colhida na mesma hora (R$ 0,24). A origem devolveu
+    // `instancia: "Tribunal de Justiça (Segundo Grau)"` e `tipo_certidao: "CíVEL"` — ao contrário
+    // da família `obter-certidao`, esta etapa 2 DECLARA a natureza, então a conferência não
+    // depende de abrir o PDF.
+    //
+    // 🔴 Só existe porque `obter-cert-1grau` VOLTOU (medido no mesmo dia; estava `615` desde
+    // 2026-08-01). Se cair de novo, esta fonte cai junto — é a mesma etapa 2.
+    'certidao_tjsp_civel_2grau',
+    // SVMA — Certidão Ambiental de São Paulo. Atendimento ASSISTIDO, como a florestal do IEF: não
+    // há smoke a fazer, porque não há chamada externa — a etapa 1 é o operador protocolando no
+    // SP156. O critério de liberação aqui é outro: taxa medida na fonte oficial (R$ 420,00, serviço
+    // 3587 do Portal SP156, 2026-09-09), prazo lido no mesmo lugar, fila do admin já genérica
+    // (deriva do provider `assistido`) e o gate do imóvel impedindo pedido que o balcão recusaria.
+    'svma_certidao_ambiental',
+    // A31 do checklist de imóvel urbano, irmã da SVMA acima: mesmo Portal SP156, mesma chave (o
+    // Código de Contribuinte), mesmo atendimento assistido. Liberada em 2026-09-09, quando a taxa
+    // foi LIDA na tabela oficial (item 10.1.5, "Certidões em geral - por lauda", R$ 14,60).
+    'pref_sp_multas_unai',
+    // MPSP — CERTIDÃO CÍVEL, por robô próprio (origem gratuita, R$ 0 de provedor). Provada ponta a
+    // ponta em 2026-09-09 pela pilha real: `sucesso` em 23 s, PDF de 50.113 bytes arquivado e
+    // código de validação `567e7267…`.
+    //
+    // ⚠️ Entra em produção SEM veredito, e isso é decisão consciente: o PDF é fonte CID e o texto
+    // não é extraível, então quem afirma consta/nada-consta é a página de validação do portal, que
+    // ainda não foi implementada. O card diz isso ao cliente e entrega o documento — inventar
+    // veredito a partir de "a certidão saiu" é o erro que o `nada_consta` do TJSP custou no mesmo dia.
+    'certidao_mpsp_civel',
+    // A irmã CRIMINAL, liberada no mesmo dia. Esteve devolvendo `Erro 400` pela manhã (3
+    // medições, PF e PJ) e VOLTOU à tarde — era instabilidade do servidor deles. Natureza
+    // conferida no PDF: cabeçalho `CAOCRIM`, contra o `CAO CÍVEL E TUTELA COLETIVA` da irmã.
+    // ⚠️ O corpo das duas é idêntico, então só o cabeçalho distingue — conferir pelo veredito
+    // não serve (foi assim que o TJMG entregou cível por criminal).
+    'certidao_mpsp_criminal',
+    // CADIN ESTADUAL de SP — liberada em 2026-09-08 pelo mesmo critério das duas acima: smoke `612`
+    // (`33000167000101`, R$ 0,20, "NÃO FORAM ENCONTRADAS PENDÊNCIAS", comprovante HTML entregue).
+    // O `200` com pendência real segue sem medição — `chavesLista()` espelha a irmã de Minas e é
+    // hipótese até um alvo apontado aparecer. É o mesmo risco aceito em `pref_sp_cadin`, e ele é
+    // pequeno: o ramo não medido é o de quem ESTÁ sujo, e ali o pior caso é INDETERMINADO, nunca
+    // um nada-consta falso.
+    'sefaz_sp_cadin',
     // GOV.BR — liberadas em 2026-07-28 após o Felipe autorizar manualmente a credencial de sistema
     // nos portais de origem (o 620 anterior era consentimento pendente, não credencial errada).
     // Ambas fecharam com smoke `200` REAL (R$ 0,28 cada) e ambas expuseram erro de veredito na
@@ -248,13 +431,17 @@ $fontesPublicasValidadas = [
      | sabe) por onde saiu. Quem troca a instância é o `CaminhoDiretoResolver`.
      |
      | Medido em 2026-09-04 pelo caminho de produção (Laravel → nó amd64), 4 CNPJs variados:
-     | **8 de 10 com PDF**, 155–386 s por consulta. As outras 2 caem na fonte paga
-     | (`consultas.cnd_federal_direta.fallback_pago`), então ninguém fica sem certidão — e o
-     | cliente é cobrado UMA vez, pelo preço do produto, qualquer que tenha sido o caminho.
+     | **8 de 10 com PDF**, 155–386 s por consulta.
      |
-     | ⚠️ Depende de um nó de RPA em **amd64**: o Google não publica Chrome para Linux arm64, e com
-     | o chromium de lá o placar é 0/120. `CndFederalDiretaFonte::pronta()` também exige
-     | `RpaClient::configurado()`, então sem o nó a fonte não se anuncia e a paga segue atendendo.
+     | 🔴 As outras 2 NÃO caem na fonte paga: a decisão SEM FALLBACK de 2026-09-04 tirou a rede de
+     | baixo, e a chave `consultas.cnd_federal_direta.fallback_pago` citada aqui não existe mais
+     | (conferido 2026-09-10). O desfecho é honesto — sem certidão e sem cobrança.
+     |
+     | ⚠️ Depende de **Google Chrome em amd64**: o Google não publica Chrome para Linux arm64, e com
+     | o chromium de lá o placar é 0/120. Isso exigiu um nó de RPA separado enquanto a VPS era
+     | `aarch64`; desde 2026-09-06 a produção é `x86_64` e o contêiner padrão já traz o binário.
+     | `CndFederalDiretaFonte::pronta()` também exige `RpaClient::configurado()`, então sem robô de
+     | pé a fonte não se anuncia — e, sem fallback, ela simplesmente não é oferecida.
      |
      | Entra aqui, na lista VERSIONADA, e não no `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` do `.env`
      | como as outras diretas: a liberação nasceu de uma medição publicada
@@ -579,6 +766,35 @@ return [
     // conta — users.cpf, injetado no alvo pelo job. Um CPF de sistema como requerente emitiria
     // certidão em nome de terceiro, PII. Sem CPF do dono → CEAT INDISPONÍVEL, não cobra.)
 
+    // Quem ASSINA os requerimentos que saem para origens sem porta automática (hoje: a certidão
+    // criminal de 2º grau do TJSP, pelo `RequerimentoEmailProvider`).
+    //
+    // 🔴 **É uma pessoa, e ela se responsabiliza.** O modelo do TJSP fecha com *"O solicitante se
+    // responsabiliza pela veracidade das informações prestadas"* — não é assinatura decorativa. Por
+    // isso não há default: sem `signatario_nome` o montador LANÇA, e a fonte falha na hora em vez de
+    // mandar ao tribunal uma peça sem requerente identificado.
+    //
+    // ⚠️ Isto NÃO contradiz a nota do `cpf_solicitante` acima. Lá o CPF de sistema viraria o
+    // TITULAR da certidão (emitir documento em nome de terceiro); aqui ele é o REQUERENTE de uma
+    // certidão pública e gratuita sobre outra pessoa, que é o que a norma da CGJ autoriza. O nome do
+    // signatário sai impresso no documento entregue ao cliente — como já ocorre na
+    // `certidao_tjsp_civel_2grau` por conta da credencial de sistema (PDF da certidão 2488753).
+    'requerimento' => [
+        'signatario_nome' => env('ADVOCACIA_REQUERIMENTO_SIGNATARIO_NOME', ''),
+        'signatario_cpf' => env('ADVOCACIA_REQUERIMENTO_SIGNATARIO_CPF', ''),
+        'signatario_papel' => env('ADVOCACIA_REQUERIMENTO_SIGNATARIO_PAPEL', 'Assinatura do Interessado'),
+        // Telefone FIXO para contato: o requerimento do TJSP o pede nominalmente ("nº de telefone
+        // fixo para contato, caso seja necessário").
+        'telefone' => env('ADVOCACIA_REQUERIMENTO_TELEFONE', ''),
+    ],
+
+    // Prazo da certidão criminal de 2º grau do TJSP. 🔴 Os 5 dias do tribunal são ÚTEIS e só
+    // começam no primeiro dia útil APÓS o recebimento do e-mail; 12 corridos cobrem um fim de
+    // semana e um feriado sem falhar o pedido com a certidão ainda em produção.
+    'certidao_tjsp_criminal_2grau' => [
+        'prazo_dias' => (int) env('ADVOCACIA_TJSP_CRIMINAL_2G_PRAZO_DIAS', 12),
+    ],
+
     // Teto de presets pessoais ("meus planos") por usuário — a tela de consulta carrega todos a
     // cada render, então a lista precisa de fim.
     'max_presets_por_usuario' => (int) env('ADVOCACIA_MAX_PRESETS', 30),
@@ -587,6 +803,12 @@ return [
     // `aceitaPessoa()` só libera o CPF quando a chave estiver nesta lista — evita vender uma
     // capacidade apenas teórica antes de confirmar params, payload, cobrança e comprovante.
     // CSV de CHAVES (não slugs). Ex.: cndt,certidao_stj.
+    //
+    // As 5 `certidao_tjsp_*_direta` também leem esta lista (2026-09-11, pendência #21): o ramo PF
+    // do protocolo pelo SAJ está construído e testado, mas nenhum pedido de PF foi protocolado
+    // contra o tribunal ainda. Fora da lista, `aceitaPessoa()` delas devolve só PJ e o CPF continua
+    // saindo pela revenda. ⚠️ A conferência NÃO depende disto — ler pedido que já existe é
+    // idempotente, e o pedido de PF da revenda já baixa pelo SAJ nosso.
     'fontes_pf_liberadas' => array_values(array_filter(array_map(
         fn ($chave) => trim((string) $chave),
         explode(',', (string) env('ADVOCACIA_FONTES_PF_LIBERADAS', ''))
@@ -709,9 +931,22 @@ return [
     // Registro Civil, não há operador na fila, e a allowlist do inbox
     // (`consultas.inbox.remetentes_permitidos`) ainda não tem o domínio de onde a certidão chega —
     // sem ele o PDF cai em quarentena e o pedido expira estornando o cliente.
+    // A criminal de 2º grau do TJSP entra pelo mesmo motivo das de óbito: a ENTREGA nunca foi
+    // exercida. O caminho é medido (os dois modelos `.doc` respondem 200 e o texto exige apenas o
+    // que o requerimento preenche), mas nenhum requerimento nosso foi aceito pelo DEPRO ainda — e
+    // o tribunal publica `.doc`, enquanto nós mandamos PDF digitado. Vender antes do primeiro
+    // deferimento é cobrar por uma entrega não provada, que é exatamente o que a regra das fontes
+    // de 2 etapas proíbe. Sai daqui quando o smoke voltar com a certidão.
+    //
+    // ✅ A `certidao_tjsp_criminal_eproc` PASSOU por aqui e SAIU no mesmo dia (2026-09-10). Ela
+    // entrou porque ninguém sabia se respondia pelo eproc ou repetia o acervo do SAJ — e o único
+    // jeito de saber era emitir. O PDF da certidão 2515707 respondeu em letras: *"pesquisando os
+    // registros de distribuições de AÇÕES CRIMINAIS no sistema eproc"* + *"Necessário complementar
+    // com a Certidão de Distribuição de Ações Criminais SAJ SGC"*. É o ciclo completo que esta
+    // janela existe para exigir: nasce fechada, o smoke prova a ENTREGA, a chave sai.
     'fontes_janela_admin' => array_values(array_filter(array_map('trim', explode(',', (string) env(
         'ADVOCACIA_FONTES_JANELA_ADMIN',
-        'obito_registro,certidao_obito',
+        'obito_registro,certidao_obito,certidao_tjsp_criminal_2grau',
     ))))),
 
     'requisitos_alvo' => [
@@ -719,6 +954,26 @@ return [
         // O alvo do lote é o CPF/CNPJ do consulente; o imóvel é identificado pelo SQL (11 dígitos)
         // da Prefeitura de São Paulo. Sem ele a fonte fica INDISPONÍVEL — não chama e não cobra.
         'pref_sp_valor_referencia' => ['sql'],
+        // A SVMA emite a certidão ambiental sobre o IMÓVEL: o SP156 exige IPTU ou matrícula no
+        // requerimento, e é por eles que o endereço é identificado. Sem o SQL o pedido é recusado
+        // no balcão — depois de o cliente já ter pago a taxa da prefeitura.
+        'svma_certidao_ambiental' => ['sql'],
+        // A certidão é emitida por CÓDIGO DE CONTRIBUINTE (o número da Notificação do IPTU).
+        'pref_sp_multas_unai' => ['sql'],
+        'geosampa_melhoramento_viario' => ['sql'],
+        'geosampa_tombamento' => ['sql'],
+        'geosampa_areas_contaminadas' => ['sql'],
+        'geosampa_geotecnico' => ['sql'],
+        'geosampa_desapropriacao' => ['sql'],
+        'geosampa_metro_cptm' => ['sql'],
+        // A obra é endereçada pelo CNO — o alvo do lote continua sendo o CPF/CNPJ do consulente.
+        // ⚠️ A AFERIÇÃO fica de fora de propósito: ela é obrigatória na ORIGEM, mas tem padrão
+        // (`000`, o próprio placeholder da tela da Receita). Exigi-la aqui deixaria INDISPONÍVEL,
+        // sem nunca chamar, a consulta de quem só tem o CNO — que é o caso comum de quem compra.
+        'cnd_obra' => ['cno'],
+        'geosampa_imovel_notificado' => ['sql'],
+        'geosampa_tca' => ['sql'],
+        'geosampa_vegetacao_significativa' => ['sql'],
         // Vertical rural: o alvo continua sendo o CPF/CNPJ do consulente, e o IMÓVEL entra pelo
         // seu próprio identificador.
         'cafir_imovel' => ['cib'],
@@ -735,6 +990,14 @@ return [
         // pela `sigef_parcelas`, nunca da cabeça do usuário. Mesmo desenho da `confirmacao_veicular`
         // abaixo. Sem ele a fonte fica INDISPONÍVEL: não chama a origem e não cobra.
         'sigef_detalhes_parcela' => ['parcela_codigo'],
+        // JUCESP. A relação de atos é endereçada pelo NIRE — a origem RECUSA o CNPJ e cobra `606`
+        // billable de R$ 0,28 dizendo "NIRE deve ser informado" (medido em 2026-09-08). O NIRE vem
+        // por prefill da `jucesp_simplificada`/`jucesp_completa`, nunca da cabeça do usuário.
+        'jucesp_documentos' => ['nire'],
+        // O download do ato: mesmo desenho do `sigef_detalhes_parcela`. `registro` é o nome que a
+        // ORIGEM cobrou noutro `606` de R$ 0,28 — mandar `protocolo`, que vem no mesmo item da
+        // relação, não basta. Os dois campos saem por prefill da `jucesp_documentos`.
+        'jucesp_documento' => ['nire', 'registro'],
         // Visualização de matrícula: o alvo do lote continua sendo o CPF/CNPJ do consulente, mas
         // quem endereça a consulta é o IMÓVEL. Os 4 campos são obrigatórios por contrato — faltando
         // qualquer um, a fonte fica INDISPONÍVEL e não chega a protocolar (nem a pagar emolumento).
@@ -776,6 +1039,8 @@ return [
         // Alvo (PF e PJ)
         'ano' => 'Ano consultado',
         'sql' => 'SQL do imóvel',
+        'cno' => 'CNO da obra',
+        'afericao' => 'Aferição da obra',
         'cib' => 'CIB do imóvel rural',
         'nirf' => 'NIRF do imóvel rural',
         'car' => 'Nº do CAR',
@@ -790,6 +1055,8 @@ return [
         // Idêntico ao label do input em `public/js/campos-consulta.js`: o erro de validação nomeia
         // o campo com as MESMAS palavras que estão em cima da caixa.
         'parcela_codigo' => 'Código da parcela (SIGEF)',
+        'nire' => 'NIRE da empresa (JUCESP)',
+        'registro' => 'Registro do ato (JUCESP)',
         // ⚠️ Não confundir com `nome`, três linhas abaixo. Aquele é o nome do TITULAR do CPF do
         // alvo (identidade que certidões exigem); este é o termo PESQUISADO, de alguém que ainda
         // não tem documento. Os rótulos precisam separar os dois na tela, senão o card mostra dois
@@ -851,6 +1118,19 @@ return [
         'obito_parentescos' => 'federal',
         'cetesb_licenciamento' => 'estadual',
         'cetesb_areas_contaminadas' => 'estadual',
+        'geosampa_melhoramento_viario' => 'municipal',
+        // Municipal, estadual E federal na mesma consulta — a esfera aqui é a do CAMINHO (base do
+        // Município), não a do órgão que tombou.
+        'geosampa_tombamento' => 'municipal',
+        'geosampa_areas_contaminadas' => 'municipal',
+        'geosampa_geotecnico' => 'municipal',
+        'geosampa_desapropriacao' => 'municipal',
+        'geosampa_metro_cptm' => 'municipal',
+        // O CNO é cadastro da Receita: a obra pode estar em qualquer município do país.
+        'cnd_obra' => 'federal',
+        'geosampa_imovel_notificado' => 'municipal',
+        'geosampa_tca' => 'municipal',
+        'geosampa_vegetacao_significativa' => 'municipal',
         'siam_processos' => 'estadual',
         'mandado_prisao' => 'federal',
 
@@ -858,10 +1138,13 @@ return [
         // Justiça FEDERAL — só a Justiça Comum é que se divide entre federal (TRF) e estadual (TJ).
         'certidao_stj' => 'federal',
         'certidao_trf' => 'federal',
+        'certidao_trf_criminal' => 'federal',
         'ceat_trt' => 'federal',
+        'ceat_trt_digital' => 'federal',
         'certidao_mpt' => 'federal',
         'certidao_mpf' => 'federal',
         'certidao_tjms' => 'estadual',
+        'certidao_tjms_direta' => 'estadual',
         'certidao_trf3' => 'federal',
         // TRF6 é Justiça FEDERAL (6ª Região = Minas Gerais); TJMG e as duas da SEFAZ são estaduais.
         'certidao_trf6_civel' => 'federal',
@@ -938,11 +1221,20 @@ return [
         'trt24_pje_consulta_api_primeiro_grau' => 'federal',
         'trt24_pje_consulta_api_segundo_grau' => 'federal',
         'sefaz_mg_cadin' => 'estadual',
+        'sefaz_sp_cadin' => 'estadual',
         'sefaz_mg_protesto' => 'estadual',
         // IEF é autarquia ESTADUAL de Minas.
         'certidao_florestal_mg' => 'estadual',
+        'cetesb_cnd' => 'estadual',
+        'svma_certidao_ambiental' => 'municipal',
+        'pref_sp_multas_unai' => 'municipal',
+        'certidao_mpsp_civel' => 'estadual',
+        'certidao_mpsp_criminal' => 'estadual',
         'certidao_tjrj' => 'estadual',
         'certidao_tjsp' => 'estadual',
+        'certidao_tjsp_civel_2grau' => 'estadual',
+        'certidao_tjsp_criminal_2grau' => 'estadual',
+        'certidao_tjsp_criminal_eproc' => 'estadual',
         // As 5 de DISTRIBUIÇÃO do TJSP (família `pedido-certidao`) — Justiça Comum estadual de SP.
         'certidao_tjsp_falencias' => 'estadual',
         'certidao_tjsp_inventarios' => 'estadual',
@@ -1046,6 +1338,9 @@ return [
         // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
         // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.
         'jucesp_completa' => 'estadual',
+        'jucesp_simplificada' => 'estadual',
+        'jucesp_documentos' => 'estadual',
+        'jucesp_documento' => 'estadual',
         'jucesp_nire_socio' => 'estadual',
         'anvisa_empresa' => 'federal',
         'pm_sp_licenca_bombeiros' => 'estadual',
@@ -1063,14 +1358,26 @@ return [
     // Ver `App\Support\EscopoConsulta` e `docs/produtos/consulta-cnpj/README.md`.
     'fontes_por_uf' => [
         'ceat_trt',
+        'ceat_trt_digital',
         'certidao_mpt',
         'certidao_tjms',
         'certidao_tjrj',
         'certidao_tjsc',
         'certidao_tjsp',
+        'certidao_tjsp_civel_2grau',
+        // ⚠️ Entra aqui (a UF decide SE roda: pedir a criminal do TJSP num escopo do RJ não faz
+        // sentido), mas NÃO em `fontes_por_municipio`: quem emite é o DEPRO, departamento único do
+        // Tribunal, e o requerimento não leva comarca nenhuma.
+        'certidao_tjsp_criminal_2grau',
+        // Mesma família do `certidao_tjsp`: o formulário do portal pede UF e município do
+        // CONSULTADO, e a UF decide se faz sentido rodar a certidão paulista neste escopo.
+        'certidao_tjsp_criminal_eproc',
         'cnd_estadual',
         'cnd_municipal',
         'jucesp_completa',
+        'jucesp_simplificada',
+        'jucesp_documentos',
+        'jucesp_documento',
         // A UF é o PARÂMETRO da busca, não um filtro: a Pesquisa Prévia varre os cartórios de UM
         // estado por pedido, e cada estado é uma cobrança com preço próprio (SP R$ 7,62 × RJ
         // R$ 122,39). Sem escolher a UF não há o que consultar.
@@ -1088,10 +1395,13 @@ return [
         // TRT2 e o interior pelo TRT15, e a comarca do TJ sai do município da sede. Trocar a UF sem
         // poder trocar o município deixaria a comarca antiga colada no estado novo.
         'ceat_trt',
+        'ceat_trt_digital',
         'certidao_tjms',
         'certidao_tjrj',
         'certidao_tjsc',
         'certidao_tjsp',
+        'certidao_tjsp_civel_2grau',
+        'certidao_tjsp_criminal_eproc',
         'cnd_municipal',
         'pm_sp_licenca_bombeiros',
         'sivisa_sp',
@@ -1146,12 +1456,45 @@ return [
         // confirmado na fatura do provedor.
         'historico_veicular',
         'obito_parentescos',
+        // 🔴 Decisão do Felipe, 2026-09-11: "prefiro não vender do que vender algo incompleto".
+        //
+        // A consulta pública do PJe exibe no máximo **30 processos** por busca de documento — oito
+        // medições, cinco tribunais, com Telefônica, Bradesco, Banco do Brasil e o INSS, que é o réu
+        // mais processado da Justiça Federal —, entrega os MAIS ANTIGOS (o TRF1 devolveu de 1968 a
+        // 1990) e não tem página seguinte para pedir. Vender pesquisa, vigilância da parte ou
+        // monitoramento por estes tribunais é vender cobertura que a origem não dá.
+        //
+        // ⚠️ Elas seguem `pronta()` de propósito: o kit `consulta:conferir-tribunal` continua
+        // rodando e processo já monitorado não fica órfão (ver `TribunalRouter::vendavel()`, que
+        // barra a VENDA e não a varredura). TJMG, TJMA, TJPE e TRF1 só têm o PJe e saem inteiros;
+        // o TRF6 passa ao eproc, que já estava à venda e NÃO entrou nesta decisão.
+        'tjmg_pje_processos',
+        'tjma_pje_processos',
+        'tjpe_pje_processos',
+        'trf1_pje_processos',
+        'trf6_pje_processos',
     ],
 
     // Metadados da VITRINE, inclusive para fontes que ainda não possuem classe Laravel. Estes
     // campos nunca liberam execução: a autoridade operacional continua sendo FonteRegistry +
     // Fonte::pronta() + Fonte::aceitaPessoa(). `tipos_pessoa` aqui descreve o destino planejado.
     'catalogo_fontes' => [
+        // PJe — fora de venda desde 2026-09-11 (ver `fontes_em_manutencao`).
+        'tjmg_pje_processos' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        ],
+        'tjma_pje_processos' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        ],
+        'tjpe_pje_processos' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        ],
+        'trf1_pje_processos' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        ],
+        'trf6_pje_processos' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública deste tribunal mostra no máximo 30 processos por busca, sempre os mais antigos, e não há como pedir os seguintes.',
+        ],
         'investigativa_cpf' => [
             'tipos_pessoa' => ['PF'],
             'descricao' => 'Fonte investigativa agregada: endereços, telefones, filiação, parentes e e-mails associados ao CPF.',
@@ -1288,9 +1631,27 @@ return [
                 // resultado, onde não há modal.
                 'modal' => 'trf',
                 'texto' => 'Cobre as regiões 1 a 5 da Justiça Federal — 26 das 27 UFs. Minas Gerais '
-                    .'(TRF6) fica de fora. Só processos CÍVEIS: não cobre criminal nem eleitoral. '
+                    .'(TRF6) fica de fora. Só processos CÍVEIS: o criminal federal é a certidão '
+                    .'ao lado (é outra chamada na origem, por isso outro card). '
                     .'Região que não responder na hora da emissão sai de fora da certidão; as '
                     .'efetivamente consultadas constam no PDF.',
+            ]],
+        ],
+        // Par da linha acima. Existe como card separado porque `tipo` é escalar na origem: cível e
+        // criminal são duas chamadas pagas, e um toggle cobraria uma e entregaria uma.
+        'certidao_trf_criminal' => [
+            'descricao' => 'Certidão de distribuição criminal da Justiça Federal, emitida numa única chamada '
+                .'pelo CJF, com uma folha por região.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'TRF1 a TRF5',
+                'peso' => 3,
+                'modal' => 'trf',
+                'texto' => 'Mesma cobertura da certidão cível: regiões 1 a 5 da Justiça Federal, 26 das '
+                    .'27 UFs, com Minas Gerais (TRF6) fora. Traz só o CRIMINAL — a regularidade '
+                    .'cível é a certidão ao lado, e comprar as duas são duas emissões. Vale para '
+                    .'empresa também: PJ responde criminalmente por crime ambiental e pela Lei '
+                    .'Anticorrupção.',
             ]],
         ],
         // CEAT é a fonte mais opaca do catálogo: quem responde é o TRT da SEDE, e o usuário não tem
@@ -1319,6 +1680,39 @@ return [
                     .'sem cobrança. A CEAT lista ações em andamento na região; para débito '
                     .'trabalhista no país inteiro, a certidão é a CNDT.',
             ]],
+        ],
+        // Irmã da `ceat_trt`, e a diferença NÃO é cosmética: são dois acervos do mesmo tribunal
+        // (papel e PJe), e a certidão de um não fala do outro. O checklist de due diligence
+        // paulista pede as duas linhas separadas.
+        'ceat_trt_digital' => [
+            // 🔴 Este campo é o SEGUNDO interruptor de PF, e ele não conversa com o primeiro: o
+            // `.env` (`ADVOCACIA_FONTES_PF_LIBERADAS`) manda na EXECUÇÃO, este manda na VITRINE.
+            // Com os dois divergindo a fonte executa CPF e não aparece no card de PF — foi o que
+            // aconteceu por meia hora em 2026-09-09, entre o smoke e este ajuste.
+            // ✅ PF PROVADA no mesmo dia: CPF do dono da conta, `200` R$ 0,24, certidão NEGATIVA
+            // 193.576.842.641 emitida pelo TRT2, com o texto da origem dizendo "pessoa física
+            // identificada" — a origem tratou como PF, não só aceitou o param.
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Ações trabalhistas ELETRÔNICAS (PJe) no TRT — o acervo que a CEAT de processos '
+                .'físicos não enxerga.',
+            'especificidades' => [
+                [
+                    'rotulo' => '3 TRTs',
+                    'peso' => 3,
+                    'texto' => 'Só três tribunais publicam o acervo eletrônico: TRT2 (Grande São Paulo e '
+                        .'Baixada Santista), TRT7 (Ceará) e TRT10 (Distrito Federal e Tocantins). Fora '
+                        .'deles a consulta fica indisponível, sem cobrança — a CEAT de processos físicos '
+                        .'e a CNDT continuam respondendo. Em São Paulo a competência é por MUNICÍPIO: o '
+                        .'interior responde pelo TRT15, que não tem acervo eletrônico no provedor.',
+                ],
+                [
+                    'rotulo' => 'Grupo econômico',
+                    'peso' => 3,
+                    'texto' => 'A origem consulta pela RAIZ do CNPJ (8 primeiros caracteres), então o '
+                        .'resultado cobre matriz e filiais juntas e não separa o estabelecimento — uma '
+                        .'ação encontrada pode ser de outra unidade do mesmo grupo.',
+                ],
+            ],
         ],
         'certidao_mpt' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -1834,6 +2228,84 @@ return [
                     .'controle de vencimento junto com as demais certidões.',
             ]],
         ],
+        // A CERTIDÃO da Junta, irmã da ficha logo abaixo. Duas entradas para a mesma Junta não é
+        // duplicação: a ficha é dado de tela (tem o histórico de atos) e esta é documento com
+        // código de autenticidade conferível. O parecerista lê uma e ANEXA a outra.
+        // A relação de atos arquivados: é por ela que se chega ao CONTRATO SOCIAL consolidado.
+        // Exige NIRE (a origem recusa CNPJ com `606` BILLABLE), e o NIRE vem da certidão
+        // simplificada ou da ficha — por isso o card fica ao lado delas.
+        // O download em si. Card próprio, como o `sigef_detalhes_parcela`: a relação é a busca,
+        // o documento é a compra — e cada um é uma chamada paga.
+        'jucesp_documento' => [
+            'uf_escopo' => ['SP'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Inteiro teor de um ato arquivado na JUCESP — o contrato social consolidado e '
+                .'suas alterações, em PDF.',
+            'requer_autenticacao' => true,
+            'especificidades' => [
+                [
+                    'rotulo' => 'Escolha na relação',
+                    'peso' => 4,
+                    'texto' => 'A entrada é o registro do ato, que sai da consulta "Documentos arquivados '
+                        .'(JUCESP)". Sem ele a consulta fica indisponível e NÃO é cobrada — um ato por '
+                        .'chamada, porque cada download é cobrado pela Junta.',
+                ],
+                [
+                    'rotulo' => 'Vem digitalizado',
+                    'peso' => 3,
+                    'texto' => 'O acervo da Junta é imagem: o PDF vem escaneado, uma imagem por página '
+                        .'(9 páginas no ato medido). É o documento oficial, mas o texto não é pesquisável.',
+                ],
+            ],
+        ],
+        'jucesp_documentos' => [
+            'uf_escopo' => ['SP'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Relação dos atos arquivados na Junta Comercial de SP — constituição, alterações '
+                .'e consolidações do contrato social, com protocolo de cada um.',
+            'requer_autenticacao' => true,
+            'especificidades' => [
+                [
+                    'rotulo' => 'Precisa do NIRE',
+                    'peso' => 4,
+                    'texto' => 'A Junta endereça o arquivo da empresa pelo NIRE e recusa o CNPJ. Consulte '
+                        .'antes a Certidão Simplificada (ou a Ficha completa) da JUCESP: ela devolve o '
+                        .'número. Sem NIRE a consulta fica indisponível e NÃO é cobrada.',
+                ],
+                [
+                    'rotulo' => 'É a relação',
+                    'peso' => 3,
+                    'texto' => 'Traz a lista dos atos com protocolo, sessão e descrição — não o documento. '
+                        .'Empresa antiga passa de mil atos; o resultado mostra os mais recentes e informa '
+                        .'o total. Baixar o inteiro teor de um ato é ação à parte, e paga.',
+                ],
+            ],
+        ],
+        'jucesp_simplificada' => [
+            'uf_escopo' => ['SP'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Certidão simplificada da Junta Comercial de SP: NIRE, tipo societário, capital, '
+                .'objeto, sede, filiais e quadro societário, com código de autenticidade.',
+            'requer_autenticacao' => true,
+            'especificidades' => [
+                [
+                    'rotulo' => 'Certidão, não ficha',
+                    'peso' => 4,
+                    'texto' => 'Documento da Junta com código de autenticidade conferível — é o que se '
+                        .'anexa a um parecer. A Ficha completa ao lado responde outra pergunta (o '
+                        .'histórico de quem entrou e saiu do quadro societário) e não tem fé pública.',
+                ],
+                [
+                    'rotulo' => 'Traz as filiais',
+                    'peso' => 3,
+                    'texto' => 'Declara NIRE e CNPJ de cada filial registrada. É o dado que diz se um '
+                        .'"nada consta" municipal cobre o grupo ou só a matriz.',
+                ],
+            ],
+        ],
         'jucesp_completa' => [
             'uf_escopo' => ['SP'],
             'uf_escopo_bloqueia' => true,
@@ -2006,6 +2478,189 @@ return [
                     .'não é certidão — confira endereço e município antes de atribuir a área ao '
                     .'consultado. Cobre apenas o estado de São Paulo, e não atesta ausência de '
                     .'passivo ambiental.',
+            ]],
+        ],
+        'geosampa_melhoramento_viario' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Leis de melhoramento viário vigentes que incidem sobre o lote, pela base '
+                .'cartográfica da Prefeitura de São Paulo. Consulta pelo SQL do imóvel — é o dado '
+                .'municipal, não a certidão.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Dado, não certidão',
+                'peso' => 4,
+                'texto' => 'A Prefeitura de São Paulo publica o mapa de melhoramentos viários como '
+                    .'dado aberto E emite a Certidão de Melhoramento Viário no balcão — só a segunda '
+                    .'tem fé pública. Esta consulta responde se o lote é atingido, segundo a base '
+                    .'cartográfica do Município, e serve para triagem e parecer; ela NÃO substitui a '
+                    .'certidão onde o documento for exigido. Cobre apenas o município de São Paulo, '
+                    .'e o imóvel é identificado pelo SQL (o Código de Contribuinte do IPTU).',
+            ]],
+        ],
+        'geosampa_tombamento' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'O imóvel é tombado, ou vizinho de um tombado? Consulta CONPRESP (municipal), '
+                .'CONDEPHAAT (estadual) e IPHAN (federal) de uma vez, pelo SQL — é o dado municipal, '
+                .'não a certidão.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Dado, não certidão',
+                'peso' => 4,
+                'texto' => 'Responde as três esferas numa consulta só: se o imóvel É tombado e se está '
+                    .'em ÁREA ENVOLTÓRIA de um bem tombado — que são coisas diferentes (a envoltória '
+                    .'restringe altura, fachada e publicidade; o tombamento protege o próprio imóvel). '
+                    .'A Prefeitura publica o mapa como dado aberto E emite a Certidão de Incidência de '
+                    .'Legislação de Patrimônio Cultural no balcão: esta consulta serve para triagem e '
+                    .'parecer, e NÃO substitui a certidão. Cobre apenas o município de São Paulo — o '
+                    .'recorte do CONDEPHAAT aqui é o paulistano, não o estado inteiro.',
+            ]],
+        ],
+        'geosampa_areas_contaminadas' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'O IMÓVEL tem passivo ambiental? Áreas contaminadas da SVMA e processos '
+                .'SIGAC que incidem sobre o lote, pelo SQL. Responde sobre o bem, não sobre o nome do '
+                .'proprietário.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Por imóvel, não nome',
+                'peso' => 3,
+                'texto' => 'Irmã espacial da consulta de Áreas Contaminadas da CETESB: aquela casa por '
+                    .'RAZÃO SOCIAL no cadastro estadual e devolve indício; esta responde sobre o LOTE. '
+                    .'Numa compra e venda é esta que decide, porque a responsabilidade por área '
+                    .'contaminada acompanha o IMÓVEL, não quem o vendeu. Separa processo SIGAC ativo '
+                    .'de encerrado, e "atividade potencial" é suspeita, não contaminação confirmada. '
+                    .'Cobre o município de São Paulo e não substitui manifestação da CETESB nem laudo.',
+            ]],
+        ],
+        'geosampa_geotecnico' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'O terreno tem restrição geotécnica? Solo mole e área de risco geológico '
+                .'(escorregamento, solapamento) que incidem sobre o lote, mais a unidade geotécnica e '
+                .'a aptidão à urbanização.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Dado, não laudo',
+                'peso' => 3,
+                'texto' => 'A unidade geotécnica é CARACTERIZAÇÃO do terreno (litologia, relevo, '
+                    .'aptidão), não restrição — todo lote coberto tem uma. Restrição são solo mole e '
+                    .'área de risco geológico, esta com grau na escala R1 a R4; área encerrada ou em '
+                    .'monitoramento entra no histórico e não conta como risco de hoje. ⚠️ A carta '
+                    .'geotécnica NÃO cobre todo o município: para terreno sem cobertura a ausência de '
+                    .'unidade não atesta ausência de restrição. Não substitui laudo nem parecer da '
+                    .'área técnica.',
+            ]],
+        ],
+        'geosampa_desapropriacao' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Há decreto de utilidade pública ou planta expropriatória sobre o lote? '
+                .'Acervo de desapropriação do Município (DUP/DIS, expropriatória e indireta), pelo SQL '
+                .'— com o número do decreto e a vigência.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Vigência importa',
+                'peso' => 4,
+                'texto' => 'O acervo guarda plantas desde 1917, e a origem NÃO publica quando o '
+                    .'decreto caduca — a resposta aplica o prazo legal de 5 anos (art. 10 do DL '
+                    .'3.365/41) sobre o ano do dispositivo, e diz que a conclusão vem da lei, não da '
+                    .'origem. Registro fora do prazo vai para o histórico (pode ter sido renovado); '
+                    .'registro sem ano utilizável conta como potencial, com o decreto para '
+                    .'conferência. Cobre o município de São Paulo e NÃO substitui a Certidão de '
+                    .'Desapropriação da Prefeitura.',
+            ]],
+        ],
+        'geosampa_metro_cptm' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'O lote está em área de influência do Metrô/CPTM, ou sobre traçado de linha '
+                .'projetada? Triagem instantânea pela base do Município, com o nome da linha.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Triagem, não ofício',
+                'peso' => 4,
+                'texto' => 'A consulta OFICIAL de desapropriação por obra de Metrô ou CPTM é feita às '
+                    .'companhias, por requerimento com protocolo (portal GOV.BR e portal da CPTM), e '
+                    .'leva dias. Esta consulta é a TRIAGEM que diz se vale abrir o requerimento: usa '
+                    .'a área de influência e o traçado projetado que a Prefeitura publica, separa '
+                    .'"faixa de influência" (já existe) de "linha projetada" (onde a desapropriação '
+                    .'ainda vai acontecer) e nomeia a linha. NÃO substitui a resposta das companhias.',
+            ]],
+        ],
+
+        // 🔴 A mais grave da família, e a planilha do cliente nem pede: notificado por função
+        // social entra em IPTU progressivo e pode ser desapropriado em títulos da dívida pública.
+        'geosampa_imovel_notificado' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'O imóvel foi notificado por descumprir a função social da propriedade '
+                .'(PEUC)? Notificação vira IPTU progressivo e pode terminar em desapropriação — e '
+                .'acompanha o bem.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado).
+                'rotulo' => 'Risco que se herda',
+                'peso' => 5,
+                'texto' => 'Notificado por PEUC (Parcelamento, Edificação ou Utilização '
+                    .'Compulsórios), o proprietário tem prazo para dar uso ao imóvel; descumprido, '
+                    .'entra IPTU progressivo no tempo — a alíquota sobe a cada ano até o teto legal '
+                    .'— e, esgotado o prazo, o Município pode desapropriar pagando em títulos da '
+                    .'dívida pública. A obrigação acompanha o imóvel: quem compra assume. A consulta '
+                    .'traz a tipologia, a situação e se o IPTU progressivo JÁ está aplicado. É o '
+                    .'dado municipal, não a certidão, e cobre só o município de São Paulo.',
+            ]],
+        ],
+        'geosampa_tca' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Há Termo de Compromisso Ambiental sobre o lote? Obrigação de plantio ou '
+                .'preservação assumida perante a SVMA — em aberto, ela acompanha o imóvel.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                'rotulo' => 'Dado, não certidão',
+                'peso' => 4,
+                'texto' => 'Para suprimir vegetação, a SVMA exige termo em que o interessado se '
+                    .'compromete a plantar, transplantar, preservar ou entregar mudas ao viveiro. '
+                    .'A consulta diz quantos TCA incidem, o que foi pactuado e — o que decide — se '
+                    .'já há certificado de recebimento DEFINITIVO publicado: sem ele, a obrigação '
+                    .'pode estar viva e passa para quem compra. É o dado municipal e não substitui '
+                    .'certidão da SVMA. Cobre só o município de São Paulo.',
+            ]],
+        ],
+        'geosampa_vegetacao_significativa' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'O lote está mapeado como de vegetação significativa? A supressão fica '
+                .'condicionada a autorização da SVMA, com compensação — muda custo e prazo de obra.',
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                'rotulo' => 'É levantamento',
+                'peso' => 4,
+                'texto' => 'O mapeamento vem de levantamentos de épocas diferentes (a linha diz de '
+                    .'qual e de quando), não de vistoria atual — um registro de 1988 sobre lote hoje '
+                    .'edificado é contexto, não retrato. E o inverso vale igual: ausência no mapa '
+                    .'não autoriza supressão nem dispensa a análise da SVMA. É o dado municipal, '
+                    .'não a certidão, e cobre só o município de São Paulo.',
+            ]],
+        ],
+
+        // A certidão da OBRA. Fecha o checklist do imóvel urbano com um documento de fé pública —
+        // as seis fontes GeoSampa acima são dado cartográfico, esta é certidão da Receita Federal.
+        'cnd_obra' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'A obra tem débito previdenciário? Certidão de Regularidade Fiscal de Obra '
+                .'emitida na Receita pelo número do CNO — a dívida da obra acompanha o imóvel e cai '
+                .'no colo de quem compra.',
+            'especificidades' => [[
+                // Teto de 20 caracteres no rodapé do card (testado): acima disso vira reticências.
+                'rotulo' => 'Exige o nº do CNO',
+                'peso' => 5,
+                'texto' => 'A entrada é o CNO (Cadastro Nacional de Obras) e, opcionalmente, a '
+                    .'aferição — e nós NÃO os derivamos: não saem do SQL do IPTU, da matrícula nem '
+                    .'do CNPJ do incorporador. Quem os tem é o responsável pela obra, como o número '
+                    .'do IPTU no portal da Prefeitura. O documento é a certidão oficial da Receita, '
+                    .'com código de autenticidade, e cobre obras a partir de 01/06/2021 na consulta '
+                    .'de 2ª via. Sem o CNO a consulta fica indisponível — e não é cobrada.',
             ]],
         ],
 
@@ -2321,6 +2976,25 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['MG'],
         ],
+        // Fecha o trio de CADIN do catálogo: o federal não existe no provedor, o municipal
+        // paulistano é `pref_sp_cadin` e o mineiro é a linha acima. O chip de UF é obrigatório
+        // aqui pelo mesmo motivo das três fontes paulistas da §4.8: "CADIN" existe em todo ente
+        // federado, e sem o chip o usuário de outro estado paga por um nada-consta que não
+        // significa nada para ele.
+        'sefaz_sp_cadin' => [
+            'descricao' => 'Pendências no Cadastro Informativo dos Créditos não Quitados (CADIN) do estado de '
+                .'São Paulo.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['SP'],
+            'especificidades' => [[
+                'rotulo' => 'Só estado de SP',
+                'peso' => 3,
+                'texto' => 'CADIN do ESTADO de São Paulo: constar barra o alvo de contratar com a '
+                    .'administração estadual e de receber incentivo fiscal do estado. Não é o CADIN '
+                    .'municipal paulistano (consulta própria) nem o de outro estado. Não é certidão: '
+                    .'a peça oponível de débito estadual é a e-CRDA da PGE-SP.',
+            ]],
+        ],
         'sefaz_mg_protesto' => [
             'descricao' => 'Títulos da dívida ativa de Minas Gerais levados a protesto pela Fazenda estadual.',
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -2400,19 +3074,155 @@ return [
                 ['rotulo' => 'Só RJ', 'peso' => 3, 'texto' => 'Disponível apenas para empresas do Rio de Janeiro (RJ); a comarca é definida pelo município da sede.'],
             ],
         ],
+        // O 2º GRAU cível — o único produto da família antiga que a nova não tem. A vitrine
+        // precisa dizer as duas coisas que decidem a compra: que ela NÃO substitui a certidão de
+        // 1º grau (são instâncias diferentes, e a due diligence pede as duas) e que o criminal de
+        // 2º grau não existe por este caminho.
+        // MPSP — a certidão do Ministério Público, por robô próprio. Não confundir com o
+        // `mp_sp_inquerito_civil` (revenda InfoSimples): aquele LISTA inquéritos, este é o
+        // DOCUMENTO com código de validação, que é o que um parecer anexa.
+        'certidao_mpsp_civel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão cível do Ministério Público de São Paulo sobre procedimentos '
+                .'extrajudiciais — improbidade, meio ambiente, consumidor, saúde e urbanismo.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Teor no documento',
+                    'peso' => 4,
+                    'texto' => 'A certidão sai em PDF com código de validação do MPSP, e o teor está '
+                        .'nele. O resultado não traz "consta"/"nada consta" separado: confira no '
+                        .'documento ou valide o código no portal do Ministério Público.',
+                ],
+                [
+                    'rotulo' => 'Não é o inquérito',
+                    'peso' => 3,
+                    'texto' => 'A consulta de Inquérito Civil do MP-SP, no grupo de pesquisa processual, '
+                        .'lista os procedimentos. Esta é a CERTIDÃO — o documento que se anexa a um '
+                        .'parecer.',
+                ],
+                [
+                    'rotulo' => 'Só o MP estadual',
+                    'peso' => 3,
+                    'texto' => 'É o Ministério Público do ESTADO de São Paulo. O federal (MPF) e o do '
+                        .'trabalho (MPT) têm certidões próprias no catálogo.',
+                ],
+            ],
+        ],
+        // A irmã criminal. Card próprio porque é outra emissão e outro documento — o mesmo desenho
+        // do par cível/criminal do TRF6 e do TJMG.
+        'certidao_mpsp_criminal' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão criminal do Ministério Público de São Paulo — Notícias de Fato e '
+                .'Procedimentos Investigatórios Criminais.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Não é antecedente',
+                    'peso' => 4,
+                    'texto' => 'É sobre procedimentos do Ministério Público, que investiga antes da ação '
+                        .'penal. Não substitui o atestado de antecedentes criminais da Polícia nem a '
+                        .'certidão de distribuição do tribunal — são três coisas diferentes.',
+                ],
+                [
+                    'rotulo' => 'PF pede mais dados',
+                    'peso' => 3,
+                    'texto' => 'Para pessoa física a origem aceita nome + CPF, ou nome + data de nascimento '
+                        .'+ nome da mãe. Sem esses dados no cadastro, o pedido pode ser recusado.',
+                ],
+            ],
+        ],
+        'certidao_tjsp_civel_2grau' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de distribuição cível de 2º grau do TJSP (Tribunal de Justiça), '
+                .'emitida em duas etapas: o pedido é protocolado e a certidão sai depois.',
+            'requer_autenticacao' => true,
+            'especificidades' => [
+                [
+                    'rotulo' => 'Não cobre 1º grau',
+                    'peso' => 4,
+                    'texto' => 'É a instância recursal: traz o que corre no Tribunal de Justiça, não nas '
+                        .'comarcas. A certidão de distribuição cível de 1º grau é outro card, e uma '
+                        .'due diligence completa costuma exigir as duas.',
+                ],
+                [
+                    // 🔴 Reescrita em 2026-09-10. O texto anterior dizia que "certidão criminal de
+                    // 2º grau não sai por este caminho" — verdade sobre o CAMINHO, mas o comprador
+                    // lia "não existe" e desistia de procurar. Ela existe, é gratuita, e agora tem
+                    // card próprio (`certidao_tjsp_criminal_2grau`, por requerimento ao DEPRO).
+                    'rotulo' => 'Só cível',
+                    'peso' => 3,
+                    'texto' => 'Este pedido cobre apenas a matéria cível: a origem não aceita instância '
+                        .'no pedido criminal. A certidão criminal de 2º grau existe e é emitida por '
+                        .'outro caminho — está no card próprio, ao lado deste.',
+                ],
+            ],
+        ],
+        // A50/A116 do checklist de antecessores. 🔴 Não é portal nem provedor: requerimento em
+        // documento enviado ao DEPRO, 5 dias ÚTEIS, sem custas — ver `TjspCriminalSegundoGrauFonte`.
+        'certidao_tjsp_criminal_2grau' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de distribuição criminal de 2º grau do TJSP (Tribunal de Justiça), '
+                .'requerida ao Departamento de Processamento de Segunda Instância. O pedido é '
+                .'protocolado na hora e a certidão chega depois.',
+            'especificidades' => [
+                [
+                    // A especificidade que justifica o card existir ao lado do criminal de 1º grau.
+                    'rotulo' => 'Não cobre 1º grau',
+                    'peso' => 4,
+                    'texto' => 'É a instância recursal: traz o que corre no Tribunal de Justiça, não nas '
+                        .'comarcas. A certidão de distribuição criminal de 1º grau é outro card, e uma '
+                        .'due diligence completa costuma exigir as duas.',
+                ],
+                [
+                    // 🔴 O prazo é a diferença material entre este card e todos os vizinhos: as
+                    // outras certidões do TJSP saem em minutos. Quem compra sem ler isto acha que o
+                    // pedido travou.
+                    'rotulo' => 'Sai em 5 dias úteis',
+                    'peso' => 4,
+                    'texto' => 'O tribunal responde por e-mail em até 5 dias úteis, contados do primeiro '
+                        .'dia útil seguinte ao pedido — não é uma certidão instantânea. Avisamos assim '
+                        .'que ela sair, e o documento fica guardado em Meus Arquivos.',
+                ],
+                [
+                    'rotulo' => 'Emitida por nome',
+                    'peso' => 3,
+                    'texto' => 'O tribunal pesquisa pelo nome/razão social informado. Nome divergente do '
+                        .'que consta no cadastro do órgão pode produzir certidão sobre outra pessoa — '
+                        .'confira o nome do consultado antes de pedir.',
+                ],
+            ],
+        ],
         'certidao_tjsp' => [
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Certidão cível de 1º grau do TJSP (distribuições em nome do consultado), '
-                .'emitida em duas etapas: o pedido é protocolado e a certidão sai depois.',
-            // 🔴 DESLIGADA desde 2026-07-31, reconferido em 2026-08-19: a origem aceita a etapa 1
-            // (`tribunal/tjsp/pedido-civel`), que é ONDE A COBRANÇA ACONTECE, enquanto
-            // `tribunal/tjsp/obter-cert-1grau` segue INDISPONÍVEL — cobraria o pedido sem ter como
-            // entregar a certidão. Ver docs/provedores/infosimples/README.md §4.6.
-            'motivo_manutencao' => 'O portal de certidões do TJSP aceita o pedido, mas não está '
-                .'entregando o documento. Como cobraríamos por uma certidão que não sai, a consulta '
-                .'fica suspensa até o tribunal normalizar. A pesquisa processual do TJSP (1º e 2º '
-                .'grau) continua disponível — mas ela lista processos, não emite certidão.',
+            'descricao' => 'Certidão cível de 1º grau do TJSP no sistema eproc (Comarcas e Turmas '
+                .'Recursais), emitida em duas etapas: o pedido é protocolado e a certidão sai depois.',
             'especificidades' => [
+                [
+                    // 🔴 A especificidade mais importante do card, e a que justifica ele existir ao
+                    // lado da irmã: sem este texto o comprador vê dois cards de "cível do TJSP" e
+                    // escolhe UM, levando metade do acervo achando que levou tudo.
+                    //
+                    // ✅ Não é interpretação nossa: o PDF emitido IMPRIME a frase "Necessário
+                    // complementar com a certidão de distribuição Cível em Geral – SAJ SGC."
+                    // Conferido na certidão 2502822 (smoke pago de 2026-09-10).
+                    'rotulo' => 'Complementa a do SAJ',
+                    'texto' => 'O acervo cível do TJSP está dividido em dois sistemas que não se '
+                        .'enxergam. Esta certidão responde pelo eproc; a "Certidão de Distribuição '
+                        .'Cível — SAJ" responde pelo outro. O próprio documento emitido diz, em '
+                        .'letras: "Necessário complementar com a certidão de distribuição Cível em '
+                        .'Geral – SAJ SGC". Para uma resposta completa sobre 1º grau, são as duas.',
+                ],
+                [
+                    // 🔴 MEDIDO no PDF da 2502822, e é uma diferença REAL entre este produto e a
+                    // irmã de 2º grau — que declara "polo ativo ou passivo". Esconder isso venderia
+                    // como "nada consta" um silêncio que a origem nunca prometeu preencher.
+                    // ≤20 chars: o chip do rodapé do card corta acima disso e um rótulo cortado
+                    // informa menos que nada. Travado por `CoberturaChipsVitrineTest`.
+                    'rotulo' => 'Réu, não autor',
+                    'texto' => 'A certidão declara que não aponta ordinariamente os processos em que '
+                        .'o pesquisado figura como AUTOR — ela responde por aquilo em que ele é '
+                        .'acionado. Para quem investiga passivo é o que interessa; para levantar o '
+                        .'que a pessoa move contra terceiros, a resposta é a pesquisa processual.',
+                ],
                 [
                     'rotulo' => 'Vale fora de SP',
                     'texto' => 'Ao contrário das certidões de comarca, esta pergunta se há processos '
@@ -2423,6 +3233,65 @@ return [
                     'rotulo' => 'Sem prazo do TJ',
                     'texto' => 'O pedido fica em andamento e a certidão é conferida automaticamente '
                         .'até sair. O TJSP não declara prazo de emissão, então não prometemos data.',
+                ],
+            ],
+        ],
+        // A52/A118 — a irmã CRIMINAL da `certidao_tjsp` acima: mesmo portal, mesma credencial,
+        // slug `pedido-criminal` e sem `instancia`. ✅ PROVADA ponta a ponta em 2026-09-10
+        // (certidão 2515707, R$ 0,52): saiu do eproc e o PDF manda complementar com a do SAJ.
+        'certidao_tjsp_criminal_eproc' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Certidão de distribuição de AÇÕES CRIMINAIS do TJSP no sistema eproc '
+                .'(Comarcas e Turmas Recursais), emitida em duas etapas: o pedido é protocolado e a '
+                .'certidão sai depois.',
+            'especificidades' => [
+                [
+                    // 🔴 A especificidade que justifica o card existir ao lado da do SAJ — e ela
+                    // NÃO é interpretação nossa: o PDF emitido IMPRIME a frase. Mesma estrutura do
+                    // par cível, conferida na certidão 2515707 (smoke pago de 2026-09-10).
+                    // ≤20 chars no rótulo: acima disso o chip do rodapé corta.
+                    'rotulo' => 'Complementa a do SAJ',
+                    'peso' => 4,
+                    'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '
+                        .'enxergam. Esta certidão responde pelo eproc; a "Certidão de Distribuição '
+                        .'Criminal (TJSP)" responde pelo SAJ. O próprio documento emitido diz, em '
+                        .'letras: "Necessário complementar com a Certidão de Distribuição de Ações '
+                        .'Criminais SAJ SGC". Para uma resposta completa sobre 1º grau, são as duas.',
+                ],
+                [
+                    // Também impresso no PDF, em caixa alta — e é a pergunta que mais chega sobre
+                    // certidão criminal. Omitir faria alguém usá-la para registro de candidatura.
+                    'rotulo' => 'Não vale eleitoral',
+                    'peso' => 3,
+                    'texto' => 'O documento declara que NÃO vale para fins eleitorais. Ele abrange os '
+                        .'feitos criminais, dos Juizados Especiais Criminais e das Turmas Recursais '
+                        .'cadastrados no eproc, em todas as Comarcas e Foros do Estado de São Paulo.',
+                ],
+                [
+                    // ✅ Medido: o alvo do smoke tem sede em DOURADOS/MS e a certidão saiu normal,
+                    // cobrindo todas as comarcas de SP.
+                    'rotulo' => 'Vale fora de SP',
+                    'peso' => 2,
+                    'texto' => 'Pergunta se há ações criminais correndo em São Paulo — o consultado '
+                        .'pode ser de qualquer estado, e é justamente esse o caso que interessa '
+                        .'investigar. Provado com alvo sediado em outro estado.',
+                ],
+                [
+                    // ⚠️ O PDF identifica a PJ por NOME + RAIZ do CNPJ ("Raiz do CNPJ: 63.112.970"),
+                    // não pelo número completo. Quem confere o documento precisa saber disso.
+                    'rotulo' => 'Emitida por nome',
+                    'peso' => 2,
+                    'texto' => 'O tribunal pesquisa pelo nome/razão social informado e o documento '
+                        .'identifica a empresa pelo nome e pela RAIZ do CNPJ, não pelo número '
+                        .'completo. Nome divergente do que consta no cadastro do órgão pode produzir '
+                        .'certidão sobre outra pessoa — confira o nome do consultado antes de pedir.',
+                ],
+                [
+                    'rotulo' => 'Só 1º grau',
+                    'peso' => 2,
+                    'texto' => 'Responde pelas comarcas e turmas recursais, não pelo Tribunal de '
+                        .'Justiça. A instância recursal é outro card ("Certidão de Distribuição '
+                        .'Criminal — 2º grau"), e uma due diligence completa costuma exigir os dois.',
                 ],
             ],
         ],
@@ -2497,7 +3366,11 @@ return [
             ],
         ],
         'certidao_tjsp_criminal' => [
-            'tipos_pessoa' => ['PF'],
+            // PJ entrou em 2026-09-10, DEPOIS da etapa 2 entregar: pedido 100242980 → certidão
+            // 4557964, PDF aberto e conferido ("distribuições de AÇÕES CRIMINAIS ... NADA CONSTAR"
+            // contra o CNPJ). O `['PF']` anterior era presunção nossa — a origem exige nome da mãe,
+            // gênero e nascimento do RAMO PF, nunca do modelo.
+            'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Certidão de distribuição de AÇÕES CRIMINAIS do TJSP, emitida em duas etapas.',
             'especificidades' => [
                 [
@@ -2517,10 +3390,23 @@ return [
                     'texto' => 'É certidão do TRIBUNAL, sobre ações distribuídas — não o atestado de '
                         .'antecedentes da SSP-SP, que é a outra consulta do catálogo e exige RG paulista.',
                 ],
+                [
+                    // 🔴 O RECÍPROCO da "Complementa a do SAJ" da irmã do eproc, acrescentado em
+                    // 2026-09-10 quando aquela passou a vender. Sem esta linha o comprador vê dois
+                    // cards de "criminal do TJSP", escolhe UM e leva metade do acervo achando que
+                    // levou tudo — foi exatamente o que aconteceu no par CÍVEL.
+                    'rotulo' => 'Complementa a eproc',
+                    'peso' => 4,
+                    'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '
+                        .'enxergam. Esta certidão responde pelo SAJ; a "Certidão Criminal TJSP — '
+                        .'eproc" responde pelo outro, e o documento dela manda, em letras, '
+                        .'complementar com esta. Para uma resposta completa sobre 1º grau, são as duas.',
+                ],
             ],
         ],
         'certidao_tjsp_execucao_penal' => [
-            'tipos_pessoa' => ['PF'],
+            // Idem: pedido 100243044 → certidão 4558014, "distribuições de EXECUÇÕES CRIMINAIS".
+            'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Certidão de EXECUÇÃO CRIMINAL do TJSP, emitida em duas etapas.',
             'especificidades' => [[
                 'rotulo' => 'Só CPF e nome',
@@ -2528,6 +3414,147 @@ return [
                 'texto' => 'É a porta de menor atrito do lado penal: não pede gênero, filiação nem '
                     .'data de nascimento, ao contrário da certidão de ações criminais.',
             ]],
+        ],
+        // A municipal de São Paulo, irmã da florestal em desenho e em natureza: requerimento pago,
+        // análise humana, entrega por e-mail. Aqui o escopo BLOQUEIA, ao contrário da florestal —
+        // e o motivo é o oposto: lá a obrigação segue a ATIVIDADE em Minas (empresa de fora pode
+        // tê-la), aqui a certidão é sobre um IMÓVEL que só existe no município de São Paulo. Imóvel
+        // de outra cidade não tem o que a SVMA certifique.
+        // A31 do checklist de imóvel urbano. Gêmea próxima da SVMA logo abaixo — mesmo portal
+        // (SP156), mesma chave (o Código de Contribuinte), mesma espera. Muda o balcão que emite
+        // (subprefeitura) e o que se certifica (multa administrativa, não ambiental).
+        'pref_sp_multas_unai' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['SP'],
+            'descricao' => 'Certidão da Prefeitura de São Paulo atestando a situação de todas as '
+                .'multas administrativas lançadas contra o imóvel — muro, calçada, limpeza e obra.',
+            'documentos_label' => 'CPF/CNPJ + SQL do imóvel',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Dívida que segue',
+                    'peso' => 5,
+                    'texto' => 'Multa administrativa lançada contra o imóvel acompanha o bem, como o '
+                        .'IPTU: quem compra herda o que estiver em aberto. A certidão é emitida por '
+                        .'Código de Contribuinte — o número que aparece na Notificação de Lançamento '
+                        .'do IPTU —, e é por ele que a prefeitura reúne todos os autos do imóvel.',
+                ],
+                [
+                    'rotulo' => 'Taxa por página',
+                    'peso' => 4,
+                    'texto' => 'Diferente das outras certidões da prefeitura, esta é cobrada POR '
+                        .'PÁGINA IMPRESSA, conforme a tabela pública — o valor final depende de '
+                        .'quantos autos o imóvel tiver. O preço mostrado usa a estimativa da tabela e '
+                        .'a taxa é repasse: quem fica com ela é a Prefeitura de São Paulo.',
+                ],
+                [
+                    'rotulo' => 'Emite a subpref.',
+                    'peso' => 3,
+                    'texto' => 'Quem expede é a Subprefeitura da região do imóvel, e o prazo declarado '
+                        .'é de 30 dias corridos a contar da confirmação do pagamento. Existe também '
+                        .'um extrato, com a mesma informação e sem fé pública — o que se entrega aqui '
+                        .'é a CERTIDÃO, que é a que instrui escritura.',
+                ],
+            ],
+        ],
+
+        'svma_certidao_ambiental' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['SP'],
+            'descricao' => 'Certidão da Prefeitura de São Paulo atestando multas e denúncias ambientais '
+                .'sobre o imóvel e seu titular.',
+            'documentos_label' => 'CPF/CNPJ + SQL do imóvel',
+            'especificidades' => [
+                [
+                    'rotulo' => 'É sobre o imóvel',
+                    'peso' => 4,
+                    'texto' => 'A prefeitura emite sobre um IMÓVEL: o requerimento exige o IPTU ou a '
+                        .'matrícula, e é por eles que o endereço é identificado. Responde "este imóvel '
+                        .'tem multa ambiental?", não "esta pessoa tem multa em qualquer lugar da cidade".',
+                ],
+                [
+                    'rotulo' => 'Taxa da prefeitura',
+                    'peso' => 3,
+                    'texto' => 'O preço embute a taxa municipal, que é repasse — quem fica com ela é a '
+                        .'Prefeitura de São Paulo. O prazo começa a correr da confirmação do pagamento.',
+                ],
+                [
+                    'rotulo' => 'Só município de SP',
+                    'peso' => 3,
+                    'texto' => 'A SVMA é a secretaria do MUNICÍPIO de São Paulo. Imóvel de outra cidade, '
+                        .'mesmo na Grande São Paulo, não é certificado por ela.',
+                ],
+            ],
+        ],
+        // A CERTIDÃO da CETESB — não confundir com `cetesb_licenciamento`/`cetesb_areas_contaminadas`,
+        // que são fontes de DADO (espelho de consulta pública, sem autenticidade nem validade).
+        'cartorio_pj_certidao' => [
+            'tipos_pessoa' => ['PJ'],
+            'descricao' => 'Certidão do Cartório de Registro Civil de Pessoa Jurídica (RCPJ), pela '
+                .'Central ONRTDPJ — cobre o que a Junta não registra: sociedades simples, '
+                .'associações, fundações e organizações religiosas.',
+            'especificidades' => [
+                [
+                    // ≤ 20 chars, senão o rodapé do card corta.
+                    'rotulo' => 'Não é a Junta',
+                    'peso' => 3,
+                    'texto' => 'O RCPJ e a Junta Comercial são registros DIFERENTES, não duas '
+                        .'versões do mesmo. Sociedade empresária fica na Junta (peça a Certidão '
+                        .'Simplificada da JUCESP); sociedade simples, associação, fundação e '
+                        .'organização religiosa ficam no cartório — e é só aqui que elas aparecem.',
+                ],
+                [
+                    'rotulo' => 'Atendida por pessoa',
+                    'texto' => 'A central não tem porta automática para nós: o acesso por senha foi '
+                        .'descontinuado e as outras duas portas exigem credencial pessoal. Cada '
+                        .'pedido é requerido por uma pessoa da equipe, e a certidão chega por '
+                        .'e-mail — por isso o prazo é de dias, não de minutos.',
+                ],
+                [
+                    'rotulo' => 'Emolumento do estado',
+                    'texto' => 'A certidão sai do cartório onde a PJ está registrada, e o '
+                        .'emolumento é o da tabela DAQUELE estado — não o da sede do cliente. É '
+                        .'repasse: quem fica com ele é o cartório.',
+                ],
+            ],
+        ],
+        'cetesb_cnd' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            // Escopo do ATO, não do domicílio — mesma decisão da florestal: a multa da CETESB é de
+            // quem causou o dano EM São Paulo, e a empresa de fora com operação no estado é
+            // justamente o caso que a due diligence quer achar. Avisa, não bloqueia.
+            'uf_escopo' => ['SP'],
+            'uf_escopo_bloqueia' => false,
+            'uf_escopo_aviso' => 'vale pela atuação em São Paulo, não pela sede — peça se o alvo '
+                .'opera, ou operou, atividade sujeita à fiscalização ambiental no estado.',
+            'descricao' => 'Certidão Negativa de Débitos Financeiros da CETESB — atesta multa '
+                .'ambiental estadual em aberto contra o CPF/CNPJ, com código de autenticidade.',
+            'especificidades' => [
+                [
+                    'rotulo' => 'Grupo econômico',
+                    'peso' => 3,
+                    'texto' => 'A CETESB pesquisa pelo CNPJ BASE: havendo débito, a certidão traz as '
+                        .'multas da matriz E de todas as filiais, qualquer que seja a unidade '
+                        .'pedida. Um apontamento pode ser de outro estabelecimento do mesmo grupo.',
+                ],
+                [
+                    // ≤ 20 chars: acima disso o rodapé do card corta e o rótulo informa menos
+                    // que nada. A frase inteira mora no `texto`, que é o que sobra no
+                    // resultado pós-compra, onde não há tooltip.
+                    'rotulo' => 'Não é do imóvel',
+                    'peso' => 2,
+                    'texto' => 'A certidão responde por débito financeiro do documento consultado. '
+                        .'A própria CETESB ressalva que ela não considera incorporações, cisões nem '
+                        .'passivos ambientais preexistentes ligados a endereço ou imóvel — para o '
+                        .'imóvel, o catálogo tem as áreas contaminadas por lote.',
+                ],
+                [
+                    'rotulo' => 'Emolumento estadual',
+                    'peso' => 4,
+                    'texto' => 'O preço inclui o emolumento de 4 UFESP cobrado pela CETESB, que é '
+                        .'repasse ao estado. Você é avisado quando a certidão sair, e ela fica '
+                        .'guardada em Meus Arquivos.',
+                ],
+            ],
         ],
         'certidao_florestal_mg' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -2785,6 +3812,11 @@ return [
         'certidao_tjms' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
         'certidao_tjsp' => 2.00, // idem: pedido + N conferências
+        // A irmã criminal do eproc faz a MESMA conta: `pedido-criminal` R$ 0,26 + N conferências.
+        // 🔴 Esta linha é o PREÇO DE VENDA e não é a mesma coisa que `consultas.fontes.*`, que
+        // alimenta `custoCreditos()`: sem ela o card caía no default de R$ 1,00 e anunciava metade
+        // do preço que a fonte declara ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
+        'certidao_tjsp_criminal_eproc' => 2.00,
         'certidao_tjsc' => 2.00,
         // Distribuição do TJSP: mesma conta de 2 etapas (pedido + N conferências de R$ 0,20).
         'certidao_tjsp_falencias' => 2.00,
@@ -2887,6 +3919,7 @@ return [
         'certidao_stj' => 0.20, // 5 chamada(s) paga(s)
         'certidao_tcu' => 0.20, // 2 chamada(s) paga(s)
         'certidao_trf' => 0.24, // 10 chamada(s) paga(s)
+        'certidao_trf_criminal' => 0.24, // mesmo `tribunal/trf/cert-unificada` da cível
         'certidao_trf3' => 0.24, // 1 chamada(s) paga(s)
         'certidao_trf6_civel' => 0.24, // 4 chamada(s) paga(s)
         'cgu_cnc' => 0.24, // 9 chamada(s) paga(s)
@@ -2906,8 +3939,13 @@ return [
         'improbidade' => 0.24, // 11 chamada(s) paga(s)
         'inpi_marcas_titular' => 0.20, // 6 chamada(s) paga(s)
         'jucesp_completa' => 0.26, // 2 chamada(s) paga(s)
+        'jucesp_simplificada' => 0.28, // 1 chamada(s) paga(s)
+        'jucesp_documentos' => 0.28, // 3 chamada(s) paga(s), 1 delas 606 por falta de NIRE
+        'jucesp_documento' => 0.28, // 2 chamada(s) paga(s), 1 delas 606 por mandar protocolo em vez de registro
         'jucesp_ficha' => 0.26, // 7 chamada(s) paga(s)
-        'jucesp_nire_socio' => 0.26, // 5 chamada(s) paga(s)
+        // Remedido em 2026-09-09 no lote #606 (1ª execução em produção, fora de smoke):
+        // `header.price` R$ 0,28 contra os R$ 0,26 dos 5 smokes anteriores.
+        'jucesp_nire_socio' => 0.28, // 6 chamada(s) paga(s)
         'leniencia' => 0.24, // 1 chamada(s) paga(s)
         'mandado_prisao' => 0.24, // 3 chamada(s) paga(s)
         'mp_sp_inquerito_civil' => 0.24, // 5 chamada(s) paga(s)
@@ -2926,6 +3964,7 @@ return [
         'pref_sp_ccm' => 0.20, // 1 chamada(s) paga(s)
         'pref_sp_valor_referencia' => 0.20, // 2 chamada(s) paga(s)
         'sefaz_mg_cadin' => 0.20, // 1 chamada(s) paga(s)
+        'sefaz_sp_cadin' => 0.20, // 1 chamada(s) paga(s)
         'sefaz_mg_protesto' => 0.24, // 1 chamada(s) paga(s)
         'sigef_detalhes_parcela' => 0.30, // 1 chamada(s) paga(s)
         'sigef_parcelas' => 0.30, // 6 chamada(s) paga(s)
@@ -2953,6 +3992,7 @@ return [
         'certidao_trf6_criminal' => 0.24,  // mesmo `tribunal/trf6/certidao` da cível
         'tcu_cni_inabilitado' => 0.24,     // mesmo `tcu/cni` da `tcu_cni_inidoneo`
         'ceat_trt' => 0.24,                // `tribunal/trt{n}/ceat`: 0,20 no TRT24 e 0,24 no TRT2/TRT23 — fica o pior
+        'ceat_trt_digital' => 0.24,        // `tribunal/trt{n}/ceat-digital`: MEDIDO no smoke de 2026-09-09 — o "0,04" do painel era listagem, a cobrança é a mesma do físico
         'cnd_estadual' => 0.28,            // `sefaz/certidao-debitos`: 0,20 (MS) · 0,24 (SP) · 0,28 (MT) — fica o pior
 
         // ── Custo ZERO comprovado, fora da economia InfoSimples (2026-09-02) ──
@@ -2994,6 +4034,11 @@ return [
     'custo_provedor_ciclo' => [
         // TJSP `pedido-civel` R$ 0,26 + 1 conferência R$ 0,20.
         'certidao_tjsp' => 0.46,
+        // ✅ MEDIDO no ciclo completo de 2026-09-10 (ledger `provedor_custos` #978/#979): o
+        // `pedido-criminal` custa R$ 0,28 — **não** os R$ 0,26 do cível — e o `obter-cert-1grau`
+        // R$ 0,24. A simetria com a irmã teria escrito 0,46 aqui, R$ 0,06 abaixo do real, e o piso
+        // do Corporativo (R$ 0,40) já fica embaixo dos dois. Estimar custo é o que este bloco proíbe.
+        'certidao_tjsp_criminal_eproc' => 0.52,
         // Distribuição do TJSP: as 5 naturezas saem do mesmo `pedido-certidao` R$ 0,24 + 1.
         'certidao_tjsp_civel' => 0.44,
         'certidao_tjsp_criminal' => 0.44,
@@ -3773,6 +4818,115 @@ return [
     // da Portaria IEF 114/2017 — até 30 dias do pagamento do DAE — e é o teto que faz o pedido
     // falhar e estornar se o documento não chegar. Não encurtar para parecer melhor: quem promete
     // o prazo é o órgão.
+    // SVMA — Certidão Ambiental da prefeitura de São Paulo (multas e denúncias). Atendimento
+    // assistido, como a florestal logo abaixo.
+    /**
+     * UNAI/UNICAI — Certidão de Auto de Multa da Prefeitura de São Paulo (linha A31 do checklist).
+     */
+    'unai' => [
+        // 🔴 Dias CORRIDOS, e a carta de serviços da Prefeitura declara 30 — diferente da SVMA, que
+        // promete 30 ÚTEIS. 40 dá folga para a confirmação do pagamento e para feriado municipal,
+        // sem fazer o pedido falhar e ESTORNAR antes de a prefeitura estar atrasada.
+        'prazo_dias' => (int) env('ADVOCACIA_UNAI_PRAZO_DIAS', 40),
+
+        // 💰 **R$ 14,60 POR LAUDA** — item `10.1.5.` ("Certidões em geral - por lauda", código SAF
+        // 8295) da Tabela de Preços Públicos da Prefeitura de São Paulo, lida na planilha oficial
+        // da Secretaria da Fazenda em 2026-09-09. É a família `10.1.x` que a carta de serviços da
+        // UNAI cita como `010.01.05`, e bate com o que ela descreve: cobrança por página impressa.
+        //
+        // 🔴 **É o preço de UMA lauda, e o documento tem tantas quantas forem as multas do imóvel.**
+        // Este número é a ESTIMATIVA para a certidão típica (1 lauda) — imóvel com muitos autos sai
+        // mais caro, e a diferença é repasse: quem fica com ela é o município. Se aparecer certidão
+        // de várias laudas com frequência, o valor daqui é que tem de subir, não a margem.
+        //
+        // ⚠️ Envelhece quando a Prefeitura reajusta a tabela e ninguém percebe — por isso sai de
+        // env, e a procedência fica escrita aqui, como no bloco `svma` logo abaixo.
+        'taxa_reais' => (float) env('ADVOCACIA_UNAI_TAXA_REAIS', 14.60),
+
+        // Piso da margem, na mesma escada do ONR/florestal/SVMA. Só vale quando a taxa existir.
+        'margem_piso_reais' => (float) env('ADVOCACIA_UNAI_MARGEM_PISO_REAIS', 0),
+    ],
+
+    'svma' => [
+        // 🔴 Prazo em dias CORRIDOS, mas o portal promete 30 dias ÚTEIS a contar da confirmação do
+        // pagamento. 30 úteis ≈ 42 corridos; 45 dá folga para feriado municipal, que em São Paulo
+        // não é raro. Encurtar isto faz o pedido falhar e ESTORNAR antes de a prefeitura estar
+        // atrasada — o cliente perde a certidão que já estava em análise.
+        'prazo_dias' => (int) env('ADVOCACIA_SVMA_PRAZO_DIAS', 45),
+
+        // 💰 Taxa da prefeitura, REPASSE (quem fica com ela é o município), com a mesma escada de
+        // margem do ONR e da florestal.
+        //
+        // 📖 **R$ 420,00**, lido no serviço 3587 do Portal SP156 em 2026-09-09. ⚠️ Uma fonte
+        // secundária dizia R$ 366,20 — número velho. Fica em REAIS porque São Paulo fixa assim (a
+        // florestal fica em UFEMG pelo motivo oposto), e o risco muda de lugar: aqui o valor
+        // envelhece quando a prefeitura reajusta e ninguém percebe. Conferir contra o BOLETO do
+        // primeiro pedido: a tabela diz quanto DEVE ser, o boleto diz quanto É.
+        'taxa_reais' => (float) env('ADVOCACIA_SVMA_TAXA_REAIS', 420.00),
+
+        // Piso de margem em reais: percentual sozinho não paga trabalho HUMANO. Mesmo motivo do
+        // piso da florestal.
+        'margem_piso_reais' => (float) env('ADVOCACIA_SVMA_MARGEM_PISO_REAIS', 0),
+    ],
+
+    // ── CETESB — Certidão Negativa de Débitos Financeiros (A28/A94 do Anexo III) ──
+    'cetesb_cnd' => [
+        // 🔴 Prazo em dias CORRIDOS, e NÃO é o prazo de emissão: a carta de serviço do estado
+        // promete a certidão em "até 10 minutos" depois de PAGA, e é verdade. O que demora é a
+        // compensação do emolumento, único trecho fora do nosso controle. Encurtar isto faz o
+        // pedido falhar e ESTORNAR enquanto o pagamento ainda compensa — o cliente perde uma
+        // certidão que estava a caminho.
+        'prazo_dias' => (int) env('ADVOCACIA_CETESB_CND_PRAZO_DIAS', 7),
+
+        // 💰 Emolumento em **UFESP**, não em reais, pelo mesmo motivo da florestal (que fica em
+        // UFEMG): a CETESB fixa em unidade indexada e o valor muda todo 1º de janeiro.
+        //
+        // 📖 **4 UFESP**, lido em 2026-09-09 na página do serviço
+        // (`sigam.ambiente.sp.gov.br/sigam3/Default.aspx?idPagina=16623`): "O custo da emissão é de
+        // 4 UFESP por certidão".
+        //
+        // 🔴 **A carta de serviço do estado exibe R$ 138,00 — e esse número está VELHO.** 138,00 é
+        // 4 × a UFESP de 2023 (R$ 34,26 = R$ 137,04); com a de 2026 dá R$ 153,68. É a prova viva do
+        // motivo de guardar a unidade e não o real: quem copiou reais uma vez ficou 3 anos vendendo
+        // pelo preço errado, calado.
+        'taxa_ufesp' => (float) env('ADVOCACIA_CETESB_CND_TAXA_UFESP', 4),
+
+        // Valor da UFESP do exercício. 📖 **R$ 38,42** de 01/01/2026 a 31/12/2026, Comunicado
+        // DICAR-88/25 de 17-12-2025 (tabela oficial da SEFAZ-SP). Atualizar todo janeiro; enquanto
+        // não atualizar, o preço fica DEFASADO PARA BAIXO e a diferença sai do nosso caixa.
+        'ufesp_valor' => (float) env('ADVOCACIA_CETESB_CND_UFESP_VALOR', 38.42),
+
+        // Piso da margem em reais: percentual sozinho não paga trabalho HUMANO, e aqui cada pedido
+        // é alguém entrando no SIGAM, pagando e baixando o PDF. Mesma rede da florestal e da SVMA.
+        'margem_piso_reais' => (float) env('ADVOCACIA_CETESB_CND_MARGEM_PISO', 12.00),
+    ],
+
+    'cartorio_pj_certidao' => [
+        // 🔴 Prazo em dias CORRIDOS, com FOLGA de propósito. Entre o pedido e a certidão há um
+        // pagamento a compensar e um cartório com expediente próprio; encurtar isto faz o pedido
+        // FALHAR e ESTORNAR enquanto o documento ainda está a caminho — o cliente perde uma
+        // certidão que ia chegar. Mesma lição da CETESB.
+        'prazo_dias' => (int) env('ADVOCACIA_CARTORIO_PJ_PRAZO_DIAS', 10),
+
+        // 💰 Emolumento do CARTÓRIO, em reais. **Nasce ZERO de propósito**: sem custo conhecido a
+        // fonte não fica `pronta()` e não aparece para venda. Vender repasse sem saber o custo é
+        // apostar dinheiro nosso — é a regra que a CETESB estabeleceu e vale para todo intermediado.
+        //
+        // 📖 **AINDA NÃO MEDIDO.** As páginas públicas da Central ONRTDPJ não publicam a tabela
+        // (conferido em 2026-09-09, R$ 0): o valor só aparece depois do login. Quem for medir, veja
+        // que o emolumento é do estado do CARTÓRIO onde a PJ está registrada — não o do cliente —,
+        // então este número é uma MÉDIA de partida e o caso caro precisa de teto.
+        //
+        // ⚠️ Em reais, e não em unidade indexada como a CETESB (UFESP) ou a florestal (UFEMG):
+        // tabela de emolumento de cartório é publicada em reais e revista por ato do tribunal. Em
+        // compensação ela envelhece calada — revisar a cada virada de ano.
+        'taxa_reais' => (float) env('ADVOCACIA_CARTORIO_PJ_TAXA_REAIS', 0),
+
+        // Piso da margem em reais: percentual sozinho não paga trabalho HUMANO, e aqui cada pedido
+        // é alguém entrando na central, pagando e baixando o PDF. Mesma rede da CETESB e da SVMA.
+        'margem_piso_reais' => (float) env('ADVOCACIA_CARTORIO_PJ_MARGEM_PISO', 12.00),
+    ],
+
     'florestal_mg' => [
         'prazo_dias' => (int) env('ADVOCACIA_FLORESTAL_MG_PRAZO_DIAS', 30),
 
@@ -3820,6 +4974,24 @@ return [
         'prazo_inicial_min' => (int) env('ADVOCACIA_TJSP_DIST_PRAZO_INICIAL_MIN', 60),
         'intervalos_min' => [60, 240, 720, 1440],
         'max_verificacoes' => (int) env('ADVOCACIA_TJSP_DIST_MAX_VERIFICACOES', 5),
+    ],
+
+    // O mesmo pedido conferido pelo SAJ lido por nós. A conferência é GRATUITA, então o ritmo
+    // pode ser denso e a janela pode cobrir os "05 dias" que o TJSP imprime como prazo máximo:
+    // 30+60+240+720+1440×6 min ≈ 6,7 dias. Na medição a certidão saiu antes da 1ª conferência.
+    'tjsp_distribuicao_direta' => [
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJSP_DIST_DIRETA_PRAZO_INICIAL_MIN', 30),
+        'intervalos_min' => [30, 60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJSP_DIST_DIRETA_MAX_VERIFICACOES', 10),
+    ],
+
+    // TJMS pelo SAJ nosso. A revenda usava 1h/4h/12h/24h porque cada conferência custava
+    // ~R$ 0,24; aqui a conferência é gratuita, então o primeiro degrau é curto. O TJMS costuma
+    // emitir no mesmo dia (medido pela revenda em 2026-07-22).
+    'tjms_distribuicao_direta' => [
+        'prazo_inicial_min' => (int) env('ADVOCACIA_TJMS_DIRETA_PRAZO_INICIAL_MIN', 30),
+        'intervalos_min' => [30, 60, 240, 720, 1440],
+        'max_verificacoes' => (int) env('ADVOCACIA_TJMS_DIRETA_MAX_VERIFICACOES', 10),
     ],
 
     // TJRJ — certidão cível de 2 etapas (RJ-only). `comarca`/`finalidade` exigem GRAFIA EXATA do
@@ -3964,17 +5136,31 @@ return [
 
         // Ambiental — "meio ambiente" é o termo que as pessoas usam; nenhum nome de fonte o tem.
         'certidao_florestal_mg' => 'meio ambiente floresta madeira carvao lenha desmatamento ief semad sisema minas gerais reposicao florestal',
+        'cetesb_cnd' => 'certidao negativa debito ambiental multa cetesb sao paulo estadual auto de infracao',
+        'svma_certidao_ambiental' => 'certidao ambiental multa denuncia auto de infracao meio ambiente svma prefeitura sao paulo imovel',
+        'pref_sp_multas_unai' => 'certidao auto de multa unai unicai multas administrativas extrato debitos muro calcada limpeza obra subprefeitura codigo contribuinte iptu prefeitura sao paulo imovel',
+        'certidao_mpsp_civel' => 'certidao civel ministerio publico sao paulo improbidade inquerito procedimento extrajudicial mpsp',
+        'certidao_mpsp_criminal' => 'certidao criminal ministerio publico sao paulo noticia de fato procedimento investigatorio mpsp caocrim',
+        'certidao_tjsp_criminal_2grau' => 'certidao criminal segundo grau segunda instancia distribuicao tribunal de justica sao paulo tjsp depro recursal antecedentes',
+        'certidao_tjsp_criminal_eproc' => 'certidao criminal primeiro grau distribuicao eproc tribunal de justica sao paulo tjsp comarcas turmas recursais antecedentes acoes criminais',
         'ibama_embargos' => 'meio ambiente embargo area embargada multa ambiental desmatamento',
         'ibama_debitos' => 'meio ambiente multa ambiental debito ambiental',
         'ibama_regularidade' => 'meio ambiente ctf cadastro tecnico federal regularidade ambiental',
         'ibama_autuacoes' => 'meio ambiente auto de infracao multa ambiental fiscalizacao',
         'cetesb_licenciamento' => 'meio ambiente licenca ambiental licenciamento poluicao sao paulo',
         'cetesb_areas_contaminadas' => 'meio ambiente contaminacao passivo ambiental solo poluicao sao paulo',
+        'geosampa_melhoramento_viario' => 'melhoramento viario desapropriacao alargamento alinhamento imovel sql iptu sao paulo geosampa',
+        'geosampa_metro_cptm' => 'metro cptm trem linha projetada area de influencia faixa de dominio desapropriacao obra imovel sql sao paulo geosampa',
+        'geosampa_desapropriacao' => 'desapropriacao dup dis utilidade publica interesse social decreto expropriatoria imovel sql sao paulo geosampa',
+        'geosampa_geotecnico' => 'geotecnico solo mole risco geologico escorregamento talude fundacao terreno aptidao imovel sql sao paulo geosampa',
+        'geosampa_areas_contaminadas' => 'area contaminada passivo ambiental sigac svma cetesb contaminacao solo imovel sql sao paulo geosampa',
+        'geosampa_tombamento' => 'tombamento patrimonio historico cultural conpresp condephaat iphan zepec area envoltoria imovel tombado sao paulo geosampa',
         'siam_processos' => 'meio ambiente licenciamento ambiental minas gerais processo ambiental semad',
 
         // Trabalhista.
         'cndt' => 'trabalhista justica do trabalho divida trabalhista certidao negativa debito',
         'ceat_trt' => 'trabalhista justica do trabalho reclamacao trabalhista empregado processo trabalhista trt',
+        'ceat_trt_digital' => 'trabalhista eletronico pje digital justica do trabalho reclamacao trabalhista processo eletronico trt',
         'certidao_mpt' => 'trabalhista ministerio publico do trabalho inquerito trabalhista',
         'mte_certidao_debitos' => 'trabalhista ministerio do trabalho multa trabalhista fiscalizacao',
         'sit_trabalho_escravo' => 'lista suja trabalho escravo trabalho analogo escravidao',
@@ -3992,6 +5178,7 @@ return [
         'pgfn_devedores' => 'divida ativa devedor inadimplente lista de devedores uniao',
         'pge_sp_divida_ativa' => 'divida ativa devedor inadimplente estado sao paulo',
         'sefaz_mg_cadin' => 'cadin inadimplente divida estadual minas gerais',
+        'sefaz_sp_cadin' => 'cadin inadimplente divida ativa estadual sao paulo fazenda',
         'sefaz_mg_protesto' => 'protesto divida ativa estadual minas gerais',
         'pref_sp_cadin' => 'cadin inadimplente divida municipal prefeitura sao paulo',
 
@@ -4002,6 +5189,10 @@ return [
         'cadastro' => 'situacao cadastral cnpj cartao cnpj dados da empresa razao social '
             .'regime tributario simples nacional lucro presumido lucro real parecer analise fiscal',
         'cnd_federal' => 'certidao negativa receita federal pgfn regularidade fiscal debito federal',
+        'geosampa_imovel_notificado' => 'imovel notificado funcao social peuc iptu progressivo desapropriacao titulos parcelamento edificacao utilizacao compulsorios sao paulo geosampa',
+        'geosampa_tca' => 'termo compromisso ambiental tca svma plantio compensacao corte arvore supressao vegetacao sao paulo geosampa',
+        'geosampa_vegetacao_significativa' => 'vegetacao significativa arvore supressao corte restricao obra svma lote sao paulo geosampa',
+        'cnd_obra' => 'certidao obra cno cadastro nacional de obras inss previdenciaria construcao habite-se matricula cei regularidade fiscal receita federal',
         'cnd_estadual' => 'certidao negativa sefaz estadual icms regularidade estadual debito estadual',
         'cnd_municipal' => 'certidao negativa prefeitura iss municipal regularidade municipal debito municipal',
         'crf_fgts' => 'fgts caixa regularidade fundo de garantia crf certidao',
@@ -4011,6 +5202,9 @@ return [
 
         // Societária e licenças.
         'jucesp_completa' => 'junta comercial contrato social socios quadro societario ficha cadastral empresa',
+        'jucesp_simplificada' => 'certidao simplificada junta comercial jucesp nire capital social objeto filiais',
+        'jucesp_documentos' => 'contrato social consolidacao alteracao contratual atos arquivados junta comercial documentos',
+        'jucesp_documento' => 'contrato social consolidado inteiro teor ato arquivado junta comercial download pdf',
         'jucesp_nire_socio' => 'empresas do socio busca inversa participacao societaria junta comercial',
         'participacao_societaria' => 'socio quadro societario qsa empresas do socio participacao',
         'anvisa_empresa' => 'afe autorizacao de funcionamento vigilancia sanitaria anvisa alvara',
@@ -4064,9 +5258,17 @@ return [
         'tjmg_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
         'tjmg_pje_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
         'sefaz_mg_cadin' => 'mg cadin inadimplente divida estadual minas gerais',
+        'sefaz_sp_cadin' => 'sp sao paulo cadin inadimplente divida estadual',
         'sefaz_mg_protesto' => 'mg protesto divida ativa estadual minas gerais',
         'siam_processos' => 'mg meio ambiente licenciamento ambiental minas gerais processo ambiental semad',
         'certidao_florestal_mg' => 'mg meio ambiente floresta madeira carvao lenha desmatamento ief semad sisema minas gerais reposicao florestal',
+        'svma_certidao_ambiental' => 'sp sao paulo certidao ambiental multa denuncia auto de infracao svma',
+        'pref_sp_multas_unai' => 'sp sao paulo certidao auto de multa unai unicai multas administrativas subprefeitura',
+        'cetesb_cnd' => 'sp sao paulo certidao negativa debito ambiental multa cetesb estadual',
+        'certidao_mpsp_civel' => 'sp sao paulo certidao civel ministerio publico mpsp improbidade',
+        'certidao_mpsp_criminal' => 'sp sao paulo certidao criminal ministerio publico mpsp',
+        'certidao_tjsp_criminal_2grau' => 'sp sao paulo certidao criminal segundo grau segunda instancia tribunal de justica tjsp depro recursal',
+        'certidao_tjsp_criminal_eproc' => 'sp sao paulo certidao criminal primeiro grau distribuicao eproc tribunal de justica tjsp comarcas turmas recursais',
         'obito_registro' => 'obito falecido morte assento livro folha cartorio registro civil onde foi registrado busca crc arpen',
         'certidao_obito' => 'certidao de obito atestado de obito inventario espolio falecido morte cartorio registro civil segunda via crc arpen',
         'certidao_tjsp_civel' => 'sp sao paulo processo civel distribuicao',
@@ -4102,16 +5304,16 @@ return [
         ],
         'judicial' => [
             'label' => 'Certidões judiciais',
-            // `certidao_tjsp` entra AQUI mesmo estando fora de `fontes_publicas_liberadas`: sem
-            // aparecer, quem procura a certidão do TJSP não acha nada com esse nome e acaba
-            // comprando a pesquisa processual achando que é a mesma coisa (foi o que houve com o
-            // usuário 533). `pronta()` continua false → `selecionavel=false`, zero cobrança.
-            // 🔴 `certidao_tjsp` (família `pedido-civel` → `obter-cert-1grau`) SAIU da vitrine em
-            // 2026-08-30: a `certidao_tjsp_civel` entrega o mesmo documento por um caminho que
-            // funciona e sem GOV.BR. Manter as duas lado a lado ofereceria ao comprador uma opção
-            // que cobra o pedido e nunca entrega o download. A LEITURA do bloco antigo continua
-            // (resultado já comprado segue exibido), como a `jucesp_ficha` faz desde 2026-07-30.
-            'fontes' => ['certidao_stj', 'certidao_trf', 'ceat_trt', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            // 🔴 `certidao_tjsp` VOLTOU À VENDA em 2026-09-10, e a nota que a tirava daqui estava
+            // errada. (Antes desta data ela aparecia no grupo mesmo fora de
+            // `fontes_publicas_liberadas`, porque sem aparecer quem procurava a certidão do TJSP não
+            // achava nada com esse nome e acabava comprando a pesquisa processual achando que era a
+            // mesma coisa — foi o que houve com o usuário 533. Hoje ela está nas duas listas.)
+            // Ela dizia: "a `certidao_tjsp_civel` entrega o mesmo documento por um caminho que
+            // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
+            // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
+            // a lado de propósito, e o card diz por que (ver `especificidades`).
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',
@@ -4128,6 +5330,13 @@ return [
                 // A ESTADUAL de MG do grupo, e a única de atendimento assistido: o IEF só emite por
                 // requerimento no SEI, então a etapa 1 é humana e o cliente não percebe diferença.
                 'certidao_florestal_mg',
+                // A MUNICIPAL do grupo, e a segunda de atendimento assistido: a SVMA só emite por
+                // requerimento no SP156, com boleto e análise humana em três setores.
+                'svma_certidao_ambiental',
+                // A ESTADUAL de SP, terceira assistida: a CETESB exige cadastro no SIGAM e o
+                // requerente tem de ser PESSOA FÍSICA, o que descarta conta de sistema PJ por
+                // construção. É a única CERTIDÃO da CETESB — as duas abaixo são fonte de DADO.
+                'cetesb_cnd',
                 'ibama_embargos', 'ibama_debitos', 'ibama_regularidade', 'ibama_autuacoes',
                 // Os dois ESTADUAIS do grupo, um por estado: SP (CETESB) e MG (SIAM). O resto é
                 // federal — deixar isso implícito faria o grupo parecer cobertura nacional.
@@ -4167,6 +5376,22 @@ return [
                 // próprio para duas fontes cada seria fatiar a vitrine em baldes de um item.
                 'spu_dados_imoveis', 'spu_certidao_imoveis',
                 'pref_sp_valor_referencia',
+                // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.
+                // Fica aqui, e não no grupo `ambiental`, porque a pergunta é sobre o IMÓVEL (o lote
+                // é atingido?), não sobre quem o consulta.
+                'geosampa_melhoramento_viario',
+                'geosampa_tombamento',
+                'geosampa_areas_contaminadas',
+                'geosampa_geotecnico',
+                'geosampa_desapropriacao',
+                'geosampa_metro_cptm',
+                // A certidão da OBRA fecha o checklist do imóvel urbano: as seis linhas acima são
+                // dado cartográfico municipal, esta é documento federal com fé pública. Fica no
+                // mesmo grupo porque a pergunta é a mesma — o que pesa sobre este imóvel.
+                'geosampa_imovel_notificado',
+                'geosampa_tca',
+                'geosampa_vegetacao_significativa',
+                'cnd_obra',
             ],
         ],
         'imoveis_rural' => [
@@ -4208,12 +5433,18 @@ return [
                 // `cenprot_sp_protestos`, e o alvo pode estar limpo num e não no outro.
                 'sefaz_mg_protesto',
                 'sefaz_mg_cadin',
+                'sefaz_sp_cadin',
                 'pgfn_devedores', 'protestos', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
                 'pge_sp_divida_ativa', 'pge_sp_cndt',
                 // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
                 // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`
                 // já as tratava como passivo desde sempre: a vitrine é que dizia outra coisa.
                 'pref_sp_divida_ativa', 'pref_sp_cadin',
+                // Mesma lógica das duas acima, e o mesmo erro evitado: multa administrativa (muro,
+                // calçada, limpeza, obra) é dívida do CONTRIBUINTE cobrada pela prefeitura, não
+                // dado do imóvel nem questão ambiental. `consultas.fonte_etapa` já a trata como
+                // passivo — a vitrine tinha de concordar.
+                'pref_sp_multas_unai',
             ],
         ],
         'fiscal' => [
@@ -4243,7 +5474,8 @@ return [
         'societaria_licencas' => [
             'label' => 'Societária e licenças',
             'fontes' => [
-                'jucesp_completa', 'jucesp_nire_socio',
+                'jucesp_completa', 'jucesp_simplificada', 'jucesp_documentos', 'jucesp_documento',
+                'jucesp_nire_socio',
                 'anvisa_empresa', 'pm_sp_licenca_bombeiros', 'sivisa_sp',
             ],
         ],

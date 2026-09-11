@@ -605,7 +605,7 @@ test('certidoes usam o card retratil canonico do participante, sem tabela', func
     // Cards retráteis do partial canônico (detalhe-blocos): chevron + toggle colapsado.
     $response->assertSee('detalhe-chevron', false);
     $response->assertSee('aria-expanded="false"', false);
-    $response->assertSee('Ver tudo');
+    $response->assertSee('Ver detalhes');
     // Fontes renderizadas pelo presenter canônico.
     $response->assertSee('CNDT');
     $response->assertSee('24/08/2099');

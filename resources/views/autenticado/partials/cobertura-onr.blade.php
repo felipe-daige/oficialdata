@@ -77,14 +77,14 @@
                  rodapé, onde ninguém lia antes de procurar e não achar. Sobe para cá, em âmbar,
                  como no painel da prévia. --}}
             <div class="border-b border-gray-200 px-4 py-2.5">
-                <p class="text-[12px] leading-snug" style="color: var(--ui-tint-amber-text)">
+                <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
                     <strong>O município é o do cartório, não o do imóvel.</strong> Procure pela
                     serventia onde a matrícula está registrada — imóvel de distrito ou de município
                     novo costuma estar no cartório da comarca vizinha.
                 </p>
                 {{-- Sem repetir os números de `so_certidao`/`ufs_divergentes`: a legenda logo abaixo
                      das abas já os dá, e ali eles aparecem junto do ponto roxo que explicam. --}}
-                <p class="mt-1.5 text-[12px] leading-snug text-gray-600">
+                <p class="mt-1.5 text-sm leading-relaxed text-gray-600">
                     Abra um estado para ver os <strong class="text-gray-800">municípios atendidos</strong>.
                     <strong class="text-gray-800">Visualização</strong> e
                     <strong class="text-gray-800">certidão de inteiro teor</strong> têm coberturas
@@ -99,15 +99,15 @@
                 <div class="mb-2 flex gap-1.5">
                     <button type="button" data-servico="matricula"
                             onclick="event.stopPropagation();window.trocarCoberturaOnr&&window.trocarCoberturaOnr('matricula')"
-                            class="cobertura-onr-aba flex-1 rounded border px-2 py-1.5 text-left text-[11px] leading-tight">
+                            class="cobertura-onr-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
                         <span class="block font-semibold">Visualização da matrícula</span>
-                        <span class="block text-[10px] opacity-75">{{ number_format($onrResumo['matricula']['municipios'], 0, ',', '.') }} municípios</span>
+                        <span class="block text-sm opacity-75">{{ number_format($onrResumo['matricula']['municipios'], 0, ',', '.') }} municípios</span>
                     </button>
                     <button type="button" data-servico="certidao"
                             onclick="event.stopPropagation();window.trocarCoberturaOnr&&window.trocarCoberturaOnr('certidao')"
-                            class="cobertura-onr-aba flex-1 rounded border px-2 py-1.5 text-left text-[11px] leading-tight">
+                            class="cobertura-onr-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
                         <span class="block font-semibold">Certidão de inteiro teor</span>
-                        <span class="block text-[10px] opacity-75">{{ number_format($onrResumo['certidao']['municipios'], 0, ',', '.') }} municípios</span>
+                        <span class="block text-sm opacity-75">{{ number_format($onrResumo['certidao']['municipios'], 0, ',', '.') }} municípios</span>
                     </button>
                 </div>
                 <div class="relative">
@@ -120,7 +120,7 @@
                            class="w-full rounded border border-gray-300 py-1.5 pl-8 pr-3 text-sm text-gray-800 placeholder-gray-400"
                            style="outline:none">
                 </div>
-                <p id="cobertura-onr-legenda" class="mt-2 hidden items-center gap-1.5 text-[11px] text-gray-500">
+                <p id="cobertura-onr-legenda" class="mt-2 hidden items-center gap-1.5 text-sm text-gray-500">
                     <span class="inline-block h-2 w-2 flex-shrink-0 rounded-full" style="background-color:#7c3aed"></span>
                     <span>{{ $onrResumo['so_certidao'] }} municípios (em {{ $onrResumo['ufs_divergentes'] }} UFs) emitem certidão mas não oferecem visualização</span>
                 </p>
@@ -134,7 +134,7 @@
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-[11px] leading-snug text-gray-500">
+        <p class="text-sm leading-relaxed text-gray-500">
             O município é o do <strong class="font-semibold text-gray-700">cartório</strong> onde a matrícula está registrada, que pode não ser o do imóvel.
             Medido no portal do ONR em {{ $onrResumo['medido_em'] !== '' ? \Illuminate\Support\Carbon::parse($onrResumo['medido_em'])->format('d/m/Y') : '—' }}.
         </p>
@@ -223,7 +223,7 @@
             var quantos = quantosCartorios(uf, item.nome);
 
             var el = document.createElement('span');
-            el.className = 'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] leading-none';
+            el.className = 'inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-sm leading-tight';
             // Hex inline: Tailwind v4 compila cor em oklch e classes arbitrárias não existem no
             // CSS buildado — regra do design system.
             el.style.cssText = item.soCertidao
@@ -262,7 +262,7 @@
                 e.stopPropagation();
                 aberto = !aberto;
                 if (!aberto) { caixaRol.className = 'hidden w-full'; return; }
-                caixaRol.className = 'mt-1 block w-full rounded border border-gray-200 bg-white px-2 py-1.5 text-[10px] leading-snug text-gray-600';
+                caixaRol.className = 'mt-1 block w-full rounded border border-gray-200 bg-white px-3 py-2 text-sm leading-relaxed text-gray-600';
                 caixaRol.textContent = 'Carregando…';
                 buscarRol(uf).then(function (mapa) {
                     var lista = mapa && mapa[String(item.nome).toUpperCase()];
@@ -362,17 +362,17 @@
                 esquerda.className = 'flex min-w-0 items-center gap-2';
 
                 var sigla = document.createElement('span');
-                sigla.className = 'inline-flex h-6 w-8 flex-shrink-0 items-center justify-center rounded text-[11px] font-semibold';
+                sigla.className = 'inline-flex h-7 w-10 flex-shrink-0 items-center justify-center rounded text-sm font-semibold';
                 sigla.style.cssText = 'background-color:#eff6ff;border:1px solid #bfdbfe;color:#1e40af';
                 sigla.textContent = grupo.uf;
 
                 var texto = document.createElement('span');
                 texto.className = 'min-w-0';
                 var nome = document.createElement('span');
-                nome.className = 'block truncate text-[13px] text-gray-800';
+                nome.className = 'block break-words text-base font-semibold text-gray-900';
                 nome.textContent = grupo.nome || grupo.uf;
                 var sub = document.createElement('span');
-                sub.className = 'block text-[11px] text-gray-500';
+                sub.className = 'block text-sm text-gray-500';
                 sub.innerHTML = grupo.itens.length.toLocaleString('pt-BR')
                     + (grupo.itens.length === 1 ? ' município' : ' municípios')
                     + (soCertidao > 0
@@ -417,7 +417,7 @@
                 var vazio = document.createElement('p');
                 vazio.className = 'py-6 text-center text-sm text-gray-500';
                 vazio.innerHTML = 'Nenhum município com esse nome no ONR.<br>'
-                    + '<span class="text-[11px]">Lembre que o município é o do CARTÓRIO onde a matrícula está registrada, que pode não ser o do imóvel.'
+                    + '<span class="text-sm">Lembre que o município é o do CARTÓRIO onde a matrícula está registrada, que pode não ser o do imóvel.'
                     + (servico === 'matricula' ? ' Parte dos municípios só emite a certidão de inteiro teor — experimente a outra aba.' : '')
                     + '</span>';
                 lista.appendChild(vazio);

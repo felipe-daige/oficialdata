@@ -55,7 +55,7 @@
 
     @if($monitorar)
         <x-botao-faixa variante="principal" id="btn-novo-processo" class="col-span-2 sm:col-span-1">
-            Monitorar processo
+            Buscar por número CNJ
         </x-botao-faixa>
     @endif
 </div>

@@ -55,7 +55,7 @@
                  lê antes de procurar e não achar): a cidade é a da SEDE do consultado, que vem do
                  cadastro, e a cobertura de CPF é uma fração da de CNPJ. --}}
             <div class="border-b border-gray-200 px-4 py-2.5">
-                <p class="text-[12px] leading-snug" style="color: var(--ui-tint-amber-text)">
+                <p class="text-sm leading-relaxed" style="color: var(--ui-tint-amber-text)">
                     <strong>O município é o da sede do consultado</strong>, lido do cadastro dele — não
                     é escolhido no pedido. Fora desta lista a consulta devolve indisponível e <strong>não
                     cobra</strong>. Para CPF a cobertura é outra: troque a aba antes de concluir que a
@@ -69,15 +69,15 @@
                 <div class="mb-2 flex gap-1.5">
                     <button type="button" data-tipo="PJ"
                             onclick="event.stopPropagation();window.trocarCoberturaCndMunicipal&&window.trocarCoberturaCndMunicipal('PJ')"
-                            class="cobertura-cnd-aba flex-1 rounded border px-2 py-1.5 text-left text-[11px] leading-tight">
+                            class="cobertura-cnd-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
                         <span class="block font-semibold">CNPJ</span>
-                        <span class="block text-[10px] opacity-75">{{ $cndResumo['municipios'] }} municípios</span>
+                        <span class="block text-sm opacity-75">{{ $cndResumo['municipios'] }} municípios</span>
                     </button>
                     <button type="button" data-tipo="PF"
                             onclick="event.stopPropagation();window.trocarCoberturaCndMunicipal&&window.trocarCoberturaCndMunicipal('PF')"
-                            class="cobertura-cnd-aba flex-1 rounded border px-2 py-1.5 text-left text-[11px] leading-tight">
+                            class="cobertura-cnd-aba flex-1 rounded border px-3 py-2 text-left text-sm leading-tight">
                         <span class="block font-semibold">CPF</span>
-                        <span class="block text-[10px] opacity-75">{{ $cndResumo['pf'] }} municípios</span>
+                        <span class="block text-sm opacity-75">{{ $cndResumo['pf'] }} municípios</span>
                     </button>
                 </div>
                 <div class="relative">
@@ -95,7 +95,7 @@
                      Como três parágrafos ela ocupava quatro linhas em 390px e empurrava a lista —
                      o produto do painel — para duas UFs visíveis. A frase inteira de cada estado
                      continua no `title` daqui e no `title` de cada chip da lista. --}}
-                <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500">
                     @if($cndResumo['fora_do_ar'] > 0)
                         <span class="inline-flex items-center gap-1.5" title="A origem destes municípios está fora do ar. A consulta fica indisponível e nada é cobrado.">
                             <span class="inline-block h-2 w-2 flex-shrink-0 rounded-full" style="background-color:#f59e0b"></span>
@@ -128,7 +128,7 @@
     </x-slot:corpo>
 
     <x-slot:rodape>
-        <p class="text-[11px] leading-snug text-gray-500">
+        <p class="text-sm leading-relaxed text-gray-500">
             A cobertura é parcial e muda sem aviso na origem. Fora desta lista, nada é cobrado.
         </p>
         <x-acoes-modal fechar="event.stopPropagation(); window.fecharCoberturaCndMunicipal && window.fecharCoberturaCndMunicipal()"
@@ -172,7 +172,7 @@
             // informação que o comprador não tem de nenhuma outra forma.
             var estilo = item.o === 'direta' ? VERDE : (ESTILOS[item.e] || ESTILOS.disponivel);
             var el = document.createElement('span');
-            el.className = 'cobertura-cidade inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] leading-none';
+            el.className = 'cobertura-cidade inline-flex items-center gap-1 rounded border px-2.5 py-1.5 text-sm leading-tight';
             el.style.backgroundColor = estilo.bg;
             el.style.color = estilo.fg;
             el.style.borderColor = estilo.br;
@@ -213,9 +213,9 @@
 
                 var titulo = document.createElement('p');
                 titulo.className = 'mb-1.5 flex items-baseline gap-1.5';
-                titulo.innerHTML = '<span class="text-[11px] font-bold uppercase tracking-wide text-gray-700"></span>'
-                    + '<span class="text-[11px] text-gray-500"></span>'
-                    + '<span class="cobertura-uf-contagem text-[10px] text-gray-400"></span>';
+                titulo.innerHTML = '<span class="text-sm font-bold text-gray-700"></span>'
+                    + '<span class="text-sm text-gray-500"></span>'
+                    + '<span class="cobertura-uf-contagem text-sm tabular-nums text-gray-500"></span>';
                 titulo.children[0].textContent = uf;
                 titulo.children[1].textContent = bloco.n;
                 titulo.children[2].textContent = itens.length;
@@ -234,7 +234,7 @@
             if (visiveis === 0) {
                 var vazio = document.createElement('p');
                 vazio.className = 'py-6 text-center text-sm text-gray-500';
-                vazio.innerHTML = 'Nenhum município encontrado.<br><span class="text-[11px]">'
+                vazio.innerHTML = 'Nenhum município encontrado.<br><span class="text-sm">'
                     + 'Consultado fora da lista devolve indisponível, sem cobrança.</span>';
                 lista.appendChild(vazio);
             }

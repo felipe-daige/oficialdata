@@ -39,17 +39,17 @@ function chavesProprias(): array
         ->all();
 }
 
-test('Corporativo não paga nada pelas fontes próprias na tela', function () {
+test('Corporativo paga o custo do provedor atual na tela', function () {
     $user = usuarioNoPlano('enterprise');
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     foreach (chavesProprias() as $chave) {
         expect($catalogo->precoDe($chave, [], $user->id))
-            ->toBe(0.0, "{$chave} deveria ser grátis no Corporativo");
+            ->toBe(round(App\Support\Consultas\CustoFonte::de($chave), 2), $chave);
     }
 });
 
-test('a mesma fonte custa o preço único do canal quando a venda entra pela API', function () {
+test('API respeita custo do Corporativo e tabela de canal dos demais planos', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
     $canal = ['canal' => MargemOnrResolver::CANAL_API];
     $esperado = (float) config('api.preco_consulta');
@@ -61,7 +61,7 @@ test('a mesma fonte custa o preço único do canal quando a venda entra pela API
 
         foreach (chavesProprias() as $chave) {
             expect($catalogo->precificar([$chave], $user->id, $canal)['total'])
-                ->toBe($esperado, "{$chave} no plano {$codigo}");
+                ->toBe($codigo === 'enterprise' ? round(App\Support\Consultas\CustoFonte::de($chave), 2) : (App\Support\Consultas\AcordoComercial::permiteGratuidade($chave) ? $esperado : max(1.0, $esperado)), "{$chave} no plano {$codigo}");
         }
     }
 });

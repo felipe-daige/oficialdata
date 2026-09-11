@@ -3,8 +3,12 @@
 namespace App\Services\Consultas;
 
 use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte;
+use App\Services\Consultas\Fontes\Advocacia\SajDistribuicaoDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjspPrimeiroGrauFonte;
@@ -55,6 +59,23 @@ class CaminhoDiretoResolver
         // de R$ 0,20 e o cliente sem o Agravo de Instrumento que a leitura própria acha em 1 s.
         'tjsp_primeiro_grau' => 'tjsp_esaj_primeiro_grau',
         'tjsp_segundo_grau' => 'tjsp_esaj_segundo_grau',
+        // JUCESP, busca inversa do sócio (2026-09-09). A paga raspa o MESMO portal por baixo, só
+        // que cobrando R$ 0,28 — e o robô entregou as MESMAS 7 empresas do mesmo alvo, no mesmo
+        // dia, a R$ 0,00. A paridade exigiu destravar as inativas: no padrão o portal devolve 4
+        // das 7, e trocar o caminho sem isso perderia 3 em silêncio.
+        'jucesp_nire_socio' => 'jucesp_nire_socio_direta',
+        // TJSP, as 5 certidões de distribuição do SAJ (2026-09-11, pendência #21). A revenda
+        // cobrava R$ 0,24 para protocolar e R$ 0,20 por conferência nas telas públicas de
+        // `esaj.tjsp.jus.br/sco` — as mesmas que imprimem "Esta certidão é sem custas". Protocolo
+        // e conferência têm gates SEPARADOS: ver `TjspDistribuicaoDiretaFonteBase`.
+        'certidao_tjsp_falencias' => 'certidao_tjsp_falencias_direta',
+        'certidao_tjsp_inventarios' => 'certidao_tjsp_inventarios_direta',
+        'certidao_tjsp_civel' => 'certidao_tjsp_civel_direta',
+        'certidao_tjsp_criminal' => 'certidao_tjsp_criminal_direta',
+        'certidao_tjsp_execucao_penal' => 'certidao_tjsp_execucao_penal_direta',
+        // TJMS (2026-09-11): o MESMO produto SAJ, com chave de captcha própria e modelos 91–95.
+        // A vendida cobre só o cível, e é o que o caminho direto cobre.
+        'certidao_tjms' => 'certidao_tjms_direta',
     ];
 
     public function __construct(
@@ -63,7 +84,10 @@ class CaminhoDiretoResolver
         private CndFederalDiretaFonte $federal = new CndFederalDiretaFonte,
         private TjspEsajPrimeiroGrauFonte $tjspEsaj1 = new TjspEsajPrimeiroGrauFonte,
         private TjspEsajSegundoGrauFonte $tjspEsaj2 = new TjspEsajSegundoGrauFonte,
-    ) {}
+        private ?JucespNireSocioDiretaFonte $jucespSocio = null,
+    ) {
+        $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
+    }
 
     /**
      * A fonte que deve rodar para este alvo — a própria, ou o caminho direto que a cobre.
@@ -120,6 +144,52 @@ class CaminhoDiretoResolver
             return $this->tjspEsaj2;
         }
 
+        //  - JUCESP (busca inversa do sócio): exige `pronta()`, que aqui cobre robô E solucionador.
+        //    Mesmo desenho de saída de emergência do TJSP: a paga segue registrada, e desligar a
+        //    direta em `advocacia.fontes_publicas_liberadas` faz a troca parar de acontecer sem
+        //    deploy. ⚠️ A direta ESTENDE a paga para reusar `mapearSucesso()`, então o
+        //    `instanceof` da paga casaria com ela também — o guard explícito evita que uma
+        //    execução já trocada volte a passar por aqui.
+        if ($fonte instanceof JucespNireSocioFonte
+            && ! $fonte instanceof JucespNireSocioDiretaFonte
+            && $this->jucespSocio->pronta()) {
+            return $this->jucespSocio;
+        }
+
+        //  - TJSP, certidões de distribuição (SAJ): exige `protocoloPronto()`, e não só `pronta()`.
+        //    Liberar a direta liga a CONFERÊNCIA, que é leitura de pedido existente; protocolar é
+        //    ato jurídico em nome do consultado, e tem chave própria desligada até o smoke com o
+        //    PDF aberto. PF continua na vendida (`aplicavelPara`).
+        $saj = $this->diretaSaj($fonte);
+        if ($saj !== null && $saj->protocoloPronto() && $saj->aplicavelPara($alvo)) {
+            return $saj;
+        }
+
         return $fonte;
+    }
+
+    /**
+     * A fonte que CONFERE a etapa 2 de um pedido já protocolado — a do pedido, ou o caminho direto.
+     *
+     * Separado de `efetiva()` porque conferir não é protocolar: ler um pedido que já existe é
+     * idempotente e não depende do alvo (número, data e documento bastam), então o gate é só
+     * `pronta()`. Vale para o pedido que a REVENDA protocolou — no tribunal é o mesmo pedido, e o
+     * PDF baixado pelo SAJ nosso saiu com md5 idêntico ao que ela entregava (2026-09-11).
+     */
+    public function conferenteDaEtapa2(FonteDuasEtapas $fonte): FonteDuasEtapas
+    {
+        $saj = $this->diretaSaj($fonte);
+
+        return $saj !== null && $saj->pronta() ? $saj : $fonte;
+    }
+
+    /** O caminho direto de uma vendida da família SAJ do TJSP, quando registrado. */
+    private function diretaSaj(Fonte $fonte): ?SajDistribuicaoDiretaFonteBase
+    {
+        // Quem decide é o PAR declarado mais o tipo da direta: assim um tribunal novo entra pelo
+        // mapa, sem um `instanceof` por família de fonte vendida.
+        $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()] ?? '');
+
+        return $direta instanceof SajDistribuicaoDiretaFonteBase ? $direta : null;
     }
 }

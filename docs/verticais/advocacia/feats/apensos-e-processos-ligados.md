@@ -1,13 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-08-03
+atualizado: 2026-09-10
 owner: Felipe
 tags: [verticais, advocacia, feats, apensos-e-processos-ligados]
 ---
 
 # Apensos e processos ligados
 
-> **Status:** F1–F6 entregues (F1–F5 em 2026-08-01, F6 em 2026-08-02) — **fechada**
+> **Status:** F1–F7 entregues (F1–F5 em 2026-08-01, F6 em 2026-08-02, F7 em 2026-09-10) — **fechada**
 > **Owner:** Felipe
 > **Índice:** [`README.md`](README.md)
 
@@ -88,6 +88,18 @@ Amostra real do acervo (execução da pena com 4 apensos, embargos apensados à 
       "Processos ligados" mostra o ESTADO; a trilha mostra o FATO, no dia em que os autos passaram
       a correr juntos. Vínculo **sem data não vira evento** — a ponta inversa (`apensado`) chega da
       fonte sem `apensamento`, e datá-la pela captura poria o fato no dia errado.
+- [x] **F7 — o vínculo na CONSULTA avulsa** (2026-09-10). Tudo acima vale para o acervo; quem faz
+      uma consulta avulsa e não monitora o processo não via nada. `EsajProcessosFonteBase::linha()`
+      montava o card com nove campos e descartava `apensos`, `apensado` e `processo_principal` —
+      os três passam a sair na linha, com rótulo em `colunasComprovante()` (PDF) e no mapa do
+      `ResultadoDetalhePresenter` (card). Zero chamada nova: o dado já vinha na mesma leitura.
+- [x] **F8 — trilha que a origem NÃO serviu deixa de virar "zero"** (2026-09-10). Achado ao validar
+      a F7 em produção (lote 618): o mesmo processo que na véspera veio com 92 movimentações voltou
+      numa ficha de 59 KB (contra 163 KB), boa em partes/apensos/valor e **sem nenhuma âncora de
+      movimentação**. `ProcessoParser` declara o caso em `janela_movimentacoes = 'nao_servida'`
+      (mesmo campo que o eproc já usa para a janela rasa) e `linha()` troca a contagem pela frase
+      *"não servidas pela origem nesta consulta"*, sem `ultima_movimentacao` vazia. Fixture real:
+      `tests/Fixtures/Esaj/tjsp_cpopg_ficha_sem_movimentacoes.html`.
 
 ## Testes
 
@@ -112,7 +124,39 @@ Amostra real do acervo (execução da pena com 4 apensos, embargos apensados à 
   `processos`). Apenso monitorado "de graça junto" quebraria a unidade de cobrança e faria o
   produto vender vigilância que não precifica.
 
+- **Vínculo é campo DA linha, nunca linha nova** (F7). `total_registros` é o que a origem indexou
+  pelo documento do alvo; apenso é o que lemos na ficha, e o alvo pode nem ser parte dele — num
+  Incidente de Desconsideração de Personalidade Jurídica o polo passivo típico são os sócios.
+  Somar os dois afirmaria sobre o alvo o que a fonte não afirmou, que é o erro do `certidao_tcu`.
+- **A contagem vem antes da lista** no valor (`3 (numero — classe; …)`): o campo é truncado no
+  mesmo teto do `ultima_movimentacao`, e com a contagem no fim o corte esconderia quantos são. O
+  separador interno é `; ` porque `_registro-estruturado.blade.php` quebra a linha do card em ` · `.
+
+- **`0` é afirmação, ausência não é** (F8). Lista vazia de movimentações tem duas causas — o feito
+  não tem atos, ou a origem não serviu a tabela — e do vazio não se deduz qual. A âncora que decide
+  "não veio" é a MESMA de `movimentacoes()` (`tabelaTodasMovimentacoes`, `tabelaUltimasMovimentacoes`,
+  `movimentacaoProcesso`): quem decide "de onde ler" e quem decide "não veio" têm de ser o mesmo
+  código, senão divergem no dia em que o portal mudar de layout.
+
 ## Decisões em aberto
+
+- **O acervo grava a declaração mas ainda não a MOSTRA** (F8). `extras.janela_movimentacoes` chega
+  a `processos` pela `chavesExtras()`, mas nada renderiza no caso de zero movimentações:
+  `Processo::historicoTruncado()` e `LinhaDoTempoProcesso::horizonte()` exigem **pelo menos uma**
+  movimentação para provar o corte (a prova é "o ato mais antigo é posterior à distribuição"), e
+  aqui não há nenhuma — justamente o caso mais grave. ⚠️ **Não reusar `historicoTruncado()`**: ele
+  liga o bloco "Histórico completo", que oferece a **chave do eproc** — credencial que não compra
+  nada num processo do e-SAJ, como o próprio comentário da blade declara. O acervo precisa de um
+  aviso PRÓPRIO ("esta captura não trouxe a trilha"), com ação própria.
+- **`incidentes` fica de fora, e é uma escolha.** A ficha do e-SAJ tem um segundo bloco —
+  "Incidentes, ações incidentais, recursos e execuções de sentenças" — que o `ProcessoParser` já lê
+  e que **nem o acervo nem a consulta consomem**: `VinculosProcesso` só converte `apensos`,
+  `apensado` e `outros_numeros`. Medido na ficha do lote 603 (`1008315-79.2019.8.26.0019`): 3
+  apensos e 3 incidentes, união de **4 números distintos** — o `0003219-61.2023.8.26.0019`
+  (cumprimento de sentença) existe SÓ em `incidentes` e hoje é invisível nos dois produtos, e o
+  IDPJ `0004942-81.2024.8.26.0019` existe só em `apensos`. Incluir incidente como vínculo é decisão
+  de MODELO (apensamento é junção física dos autos; incidente é feito derivado), não um campo a
+  mais — e mexeria em `ProcessoVinculo`, na tela do acervo e na cobrança de "monitorar também".
 
 - Monitorar o principal deve **oferecer** o apenso no mesmo modal (com o preço somado), ou só
   depois, no detalhe? Oferecer no ato é honesto sobre a cobertura, mas mexe no fluxo de compra.
@@ -120,6 +164,18 @@ Amostra real do acervo (execução da pena com 4 apensos, embargos apensados à 
   ligado e explicar que não dá para monitorar, ou omitir? Preferência atual: mostrar e explicar.
 
 ## Log de progresso
+
+- 2026-09-10 — **F8 entregue**, achada ao validar a F7 em produção. Ver a fase acima. Corrigi na
+  entrega uma afirmação minha que estava errada: eu disse que a trilha vazia dispararia 92 alertas
+  na revarredura. Não dispara — `PersistenciaProcessos` silencia por `linha_de_base` (zero
+  movimentações conhecidas) e de novo pelo gate de `monitorado`. O dano real é outro e continua
+  valendo: o card afirma zero e a trilha do acervo fica muda.
+
+- 2026-09-10 — **F7 entregue.** Achado ao conferir o lote 603 (TJSP 1º grau, CNPJ
+  23.813.778/0001-15): a ficha trazia 3 apensos, um deles **Incidente de Desconsideração de
+  Personalidade Jurídica**, e o card da consulta não citava nenhum — o parser lia, `linha()`
+  descartava. Os três vínculos passam a sair na linha e no comprovante. 3 testes novos em
+  `tests/Unit/Advocacia/EsajProcessosFonteTest.php`. Ficou registrado acima o gap de `incidentes`.
 
 - 2026-08-03 — 🔴 **Bug encontrado ao fechar a cobertura de teste: monitorar o apenso não fechava o
   aviso.** `apensosDescobertos()` olha `ligado?->monitorado`, e o `ligado` só existe depois que

@@ -41,8 +41,12 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
     /**
      * O gate segue o provider ativo — a flip de `consultas.cndt_provider` é o interruptor ÚNICO.
      *
-     * - `rpa_cndt`: contêiner de RPA no ar + token (mesmo de `PesquisaPreviaBensFonte`) **e o
-     *   disjuntor próprio da CNDT fechado** ({@see CndtDisponibilidade}). A trava de emissão
+     * - `rpa_cndt`: **o disjuntor próprio da CNDT fechado** ({@see CndtDisponibilidade}), e mais
+     *   nada. ⚠️ Até 2026-09-05 este ramo também exigia `rpa.ativo` + `rpa.token`, porque a
+     *   emissão saía pelo contêiner. A origem virou API JSON e a fonte passou a falar HTTP direto
+     *   ({@see \App\Services\Consultas\Cndt\CndtOrigem}): manter o gate do contêiner deixaria a
+     *   CNDT fora da venda toda vez que o RPA caísse ou o token mudasse, por uma dependência que
+     *   não existe mais. A trava de emissão
      *   (`rpa.cndt.permitir_emissao`) NÃO entra aqui de propósito — com ela fechada a fonte aparece
      *   no catálogo com o preço certo e a execução devolve um "indisponível" explícito, em vez de o
      *   card sumir sem dizer por quê (mesma escolha do TJMG). O disjuntor É diferente: quando a
@@ -53,9 +57,7 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
     public function pronta(): bool
     {
         if ($this->provider() === 'rpa_cndt') {
-            return (bool) config('rpa.ativo', false)
-                && is_string(config('rpa.token')) && config('rpa.token') !== ''
-                && ! (new CndtDisponibilidade)->degradada();
+            return ! (new CndtDisponibilidade)->degradada();
         }
 
         return parent::pronta();
@@ -179,13 +181,17 @@ class CndtFonte extends FonteCertidaoInfoSimples implements FonteCodigoNoPdf, Fo
     }
 
     /**
-     * Onde conferir a certidão. O TST valida por FORMULÁRIO (botão "Validar Certidão" em
-     * `inicio.faces` — `cndt-tst.md` §4.1); não há deep link com o número na URL, então o endereço
-     * é o da página de validação e o `$codigo` é o que se digita lá.
+     * Onde conferir a certidão. O TST valida por FORMULÁRIO (cpfCnpj + número + ano); não há deep
+     * link com o número na URL, então o endereço é o da página de validação e o `$codigo` é o que
+     * se digita lá.
+     *
+     * ⚠️ Era `inicio.faces` até 2026-09-05. Na modernização do portal aquela URL virou um `307`
+     * para a raiz e a validação ganhou endereço próprio — o link do comprovante levava o cliente
+     * para a home do TST, sem dizer o que fazer ali.
      */
     public function urlValidador(string $codigo): string
     {
-        return 'https://cndt-certidao.tst.jus.br/inicio.faces';
+        return 'https://cndt-certidao.tst.jus.br/consultarCertidao';
     }
 
     /**

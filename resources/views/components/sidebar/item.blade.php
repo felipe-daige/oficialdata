@@ -1,4 +1,4 @@
-@props(['href', 'icon' => null, 'badge' => null, 'badgeLabel' => null, 'pill' => null, 'pillUntil' => null, 'pillTom' => 'novo', 'lock' => false])
+@props(['href', 'icon' => null, 'atalho' => null, 'badge' => null, 'badgeLabel' => null, 'pill' => null, 'pillUntil' => null, 'pillTom' => 'novo', 'lock' => false])
 
 @php
     $pillVisivel = ! $lock && $pill && (! $pillUntil || now()->lte(\Illuminate\Support\Carbon::parse($pillUntil)->endOfDay()));
@@ -9,9 +9,17 @@
         ? ['bg' => '#e5e7eb', 'fg' => '#4b5563']
         : ['bg' => '#dcfce7', 'fg' => '#166534'];
     $rotulo = trim(strip_tags($slot));
+
+    // ATALHO na própria linha: segundo destino do MESMO produto (Histórico dentro de Consulta),
+    // ocupando o fim da linha em vez de uma linha nova. Não é um `<a>` dentro do `<a>` (HTML
+    // inválido, e o clique cairia no destino de fora): a linha ganha um wrapper posicionado e o
+    // atalho vive ao LADO do item, sobreposto à ponta direita dele. A faixa de ativo continua
+    // sendo do item, então ela passa por baixo do atalho sem que ele ande de lugar.
+    $temAtalho = filled(trim((string) $atalho));
 @endphp
 
-<a href="{{ $href }}" data-link data-sidebar-link title="{{ $lock ? $rotulo.' — recurso de plano pago' : $rotulo }}" {{ $attributes->merge(['class' => 'sidebar__item']) }}>
+@if($temAtalho)<div class="sidebar__item-linha">@endif
+<a href="{{ $href }}" data-link data-sidebar-link title="{{ $lock ? $rotulo.' — recurso de plano pago' : $rotulo }}" {{ $attributes->merge(['class' => 'sidebar__item'.($temAtalho ? ' sidebar__item--com-atalho' : '')]) }}>
     @if($icon)
         {{ $icon }}
     @endif
@@ -29,6 +37,7 @@
             </svg>
         </span>
     @elseif($pillVisivel)
-        <span style="margin-left:auto; white-space:nowrap; font-size:9px; font-weight:700; line-height:1; padding:2px 6px; border-radius:9999px; background-color:{{ $pillCores['bg'] }}; color:{{ $pillCores['fg'] }}; text-transform:uppercase; letter-spacing:0.04em;">{{ $pill }}</span>
+        <span style="margin-left:auto; white-space:nowrap; font-size:14px; font-weight:600; line-height:1.2; padding:2px 8px; border-radius:9999px; background-color:{{ $pillCores['bg'] }}; color:{{ $pillCores['fg'] }}; letter-spacing:0;">{{ $pill }}</span>
     @endif
 </a>
+@if($temAtalho){{ $atalho }}</div>@endif

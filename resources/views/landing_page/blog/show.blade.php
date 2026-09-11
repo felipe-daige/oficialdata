@@ -49,12 +49,12 @@
     .blog-meta-panel { margin-bottom: 1.25rem; border: 1px solid #dfe5ec; border-radius: .85rem; padding: .9rem; background: #f8fafc; }
     .blog-meta-panel__top, .blog-meta-panel__facts { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
     .blog-meta-panel__facts { margin-top: .7rem; border-top: 1px solid #e5e9ef; padding-top: .7rem; }
-    .blog-badge { display: inline-flex; align-items: center; min-height: 1.75rem; border-radius: 999px; padding: .3rem .55rem; font-size: .65rem; font-weight: 700; line-height: 1.2; }
+    .blog-badge { display: inline-flex; align-items: center; min-height: 1.75rem; border-radius: 999px; padding: .3rem .55rem; font-size: 0.875rem; font-weight: 700; line-height: 1.2; }
     .blog-badge--primary { color: #fff; background: #10233f; }
     .blog-badge--series { color: #1e4fa0; background: #dcecff; }
     .blog-badge--muted { color: #5f6b7a; background: #edf1f5; }
-    .blog-meta-link { display: inline-flex; align-items: center; min-height: 1.75rem; border-bottom: 1px solid #1e4fa0; font-size: .68rem; font-weight: 700; color: #1e4fa0; }
-    .blog-meta-chip { display: inline-flex; align-items: center; gap: .4rem; font-family: ui-monospace,monospace; font-size: .61rem; color: #697486; }
+    .blog-meta-link { display: inline-flex; align-items: center; min-height: 1.75rem; border-bottom: 1px solid #1e4fa0; font-size: 0.875rem; font-weight: 700; color: #1e4fa0; }
+    .blog-meta-chip { display: inline-flex; align-items: center; gap: .4rem; font-family: ui-monospace,monospace; font-size: 0.875rem; color: #697486; }
     .blog-meta-chip__dot { width: .35rem; height: .35rem; border-radius: 50%; background: #1e4fa0; }
 
     .content-article-body { font-size: 1rem; line-height: 1.78; }
@@ -65,7 +65,7 @@
     .content-article-body a { color: #1e4fa0; text-decoration: underline; text-underline-offset: 2px; }
 
     .blog-table-wrap { width: 100%; margin: 1.5rem 0; border: 1px solid #dfe5ec; border-radius: .75rem; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-    .blog-table { width: 100%; min-width: 42rem; border-collapse: collapse; background: #fff; font-size: .78rem; line-height: 1.45; }
+    .blog-table { width: 100%; min-width: 42rem; border-collapse: collapse; background: #fff; font-size: 0.875rem; line-height: 1.45; }
     .blog-table th { padding: .75rem; text-align: left; color: #fff; background: #10233f; }
     .blog-table td { border-top: 1px solid #e5e9ef; padding: .75rem; vertical-align: top; color: #4b5565; }
     .blog-table tbody tr:nth-child(even) { background: #f8fafc; }
@@ -74,19 +74,19 @@
     .blog-data-card__title { margin-bottom: 1rem; font-family: 'Fraunces',Georgia,serif; font-size: 1.15rem; font-weight: 650; color: #0b1424; }
     .blog-step-flow { display: grid; grid-template-columns: repeat(auto-fit,minmax(8.5rem,1fr)); gap: .55rem; }
     .blog-step-flow__item { min-width: 0; border: 1px solid #dfe5ec; border-radius: .65rem; padding: .75rem; background: #fff; }
-    .blog-step-flow__step { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; font-size: .68rem; font-weight: 800; color: #fff; background: #1e4fa0; }
-    .blog-step-flow__title { margin-top: .65rem; font-size: .76rem; font-weight: 750; color: #172033; }
-    .blog-step-flow__text { margin-top: .3rem; font-size: .67rem; line-height: 1.5; color: #697486; }
+    .blog-step-flow__step { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; font-size: 0.875rem; font-weight: 800; color: #fff; background: #1e4fa0; }
+    .blog-step-flow__title { margin-top: .65rem; font-size: 0.875rem; font-weight: 750; color: #172033; }
+    .blog-step-flow__text { margin-top: .3rem; font-size: 0.875rem; line-height: 1.5; color: #697486; }
     .blog-bar-chart { display: grid; gap: .75rem; }
     .blog-bar-chart__row { display: grid; grid-template-columns: minmax(7rem,.7fr) minmax(8rem,1.3fr) minmax(5rem,.5fr); gap: .6rem; align-items: center; }
-    .blog-bar-chart__label, .blog-bar-chart__value { font-size: .68rem; color: #5f6b7a; }
+    .blog-bar-chart__label, .blog-bar-chart__value { font-size: 0.875rem; color: #5f6b7a; }
     .blog-bar-chart__value { text-align: right; font-weight: 700; }
     .blog-bar-chart__track { height: .5rem; border-radius: 999px; background: #e1e7ee; overflow: hidden; }
     .blog-bar-chart__fill { width: calc(var(--bar-value,0) * 1%); height: 100%; border-radius: inherit; background: #1e4fa0; }
     .blog-bar-chart__fill--amber { background: #d97706; }
     .blog-bar-chart__fill--emerald { background: #059669; }
     .blog-bar-chart__fill--slate { background: #64748b; }
-    .blog-note { margin-top: .85rem; font-size: .67rem; line-height: 1.55; color: #778294; }
+    .blog-note { margin-top: .85rem; font-size: 0.875rem; line-height: 1.55; color: #778294; }
     .content-article-cta, .content-article-secondary-cta { min-height: 48px; }
 
     @media (max-width: 680px) {
@@ -170,7 +170,7 @@
                         <a href="/conteudos/{{ $seriesPost['slug'] }}" class="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 hover:border-blue-300 hover:shadow-sm transition-all">
                             <div>
                                 <div class="text-sm font-semibold text-gray-900">{{ $seriesPost['title'] }}</div>
-                                <div class="text-xs text-gray-500 mt-1">{{ $seriesPost['tempo_leitura'] }} de leitura</div>
+                                <div class="text-sm text-gray-500 mt-1">{{ $seriesPost['tempo_leitura'] }} de leitura</div>
                             </div>
                             <span class="text-blue-600 font-medium text-sm">Ler</span>
                         </a>
@@ -183,7 +183,7 @@
                 <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     @if(!empty($seriePrev))
                     <a href="/conteudos/{{ $seriePrev['slug'] }}" class="rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-300 hover:shadow-sm transition-all">
-                        <div class="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-1">← Anterior na série</div>
+                        <div class="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500 mb-1">← Anterior na série</div>
                         <div class="text-sm font-semibold text-gray-900">{{ $seriePrev['title'] }}</div>
                     </a>
                     @else
@@ -191,7 +191,7 @@
                     @endif
                     @if(!empty($serieNext))
                     <a href="/conteudos/{{ $serieNext['slug'] }}" class="rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-300 hover:shadow-sm transition-all sm:text-right">
-                        <div class="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 mb-1">Próximo na série →</div>
+                        <div class="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500 mb-1">Próximo na série →</div>
                         <div class="text-sm font-semibold text-gray-900">{{ $serieNext['title'] }}</div>
                     </a>
                     @endif
@@ -218,9 +218,9 @@
                         @foreach($otherPosts as $otherPost)
                         <a href="/conteudos/{{ $otherPost['slug'] }}" class="group block">
                             <div class="bg-white rounded-lg border border-gray-200 p-4 hover:border-blue-300 hover:shadow-sm transition-all">
-                                <span class="inline-block px-2 py-0.5 bg-blue-50 text-blue-600 text-xs font-semibold rounded mb-2">{{ $otherPost['categoria'] }}</span>
+                                <span class="inline-block px-2 py-0.5 bg-blue-50 text-blue-600 text-sm font-semibold rounded mb-2">{{ $otherPost['categoria'] }}</span>
                                 <h4 class="text-sm font-bold text-gray-900 group-hover:text-blue-600 transition-colors leading-snug">{{ $otherPost['title'] }}</h4>
-                                <p class="text-xs text-gray-500 mt-1">{{ $otherPost['tempo_leitura'] }} de leitura</p>
+                                <p class="text-sm text-gray-500 mt-1">{{ $otherPost['tempo_leitura'] }} de leitura</p>
                             </div>
                         </a>
                         @endforeach

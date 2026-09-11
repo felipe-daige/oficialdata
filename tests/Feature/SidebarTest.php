@@ -112,15 +112,39 @@ it('sidebar mostra Buscar Notas quando a busca avulsa está habilitada', functio
     expect($html)->toContain('/app/clearance/buscar');
 });
 
-it('sidebar leva direto ao painel de consulta e mantém histórico/saldo no cabeçalho da tela', function () {
+it('sidebar leva direto ao painel de consulta e ao histórico, que segue no cabeçalho da tela', function () {
     $user = User::factory()->trialAtivo()->create();
 
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
+    // 2026-09-07: o histórico virou item de menu. Antes ele só existia no cabeçalho de
+    // `/app/consultas` e no Ctrl+K — de qualquer outra tela, chegar num lote antigo custava uma
+    // parada no painel de consulta. Pedido do usuário; a asserção anterior era o oposto desta.
+    // 2026-09-09, também a pedido: ele deixou de ser LINHA e virou ATALHO no fim da linha da
+    // Consulta — duas metades do mesmo produto não pedem duas linhas de menu. O destino é o
+    // mesmo; o que mudou é a peça que o carrega.
+    // O endereço é o canônico SINGULAR: `/app/consultas/historico` é redirect legado e casaria por
+    // prefixo com `/app/consultas`, acendendo o painel junto.
+    // ⚠️ `Consulta avulsa` saiu daqui em 2026-08-04: o rótulo do item virou `Consulta` e a string
+    // sobreviveu só em `AccountContext` (tela de permissões), que o dashboard não renderiza — a
+    // asserção estava vermelha há semanas sem apontar regressão nenhuma. O que este teste protege
+    // são os DESTINOS, não o texto.
     expect($html)
-        ->toContain('Consulta avulsa')
+        ->toContain('>CONSULTAS<')
         ->toContain('href="/app/consultas" data-link data-sidebar-link')
-        ->not->toContain('href="/app/consulta/historico" data-link data-sidebar-link');
+        ->toContain('href="/app/consulta/historico"')
+        // A linha acende em QUALQUER tela do produto — painel, histórico e detalhe do lote. O
+        // detalhe era a única sem nada aceso: `/app/consultas` não é prefixo de
+        // `/app/consulta/lote/{id}`. `/app/consulta` também não casa com `/app/consultas`, porque
+        // o match exige igualdade ou prefixo com barra.
+        ->toContain('data-active-paths="/app/consulta"')
+        // Qual das duas metades está aberta é o atalho que diz, com o marcador dele.
+        ->toContain('data-sidebar-atalho')
+        ->toContain('data-active-paths="/app/consulta/historico,/app/consulta/lote"')
+        // `data-no-active`: sem ele o setActiveLink trata o atalho como link genérico de conteúdo
+        // e escreve `text-gray-600` por cima da cor dele.
+        ->toContain('data-no-active')
+        ->not->toContain('href="/app/consultas/historico"');
 
     // Painel à la carte (migração 2026-07-22): a escada fixa de "planos" morreu — o cabeçalho traz
     // Histórico e Saldo, não mais o link legado /app/consulta/planos (rota removida).

@@ -79,11 +79,11 @@ it('recusa colaborador que não é dono, na leitura e na emissão', function () 
     expect(ApiToken::count())->toBe(0);
 });
 
-it('recusa Gratuito e trial em toda gestão da API', function () {
+it('recusa Gratuito e trial vencido em toda gestão da API', function () {
     $owner = User::factory()->create([
         'trial_used' => true,
         'trial_started_at' => now(),
-        'trial_expires_at' => now()->addDays(30),
+        'trial_expires_at' => now()->subDay(),
         'trial_credits_remaining' => 20,
     ]);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;

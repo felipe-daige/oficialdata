@@ -9,7 +9,7 @@
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
             <div class="px-6 py-6 text-white" style="background-color:#0b1f3a">
-                <p class="text-xs font-bold uppercase tracking-wider" style="color:rgba(255,255,255,0.65)">Acesso da equipe</p>
+                <p class="text-sm font-bold" style="color:rgba(255,255,255,0.65)">Acesso da equipe</p>
                 <h1 class="text-2xl font-bold mt-1">Nenhum módulo liberado ainda</h1>
                 <p class="text-sm mt-2" style="color:rgba(255,255,255,0.8)">
                     Seu login está ativo em {{ $__conta?->nome ?? 'a conta' }}, mas ainda não há nenhum módulo
@@ -28,23 +28,23 @@
 
                 @if($__dono)
                     <div class="border border-gray-200 rounded p-4">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Responsável pela conta</p>
+                        <p class="text-sm font-bold text-gray-500 mb-2">Responsável pela conta</p>
                         <p class="text-sm font-semibold text-gray-900">{{ trim($__dono->name.' '.($__dono->sobrenome ?? '')) }}</p>
                         <a href="mailto:{{ $__dono->email }}" class="text-sm text-blue-700 underline">{{ $__dono->email }}</a>
                     </div>
                 @endif
 
                 <div class="flex flex-wrap gap-3">
-                    <a href="/app/perfil" data-link class="rounded px-4 py-2.5 text-sm font-bold text-white" style="background-color:#0b1f3a">Minha conta</a>
-                    <a href="/app/suporte" data-link class="rounded px-4 py-2.5 text-sm font-bold border border-gray-300 text-gray-700">Falar com o suporte</a>
+                    <a href="/app/perfil" data-link class="rounded px-4 py-2.5 text-sm font-semibold text-white" style="background-color:#0b1f3a">Minha conta</a>
+                    <a href="/app/suporte" data-link class="rounded px-4 py-2.5 text-sm font-semibold border border-gray-300 text-gray-700">Falar com o suporte</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button class="rounded px-4 py-2.5 text-sm font-bold border border-gray-300 text-gray-700">Sair</button>
+                        <button class="rounded px-4 py-2.5 text-sm font-semibold border border-gray-300 text-gray-700">Sair</button>
                     </form>
                 </div>
 
                 @if($__ator)
-                    <p class="text-[11px] text-gray-400">Conectado como {{ $__ator->email }}.</p>
+                    <p class="text-sm text-gray-500">Conectado como {{ $__ator->email }}.</p>
                 @endif
             </div>
         </div>

@@ -157,32 +157,32 @@ window.expandirPaginasEnviar = window.expandirPaginasEnviar || function (botao) 
         </div>
 
         <div class="px-5 py-4 space-y-4">
-            <p id="expandir-modal-fonte" class="text-xs font-semibold uppercase tracking-wide text-gray-500"></p>
+            <p id="expandir-modal-fonte" class="text-sm font-semibold text-gray-500"></p>
 
             <dl class="rounded border border-gray-200 divide-y divide-gray-100">
                 <div class="flex items-baseline justify-between gap-3 px-3 py-2.5">
-                    <dt class="text-xs text-gray-500">Páginas</dt>
+                    <dt class="text-sm text-gray-500">Páginas</dt>
                     <dd id="expandir-modal-paginas" class="text-sm font-semibold text-gray-800"></dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 px-3 py-2.5">
-                    <dt class="text-xs text-gray-500">Preço por página</dt>
+                    <dt class="text-sm text-gray-500">Preço por página</dt>
                     <dd id="expandir-modal-preco-pagina" class="text-sm font-semibold text-gray-800 font-mono tabular-nums"></dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 px-3 py-2.5">
-                    <dt class="text-xs text-gray-500">Resultados estimados</dt>
+                    <dt class="text-sm text-gray-500">Resultados estimados</dt>
                     <dd id="expandir-modal-processos" class="text-sm font-semibold text-gray-800"></dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 px-3 py-2.5">
-                    <dt class="text-xs text-gray-500">Tempo estimado</dt>
+                    <dt class="text-sm text-gray-500">Tempo estimado</dt>
                     <dd id="expandir-modal-tempo" class="text-sm font-semibold text-gray-800"></dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 px-3 py-2" style="background-color:var(--ui-surface-muted)">
-                    <dt class="text-[11px] font-semibold text-gray-700">Total</dt>
+                    <dt class="text-sm font-semibold text-gray-700">Total</dt>
                     <dd id="expandir-modal-total" class="text-[14px] font-bold text-gray-900 font-mono tabular-nums"></dd>
                 </div>
             </dl>
 
-            <div class="flex items-baseline justify-between gap-3 text-xs text-gray-500">
+            <div class="flex items-baseline justify-between gap-3 text-sm text-gray-500">
                 <span>Saldo: <span id="expandir-modal-saldo-atual" class="font-mono tabular-nums"></span></span>
                 <span>Depois: <span id="expandir-modal-saldo-depois" class="font-mono tabular-nums font-semibold text-gray-700"></span></span>
             </div>

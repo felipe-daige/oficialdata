@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-01
+atualizado: 2026-09-10
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -14,8 +14,8 @@ tags: [api, integracao, catalogo, produto, indice]
 > serviço que a tela usa) e **`GET /v1/consultas/{protocolo}`** (acompanhamento, que não cobra e não
 > chama origem), com suíte dedicada em `tests/Feature/Api/`.
 >
-> 🔒 **Tokens exigem assinatura ativa Essencial ou superior.** Gratuito e trial não emitem nem
-> gerenciam credenciais/webhook; tokens existentes ficam dormentes após cancelamento ou downgrade
+> 🔒 **Tokens exigem trial Corporativo vigente ou assinatura ativa Essencial ou superior.** Gratuito
+> sem trial não emite nem gerencia credenciais/webhook; tokens existentes ficam dormentes após cancelamento ou downgrade
 > e toda chamada `/v1/*` responde `403` sem cobrar. Regularizar a assinatura reativa a credencial —
 > o sistema não apaga segredo do cliente por mudança de plano.
 >
@@ -27,7 +27,7 @@ tags: [api, integracao, catalogo, produto, indice]
 > Gate único em [`App\Support\AcessoApi`](../../../app/Support/AcessoApi.php); o dia da abertura
 > geral é `API_LIBERACAO_MANUAL=false`, sem migration e sem tocar em conta nenhuma.
 >
-> **O motivo é medido, não cautela:** 3 das 16 specs têm endpoint (as outras 13 são card), o RPA
+> **Motivo histórico da liberação assistida:** 3 das 16 specs têm endpoint (as outras 13 são card), o RPA
 > serializa por conta (`WithoutOverlapping("rpa:conta:{id}")`, ~72 s/pedido ⇒ ≈50 pedidos/hora por
 > origem), `consulta_lotes` com `origem = 'api'` está em **zero** — nenhuma chamada paga atravessou
 > o caminho inteiro em produção ainda — e `latencia_p95_s` continua publicado como *não medido*.
@@ -81,6 +81,7 @@ tags: [api, integracao, catalogo, produto, indice]
 | `em-andamento` | [`catalogo-publico.md`](catalogo-publico.md) | A tela `/apis` que está no ar: como deriva do gate de venda, o que publica e o que ainda não consegue publicar |
 | `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
+| `em-andamento` | [`handoff-testes-e2e.md`](handoff-testes-e2e.md) | **Onde parou o primeiro teste e2e**: quem está liberado, qual token existe, qual das três APIs dá para executar hoje e com que caixa. Retome por aqui |
 
 **Fora deste diretório, e obrigatório:**
 [`../rpa/contrato-fonte-comercial.md`](../rpa/contrato-fonte-comercial.md) — o que uma fonte precisa
@@ -114,6 +115,16 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- **2026-09-09** — **Copy da doc reescrita para leitor dev: direto e imperativo.** As páginas da API (`autenticado/apis/doc.blade.php`, `api_docs/guia.blade.php`, `api_docs/index.blade.php`), o painel de cobertura da prévia e os textos da `EspecificacaoPesquisaPreviaBens` traziam a JUSTIFICATIVA da decisão onde cabia a instrução ("falhar fechado é melhor do que virar surpresa na fatura", "um número chutado aqui viraria SLA que ninguém verificou", "a pegadinha do estorno"). Racional de engenharia vira comentário de código; a copy diz o que fazer. A UF sem preço agora fecha com o comando — o orçamento responde `disponivel: false`, não dispare o POST. Nenhum contrato mudou.
+
+- **2026-09-09** — Trial agora concede o Corporativo por 30 dias com R$ 20 desde o cadastro, incluindo permissão de API (mantida a liberação manual). Usuário 574 (conta 53): liberação manual e trial aplicados por CLI com trilha em `account_activity_logs`; plano efetivo Corporativo, saldo R$ 20, vencimento 2026-10-09 17:30:15 UTC e `AcessoApi::liberado() = true`. Nenhum token ou consulta paga criado.
+
+- **2026-09-05** — **Dark mode liberado para todos no host da API, sem abrir no restante da
+  plataforma.** O gate canônico (`Marca::requisicaoNoHostApi`) reconhece o domínio configurado em
+  `API_URL`; em `/docs`, `/guia` e `/docs/{slug}`, qualquer visitante passa a resolver preferência
+  salva/sistema e recebe o alternador funcional. No domínio principal, usuário não admin continua
+  travado no tema claro durante a liberação assistida. Teste cobre os dois hosts.
 
 - **2026-09-01** — **A porta passou a abrir uma conta por vez.** Plano pago virou condição
   necessária e não suficiente: `accounts.api_liberada_em` (+ `api_liberada_por`) nasce `NULL`, e o
@@ -217,3 +228,11 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
   [`padrao-de-implementacao.md`](padrao-de-implementacao.md).
 - **2026-08-21** — Diretório indexado. `/apis` no ar; spec do contrato comercial e Fase 9 do
   playbook escritas. Nenhuma rota de API de consulta criada.
+
+- **2026-09-09** — [x] Campo de espera renomeado para `intervalo_consulta_segundos` na execução, acompanhamento, specs e OpenAPI. Documentação de Pesquisa Prévia com roteiro Postman, cobrança por pedido e distinção entre protocolo de acompanhamento e protocolo ONR. 72 testes passaram, Pint aprovado e documentação/OpenAPI HTTP 200 em produção. Coleção sem token em `/root/oficialdata-postman/pesquisa-previa-bens.postman_collection.json`; primeiro teste pago fica para o usuário.
+
+## Condições comerciais por conta (2026-09-10)
+
+- [x] API respeita acordo personalizado vigente (cortesia, custo ou preço fixo por fonte) e piso de
+  R$ 1 para fontes pagas/sensíveis sem acordo ou assinatura Corporativo. Sem acordo ou assinatura Corporativo, fontes próprias não sensíveis conservam o preço do canal. A assinatura Corporativo cobra custo real também na API, inclusive zero nas fontes próprias sem custo.
+- 2026-09-10 — Testes de preço de canal e acordo misto cobrem a precedência das condições individuais.

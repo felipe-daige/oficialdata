@@ -74,7 +74,7 @@
             </span>
             <span class="min-w-0">
                 <span class="block text-sm font-semibold text-gray-500">Planilha Excel (.xlsx) — depende do plano</span>
-                <span class="block text-[12px] text-gray-500">Ver planos. O PDF acima sai em qualquer plano e cobre quem fez o quê, quando e de onde.</span>
+                <span class="block text-sm text-gray-500">Ver planos. O PDF acima sai em qualquer plano e cobre quem fez o quê, quando e de onde.</span>
             </span>
         </a>
     @endif
@@ -95,7 +95,7 @@
             </span>
             <span class="min-w-0">
                 <span class="block text-sm font-semibold text-gray-500">Texto separado por ponto e vírgula (.csv) — depende do plano</span>
-                <span class="block text-[12px] text-gray-500">Ver planos. O PDF acima sai em qualquer plano.</span>
+                <span class="block text-sm text-gray-500">Ver planos. O PDF acima sai em qualquer plano.</span>
             </span>
         </a>
     @endif

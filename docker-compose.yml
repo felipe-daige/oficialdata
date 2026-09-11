@@ -2,7 +2,7 @@ name: oficialdata
 
 services:
   app:
-    image: felipedaige/oficialdata:0.0.11
+    image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
     networks:
       - traefik-public
@@ -181,7 +181,7 @@ services:
       - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
 
   scheduler:
-    image: felipedaige/oficialdata:0.0.11
+    image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
     command: php artisan schedule:work
     networks:
@@ -241,7 +241,7 @@ services:
       - app
 
   worker:
-    image: felipedaige/oficialdata:0.0.11
+    image: felipedaige/oficialdata:app-20260906-19c6615-amd64@sha256:3d4daea9b6aa8af7d0008f9ac019c2b9536a3ff56e8a5883e5003026b8324db1
     restart: unless-stopped
     # O app serve os comprovantes como www-data; o worker precisa gravá-los com o mesmo usuário.
     # Em root, a primeira gravação do mês cria a pasta sem leitura para o app e o download vira 404.
@@ -326,7 +326,7 @@ services:
   # não exista na máquina; `restart: unless-stopped` garante que, uma vez criado, ele volte sozinho
   # depois de reboot. Criar/recriar:  docker compose --profile test up -d app-test
   app-test:
-    image: oficialdata:dev-arm64
+    image: oficialdata:dev-amd64
     restart: unless-stopped
     command: sh -c "sleep infinity"
     networks:
@@ -397,6 +397,15 @@ services:
       # (o .env de prod montado no container os populava e vazava pros testes de "gate vazio").
       ADVOCACIA_FONTES_PUBLICAS_LIBERADAS: ""
       ADVOCACIA_FONTES_PF_LIBERADAS: ""
+      # 🔴 Este comprovante GASTA DINHEIRO e sai para a rede: um token de AWS WAF no CapSolver
+      # mais uma corrida no contêiner de RPA, por consulta POSITIVA. Ligado em produção desde
+      # 2026-09-05, e o `.env` de prod é montado aqui — sem esta trava, um teste que exercite o
+      # caminho positivo do CEAF sem dublê compraria captcha de verdade e navegaria no portal.
+      # Quem precisa do caminho ligado o liga no próprio teste, com `config([...])`.
+      PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL: "false"
+      # Mesma razão, sinal trocado: o PDF oficial do TCU é gratuito, mas são duas chamadas a mais
+      # à origem por consulta. Teste não bate em portal de tribunal para provar tradução de JSON.
+      TCU_CERTIDOES_EMITIR_PDF: "false"
     profiles:
       - test
 
@@ -435,7 +444,65 @@ services:
     # Conferir o que REALMENTE está servindo (o número não basta):
     #   docker inspect oficialdata-rpa-1 --format '{{.Config.Image}} | {{.Created}}'
     #   docker exec oficialdata-rpa-1 sh -c 'fc-list | wc -l; echo $DISPLAY'
-    image: oficialdata-rpa:1.4.0
+    # 2026-09-09 — acrescenta o módulo MPSP (`src/mpsp/certidao.js` + rota `POST /mpsp/certidao`).
+    #
+    # ⚠️ **SEM digest, ao contrário das anteriores, e o motivo é honesto:** esta imagem foi
+    # construída no host e NÃO foi publicada (o registro recusou o push por falta de credencial).
+    # Digest de imagem local não resolve — o docker tentaria puxar do registro e falharia. Quando
+    # houver credencial, publicar e voltar a pinar por digest, que é a forma mais forte.
+    #
+    # Conferido antes da troca: a lista de arquivos de `/app/src` na imagem nova é IDÊNTICA à da
+    # que servia, mais `mpsp/`. Nada foi perdido — a remoção do CNDT e o `portal-transparencia.js`
+    # já estavam na imagem anterior (construídos de uma árvore nunca commitada), então o build a
+    # partir do working tree preserva produção em vez de revertê-la.
+    #
+    # Rollback: trocar por `felipedaige/oficialdata:rpa-20260906-19c6615-amd64@sha256:258de401c1c7145c2a3d04206891aaf5a791173f913ee0cd04eece4320b1e5f1`
+    # (a imagem continua no host) e `docker compose up -d --force-recreate rpa`.
+    # 2026-09-09 (2ª do dia) — acrescenta `poppler-utils` para LER o veredito das certidões em PDF.
+    # Rollback: `felipedaige/oficialdata:rpa-20260909-mpsp-amd64` (também no host).
+    #
+    # 2026-09-09 (3ª do dia) — a SPA de certidões da Receita passa a atender TRÊS alvos
+    # (`PJ`·`PF`·`OBRA`): entra a Certidão de Regularidade Fiscal de Obra pela rota `#/home/cno`,
+    # pelo mapa `TIPOS` do `cnd-federal/emissao.js`, e a rota `POST /cnd-federal/emitir` aceita
+    # `afericao`. Nada mais mudou no contêiner.
+    #
+    # ⚠️ Registro honesto: a tag `rpa-20260909-mpsp-texto-amd64` foi RECONSTRUÍDA por engano nesta
+    # sessão, antes de o número ser subido. O conteúdo dela hoje é o desta linha MENOS nada — o
+    # build foi o mesmo working tree —, mas ela deixou de ser o retrato do que servia às 06:38.
+    # Por isso o rollback abaixo aponta para a `-mpsp-amd64`, que está intacta.
+    # Rollback: `felipedaige/oficialdata:rpa-20260909-mpsp-amd64`.
+    # 2026-09-09 (4ª do dia) — `--disable-blink-features=AutomationControlled`. Medido: a receita
+    # anterior deixava `navigator.webdriver = true` nas DUAS versões de Chrome do host (152 e 153),
+    # ao contrário do que o docblock afirmava. ⚠️ NÃO resolveu o `023` (4/4 recusadas com a flag) —
+    # entra porque apagar sinal real de automação é certo por si só. Pista queimada, não refazer.
+    # 2026-09-09 (5ª do dia) — entra a JUCESP: `src/jucesp/{sessao,busca}.js` + as rotas
+    # `POST /jucesp/socio-empresas` e `.../captcha`, que leem a busca INVERSA do sócio no portal do
+    # estado com o nosso certificado A1. É a gêmea GRATUITA da `jucesp_nire_socio` paga (R$ 0,28):
+    # paridade medida no mesmo dia, as MESMAS 7 empresas do mesmo alvo, a R$ 0,00.
+    #
+    # 🔴 A política `AutoSelectCertificateForUrls` ganhou `jucesponline.sp.gov.br` (Dockerfile).
+    # Sem ela o clique no acesso por certificado trava a corrida com `Runtime.callFunctionOn timed
+    # out` — o modal nativo, que é invisível ao puppeteer. Esta é a razão de a imagem ser nova: o
+    # resto do módulo é `/app/src`, mas a política mora em `/etc` e só entra por build.
+    #
+    # Conferido antes da troca (o rito que o bloco de 2026-09-03 pede): a lista de `/app/src` da
+    # imagem nova CONTÉM toda a da que servia, mais `jucesp/`. Nenhum arquivo perdido.
+    # ⚠️ O build leva junto um bloco de `cnd-federal/emissao.js` que estava no working tree e NÃO
+    # na imagem anterior (`RPA_CND_PROXY`, egresso próprio da CND). Nasce INERTE — o compose já
+    # declara `RPA_CND_PROXY: ${RPA_CND_PROXY:-}` e a variável não está no `.env`.
+    #
+    # Rollback: `felipedaige/oficialdata:rpa-20260909-cno-wd-amd64` (intacta no host) e
+    # `docker compose up -d --force-recreate rpa`.
+    # 2026-09-11 — MESMA imagem da linha anterior (`rpa-20260909-jucesp-amd64`), só renomeada.
+    #
+    # 🔴 O sufixo passa a ser o COMMIT, e não o último alvo mexido. `-jucesp-` fazia a imagem
+    # parecer "a da JUCESP", quando ela carrega o contêiner inteiro — ONR, JUCER, TJMG, MPSP, CND
+    # Federal, certidão de obra, portal da transparência. Quem lesse o compose para saber o que
+    # está servindo tirava a conclusão errada sobre o escopo.
+    #
+    # Hash é o que a imagem de 2026-09-06 (`19c6615`) já usava, e ele identifica sem sugerir
+    # escopo: dá para achar o código exato com `git show ed9f337`.
+    image: felipedaige/oficialdata:rpa-20260909-ed9f337-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -452,6 +519,13 @@ services:
       - app_storage:/dados
     environment:
       TZ: America/Sao_Paulo
+      RPA_CHROMIUM_VERSAO: ${RPA_CHROMIUM_VERSAO:-}
+      # 🔴 Egresso SÓ da rota `/cnd-federal/*` — vazio por padrão, e é assim que fica em produção.
+      # Existe para medir a pergunta em aberto do `023`: perfil de navegador corrigido SAINDO por um
+      # IP residencial (ex.: `socks5://172.17.0.1:1080`, com túnel SSH reverso aberto pelo Felipe).
+      # ⚠️ Não confundir com `RPA_PROXY_*`: aquele é endereço BR para ONR/JUCER/TJMG e não deve ser
+      # ligado junto — este é experimento de reputação, e vale só para esta rota.
+      RPA_CND_PROXY: ${RPA_CND_PROXY:-}
       RPA_PORTA: 3000
       RPA_TOKEN: ${RPA_TOKEN}
       # Credencial do RI Digital — a MESMA que a registradores_matricula usa. Nunca hardcodada:
@@ -459,7 +533,6 @@ services:
       CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_LOGIN}
       CONSULTAS_REGISTRADORES_SENHA: ${CONSULTAS_REGISTRADORES_SENHA}
       RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
-      RPA_CHROMIUM_VERSAO: ${RPA_CHROMIUM_VERSAO:-}
       # Saída de rede pelo BRASIL. Origem de governo brasileiro barra IP estrangeiro (medido em
       # 2026-08-29: a JUCEES recusa o nosso IP alemão E um dos EUA), e o CapSolver aposentou o
       # hCaptcha sem proxy. 🔴 Chromium e CapSolver têm de sair pelo MESMO endereço — token de
@@ -527,7 +600,7 @@ services:
   telegram:
     build:
       context: ./docker/telegram
-    image: oficialdata-telegram:1.0.0
+    image: felipedaige/oficialdata:telegram-20260906-19c6615-amd64@sha256:8c0cddf7795e0bfb2839e02d5c86178bfda4e62cf0c80e7f092417c33098c64b
     restart: unless-stopped
     init: true
     mem_limit: 512m
