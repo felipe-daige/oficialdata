@@ -185,3 +185,26 @@ it('separa as naturezas do TJAL pela frase certa — o registros() é igual nos 
     expect(preg_match($reCivel, $civel->refereSe()))->toBe(1);
     expect(preg_match($reCivel, $criminal->refereSe()))->toBe(0);
 });
+
+it('traduz nacionalidade estrangeira pela tabela lida do servidor do TJAL', function () {
+    $fonte = new TjalCivelFonte;
+    $codigo = fn (string $n) => (new ReflectionClass($fonte))->getMethod('codigoNacionalidade')->invoke($fonte, ['nacionalidade' => $n]);
+
+    // Pares devolvidos pelo próprio `/sco/AjaxServlet.ajax` (2026-09-12). Fora da ordem
+    // alfabética de propósito: nenhum código pode ser deduzido de outro.
+    expect($codigo('Brasileira'))->toBe('1');
+    expect($codigo('brasileiro'))->toBe('1');
+    expect($codigo('Argentino'))->toBe('11');
+    // Acento e caixa não importam — a chave é normalizada dos dois lados.
+    expect($codigo('PORTUGUÊS'))->toBe($codigo('portugues'));
+
+    // Os 4 que o portal não separa por busca ficam SEM código, e o alvo é recusado antes de cobrar.
+    foreach (['Americano', 'Equatoriano', 'Russo', 'Turco'] as $ambigua) {
+        expect($codigo($ambigua))->toBe('');
+    }
+
+    expect(\App\Services\Consultas\SajCertidoes\NacionalidadesTjal::CODIGOS)->toHaveCount(191);
+    // Nenhum código repetido: dois nomes no mesmo código declarariam a nacionalidade errada.
+    $codigos = array_values(\App\Services\Consultas\SajCertidoes\NacionalidadesTjal::CODIGOS);
+    expect(count(array_unique($codigos)))->toBe(count($codigos));
+});

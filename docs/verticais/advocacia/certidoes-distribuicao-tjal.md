@@ -145,8 +145,23 @@ Os dois ramos vendem nas três.
 ## 6. O que ainda falta
 
 1. ~~Colher os 2 PDFs de PF pendentes~~ ✅ feito — PF liberado nas três.
-2. **PF estrangeira**: só temos o código `1`. Enquanto isso, alvo não-brasileiro é recusado antes
-   de cobrar — honesto, mas é cobertura que falta.
+2. ~~PF estrangeira~~ ✅ **191 de 195 nacionalidades ligadas** (2026-09-12). A tabela veio do
+   próprio servidor: a lupa do campo chama `/sco/AjaxServlet.ajax?tagId=nacionalidade&property=
+   deNacionalidade&value=…` com a sessão da página, e devolve XML `<r n="…cdNacionalidade" v="11"/>`.
+   Só entrou o par cujo nome voltou IDÊNTICO ao pedido. Os códigos não seguem a ordem alfabética
+   (Brasileira = 1, Argentino = 11, Português = 146), então nada foi deduzido. Mora em
+   `App\Services\Consultas\SajCertidoes\NacionalidadesTjal`.
+
+   **Aceitação no envio provada sem protocolar:** modelo 41 (nunca pedido), RG e estado civil em
+   branco de propósito, nacionalidade `11`. A recusa citou só os dois campos vazios — a
+   nacionalidade estrangeira passou. (No modelo 38 a mesma sonda bateu antes no guarda de
+   duplicidade do tribunal: *"já existe outra solicitação com os mesmos dados. Aguarde 10 dias"*.)
+
+   ⚠️ **Faltam 4: Americano, Equatoriano, Russo, Turco.** A busca do portal é por TRECHO e cada um
+   tem um primo que o contém (Norte-Americano, Guiné-Equatoriano, Bielorrusso, Turcomano) —
+   o servidor responde *"Mais de um registro encontrado"*, inclusive buscando por código (o
+   `LIKE` pega 151, 1151…). Só a grade da lupa os separa. Estão FORA do select de propósito, e
+   alvo com essas nacionalidades é recusado antes de cobrar.
 3. **O 2º grau do TJAL**, que estas certidões declaram não cobrir: produto à parte, e hoje não
    existe nem aqui nem na revenda.
 

@@ -73,7 +73,10 @@ abstract class TjalDistribuicaoFonteBase extends SajDistribuicaoDiretaFonteBase
      */
     protected function codigosNacionalidade(): array
     {
-        return ['brasileira' => '1', 'brasileiro' => '1'];
+        // A tabela lida do servidor do TJAL (191 de 195) — ver `NacionalidadesTjal`. "brasileiro"
+        // fica como sinônimo porque o cadastro pode vir no masculino e o portal só tem a forma
+        // feminina para o Brasil.
+        return \App\Services\Consultas\SajCertidoes\NacionalidadesTjal::CODIGOS + ['brasileiro' => '1'];
     }
 
     /** Os 8 do `<select name="entity.estadoCivil.cdEstadoCivil">` de `www2.tjal.jus.br/sco`. */
