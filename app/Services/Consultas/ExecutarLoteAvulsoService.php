@@ -108,14 +108,14 @@ class ExecutarLoteAvulsoService
         try {
             // O lote nasce depois do débito, então o rótulo do extrato é montado aqui, com o que o
             // usuário de fato pediu.
-            $debitado = $this->saldo->deduct(
+            $debitado = $this->saldo->debitar(
                 $user,
                 $custoTotal,
                 'consulta_lote',
                 $opcoes['rotulo'] ?? ('Consulta à la carte · '.$totalAlvos.' alvo(s) · '.count($fontesAplicaveis).' fonte(s)'),
             );
 
-            if (! $debitado) {
+            if ($debitado === false) {
                 throw new \RuntimeException('Falha ao debitar o saldo.');
             }
 
@@ -141,6 +141,11 @@ class ExecutarLoteAvulsoService
                 'sensivel_base_legal' => $finalidadeSensivel !== null ? config('advocacia.sensivel.base_legal') : null,
                 'sensivel_declarado_em' => $finalidadeSensivel !== null ? now() : null,
             ]);
+
+            // O débito saiu ÓRFÃO (o lote é o comprovante e nasce depois): amarrar aqui é o que
+            // deixa a trilha do admin dizer QUAL membro da equipe pediu, e o que faz o estorno
+            // herdar o ator e devolver cota a quem gastou.
+            $this->saldo->vincularOrigem($debitado, $lote);
 
             // A ficha comprada no modal passa a pertencer a ESTE lote antes do dispatch. Falhar
             // aqui aborta e estorna o débito novo; nunca seguimos cobrando a fonte outra vez.

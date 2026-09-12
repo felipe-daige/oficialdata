@@ -104,7 +104,7 @@ class ClearanceLoteService
             ];
         }
 
-        $this->saldoService->deduct($user, $custoTotal, 'clearance_lote', $descricaoDebito);
+        $debito = $this->saldoService->debitar($user, $custoTotal, 'clearance_lote', $descricaoDebito);
 
         $lote = null;
 
@@ -125,6 +125,11 @@ class ClearanceLoteService
                     'fluxo_origem' => $fluxoOrigem,
                 ],
             ]);
+
+            // Débito órfão: o lote é o comprovante e nasce depois do dinheiro sair. Amarrar aqui
+            // é o que deixa a trilha do admin dizer QUAL membro pediu, e o que faz o estorno
+            // herdar o ator e devolver cota a quem gastou.
+            $this->saldoService->vincularOrigem($debito, $lote);
 
             // Lista de chaves do lote → FecharClearanceLoteService soma o estorno por doc.
             Cache::put("clearance_lote_chaves:{$lote->id}", $itens->pluck('chave')->all(), 86400);

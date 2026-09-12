@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-09
+atualizado: 2026-09-12
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -38,7 +38,7 @@ recorrente/pró-rata específica.
 
 ## Arquitetura
 
-- Desde 2026-09-09, a criação de `ConsultaLote` com `AccountContext` registra `consulta_criada` com ator, conta e referência ao lote, inclusive sem débito. A trilha administrativa cruza essa evidência com o ledger para encontrar consultas feitas pelo mesmo usuário em contas compartilhadas, mesmo após sair da equipe.
+- Desde 2026-09-09, a criação de `ConsultaLote` com `AccountContext` registra `consulta_criada` com ator, conta e referência ao lote, inclusive sem débito. A trilha administrativa cruza essa evidência com o ledger para encontrar consultas feitas pelo mesmo usuário em contas compartilhadas, mesmo após sair da equipe. ⚠️ Esse log é a perna NOVA da autoria; a perna antiga é o ledger, e ela só passou a funcionar em 2026-09-12 — ver "Estorno devolve cota sozinho" abaixo. Consulta anterior a 09-09 depende exclusivamente do vínculo reconstruído pelo backfill.
 
 - `accounts` representa a conta/workspace e possui um único dono.
 - `account_members` liga cada login à conta, com papel e permissões por módulo.
@@ -279,6 +279,17 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
 - **Estorno devolve cota sozinho.** O crédito entra positivo e **herda o ator do débito de mesma
   origem** (`SaldoService::atorDaTransacao`), porque o estorno acontece no worker, longe de quem
   pediu. Sem essa herança, a fonte que caiu seria cobrada da cota do membro para sempre.
+- 🔴 **"Mesma origem" exige que o débito TENHA origem, e o da consulta nascia sem** (2026-09-12).
+  O contrato de execução manda debitar ANTES de criar o lote — o lote é o comprovante do que foi
+  cobrado —, então `source_type`/`source_id` ficavam nulos e ninguém voltava para preencher. O
+  estorno não achava o débito, caía com `actor_user_id` nulo e devolvia dinheiro ao caixa **sem
+  devolver cota a ninguém**; e a trilha do admin, que descobre o executor pelo mesmo vínculo,
+  não exibia assento nenhum. Hoje quem cria o lote chama `SaldoService::vincularOrigem()` logo
+  depois do `create()` — nos cinco pontos que abrem `ConsultaLote` (`ConsultaController::executar`,
+  `ExecutarLoteAvulsoService`, `ExpansaoPaginasService`, `FichaJucespService`,
+  `ClearanceLoteService`). Débito novo fora desses caminhos precisa do mesmo cuidado: `deduct()`
+  devolve booleano, `debitar()` devolve a LINHA do ledger. Backfill do histórico:
+  `saldo:vincular-debitos-orfaos` (157 débitos e 28 estornos reconciliados em 2026-09-12).
 - `cota_definida_em` marca o **início do regime**, não a última mexida: repasse adicional mantém a
   régua onde estava (mover perdoaria gasto já feito), e "remover teto" a zera (senão o gasto do
   período livre viraria dívida da cota seguinte).
@@ -362,6 +373,10 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
 - 2026-07-14 — Revisão de segurança: privacidade permanece no ator real, autoria de alertas separa
   membro e owner, subrotas do painel respeitam a permissão, aceite por convite grava a prova LGPD e
   certidões permanecem válidas até o fim do dia de vencimento.
+- 2026-09-12 — Débito da consulta/clearance passou a nascer amarrado ao lote (`vincularOrigem`), o
+  que devolveu à trilha do admin o EXECUTOR de cada lote e ao estorno a devolução de cota. Backfill
+  `saldo:vincular-debitos-orfaos` reconciliou 157 débitos e 28 estornos; 3 assentos que já
+  consultavam (contas 35 e 37) apareceram no filtro pela primeira vez.
 - 2026-08-20 — Filtros da trilha destravados (chips viraram link, `equipe.js` se auto-invoca) e os
   dois botões de download viraram um `Exportar` único com modal de formato, agora com PDF. A tela
   de Atividade ganhou o `← Equipe e acessos` que a ficha da pessoa já tinha: quem chega na trilha

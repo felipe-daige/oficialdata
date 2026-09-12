@@ -32,6 +32,12 @@ class TrilhaConsultasService
     /** Lotes que ainda não fecharam — o que já saiu do saldo e ainda não virou linha. */
     private const STATUS_EM_VOO = ['pendente', 'processando'];
 
+    /** Tudo que a CONTA da pessoa consumiu — dono e assentos na mesma lista. */
+    public const ESCOPO_CONTA = 'conta';
+
+    /** Só o que ESTA pessoa pediu. */
+    public const ESCOPO_PESSOA = 'pessoa';
+
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
     private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'indeterminado', 'erro_participante', 'retry', 'fatal'];
 
@@ -437,7 +443,7 @@ class TrilhaConsultasService
         $bind = [];
 
         if (filled($filtros['user'] ?? null)) {
-            $where[] = $this->filtroUsuarioSql();
+            $where[] = $this->filtroUsuarioSql((string) ($filtros['escopo'] ?? self::ESCOPO_CONTA));
             $bind['user'] = (int) $filtros['user'];
         }
         if (filled($filtros['lote'] ?? null)) {
@@ -482,16 +488,37 @@ class TrilhaConsultasService
         }));
     }
 
-    /** Donos e executores históricos; independe do vínculo atual na equipe. */
-    public function usuariosComConsulta(): \Illuminate\Support\Collection
+    /**
+     * TODA pessoa do sistema, com a conta a que pertence e quantos lotes respondeu.
+     *
+     * 🔴 Antes esta lista era montada a partir da EVIDÊNCIA (donos e executores históricos), e
+     * assento que nunca consultou não existia no seletor. Para o operador, "não aparece" é
+     * indistinguível de "não usou" e de "a trilha quebrou" — e foi o que aconteceu: de 11 pessoas
+     * de duas contas do mesmo escritório, 8 sumiam da tela. Quem nunca consultou aparece com
+     * ZERO, que é uma resposta; ausência não é.
+     *
+     * `LEFT JOIN` de propósito nos dois lados: pessoa sem conta e pessoa sem lote continuam na
+     * lista.
+     */
+    public function usuariosDaTrilha(): \Illuminate\Support\Collection
     {
         $autores = $this->autoresSql();
 
-        return collect(DB::select("SELECT u.id, u.name, u.email, count(DISTINCT v.lote_id) AS lotes
-            FROM (SELECT id AS lote_id, user_id AS actor_user_id FROM consulta_lotes
-                  UNION {$autores}) v
-            JOIN users u ON u.id = v.actor_user_id
-            GROUP BY u.id, u.name, u.email ORDER BY lotes DESC, u.name"));
+        return collect(DB::select("
+            SELECT u.id, u.name, u.email,
+                   conta.id AS conta_id,
+                   conta.owner_user_id AS dono_id,
+                   dono.email AS dono_email,
+                   (conta.owner_user_id = u.id) AS eh_dono,
+                   count(DISTINCT v.lote_id) AS lotes
+            FROM users u
+            LEFT JOIN account_members vinculo ON vinculo.user_id = u.id
+            LEFT JOIN accounts conta ON conta.id = vinculo.account_id
+            LEFT JOIN users dono ON dono.id = conta.owner_user_id
+            LEFT JOIN (SELECT id AS lote_id, user_id AS actor_user_id FROM consulta_lotes
+                       UNION {$autores}) v ON v.actor_user_id = u.id
+            GROUP BY u.id, u.name, u.email, conta.id, conta.owner_user_id, dono.email
+            ORDER BY coalesce(dono.email, u.email), (conta.owner_user_id = u.id) DESC, u.email"));
     }
 
     private function autoresSql(): string
@@ -506,15 +533,65 @@ class TrilhaConsultasService
             FROM account_activity_logs a
             JOIN accounts conta ON conta.id = a.account_id
             JOIN consulta_lotes origem ON origem.id = a.subject_id AND origem.user_id = conta.owner_user_id
-            WHERE a.subject_type = {$tipo} AND a.acao = 'consulta_criada' AND a.actor_user_id IS NOT NULL";
+            WHERE a.subject_type = {$tipo} AND a.acao = 'consulta_criada' AND a.actor_user_id IS NOT NULL
+            UNION
+            {$this->autoriaPeloRedirectSql()}";
     }
 
-    private function filtroUsuarioSql(): string
+    /**
+     * A terceira perna: o redirect que leva à página do lote logo depois de executar.
+     *
+     * 🔴 A consulta GRÁTIS anterior a 2026-09-09 não deixava rastro legível nenhum — sem débito não
+     * há linha no ledger, e o log `consulta_criada` ainda não existia. O lote caía no dono por
+     * descarte, e a tela dizia que o titular consultou quando quem consultou foi um assento (foi o
+     * lote #535: quem executou foi a Cecília, e a trilha respondia "Mariana").
+     *
+     * O caminho da página carrega o ID do lote, então não há adivinhação de qual lote é. O que
+     * precisa de trava é o TEMPO: abrir o lote de um colega meia hora depois é leitura, não
+     * autoria. Cinco segundos é o redirect e nada mais — medido em produção, recupera 31 lotes e
+     * nenhum deles fica com dois atores.
+     */
+    private function autoriaPeloRedirectSql(): string
+    {
+        return "SELECT origem.id AS lote_id, a.actor_user_id
+            FROM account_activity_logs a
+            JOIN consulta_lotes origem
+              ON a.detalhes->>'caminho' = '/app/consulta/lote/' || origem.id
+             AND a.created_at BETWEEN origem.created_at AND origem.created_at + interval '5 seconds'
+            WHERE a.acao = 'pagina_vista' AND a.actor_user_id IS NOT NULL";
+    }
+
+    /**
+     * O recorte por pessoa, nas duas leituras que o operador precisa.
+     *
+     * 🔴 `conta` é o padrão porque o lote é SEMPRE cobrado do dono e pode ser executado por
+     * qualquer assento: marcar um nome e ver só o que aquele login apertou esconderia o resto do
+     * escritório, que é justamente o que o operador está tentando enxergar. `pessoa` é o recorte
+     * fino, para responder "o que FULANO fez".
+     *
+     * Em `pessoa`, lote sem NENHUM registro de autoria responde ao dono — é dele que o dinheiro
+     * saiu, e todo o histórico anterior a 2026-09-09 é assim. Sem essa cláusula o dono apareceria
+     * com zero consultas numa conta que gastou milhares.
+     */
+    private function filtroUsuarioSql(string $escopo = self::ESCOPO_CONTA): string
     {
         $autores = $this->autoresSql();
+        $daPessoa = "EXISTS (SELECT 1 FROM ({$autores}) autoria
+            WHERE autoria.lote_id = l.id AND autoria.actor_user_id = :user)";
 
-        return "(l.user_id = :user OR EXISTS (SELECT 1 FROM ({$autores}) autoria
-            WHERE autoria.lote_id = l.id AND autoria.actor_user_id = :user))";
+        if ($escopo === self::ESCOPO_PESSOA) {
+            $semAutor = "NOT EXISTS (SELECT 1 FROM ({$autores}) qualquer
+                WHERE qualquer.lote_id = l.id)";
+
+            return "({$daPessoa} OR (l.user_id = :user AND {$semAutor}))";
+        }
+
+        // Conta inteira: os lotes cobrados do caixa a que esta pessoa pertence, MAIS o que ela
+        // executou em conta de terceiro (assento que atende dois escritórios).
+        return "(l.user_id IN (SELECT conta.owner_user_id FROM accounts conta
+                    JOIN account_members vinculo ON vinculo.account_id = conta.id
+                    WHERE vinculo.user_id = :user)
+            OR l.user_id = :user OR {$daPessoa})";
     }
 
     private function comExecutores(\Illuminate\Support\Collection $lotes): \Illuminate\Support\Collection
@@ -569,7 +646,7 @@ class TrilhaConsultasService
         $bind = [];
 
         if (filled($filtros['user'] ?? null)) {
-            $where[] = $this->filtroUsuarioSql();
+            $where[] = $this->filtroUsuarioSql((string) ($filtros['escopo'] ?? self::ESCOPO_CONTA));
             $bind['user'] = (int) $filtros['user'];
         }
         if (filled($filtros['lote'] ?? null)) {

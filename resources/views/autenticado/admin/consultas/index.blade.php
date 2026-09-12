@@ -53,17 +53,8 @@
 
         <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
             <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}">
-            <label class="block" style="flex:1 1 16rem">
-                <span class="text-sm font-semibold text-gray-600">Usuário (dono ou executor)</span>
-                    <select name="user" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
-                    <option value="">Todos</option>
-                    @foreach($usuarios as $u)
-                        <option value="{{ $u->id }}" @selected((string) ($filtros['user'] ?? '') === (string) $u->id)>
-                            {{ $u->name }} — {{ $u->email }} ({{ $u->lotes }})
-                        </option>
-                    @endforeach
-                </select>
-            </label>
+            @include('autenticado.admin.consultas._seletor-pessoa')
+
             <label class="block" style="flex:1 1 14rem">
                 <span class="text-sm font-semibold text-gray-600">Fonte</span>
                     <select name="fonte" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
@@ -397,3 +388,99 @@
         <div class="mt-4">{{ $lotes->links() }}</div>
     </div>
 </div>
+
+<style>
+    /* A linha escolhida ganha faixa navy à esquerda em vez de fundo forte: a coluna de números é
+       o conteúdo, e um bloco colorido atrás dela atrapalharia a leitura. */
+    .trilha-pessoa--ativa {
+        background-color: var(--ui-tint-action-bg);
+        box-shadow: inset 3px 0 0 var(--ui-tint-action-text);
+    }
+</style>
+
+<script>
+(function () {
+    if (window._cleanupFunctions && window._cleanupFunctions.trilhaPessoa) {
+        window._cleanupFunctions.trilhaPessoa();
+    }
+
+    function fecharPops(exceto) {
+        document.querySelectorAll('[data-pop-panel]').forEach(function (p) {
+            if (p === exceto) return;
+            p.classList.add('hidden');
+            var ch = p.parentElement.querySelector('[data-pop-chevron]');
+            if (ch) ch.style.transform = '';
+        });
+    }
+
+    function onClick(e) {
+        var toggle = e.target.closest('[data-pop-toggle]');
+        if (toggle) {
+            e.preventDefault();
+            var panel = toggle.parentElement.querySelector('[data-pop-panel]');
+            var aberto = !panel.classList.contains('hidden');
+            fecharPops();
+            if (!aberto) {
+                panel.classList.remove('hidden');
+                var ch = toggle.querySelector('[data-pop-chevron]');
+                if (ch) ch.style.transform = 'rotate(180deg)';
+                var busca = panel.querySelector('[data-pessoa-busca]');
+                if (busca) busca.focus();
+            }
+            return;
+        }
+
+        // Escolher a linha JÁ aplica o filtro: o operador veio trocar de pessoa, não preencher um
+        // formulário. O submit leva junto fonte, período e busca que já estavam na tela.
+        var opcao = e.target.closest('[data-pessoa-opcao]');
+        if (opcao) {
+            e.preventDefault();
+            var form = opcao.closest('form');
+            form.querySelector('[data-pessoa-user]').value = opcao.dataset.user || '';
+            form.querySelector('[data-pessoa-escopo]').value = opcao.dataset.escopo || 'conta';
+            form.requestSubmit ? form.requestSubmit() : form.submit();
+            return;
+        }
+
+        if (!e.target.closest('[data-pop-panel]')) fecharPops();
+    }
+
+    function onBusca(e) {
+        var campo = e.target.closest('[data-pessoa-busca]');
+        if (!campo) return;
+        var termo = campo.value.trim().toLowerCase();
+        var lista = campo.closest('[data-pop-panel]').querySelector('[data-pessoa-lista]');
+        var achou = 0;
+
+        lista.querySelectorAll('[data-pessoa-opcao]').forEach(function (linha) {
+            var bate = !termo || (linha.dataset.busca || '').indexOf(termo) !== -1;
+            linha.hidden = !bate;
+            if (bate) achou++;
+        });
+
+        // Bloco de conta sem nenhuma linha visível some inteiro, senão sobram separadores órfãos.
+        lista.querySelectorAll(':scope > div').forEach(function (bloco) {
+            var visiveis = bloco.querySelectorAll('[data-pessoa-opcao]:not([hidden])').length;
+            bloco.hidden = visiveis === 0;
+        });
+
+        var vazio = lista.querySelector('[data-pessoa-vazio]');
+        if (vazio) vazio.classList.toggle('hidden', achou > 0);
+    }
+
+    function onKey(e) {
+        if (e.key === 'Escape') fecharPops();
+    }
+
+    document.addEventListener('click', onClick);
+    document.addEventListener('input', onBusca);
+    document.addEventListener('keydown', onKey);
+
+    window._cleanupFunctions = window._cleanupFunctions || {};
+    window._cleanupFunctions.trilhaPessoa = function () {
+        document.removeEventListener('click', onClick);
+        document.removeEventListener('input', onBusca);
+        document.removeEventListener('keydown', onKey);
+    };
+})();
+</script>

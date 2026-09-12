@@ -153,7 +153,7 @@ class ExpansaoPaginasService
             $descricao = "Páginas adicionais — {$this->nomeFonte($chaveFonte)} ({$quantidade} "
                 .($quantidade === 1 ? 'página' : 'páginas').')';
 
-            if (! $this->saldo->deduct($user, $orcamento['preco'], 'consulta_lote', $descricao)) {
+            if (($debito = $this->saldo->debitar($user, $orcamento['preco'], 'consulta_lote', $descricao)) === false) {
                 throw new \RuntimeException('Falha ao debitar o saldo. Tente novamente.');
             }
 
@@ -174,6 +174,11 @@ class ExpansaoPaginasService
                     'preco_pagina' => $orcamento['preco_pagina'],
                 ],
             ]);
+
+            // Débito órfão: o lote é o comprovante e nasce depois do dinheiro sair. Amarrar aqui
+            // é o que deixa a trilha do admin dizer QUAL membro pediu, e o que faz o estorno
+            // herdar o ator e devolver cota a quem gastou.
+            $this->saldo->vincularOrigem($debito, $lote);
 
             ExpandirPaginasJob::dispatch(
                 loteId: (int) $lote->getKey(),

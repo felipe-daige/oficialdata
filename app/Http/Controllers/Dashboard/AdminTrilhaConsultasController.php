@@ -29,6 +29,11 @@ class AdminTrilhaConsultasController extends Controller
 
         $filtros = [
             'user' => $request->input('user'),
+            // Conta inteira é o PADRÃO: o lote é cobrado do dono e executado por qualquer assento,
+            // então marcar um nome e ver só o que aquele login apertou esconderia o escritório.
+            'escopo' => $request->input('escopo') === TrilhaConsultasService::ESCOPO_PESSOA
+                ? TrilhaConsultasService::ESCOPO_PESSOA
+                : TrilhaConsultasService::ESCOPO_CONTA,
             'lote' => $request->input('lote'),
             'fonte' => $request->input('fonte'),
             'status' => $request->input('status'),
@@ -52,7 +57,7 @@ class AdminTrilhaConsultasController extends Controller
             // O que já cobrou e ainda não fechou: sem isto a tela nega um pedido que existe.
             'emAndamento' => $this->trilha->emAndamento($filtros),
             'filtros' => $filtros,
-            'usuarios' => $this->trilha->usuariosComConsulta(),
+            'usuarios' => $this->trilha->usuariosDaTrilha(),
             'fontes' => $this->trilha->fontesComConsulta(),
             'tab' => 'trilha-consultas',
         ];

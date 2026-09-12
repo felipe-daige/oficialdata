@@ -71,8 +71,23 @@ class SaldoService
     /**
      * Desconta saldo do usuário (valor em R$).
      * Retorna true se a operacao foi bem-sucedida, false caso contrario.
+     *
+     * Alias booleano de `debitar()` — quem precisa amarrar a origem DEPOIS (porque o registro
+     * pago ainda não existe na hora do débito) chama aquele e fica com a linha do ledger na mão.
      */
     public function deduct(User $user, float $amount, string $type = 'consulta_lote', ?string $description = null, ?Model $source = null): bool
+    {
+        return $this->debitar($user, $amount, $type, $description, $source) !== false;
+    }
+
+    /**
+     * O mesmo débito, devolvendo a LINHA do ledger que ele criou (ou `false` quando não houve
+     * débito). Existe por causa da ordem imposta pelo contrato de execução do lote — orçar →
+     * DEBITAR → criar o lote —, em que o registro pago nasce depois do dinheiro sair.
+     *
+     * Devolve `true` para o caso degenerado do valor zero: não há linha, e não houve falha.
+     */
+    public function debitar(User $user, float $amount, string $type = 'consulta_lote', ?string $description = null, ?Model $source = null): SaldoTransacao|bool
     {
         $user = $user->accountOwner();
         $amount = round($amount, 2);
@@ -105,7 +120,7 @@ class SaldoService
             return false;
         }
 
-        $ok = DB::transaction(function () use ($user, $amount, $type, $description, $source) {
+        $transacao = DB::transaction(function () use ($user, $amount, $type, $description, $source) {
             $freshUser = User::lockForUpdate()->find($user->id);
 
             if (! $freshUser || round($freshUser->credits, 2) < $amount) {
@@ -123,7 +138,7 @@ class SaldoService
 
             $user->credits = $freshUser->credits;
 
-            $this->logTransaction($user, -$amount, (float) $freshUser->credits, $type, $description, $source);
+            $transacao = $this->logTransaction($user, -$amount, (float) $freshUser->credits, $type, $description, $source);
 
             Log::info('Saldo descontado com sucesso', [
                 'user_id' => $user->id,
@@ -131,18 +146,50 @@ class SaldoService
                 'novo_saldo' => $freshUser->credits,
             ]);
 
-            return true;
+            return $transacao;
         });
 
         // Efeitos colaterais pós-débito (nunca bloqueiam/lançam): auto top-up e aviso de saldo
         // baixo. O aviso vive AQUI, e não em cada produto, porque este é o único ponto por onde
         // todo consumo passa — consulta, clearance, monitoramento de CNPJ e de processos.
-        if ($ok) {
+        if ($transacao !== false) {
             app(\App\Services\MercadoPago\AutoTopUpTrigger::class)->aposDeducao($user);
             app(SaldoBaixoNotifier::class)->aposDeducao($user);
         }
 
-        return $ok;
+        return $transacao;
+    }
+
+    /**
+     * Amarra uma linha do ledger ao registro que ela pagou, depois do fato.
+     *
+     * 🔴 Não é cosmético. `source_type`/`source_id` são o que liga DINHEIRO a ENTREGA, e duas
+     * coisas leem essa ligação: a trilha do admin, que descobre por ela qual membro da equipe
+     * pediu o lote (o `user_id` é sempre o dono do caixa), e o estorno, que herda o ator do
+     * débito de mesma origem para devolver COTA a quem gastou. Débito órfão quebra as duas em
+     * silêncio — ver `atorDaTransacao()`.
+     *
+     * Best-effort e idempotente: nunca derruba um débito que já aconteceu, e não sobrescreve
+     * uma origem já gravada.
+     */
+    public function vincularOrigem(SaldoTransacao|bool|null $transacao, Model $source): void
+    {
+        if (! $transacao instanceof SaldoTransacao || $transacao->source_type !== null) {
+            return;
+        }
+
+        try {
+            $transacao->forceFill([
+                'source_type' => get_class($source),
+                'source_id' => $source->getKey(),
+            ])->save();
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao amarrar o débito à origem', [
+                'transacao_id' => $transacao->id,
+                'origem' => get_class($source).'#'.$source->getKey(),
+                'erro' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -326,9 +373,9 @@ class SaldoService
      * com os dois a conta com equipe responde "quem gastou" — e é dessa coluna que a cota por
      * membro deriva o consumo, sem contador paralelo (`CotaMembroService`).
      */
-    private function logTransaction(User $user, float $amount, float $balanceAfter, string $type, ?string $description = null, ?Model $source = null): void
+    private function logTransaction(User $user, float $amount, float $balanceAfter, string $type, ?string $description = null, ?Model $source = null): SaldoTransacao
     {
-        SaldoTransacao::create([
+        $transacao = SaldoTransacao::create([
             'user_id' => $user->id,
             'amount' => round($amount, 2),
             'balance_after' => round($balanceAfter, 2),
@@ -340,6 +387,8 @@ class SaldoService
         ]);
 
         $this->registrarNaTrilha($user, $ator, $amount, $type, $description);
+
+        return $transacao;
     }
 
     /**

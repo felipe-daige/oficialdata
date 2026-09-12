@@ -24,7 +24,7 @@ it('inclui lotes executados em conta compartilhada sem duplicar contagens ou dep
     expect($trilha->lotes($filtro)->total())->toBe(1)
         ->and($trilha->linhasDosLotes($filtro)->pluck('lote_id')->unique()->all())->toBe([$this->loteId])
         ->and((int) $trilha->resumo($filtro)->lotes)->toBe(1)
-        ->and($trilha->usuariosComConsulta()->firstWhere('id', $executor->id)->lotes)->toBe(1);
+        ->and($trilha->usuariosDaTrilha()->firstWhere('id', $executor->id)->lotes)->toBe(1);
     $this->actingAs($this->admin)->get('/app/admin/consultas?user='.$executor->id)
         ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('Conta responsável')->assertSee('Executor:');
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);

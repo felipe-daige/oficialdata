@@ -1056,19 +1056,21 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        $debitado = false;
+
         try {
             // Debitar saldo (se não for gratuito)
             if (! $plano->is_gratuito) {
                 // Descrição no débito: o lote ainda não existe (o débito vem antes da criação
                 // para não abrir lote sem pagamento), então o extrato precisa do rótulo aqui —
                 // sem ele a linha do ledger chegava em branco em /app/faixa-comercial.
-                $debitado = $this->saldoService->deduct(
+                $debitado = $this->saldoService->debitar(
                     $user,
                     $custoTotal,
                     'consulta_lote',
                     "Consulta {$plano->nome} · {$totalParticipantes} alvo(s)",
                 );
-                if (! $debitado) {
+                if ($debitado === false) {
                     return response()->json([
                         'success' => false,
                         'error' => 'Falha ao debitar o saldo. Tente novamente.',
@@ -1086,6 +1088,11 @@ class ConsultaController extends Controller
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $validated['tab_id'],
             ]);
+
+            // Débito órfão: o lote é o comprovante e nasce depois do dinheiro sair. Amarrar aqui
+            // é o que deixa a trilha do admin dizer QUAL membro pediu, e o que faz o estorno
+            // herdar o ator e devolver cota a quem gastou.
+            $this->saldoService->vincularOrigem($debitado, $lote);
 
             // Associar participantes (pivot é participante-específico; clientes ficam no
             // consulta_resultados.cliente_id, sem pivot).

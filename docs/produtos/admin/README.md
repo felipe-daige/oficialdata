@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-11
+atualizado: 2026-09-12
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -55,7 +55,59 @@ fora do catálogo mantêm sua tabela. Testes: `AcordoComercialTest`, `PlanoPerso
 
 Em `/app/admin/consultas?user={id}`, o filtro reúne lotes da conta própria e os executados pelo usuário em outras contas. A autoria vem de `credit_transactions.actor_user_id` ligado ao lote ou do evento `consulta_criada` em `account_activity_logs`. Não depende do vínculo atual na equipe, nem atribui ao membro todas as consultas dos colegas.
 
+**O seletor lista TODA pessoa do sistema (2026-09-12), agrupada pela conta dela, com o dono marcado
+`★` e a contagem de lotes ao lado — inclusive `(0)`.** Antes ele era montado a partir da evidência,
+então assento que nunca consultou não existia na tela; para o operador, "não aparece" é
+indistinguível de "não usou" e de "a trilha quebrou". Num escritório com 12 logins em 2 contas,
+8 sumiam do seletor. Zero é resposta; ausência não é. Fonte: `usuariosDaTrilha()`, com `LEFT JOIN`
+nos dois lados (pessoa sem conta e pessoa sem lote continuam listadas).
+
+**O alvo do clique é que diz o recorte** — não existe um segundo campo "Mostrar". A linha da CONTA
+aplica `escopo=conta`; a de uma pessoa aplica `escopo=pessoa`:
+
+| `escopo` | O que aparece |
+|---|---|
+| `conta` (padrão) | Tudo que a CONTA consumiu — dono e assentos juntos —, mais o que a pessoa executou em conta de terceiro |
+| `pessoa` | Só o que ela mesma pediu; no DONO entram também os lotes sem nenhum registro de autoria, que é dele que o dinheiro saiu |
+
+Conta inteira é o padrão porque o lote é sempre cobrado do dono e executado por qualquer assento.
+
+**Desenho do seletor** (`_seletor-pessoa.blade.php`): popover no idioma `data-pop` do app, com busca
+por nome/e-mail/conta, contas ordenadas por USO (25 contas, a maioria de uma pessoa — em ordem
+alfabética os escritórios ficavam no meio delas) e assentos indentados sob o dono. A contagem do
+dono leva o rótulo **"na conta"**, e só quando há assentos: sem ele, a Mariana aparecia com 8 ao
+lado do nome numa conta em que o uso próprio dela é **zero**. Assento sem consulta mostra `—`, não
+some. Escolher uma linha já aplica o filtro, levando fonte, período e busca que estavam na tela.
+
+### Três pernas de autoria
+
+| Perna | Cobre | Desde |
+|---|---|---|
+| `credit_transactions.actor_user_id` + `source_id` do lote | toda consulta PAGA | 2026-09-12 (a amarra do débito) |
+| `account_activity_logs.acao = 'consulta_criada'` | toda consulta, paga ou grátis | 2026-09-09 |
+| `pagina_vista` em `/app/consulta/lote/{id}` até **5s** depois de o lote nascer | a consulta GRÁTIS antiga, que não deixa débito | retroativo |
+
+🔴 A terceira existe porque consulta grátis anterior a 2026-09-09 não tinha rastro legível nenhum:
+o lote caía no dono por descarte e a tela dizia que o titular consultou quando foi um assento (lote
+#535 — quem executou foi a Cecília, e a trilha respondia "Mariana"). O caminho carrega o ID, então
+não há adivinhação de lote; o que precisa de trava é o tempo, porque abrir o lote de um colega meia
+hora depois é leitura, não autoria. Cinco segundos é o redirect do `executar` e nada mais — em
+produção recuperou 31 lotes, nenhum com dois atores.
+
+
 A tela identifica a conta responsável e os executores, com o mesmo recorte nos lotes, fontes, resumo e pedidos em andamento. Consultas novas registram autoria mesmo sem débito; histórico antigo só identifica executor quando existe evidência persistida. Testes em `AdminTrilhaConsultasTest` cobrem autoria compartilhada, contagem sem duplicação e saída da equipe.
+
+🔴 **A perna do ledger esteve MORTA até 2026-09-12, e o filtro não listava assento nenhum.** O débito
+sai antes de o lote existir (o lote é o comprovante do que foi cobrado), então `source_type`/`source_id`
+ficavam nulos e o `JOIN` de autoria nunca casava; a outra perna, o log `consulta_criada`, só existe
+desde 2026-09-09. Na prática o filtro mostrava só donos de conta: 11 consultas de 3 assentos das contas
+35 e 37 estavam invisíveis, e o operador concluía que ninguém da equipe tinha consultado. Hoje os cinco
+pontos que abrem `ConsultaLote` chamam `SaldoService::vincularOrigem()` logo depois do `create()`, e o
+histórico foi reconciliado por `saldo:vincular-debitos-orfaos` (157 débitos, 28 estornos). Quem for
+ampliar a trilha: **teste que monta a linha do ledger na mão não prova nada aqui** — foi exatamente o
+que deixou o defeito passar. Exercitar o serviço que cobra (`ExecutarLoteAvulsoService`,
+`ClearanceLoteService`) é o que pega.
+
 
 ## Kanban de desenvolvimento
 `/app/admin/pendencias` organiza tarefas compartilhadas em Backlog (`aberta`),

@@ -107,7 +107,7 @@ class FichaJucespService
         return DB::transaction(function () use ($user, $resultado, $nire, $orcamento) {
             $descricao = "Ficha cadastral JUCESP — NIRE {$nire}";
 
-            if (! $this->saldo->deduct($user, $orcamento['preco'], 'consulta_lote', $descricao)) {
+            if (($debito = $this->saldo->debitar($user, $orcamento['preco'], 'consulta_lote', $descricao)) === false) {
                 throw new \RuntimeException('Falha ao debitar o saldo. Tente novamente.');
             }
 
@@ -126,6 +126,11 @@ class FichaJucespService
                     'nire' => $nire,
                 ],
             ]);
+
+            // Débito órfão: o lote é o comprovante e nasce depois do dinheiro sair. Amarrar aqui
+            // é o que deixa a trilha do admin dizer QUAL membro pediu, e o que faz o estorno
+            // herdar o ator e devolver cota a quem gastou.
+            $this->saldo->vincularOrigem($debito, $lote);
 
             EmitirFichaJucespJob::dispatch(
                 loteId: (int) $lote->getKey(),
