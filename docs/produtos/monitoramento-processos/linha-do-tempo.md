@@ -302,7 +302,7 @@ literal (`grep -cF 'w-\[64px\]' public/build/assets/app-*.css`); sem `-F` dá fa
 ## Verificação
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Monitoramento tests/Unit/Advocacia'
+docker exec -u www-data -e HOME=/tmp oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Monitoramento tests/Unit/Advocacia'
 # 672 passed (4052 assertions)
 ```
 

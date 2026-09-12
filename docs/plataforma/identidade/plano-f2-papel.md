@@ -135,9 +135,9 @@ que não é sobre isso. Desambiguar onde a ambiguidade existe; não fazer a limp
 - **🔴 NUNCA `docker cp` PARA caminho montado.** `docker cp <DIR> <container>:<mount>` **APAGA o
   diretório no host** — foi assim que 583 arquivos de `tests/` sumiram em 2026-08-01.
 - **`tests/` É bind-mount no `app-test`.** Editar no host **basta** — nunca copiar.
-- **Testes rodam em `fiscaldock-app-test-1`**, sempre como `www-data`.
+- **Testes rodam em `oficialdata-app-test-1`**, sempre como `www-data`.
 - **Pint precisa de TMPDIR gravável:** `-e TMPDIR=/var/www/html/storage/framework/cache`.
-- **Artisan em `fiscaldock-app-1` sempre com `-u www-data`** (root polui `storage/framework/views`
+- **Artisan em `oficialdata-app-1` sempre com `-u www-data`** (root polui `storage/framework/views`
   → 500). Adicionar `-e HOME=/tmp` para `tinker`.
 - **Helper de teste no Pest é função GLOBAL.** `tests/Feature/Identidade/PortasDeEntradaTest.php` já
   declara `usuarioComEmpresaPropria()`. Redeclarar em outro arquivo é fatal
@@ -145,7 +145,7 @@ que não é sobre isso. Desambiguar onde a ambiguidade existe; não fazer a limp
   (`usuarioComEmpresaPropriaParaPapel()`).
 - **Outras sessões trabalham na mesma árvore.** `git add` **sempre nomeando os arquivos**; nunca
   `-A`, `.` ou `-a`. Conferir `git status` antes de cada commit.
-- **Banco `fiscaldock_test` é compartilhado entre sessões.** Deadlock (`40P01`) e
+- **Banco `oficialdata_test` é compartilhado entre sessões.** Deadlock (`40P01`) e
   "relation não existe" são contenção — re-rodar o arquivo isolado antes de investigar.
 - **Falhas pré-existentes, nenhuma é desta feature:** `CertidoesRegistroTest`,
   `XmlImportarControllerTest` (5), `ProcessarXmlImportacaoJobTest` (9), e a colisão
@@ -163,17 +163,17 @@ que não é sobre isso. Desambiguar onde a ambiguidade existe; não fazer a limp
 
 ```bash
 # Testes
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 
 # Lint
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint <arquivos>'
 
 # Consulta ao banco de PRODUÇÃO (leitura)
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="..."
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="..."
 
 # ALTER manual em produção
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="DB::statement('...');"
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="DB::statement('...');"
 ```
 
 ### Armadilhas confirmadas na execução (2026-08-06)
@@ -300,7 +300,7 @@ it('a regra de validação aceita só os três valores', function () {
 - [ ] **Step 2: Rodar e confirmar a falha**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Support/PapelParticipanteTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Support/PapelParticipanteTest.php'
 ```
 
 Esperado: FAIL — `Class "App\Support\PapelParticipante" not found`.
@@ -435,7 +435,7 @@ final class PapelParticipante
 - [ ] **Step 4: Rodar o teste e confirmar que passa**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Support/PapelParticipanteTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Support/PapelParticipanteTest.php'
 ```
 
 Esperado: PASS (6 testes).
@@ -473,7 +473,7 @@ Em `app/Models/Participante.php`, no array `$fillable`, imediatamente depois de 
 - [ ] **Step 7: Aplicar o delta em PRODUÇÃO (a migration já rodou lá)**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 DB::statement('ALTER TABLE participantes ADD COLUMN IF NOT EXISTS papel varchar(30)');
 DB::statement('CREATE INDEX IF NOT EXISTS participantes_user_id_papel_index ON participantes (user_id, papel)');
 echo 'ok';
@@ -483,7 +483,7 @@ echo 'ok';
 Conferir:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 print_r(DB::select(\"SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name='participantes' AND column_name='papel'\"));
 "
 ```
@@ -493,7 +493,7 @@ Esperado: 1 linha, `character varying`, `is_nullable = YES`.
 - [ ] **Step 8: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Support/PapelParticipante.php app/Models/Participante.php database/migrations/2026_01_14_000001_create_participantes_table.php'
 
 git add app/Support/PapelParticipante.php app/Models/Participante.php \
@@ -721,7 +721,7 @@ it('reclassificar uma importação XML não sobrescreve o papel já declarado', 
 - [ ] **Step 2: Rodar e confirmar a falha**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: FAIL nos 8 — `papel` volta `null` e o formulário aceita sem o campo.
@@ -894,7 +894,7 @@ Em `public/js/processos.js`, dentro de `function resolverAlvo()` (~linha 1407-14
 - [ ] **Step 11: Rodar os testes e confirmar que passam**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: PASS (8 testes).
@@ -902,7 +902,7 @@ Esperado: PASS (8 testes).
 - [ ] **Step 12: Rodar a regressão da F1 — as portas continuam resolvendo o dono**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/'
 ```
 
 Esperado: PASS. `PortasDeEntradaTest` tem 19 testes e nenhum pode quebrar — se `store`/`update`
@@ -915,7 +915,7 @@ para fazer teste antigo passar.
 - [ ] **Step 13: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Services/Xml/XmlNotaImporter.php app/Http/Controllers/Dashboard/XmlImportacaoController.php app/Services/Clearance/ParticipanteAutoCadastroService.php app/Http/Controllers/Dashboard/MonitoramentoController.php app/Http/Controllers/Dashboard/ConsultaController.php app/Http/Controllers/Dashboard/ParticipanteController.php'
 
 git add app/Services/Xml/XmlNotaImporter.php \
@@ -1036,7 +1036,7 @@ it('o dry-run não escreve nada', function () {
 - [ ] **Step 2: Rodar e confirmar a falha**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: FAIL — `The command "participantes:backfill-papel" does not exist.`
@@ -1131,7 +1131,7 @@ class BackfillPapelParticipantes extends Command
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: PASS (11 testes).
@@ -1139,7 +1139,7 @@ Esperado: PASS (11 testes).
 - [ ] **Step 5: Dry-run em PRODUÇÃO e conferência contra os números medidos**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan participantes:backfill-papel --dry-run
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan participantes:backfill-papel --dry-run
 ```
 
 Esperado, batendo com a medição de 2026-08-06:
@@ -1159,8 +1159,8 @@ Esperado, batendo com a medição de 2026-08-06:
 - [ ] **Step 6: Executar em produção**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan participantes:backfill-papel
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan participantes:backfill-papel
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 print_r(DB::select('SELECT papel, count(*) FROM participantes GROUP BY papel ORDER BY 2 DESC'));
 "
 ```
@@ -1170,7 +1170,7 @@ Esperado: nenhuma linha com `papel = null`.
 - [ ] **Step 7: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Console/Commands/BackfillPapelParticipantes.php'
 
 git add app/Console/Commands/BackfillPapelParticipantes.php tests/Feature/Identidade/PapelNasPortasTest.php
@@ -1243,7 +1243,7 @@ it('papel inválido na URL é ignorado, não dá erro', function () {
 - [ ] **Step 2: Rodar e confirmar a falha**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: FAIL no primeiro (a listagem devolve os dois participantes, o filtro não existe).
@@ -1360,8 +1360,8 @@ bloco `if (! empty($validated['relacao']))`):
 - [ ] **Step 7: Rodar os testes e confirmar que passam**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/'
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Participantes/ParticipanteListagemBuilderTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Participantes/ParticipanteListagemBuilderTest.php'
 ```
 
 Esperado: PASS. O `ParticipanteListagemBuilder` **não** foi tocado (ele usa `$mov['papel']`
@@ -1376,7 +1376,7 @@ inédita — rodar `npm run build`.
 - [ ] **Step 9: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Http/Controllers/Dashboard/ParticipanteController.php app/Http/Controllers/Dashboard/ConsultaController.php'
 
 git add app/Http/Controllers/Dashboard/ParticipanteController.php \
@@ -1469,7 +1469,7 @@ it('a auditoria fica quieta quando declarado e observado batem', function () {
 - [ ] **Step 2: Rodar e confirmar a falha**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: FAIL — `Class "App\Console\Commands\AuditarPapelParticipantes" not found`.
@@ -1601,7 +1601,7 @@ class AuditarPapelParticipantes extends Command
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: PASS (16 testes).
@@ -1609,7 +1609,7 @@ Esperado: PASS (16 testes).
 - [ ] **Step 5: Rodar contra a produção**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan participantes:auditar-papel
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan participantes:auditar-papel
 ```
 
 Esperado logo após o backfill da Task 3: **zero divergentes** (o backfill usa a mesma `derivar()`),
@@ -1620,7 +1620,7 @@ e auditoria discordaram, o que só é possível se alguém duplicou a precedênc
 - [ ] **Step 6: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Console/Commands/AuditarPapelParticipantes.php'
 
 git add app/Console/Commands/AuditarPapelParticipantes.php tests/Feature/Identidade/PapelNasPortasTest.php
@@ -1683,7 +1683,7 @@ it('o banco dá papel padrão a quem nasce sem declaração', function () {
 - [ ] **Step 2: Rodar e confirmar a falha**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PapelNasPortasTest.php'
 ```
 
 Esperado: FAIL nos dois — o insert com lixo passa e o sem papel devolve `null`.
@@ -1716,7 +1716,7 @@ E, **depois** do `Schema::create('participantes', ...)` fechar, acrescentar:
 - [ ] **Step 4: Rodar os testes e confirmar que passam**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/'
 ```
 
 Esperado: PASS (todos, incluindo os 19 da F1).
@@ -1724,7 +1724,7 @@ Esperado: PASS (todos, incluindo os 19 da F1).
 - [ ] **Step 5: Confirmar que não sobrou `papel IS NULL` em produção**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 print_r(DB::select('SELECT count(*) AS nulos FROM participantes WHERE papel IS NULL'));
 print_r(DB::select('SELECT papel, count(*) FROM participantes GROUP BY papel ORDER BY 2 DESC'));
 "
@@ -1736,7 +1736,7 @@ print_r(DB::select('SELECT papel, count(*) FROM participantes GROUP BY papel ORD
 - [ ] **Step 6: Aplicar o delta em PRODUÇÃO**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 DB::statement(\"ALTER TABLE participantes ALTER COLUMN papel SET DEFAULT 'investigado'\");
 DB::statement('ALTER TABLE participantes ALTER COLUMN papel SET NOT NULL');
 DB::statement(\"ALTER TABLE participantes ADD CONSTRAINT participantes_papel_check CHECK (papel IN ('contraparte_comercial','parte_processual','investigado'))\");
@@ -1747,7 +1747,7 @@ echo 'ok';
 Conferir:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 print_r(DB::select(\"SELECT column_name, is_nullable, column_default FROM information_schema.columns WHERE table_name='participantes' AND column_name='papel'\"));
 print_r(DB::select(\"SELECT conname FROM pg_constraint WHERE conname='participantes_papel_check'\"));
 "
@@ -1758,7 +1758,7 @@ Esperado: `is_nullable = NO`, `column_default` com `'investigado'`, e a constrai
 - [ ] **Step 7: Smoke em produção — as portas continuam de pé**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/ tests/Feature/Clearance/ tests/Unit/Participantes/'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/ tests/Feature/Clearance/ tests/Unit/Participantes/'
 ```
 
 E, na tela: cadastrar um participante pelo formulário, adicionar um CNPJ avulso no monitoramento, e
@@ -1769,7 +1769,7 @@ F1; confirmar que ele não estoura com a coluna travada).
 - [ ] **Step 8: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint database/migrations/2026_01_14_000001_create_participantes_table.php'
 
 git add database/migrations/2026_01_14_000001_create_participantes_table.php \
@@ -1784,7 +1784,7 @@ git commit -m "feat(identidade): papel vira invariante de banco, não promessa d
 - [ ] Rodar a suíte inteira e comparar com a linha de base conhecida
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest'
 ```
 
 Falhas aceitáveis (pré-existentes, nenhuma desta feature): `CertidoesRegistroTest`,

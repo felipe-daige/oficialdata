@@ -321,14 +321,14 @@ porque endpoint fora do ar cobrado é pior que endpoint ausente. Estado do momen
 cat /tmp/env.novo > /var/www/html/.env    # e conferir: stat -c '%i %U:%G %a' .env
 
 docker compose restart worker             # processo longo, tem config em memória
-docker exec -u www-data -e HOME=/tmp fiscaldock-scheduler-1 php artisan config:cache
+docker exec -u www-data -e HOME=/tmp oficialdata-scheduler-1 php artisan config:cache
 docker compose restart scheduler          # só o scheduler mantém bootstrap/cache/config.php
 ```
 
 `app` lê o `.env` a cada request e não precisa de nada. Conferir sempre nos três:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 \$f = app(App\Services\Consultas\FonteRegistry::class)->get('CHAVE');
 echo (\$f->pronta()?'SIM':'NAO').' | '.implode('+', \$f->aceitaPessoa());"
 ```

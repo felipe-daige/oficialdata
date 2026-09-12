@@ -45,7 +45,7 @@ o que sobreviveu está aqui e no código.
 Suíte do módulo: **61 testes / 154 asserções**, idempotente em rodadas repetidas.
 
 ```bash
-docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Correcao tests/Feature/Correcao'
+docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Correcao tests/Feature/Correcao'
 ```
 
 ## Rotas
@@ -175,7 +175,7 @@ Slugs servidos: `ipca`, `ipcae`, `selic`, `inpc`, `igpm`, `igpdi`, `inccdi` (IPE
 ## Testes
 
 ```bash
-docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Correcao tests/Feature/Correcao'
+docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Correcao tests/Feature/Correcao'
 ```
 
 42 testes / 106 asserções. Os **goldens** (`tests/Feature/Correcao/PresetsGoldenTest.php`) são o

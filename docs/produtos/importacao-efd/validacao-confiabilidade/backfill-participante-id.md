@@ -20,13 +20,13 @@ tags: [produtos, importacao-efd, validacao-confiabilidade, backfill-participante
 
 ```bash
 # 1. copiar SPED fiscais pro container (storage/ não é montado)
-docker cp "storage/app/private/SPED/EFD Fiscal" fiscaldock-app-1:/tmp/sped-fiscal
+docker cp "storage/app/private/SPED/EFD Fiscal" oficialdata-app-1:/tmp/sped-fiscal
 # 2. dry-run
-docker exec fiscaldock-app-1 php artisan efd:backfill-participantes-fiscal --dir=/tmp/sped-fiscal --user=1 --dry-run
+docker exec oficialdata-app-1 php artisan efd:backfill-participantes-fiscal --dir=/tmp/sped-fiscal --user=1 --dry-run
 # 3. aplicar (remover --user pra todos os usuários)
-docker exec fiscaldock-app-1 php artisan efd:backfill-participantes-fiscal --dir=/tmp/sped-fiscal --user=1
+docker exec oficialdata-app-1 php artisan efd:backfill-participantes-fiscal --dir=/tmp/sped-fiscal --user=1
 # 4. limpar
-docker exec fiscaldock-app-1 rm -rf /tmp/sped-fiscal
+docker exec oficialdata-app-1 rm -rf /tmp/sped-fiscal
 ```
 
 **Como funciona:** por arquivo (COD_PART é escopado ao arquivo), constrói `0150 COD_PART→CNPJ` e `C100 chave→COD_PART` → `chave_acesso → documento`. Depois casa `documento` (dígitos) contra `participantes (user_id, documento)` e faz `UPDATE efd_notas.participante_id` apenas onde está **null** e `origem_arquivo='fiscal'`. Não toca contribuicoes, não sobrescreve, ignora COD_PART vazio (consumidor final).

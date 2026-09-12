@@ -551,7 +551,7 @@ pendura → sonda → entrega nunca fechou sozinho.
 O ensaio resolve isso sem esperar e sem gastar:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 \
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 \
   php artisan saude:ensaio cnd_federal --com-pendencia
 ```
 

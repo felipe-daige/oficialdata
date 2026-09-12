@@ -2145,7 +2145,7 @@ certificado-regularidade}`, `incra/sigef/parcelas` · ⬜ `car/imovel`(impl.), `
    [`../../verticais/advocacia/`](../../verticais/advocacia/README.md).
 7. **Paginação nunca é automática** — cada página é chamada paga; é ação explícita do usuário.
 8. **Nunca versionar** token, senha, certificado, CPF/CNPJ real ou parte processual.
-9. **Testes e lint no container de teste** (`fiscaldock-app-test-1`), artisan sempre como
+9. **Testes e lint no container de teste** (`oficialdata-app-test-1`), artisan sempre como
    `-u www-data -e HOME=/tmp`.
 10. **Working tree compartilhado** com outras sessões: commit por **pathspec**, nunca `-A` nem `.`.
 

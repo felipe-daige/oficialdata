@@ -73,13 +73,13 @@ gravado cru no disk `local` (`storage/app/certificados/{cliente_id}/*.pfx`); só
 ```bash
 # 1. Cadastrar o A1 em /app/minha-empresa (seção Certificado Digital)
 # 2. Smoke com o cliente dono do cert — 1 consulta paga, NÃO persiste nem cobra saldo:
-docker exec fiscaldock-app-1 php artisan clearance:smoke {chave} nfe --cliente={cliente_id}
+docker exec oficialdata-app-1 php artisan clearance:smoke {chave} nfe --cliente={cliente_id}
 ```
 
 O output diz na cara:
 - `consulta_sem_certificado: NÃO (assinada)` + `nfe_completa: SIM` → **o cert pegou.**
 - `consulta_sem_certificado: sim (pública)` → avisa que caiu no fallback. Ver o log
-  (`docker logs fiscaldock-app-1 | grep "certificado recusada"`) pra saber se foi recusa do
+  (`docker logs oficialdata-app-1 | grep "certificado recusada"`) pra saber se foi recusa do
   provedor ou ausência de cert válido.
 
 ## Estado

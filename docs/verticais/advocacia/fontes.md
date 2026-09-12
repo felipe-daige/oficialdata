@@ -18,7 +18,7 @@ Arquitetura e gates: [`README.md`](README.md). Contratos completos:
 Lista hardcodada apodrece. Para o estado real:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 \$cat = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
 foreach (\$cat->grupos() as \$nome => \$g) {
     \$fs = \$g['fontes'] ?? \$g;

@@ -159,8 +159,8 @@ Depois: `homologado o calculo` · `remetidos os autos para local externo` (colap
 **Backfill obrigatório** — sem ele os rótulos gravados viram chaves mortas:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan movimentacao:renormalizar-rotulos          # simula
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan movimentacao:renormalizar-rotulos --force  # aplica
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan movimentacao:renormalizar-rotulos          # simula
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan movimentacao:renormalizar-rotulos --force  # aplica
 ```
 
 O comando re-chaveia os overrides de triagem (a decisão do admin continua valendo), apaga a fila de

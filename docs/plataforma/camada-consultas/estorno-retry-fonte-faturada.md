@@ -53,7 +53,7 @@ faturada.
   (a promessa "líquido zero" agora é restrita à classe `retry`).
 - [x] Orientação do motivo `dados_participante` avisa da cobrança.
 - [x] Testes: `RetryFontesFalhaTest` +2 (620 puro não estorna; misto 618+620 não estorna).
-  Suíte do arquivo: 40 verdes / 114 assertions (container `fiscaldock-app-test-1`).
+  Suíte do arquivo: 40 verdes / 114 assertions (container `oficialdata-app-test-1`).
 
 ## Referências
 

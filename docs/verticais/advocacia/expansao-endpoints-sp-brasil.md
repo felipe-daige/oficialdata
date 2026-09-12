@@ -1171,8 +1171,8 @@ soltos; endereço passa por `endereco()`; a moeda `"$"` da JUCESP é **real**, n
   gera débito.
 - Rodar no container de teste, que é quem tem as devDependencies:
   ```bash
-  docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Advocacia tests/Feature/Advocacia'
-  docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pint <arquivos>'
+  docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Advocacia tests/Feature/Advocacia'
+  docker exec oficialdata-app-test-1 sh -c './vendor/bin/pint <arquivos>'
   ```
 
 ## Decisões em aberto

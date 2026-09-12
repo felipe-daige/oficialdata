@@ -167,7 +167,7 @@ gastar dinheiro).
 - **Guard de shape** (F5), rodando sobre o registry inteiro.
 
 Rodar sempre no container de teste:
-`docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/Advocacia tests/Unit/Consultas tests/Feature/Consultas'`.
+`docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/Advocacia tests/Unit/Consultas tests/Feature/Consultas'`.
 
 ## Decisões já tomadas
 

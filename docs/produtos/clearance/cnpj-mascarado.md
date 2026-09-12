@@ -134,14 +134,14 @@ Sintomas e causas prováveis (nesta ordem de verificação):
 |---|---|
 | Contraparte aparece mascarada (`RAIZ***`) mas o participante existe | 1) `consulta_sem_certificado` no snapshot é `true`? (se `false`, dado deveria vir completo — problema é no normalizer, não aqui). 2) Sufixo bate? `SELECT id, documento, razao_social FROM participantes WHERE user_id=? AND documento LIKE '%<9 dígitos finais>'` — **2+ linhas = colisão** (esperado: degrada pra não identificado). 3) Prefixo do nome mascarado casa com o começo da `razao_social` (comparação é maiúscula/sem acento)? Nome divergente em match único também dá null — by design. |
 | Badge "Identificado no seu acervo" em dado que parece completo | `estaMascarado()` exige prefixo `00000` + DV inválido. CNPJ real de raiz baixa (BB `00000000000191`) tem DV válido e NUNCA deve marcar. Se marcou, o DV do documento está errado na origem — inspecionar o payload bruto do snapshot. |
-| Participante lixo `00000...` criado | Regressão no guard do `ParticipanteAutoCadastroService` (o `continue` de mascarado) OU worker rodando código velho — **restart do worker é obrigatório** após editar service usado por job (`docker restart fiscaldock-worker-1`). |
+| Participante lixo `00000...` criado | Regressão no guard do `ParticipanteAutoCadastroService` (o `continue` de mascarado) OU worker rodando código velho — **restart do worker é obrigatório** após editar service usado por job (`docker restart oficialdata-worker-1`). |
 | Cliente lixo `00000...` criado | Regressão no guard 422 de `classificarPartesBusca` (front pode ser burlado; o back é a defesa). |
 | Identificação "sumiu" após usuário deletar/editar participante | Esperado: a identificação é derivada no render, não persistida. Cadastrar o participante de novo (CNPJ completo) religa na hora. |
 
 Reprodução rápida (read-only, prod):
 
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute="
+docker exec oficialdata-app-1 php artisan tinker --execute="
 \$r = app(\App\Services\Clearance\CnpjMascaradoResolver::class);
 var_dump(\$r->estaMascarado('00000958000105'));                      // true
 \$p = \$r->identificarParticipante(1, '00000958000105', 'RAIZ***');  // RAIZEN ou null

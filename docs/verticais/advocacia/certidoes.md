@@ -330,7 +330,7 @@ palpite**. Validado contra os 19 PDFs reais da fila: 19/19 código e titular, 17
   Arquivos. O anexo é cópia de conveniência (só PDF, teto de 8 MB — matrícula de imóvel do RI passa
   disso e sai só com o link); a via oficial é sempre a do Meus Arquivos, porque o link do tribunal
   expira. Disparada por `notificarPronta`, sempre **após** o commit e em try/catch próprio. O
-  `toMail` roda no worker: depois de editar, `docker restart fiscaldock-worker-1`.
+  `toMail` roda no worker: depois de editar, `docker restart oficialdata-worker-1`.
 
 ### A distinção que já causou bug
 

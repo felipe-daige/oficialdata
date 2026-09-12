@@ -123,7 +123,7 @@ Ignora criação, carrega a entidade, exibe dados atuais, vai direto pra seleç�
   linha 1034). Nada especial no backend — é um ID normal.
 - [x] **F4 — Caminho (c) sobre participante existente.** `resolverAlvo` com `associacao=novo_cliente`
   sobre documento que já é participante PROMOVE a Cliente. A invariante roda nos triggers
-  (`clientes_identidade_exclusiva_merge` → `fiscaldock_consolidar_participante_cliente`): participante
+  (`clientes_identidade_exclusiva_merge` → `oficialdata_consolidar_participante_cliente`): participante
   SÓ cadastro consolida (linha vira cliente), participante COM movimento (efd_notas/xml_notas)
   sobrevive e o vínculo é carimbado em `efd_notas.contraparte_cliente_id`. Resposta traz `consolidado`
   (bool) + `mensagem`. **UI:** botão "Tornar cliente" nas linhas de participante do picker

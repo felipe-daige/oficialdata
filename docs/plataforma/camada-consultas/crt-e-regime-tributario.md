@@ -55,7 +55,7 @@ No formulário, ficha com regime e sem CRT vem com o derivado **pré-selecionado
 ## Backfill
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan crt:derivar-do-regime --dry-run
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan crt:derivar-do-regime --dry-run
 ```
 
 Preenche quem já tinha regime consultado antes desta mudança (dry-run em 2026-07-28: **618 fichas**

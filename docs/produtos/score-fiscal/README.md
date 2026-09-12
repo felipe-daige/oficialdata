@@ -215,7 +215,7 @@ PDF/XLSX.
 
 **Gotcha OPcache (2026-07-12):** 500 "Call to undefined method ResultadoDetalhePresenter::regimeDisplay()"
 com o método existindo — OPcache do processo web preso em bytecode velho (mtime preservado engana
-a revalidação); CLI enxergava normal. Fix: `docker restart fiscaldock-app-1`. Ver memory
+a revalidação); CLI enxergava normal. Fix: `docker restart oficialdata-app-1`. Ver memory
 `project-env-bind-mount-inode`.
 
 ## Decisões em aberto

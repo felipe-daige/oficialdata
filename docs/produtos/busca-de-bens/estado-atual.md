@@ -594,7 +594,7 @@ sobreviveram — o resto do handoff era narrativa de sessão.
 
 🔴 **Correção de fato:** este box **é produção** — `APP_ENV=production`, `APP_URL=https://oficialdata.com.br`,
 banco `fiscaldock`. A versão anterior chamava esse banco de "dev" e tratava produção como outro
-lugar. Não existe segundo ambiente; `fiscaldock_test` (no `app-test`) é o único banco separado.
+lugar. Não existe segundo ambiente; `oficialdata_test` (no `app-test`) é o único banco separado.
 
 ⚠️ ~~**`bens_encontrados` com 0 linhas.**~~ **Vencido — medido em 2026-08-29: 795 linhas em
 produção** (722 imóveis com matrícula da Pesquisa Prévia · 50 empresas · 15 veículos · 5 rurais do
@@ -915,7 +915,7 @@ até o `ddlCartorio` de cada município. Daí:
 
 ⚠️ **Armadilha da varredura, para a próxima:** `pgrep -f 'artisan onr:medir-cartorios'` **casa o
 próprio shell do watcher** — um `until [ $(pgrep -fc …) -eq 0 ]` nunca termina e mascara a varredura
-que já morreu. Contar dentro do container (`docker top fiscaldock-app-1 | grep -c medir-cartorios`)
+que já morreu. Contar dentro do container (`docker top oficialdata-app-1 | grep -c medir-cartorios`)
 resolve. Os workers também precisam de `setsid`: sem ele, o `docker exec` morre junto com o shell da
 sessão e a varredura para no meio (foi o que aconteceu na primeira leva, que fechou 15 das 27 UFs).
 

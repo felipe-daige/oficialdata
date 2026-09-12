@@ -35,27 +35,27 @@ opções de vínculo e da resolução do dono padrão. Os 3 pontos de código qu
 - **`/var/www/html` no host é PRODUÇÃO.** Editar arquivo em `app/`, `resources/`, `config/`, `database/`, `public/js|css` é deploy ao vivo (bind-mount + OPcache `validate_timestamps=1`).
 - **🔴 NUNCA `docker cp` PARA caminho montado.** `docker cp <DIR> <container>:<mount>` **APAGA o diretório no host** — foi assim que 583 arquivos de `tests/` sumiram em 2026-08-01.
 - **`tests/` É bind-mount no `app-test`** (`/var/www/html/tests -> /var/www/html/tests`, verificado 2026-08-02). Editar no host **basta** — nunca copiar.
-- **Testes rodam em `fiscaldock-app-test-1`**, sempre como `www-data`.
+- **Testes rodam em `oficialdata-app-test-1`**, sempre como `www-data`.
 - **Pint precisa de TMPDIR gravável:** `-e TMPDIR=/var/www/html/storage/framework/cache`.
-- **Artisan em `fiscaldock-app-1` sempre com `-u www-data`** (root polui `storage/framework/views` → 500). Adicionar `-e HOME=/tmp` para `tinker`.
+- **Artisan em `oficialdata-app-1` sempre com `-u www-data`** (root polui `storage/framework/views` → 500). Adicionar `-e HOME=/tmp` para `tinker`.
 - **Domínio em português, framework em inglês.** PSR-12 via Pint.
 - **Nunca confiar no frontend** — toda regra vale no backend.
 - **Design System DANFE:** nunca classe Tailwind de cor para background de badge; sempre `style="background-color: #hex"` inline.
-- **Rota nova exige `php artisan route:cache`** em `fiscaldock-app-1`. Este plano **não** cria rota.
+- **Rota nova exige `php artisan route:cache`** em `oficialdata-app-1`. Este plano **não** cria rota.
 - **NÃO commitar docs** (`docs/**`) — regra do projeto.
 
 ### Comandos de referência
 
 ```bash
 # Testes — tests/ é montado, editar no host basta
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/<Arquivo>.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/<Arquivo>.php'
 
 # Lint
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint <arquivos>'
 
 # Consulta ao banco de produção (leitura)
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="..."
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="..."
 ```
 
 ---
@@ -166,7 +166,7 @@ it('sem empresa própria o dono padrão é nulo, nunca um cliente qualquer', fun
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/VinculoParticipanteTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/VinculoParticipanteTest.php'
 ```
 
 Esperado: FAIL com `Class "App\Support\VinculoParticipante" not found`.
@@ -261,7 +261,7 @@ final class VinculoParticipante
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Unit/VinculoParticipanteTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/VinculoParticipanteTest.php'
 ```
 
 Esperado: PASS, 5 testes.
@@ -269,7 +269,7 @@ Esperado: PASS, 5 testes.
 - [ ] **Step 5: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Support/VinculoParticipante.php tests/Unit/VinculoParticipanteTest.php'
 
 git add app/Support/VinculoParticipante.php tests/Unit/VinculoParticipanteTest.php
@@ -339,7 +339,7 @@ it('CNPJ avulso do monitoramento nasce vinculado à empresa própria, nunca órf
 
 ```bash
 mkdir -p tests/Feature/Identidade
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: FAIL com `Failed asserting that null is identical to <id>`.
@@ -374,7 +374,7 @@ Participante::create([
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php tests/Feature/Monitoramento'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php tests/Feature/Monitoramento'
 ```
 
 Esperado: PASS. A suíte de monitoramento inteira roda junto para pegar regressão.
@@ -382,7 +382,7 @@ Esperado: PASS. A suíte de monitoramento inteira roda junto para pegar regress�
 - [ ] **Step 5: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Http/Controllers/Dashboard/MonitoramentoController.php'
 
 git add app/Http/Controllers/Dashboard/MonitoramentoController.php tests/Feature/Identidade/PortasDeEntradaTest.php
@@ -480,7 +480,7 @@ Acrescentar `use Illuminate\Support\Facades\DB;` no topo do arquivo de teste.
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: FAIL nos dois casos novos, `null` no lugar do id esperado.
@@ -515,8 +515,8 @@ array, o de valores — não o de busca):
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest --filter=Xml'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest --filter=Xml'
 ```
 
 Esperado: PASS nos dois, e a suíte de XML sem regressão.
@@ -524,7 +524,7 @@ Esperado: PASS nos dois, e a suíte de XML sem regressão.
 - [ ] **Step 5: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Http/Controllers/Dashboard/XmlImportacaoController.php'
 
 git add app/Http/Controllers/Dashboard/XmlImportacaoController.php tests/Feature/Identidade/PortasDeEntradaTest.php
@@ -587,7 +587,7 @@ it('cliente_id informado explicitamente vence o padrão', function () {
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: o primeiro caso FALHA (`null` no lugar do id da empresa própria); o segundo já passa.
@@ -615,8 +615,8 @@ cliente, ele sobrescreve o padrão; quando informa um cliente inválido, o 400 p
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Consultas tests/Feature/Advocacia'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Consultas tests/Feature/Advocacia'
 ```
 
 Esperado: PASS em tudo.
@@ -624,7 +624,7 @@ Esperado: PASS em tudo.
 - [ ] **Step 5: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Http/Controllers/Dashboard/ConsultaController.php'
 
 git add app/Http/Controllers/Dashboard/ConsultaController.php tests/Feature/Identidade/PortasDeEntradaTest.php
@@ -679,7 +679,7 @@ it('o formulário aceita quando o cliente dono é informado', function () {
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: o primeiro caso FALHA com `200` no lugar de `422`.
@@ -711,7 +711,7 @@ $user->id)`) continua valendo — ela agora nunca recebe `null`.
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: PASS.
@@ -719,7 +719,7 @@ Esperado: PASS.
 - [ ] **Step 5: Lint e commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Http/Controllers/Dashboard/ParticipanteController.php'
 
 git add app/Http/Controllers/Dashboard/ParticipanteController.php tests/Feature/Identidade/PortasDeEntradaTest.php
@@ -757,7 +757,7 @@ it('o formulário não oferece mais a opção de não associar', function () {
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: FAIL — a página ainda contém "Não associar".
@@ -812,15 +812,15 @@ por `->where('ativo', true)` no arquivo).
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Verificar que o Blade compila (memory: `@endif@if` colados e diretiva dentro de comentário quebram
 o compile):
 
 ```bash
-docker exec -u www-data fiscaldock-app-1 php artisan view:clear
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker \
+docker exec -u www-data oficialdata-app-1 php artisan view:clear
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker \
   --execute="echo strlen(view('autenticado.monitoramento.novo-participante', ['clientes'=>collect(), 'isEditing'=>false, 'participante'=>null])->render()) > 0 ? 'OK' : 'VAZIO';" 2>&1 | tail -3
 ```
 
@@ -866,12 +866,12 @@ it('as duas telas mostram o mesmo rótulo para o mesmo vínculo', function () {
 ```
 
 > Se `/app/consultas` ou `/app/processos` redirecionarem, usar o path real —
-> `docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan route:list --path=processos`.
+> `docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan route:list --path=processos`.
 
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: FAIL em pelo menos uma das duas telas.
@@ -930,8 +930,8 @@ Em `processos/index.blade.php`, substituir as 3 `<option>` hardcoded (linhas ~59
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php tests/Feature/Monitoramento tests/Feature/Advocacia'
-docker exec -u www-data fiscaldock-app-1 php artisan view:clear
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php tests/Feature/Monitoramento tests/Feature/Advocacia'
+docker exec -u www-data oficialdata-app-1 php artisan view:clear
 ```
 
 Esperado: PASS em tudo.
@@ -956,7 +956,7 @@ de editar a lista hardcoded, e o sintoma seria um 422 sem explicação.
 Rodar a suíte que cobre o endpoint:
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Consultas/ResolverAlvoAvulsoTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Consultas/ResolverAlvoAvulsoTest.php'
 ```
 
 Esperado: PASS, sem mudança de comportamento (a string gerada é idêntica à hardcoded).
@@ -964,7 +964,7 @@ Esperado: PASS, sem mudança de comportamento (a string gerada é idêntica à h
 - [ ] **Step 6: Commit**
 
 ```bash
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Http/Controllers/Dashboard/ConsultaController.php'
 
 git add resources/views/autenticado/consulta/fontes.blade.php \
@@ -1029,7 +1029,7 @@ it('o backfill adota os órfãos na empresa própria e é idempotente', function
 - [ ] **Step 2: Rodar e ver falhar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: FAIL com `The command "participantes:backfill-sem-dono" does not exist.`
@@ -1112,7 +1112,7 @@ class BackfillParticipantesSemDono extends Command
 - [ ] **Step 4: Rodar e ver passar**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: PASS.
@@ -1120,15 +1120,15 @@ Esperado: PASS.
 - [ ] **Step 5: Rodar em produção, primeiro em dry-run**
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan participantes:backfill-sem-dono --dry-run
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan participantes:backfill-sem-dono --dry-run
 ```
 
 Esperado: `Adotados: 2` e nenhuma linha em "Sem empresa própria". **Se aparecer alguma**, parar e
 reportar — significa que existe usuário sem empresa própria e o `NOT NULL` do Step 7 vai falhar.
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan participantes:backfill-sem-dono
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker \
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan participantes:backfill-sem-dono
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker \
   --execute="echo 'orfaos restantes: '.DB::table('participantes')->whereNull('cliente_id')->count();"
 ```
 
@@ -1202,7 +1202,7 @@ it('cliente sem empresa própria para acolher os participantes não é excluído
 Rodar e ver falhar:
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 Esperado: o primeiro caso FALHA — `cliente_id` fica `null` (FK `set null`), não vira o id da
@@ -1253,7 +1253,7 @@ faltar.
 Rodar e ver passar:
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Identidade/PortasDeEntradaTest.php'
 ```
 
 - [ ] **Step 8: Mostrar a reatribuição na tela do participante**
@@ -1284,7 +1284,7 @@ origem ali for um componente (`<x-...>`), siga o componente em vez de HTML solto
 Confirmar que a view compila:
 
 ```bash
-docker exec -u www-data fiscaldock-app-1 php artisan view:clear
+docker exec -u www-data oficialdata-app-1 php artisan view:clear
 ```
 
 E que a tela do participante ainda abre — se houver teste de smoke cobrindo essa rota, rode-o;
@@ -1311,7 +1311,7 @@ $table->foreignId('cliente_id')->constrained('clientes')->onDelete('restrict');
 Dois ALTERs. Conferir antes que não sobrou órfão (o Step 5 já rodou o backfill):
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 echo 'orfaos: '.DB::table('participantes')->whereNull('cliente_id')->count();
 echo ' | constraint atual: '.DB::selectOne(\"SELECT confdeltype FROM pg_constraint WHERE conname='participantes_cliente_id_foreign'\")->confdeltype;
 "
@@ -1320,7 +1320,7 @@ echo ' | constraint atual: '.DB::selectOne(\"SELECT confdeltype FROM pg_constrai
 Esperado: `orfaos: 0` e `confdeltype: n` (= set null).
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
 DB::statement('ALTER TABLE participantes ALTER COLUMN cliente_id SET NOT NULL');
 DB::statement('ALTER TABLE participantes DROP CONSTRAINT participantes_cliente_id_foreign');
 DB::statement('ALTER TABLE participantes ADD CONSTRAINT participantes_cliente_id_foreign FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE RESTRICT');
@@ -1337,8 +1337,8 @@ Esperado: `nullable? NO` e `confdeltype: r` (= restrict).
 - [ ] **Step 11: Suíte completa e commit**
 
 ```bash
-docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest'
-docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache fiscaldock-app-test-1 \
+docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest'
+docker exec -u www-data -e TMPDIR=/var/www/html/storage/framework/cache oficialdata-app-test-1 \
   sh -c './vendor/bin/pint app/Console/Commands/BackfillParticipantesSemDono.php app/Http/Controllers/Dashboard/ClienteController.php'
 ```
 
@@ -1352,8 +1352,8 @@ git commit -m "feat(identidade): participante sempre tem dono — backfill, reat
 
 ## Fechamento
 
-- [ ] Suíte completa verde: `docker exec -u www-data fiscaldock-app-test-1 sh -c './vendor/bin/pest'`
-- [ ] `docker exec -u www-data fiscaldock-app-1 php artisan view:clear`
+- [ ] Suíte completa verde: `docker exec -u www-data oficialdata-app-test-1 sh -c './vendor/bin/pest'`
+- [ ] `docker exec -u www-data oficialdata-app-1 php artisan view:clear`
 - [ ] Marcar os checkboxes de F1 em [`README.md`](README.md) e atualizar a linha em `docs/backlog.md`
 - [ ] Verificação manual: criar participante pelo formulário sem escolher o dono (deve recusar);
       colar um CNPJ avulso no monitoramento e conferir que nasce sob a empresa própria; abrir os

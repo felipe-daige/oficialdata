@@ -227,7 +227,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 Migrations em `database/migrations-rfb/`, path próprio:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 \
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 \
   php artisan migrate --database=rfb --path=database/migrations-rfb
 ```
 
@@ -237,7 +237,7 @@ Tabela nova entra **aqui e no doc do domínio**, no mesmo commit que cria a migr
 varredura que gerou este arquivo:
 
 ```bash
-docker exec -u www-data -e HOME=/tmp fiscaldock-app-1 php artisan tinker --execute="
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute="
   foreach (DB::select(\"select tablename from pg_tables where schemaname='public' order by tablename\") as \$t)
     printf('%-46s %7d'.PHP_EOL, \$t->tablename, DB::table(\$t->tablename)->count());"
 ```

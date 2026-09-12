@@ -482,8 +482,8 @@ protocola.
 `app/Console/Commands/ProbeRegistradoresCertidCommand.php`. Sonda de **parâmetro**, não de venda.
 
 ```bash
-docker exec fiscaldock-app-1 php artisan consulta:probe-registradores-certid            # tipo-lixo, risco zero
-docker exec fiscaldock-app-1 php artisan consulta:probe-registradores-certid --tipo=...
+docker exec oficialdata-app-1 php artisan consulta:probe-registradores-certid            # tipo-lixo, risco zero
+docker exec oficialdata-app-1 php artisan consulta:probe-registradores-certid --tipo=...
 ```
 
 🔴 Ao contrário dos outros probes desta família, `certid/pedido` **protocola ato registral** — um

@@ -220,8 +220,8 @@ Pendência única da task Cliente × Participante:
 - [ ] revisão de código por Claude nos arquivos alterados;
 - [ ] TDD final cobrindo os cenários de ownership e contraparte;
 - [ ] suíte focada verde:
-  - `docker exec fiscaldock-app-1 ./vendor/bin/pest tests/Feature/XmlNotaImporterTest.php tests/Feature/DefinirClienteXmlTest.php`
-  - `docker exec fiscaldock-app-1 ./vendor/bin/pest tests/Feature/ProcessarXmlImportacaoJobTest.php`
+  - `docker exec oficialdata-app-1 ./vendor/bin/pest tests/Feature/XmlNotaImporterTest.php tests/Feature/DefinirClienteXmlTest.php`
+  - `docker exec oficialdata-app-1 ./vendor/bin/pest tests/Feature/ProcessarXmlImportacaoJobTest.php`
 
 Cenários mínimos da revisão:
 

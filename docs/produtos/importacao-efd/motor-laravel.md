@@ -161,7 +161,7 @@ Frontend (`public/js/…` + `renderEtapasStrip`) casa etapa pelo número. O moto
 
 ## 10. IMPLEMENTAÇÃO — executável pela próxima sessão (auto-suficiente)
 
-> Esta seção é o guia de build. Escopo: **EFD ICMS/IPI (fiscal)**. Não precisa de contexto de sessão anterior — só ler este doc + os arquivos-fonte apontados. **Ambiente/regras** em `CLAUDE.md`. Testes SEMPRE no container de teste: `docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pest <dir>'`; Pint idem. **NUNCA criar migration** (schema já existe). **Reiniciar worker** após editar o Job (`docker compose up -d --force-recreate worker` — ver [[feedback-worker-e-container-recreate]]). Artisan como `-u www-data -e HOME=/tmp`.
+> Esta seção é o guia de build. Escopo: **EFD ICMS/IPI (fiscal)**. Não precisa de contexto de sessão anterior — só ler este doc + os arquivos-fonte apontados. **Ambiente/regras** em `CLAUDE.md`. Testes SEMPRE no container de teste: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest <dir>'`; Pint idem. **NUNCA criar migration** (schema já existe). **Reiniciar worker** após editar o Job (`docker compose up -d --force-recreate worker` — ver [[feedback-worker-e-container-recreate]]). Artisan como `-u www-data -e HOME=/tmp`.
 
 ### 10.1 Regra de ouro do parse (porta os Set-nodes n8n mecanicamente)
 No SPED bruto, `explode('|', $linha)` dá: `$p[0]=''` (antes do 1º `|`), **`$p[1]=REG`**, `$p[2]=` primeiro campo. Os Set-nodes n8n usam `fields[N]` onde `fields[0]` = primeiro campo = `$p[2]`. **Portanto `fields[N]` do n8n ⟺ `$p[N+2]` no PHP.** Toda regra `X = fields[N]` de `set-nodes.md` porta pra `$rec->campo(N+2)`. Decimais SPED usam `,` → trocar por `.` antes de `::numeric`. Datas SPED = `DDMMAAAA` → ISO `AAAA-MM-DD`.

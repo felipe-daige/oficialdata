@@ -301,12 +301,12 @@ São os únicos números a tocar quando sair a alíquota oficial — sem mexer e
 1. Edite o valor no `/var/www/html/.env` (de preferência **em lugar**, sem reescrever o arquivo).
 2. Rebuild da config (ela é cacheada em prod):
    ```bash
-   docker exec -u www-data fiscaldock-app-1 php artisan config:clear
-   docker exec -u www-data fiscaldock-app-1 php artisan config:cache
+   docker exec -u www-data oficialdata-app-1 php artisan config:clear
+   docker exec -u www-data oficialdata-app-1 php artisan config:cache
    ```
 3. Confira que pegou:
    ```bash
-   docker exec fiscaldock-app-1 grep REFORMA_ALIQUOTA_REF /var/www/html/.env
+   docker exec oficialdata-app-1 grep REFORMA_ALIQUOTA_REF /var/www/html/.env
    ```
 4. **Gotcha** — `.env` é bind-mount de **arquivo único** (`:ro`): se o editor reescrever o arquivo
    (inode novo), o container continua vendo o `.env` antigo. Se o passo 3 não bater, **remonte**:

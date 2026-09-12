@@ -101,7 +101,7 @@ A decisão vale pelo que vem, não pelo que está.
 
 ## F0 — `processos` na consolidação ✅ (2026-08-01)
 
-Bug encontrado durante o desenho. `fiscaldock_consolidar_participante_cliente` migra 9 tabelas de
+Bug encontrado durante o desenho. `oficialdata_consolidar_participante_cliente` migra 9 tabelas de
 participante → cliente, mas foi escrita antes de `processos` existir. A função termina em
 `DELETE FROM participantes` e `processos.participante_id` é `ON DELETE SET NULL`: promover um
 participante **zerava a parte de todos os processos dele**.
@@ -415,7 +415,7 @@ no preview, não diluída em "e mais 12 tabelas".
 ### Ordem importa
 
 O trigger de consolidação (`clientes_identidade_exclusiva_merge`) dispara em INSERT/UPDATE de
-**`clientes`**, não de `participantes` — e `fiscaldock_guardar_participante_exclusivo` sempre
+**`clientes`**, não de `participantes` — e `oficialdata_guardar_participante_exclusivo` sempre
 aceita o INSERT (só serializa com advisory lock). Então criar o participante enquanto o cliente
 ainda existe **não** dispara re-consolidação. A transação é segura, mas a ordem acima não é
 opcional: inverter (apagar o cliente primeiro) perderia os vínculos do balde 1 pelo

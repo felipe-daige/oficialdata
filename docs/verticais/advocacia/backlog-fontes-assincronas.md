@@ -154,7 +154,7 @@ imagem, e não há `composer` no container. Qualquer um dos caminhos exige:
 # 3. restart de app-1, worker-1, scheduler-1 e app-test-1
 ```
 
-🔴 **Combinar antes.** A imagem `felipedaige/fiscaldock` é compartilhada, e havia outro
+🔴 **Combinar antes.** A imagem `felipedaige/oficialdata` é compartilhada, e havia outro
 agente trabalhando na mesma árvore em 2026-08-12/13. Rebuild no meio do trabalho dele
 derruba o ambiente dos dois.
 

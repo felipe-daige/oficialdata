@@ -21,7 +21,7 @@ tags: [produtos, importacao-efd, validacao-lote-14-efds]
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 foreach (DB::table("efd_importacoes")->orderBy("id")->get(["id","tipo_efd","cliente_id","status","filename"]) as $i)
   echo sprintf("#%-3d %-16s cli=%-3s %-12s %s\n", $i->id,$i->tipo_efd,$i->cliente_id,$i->status,$i->filename);
@@ -38,7 +38,7 @@ foreach (DB::table("efd_importacoes")->orderBy("id")->get(["id","tipo_efd","clie
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 foreach (DB::select("SELECT importacao_id, origem_arquivo, count(*) c, count(distinct chave_acesso) chaves, count(*) FILTER (WHERE chave_acesso IS NULL) sem_chave FROM efd_notas GROUP BY 1,2 ORDER BY 1,2") as $r)
   echo sprintf("imp #%-3d %-14s notas=%-5d chaves=%-5d sem_chave=%d\n",$r->importacao_id,$r->origem_arquivo,$r->c,$r->chaves,$r->sem_chave);
@@ -74,7 +74,7 @@ Total `efd_notas` = 10.118. Único ponto de atenção: 170 sem chave no #14 → 
 
 **Comando (por arquivo em disco):**
 ```bash
-docker exec fiscaldock-app-1 bash -c '
+docker exec oficialdata-app-1 bash -c '
 F=<caminho do .txt>
 echo "C100: $(grep -ac "^|C100|" "$F")  D100: $(grep -ac "^|D100|" "$F")  A100: $(grep -ac "^|A100|" "$F")"
 '
@@ -110,7 +110,7 @@ A soma `C100 + D100 + A100` do bruto deve bater com `notas` da importação corr
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 foreach (DB::select("SELECT importacao_id,count(*) c FROM efd_apuracoes_icms GROUP BY 1 ORDER BY 1") as $r) echo "ICMS #{$r->importacao_id}: {$r->c}\n";
 foreach (DB::select("SELECT importacao_id,count(*) c FROM efd_apuracoes_contribuicoes GROUP BY 1 ORDER BY 1") as $r) echo "M #{$r->importacao_id}: {$r->c}\n";
@@ -129,7 +129,7 @@ foreach (DB::select("SELECT importacao_id,count(*) c FROM efd_apuracoes_contribu
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 foreach (DB::select("SELECT importacao_id,count(*) c FROM efd_retencoes_fonte GROUP BY 1 ORDER BY 1") as $r) echo "imp #{$r->importacao_id}: {$r->c}\n";
 '
@@ -149,7 +149,7 @@ foreach (DB::select("SELECT importacao_id,count(*) c FROM efd_retencoes_fonte GR
 
 **Verificação indireta:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 echo "distinct fiscal: ".DB::table("efd_notas")->where("origem_arquivo","fiscal")->whereNotNull("chave_acesso")->distinct()->count("chave_acesso")."\n";
 '
@@ -166,7 +166,7 @@ echo "distinct fiscal: ".DB::table("efd_notas")->where("origem_arquivo","fiscal"
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 foreach (DB::select("SELECT importacao_id, coalesce(serie,(chr(40)||chr(110)||chr(117)||chr(108)||chr(108)||chr(41))) serie, count(*) total, count(*) FILTER (WHERE chave_acesso IS NULL) sem_chave FROM efd_notas WHERE origem_arquivo=chr(39)||chr(99)||chr(111)||chr(110)||chr(116)||chr(114)||chr(105)||chr(98)||chr(117)||chr(105)||chr(99)||chr(111)||chr(101)||chr(115)||chr(39) AND modelo=chr(39)||chr(48)||chr(48)||chr(39) GROUP BY 1,2 ORDER BY 1") as $r) echo sprintf("imp #%-3d serie=%-6s nfse=%-4d sem_chave=%d\n",$r->importacao_id,$r->serie,$r->total,$r->sem_chave);
 '
@@ -191,7 +191,7 @@ Os 170 A100 de julho têm `CHV_NFSE` vazio e `SER=1`; o `COD_PART` também mudou
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 $o = DB::select("SELECT count(*) c FROM (SELECT chave_acesso FROM efd_notas WHERE chave_acesso IS NOT NULL GROUP BY chave_acesso HAVING count(distinct origem_arquivo)=2) t")[0];
 echo "chaves em fiscal E contribuicoes: {$o->c}\n";
@@ -208,7 +208,7 @@ echo "chaves em fiscal E contribuicoes: {$o->c}\n";
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 echo "itens: ".DB::table("efd_notas_itens")->count()." | catalogo: ".DB::table("efd_catalogo_itens")->count()." | consolidados: ".DB::table("efd_notas_consolidados")->count()."\n";
 foreach (DB::select("SELECT importacao_efd_id, count(*) c FROM participantes WHERE importacao_efd_id IS NOT NULL GROUP BY 1 ORDER BY 1") as $r) echo "part novos imp #{$r->importacao_efd_id}: {$r->c}\n";
@@ -230,7 +230,7 @@ foreach (DB::select("SELECT importacao_efd_id, count(*) c FROM participantes WHE
 
 **Comando:**
 ```bash
-docker exec fiscaldock-app-1 php artisan tinker --execute='
+docker exec oficialdata-app-1 php artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 foreach (DB::select("SELECT importacao_id,bloco,motivo,severidade,count(*) c FROM efd_divergencias GROUP BY 1,2,3,4 ORDER BY 1") as $d) echo "imp #{$d->importacao_id} {$d->bloco} {$d->motivo} [{$d->severidade}] x{$d->c}\n";
 '

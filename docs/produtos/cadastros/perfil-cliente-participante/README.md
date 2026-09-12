@@ -290,8 +290,8 @@ o plano `docs/superpowers/plans/2026-06-26-perfil-negociantes.md` foi para `_arq
    `User::factory()`); usar `Model::create([...])` / `DB::table('clientes')->insertGetId`.
 6. **Dedup `efd_notas`**: 2 notas iguais colidem em índice único — usar `numero`/`chave_acesso`
    distintos nos testes.
-7. **Test runner = `fiscaldock-app-test-1`** (root); `tests/` não montado → `docker cp ./tests
-   fiscaldock-app-test-1:/var/www/html/` antes; `view:clear` no `fiscaldock-app-1`.
+7. **Test runner = `oficialdata-app-test-1`** (root); `tests/` não montado → `docker cp ./tests
+   oficialdata-app-test-1:/var/www/html/` antes; `view:clear` no `oficialdata-app-1`.
 
 ## Pendências (F5 manual no browser — do usuário)
 

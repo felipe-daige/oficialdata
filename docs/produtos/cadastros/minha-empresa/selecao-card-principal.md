@@ -41,7 +41,7 @@ O card de uma empresa não ativa e o botão **Selecionar** devem chamar a mesma 
 ## Testes
 
 - Regressão em `tests/Feature/MinhaEmpresaTest.php` verifica que o card renderizado chama `definirPrincipal(...)` e não a antiga ação apenas visual.
-- Suíte focada executada no container `fiscaldock-app-test-1`: **21 testes passaram / 59 asserções**, com 1 teste antigo intencionalmente ignorado.
+- Suíte focada executada no container `oficialdata-app-test-1`: **21 testes passaram / 59 asserções**, com 1 teste antigo intencionalmente ignorado.
 - `git diff --check` sem erros.
 
 ## Decisões já tomadas

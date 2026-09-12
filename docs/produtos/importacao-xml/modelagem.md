@@ -349,7 +349,7 @@ A versão tipada que esbocei na conversa de 2026-05-05 (`xml_nfse_detalhes` + `x
   - 1b: 19 colunas novas no header (identificação, emit/dest IE/IM/município, NFS-e ISS, autorização). 2 índices novos.
   - Suíte core 30/30 verde. Suíte ampliada com mesmas 19 falhas pré-existentes do baseline (rota `/app/clearance/notas` inexistente, infra SQLite). Zero regressão.
 - 2026-05-05 — Fase 2 entregue:
-  - Migration `2026_02_05_000001` estendida com `xml_nfe_detalhes` + 4 filhas, e rename `xml_notas_itens`→`xml_nfe_itens`. ALTER TABLE/RENAME aplicados nos 2 bancos (fiscaldock e fiscaldock_test).
+  - Migration `2026_02_05_000001` estendida com `xml_nfe_detalhes` + 4 filhas, e rename `xml_notas_itens`→`xml_nfe_itens`. ALTER TABLE/RENAME aplicados nos 2 bancos (fiscaldock e oficialdata_test).
   - Models novos: `XmlNfeDetalhes`, `XmlNfeReferencia`, `XmlNfeDuplicata`, `XmlNfePagamento`, `XmlNfeVolume`. Rename `XmlNotaItem`→`XmlNfeItem`. Relations adicionadas em `XmlNota`.
   - `BackfillXmlItensCommand` estendido pra popular tudo. Aceita os 2 shapes de payload: legado flat e wrapper n8n `NFe.infNFe` (`extrairInfNFe()`). Idempotente: detalhe via upsert por `xml_nota_id`; filhas via DELETE+INSERT no escopo da nota; header via UPDATE seletivo de NULLs (não sobrescreve dado já gravado, especialmente snapshot SEFAZ).
   - Filtro do backfill mudou: `whereNotExists xml_nfe_itens` → `whereNotExists xml_nfe_detalhes` (detalhe é o sinal de "nota processada na Fase 2"). Filtro também restrito a `tipo_documento='NFE'`.

@@ -185,7 +185,7 @@ O picker atual só seleciona CPF/CNPJ. Estas partem de código de imóvel/parcel
   root-owned e quebra PHP-FPM em prod).
 - **Container de teste:** `.env` de prod montado vaza flags — `ADVOCACIA_FONTES_*_LIBERADAS` e
   `_HABILITADO` neutralizados no `docker-compose.yml` (serviço `app-test`). Testes de "gate vazio"
-  zeram os flags explícito. Rodar: `docker exec fiscaldock-app-test-1 sh -c './vendor/bin/pest ...'`.
+  zeram os flags explícito. Rodar: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest ...'`.
 - **Worker:** restartar (`docker compose up -d --force-recreate worker`) após editar Job/Fonte.
 - **Diretiva Blade citada dentro de comentário `{{-- --}}` é COMPILADA.** O compilador processa
   diretivas ANTES de descartar comentários, então uma citação com parêntese (`@` + nome + `(`)

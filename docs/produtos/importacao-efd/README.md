@@ -60,7 +60,7 @@ Retrocompatibilidade: `resumo_final` antigo usa as chaves `A`, `C`, `D`; o front
   `importacao:expirar-travadas` roda `everyMinute` e marca a importação zumbi como `erro`.
 - **Dedup no upload** é escopado pelo `cliente_id` do request e roda **antes** da criação da
   importação. O dedup de `0200` no `PersistenciaEngine` é global por `(cliente_id, cod_item)`.
-- Editar job exige `docker restart fiscaldock-worker-1` — o worker carrega o código na subida.
+- Editar job exige `docker restart oficialdata-worker-1` — o worker carrega o código na subida.
 - **Ações do detalhe:** nova importação e exportação ficam na barra responsiva abaixo do
   cabeçalho. Excluir importação fica numa faixa permanente separada; tipo, período e status
   continuam como badges informativos no cabeçalho.

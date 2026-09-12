@@ -82,7 +82,7 @@ tags: [produtos, cadastros, minha-empresa]
 
 - Existente: `tests/Feature/MinhaEmpresaTest.php` (12 testes, inclui os 3 do bugfix cliente_id).
 - Novos por fase: feature test por seção (dados presentes/ausentes), smoke 200 já coberto por `SmokeAuthenticatedPagesTest`.
-- Rodar SEMPRE em `fiscaldock-app-test-1` (nunca app-1; RefreshDatabase × prod).
+- Rodar SEMPRE em `oficialdata-app-test-1` (nunca app-1; RefreshDatabase × prod).
 
 ## Decisões já tomadas
 

@@ -82,5 +82,5 @@ De quebra, o retry da 2ª filial acerta o cache se a chamada idêntica da 1ª ti
 
 ## Operacional
 
-- Editar `ProcessarConsultaJob` exige **restart do worker** (`docker restart fiscaldock-worker-1`)
+- Editar `ProcessarConsultaJob` exige **restart do worker** (`docker restart oficialdata-worker-1`)
   — o worker é processo longo, não relê código.

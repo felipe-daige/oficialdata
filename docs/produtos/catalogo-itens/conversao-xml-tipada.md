@@ -43,7 +43,7 @@ Atualizar checkbox + linha de log abaixo a cada PR/entrega.
 - 2026-05-02 — spec consolidada, alinhamento sobre escopo (só itens) e dedup EFD>XML; nenhuma migration aplicada ainda.
 - 2026-05-02 — **Fase 1 entregue**:
   - `Schema::create('xml_notas_itens', ...)` adicionado em `database/migrations/2026_02_05_000001_add_emit_dest_cliente_id_to_xml_notas.php` (migration mais recente que toca `xml_notas`, depois do rename `notas_fiscais → xml_notas` em 2026-02-04). Schema espelha `efd_notas_itens` na nomenclatura, com colunas extras XML (`cest`, `ean`) e `metadados` jsonb pra exóticos.
-  - `CREATE TABLE` aplicado direto via `psql` em `fiscaldock` e `fiscaldock_test` (a migration original já estava marcada como rodada nos dois bancos). Indexes: unique `(xml_nota_id, numero_item)`, `(user_id, codigo_item)`, `ncm`, `cfop`. FKs cascade pra `xml_notas` e `users`.
+  - `CREATE TABLE` aplicado direto via `psql` em `fiscaldock` e `oficialdata_test` (a migration original já estava marcada como rodada nos dois bancos). Indexes: unique `(xml_nota_id, numero_item)`, `(user_id, codigo_item)`, `ncm`, `cfop`. FKs cascade pra `xml_notas` e `users`.
   - Model `app/Models/XmlNotaItem.php` criado: fillable de todas as 27 colunas operacionais, casts numéricos (`decimal:2`/`:4`/`:10`), `metadados` cast como `array`. Relations `xmlNota()` e `user()`.
   - `app/Models/XmlNota.php`: relation `itens(): HasMany` adicionada (não default no eager-load — sob demanda).
   - Pest `tests/Feature/XmlNotaItemSchemaTest.php` ⚠️ (não existe — conferido 2026-08-15) — 6 testes (13 assertions), todos verdes: persistência tipada com `metadados` array, CSOSN de 3 chars no `cst_icms`, hasMany devolvendo coleção, cascade delete via `XmlNota::delete()`, unique `(xml_nota_id, numero_item)` bloqueando duplicidade, `valor_unitario NUMERIC(15,10)` preservando 10 casas.
@@ -211,7 +211,7 @@ CREATE INDEX xml_notas_itens_cfop_idx         ON xml_notas_itens (cfop);
 Como a migration original já rodou em produção, o `up()` editado não vai ser re-executado. Aplicar via SQL direto:
 
 ```bash
-docker exec fiscaldock-postgres-1 psql -U postgres -d fiscaldock -f - <<'SQL'
+docker exec postgres psql -U postgres -d oficialdata -f - <<'SQL'
 CREATE TABLE xml_notas_itens (
     -- (corpo idêntico ao schema acima)
 );
@@ -221,7 +221,9 @@ CREATE INDEX xml_notas_itens_cfop_idx         ON xml_notas_itens (cfop);
 SQL
 ```
 
-Aplicar nos dois containers Postgres: produção (`fiscaldock-postgres-1`) e teste (`fiscaldock-postgres-test-1` se existir, ou recriar `fiscaldock_test` via `RefreshDatabase` no Pest).
+Aplicar nos dois bancos: produção (`oficialdata`) e teste (`oficialdata_test`, que o `RefreshDatabase` do Pest recria).
+⚠️ Conferido em 2026-09-12: **há um só container Postgres, e ele se chama `postgres`** — os
+`fiscaldock-postgres-1`/`-test-1` desta receita não existem nesta máquina.
 
 Mesmo padrão da fase 1 da divergência declarado vs SEFAZ.
 
@@ -239,7 +241,7 @@ Em `app/Models/XmlNota.php`:
 ## Comando de Backfill (Fase 2)
 
 ```bash
-docker exec fiscaldock-app-1 php artisan xml:backfill-itens [--user=ID] [--force]
+docker exec oficialdata-app-1 php artisan xml:backfill-itens [--user=ID] [--force]
 ```
 
 Estrutura (o padrão citado, `clearance:backfill-divergencias`, também não existe no `artisan list` — 2026-08-15):
