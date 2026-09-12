@@ -199,3 +199,17 @@ it('abrir o lote muito depois é leitura, não autoria', function () {
     expect(app(TrilhaConsultasService::class)
         ->emAndamento(['user' => $assento->user_id, 'escopo' => 'pessoa'])->pluck('id')->all())->toBe([]);
 });
+
+/**
+ * Guarda de FIAÇÃO entre a blade e o `mobile-filters.js`: o contador do acordeão do celular só
+ * enxerga hidden que se declara filtro. Sem o atributo, o JS funciona e a tela continua dizendo
+ * "Filtros" sem número com a lista já recortada — falha muda, e só no celular.
+ */
+it('os hidden que guardam filtro se declaram para o contador do celular', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()->getContent();
+
+    expect($html)->toContain('name="user" value="" data-pessoa-user data-filtro')
+        ->toContain('name="lote" value="" data-filtro');
+});

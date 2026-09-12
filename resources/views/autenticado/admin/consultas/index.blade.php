@@ -52,7 +52,7 @@
         @endif
 
         <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
-            <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}">
+            <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}" data-filtro>
             @include('autenticado.admin.consultas._seletor-pessoa')
 
             <label class="block" style="flex:1 1 14rem">
@@ -213,12 +213,19 @@
                                 </button>
                                 <div class="text-sm text-gray-500">{{ $lote->status }}@if($lote->origem) · {{ $lote->origem }}@endif</div>
                             </td>
+                            {{-- No celular a mesma conta se repete em TODO card: eram 4 linhas por
+                                 pedido, duas delas e-mails inteiros, e um lote comia meia tela só
+                                 dizendo de quem é a conta. O `trilha-so-desktop` some abaixo de
+                                 768px e o nome — que é o que identifica e é o link do filtro —
+                                 fica. O e-mail continua a um toque de distância, no próprio lote. --}}
                             <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
                                 <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
-                                <div class="text-sm text-gray-500">{{ $lote->user_email }}</div>
-                                <div class="text-sm text-gray-500">Conta responsável</div>
+                                <div class="text-sm text-gray-500 trilha-so-desktop">{{ $lote->user_email }}</div>
+                                <div class="text-sm text-gray-500 trilha-so-desktop">Conta responsável</div>
                                 @foreach($lote->executores as $executor)
-                                    <div class="text-sm text-gray-600">Executor: <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a></div>
+                                    <div class="text-sm text-gray-600">Executor:
+                                        <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }}<span class="trilha-so-desktop-inline"> — {{ $executor->email }}</span></a>
+                                    </div>
                                 @endforeach
                             </td>
                             <td class="px-3 py-2 align-top trilha-cel--alvo" data-label="Alvo">
@@ -395,6 +402,40 @@
     .trilha-pessoa--ativa {
         background-color: var(--ui-tint-action-bg);
         box-shadow: inset 3px 0 0 var(--ui-tint-action-text);
+    }
+
+    /* No celular o painel usa a largura toda da barra: 320px fixos num viewport de 390 sobram
+       margem à direita e ainda apertam e-mail e número na mesma linha. */
+    @media (max-width: 767px) {
+        .trilha-pessoa-painel {
+            width: 100%;
+        }
+    }
+
+    /* Em 320px "#603 concluido" não cabe ao lado da data e o navegador quebrava DENTRO da
+       palavra ("conclui/do"). Cada pedaço fica inteiro e desce junto quando falta largura. */
+    @media (max-width: 767px) {
+        .trilha-lotes .trilha-cel--pedido {
+            flex-wrap: wrap;
+        }
+        .trilha-lotes .trilha-cel--pedido > * {
+            white-space: nowrap;
+        }
+    }
+
+    /* O que só o desktop tem espaço para repetir em todo card. Não é "detalhe escondido": é a
+       MESMA conta em todas as linhas, e no celular o nome já responde de quem é. */
+    @media (max-width: 767px) {
+        .trilha-so-desktop { display: none; }
+        .trilha-so-desktop-inline { display: none; }
+    }
+
+    /* Dedo não é ponteiro fino: a linha volta ao alvo de 44px que o design system pede, sem
+       inflar o desktop, onde a lista precisa caber sem virar rolagem infinita. */
+    @media (pointer: coarse) {
+        .trilha-pessoa-painel [data-pessoa-opcao] {
+            min-height: 44px;
+        }
     }
 </style>
 

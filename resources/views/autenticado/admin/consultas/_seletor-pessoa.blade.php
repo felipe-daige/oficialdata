@@ -34,7 +34,9 @@
 
 <div class="relative" data-pop style="flex:1 1 22rem">
     <span class="text-sm font-semibold text-gray-600">Pessoa</span>
-    <input type="hidden" name="user" value="{{ $userAtual }}" data-pessoa-user>
+    {{-- `data-filtro`: o contador do acordeão do celular ignora hidden por padrão (token, página,
+         tab_id não são filtro). Sem isto, a tela dizia só "Filtros" com a lista já recortada. --}}
+    <input type="hidden" name="user" value="{{ $userAtual }}" data-pessoa-user data-filtro>
     <input type="hidden" name="escopo" value="{{ $escopoAtual }}" data-pessoa-escopo>
 
     <button type="button" data-pop-toggle aria-haspopup="listbox" aria-expanded="false"
@@ -46,7 +48,7 @@
 
     <div data-pop-panel role="listbox"
          style="border:1px solid var(--ui-border); max-width:calc(100vw - 2.5rem)"
-         class="hidden absolute left-0 z-30 mt-1 w-80 rounded bg-white shadow-lg">
+         class="trilha-pessoa-painel hidden absolute left-0 z-30 mt-1 w-80 rounded bg-white shadow-lg">
         <div class="border-b border-gray-200 bg-gray-50 p-2 rounded-t">
             <input type="text" data-pessoa-busca placeholder="Buscar pessoa ou conta" aria-label="Buscar pessoa ou conta"
                    style="border:1px solid var(--ui-border)"

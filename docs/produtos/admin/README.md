@@ -79,6 +79,19 @@ dono leva o rótulo **"na conta"**, e só quando há assentos: sem ele, a Marian
 lado do nome numa conta em que o uso próprio dela é **zero**. Assento sem consulta mostra `—`, não
 some. Escolher uma linha já aplica o filtro, levando fonte, período e busca que estavam na tela.
 
+**Celular (2026-09-12).** O painel ocupa a largura toda da barra abaixo de 768px, a linha volta a
+44px em `(pointer: coarse)` e o card do pedido deixa de repetir a conta: o e-mail do titular, o
+rótulo "Conta responsável" e o e-mail do executor são `trilha-so-desktop`. Eram 4 linhas iguais em
+todo card — o card caiu de **305px para 240px** num viewport de 390, e o que identifica (o nome,
+que é o link do filtro) ficou.
+
+🔴 **Hidden não conta como filtro por padrão** — `_token`, `page` e `tab_id` não são filtro —, e o
+seletor guarda a pessoa escolhida exatamente num hidden. O acordeão do celular passou a mostrar só
+"Filtros", sem número, com a lista já recortada. Quem é filtro agora se declara com `data-filtro`
+(`public/js/mobile-filters.js`), e `user` e `lote` levam o atributo. Contrato travado nos dois
+lados: `tests/Frontend/mobile-filters-contagem.test.mjs` (4 casos, `node`) e a guarda de fiação em
+`TrilhaUsuariosEEscopoTest`.
+
 ### Três pernas de autoria
 
 | Perna | Cobre | Desde |

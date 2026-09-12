@@ -1,11 +1,21 @@
 (function () {
     'use strict';
 
+    /**
+     * Quantos filtros estão valendo — é o número que o acordeão mostra ao lado de "Filtros".
+     *
+     * 🔴 Hidden fica de fora por padrão (`_token`, `page`, `tab_id` não são filtro), mas um
+     * controle CUSTOMIZADO guarda a escolha exatamente assim: o seletor de pessoa da trilha do
+     * admin é um popover, e a pessoa escolhida vai num hidden. Sem a exceção, o celular mostrava
+     * "Filtros" sem contador com a lista já recortada, e nada na tela dizia por quê. Quem é
+     * filtro se declara com `data-filtro`; o resto continua invisível aqui.
+     */
     function countActiveControls(container) {
         var total = 0;
 
         container.querySelectorAll('input, select').forEach(function (control) {
-            if (control.disabled || control.type === 'hidden' || control.type === 'submit' || control.type === 'button') return;
+            if (control.disabled || control.type === 'submit' || control.type === 'button') return;
+            if (control.type === 'hidden' && !control.hasAttribute('data-filtro')) return;
 
             if (control.type === 'checkbox' || control.type === 'radio') {
                 if (control.checked) total += 1;
