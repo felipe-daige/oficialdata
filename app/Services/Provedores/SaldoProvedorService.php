@@ -85,9 +85,11 @@ class SaldoProvedorService
         if ($provedor === self::RIDIGITAL) {
             // Sem `lerOrigem`, aproveita só o que já está em cache: se não houver, cai no derivado
             // em vez de pendurar a tela numa corrida de browser.
+            // A chave vem do `SaldoOnr` e não de uma string repetida aqui: ela é por CONTA, e
+            // uma cópia esquecida nesta linha leria o saldo da conta velha depois da virada.
             $lido = $lerOrigem
                 ? $this->onr->noPortal(true)
-                : Cache::get('rpa:onr:saldo');
+                : Cache::get($this->onr->chaveCache());
 
             if ($lido !== null) {
                 return [(float) $lido, self::ORIGEM_LIDO];

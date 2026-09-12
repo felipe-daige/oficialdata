@@ -21,18 +21,39 @@ use Illuminate\Support\Facades\Cache;
  */
 class SaldoOnr
 {
-    private const CHAVE = 'rpa:onr:saldo';
-
     public function __construct(private RpaClient $rpa) {}
+
+    /**
+     * Chave do cache de saldo — **por conta**, e é a única forma de escrever isto.
+     *
+     * 🔴 Enquanto foi `rpa:onr:saldo` seco, virar a conta do ONR deixava até 60 s de saldo da conta
+     * VELHA no cache respondendo por uma sessão da conta NOVA. Sessenta segundos bastam: o gate
+     * `comporta()` lê esse número e libera um pedido pago contra um saldo que não existe naquela
+     * conta. A conta PJ nasceu com R$ 0 — exatamente o caso em que a leitura velha é otimista e o
+     * erro custa emolumento.
+     *
+     * O valor é o MESMO rótulo que o container usa em `RPA_ONR_CONTA` e que vai em
+     * `pesquisa_previa_pedidos.conta`: uma palavra só, nos três lugares.
+     */
+    public function chaveCache(): string
+    {
+        return 'rpa:onr:saldo:'.$this->conta();
+    }
+
+    /** Rótulo da conta ONR corrente. Fonte única — ver `config/rpa.php` → `onr.conta`. */
+    public function conta(): string
+    {
+        return (string) config('rpa.onr.conta', 'principal');
+    }
 
     /** Saldo bruto no portal, com cache curto. `null` quando não deu para ler. */
     public function noPortal(bool $forcar = false): ?float
     {
         if ($forcar) {
-            Cache::forget(self::CHAVE);
+            Cache::forget($this->chaveCache());
         }
 
-        return Cache::remember(self::CHAVE, 60, function () {
+        return Cache::remember($this->chaveCache(), 60, function () {
             $r = $this->rpa->saldo();
 
             return EstadoLeitura::de($r['estado'] ?? 'FALHA') === EstadoLeitura::FALHA
@@ -73,6 +94,6 @@ class SaldoOnr
 
     public function esquecer(): void
     {
-        Cache::forget(self::CHAVE);
+        Cache::forget($this->chaveCache());
     }
 }

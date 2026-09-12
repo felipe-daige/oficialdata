@@ -197,7 +197,7 @@ AIA. Medido na página:
 (`rtdbrasil.org.br`), que liga o solicitante aos cartórios de RTD e RCPJ do país, com cadastro PF
 ou PJ e termo de adesão. *"Qualquer pessoa pode requerer, em seu próprio nome, certidão de qualquer
 pessoa jurídica registrada"* — sem procuração. **É o mesmo desenho do ONR** que já operamos em
-`registradores_matricula`/`registradores_certidao`: conta PJ nossa, emolumento passando pelo nosso
+`registradores_matricula`/`registradores_certidao`: conta NOSSA no portal (⚠️ a PJ com e-CNPJ só entra na virada de §2.6; hoje é a pessoal), emolumento passando pelo nosso
 saldo, intermediação. O caminho é conhecido porque já foi percorrido uma vez.
 
 🔒 **A29/A95 — AIASIGAM existe e está atrás de login.** O *Portal do Auto de Infração Ambiental*

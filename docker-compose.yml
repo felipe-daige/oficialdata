@@ -530,7 +530,10 @@ services:
       RPA_TOKEN: ${RPA_TOKEN}
       # Credencial do RI Digital — a MESMA que a registradores_matricula usa. Nunca hardcodada:
       # vem do .env do host, que está fora do git.
-      CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_LOGIN}
+      #
+      # ⚠️ Com default vazio desde 2026-09-12: no modo `certificado` a conta PJ NÃO TEM senha, e
+      # sem o `:-` o compose recusaria subir o serviço por variável ausente.
+      CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_LOGIN:-}
       CONSULTAS_REGISTRADORES_SENHA: ${CONSULTAS_REGISTRADORES_SENHA}
       RPA_RECICLAR_A_CADA: ${RPA_RECICLAR_A_CADA:-20}
       # Saída de rede pelo BRASIL. Origem de governo brasileiro barra IP estrangeiro (medido em
@@ -556,6 +559,18 @@ services:
       # 🔴 Trava de dinheiro do container. Fica FALSA por padrão e só o Felipe liga, uma vez por vez.
       RPA_ONR_PERMITIR_PROTOCOLO: ${RPA_ONR_PERMITIR_PROTOCOLO:-false}
       RPA_ONR_TETO_EMOLUMENTO: ${RPA_ONR_TETO_EMOLUMENTO:-150}
+      # 🔴 QUAL CONTA do RI Digital abre a sessão — `senha` (pessoal, de terceiro, é quem tem
+      # saldo) ou `certificado` (PJ da OficialData, e-CNPJ já no banco NSS deste container).
+      # Nasce em `senha` de propósito: a PJ foi autenticada em 2026-09-12 e está com R$ 0, então
+      # virar antes do depósito manda todo pedido para a fila de crédito.
+      # A virada é `modo` + `conta` + `tipo_login` juntos, nunca um só — runbook em
+      # docs/plataforma/rpa/onr-ridigital.md §2.6.
+      RPA_ONR_MODO: ${RPA_ONR_MODO:-senha}
+      # Rótulo da conta. O MESMO valor tem de estar no `.env` do app (`config('rpa.onr.conta')`),
+      # senão a reserva de saldo do Laravel e o jar de sessão do container falam de contas
+      # diferentes.
+      RPA_ONR_CONTA: ${RPA_ONR_CONTA:-principal}
+      RPA_ONR_CERT_TIMEOUT_MS: ${RPA_ONR_CERT_TIMEOUT_MS:-45000}
       # 🔴 Alvo 2 — TJMG/RUPE (certidão judicial de MG). Quem ASSINA o pedido perante o tribunal.
       # Não é dado do alvo e nunca vem do corpo da requisição: trocar o solicitante é configuração.
       # O e-mail tem de ser a caixa que o `certidoes:ler-inbox` lê — é para lá que vão o código de

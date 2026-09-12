@@ -401,8 +401,25 @@ return [
             'PB260800060888' => 'Smoke de 19/08 — custo de desenvolvimento (2026-08-30)',
         ],
 
-        // Conta do ONR que protocola. Uma hoje; a fila serial é chaveada por ela, então somar
-        // contas vira paralelismo real sem tocar em código.
+        // Conta do ONR que protocola. A fila serial é chaveada por ela, então somar contas vira
+        // paralelismo real sem tocar em código.
+        //
+        // 🔴 **São DUAS contas desde 2026-09-12, e este rótulo é o que as separa em três lugares:**
+        // a reserva de saldo (`SaldoOnr::reservado`), a chave de cache do saldo lido
+        // (`SaldoOnr::chaveCache`) e o jar de sessão do container (`RPA_ONR_CONTA` + `RPA_ONR_MODO`
+        // em `docker-compose.yml`). Os três têm de dizer a MESMA palavra: divergiram, e a reserva
+        // de uma conta passa a proteger o saldo da outra.
+        //
+        // | Valor | Conta | Entra por | Estado |
+        // |---|---|---|---|
+        // | `principal` (default) | pessoal, de terceiro | e-mail + senha | é quem tem SALDO |
+        // | `pj-a1` | PJ da OficialData | certificado e-CNPJ (mTLS) | criada e autenticada, R$ 0 |
+        //
+        // A virada NÃO é só este valor: vai junto com `RPA_ONR_MODO=certificado`,
+        // `CONSULTAS_REGISTRADORES_TIPO_LOGIN=corporativo` e o certificado em
+        // `CONSULTAS_REGISTRADORES_CERT_CAMINHO`. Ordem e checklist:
+        // docs/plataforma/rpa/onr-ridigital.md §2.6. Virar antes de depositar na PJ manda todo
+        // pedido para a fila de crédito — o saldo lá é R$ 0.
         'conta' => env('RPA_ONR_CONTA', 'principal'),
 
         'cobertura_por_uf' => [

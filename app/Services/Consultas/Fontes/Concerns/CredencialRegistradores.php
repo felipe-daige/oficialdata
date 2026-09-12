@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Fontes\Concerns;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Credencial da conta do OficialData no portal RI Digital do ONR (`registradores/*`).
@@ -41,7 +42,19 @@ trait CredencialRegistradores
      */
     protected function credencialRegistradores(): array
     {
-        $cred = $this->credencialPorCertificado() ?? $this->credencialPorSenha();
+        $cert = $this->credencialPorCertificado();
+
+        // 🔴 FECHA em vez de cair para o e-mail/senha. O `[]` é "certificado configurado e
+        // QUEBRADO" — e desde 2026-09-12 as duas credenciais são de CONTAS DIFERENTES: a de
+        // senha é pessoal, de terceiro; a de certificado é a PJ. Cair calado de uma para a outra
+        // protocolaria na conta errada, debitando o emolumento do caixa errado, e ninguém
+        // perceberia até a fatura. Sem credencial, a fonte fica INDISPONÍVEL: não chama, não
+        // cobra, não protocola. Este docblock já dizia isso e o código fazia o contrário.
+        if ($cert === []) {
+            return [];
+        }
+
+        $cred = $cert ?? $this->credencialPorSenha();
 
         if ($cred === []) {
             return [];
@@ -69,10 +82,20 @@ trait CredencialRegistradores
      * continuaria assinando com o velho até alguém reciclar a fila — e certificado vencido não
      * falha claro, devolve erro de autenticação na origem, faturado.
      *
-     * `null` (e não `[]`) quando não há certificado: é o sinal de "use o outro modo", diferente de
-     * "não há credencial nenhuma".
+     * Três respostas, e a diferença entre as duas últimas é dinheiro:
      *
-     * @return array{pkcs12_cert:string,pkcs12_pass:string}|null
+     * | Devolve | Significa | O chamador |
+     * |---|---|---|
+     * | `array` | certificado lido | usa |
+     * | `null` | não configurado | tenta e-mail+senha |
+     * | `[]` | configurado e QUEBRADO | **para** — não cai para a outra conta |
+     *
+     * ⚠️ O caminho aceita as DUAS grafias: absoluto, ou relativo ao disco `local` (raiz
+     * `storage/app/private`), que é como `consultas.certificado_a1.caminho` já é escrito. Uma
+     * convenção por chave de config era armadilha garantida no dia da virada — e o custo de errar
+     * aqui não é um 500, é um pedido pago na conta errada.
+     *
+     * @return array{pkcs12_cert:string,pkcs12_pass:string}|array{}|null
      */
     private function credencialPorCertificado(): ?array
     {
@@ -83,23 +106,16 @@ trait CredencialRegistradores
             return null;
         }
 
-        if (! is_readable($caminho)) {
+        $conteudo = $this->lerCertificado($caminho);
+
+        if ($conteudo === null || $conteudo === '') {
             // Configurado e ilegível é defeito de OPERAÇÃO (permissão, caminho errado, arquivo
-            // movido) e precisa aparecer. Cair calado no e-mail/senha faria os pedidos saírem pela
-            // conta errada — e ninguém perceberia até a fatura.
-            Log::error('Certificado do RI Digital configurado mas ilegível — a credencial cai para e-mail/senha', [
+            // movido) e precisa aparecer — e PARAR, não escolher outra conta por conta própria.
+            Log::error('Certificado do RI Digital configurado mas ilegível — as fontes registradores/* ficam INDISPONÍVEIS', [
                 'caminho' => $caminho,
             ]);
 
-            return null;
-        }
-
-        $conteudo = @file_get_contents($caminho);
-
-        if ($conteudo === false || $conteudo === '') {
-            Log::error('Certificado do RI Digital vazio ou ilegível', ['caminho' => $caminho]);
-
-            return null;
+            return [];
         }
 
         // Binário num corpo `form-urlencoded` vai em base64 — o mesmo formato do certificado do
@@ -109,6 +125,34 @@ trait CredencialRegistradores
             'pkcs12_cert' => base64_encode($conteudo),
             'pkcs12_pass' => $senha,
         ];
+    }
+
+    /**
+     * Lê o `.pfx` aceitando caminho absoluto OU relativo ao disco `local`.
+     *
+     * `null` = não deu para ler, por qualquer motivo. Quem chama transforma isso em parada, nunca
+     * em troca de conta.
+     */
+    private function lerCertificado(string $caminho): ?string
+    {
+        if (is_readable($caminho)) {
+            $conteudo = @file_get_contents($caminho);
+
+            return $conteudo === false ? null : $conteudo;
+        }
+
+        try {
+            $disco = Storage::disk('local');
+
+            return $disco->exists($caminho) ? $disco->get($caminho) : null;
+        } catch (\Throwable $e) {
+            Log::error('Certificado do RI Digital ilegível no disco local', [
+                'caminho' => $caminho,
+                'erro' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 
     /** @return array{email?:string,senha?:string} */

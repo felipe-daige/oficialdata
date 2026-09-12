@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-19
+atualizado: 2026-09-12
 owner: OficialData
 tags: [plataforma, rpa, onr, ridigital, busca-de-bens]
 ---
@@ -109,16 +109,20 @@ por UF é obrigatório nos dois caminhos.
   `<script>hideShowDiv(false);</script>`: **nasce oculto**, e quem decide mostrá-lo é o servidor —
   o gatilho provável é falha de senha. Medido em 2026-08-18.
 
-✅ **Certificado A1 não é pré-requisito** — e o `maxlength="10"` do campo de senha, medido na §2.2,
-**não muda isso**. Uma versão intermediária deste doc afirmou que o login por e-mail+senha estava
-indisponível por causa dele; era erro de leitura do atributo, corrigido no mesmo dia (§2.2.1). As
-credenciais existem
-(`CONSULTAS_REGISTRADORES_LOGIN`/`SENHA` no `.env` do host, hoje usadas pela
-`registradores_matricula` através da InfoSimples), mas a **senha não cabe no campo**. O RPA reusa a
-mesma conta — e por isso herda também o bloqueio dela: **a conta ainda é pessoal, não PJ**
-(⚠️ o comentário de `config/consultas.php` → `registradores` afirma o contrário, "conta PJ do
-PRÓPRIO OficialData"; a divergência está anotada nos dois lugares e **não foi medida**, porque medir
-exige entrar na conta).
+✅ **Certificado A1 não é pré-requisito para LER** — e o `maxlength="10"` do campo de senha, medido
+na §2.2, **não muda isso**. Uma versão intermediária deste doc afirmou que o login por e-mail+senha
+estava indisponível por causa dele; era erro de leitura do atributo, corrigido no mesmo dia
+(§2.2.1). As credenciais existem (`CONSULTAS_REGISTRADORES_LOGIN`/`SENHA` no `.env` do host, também
+usadas pela `registradores_matricula` através da InfoSimples) e o login funciona (§2.3).
+
+🔴 **Mas é pré-requisito para PEDIR, e isso mudou em 2026-09-12.** A conta de e-mail+senha é
+PESSOAL, de terceiro, e o backend não concede permissão de criar pesquisa a ela (medido na API,
+§2.4.1). Desde 2026-09-12 existe uma segunda conta — PJ da OficialData, autenticada por e-CNPJ A1 —
+que resolve esse gate e está **desligada**, porque nasceu com R$ 0. Quem manda na porta é
+`RPA_ONR_MODO`. Runbook da virada e o que ainda não foi medido: **§2.6**.
+
+A divergência antiga (`config/consultas.php` dizia "conta PJ", este doc dizia "pessoal") está
+**fechada**: as duas afirmações eram sobre contas diferentes, e hoje as duas existem de verdade.
 
 🔴 **Consequência de custo, contra a intuição:** proxy e captcha solver são quase irrelevantes aqui.
 A sessão é da nossa conta, autenticada e paga; não há rate-limit adversarial para driblar, e trocar
@@ -326,14 +330,18 @@ estava viva.
 
 Caminhos que sobram, em ordem de automatizabilidade:
 
-1. **Certificado A1 em arquivo** — o navegador apresenta o certificado de cliente sem interação. É o
-   único que automatiza de ponta a ponta.
-2. **Certificado em nuvem** — depende do componente assinador do portal; não medido.
+1. ✅ **Certificado A1 em arquivo** — o navegador apresenta o certificado de cliente sem interação. É
+   o único que automatiza de ponta a ponta. **Deixou de ser hipótese em 2026-09-12**: a conta PJ foi
+   criada e autenticada com o e-CNPJ que já servia gov.br e JUCESP. Código pronto e desligado —
+   **§2.6**.
+2. **Certificado em nuvem** — depende do componente assinador do portal; não medido, e não será:
+   o A1 em arquivo resolve.
 3. **Humano no laço** — uma pessoa loga por gov.br num navegador real e o RPA reusa o cookie até
-   expirar. Semi-automático, e a sessão dura pouco.
+   expirar. Semi-automático, e a sessão dura pouco. É o que está no ar ENQUANTO a conta pessoal
+   tiver saldo.
 4. **Convênio do Web Service** — o destino de sempre; dispensa o portal inteiro.
 
-Enquanto nenhum existir: o RPA **lê** (saldo, listagem, reconciliação) e o pedido é manual.
+Até a virada: o RPA **lê** (saldo, listagem, reconciliação) e o pedido depende da sessão importada.
 
 ## 2.5 🟢 Fluxo real do pedido, medido PAGO ponta a ponta (2026-08-19)
 
@@ -467,6 +475,116 @@ junto do JSON — o Laravel arquiva no `ComprovanteArquivador` (payload mais com
 🔴 **`acervo_incompleto`/`indisponivel` por cartório é a cobertura medida** — some com a promessa no
 vazio. Um cartório `indisponivel:true` que devolve zero NÃO é "nada consta": é FALHA daquele cartório.
 
+## 2.6 🔴 A conta PJ existe — e o runbook da virada (2026-09-12)
+
+**São DUAS contas no RI Digital, e só uma está ligada.**
+
+| Conta | Entra por | Protocola? | Saldo em 2026-09-12 |
+|---|---|---|---|
+| pessoal, de TERCEIRO (`CONSULTAS_REGISTRADORES_LOGIN`) | e-mail + senha (`saec`) | não — o backend não concede | **R$ 97,74** |
+| PJ da OficialData | e-CNPJ A1 por mTLS (`corporativo`) | sim | **R$ 0,00** |
+
+A PJ foi criada e autenticada em 2026-09-12 com o e-CNPJ que **já estava no servidor** — nada foi
+comprado nem instalado para isso:
+
+```
+CN=F D D SERVICOS LTDA:63112970000107, OU=RFB e-CNPJ A1
+emissor CN=Autoridade Certificadora SERPRORFBv5 (ICP-Brasil)
+válido 24/08/2026 → 24/08/2027
+/var/www/html/storage/app/private/certificados/sistema/fdd-63112970000107.pfx
+```
+
+É o mesmo certificado que o container do RPA já apresenta no gov.br e na JUCESP — conferido no banco
+NSS de `oficialdata-rpa-1` no mesmo dia.
+
+🔴 **A virada NÃO aconteceu, e a ordem importa.** A PJ está zerada: virar antes do depósito manda
+todo pedido para a fila de crédito (`SaldoOnr::comporta()` recusa com saldo 0) e ainda deixa os
+R$ 97,74 presos na conta velha. **Gasta-se o saldo da pessoal primeiro.**
+
+### O que já está pronto, e desligado
+
+Escrito em 2026-09-12, com a conta velha no ar — de propósito: escrever isto com o saldo já zerado
+é a pior hora possível.
+
+| Peça | Onde | Estado |
+|---|---|---|
+| Login por certificado no portal | `docker/rpa/src/onr/login.js` → `autenticarPorCertificado` | pronto, inerte (`RPA_ONR_MODO=senha`) |
+| `AutoSelectCertificateForUrls` cobrindo `ridigital.org.br` e `onr.org.br` | `docker/rpa/Dockerfile` | pronto — **exige rebuild da imagem** |
+| Identidade da conta em UM lugar | `docker/rpa/src/config.js` → `contaOnr()` | pronto (eram 5 cópias de `contaId(config.onr.login)`) |
+| Saldo e cache por CONTA | `SaldoOnr::chaveCache()`, `SaldoProvedorService` | pronto |
+| Credencial por certificado nas fontes `registradores/*` | `Concerns\CredencialRegistradores` | cert configurado vence, e-mail/senha nem é enviado |
+| Certificado quebrado **para** em vez de trocar de conta | idem | corrigido em 2026-09-12 — caía calado na conta velha |
+
+⚠️ **A conta PJ não tem senha, e assim fica** (decisão do Felipe, 2026-09-12). Não há queda para a
+conta velha: certificado que falha deixa a fonte INDISPONÍVEL, sem cobrar. Fallback silencioso entre
+duas contas é emolumento saindo do caixa errado, e ninguém perceberia até a fatura.
+
+### Runbook — na ordem, e nenhum passo antes do anterior
+
+1. **Depositar na PJ.** Enquanto o saldo dela for R$ 0, a virada só produz fila de crédito.
+2. **Rebuild da imagem do RPA** (a política do Chrome é escrita na IMAGEM, não em `/app`):
+   `docker compose build rpa` com **tag nova** no `docker-compose.yml` — reconstruir tag existente
+   faz o histórico de imagens mentir sobre a ordem.
+3. **`.env` do host — os quatro juntos**, nunca um só:
+
+   ```
+   RPA_ONR_MODO=certificado
+   RPA_ONR_CONTA=pj-a1
+   CONSULTAS_REGISTRADORES_TIPO_LOGIN=corporativo
+   CONSULTAS_REGISTRADORES_CERT_CAMINHO=/var/www/segredos/ri-digital-ecnpj.pfx
+   CONSULTAS_REGISTRADORES_CERT_SENHA=<a senha do .pfx>
+   ```
+
+   `RPA_ONR_CONTA` tem de ser **a mesma palavra** no app e no container: ela nomeia a reserva de
+   saldo (`SaldoOnr::reservado`), a chave de cache do saldo lido e o jar de sessão. Divergiram, e a
+   reserva de uma conta passa a proteger o saldo da outra.
+
+   ✅ **O arquivo já está lá** — posto em 31/08, conferido em 2026-09-12: 9.400 bytes, legível por
+   `www-data`, bind `:ro` em `app`/`worker`/`scheduler`. `/var/www/segredos/` e **não** `storage/`,
+   que é volume nomeado: arquivo posto no host ali não aparece no container.
+   ✅ O caminho aceita as **duas grafias** desde 2026-09-12 — absoluto, ou relativo ao disco `local`.
+   Antes só o absoluto funcionava e a grafia errada caía calada na conta de e-mail+senha; hoje
+   **para** (fonte INDISPONÍVEL, sem cobrar).
+4. **Recriar os serviços** — `.env` é bind-mount de ARQUIVO e o inode troca no save:
+   `docker compose up -d --force-recreate app worker scheduler rpa` (worker exige `--profile
+   worker`). Sem isso o valor novo não chega em lugar nenhum.
+5. **Conferir a porta antes de gastar**, na ordem que já existe em
+   [`registradores-matric.md`](../../provedores/infosimples/registradores-matric.md) §Certificado A1
+   — não duplicar aqui:
+
+   ```bash
+   # grátis: o .pfx abre com a senha? é o CNPJ certo? está na validade?
+   docker exec -u www-data -e HOME=/tmp oficialdata-app-1 \
+     php artisan consulta:validar-certificado-ridigital
+   # R$ 0,26, sem emolumento: a ORIGEM aceita a credencial?
+   docker exec -u www-data -e HOME=/tmp oficialdata-app-1 \
+     php artisan consulta:probe-registradores-conta --tipo-login=corporativo --force
+   ```
+
+   🔴 O passo grátis existe porque o `608` é **ambíguo e faturado**: senha errada, `.pfx` de outra
+   empresa, certificado vencido e `tipo_login` trocado devolvem todos o mesmo código pago.
+   Só então o lado RPA: `GET /saude` do container passa a devolver `credencial.modo = certificado` e
+   `credencial.conta = cert-pj-a1`, e uma corrida de leitura (saldo) com
+   `RPA_ONR_PERMITIR_PROTOCOLO=false` — olhando o comprovante `login-cert-resposta`.
+6. **Registrar marco de saldo novo** em `/app/admin/provedores` assim que a sessão abrir. O marco
+   vigente é da conta VELHA; derivar o saldo da PJ a partir dele é inventar dinheiro.
+7. **Conta velha**: deixar as chaves `CONSULTAS_REGISTRADORES_LOGIN/SENHA` no `.env` até a
+   reconciliação fechar (pedidos antigos ainda aparecem na listagem dela), e só então remover.
+
+### O que ainda NÃO foi medido — e por que fica assim
+
+- **`#SignInButton` nunca foi clicado.** Foi medido em `Acesso.aspx` em 2026-08-18 (existe, roda
+  `signIn()` + postback) e o que vem DEPOIS do clique — redirect, tela intermediária de perfil,
+  formato da sessão — é leitura de HTML, não medição. A primeira corrida real vai dizer.
+- **O modal nativo de escolha de certificado é invisível ao puppeteer.** Se a política não casar
+  (padrão de URL ou `CN` do emissor errado por uma letra), a página simplesmente não navega e o
+  sintoma é idêntico a "portal fora do ar". Por isso `RPA_ONR_CERT_TIMEOUT_MS` e uma mensagem de
+  erro que nomeia as três causas prováveis. A mesma armadilha custou uma sessão no SEFAZ-MG:
+  [`../camada-consultas/sefaz-mg-cdt.md`](../camada-consultas/sefaz-mg-cdt.md) §7.
+- **Se `tipo_login=corporativo` muda o `perfil_id`** do PNB (hoje em `RPA_ONR_PERFIL_ID`, constante
+  da conta). Perfil errado devolve `422 "Profile not found in header"` em toda leitura — barato de
+  descobrir, e o passo 5 pega.
+
 ## 3. Cobertura e limites da Pesquisa Prévia
 
 Texto vigente na página em 2026-08-18, **corrigido pela medição de 2026-08-19**:
@@ -596,6 +714,15 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
 
 ## 8. Log
 
+- **2026-09-12 (a conta PJ existe)** — Conta corporativa criada no RI Digital e autenticada com o
+  e-CNPJ `F D D SERVICOS LTDA:63112970000107` — o MESMO `.pfx` que já servia gov.br e JUCESP, já
+  dentro do banco NSS do container (conferido no dia; emissor `CN=Autoridade Certificadora
+  SERPRORFBv5`, válido até 24/08/2027). Nada comprado, nada instalado. **Não virou**: a PJ está com
+  R$ 0 e a pessoal ainda tem R$ 97,74 — gasta-se aquele primeiro. Entrou, desligado por env: login
+  por certificado (`autenticarPorCertificado`), os hosts do ONR na política do Chrome, identidade da
+  conta em um lugar só (`contaOnr()`, eram 5 cópias) e saldo/cache por CONTA — a chave seca
+  `rpa:onr:saldo` deixava 60 s do saldo da conta velha respondendo por uma sessão da nova, tempo de
+  sobra para o gate liberar um pedido pago contra dinheiro que não existe. Runbook: §2.6.
 - **2026-08-19 (rol de cartórios)** — O PNB **não publica** quais serventias respondem pela prévia:
   quatro caminhos plausíveis (`cartorios/estados/SP`, `estados/SP/cartorios`, `cartorios/SP`,
   `cartorios/servicos/2/estados/SP`) voltaram 401 com o endpoint conhecido respondendo normal na

@@ -1,7 +1,7 @@
 import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { config, contaId, seletores } from '../config.js';
+import { config, contaOnr, seletores } from '../config.js';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { recusarSeManutencao } from './login.js';
@@ -46,7 +46,7 @@ const BACKOFF_MS = 5000;
 export const cunharToken = async (page) => {
   // 🔴 Sem os cookies da sessão a página é anônima e o handoff nunca produz token. As rotas de
   // leitura (saldo/listagem) não passam pelo garantirSessao, então é AQUI que o jar entra.
-  const jar = await carregarSessao(contaId(config.onr.login));
+  const jar = await carregarSessao(contaOnr());
   if (!jar?.cookies?.length) {
     throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sem sessão importada — rode rpa:sessao-importar');
   }

@@ -102,11 +102,18 @@ deixa a origem escolher a conta por nós. Fonte única: o trait
 `RiDigitalExecutor` (a fila de represados) — enquanto o executor tinha cópia própria, a fila entraria
 por e-mail e senha com as vendas entrando por certificado.
 
-⚠️ Certificado configurado e **ilegível** cai para e-mail/senha com `Log::error`, nunca em silêncio:
-cair calado faria os pedidos saírem pela conta errada e ninguém perceberia até a fatura.
+🔴 **Certificado configurado e ilegível PARA — não cai mais para e-mail/senha** (corrigido em
+2026-09-12). Enquanto caía, a queda era o próprio acidente que o parágrafo acima descreve: desde que
+a conta PJ existe, as duas credenciais são de **contas diferentes, com caixas diferentes**, e trocar
+de uma para a outra sozinho faria o emolumento sair do lugar errado sem erro na tela. Hoje: `[]`,
+`Log::error`, fonte INDISPONÍVEL — não chama, não cobra, não protocola.
+Congelado em `tests/Unit/Consultas/CredencialRegistradoresTest.php`.
 
-**Onde o `.pfx` mora:** `/var/www/segredos/` no host, `0400 www-data`, bind `:ro` em `app`, `worker`
-e `scheduler`. **Fora do repositório** de propósito — dentro de `/var/www/html` ele dependeria de o
+**Onde o `.pfx` mora:** `/var/www/segredos/ri-digital-ecnpj.pfx` no host, `0400 www-data`, bind
+`:ro` em `app`, `worker` e `scheduler` — **já posto e conferido legível em 2026-09-12** (9.400 bytes,
+o mesmo e-CNPJ `F D D SERVICOS LTDA:63112970000107` que o container do RPA apresenta por mTLS).
+⚠️ O container do RPA lê por outro caminho (`/dados/app/private/certificados/sistema/`, o volume
+`app_storage`) porque ali quem apresenta o certificado é o chromium, pelo banco NSS. **Fora do repositório** de propósito — dentro de `/var/www/html` ele dependeria de o
 `.gitignore` continuar certo para não ser commitado. E `storage/` não serve: é VOLUME NOMEADO, então
 o arquivo posto no host não aparece no container.
 

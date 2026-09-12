@@ -885,16 +885,26 @@ return [
 
     // Credencial do portal RI Digital do ONR (`registradores/*`) — conta do PRÓPRIO OficialData.
     //
-    // 🔴 **A conta é PESSOAL, não PJ** (medido em 2026-08-18: `#lblNomeUsuario` traz nome de pessoa
-    // física, e `get_user_permissions` carimba `autenticacaoVia: "EmailSenha"` com perfil
-    // "Cidadão"). Este comentário afirmou "conta PJ" por meses enquanto
-    // `docs/plataforma/rpa/README.md` afirmava o contrário, e a divergência ficou anotada nos dois
-    // lugares sem ninguém decidir.
+    // 🔴 **SÃO DUAS CONTAS desde 2026-09-12, e só uma delas está ligada.**
     //
-    // ✅ DECIDIDO (2026-08-29, Felipe): a conta PJ com **certificado digital** será aberta quando o
-    // saldo pré-pago desta se esgotar. Até lá, é esta que protocola — e é por isso que
-    // `tipo_login` fica vazio (`saec`) e que protocolar depende de sessão de login forte importada
-    // por humano (`rpa:sessao-importar`), já que e-mail+senha só LÊ.
+    // | Conta | Entra por | Protocola? | Saldo |
+    // |---|---|---|---|
+    // | pessoal, de TERCEIRO (as chaves abaixo) | e-mail + senha (`saec`) | não — só LÊ | é quem tem |
+    // | PJ da OficialData | e-CNPJ A1 (`corporativo`) | sim | R$ 0 |
+    //
+    // A conta PESSOAL é medida, não suposta: `#lblNomeUsuario` traz nome de pessoa física e
+    // `get_user_permissions` carimba `autenticacaoVia: "EmailSenha"` com perfil "Cidadão" — 12
+    // permissões, **nenhuma de criar pesquisa**. Por isso protocolar por ela depende de sessão de
+    // login forte importada por humano (`rpa:sessao-importar`).
+    //
+    // A conta PJ foi criada e autenticada em 2026-09-12 com o e-CNPJ `F D D SERVICOS LTDA:
+    // 63112970000107` (o MESMO .pfx que já serve gov.br e JUCESP por mTLS, válido até 24/08/2027).
+    // Ela resolve o gate de protocolo — e nasceu com **R$ 0**.
+    //
+    // ✅ DECIDIDO (2026-08-29, reafirmado em 2026-09-12): vira quando o saldo da pessoal acabar,
+    // e não antes. Virar com a PJ zerada manda todo pedido para a fila de crédito e deixa os
+    // R$ 97,74 restantes presos na conta velha. Ordem da virada — depositar, virar, reciclar — e
+    // checklist completo: docs/plataforma/rpa/onr-ridigital.md §2.6.
     //
     // NÃO é GOV.BR: `608` em `registradores/info-conta` provou que a credencial de sistema GOV.BR
     // não abre este portal. Ao contrário das demais fontes, aqui a conta é NOSSA por decisão de
@@ -911,13 +921,24 @@ return [
         // `tipo_login`: **`saec`** (conta padrão, é o default da API) ou **`corporativo`** (área
         // restrita). Contrato colado em docs/provedores/infosimples/registradores-matric.md em 2026-08-10.
         // Vazio = não vai no payload, e a API assume `saec` — que é o caso da conta de teste atual.
-        // ⚠️ Quando a conta PJ com certificado entrar (decidido em 2026-08-29: na virada do saldo),
-        // este valor vira `corporativo` E o saldo deixa de vir no `info-conta` (a doc diz que conta
-        // corporativa não expõe créditos) — então `SaldoOnr` precisa de outra fonte no mesmo dia,
-        // ou a trava de saldo passa a recusar todo pedido por não conseguir ler nada.
+        // ⚠️ Na virada este valor vira `corporativo` E o saldo deixa de vir no `info-conta` (a doc
+        // diz que conta corporativa não expõe créditos). Isso **já está coberto**: quem responde
+        // pelo saldo é o `SaldoProvedorService`, que lê o portal por RPA e cai no derivado
+        // (marco − gasto) quando a leitura falha — nada depende do `info-conta`. O que NÃO pode
+        // faltar é registrar um marco novo logo após a virada: o marco vigente é da conta velha, e
+        // derivar o saldo da PJ a partir dele é inventar dinheiro.
         'tipo_login' => env('CONSULTAS_REGISTRADORES_TIPO_LOGIN', ''),
 
-        // Certificado A1 (e-CNPJ) da NOSSA conta PJ no RI Digital — a virada de 2026-08-31.
+        // Certificado A1 (e-CNPJ) da NOSSA conta PJ no RI Digital.
+        //
+        // 🔴 **A conta PJ não tem senha** (decisão do Felipe, 2026-09-12) — e é assim que fica. O
+        // certificado não é "o modo preferido": é o ÚNICO. `CredencialRegistradores` já trata isso
+        // sem mudança: com certificado configurado, o par e-mail/senha não é enviado.
+        //
+        // ⚠️ Preencher estas duas chaves **vira a conta** para todas as fontes `registradores/*`,
+        // na hora, sem deploy. Não é ensaio: é a virada. Preencher junto com
+        // `CONSULTAS_REGISTRADORES_TIPO_LOGIN=corporativo`, `RPA_ONR_MODO=certificado` e
+        // `RPA_ONR_CONTA` — os quatro, ou as fontes e o RPA passam a falar de contas diferentes.
         //
         // 🔴 Credencial de SISTEMA, não do cliente. O `CertificadoDigitalService` guarda o
         // certificado DO CLIENTE por `cliente_id` (clearance); este é o da OficialData, e por isso

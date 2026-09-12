@@ -17,7 +17,7 @@ import {
   varrerSessoesJucer,
 } from './jucer/login.js';
 import { empresasDoSocio, responderCaptchaBusca, sessoesJucespEstado, varrerSessoesJucesp } from './jucesp/busca.js';
-import { config, contaId, seletores } from './config.js';
+import { config, contaOnr, credencialOnr, seletores } from './config.js';
 import { CODIGO, ESTADO, FalhaRpa, comoFalha } from './erros.js';
 import { emFila, filaEstado } from './fila.js';
 import { log } from './log.js';
@@ -100,8 +100,8 @@ const lerCorpo = (req) =>
     req.on('error', reject);
   });
 
-/** Conta corrente do alvo ONR. Uma só hoje — o mutex é por conta justamente para não ser só uma. */
-const contaOnr = () => (config.onr.login === '' ? 'sem-credencial' : contaId(config.onr.login));
+// A identidade da conta ONR mora em `config.js` (`contaOnr`) desde 2026-09-12: eram cinco cópias
+// da mesma linha, e com DUAS contas no ar a cópia esquecida carrega o jar do titular errado.
 
 const rotas = {
   'GET /saude': async () => ({
@@ -124,6 +124,12 @@ const rotas = {
       sessoes: sessoesJucerEstado(),
     },
     credencial: {
+      // `modo` é o que responde "qual conta está no ar": `senha` = a pessoal com saldo,
+      // `certificado` = a PJ da OficialData. Ver docs/plataforma/rpa/onr-ridigital.md §2.6.
+      modo: config.onr.modo,
+      conta: contaOnr(),
+      pronta: credencialOnr().pronta,
+      falta: credencialOnr().falta,
       login: config.onr.login !== '',
       senha: config.onr.senha !== '',
       // O tamanho é reportado porque é diagnóstico. O valor, nunca.

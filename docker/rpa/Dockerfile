@@ -114,7 +114,10 @@ RUN mkdir -p /etc/opt/chrome/policies/managed \
     '    "{\"pattern\":\"https://certificado.sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
     '    "{\"pattern\":\"https://[*.]sso.acesso.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
     '    "{\"pattern\":\"https://jucesponline.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
-    '    "{\"pattern\":\"https://[*.]jucesponline.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
+    '    "{\"pattern\":\"https://[*.]jucesponline.sp.gov.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://ridigital.org.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://[*.]ridigital.org.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}",' \
+    '    "{\"pattern\":\"https://[*.]onr.org.br\",\"filter\":{\"ISSUER\":{\"CN\":\"Autoridade Certificadora SERPRORFBv5\"}}}"' \
     '  ]' \
     '}' \
     > /etc/opt/chrome/policies/managed/oficialdata-a1.json

@@ -190,7 +190,7 @@ pública, responde dono/ônus/penhora/área) e **inteiro teor só quando o negó
 
 | Bucket | Slugs | Bloqueio real | Onde |
 |---|---|---|---|
-| Matrícula e ônus reais (RI Digital do ONR) | `registradores/{matric,certid}/{pedido,download,recibo}`, `matric/lista`, `info-conta` | ✅ **OPERACIONAL** — conta PJ de sistema, cotação e preço antes da confirmação, cobrança dinâmica, fila própria, acompanhamento e entrega em duas etapas. Cobertura, prazo e emolumento variam por cartório | §F6 |
+| Matrícula e ônus reais (RI Digital do ONR) | `registradores/{matric,certid}/{pedido,download,recibo}`, `matric/lista`, `info-conta` | ✅ **OPERACIONAL** — conta de sistema (⚠️ ainda a PESSOAL, de terceiro; a PJ com e-CNPJ existe desde 2026-09-12 e está desligada até o saldo daquela acabar — [rpa/onr-ridigital.md](../../plataforma/rpa/onr-ridigital.md) §2.6), cotação e preço antes da confirmação, cobrança dinâmica, fila própria, acompanhamento e entrega em duas etapas. Cobertura, prazo e emolumento variam por cartório | §F6 |
 | Ficha do imóvel urbano SP | `pref/sp/sao-paulo/dados-imovel` | aberto no catálogo; falta conta em `notcertiptu` + decisão de retenção (`contribuintes[].cpf` é PII) | §F7 |
 | IPTU SP | `pref/sp/sao-paulo/{iptu,debitos-iptu,iptu2via}` | 🔒 restritos = `603`, exige habilitação da conta InfoSimples | §F7 |
 | Qual cartório registra o imóvel | `onr/mapa-registro-imoveis` | entrada por CAR/endereço, não por documento — depende da UX da F4 | §F4 |

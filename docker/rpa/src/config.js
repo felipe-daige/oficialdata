@@ -172,6 +172,36 @@ export const config = {
   onr: {
     login: process.env.CONSULTAS_REGISTRADORES_LOGIN ?? '',
     senha: process.env.CONSULTAS_REGISTRADORES_SENHA ?? '',
+
+    // 🔴 QUAL CONTA do RI Digital o robô abre — e as duas entram por portas DIFERENTES.
+    //
+    // | `modo` | Como entra | Conta |
+    // |---|---|---|
+    // | `senha` (default) | e-mail + senha em `Acesso.aspx` | pessoal, de terceiro; LÊ, não protocola |
+    // | `certificado` | `#SignInButton` + mTLS com o A1 de `certificado.pfx` | PJ da OficialData |
+    //
+    // O default é `senha` porque é a conta que tem SALDO. A PJ foi criada e autenticada em
+    // 2026-09-12 com o e-CNPJ, mas nasceu com R$ 0 — virar antes do depósito faria todo pedido
+    // cair na fila de crédito. A ordem da virada está no runbook: depositar, virar, reciclar.
+    // Ver docs/plataforma/rpa/onr-ridigital.md §2.6.
+    //
+    // 🔴 A conta PJ **não tem senha**, de propósito (decisão do Felipe, 2026-09-12): no modo
+    // `certificado` o par e-mail/senha não é lido nem enviado. Sem fallback — certificado que
+    // falha deixa a fonte INDISPONÍVEL, não cai na conta velha. Duas contas atendendo a mesma
+    // chamada é emolumento saindo do caixa errado, e ninguém perceberia até a fatura.
+    modo: (process.env.RPA_ONR_MODO ?? 'senha').toLowerCase() === 'certificado' ? 'certificado' : 'senha',
+
+    // Rótulo da conta — o MESMO nome que o Laravel usa em `config('rpa.onr.conta')` para reservar
+    // saldo por conta (`SaldoOnr::reservado`). Aqui ele nomeia o jar de sessão no modo
+    // certificado, onde não há e-mail para derivar hash. Os dois lados têm de dizer a mesma
+    // palavra: jar de uma conta reusado na outra é sessão do titular errado protocolando.
+    conta: (process.env.RPA_ONR_CONTA ?? 'principal').replace(/[^a-z0-9_-]/gi, '-').slice(0, 40),
+
+    // Teto do handshake mTLS, em ms. Generoso de propósito: o postback do `#SignInButton` sai, o
+    // Chrome escolhe o certificado pela política e o servidor valida a cadeia ICP-Brasil — e é o
+    // MODAL NATIVO de escolha, quando a política não casa, que faz isso virar espera infinita.
+    // Melhor estourar com mensagem própria do que devolver "portal não respondeu".
+    certTimeoutMs: inteiro('RPA_ONR_CERT_TIMEOUT_MS', 45_000),
     // 🔴 MEDIDO em 2026-08-19, não suposto: a sessão do RI Digital vale **4 horas** e a janela é
     // ROLANTE — cada requisição empurra o vencimento para 4 h à frente. O `verify_token` da API do
     // PNB devolve o vencimento exato em `ridigital.expiration`, e é ele quem manda quando existe.
@@ -424,4 +454,38 @@ export const contaId = (login) => {
     h = (Math.imul(31, h) + login.charCodeAt(i)) | 0;
   }
   return `conta-${(h >>> 0).toString(16).padStart(8, '0')}`;
+};
+
+/**
+ * Identidade da conta ONR corrente — **a única fonte**, e é por isso que ela existe.
+ *
+ * Até 2026-09-12 esta linha estava copiada em cinco lugares (`login.js` ×3, `pnb.js`, `servidor.js`)
+ * na forma `contaId(config.onr.login)`. Com uma conta só isso era repetição inofensiva; com duas
+ * vira defeito silencioso: o lugar que não for atualizado carrega o jar da conta ERRADA, e o
+ * sintoma é um pedido pago saindo do saldo de outro titular.
+ *
+ * No modo `certificado` não há e-mail para derivar hash — a identidade vem do rótulo da conta, o
+ * mesmo que o Laravel usa para reservar saldo.
+ */
+export const contaOnr = () => {
+  if (config.onr.modo === 'certificado') return `cert-${config.onr.conta}`;
+
+  return config.onr.login === '' ? 'sem-credencial' : contaId(config.onr.login);
+};
+
+/** A credencial do modo corrente chegou ao container? Diz o que falta, sem revelar valor. */
+export const credencialOnr = () => {
+  if (config.onr.modo === 'certificado') {
+    return {
+      modo: 'certificado',
+      pronta: config.certificado.pfx !== '',
+      falta: config.certificado.pfx === '' ? 'RPA_A1_PFX' : null,
+    };
+  }
+
+  const falta = [];
+  if (config.onr.login === '') falta.push('CONSULTAS_REGISTRADORES_LOGIN');
+  if (config.onr.senha === '') falta.push('CONSULTAS_REGISTRADORES_SENHA');
+
+  return { modo: 'senha', pronta: falta.length === 0, falta: falta.length > 0 ? falta.join(', ') : null };
 };

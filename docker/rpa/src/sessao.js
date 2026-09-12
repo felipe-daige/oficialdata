@@ -12,7 +12,9 @@ import { log } from './log.js';
  * e a reciclagem do browser não custarem um login novo. Login novo é justamente onde o reCAPTCHA
  * pode aparecer — cada um evitado é risco a menos.
  *
- * O arquivo nunca leva o e-mail no nome: `contaId()` derruba a credencial num hash.
+ * O arquivo nunca leva o e-mail no nome: `contaOnr()` devolve ou o hash da credencial (modo
+ * senha) ou o rótulo da conta (modo certificado, onde não há e-mail). Um jar por conta, e é o
+ * que impede a sessão de um titular de ser reusada na conta do outro.
  */
 const VERSAO = 1;
 

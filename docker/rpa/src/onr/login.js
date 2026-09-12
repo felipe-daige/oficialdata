@@ -1,4 +1,4 @@
-import { config, contaId, seletores } from '../config.js';
+import { config, contaOnr, credencialOnr, seletores } from '../config.js';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { arquivar } from '../comprovante.js';
@@ -198,17 +198,17 @@ const restaurar = async (page, dados) => {
  * Ordem: reusar o jar > renovar proativamente > logar. Login é o último recurso, não o primeiro.
  */
 export const garantirSessao = async (page, { forcar = false } = {}) => {
-  const login = config.onr.login;
-  const senha = config.onr.senha;
+  const cred = credencialOnr();
 
-  if (login === '' || senha === '') {
+  if (!cred.pronta) {
     throw new FalhaRpa(
       CODIGO.CREDENCIAL_AUSENTE,
-      'CONSULTAS_REGISTRADORES_LOGIN/SENHA não chegaram no container — sem credencial não se tenta nada',
+      `credencial do modo \`${cred.modo}\` não chegou no container (falta ${cred.falta}) — sem credencial não se tenta nada`,
+      { contexto: { modo: cred.modo } },
     );
   }
 
-  const conta = contaId(login);
+  const conta = contaOnr();
   const jar = await carregarSessao(conta);
   const situacao = estadoSessao(jar);
 
@@ -222,7 +222,11 @@ export const garantirSessao = async (page, { forcar = false } = {}) => {
     await descartarSessao(conta);
   }
 
-  return autenticar(page, { conta, login, senha, motivo: forcar ? 'forçado' : situacao.motivo });
+  const motivo = forcar ? 'forçado' : situacao.motivo;
+
+  return config.onr.modo === 'certificado'
+    ? autenticarPorCertificado(page, { conta, motivo })
+    : autenticar(page, { conta, login: config.onr.login, senha: config.onr.senha, motivo });
 };
 
 const autenticar = async (page, { conta, login, senha, motivo }) => {
@@ -320,6 +324,107 @@ const autenticar = async (page, { conta, login, senha, motivo }) => {
 };
 
 /**
+ * Abre sessão pela porta do CERTIFICADO — a conta PJ da OficialData.
+ *
+ * 🔴 Esta é a porta que PROTOCOLA. Medido na API do PNB em 2026-08-19: com
+ * `autenticacaoVia: "EmailSenha"` o backend não concede nenhuma permissão de criar pesquisa — o
+ * botão não está escondido, o servidor não autoriza. Com `EGov` ou certificado, libera. O gov.br
+ * está fechado para automação (hCaptcha escala no campo de CPF), então o certificado é o único
+ * caminho que fecha o ciclo sem humano no laço.
+ *
+ * 🔴 **Nenhuma senha é lida nem enviada aqui.** A conta PJ não tem uma (decisão de 2026-09-12), e
+ * não há queda para a conta de e-mail+senha: contas diferentes têm saldos diferentes, e um
+ * fallback silencioso faria o emolumento sair do caixa errado sem ninguém perceber até a fatura.
+ *
+ * ⚠️ **Duas peças de infraestrutura têm de estar de pé, e as duas falham em SILÊNCIO:**
+ *
+ * 1. o e-CNPJ dentro do banco NSS (`prepararCertificado()`, no boot do container);
+ * 2. `AutoSelectCertificateForUrls` cobrindo `ridigital.org.br` na política do Chrome (escrita na
+ *    IMAGEM — ver Dockerfile). Sem ela abre o MODAL NATIVO de escolha, que o puppeteer não vê:
+ *    a página simplesmente nunca navega.
+ *
+ * Por isso o teto próprio (`config.onr.certTimeoutMs`) e a mensagem que nomeia as duas causas —
+ * o sintoma das duas é idêntico ao de "portal fora do ar", e já custou uma sessão inteira no
+ * SEFAZ-MG.
+ *
+ * ⚠️ Registro honesto: `#SignInButton` foi MEDIDO em `Acesso.aspx` (2026-08-18) e nunca CLICADO —
+ * a conta PJ nasceu com R$ 0 e a virada espera depósito. O que vem depois do clique (postback,
+ * redirect, tela intermediária de escolha de perfil) é conclusão de leitura de HTML, não medição.
+ * Primeira corrida real deve rodar com `RPA_ONR_PERMITIR_PROTOCOLO=false` e olhar o comprovante.
+ */
+export const autenticarPorCertificado = async (page, { conta, motivo }) => {
+  log.info('abrindo sessão nova por certificado', { conta, motivo, titular: config.certificado.titular });
+
+  if (config.certificado.pfx === '') {
+    throw new FalhaRpa(
+      CODIGO.CREDENCIAL_AUSENTE,
+      'modo certificado sem `RPA_A1_PFX` no container — nada a apresentar no handshake',
+    );
+  }
+
+  await page.goto(alvo.urls.login, { waitUntil: 'domcontentloaded' });
+  await recusarSeManutencao(page);
+
+  const botao = alvo.login.certificado.css;
+
+  if (!(await existe(page, botao))) {
+    await arquivar(page, { conta, rotulo: 'login-cert-seletor-ausente' });
+    throw new FalhaRpa(
+      CODIGO.SELETOR_AUSENTE,
+      `o botão de certificado (${botao}) não está em Acesso.aspx — a porta de login mudou de forma`,
+      { contexto: { versaoSeletores: seletores.versao } },
+    );
+  }
+
+  // Mesma invariante da porta de senha: captcha visível é PARE, não "tente assim mesmo". Aqui ele
+  // não deveria aparecer (o reCAPTCHA do portal é do formulário de senha), e por isso a presença
+  // dele nesta porta é sinal de que a origem mudou — vale parar e olhar.
+  if (await captchaVisivel(page)) {
+    const comprovante = await arquivar(page, { conta, rotulo: 'login-cert-captcha' });
+    throw new FalhaRpa(
+      CODIGO.CAPTCHA_VISIVEL,
+      'o reCAPTCHA apareceu na porta do certificado, onde ele não existia. Parando: não resolvemos captcha.',
+      { contexto: { comprovante } },
+    );
+  }
+
+  await Promise.all([
+    page
+      .waitForNavigation({ waitUntil: 'domcontentloaded', timeout: config.onr.certTimeoutMs })
+      .catch(() => undefined),
+    page.click(botao),
+  ]);
+
+  const comprovante = await arquivar(page, { conta, rotulo: 'login-cert-resposta' });
+  const check = await conferirSessao(page);
+
+  if (!check.autenticado) {
+    throw new FalhaRpa(
+      CODIGO.CREDENCIAL_RECUSADA,
+      'o clique no login por certificado não abriu sessão. As três causas, em ordem de frequência: '
+        + '(1) a política AutoSelectCertificateForUrls da imagem não cobre ridigital.org.br e o modal '
+        + 'nativo de escolha ficou aberto, invisível ao puppeteer; (2) o e-CNPJ não entrou no banco NSS '
+        + 'no boot (ver `certificadoA1` no log de subida); (3) a conta PJ não está habilitada no portal. '
+        + 'Nada foi protocolado e nada foi cobrado.',
+      { contexto: { comprovante, url: page.url(), titular: config.certificado.titular } },
+    );
+  }
+
+  const sessao = await gravarSessao(conta, await lerCookies(page));
+
+  return {
+    estado: ESTADO.SUCESSO,
+    conta,
+    modo: 'certificado',
+    reusouSessao: false,
+    sessao: estadoSessao(sessao),
+    autenticado: true,
+    url: page.url(),
+    comprovante,
+  };
+};
+
+/**
  * Importa uma sessão aberta POR UM HUMANO num navegador de verdade.
  *
  * 🔴 É o único caminho para PROTOCOLAR pedido hoje. Medido em 2026-08-19 na própria API do PNB:
@@ -355,7 +460,7 @@ export const importarSessao = async (page, cabecalhoCookie) => {
     throw new FalhaRpa(CODIGO.CREDENCIAL_AUSENTE, 'nenhum cookie reconhecível no cabeçalho colado');
   }
 
-  const conta = contaId(config.onr.login);
+  const conta = contaOnr();
   await gravarCookies(page, cookies);
 
   // 🔴 Confere ANTES de guardar: cookie colado errado que vira jar "válido" faz o robô achar que
@@ -382,7 +487,7 @@ export const importarSessao = async (page, cabecalhoCookie) => {
  * MUITO mais seguro, do que relogar: login é onde o captcha aparece.
  */
 export const manterSessao = async (page) => {
-  const conta = contaId(config.onr.login);
+  const conta = contaOnr();
   const jar = await carregarSessao(conta);
 
   if (!jar?.cookies?.length) {
@@ -403,9 +508,9 @@ export const manterSessao = async (page) => {
 };
 
 export const situacaoSessao = async () => {
-  const login = config.onr.login;
-  if (login === '') return { conta: null, ...estadoSessao(null), motivo: 'sem credencial' };
+  const cred = credencialOnr();
+  if (!cred.pronta) return { conta: null, modo: cred.modo, ...estadoSessao(null), motivo: `sem credencial (${cred.falta})` };
 
-  const conta = contaId(login);
-  return { conta, ...estadoSessao(await carregarSessao(conta)) };
+  const conta = contaOnr();
+  return { conta, modo: cred.modo, ...estadoSessao(await carregarSessao(conta)) };
 };
