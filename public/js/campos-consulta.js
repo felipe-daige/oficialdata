@@ -320,6 +320,25 @@
             { valor: 'MASCULINO', label: 'Masculino' },
             { valor: 'FEMININO', label: 'Feminino' }
         ] },
+        // Exigidos pelo TJAL (os 3 modelos). Ambos são SELECT de propósito: o portal guarda
+        // CÓDIGO, não texto, e a fonte traduz pelo rótulo — texto livre ("brasileiro(a)",
+        // "Brasil") não casaria na tabela e o alvo seria recusado sem o usuário entender.
+        // Nacionalidade tem uma opção só porque é a única com código PROVADO contra a origem.
+        { chave: 'nacionalidade', label: 'Nacionalidade', opcoes: [
+            { valor: '', label: '—' },
+            { valor: 'Brasileira', label: 'Brasileira' }
+        ] },
+        { chave: 'estado_civil', label: 'Estado civil', opcoes: [
+            { valor: '', label: '—' },
+            { valor: 'Solteiro', label: 'Solteiro' },
+            { valor: 'Casado', label: 'Casado' },
+            { valor: 'União Estável', label: 'União estável' },
+            { valor: 'Divorciado', label: 'Divorciado' },
+            { valor: 'Separado judicialmente', label: 'Separado judicialmente' },
+            { valor: 'Viúvo', label: 'Viúvo' },
+            { valor: 'Concubino', label: 'Concubino' },
+            { valor: 'Amasiado', label: 'Amasiado' }
+        ] },
         { chave: 'rg', label: 'RG (sem dígito)', tipo: 'text', max: 20 },
         { chave: 'rg_digito', label: 'Dígito do RG', tipo: 'text', max: 2, inputMode: 'numeric', mascara: 'digitos' },
         { chave: 'rg_expedicao', label: 'Expedição do RG', tipo: 'date' },

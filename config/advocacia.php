@@ -133,6 +133,14 @@ $fontesPublicasValidadas = [
     // caminho próprio: pedido 10678723 → certidão 596652, NEGATIVA, com o PDF aberto e conferido.
     'certidao_tjms',
     'certidao_tjms_direta',
+    // TJAL, 2026-09-12 — as 3 primeiras certidões de tribunal que nascem SEM revenda por
+    // baixo: não existe slug `tribunal/tjal/*` no catálogo da InfoSimples. Estão aqui
+    // porque `pronta()` da base SAJ exige esta lista para a fonte executar; quem SEGURA A
+    // VENDA é `fontes_janela_admin`, onde as três também estão até o primeiro PDF ser
+    // aberto e conferido. Mesmo par de listas de `certidao_tjsp_criminal_eproc`.
+    'certidao_tjal_civel',
+    'certidao_tjal_criminal',
+    'certidao_tjal_falencia',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -561,6 +569,21 @@ $fontesPesquisaProcessual = [
     'tjal_esaj_primeiro_grau',
     'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjam_esaj_primeiro_grau',
     /*
+     * 🔴 `tjms_esaj_primeiro_grau` — ENTROU em 2026-09-12, pela auditoria de cobertura.
+     *
+     * Ela era a ÚNICA das 12 e-SAJ fora desta vitrine, com o próprio 2º grau já dentro (logo
+     * abaixo). Não era decisão: já estava `pronta()`, já tinha escada de preço em
+     * `fonte_precos_por_plano` e já respondia — 500 processos no Itaú **e** 500 no INSS, medidos
+     * na varredura da auditoria. Ficou construída, ligada e **invisível na consulta avulsa**:
+     * ninguém conseguia comprar. Foi o `BuscaCatalogoTest` ("toda fonte pronta dentro de alguma
+     * categoria") que a denunciou, e é o que aquele teste existe para pegar.
+     *
+     * ⚠️ O `500` redondo é TETO do portal, não contagem — ver a auditoria em
+     * `docs/verticais/advocacia/conferencia-tribunais.md`. E este é o caderno `cpopg5`, que exige
+     * reCAPTCHA v3 (R$ 0,01 de solve nosso, em `custo_captcha`).
+     */
+    'tjms_esaj_primeiro_grau',
+    /*
      * ✅ E o 2º GRAU dos mesmos quatro, mais o TJMS (2026-09-02). Entram pelo MESMO critério: são
      * acervo que não existe no catálogo pago, e aceitam busca por documento — a chave da vitrine.
      *
@@ -624,6 +647,45 @@ $fontesPesquisaProcessual = [
     // Ver o duelo medido no bloco do PJe acima. Segue registrada como queda.
     'mp_sp_inquerito_civil', 'carf_processo', 'comprot_processo',
     'cade_processos', 'cvm_processo_administrativo', 'cnj_seeu_processos',
+];
+
+// Fontes cujo ramo PF foi EXERCIDO contra a origem, com pedido real e documento na mão. Vive em
+// código (e não só na env) porque é prova, não configuração de ambiente: quem lê a lista vê ao lado
+// a certidão que a sustenta. A env continua somando — as duas listas são unidas em
+// `fontes_pf_liberadas`, e nada do que já estava lá se perde.
+//
+// As 5 do TJSP entraram em 2026-09-12 (pendência #21). Os 5 modelos rodam UM código, parametrizado
+// por `camposPfDoModelo()`, e existem só DUAS formas de pedido — a completa (RG, gênero, mãe,
+// nascimento: modelos 6 e 94) e a mínima (RG, gênero opcional: modelos 58, 52 e 54). As duas foram
+// provadas ponta a ponta no CPF do dono, cada uma com certidão NEGATIVA na mão e lida pelo
+// `CertidaoSajPdf` sem ajuste:
+//   • forma completa → pedido 100309713, modelo 6, certidão **4624598**
+//   • forma mínima   → pedido 100309714, modelo 52, certidão **4624600**
+// Falências (58) e execução penal (94) herdam a forma da irmã; inventários (54) é PF-ONLY no
+// tribunal, então é esta linha que faz aquele produto existir pela primeira vez.
+// Evidência: `assets-privados/smokes/2026-09-12-tjsp-sco-pf/`.
+$fontesPfValidadas = [
+    // TJAL — PF medido em 2026-09-12 no CPF do dono, o mesmo critério dos smokes de PF do TJSP
+    // (cada envio é ato jurídico em nome do consultado). O tribunal exige RG, gênero,
+    // NACIONALIDADE e ESTADO CIVIL nos três modelos, e mais mãe e nascimento na criminal — tudo
+    // descoberto por recusa de validação, que não protocola nada.
+    //
+    // ✅ Certidão de PF na mão: **004944186** (cível), que imprime *"FELIPE DEVECCHI DAIGE,
+    // brasileira, solteiro, vinculado ao RG: 2410267"* — é o eco que PROVA os códigos do portal
+    // (nacionalidade `1` = brasileira, estado civil `1` = solteiro), que nenhum buscador nos deu.
+    //
+    // ✅ E as outras duas fecharam no mesmo dia, com o PDF aberto e lido sem ajuste: **004944344**
+    // (criminal, "AÇÕES CRIMINAIS com condenação transitada em julgado ou EXECUÇÕES PENAIS") e
+    // **004944340** (falência). As três NEGATIVAS, validade de 30 dias, documento conferido.
+    'certidao_tjal_civel',
+    'certidao_tjal_criminal',
+    'certidao_tjal_falencia',
+
+    'certidao_tjsp_falencias_direta',
+    'certidao_tjsp_inventarios_direta',
+    'certidao_tjsp_civel_direta',
+    'certidao_tjsp_criminal_direta',
+    'certidao_tjsp_execucao_penal_direta',
 ];
 
 $fontesPublicasAdicionais = array_values(array_filter(array_map(
@@ -804,14 +866,14 @@ return [
     // capacidade apenas teórica antes de confirmar params, payload, cobrança e comprovante.
     // CSV de CHAVES (não slugs). Ex.: cndt,certidao_stj.
     //
-    // As 5 `certidao_tjsp_*_direta` também leem esta lista (2026-09-11, pendência #21): o ramo PF
-    // do protocolo pelo SAJ está construído e testado, mas nenhum pedido de PF foi protocolado
-    // contra o tribunal ainda. Fora da lista, `aceitaPessoa()` delas devolve só PJ e o CPF continua
-    // saindo pela revenda. ⚠️ A conferência NÃO depende disto — ler pedido que já existe é
-    // idempotente, e o pedido de PF da revenda já baixa pelo SAJ nosso.
-    'fontes_pf_liberadas' => array_values(array_filter(array_map(
-        fn ($chave) => trim((string) $chave),
-        explode(',', (string) env('ADVOCACIA_FONTES_PF_LIBERADAS', ''))
+    // ⚠️ A conferência de 2 etapas NÃO depende desta lista — ler pedido que já existe é idempotente,
+    // e o pedido de PF protocolado pela revenda já baixa pelo SAJ nosso.
+    'fontes_pf_liberadas' => array_values(array_unique(array_merge(
+        $fontesPfValidadas,
+        array_values(array_filter(array_map(
+            fn ($chave) => trim((string) $chave),
+            explode(',', (string) env('ADVOCACIA_FONTES_PF_LIBERADAS', ''))
+        ))),
     ))),
 
     // As fontes validadas acima ficam públicas por decisão de produto. O CSV permite acrescentar
@@ -835,8 +897,32 @@ return [
         explode(',', (string) env('ADVOCACIA_TRT_REGIOES_PROVADAS', ''))
     ))),
 
+    // 🔴 Fontes que só rodam na CONTA que a operação habilitou (`App\Support\FonteSensivel`),
+    // além de tudo o que `fontes_sensiveis` já exige. Gate de 2026-09-12.
+    //
+    // ⚠️ **Este eixo é sobre a ORIGEM do dado, não sobre a natureza dele** — e é por isso que ele
+    // NÃO é a mesma lista que `fontes_sensiveis` logo abaixo. Certidão criminal do TJMG e
+    // antecedentes da PF são dado tão sensível quanto qualquer coisa aqui, e continuam exigindo
+    // finalidade declarada; mas vêm de provedor com contrato, e não há ninguém a mais para
+    // identificar além de quem já declara a finalidade. As cinco do agregador do Telegram não têm
+    // contrato, DPA nem origem nomeável: quem as usa precisa estar identificado, um cliente por
+    // vez, com motivo na trilha administrativa.
+    //
+    // 🔴 Unir as duas listas foi o erro da primeira versão: tirar uma fonte deste gate apagava
+    // junto a exigência de finalidade dela, que é controle de LGPD e não tem relação com origem.
+    //
+    // Entrar aqui é decisão de produto. Fonte de agregador sem contrato nasce nesta lista.
+    'fontes_liberacao_por_conta' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('ADVOCACIA_FONTES_LIBERACAO_POR_CONTA',
+            'investigativa_cpf,busca_cpf_por_nome,titular_telefone,titular_email,confirmacao_veicular')),
+    ))),
+
     // Dados criminais, mandados e execução penal são sensíveis. Código/testes podem existir, mas
     // nenhuma fonte aparece nem roda em produção sem liberação individual após base legal + DPIA.
+    //
+    // ⚠️ Esta lista responde "exige FINALIDADE declarada a cada consulta?". Quem responde "só roda
+    // na conta habilitada?" é `fontes_liberacao_por_conta`, acima — são eixos diferentes.
     'fontes_sensiveis' => [
         // Certidão CRIMINAL de pessoa no TJMG. Decisão de produto de 2026-08-27 (§7.3 do SDD):
         // como a OficialData assina o pedido perante o tribunal, a criminal sobre terceiro exige
@@ -891,6 +977,13 @@ return [
     // Campos adicionais do alvo exigidos antes de cobrar uma fonte PF. O controller valida de
     // novo; o JS usa o mesmo mapa renderizado nos data-attributes para habilitar o submit.
     'requisitos_pf' => [
+        // TJAL — MEDIDO em 2026-09-12 pelas recusas de validação do próprio tribunal, que não
+        // protocolam nada. Duas formas, como no TJSP: a mínima (cível 38, falência 40) e a
+        // completa (criminal 39), que soma mãe e nascimento. Provadas com certidão na mão —
+        // a cível 004944186 imprime "FELIPE DEVECCHI DAIGE, brasileira, solteiro, …".
+        'certidao_tjal_civel' => ['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil'],
+        'certidao_tjal_falencia' => ['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil'],
+        'certidao_tjal_criminal' => ['nome', 'rg', 'genero', 'nacionalidade', 'estado_civil', 'nome_mae', 'birthdate'],
         'cadastro_pf' => ['birthdate'],
         'cnd_federal' => ['birthdate'],
         'bcb_valores_receber' => ['birthdate'],
@@ -944,10 +1037,24 @@ return [
     // registros de distribuições de AÇÕES CRIMINAIS no sistema eproc"* + *"Necessário complementar
     // com a Certidão de Distribuição de Ações Criminais SAJ SGC"*. É o ciclo completo que esta
     // janela existe para exigir: nasce fechada, o smoke prova a ENTREGA, a chave sai.
-    'fontes_janela_admin' => array_values(array_filter(array_map('trim', explode(',', (string) env(
-        'ADVOCACIA_FONTES_JANELA_ADMIN',
-        'obito_registro,certidao_obito,certidao_tjsp_criminal_2grau',
-    ))))),
+    // 🔴 ADITIVA, como `fontes_publicas_liberadas` logo acima — e pela mesma razão. A forma
+    // anterior lia SÓ a env, então fonte nova nascia em janela apenas se alguém lembrasse de
+    // editar o `.env` do servidor; esquecer publicava a fonte para todo mundo no deploy, que é
+    // exatamente o acidente que esta lista existe para impedir. A base fica no código, junto da
+    // fonte que ela gateia; a env só ACRESCENTA, e continua podendo fechar a janela de qualquer
+    // chave sem deploy. Tirar daqui é ato deliberado, revisado em diff.
+    'fontes_janela_admin' => array_values(array_unique(array_merge(
+        [
+            // 🟢 O TJAL SAIU da janela em 2026-09-12, com as três certidões de PJ abertas e
+            // conferidas (4944163 cível, 4944164 criminal, 4944165 falência — todas NEGATIVAS,
+            // validade de 30 dias, sem custas). Nada a acrescentar aqui: a lista fica vazia de
+            // propósito, e é o lugar onde a PRÓXIMA fonte nova nasce.
+        ],
+        array_filter(array_map('trim', explode(',', (string) env(
+            'ADVOCACIA_FONTES_JANELA_ADMIN',
+            'obito_registro,certidao_obito,certidao_tjsp_criminal_2grau',
+        )))),
+    ))),
 
     'requisitos_alvo' => [
         'ibama_autuacoes' => ['ano'],
@@ -1144,6 +1251,9 @@ return [
         'certidao_mpt' => 'federal',
         'certidao_mpf' => 'federal',
         'certidao_tjms' => 'estadual',
+        'certidao_tjal_civel' => 'estadual',
+        'certidao_tjal_criminal' => 'estadual',
+        'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
         'certidao_trf3' => 'federal',
         // TRF6 é Justiça FEDERAL (6ª Região = Minas Gerais); TJMG e as duas da SEFAZ são estaduais.
@@ -1473,6 +1583,26 @@ return [
         'tjpe_pje_processos',
         'trf1_pje_processos',
         'trf6_pje_processos',
+        /*
+         * 🔴 Auditoria de cobertura, 2026-09-12 — mesmo princípio do PJe acima, outra origem.
+         *
+         * A fonte estava na vitrine a R$ 1,00 com **8 consultas de produção e 0 sucesso**. O que a
+         * tira da venda não é o placar (a base é paulista; zero sucesso no RJ pode ser geografia) —
+         * é ela não ter COMO ser honesta sobre cobertura:
+         *
+         *   • a relação por documento traz `assunto` e `ultimo_evento` VAZIOS nos 1000 itens,
+         *     `lista_partes` vazia e o drill `processo` em `null` — nenhuma movimentação;
+         *   • a origem não devolve `total`, `paginas` nem `pagina_atual`, então `tem_mais_paginas`
+         *     não pode ser ligado e o `1000` redondo é teto silencioso (como o 1º grau do e-SAJ);
+         *   • o docblock da própria classe já pedia isto: "NASCE GATED … falta decidir o preço de
+         *     venda e o que a tela promete sobre o teto de 1000". Ela foi liberada por
+         *     `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` no `.env`, sem responder nenhuma das duas — e
+         *     por isso nenhum teste percebeu: o ledger de publicação assere o DEFAULT do config.
+         *
+         * É a irmã do `tjrj_processos`, que segue gated por só saber dizer "nada consta".
+         * Segue `pronta()` de propósito, como o PJe. Testes: `TjrjEprocForaDeVendaTest`.
+         */
+        'tjrj_eproc_processos',
     ],
 
     // Metadados da VITRINE, inclusive para fontes que ainda não possuem classe Laravel. Estes
@@ -2819,6 +2949,12 @@ return [
         'tjrj_eproc_processos' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Processos no acervo eletrônico (eproc) do TJRJ em que o CPF/CNPJ figura como parte.',
+            // Fora de venda desde 2026-09-12 (ver `fontes_em_manutencao`). A frase fala de
+            // COBERTURA, não de origem fora do ar: o endpoint responde, e quem decidiu não vender
+            // fomos nós. As duas especificidades abaixo já diziam o problema — "lista limitada" e
+            // "a quantidade exibida é o que a origem devolveu" —, e vender assim era cobrar R$ 1,00
+            // por uma relação sobre a qual não se pode afirmar completude nenhuma.
+            'motivo_manutencao' => 'Fora de venda: a relação deste tribunal vem sem movimentação e a origem não informa o total nem as páginas, então não há como dizer se a busca trouxe o acervo inteiro.',
             'especificidades' => [
                 [
                     'rotulo' => 'Acervo eproc',
@@ -3025,6 +3161,71 @@ return [
         ],
         // TJMS não tem entrada aqui até agora: só preço. A sigla não diz "Mato Grosso do Sul" para
         // quem não é do estado, e o pedido de 2 etapas custa espera antes de o erro aparecer.
+        'certidao_tjal_civel' => [
+            'descricao' => 'Certidão de distribuição CÍVEL do TJAL (modelo 38 do portal). O pedido é protocolado na hora; o tribunal não declara prazo, e nos 3 pedidos de 2026-09-12 emitiu no mesmo dia.',
+            'uf_escopo' => ['AL'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só AL, cível',
+                'peso' => 3,
+                'texto' => 'Certidão do Tribunal de Justiça de Alagoas, AÇÕES CÍVEIS em andamento nas unidades '
+                    .'judiciárias do estado, incluídos os Juizados Especiais. O próprio documento ressalva '
+                    .'que a pesquisa NÃO abrange execução fiscal, insolvência, falência, recuperação '
+                    .'judicial e concordata — para essas, a certidão é outra. Validade de 30 dias declarada '
+                    .'no PDF.',
+            ], [
+                'rotulo' => 'Não cobre o eproc nem o 2º grau',
+                'peso' => 3,
+                'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
+                    .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
+                    .'certidão específica. É a mesma divisão do TJSP: o acervo do estado está partido '
+                    .'entre dois sistemas, e este documento responde por um deles.',
+            ]],
+        ],
+        'certidao_tjal_criminal' => [
+            'descricao' => 'Certidão de distribuição CRIMINAL do TJAL (modelo 39 do portal). O pedido é protocolado na hora; o tribunal não declara prazo, e nos 3 pedidos de 2026-09-12 emitiu no mesmo dia.',
+            'uf_escopo' => ['AL'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Condenação transitada em julgado',
+                'peso' => 3,
+                'texto' => '🔴 Mais ESTREITA que a criminal do TJSP, e o PDF diz isso com todas as letras: a '
+                    .'pesquisa refere-se a AÇÕES CRIMINAIS COM CONDENAÇÃO TRANSITADA EM JULGADO ou '
+                    .'EXECUÇÕES PENAIS. Processo criminal em andamento, sem trânsito em julgado, NÃO '
+                    .'aparece aqui — esta certidão não equivale a uma de distribuição criminal. Validade '
+                    .'de 30 dias declarada no PDF.',
+            ], [
+                'rotulo' => 'Não cobre o eproc nem o 2º grau',
+                'peso' => 3,
+                'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
+                    .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
+                    .'certidão específica. É a mesma divisão do TJSP: o acervo do estado está partido '
+                    .'entre dois sistemas, e este documento responde por um deles.',
+            ]],
+        ],
+        'certidao_tjal_falencia' => [
+            'descricao' => 'Certidão de falência, insolvência, recuperação judicial/extrajudicial e concordata do TJAL (modelo 40 do portal). O pedido é protocolado na hora; o tribunal não declara prazo, e nos 3 pedidos de 2026-09-12 emitiu no mesmo dia.',
+            'uf_escopo' => ['AL'],
+            'uf_escopo_bloqueia' => true,
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só AL, falência e recuperação',
+                'peso' => 3,
+                'texto' => 'Certidão do Tribunal de Justiça de Alagoas para AÇÕES DE FALÊNCIA, INSOLVÊNCIA, '
+                    .'RECUPERAÇÃO JUDICIAL E EXTRAJUDICIAL E CONCORDATA nas unidades judiciárias do '
+                    .'estado. É o complemento obrigatório da certidão cível, que exclui essas ações por '
+                    .'escrito. Validade de 30 dias declarada no PDF.',
+            ], [
+                'rotulo' => 'Não cobre o eproc nem o 2º grau',
+                'peso' => 3,
+                'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
+                    .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
+                    .'certidão específica. É a mesma divisão do TJSP: o acervo do estado está partido '
+                    .'entre dois sistemas, e este documento responde por um deles.',
+            ]],
+        ],
         'certidao_tjms' => [
             'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
                 .'em até ~3 dias úteis.',
@@ -3810,6 +4011,9 @@ return [
         // não cabe no R$ 1,00 das single-call — a R$ 1,00 a margem virava negativa no pior caso.
         // Reverter é 1 linha se a decisão comercial for outra.
         'certidao_tjms' => 2.00,
+        'certidao_tjal_civel' => 2.00,
+        'certidao_tjal_criminal' => 2.00,
+        'certidao_tjal_falencia' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
         'certidao_tjsp' => 2.00, // idem: pedido + N conferências
         // A irmã criminal do eproc faz a MESMA conta: `pedido-criminal` R$ 0,26 + N conferências.
@@ -4048,6 +4252,11 @@ return [
         'certidao_tjrj' => 0.46,  // R$ 0,26 + 1
         'certidao_tjsc' => 0.66,  // R$ 0,26 + **2**: é a que mais confere antes de liberar
         'certidao_tjms' => 0.44,  // R$ 0,24 + 1
+        // TJAL: não há provedor no meio. O ciclo custa o token do CapSolver no protocolo
+        // (a conferência não tem captcha), medido em `saj_certidoes.custo_captcha`.
+        'certidao_tjal_civel' => 0.01,
+        'certidao_tjal_criminal' => 0.01,
+        'certidao_tjal_falencia' => 0.01,
     ],
 
     /*
@@ -5225,16 +5434,13 @@ return [
         'busca_cpf_por_nome' => 'achar cpf descobrir cpf pelo nome localizar pessoa',
         'titular_telefone' => 'telefone celular numero dono do telefone localizar pessoa whatsapp',
         'titular_email' => 'email e-mail dono do email localizar pessoa',
-        'obito' => 'morte falecido falecimento atestado de obito espolio',
         'obito_registro' => 'obito falecido morte assento livro folha cartorio registro civil onde foi registrado busca',
         'certidao_obito' => 'certidao de obito atestado de obito inventario espolio falecido morte cartorio registro civil segunda via',
-        'obito_parentescos' => 'familia parentes herdeiros espolio inventario falecido',
         'bcb_valores_receber' => 'dinheiro esquecido valores a receber banco central svr saldo esquecido',
 
         // Processual — quem procura digita "processo".
-        'tjsp_primeiro_grau' => 'processo judicial esaj acao tribunal de justica sao paulo',
+        'tjsp_esaj_primeiro_grau' => 'processo judicial esaj acao tribunal de justica sao paulo',
         'tjsp_esaj_segundo_grau' => 'processo judicial recurso apelacao esaj sao paulo segunda instancia',
-        'tjmg_processos' => 'processo judicial acao tribunal de justica minas gerais',
         'tjmg_pje_processos' => 'processo judicial acao tribunal de justica minas gerais',
         'tjrj_processos' => 'processo judicial acao tribunal de justica rio de janeiro',
         'tjrj_eproc_processos' => 'processo judicial eproc acao tribunal de justica rio de janeiro',
@@ -5255,7 +5461,6 @@ return [
         'certidao_tjmg_criminal' => 'mg minas gerais criminal estadual comarca ficha criminal',
         'certidao_trf6_civel' => 'mg minas gerais justica federal civel',
         'certidao_trf6_criminal' => 'mg minas gerais justica federal criminal',
-        'tjmg_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
         'tjmg_pje_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
         'sefaz_mg_cadin' => 'mg cadin inadimplente divida estadual minas gerais',
         'sefaz_sp_cadin' => 'sp sao paulo cadin inadimplente divida estadual',
@@ -5269,19 +5474,22 @@ return [
         'certidao_mpsp_criminal' => 'sp sao paulo certidao criminal ministerio publico mpsp',
         'certidao_tjsp_criminal_2grau' => 'sp sao paulo certidao criminal segundo grau segunda instancia tribunal de justica tjsp depro recursal',
         'certidao_tjsp_criminal_eproc' => 'sp sao paulo certidao criminal primeiro grau distribuicao eproc tribunal de justica tjsp comarcas turmas recursais',
-        'obito_registro' => 'obito falecido morte assento livro folha cartorio registro civil onde foi registrado busca crc arpen',
+        'obito_registro' => 'obito falecido falecimento morte assento livro folha cartorio registro civil onde foi registrado busca crc arpen',
         'certidao_obito' => 'certidao de obito atestado de obito inventario espolio falecido morte cartorio registro civil segunda via crc arpen',
         'certidao_tjsp_civel' => 'sp sao paulo processo civel distribuicao',
         'certidao_tjsp_criminal' => 'sp sao paulo criminal distribuicao ficha criminal',
         'certidao_tjsp_falencias' => 'sp sao paulo falencia recuperacao judicial concordata',
         'certidao_tjsp_inventarios' => 'sp sao paulo inventario espolio heranca',
         'certidao_tjsp_execucao_penal' => 'sp sao paulo execucao penal pena crime',
-        'tjsp_primeiro_grau' => 'sp sao paulo processo judicial esaj acao tribunal de justica',
+        'tjsp_esaj_primeiro_grau' => 'sp sao paulo processo judicial esaj acao tribunal de justica',
         'tjsp_esaj_segundo_grau' => 'sp sao paulo processo judicial recurso apelacao esaj segunda instancia',
         'certidao_tjrj' => 'rj rio de janeiro processo civel certidao',
         'tjrj_processos' => 'rj rio de janeiro processo judicial acao',
         'tjrj_eproc_processos' => 'rj rio de janeiro processo judicial eproc acao',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
+        'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
+        'certidao_tjal_criminal' => 'al alagoas maceio processo criminal certidao distribuicao antecedentes',
+        'certidao_tjal_falencia' => 'al alagoas maceio falencia insolvencia recuperacao judicial concordata certidao',
     ],
 
     'grupos' => [
@@ -5313,7 +5521,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

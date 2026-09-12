@@ -358,6 +358,11 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjspExecucaoPenalDiretaFonte,
             // TJMS pelo mesmo SAJ: caminho de execução da `certidao_tjms` (cível, modelo 91).
             new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte,
+            // TJAL pelo mesmo SAJ (2026-09-12). Produto NOVO: não há revenda para substituir,
+            // então não entram em `CAMINHOS_DIRETOS` — são a própria chave vendida.
+            new \App\Services\Consultas\Fontes\Advocacia\TjalCivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjalCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjalFalenciaFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

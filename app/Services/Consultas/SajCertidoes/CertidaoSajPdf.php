@@ -69,7 +69,9 @@ final class CertidaoSajPdf
      */
     public function registros(): ?string
     {
-        return $this->capturar('/registros\s+de\s+distribui\S+\s+de\s+(.+?)\s*,\s*(?:anteriores\s+a\b|na\s+base\s+de\s+dados\b)/u');
+        // O TJAL fecha a frase em *"…do Estado de Alagoas, anteriores, verifiquei"* — sem data
+        // depois de "anteriores" (certidão 4944163). Sem esta alternativa o campo vinha nulo.
+        return $this->capturar('/registros\s+de\s+distribui\S+\s+de\s+(.+?)\s*,\s*(?:anteriores\s+a\b|anteriores\s*,|na\s+base\s+de\s+dados\b)/u');
     }
 
     /** Até quando o acervo do tribunal foi pesquisado, nas duas grafias medidas. */
@@ -87,7 +89,9 @@ final class CertidaoSajPdf
      */
     public function validadeDias(): ?int
     {
-        $dias = $this->capturar('/validade\s+de\s+(\d{1,3})\s+dias/iu');
+        // TJMS: "com validade de 30 dias". TJAL: "sua validade é de 30 dias" — o "é" fazia o
+        // padrão falhar, e a certidão de 30 dias entrava no acervo SEM vencimento.
+        $dias = $this->capturar('/validade\s+(?:é\s+)?de\s+(\d{1,3})\s+dias/iu');
 
         return $dias === null ? null : (int) $dias;
     }
@@ -95,7 +99,8 @@ final class CertidaoSajPdf
     /** Data do fecho ("São Paulo, 10 de setembro de 2026."), em `d/m/Y`. */
     public function emissao(): ?string
     {
-        if (! preg_match('/,\s*(\d{1,2})\s+de\s+(\p{L}+)\s+de\s+(\d{4})\s*\./u', $this->texto, $m)) {
+        // O TJAL emenda a hora ao fecho: "Maceió, sábado, 12 de setembro de 2026 às 09h56min."
+        if (! preg_match('/,\s*(\d{1,2})\s+de\s+(\p{L}+)\s+de\s+(\d{4})(?:\s+às\s+\d{1,2}h\d{1,2}min)?\s*\./u', $this->texto, $m)) {
             return null;
         }
 
@@ -122,7 +127,24 @@ final class CertidaoSajPdf
 
     public function nadaConsta(): ?bool
     {
-        return preg_match('/verifi(?:cou|quei)\s+NADA\s+CONSTAR/u', $this->texto) === 1 ? true : null;
+        // 🔴 Três grafias medidas para a MESMA coisa: o TJSP "verificou NADA CONSTAR", o TJMS
+        // "verifiquei NADA CONSTAR" e o TJAL "verifiquei NÃO CONSTAR" (certidão 4944163). Sem a
+        // terceira, uma certidão NEGATIVA do TJAL voltava sem veredito.
+        return preg_match('/verifi(?:cou|quei)\s+N(?:ADA|ÃO)\s+CONSTAR/u', $this->texto) === 1 ? true : null;
+    }
+
+    /**
+     * A natureza que o PRÓPRIO corpo da certidão declara — *"a pesquisa acima refere-se a AÇÕES
+     * CÍVEIS…"*.
+     *
+     * 🔴 Existe porque no TJAL o `registros()` é IGUAL nos três modelos ("feitos do Estado de
+     * Alagoas"): só esta frase separa a cível da criminal e da falência. Sem ela, pedir uma e
+     * receber outra passaria despercebido — que é exatamente o que a conferência de natureza
+     * existe para impedir.
+     */
+    public function refereSe(): ?string
+    {
+        return $this->capturar('/refere-se\s+a\s+(.+?)\s*(?:em\s+andamento|nas\s+unidades|,\s*com\s+as|\.)/u');
     }
 
     private function capturar(string $padrao): ?string

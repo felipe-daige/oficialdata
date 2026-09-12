@@ -192,6 +192,39 @@ return [
                 'tjsp' => [
                     'url' => env('ESAJ_TJSP_URL', 'https://esaj.tjsp.jus.br'),
                     /*
+                     * 🔴 VIA PROXY desde 2026-09-12 — e por MEDIÇÃO, não por simetria.
+                     *
+                     * O TJSP era o ÚNICO e-SAJ sem esta chave, e o portal passou a BLOQUEAR o
+                     * nosso egresso direto: o `search.do` dos dois cadernos estoura o tempo em 3
+                     * de 3 corridas, enquanto o `open.do` do MESMO domínio responde `200` em 40 ms.
+                     * Não é origem fora do ar nem parser — pelo proxy BR a mesma busca, no mesmo
+                     * minuto, devolve relação cheia (1º grau 1.000 · 2º grau 483 no INSS).
+                     *
+                     * 🔴 É a fonte que carrega a produção inteira do e-SAJ (14 dos 15 sucessos), e
+                     * o bloqueio ficou INVISÍVEL: a última consulta de cliente foi em 2026-09-10 e
+                     * o desfecho é `retry`, que não vira "nada consta". Sem cliente para tropeçar,
+                     * nada reclamou. Auditoria em
+                     * `docs/verticais/advocacia/conferencia-tribunais.md`.
+                     *
+                     * ⚠️ Isto passa TODO o tráfego do TJSP pela cota do proxy residencial. Tirar a
+                     * chave devolve o caminho direto sem mais nada — é a saída de emergência.
+                     */
+                    'via_proxy' => true,
+                    /*
+                     * 🔴 TETO de registros por busca — medido, não inferido (2026-09-12).
+                     *
+                     * O `total` do 1º grau NÃO é contagem: Itaú `60701190000104` e INSS
+                     * `29979036000140`, que nada têm em comum, devolveram **1.000** os dois. O
+                     * mesmo padrão apareceu em TJAL (2.000), TJCE (3.000) e TJMS (500) — número
+                     * redondo e próprio de cada tribunal.
+                     *
+                     * Quem lê isto é `EsajProcessosFonteBase::tetoDaRelacao()`, e o efeito é
+                     * parar de VENDER as páginas 2..N de uma relação que a origem truncou
+                     * (`ExpansaoPaginasService`). O 2º grau fica FORA: ele oscila (441 · 475 ·
+                     * 483 · 493 no mesmo alvo) e não bate num número redondo.
+                     */
+                    'teto_relacao' => ['primeiro-grau' => 1000],
+                    /*
                      * A SEGUNDA porta do mesmo tribunal — a Consulta Processual Unificada.
                      *
                      * 🔴 O TJSP migrou para o eproc e o e-SAJ deixou de ver o que nasceu lá. Censo
@@ -244,6 +277,9 @@ return [
                 'tjal' => [
                     'url' => env('ESAJ_TJAL_URL', 'https://www2.tjal.jus.br'),
                     'via_proxy' => true,
+                    // Teto MEDIDO em 2026-09-12 (Itaú e INSS deram o mesmo número redondo). Ver o
+                    // bloco do `tjsp` acima e `EsajProcessosFonteBase::tetoDaRelacao()`.
+                    'teto_relacao' => ['primeiro-grau' => 2000],
                     // 456 processos por DOCPARTE em 2026-09-02. Classes de Câmara (Apelação
                     // Cível, Agravo de Instrumento, Embargos) — é instância recursal de verdade.
                     'cadernos' => ['segundo-grau' => 'cposg5'],
@@ -273,6 +309,9 @@ return [
                 'tjce' => [
                     'url' => env('ESAJ_TJCE_URL', 'https://esaj.tjce.jus.br'),
                     'via_proxy' => true,
+                    // Teto MEDIDO em 2026-09-12 (Itaú e INSS deram o mesmo número redondo). Ver o
+                    // bloco do `tjsp` acima e `EsajProcessosFonteBase::tetoDaRelacao()`.
+                    'teto_relacao' => ['primeiro-grau' => 3000],
                     // 431 por DOCPARTE. Aqui o acervo é a TURMA RECURSAL ("Fórum das Turmas
                     // Recursais", Recurso Inominado), não as Câmaras — a tela precisa dizer isso.
                     'cadernos' => ['segundo-grau' => 'cposg5'],
@@ -338,6 +377,9 @@ return [
                 'tjms' => [
                     'url' => env('ESAJ_TJMS_URL', 'https://esaj.tjms.jus.br'),
                     'via_proxy' => true,
+                    // Teto MEDIDO em 2026-09-12 (Itaú e INSS deram o mesmo número redondo). Ver o
+                    // bloco do `tjsp` acima e `EsajProcessosFonteBase::tetoDaRelacao()`.
+                    'teto_relacao' => ['primeiro-grau' => 500],
                     // Segundo interruptor do 1º grau — ver `TjmsEsajPrimeiroGrauFonte::pronta()`.
                     //
                     // ✅ LIGADO em 2026-09-11: o solve foi plugado (`EsajProvider::comCaptcha()`) e o
@@ -430,6 +472,10 @@ return [
             'portais' => [
                 'tjsp' => env('SAJ_CERTIDOES_TJSP_URL', 'https://esaj.tjsp.jus.br'),
                 'tjms' => env('SAJ_CERTIDOES_TJMS_URL', 'https://esaj.tjms.jus.br'),
+                // TJAL em 2026-09-12: mesmo `/sco`, MESMOS 32 campos de formulário e reCAPTCHA
+                // v3 só no pedido (chave própria) — e SEM `_csrf` em página nenhuma, que é a
+                // única diferença de protocolo. Host é `www2`, não `esaj`.
+                'tjal' => env('SAJ_CERTIDOES_TJAL_URL', 'https://www2.tjal.jus.br'),
             ],
             // 🔴 Protocolar é ATO JURÍDICO em nome do consultado. LIGADO em 2026-09-11, por decisão do
             // dono do repo, depois de dois protocolos reais pelo motor com o token do CapSolver aceito:
@@ -1216,6 +1262,9 @@ return [
         'certidao_mpt' => 'certidoes_judiciais',
         'certidao_mpf' => 'certidoes_judiciais',
         'certidao_tjms' => 'certidoes_judiciais',
+        'certidao_tjal_civel' => 'certidoes_judiciais',
+        'certidao_tjal_criminal' => 'certidoes_judiciais',
+        'certidao_tjal_falencia' => 'certidoes_judiciais',
         'certidao_tjms_direta' => 'certidoes_judiciais',
         'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',

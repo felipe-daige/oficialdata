@@ -110,6 +110,9 @@ class ResultadoDetalhePresenter
         'certidao_mpf',
         'certidao_tjms',
         'certidao_tjms_direta',
+        'certidao_tjal_civel',
+        'certidao_tjal_criminal',
+        'certidao_tjal_falencia',
         'certidao_tjrj',
         'certidao_tjsp',
         'certidao_tjsp_civel_2grau',
@@ -444,6 +447,9 @@ class ResultadoDetalhePresenter
         'ceat_trt_digital' => 'CEAT-E',
         'certidao_tjms' => 'TJMS',
         'certidao_tjms_direta' => 'TJMS',
+        'certidao_tjal_civel' => 'TJAL',
+        'certidao_tjal_criminal' => 'TJAL',
+        'certidao_tjal_falencia' => 'TJAL',
         'certidao_florestal_mg' => 'IEF-MG',
         'cetesb_cnd' => 'CETESB-CND',
         'cartorio_pj_certidao' => 'RCPJ',
@@ -2764,10 +2770,16 @@ class ResultadoDetalhePresenter
             return 'Sem processos';
         }
 
-        // 🔴 "30+", não "30", quando a fonte declara que a relação bateu no que a tela da origem
-        // exibe (`relacao_limitada` — hoje só o PJe, ver `PjeProcessosFonteBase::LIMITE_DA_TELA`).
-        // O chip é a superfície mais visível do card: "30 processos" aqui repetia, em letra grande,
-        // a afirmação de contagem exata que a mensagem deixou de fazer em 2026-09-11.
+        // 🔴 "30+", não "30", quando a fonte declara que a relação bateu no corte da origem
+        // (`relacao_limitada`). O chip é a superfície mais visível do card: a contagem exata aqui
+        // repetia, em letra grande, a afirmação que a mensagem deixou de fazer.
+        //
+        // Duas famílias declaram a chave, por medições diferentes:
+        //   • PJe legado — `PjeProcessosFonteBase::LIMITE_DA_TELA` (30, o que a tela pública exibe);
+        //   • e-SAJ — `FonteTetoDeRelacao` (o teto por tribunal: TJAL 2.000, TJCE 3.000, TJMS 500,
+        //     TJSP 1.000, medidos em 2026-09-12 com dois litigantes sem relação entre si).
+        // Quem declarar a chave é atendido sem mexer aqui — é por isso que o chip pergunta pelo
+        // bloco e não pela família.
         if (($d['relacao_limitada'] ?? false) === true) {
             return $total.'+ processos';
         }

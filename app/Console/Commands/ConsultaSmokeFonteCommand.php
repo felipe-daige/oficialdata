@@ -64,6 +64,8 @@ class ConsultaSmokeFonteCommand extends Command
         .' {--registro= : registro do ato arquivado na JUCESP (jucesp_documento) — OBRIGATÓRIO na origem, sai de jucesp_documentos}'
         .' {--genero= : MASCULINO|FEMININO (atestado da SSP-SP)}'
         .' {--rg= : RG sem o dígito (atestado da SSP-SP)}'
+        .' {--nacionalidade= : nacionalidade do consultado (TJAL exige; texto livre na tela)}'
+        .' {--estado-civil= : estado civil do consultado (TJAL exige; a fonte traduz para o código do portal)}'
         .' {--rg-digito= : dígito de controle do RG}'
         .' {--rg-expedicao= : expedição do RG, ISO AAAA-MM-DD}'
         .' {--cin-expedicao= : expedição da CIN, ISO AAAA-MM-DD (alternativa ao RG)}'
@@ -151,6 +153,8 @@ class ConsultaSmokeFonteCommand extends Command
             'natureza_juridica' => $this->option('natureza-juridica'),
             'genero' => $this->option('genero'),
             'rg' => $this->option('rg'),
+            'nacionalidade' => $this->option('nacionalidade'),
+            'estado_civil' => $this->option('estado-civil'),
             'rg_digito' => $this->option('rg-digito'),
             'rg_expedicao' => $this->option('rg-expedicao'),
             'cin_expedicao' => $this->option('cin-expedicao'),

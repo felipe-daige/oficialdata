@@ -3038,6 +3038,11 @@ class ConsultaController extends Controller
             'birthdate' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de nascimento')],
             'nome_mae' => 'nullable|string|max:200',
             'nome_pai' => 'nullable|string|max:200',
+            // TJAL: os dois são exigidos pela tela do tribunal e não existem em fonte nenhuma —
+            // são fatos civis que só o cliente informa. `estado_civil` chega como RÓTULO e a fonte
+            // o traduz para o código do portal, que muda de tribunal para tribunal.
+            'nacionalidade' => 'nullable|string|max:60',
+            'estado_civil' => 'nullable|string|max:40',
             // `size:2` aceitava "XX". A UF vai para a origem (recorte territorial do MPT, PRT),
             // e uma sigla inexistente vira chamada FATURADA sem resultado.
             'uf_nascimento' => ['nullable', 'string', \App\Support\Uf::regra()],
@@ -3051,7 +3056,7 @@ class ConsultaController extends Controller
         ]);
 
         $documento = Documento::normalizar((string) $validated['documento']);
-        $campos = ['nome', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral'];
+        $campos = ['nome', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral', 'nacionalidade', 'estado_civil'];
         $temAlgo = collect($campos)->contains(fn ($k) => trim((string) ($validated[$k] ?? '')) !== '');
 
         if (strlen($documento) !== 11 || ! $temAlgo) {
@@ -3179,6 +3184,8 @@ class ConsultaController extends Controller
             'dados_pf.*.data_inicio_atividade' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de abertura da empresa')],
             'dados_pf.*.nome_mae' => 'nullable|string|max:200',
             'dados_pf.*.nome_pai' => 'nullable|string|max:200',
+            'dados_pf.*.nacionalidade' => 'nullable|string|max:60',
+            'dados_pf.*.estado_civil' => 'nullable|string|max:40',
             // UF real, não dois caracteres quaisquer: sigla inexistente chega ao provedor e volta
             // FATURADA. Vale para todas as fontes com recorte territorial (MPT/PRT, CND estadual).
             'dados_pf.*.uf_nascimento' => ['nullable', 'string', \App\Support\Uf::regra()],
@@ -5224,6 +5231,7 @@ class ConsultaController extends Controller
         $campos = [
             'nome', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral',
             'genero', 'rg', 'rg_digito', 'rg_expedicao', 'cin_expedicao', 'ano',
+            'nacionalidade', 'estado_civil',
             // Identificadores de imóvel. Passaram a ser gravados no contexto em 2026-08-21
             // (`PersistenciaCnpj::gravarContextoAlvo`), então as fontes que dependem deles voltam
             // sozinhas ao "Consultar novamente" em vez de exigir a redigitação do imóvel.

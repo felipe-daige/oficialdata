@@ -383,8 +383,15 @@ class CatalogoFontesAvulsas
                 // só ela que os 4 pontos de validação do `ConsultaController` conferem antes de
                 // cobrar. Ver `App\Support\JanelaFonte`.
                 $emJanela = ! \App\Support\JanelaFonte::liberada($chave);
+                // 🔴 Fonte sensível não liberada PARA ESTA CONTA. Segundo eixo, com outra pergunta:
+                // a janela acima mede a maturidade do produto (vale igual para todo mundo), esta
+                // nomeia quem responde pela consulta de dado pessoal de terceiro. O card também
+                // continua aparecendo — anunciar o produto e conceder o acesso são coisas
+                // diferentes. Ver `App\Support\FonteSensivel`.
+                $semLiberacao = ! \App\Support\FonteSensivel::liberada($chave);
                 $selecionavel = $pronta
                     && ! $emJanela
+                    && ! $semLiberacao
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
@@ -851,6 +858,8 @@ class CatalogoFontesAvulsas
         'nome_mae' => 'nome da mãe',
         'nome_pai' => 'nome do pai',
         'uf_nascimento' => 'UF de nascimento',
+        'nacionalidade' => 'nacionalidade',
+        'estado_civil' => 'estado civil',
         'uf' => 'UF de domicílio',
         'ano' => 'ano-base',
     ];

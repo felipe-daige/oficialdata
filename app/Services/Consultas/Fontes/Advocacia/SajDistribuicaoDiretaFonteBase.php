@@ -282,8 +282,62 @@ abstract class SajDistribuicaoDiretaFonteBase implements Fonte, FonteDocumentoVi
             'rg' => $this->identidade($alvo),
             'genero' => $this->genero($alvo),
             'birthdate' => $this->dataIso(trim((string) ($alvo['birthdate'] ?? ''))),
+            'estado_civil' => $this->codigoEstadoCivil($alvo),
+            'nacionalidade_codigo' => $this->codigoNacionalidade($alvo),
             default => trim((string) ($alvo[$campo] ?? '')),
         };
+    }
+
+    /**
+     * Estado civil no CÓDIGO do portal, traduzido do rótulo que o cadastro guarda.
+     *
+     * 🔴 A tabela é POR TRIBUNAL e não dá para compartilhar: no TJAL "Divorciado" é `5` e no TJSP
+     * é `5` também, mas o TJSP tem 11 opções (com dois "Solteiro", `1` e `8`) onde o TJAL tem 8, e
+     * `8` no TJAL é "União Estável". Mandar o código do vizinho declararia outro estado civil da
+     * pessoa no pedido.
+     *
+     * Rótulo que não está na tabela devolve '' — e aí `aplicavelPara()` recusa o alvo dizendo que
+     * falta o campo, em vez de protocolar um dado errado sobre alguém.
+     */
+    protected function codigoEstadoCivil(array $alvo): string
+    {
+        $rotulo = trim((string) ($alvo['estado_civil'] ?? ''));
+
+        if ($rotulo === '') {
+            return '';
+        }
+
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT', $rotulo);
+        $chave = mb_strtolower(trim($ascii !== false ? $ascii : $rotulo));
+
+        return (string) ($this->codigosEstadoCivil()[$chave] ?? '');
+    }
+
+    /** Nacionalidade no código do portal, pela mesma razão e com o mesmo cuidado do estado civil. */
+    protected function codigoNacionalidade(array $alvo): string
+    {
+        $rotulo = trim((string) ($alvo['nacionalidade'] ?? ''));
+
+        if ($rotulo === '') {
+            return '';
+        }
+
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT', $rotulo);
+        $chave = mb_strtolower(trim($ascii !== false ? $ascii : $rotulo));
+
+        return (string) ($this->codigosNacionalidade()[$chave] ?? '');
+    }
+
+    /** Rótulo (sem acento, minúsculo) => código do portal. Vazio quando o tribunal não pede. */
+    protected function codigosNacionalidade(): array
+    {
+        return [];
+    }
+
+    /** Rótulo (sem acento, minúsculo) => código do portal. Vazio quando o tribunal não pede. */
+    protected function codigosEstadoCivil(): array
+    {
+        return [];
     }
 
     /**
@@ -511,13 +565,23 @@ abstract class SajDistribuicaoDiretaFonteBase implements Fonte, FonteDocumentoVi
     private function divergencia(array $data): ?string
     {
         $registros = $this->texto($data['registros'] ?? null);
+        // 🔴 Duas frases dizem a natureza, e cada tribunal usa uma. O TJSP/TJMS a escrevem no
+        // cabeçalho dos registros pesquisados; o TJAL escreve "feitos do Estado de Alagoas" nos
+        // TRÊS modelos e só separa cível de criminal em "a pesquisa acima refere-se a …".
+        // Conferir só a primeira deixaria passar receber criminal tendo pedido cível.
+        $refereSe = $this->texto($data['refere_se'] ?? null);
         $natureza = $this->natureza();
+        $declaradas = array_values(array_filter([$registros, $refereSe], fn ($f) => $f !== ''));
 
-        // Registros ilegíveis NÃO acusam divergência: seria trocar um erro por outro. Tribunal sem
+        // Natureza ilegível NÃO acusa divergência: seria trocar um erro por outro. Tribunal sem
         // padrão medido também não — ver `natureza()`.
-        if ($natureza !== null && $registros !== '' && preg_match($natureza, $registros) !== 1) {
-            return "O TJSP devolveu uma certidão de outra natureza ({$registros}). Ela não vale como "
-                .'a certidão pedida, e por isso não é apresentada como resultado.';
+        if ($natureza !== null
+            && $declaradas !== []
+            && ! array_filter($declaradas, fn ($f) => preg_match($natureza, $f) === 1)) {
+            $sigla = strtoupper($this->tribunal());
+
+            return "O {$sigla} devolveu uma certidão de outra natureza (".implode(' · ', $declaradas).'). '
+                .'Ela não vale como a certidão pedida, e por isso não é apresentada como resultado.';
         }
 
         $naCertidao = $this->texto($data['documento_certidao'] ?? null);

@@ -94,7 +94,11 @@ class SajCertidoesProvider implements ConsultaProvider
         $csrf = $this->csrf($formulario);
         $campos = $this->camposDoFormulario($formulario, 'downloadForm');
 
-        if ($csrf === null || $campos === []) {
+        // 🔴 `_csrf` é do TJSP/TJMS, NÃO do SAJ. O `www2.tjal.jus.br` não declara o campo em
+        // página nenhuma (medido 2026-09-12), e exigir o token aqui fazia o tribunal inteiro
+        // morrer em `retry` antes da primeira requisição. Quem manda no corpo é o FORMULÁRIO:
+        // sem o campo declarado, o par nem chega a ser montado no laço abaixo.
+        if ($campos === []) {
             return $this->resposta('retry', 'O SAJ não entregou o formulário de download.');
         }
 
@@ -102,7 +106,7 @@ class SajCertidoesProvider implements ConsultaProvider
         // mesmo código servir TJSP e TJMS: o download do TJMS pede só número e data, e mandar
         // pessoa e documento ali seria inventar contrato com a origem.
         $conhecidos = [
-            '_csrf' => $csrf,
+            '_csrf' => (string) $csrf,
             'entity.nuPedido' => (string) ($params['numero_pedido'] ?? ''),
             'entity.dtPedido' => $this->dataDaTela((string) ($params['pedido_data'] ?? '')),
             'entity.tpPessoa' => $pf ? 'F' : 'J',
@@ -138,6 +142,7 @@ class SajCertidoesProvider implements ConsultaProvider
                 'emissao_data' => $certidao->emissao(),
                 'nada_consta' => $certidao->nadaConsta(),
                 'registros' => $certidao->registros(),
+                'refere_se' => $certidao->refereSe(),
                 'data_base' => $certidao->dataBase(),
                 'validade_dias' => $certidao->validadeDias(),
                 'documento_certidao' => $certidao->documento(),
@@ -171,7 +176,8 @@ class SajCertidoesProvider implements ConsultaProvider
         $formulario = $this->pegar($urlFormulario, $jar)?->body() ?? '';
         $csrf = $this->csrf($formulario);
 
-        if ($csrf === null) {
+        // Sem `_csrf` no TJAL (ver `obter()`): quem atesta que a página chegou é a própria página.
+        if (trim($formulario) === '') {
             return $this->resposta('retry', 'O SAJ não entregou o formulário de pedido.');
         }
 
@@ -187,7 +193,7 @@ class SajCertidoesProvider implements ConsultaProvider
             ['entity.solicitante.deEmail', $email],
             ['entity.solicitante.nmSolicitante', $nome],
             ['entity.tpPessoa', $tpPessoa],
-        ], $jar, $urlFormulario, ['X-CSRF-Token' => $csrf, 'X-Requested-With' => 'XMLHttpRequest']);
+        ], $jar, $urlFormulario, $this->cabecalhosAjax($csrf));
 
         if ($aviso === null) {
             return $this->resposta('retry', 'O SAJ não respondeu à conferência de avisos do pedido.');
@@ -223,11 +229,10 @@ class SajCertidoesProvider implements ConsultaProvider
             ['entity.tpPessoa', $tpPessoa],
             ['entity.nmPesquisa', $nome],
             [$campoDocumento, $documentoTela],
-        ], $this->camposPf($params), [
+        ], $this->camposPf($params), $csrf !== null ? [['_csrf', $csrf]] : [], [
             ['uuidCaptcha', $uuid],
             ['entity.solicitante.deEmail', $email],
             ['confirmacaoInformacoes', 'true'],
-            ['_csrf', $csrf],
             ['recaptcha_response_token', $token],
         ]), $jar, $urlFormulario, [], false);
 
@@ -307,6 +312,16 @@ class SajCertidoesProvider implements ConsultaProvider
             'nome_mae' => 'entity.nmMae',
             'nome_pai' => 'entity.nmPai',
             'birthdate' => 'entity.dtNascimento',
+            // Exigidos pelo TJAL e por mais nenhum SAJ medido até aqui. Quem decide se vão é o
+            // `camposPfDoModelo()` da fonte, então declarar o par aqui não muda TJSP nem TJMS.
+            // A nacionalidade é campo de TEXTO na tela; o estado civil é SELECT, e o valor tem de
+            // ser o CÓDIGO do tribunal — a fonte o traduz, porque a tabela muda de portal.
+            // 🔴 O par do widget `spwInputSelect`: o TEXTO sozinho é recusado ("O campo
+            // Nacionalidade deve ser preenchido", medido 2026-09-12) porque quem vale é o
+            // CÓDIGO. Vão os dois, como a tela manda.
+            'nacionalidade_codigo' => 'entity.nacionalidade.cdNacionalidade',
+            'nacionalidade' => 'entity.nacionalidade.deNacionalidade',
+            'estado_civil' => 'entity.estadoCivil.cdEstadoCivil',
         ];
 
         $pares = [];
@@ -323,12 +338,10 @@ class SajCertidoesProvider implements ConsultaProvider
         return $pares;
     }
 
-    private function uuidCaptcha(string $base, string $csrf, CookieJar $jar, string $referer): ?string
+    private function uuidCaptcha(string $base, ?string $csrf, CookieJar $jar, string $referer): ?string
     {
-        $resposta = $this->postar($base.'/sco/captchaControleAcesso.do', [['uuidCaptcha', '']], $jar, $referer, [
-            'X-CSRF-Token' => $csrf,
-            'X-Requested-With' => 'XMLHttpRequest',
-        ]);
+        $resposta = $this->postar($base.'/sco/captchaControleAcesso.do', [['uuidCaptcha', '']], $jar, $referer,
+            $this->cabecalhosAjax($csrf));
         $uuid = trim((string) (json_decode($resposta?->body() ?? '', true)['uuidCaptcha'] ?? ''));
 
         return $uuid !== '' ? $uuid : null;
@@ -405,6 +418,20 @@ class SajCertidoesProvider implements ConsultaProvider
         }
 
         return $campos;
+    }
+
+    /**
+     * Cabeçalhos das chamadas AJAX do SAJ. O `X-CSRF-Token` entra só quando o portal emite o
+     * token — mandá-lo vazio ao TJAL seria inventar contrato com a origem.
+     *
+     * @return array<string, string>
+     */
+    private function cabecalhosAjax(?string $csrf): array
+    {
+        return array_filter([
+            'X-CSRF-Token' => $csrf,
+            'X-Requested-With' => 'XMLHttpRequest',
+        ], fn ($v) => $v !== null);
     }
 
     private function csrf(string $html): ?string
