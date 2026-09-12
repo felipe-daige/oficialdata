@@ -62,6 +62,61 @@ class RpaCanarioCommand extends Command
         'cndt' => ['rotulo' => 'CNDT / TST', 'fontes' => ['cndt']],
     ];
 
+    /**
+     * Prefixo do marcador "a forma deste alvo já foi aferida hoje".
+     *
+     * 🔴 Existe por causa de 2026-09-12: o portal do RI Digital ficou inalcançável das 05:00 às
+     * 08:00 de São Paulo (quatro rotas seguidas morrendo em `Navigation timeout of 45000 ms
+     * exceeded`, nenhuma chegando a ler a página), a corrida diária das 07:20 caiu dentro da janela
+     * e a FORMA ficou 24 h sem vigilância — não porque o canário reprovou, mas porque nunca chegou
+     * à página. Às 08:00 o portal respondia em 220 ms outra vez.
+     *
+     * O marcador é o que permite repescar sem virar cadência: {@see routes/console.php} agenda
+     * slots extras que se APAGAM sozinhos assim que a leitura do dia acontece.
+     */
+    private const CACHE_AFERIDA = 'rpa:canario:forma-aferida:';
+
+    /**
+     * Os códigos que PROVAM que o canário leu a página — e que portanto encerram a aferição do dia.
+     *
+     * 🔴 O critério é "leu", não "passou": quebra de forma e captcha exigido são VEREDITOS sobre a
+     * forma, e repescar depois de um veredito só produziria o mesmo e-mail sobre a mesma quebra. Já
+     * `TIMEOUT`, `RPA_INALCANCAVEL` e as indisponibilidades de origem não são veredito nenhum — a
+     * corrida não aferiu nada e o dia continua em aberto.
+     *
+     * Código novo e desconhecido cai FORA desta lista de propósito: a consequência é uma corrida
+     * extra de graça (o canário não loga e não protocola), enquanto o erro contrário é o silêncio
+     * de 24 h que esta lista existe para impedir.
+     */
+    public const CODIGOS_COM_VEREDITO = [...CndtDisponibilidade::CODIGOS_LAYOUT, 'CAPTCHA_VISIVEL'];
+
+    /**
+     * A forma deste alvo já foi aferida hoje? Lido pelo AGENDAMENTO, não pelo comando.
+     *
+     * Público e estático porque quem pergunta é o `skip()` de `routes/console.php`, avaliado a cada
+     * minuto pelo scheduler — não há comando instanciado ali.
+     */
+    public static function formaAferidaHoje(string $alvo): bool
+    {
+        return Cache::get(self::CACHE_AFERIDA.$alvo) === self::hoje();
+    }
+
+    /** O dia no fuso do OPERADOR, que é o fuso em que os slots foram escolhidos. */
+    private static function hoje(): string
+    {
+        return now()->timezone(HoraBr::FUSO)->toDateString();
+    }
+
+    /**
+     * Guarda a DATA, nunca um booleano: a virada da meia-noite passa a ser comparação de string, em
+     * vez de depender de o TTL vencer no instante exato. As 36 h cobrem o dia com folga e somem
+     * sozinhas — marcador esquecido não cancela a corrida de amanhã.
+     */
+    private function marcarFormaAferida(string $alvo): void
+    {
+        Cache::put(self::CACHE_AFERIDA.$alvo, self::hoje(), now()->addHours(36));
+    }
+
     public function handle(RpaClient $rpa): int
     {
         if (! config('rpa.canario.ativo', true)) {
@@ -107,6 +162,9 @@ class RpaCanarioCommand extends Command
             }
 
             if ($estado === EstadoLeitura::SUCESSO) {
+                // A leitura do dia aconteceu: os slots de repescagem do agendamento se apagam.
+                $this->marcarFormaAferida($alvo);
+
                 // 🔴 Corrida verde REAPROVA a fonte, e não só imprime bonito. O disjuntor vence em
                 // 10 min mas o streak dura 180: sem zerar aqui, a fonte voltava ao catálogo com 3
                 // falhas já contadas e a primeira intercorrência seguinte a derrubava de novo. A
@@ -135,6 +193,12 @@ class RpaCanarioCommand extends Command
                 'quebradas' => $quebradas,
                 'versao_seletores' => $resultado['versaoSeletores'] ?? null,
             ]);
+
+            // Veredito sobre a forma também encerra o dia — o canário leu a página, e a
+            // repescagem repetiria o mesmo aviso sobre a mesma quebra.
+            if (in_array($codigo, self::CODIGOS_COM_VEREDITO, true)) {
+                $this->marcarFormaAferida($alvo);
+            }
 
             $this->error("Canário FALHOU ({$codigo}): ".(implode(', ', $quebradas) ?: ($resultado['mensagem'] ?? 'sem detalhe')));
 

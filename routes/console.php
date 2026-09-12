@@ -7,6 +7,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+use App\Console\Commands\RpaCanarioCommand;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
@@ -112,6 +113,28 @@ Schedule::command('monitoramento:resumo-semanal')->weeklyOn(1, '07:00')->without
 // timestamps persistidos), então `dailyAt('07:20')` sem isto disparava às 04:20 de São Paulo — o
 // aviso de 2026-08-22 chegou de madrugada, que é justamente o contrário do que este horário quer.
 Schedule::command('rpa:canario --alvo=onr')->dailyAt('07:20')->timezone('America/Sao_Paulo')->withoutOverlapping();
+
+// 🔴 REPESCAGEM — não é cadência maior, é a mesma corrida diária insistindo enquanto a leitura do
+// dia não aconteceu. Em 2026-09-12 o portal do RI Digital ficou inalcançável das 05:00 às 08:00 de
+// São Paulo (quatro rotas seguidas morrendo em `Navigation timeout of 45000 ms exceeded`, nenhuma
+// chegando a LER a página); a corrida das 07:20 caiu dentro da janela e devolveu `TIMEOUT`, e a
+// forma ficou 24 h sem vigilância. Às 08:00 o portal respondia em 220 ms outra vez.
+//
+// O argumento da corrida diária continua de pé — layout de ASPX muda em deploy do ONR, não em
+// minutos, e é por isso que a CNDT é de 10 em 10 e esta não. O que mudou é que a corrida que NÃO
+// LEU a página não conta como aferição: o `skip()` apaga estes slots no instante em que uma corrida
+// lê o portal, inclusive quando o veredito dela é "forma quebrada"
+// ({@see RpaCanarioCommand::CODIGOS_COM_VEREDITO}). No dia normal o custo é zero corridas extras.
+//
+// Os slots param às 13:20 de propósito: repescar de noite descobriria a quebra com o operador
+// dormindo, que é justamente o que o horário das 07:20 evita.
+foreach (['09:20', '11:20', '13:20'] as $repescagem) {
+    Schedule::command('rpa:canario --alvo=onr')
+        ->dailyAt($repescagem)
+        ->timezone('America/Sao_Paulo')
+        ->withoutOverlapping()
+        ->skip(fn () => RpaCanarioCommand::formaAferidaHoje('onr'));
+}
 
 // 🔴 A CNDT é vigiada a cada 10 MINUTOS, não uma vez por dia — e o motivo é uma quebra medida.
 // Em 2026-09-04 o TST trocou a stack do portal às ~17h; a corrida diária tinha rodado às 07:20,

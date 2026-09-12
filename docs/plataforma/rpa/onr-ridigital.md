@@ -714,6 +714,26 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
 
 ## 8. Log
 
+- **2026-09-12 (o portal sumiu por 3 h, e a corrida do dia foi desperdiçada)** — Das **05:00 às
+  08:00 de São Paulo** o `ridigital.org.br` ficou inalcançável do contêiner: quatro rotas seguidas
+  (`sessao/manter` às 08:01, 09:01, 10:01 UTC e `onr/canario` às 10:20 UTC) morreram em
+  `Navigation timeout of 45000 ms exceeded`, nenhuma chegando a LER a página. **Não era forma, não
+  era o nosso IP.** Provas: às 13:00 UTC o mesmo `sessao/manter` gravou sessão em 3,8 s; `curl` do
+  host e `fetch` de dentro do `oficialdata-rpa-1` devolveram `200` em ~200 ms (egresso `direto`,
+  sem proxy); e o canário rodado à mão fechou **11 de 11 checagens verdes** com seletores
+  `2026-09-01.1`. Não é janela diária de manutenção: a mesma faixa em 09-10 e 09-11 respondeu em
+  2,0–2,2 s. Precedente idêntico em **2026-09-06** (`TIMEOUT` às 10:20 e 11:17 UTC).
+  **Custo do episódio: R$ 0** — `consulta_resultados` na janela tem **0 linhas**, nenhum cliente
+  bateu na fonte parada, nada a estornar. O disjuntor abriu por 15 min (`falhas_seguidas: 2`) e
+  reabriu sozinho, como projetado.
+  🔴 **O defeito real não foi a queda, foi o tiro único.** A corrida diária das 07:20 caiu dentro
+  da janela e a forma ficou 24 h sem vigilância — se o layout tivesse mudado no mesmo dia, quem
+  descobriria era o cliente. Corrigido: `RpaCanarioCommand::formaAferidaHoje()` só marca o dia como
+  aferido quando houve **veredito sobre a forma** (sucesso, `CODIGOS_LAYOUT` ou `CAPTCHA_VISIVEL`);
+  `TIMEOUT`/`RPA_INALCANCAVEL`/indisponibilidade de origem não aferem nada. Três repescagens
+  (09:20/11:20/13:20) carregam `->skip()` nesse marcador — **zero corridas extras no dia normal**,
+  e nada de virar cadência de 10 min como a CNDT (o argumento contra segue de pé: ASPX muda em
+  deploy do ONR, não em minutos). Testes: `tests/Feature/Rpa/CanarioRetryDiarioTest.php` (11).
 - **2026-09-12 (a conta PJ existe)** — Conta corporativa criada no RI Digital e autenticada com o
   e-CNPJ `F D D SERVICOS LTDA:63112970000107` — o MESMO `.pfx` que já servia gov.br e JUCESP, já
   dentro do banco NSS do container (conferido no dia; emissor `CN=Autoridade Certificadora

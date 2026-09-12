@@ -283,7 +283,7 @@ Só depois disso a origem é "inviável", e o motivo tem de vir com a medição.
 | Porta | `app/Services/Rpa/Contracts/PesquisaPreviaProvider.php` + `RpaPesquisaPreviaAdapter` — adapter RPA implementado; o futuro adapter do Web Service troca só esta borda |
 | Três estados | `app/Services/Rpa/EstadoLeitura.php` — enum `SUCESSO`/`VAZIO`/`FALHA` com `deMarcadores()` |
 | Cliente | `app/Services/Rpa/RpaClient.php` — única porta do Laravel para o container |
-| Comandos | `rpa:canario` (agendado 07:20 **de São Paulo** — `->timezone()` explícito, porque `app.timezone` é UTC; R$ 0) · `rpa:sessao` (operador; `--abrir` gasta um login) · `rpa:sessao-importar` (recebe sessão aberta por humano) · `rpa:sessao-manter` (agendado de hora em hora, mantém a janela rolante sem login) |
+| Comandos | `rpa:canario` (agendado 07:20 **de São Paulo** — `->timezone()` explícito, porque `app.timezone` é UTC; R$ 0 — mais 3 repescagens 09:20/11:20/13:20 que se apagam quando a leitura do dia acontece) · `rpa:sessao` (operador; `--abrir` gasta um login) · `rpa:sessao-importar` (recebe sessão aberta por humano) · `rpa:sessao-manter` (agendado de hora em hora, mantém a janela rolante sem login) |
 | Aviso | `app/Notifications/RpaCanarioQuebrouAdmin.php`, com janela anti-repetição |
 | Config | `config/rpa.php` |
 
@@ -480,7 +480,16 @@ desligada, R$ 0): [`onr-ridigital.md`](onr-ridigital.md) §2.6.
   ✅ `rpa:canario`, agendado às **07:20 de São Paulo** (dentro do expediente cartorário, antes do
   primeiro pedido do dia). 🔴 O `->timezone('America/Sao_Paulo')` é obrigatório: `app.timezone` é
   UTC — sem ele o `dailyAt('07:20')` dispara **04:20** daqui, e o alerta chega para operador
-  dormindo (foi o que aconteceu em 2026-08-22). **11 checagens, R$ 0 por corrida** — não faz login e não protocola: abre `Acesso.aspx` em
+  dormindo (foi o que aconteceu em 2026-08-22).
+  🔴 **A corrida que não LÊ a página não afere nada — e por isso há repescagem** (2026-09-12):
+  o portal ficou inalcançável das 05:00 às 08:00 e a corrida das 07:20 caiu dentro da janela,
+  devolvendo `TIMEOUT`; a forma ficou **24 h sem vigilância**, não por reprovar, mas por nunca
+  chegar à página. Hoje `RpaCanarioCommand::formaAferidaHoje()` marca o dia como aferido **só**
+  quando houve veredito sobre a forma (sucesso, `CODIGOS_LAYOUT` ou `CAPTCHA_VISIVEL`), e os slots
+  de 09:20/11:20/13:20 carregam `->skip()` nesse marcador. Não é cadência maior: no dia normal são
+  **zero** corridas extras, e o argumento contra vigiar de 10 em 10 (layout de ASPX muda em deploy
+  do ONR, não em minutos) segue de pé. Param às 13:20 porque repescar de noite descobriria a quebra
+  com o operador dormindo — o contrário do que o horário das 07:20 quer. **11 checagens, R$ 0 por corrida** — não faz login e não protocola: abre `Acesso.aspx` em
   contexto **anônimo** e confere seletor crítico, `maxlength` de e-mail e senha, `__VIEWSTATE`, o
   reCAPTCHA **não exigido** (ausente ou oculto) e o texto do modal de recusa. Falha abre alerta ao
   admin, com janela anti-repetição de 6 h.
