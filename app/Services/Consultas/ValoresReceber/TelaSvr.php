@@ -37,6 +37,26 @@ class TelaSvr
     /** @var list<string> */
     public const EXTENSOES = ['pdf', 'png', 'jpg', 'jpeg', 'webp'];
 
+    public const MAX_VALORES = 30;
+
+    /**
+     * As origens que o SVR exibe, na ordem e com o recorte do manual do BCB para instituições
+     * (item 13, "Tipo de valores que aparecem no SVR"). Lista FECHADA: o valor digitado a partir da
+     * tela precisa cair numa delas, senão o card vira texto livre que ninguém consegue somar.
+     *
+     * @var array<string, string>
+     */
+    public const TIPOS = [
+        'conta_encerrada' => 'Conta corrente ou poupança encerrada com saldo',
+        'cooperativa' => 'Cotas de capital ou sobras de cooperativa de crédito',
+        'consorcio' => 'Recursos de consórcio encerrado',
+        'tarifa' => 'Tarifa cobrada indevidamente',
+        'credito' => 'Parcela ou despesa de operação de crédito cobrada',
+        'conta_pagamento' => 'Conta de pagamento encerrada com saldo',
+        'corretora' => 'Conta em corretora ou distribuidora encerrada com saldo',
+        'outros' => 'Outros recursos disponíveis para devolução',
+    ];
+
     public function __construct(private readonly ArquivoUsuarioService $arquivos) {}
 
     /** Só o achado tem o que buscar no SVR. */
@@ -72,6 +92,22 @@ class TelaSvr
             ];
         }
 
+        $valores = [];
+        $total = 0.0;
+        foreach (array_values((array) ($dados[self::FONTE]['svr_valores'] ?? [])) as $indice => $valor) {
+            $total += (float) ($valor['valor'] ?? 0);
+
+            $valores[] = [
+                'instituicao' => (string) ($valor['instituicao'] ?? ''),
+                'valor_formatado' => self::reais((float) ($valor['valor'] ?? 0)),
+                'tipo_rotulo' => self::TIPOS[$valor['tipo'] ?? ''] ?? 'Tipo não informado',
+                'contato' => $valor['contato'] ?? null,
+                'informado_por_nome' => $valor['informado_por_nome'] ?? null,
+                'informado_em' => HoraBr::de($valor['informado_em'] ?? null),
+                'remover_url' => route('app.consulta.svr-valores.remover', [$resultado->getKey(), $indice]),
+            ];
+        }
+
         return [
             'mensagem_cliente' => $this->mensagemCliente($dados),
             'upload_url' => route('app.consulta.svr-tela.enviar', $resultado->getKey()),
@@ -80,6 +116,12 @@ class TelaSvr
             'max_telas' => self::MAX_TELAS,
             'max_mb' => self::MAX_MB,
             'aceita' => '.'.implode(',.', self::EXTENSOES),
+            'valores' => $valores,
+            'total_formatado' => $valores !== [] ? self::reais($total) : null,
+            // Valor sem a tela não tem de onde ter vindo: o formulário só abre depois do anexo.
+            'pode_informar' => $telas !== [] && count($valores) < self::MAX_VALORES,
+            'valor_url' => route('app.consulta.svr-valores.registrar', $resultado->getKey()),
+            'tipos' => self::TIPOS,
         ];
     }
 
@@ -129,6 +171,107 @@ class TelaSvr
 
             return $tela;
         });
+    }
+
+    /**
+     * Grava um valor copiado da tela do SVR. O valor chega já validado pelo controller, exceto a
+     * parte que depende do estado da linha (tela anexada, teto), conferida aqui sob lock.
+     *
+     * @param  array{instituicao: string, valor: float, tipo: string, contato?: ?string}  $valor
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    public function registrarValor(ConsultaResultado $resultado, array $valor, User $ator): array
+    {
+        return DB::transaction(function () use ($resultado, $valor, $ator) {
+            $linha = ConsultaResultado::query()->lockForUpdate()->findOrFail($resultado->getKey());
+            $dados = is_array($linha->resultado_dados) ? $linha->resultado_dados : [];
+
+            if (! self::aplicavel($dados)) {
+                throw ValidationException::withMessages([
+                    'valor' => 'Só se informa valor numa consulta em que o Banco Central apontou valores a receber.',
+                ]);
+            }
+
+            if (((array) ($dados[self::FONTE]['svr_telas'] ?? [])) === []) {
+                throw ValidationException::withMessages([
+                    'valor' => 'Anexe primeiro a tela do SVR que o titular enviou: é dela que o valor vem.',
+                ]);
+            }
+
+            $existentes = array_values((array) ($dados[self::FONTE]['svr_valores'] ?? []));
+
+            if (count($existentes) >= self::MAX_VALORES) {
+                throw ValidationException::withMessages([
+                    'valor' => 'Esta consulta já tem '.self::MAX_VALORES.' valores informados.',
+                ]);
+            }
+
+            $registro = array_filter([
+                'instituicao' => $valor['instituicao'],
+                'valor' => round($valor['valor'], 2),
+                'tipo' => $valor['tipo'],
+                'contato' => $valor['contato'] ?? null,
+                'informado_em' => now()->toIso8601String(),
+                'informado_por' => $ator->id,
+                'informado_por_nome' => $ator->name,
+            ], fn ($campo) => $campo !== null && $campo !== '');
+
+            $dados[self::FONTE]['svr_valores'] = [...$existentes, $registro];
+            $linha->resultado_dados = $dados;
+            $linha->save();
+
+            return $registro;
+        });
+    }
+
+    /** Tira da tabela um valor digitado errado. `false` quando o índice não existe. */
+    public function removerValor(ConsultaResultado $resultado, int $indice): bool
+    {
+        return DB::transaction(function () use ($resultado, $indice) {
+            $linha = ConsultaResultado::query()->lockForUpdate()->findOrFail($resultado->getKey());
+            $dados = is_array($linha->resultado_dados) ? $linha->resultado_dados : [];
+            $valores = array_values((array) ($dados[self::FONTE]['svr_valores'] ?? []));
+
+            if (! array_key_exists($indice, $valores)) {
+                return false;
+            }
+
+            array_splice($valores, $indice, 1);
+            $dados[self::FONTE]['svr_valores'] = $valores;
+            $linha->resultado_dados = $dados;
+            $linha->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * "R$ 1.234,56", "1234,56", "1234.56" e "18,9" viram float. O digitado vem de gente copiando
+     * de uma tela em pt-BR — o ponto de milhar é o caso normal, não a exceção.
+     */
+    public static function valorDigitado(mixed $texto): ?float
+    {
+        $limpo = preg_replace('/[^\d,.]/', '', (string) $texto) ?? '';
+
+        if ($limpo === '' || ! preg_match('/\d/', $limpo)) {
+            return null;
+        }
+
+        if (str_contains($limpo, ',')) {
+            $limpo = str_replace(['.', ','], ['', '.'], $limpo);
+        } elseif (substr_count($limpo, '.') > 1 || preg_match('/\.\d{3}$/', $limpo)) {
+            // "1.234" sem vírgula é milhar, não 1,234.
+            $limpo = str_replace('.', '', $limpo);
+        }
+
+        return is_numeric($limpo) ? (float) $limpo : null;
+    }
+
+    private static function reais(float $valor): string
+    {
+        return 'R$ '.number_format($valor, 2, ',', '.');
     }
 
     /** Caminho da tela `$indice`, só se ela pertence ao usuário e ainda existe no disco. */

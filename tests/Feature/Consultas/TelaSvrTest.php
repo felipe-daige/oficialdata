@@ -197,3 +197,131 @@ it('tela apagada em Meus Arquivos deixa de ser oferecida como disponível', func
         ->get(route('app.consulta.svr-tela.baixar', [$resultado->id, 0]))
         ->assertNotFound();
 });
+
+function anexarTelaSvr($teste, User $user, ConsultaResultado $resultado): void
+{
+    $teste->actingAs($user)->post(route('app.consulta.svr-tela.enviar', $resultado->id), [
+        'arquivo' => UploadedFile::fake()->create('svr.pdf', 50, 'application/pdf'),
+    ], ['Accept' => 'application/json'])->assertOk();
+}
+
+/**
+ * Parte 2a: quem anexou a tela copia dela banco, valor e tipo, e o card mostra a tabela. A leitura
+ * automática do PDF vem depois e só PRÉ-PREENCHE este mesmo formulário.
+ */
+it('registra o valor informado a partir da tela e o card mostra a tabela com total', function () {
+    $user = User::factory()->create();
+    $resultado = resultadoBcb($user);
+    anexarTelaSvr($this, $user, $resultado);
+
+    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), [
+        'instituicao' => 'Banco do Brasil',
+        'valor' => 'R$ 1.234,56',
+        'tipo' => 'conta_encerrada',
+        'contato' => '4004-0001',
+    ])->assertOk()->assertJsonPath('success', true);
+
+    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), [
+        'instituicao' => 'Nubank',
+        'valor' => '18,9',
+        'tipo' => 'tarifa',
+    ])->assertOk();
+
+    $gravados = $resultado->fresh()->resultado_dados['bcb_valores_receber']['svr_valores'];
+
+    expect($gravados)->toHaveCount(2)
+        ->and($gravados[0]['valor'])->toBe(1234.56)
+        ->and($gravados[0]['informado_por'])->toBe($user->id)
+        ->and($gravados[1]['valor'])->toBe(18.9)
+        ->and($gravados[1])->not->toHaveKey('contato');
+
+    $svr = blocoBcbDe($resultado)['svr'];
+
+    expect($svr['valores'][0]['instituicao'])->toBe('Banco do Brasil')
+        ->and($svr['valores'][0]['valor_formatado'])->toBe('R$ 1.234,56')
+        ->and($svr['valores'][0]['tipo_rotulo'])->toBe('Conta corrente ou poupança encerrada com saldo')
+        ->and($svr['valores'][0]['contato'])->toBe('4004-0001')
+        ->and($svr['total_formatado'])->toBe('R$ 1.253,46')
+        ->and($svr['pode_informar'])->toBeTrue();
+});
+
+it('valor só entra com tela anexada, tipo da lista do BCB e número positivo', function () {
+    $user = User::factory()->create();
+    $resultado = resultadoBcb($user);
+
+    $valido = ['instituicao' => 'Banco do Brasil', 'valor' => '10,00', 'tipo' => 'tarifa'];
+
+    // Sem a tela não há de onde o valor veio.
+    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), $valido)
+        ->assertUnprocessable();
+    expect(blocoBcbDe($resultado)['svr']['pode_informar'])->toBeFalse();
+
+    anexarTelaSvr($this, $user, $resultado);
+
+    foreach ([
+        ['tipo' => 'poupanca_inventada'],
+        ['valor' => '0'],
+        ['valor' => 'muito dinheiro'],
+        ['instituicao' => ''],
+    ] as $invalido) {
+        $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), [...$valido, ...$invalido])
+            ->assertUnprocessable();
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), $valido)
+        ->assertNotFound();
+
+    expect($resultado->fresh()->resultado_dados['bcb_valores_receber'])->not->toHaveKey('svr_valores');
+});
+
+it('remove um valor digitado errado, só pelo dono', function () {
+    $user = User::factory()->create();
+    $resultado = resultadoBcb($user);
+    anexarTelaSvr($this, $user, $resultado);
+
+    foreach (['Banco A', 'Banco B'] as $banco) {
+        $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), [
+            'instituicao' => $banco, 'valor' => '5,00', 'tipo' => 'outros',
+        ])->assertOk();
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->deleteJson(route('app.consulta.svr-valores.remover', [$resultado->id, 0]))
+        ->assertNotFound();
+
+    $this->actingAs($user)
+        ->deleteJson(route('app.consulta.svr-valores.remover', [$resultado->id, 0]))
+        ->assertOk();
+
+    $restantes = $resultado->fresh()->resultado_dados['bcb_valores_receber']['svr_valores'];
+
+    expect($restantes)->toHaveCount(1)
+        ->and($restantes[0]['instituicao'])->toBe('Banco B');
+
+    $this->actingAs($user)
+        ->deleteJson(route('app.consulta.svr-valores.remover', [$resultado->id, 5]))
+        ->assertNotFound();
+});
+
+it('a página do lote desenha o aviso, a tabela com total e o formulário', function () {
+    $user = User::factory()->create();
+    $resultado = resultadoBcb($user);
+    anexarTelaSvr($this, $user, $resultado);
+
+    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), [
+        'instituicao' => 'Banco do Brasil', 'valor' => '1.234,56', 'tipo' => 'conta_encerrada',
+    ])->assertOk();
+
+    $this->actingAs($user)
+        ->get("/app/consulta/lote/{$resultado->consulta_lote_id}")
+        ->assertOk()
+        ->assertSee('Quanto é e em qual banco')
+        ->assertSee('Nem o OficialData nem você podem consultar esses valores no lugar do titular')
+        ->assertSee('Banco do Brasil')
+        ->assertSee('R$ 1.234,56')
+        ->assertSee('Conta corrente ou poupança encerrada com saldo')
+        ->assertSee('Adicionar outro valor')
+        ->assertSee('Copiados da tela do SVR enviada pelo titular por '.$user->name, false)
+        ->assertDontSee('@if', false);
+});

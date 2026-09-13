@@ -376,4 +376,4 @@ tags: [backlog]
 
 - [x] 2026-09-09 — Plano personalizado privado com consumo grátis, mensalidade e prazo por usuário ([regras](comercial/precos-planos/README.md)); badge removido durante a espera.
 
-- [ ] 2026-09-13 — **BCB: ler valor, banco e tipo da tela do SVR anexada** (parte 2). O anexo já está no card ([estado atual](produtos/busca-de-bens/estado-atual.md)); falta amostra real do SVR logado para a leitura.
+- [ ] 2026-09-13 — **BCB: ler o PDF da tela do SVR e pré-preencher os valores** (parte 2b). Anexo e digitação já estão no card ([estado atual](produtos/busca-de-bens/estado-atual.md)); falta amostra real do SVR logado.

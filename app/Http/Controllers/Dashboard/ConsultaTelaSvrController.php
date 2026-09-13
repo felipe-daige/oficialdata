@@ -11,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -43,6 +45,50 @@ class ConsultaTelaSvrController extends Controller
             'success' => true,
             'tela' => ['nome' => $tela['nome_original']],
         ]);
+    }
+
+    /** Valor copiado da tela anexada: banco, valor, tipo (lista do BCB) e contato opcional. */
+    public function registrarValor(Request $request, int $resultado): JsonResponse
+    {
+        $linha = $this->resultadoDoUsuario($resultado);
+
+        $validado = $request->validate([
+            'instituicao' => ['required', 'string', 'max:150'],
+            'valor' => ['required', 'string', 'max:30'],
+            'tipo' => ['required', 'string', Rule::in(array_keys(TelaSvr::TIPOS))],
+            'contato' => ['nullable', 'string', 'max:150'],
+        ], [
+            'instituicao.required' => 'Informe o banco ou a instituição que deve o valor.',
+            'valor.required' => 'Informe o valor que aparece na tela.',
+            'tipo.required' => 'Escolha o tipo de valor que aparece na tela.',
+            'tipo.in' => 'Escolha um dos tipos de valor do Banco Central.',
+        ]);
+
+        $valor = TelaSvr::valorDigitado($validado['valor']);
+
+        if ($valor === null || $valor <= 0 || $valor > 100_000_000) {
+            throw ValidationException::withMessages([
+                'valor' => 'Informe o valor como aparece na tela, por exemplo 1.234,56.',
+            ]);
+        }
+
+        $this->telas->registrarValor($linha, [
+            'instituicao' => trim($validado['instituicao']),
+            'valor' => $valor,
+            'tipo' => $validado['tipo'],
+            'contato' => trim((string) ($validado['contato'] ?? '')) ?: null,
+        ], $this->ator());
+
+        return response()->json(['success' => true]);
+    }
+
+    public function removerValor(int $resultado, int $indice): JsonResponse
+    {
+        $linha = $this->resultadoDoUsuario($resultado);
+
+        abort_unless($this->telas->removerValor($linha, $indice), 404);
+
+        return response()->json(['success' => true]);
     }
 
     public function baixar(Request $request, int $resultado, int $indice): StreamedResponse|BinaryFileResponse

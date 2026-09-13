@@ -1172,6 +1172,12 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
   `App\Services\Consultas\ValoresReceber\TelaSvr` + `ConsultaTelaSvrController`
   (`app.consulta.svr-tela.enviar`/`.baixar`). 8 testes em `tests/Feature/Consultas/TelaSvrTest.php`.
   **Falta:** ler valor/banco/tipo da tela anexada — sem amostra real do SVR logado ainda.
+  **Mesmo dia, parte 2a:** com a tela anexada, quem anexou copia dela banco, valor, tipo e contato
+  (`svr_valores[]`, lista FECHADA dos 8 tipos do item 13 do manual do BCB) e o card mostra a tabela
+  com total e o nome de quem digitou. Valor sem tela é recusado — é dela que o número vem. O card
+  também diz ao usuário final por que ninguém busca o valor no lugar do titular (acesso pessoal,
+  sigilo bancário). Rotas `app.consulta.svr-valores.registrar`/`.remover`; 12 testes no total.
+  **Parte 2b (depende da amostra):** ler o PDF anexado e PRÉ-PREENCHER este formulário.
 
 - [x] **2026-09-05 — Legibilidade do dossiê e acervo:** apoio em 14 px, dados em 16 px, campos
   com rótulos e valores separados, ações com mais espaço e tabela mobile empilhada; build,

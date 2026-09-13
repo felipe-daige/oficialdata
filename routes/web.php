@@ -1313,6 +1313,14 @@ Route::middleware([
         Route::get('/resultado/{resultado}/svr-tela/{indice}', [\App\Http\Controllers\Dashboard\ConsultaTelaSvrController::class, 'baixar'])
             ->whereNumber('resultado')->whereNumber('indice')
             ->name('svr-tela.baixar');
+        // Valores copiados da tela anexada (banco, valor, tipo). Só com tela anexada — é dela que vêm.
+        Route::post('/resultado/{resultado}/svr-valores', [\App\Http\Controllers\Dashboard\ConsultaTelaSvrController::class, 'registrarValor'])
+            ->whereNumber('resultado')
+            ->middleware('throttle:60,1,resultado-svr-valores')
+            ->name('svr-valores.registrar');
+        Route::delete('/resultado/{resultado}/svr-valores/{indice}', [\App\Http\Controllers\Dashboard\ConsultaTelaSvrController::class, 'removerValor'])
+            ->whereNumber('resultado')->whereNumber('indice')
+            ->name('svr-valores.remover');
 
         // Página HTML do painel mudou para /app/consultas (fora deste grupo, logo acima).
         // /painel e /nova ficam como 301 pra não quebrar link salvo/indexado. Nome explícito
