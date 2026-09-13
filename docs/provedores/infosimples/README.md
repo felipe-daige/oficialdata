@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-11
+atualizado: 2026-09-13
 owner: Claude
 tags: [provedor, infosimples, contrato, pago]
 ---
@@ -330,7 +330,7 @@ Smokes de 2026-07-23/24 com CPF real (`CONSULTAS_INFOSIMPLES_TESTE_CPFS`) e CNPJ
 | Fonte | Slug | Params confirmados | Contrato real | Preço |
 |---|---|---|---|---|
 | `cadastro_pf` | `receita-federal/cpf` | `cpf` + `birthdate` (ISO `AAAA-MM-DD`) | ✅ `data[0]`: `nome`, `nome_civil`, `nome_social`, `situacao_cadastral`, `normalizado_data_nascimento`, `normalizado_data_inscricao`, `ano_obito` (**`0` = vivo**, não `null` — `filled()` dá falso-positivo), `site_receipt`. PF-only | 0,24 |
-| `bcb_valores_receber` | `bcb/valores-receber` | PF: `cpf` + `data_nascimento` (ISO) · PJ: `cnpj` + `data_abertura_empresa` (ISO, = `data_inicio_atividade` do cadastro) | ✅ `data[0]`: `mensagem`, `possui_valores_receber`, `site_receipt`. **`612` = sem valores = Negativa** (billable). Só informa SE existem valores — não informa saldo, instituição nem resgate | 0,20 |
+| `bcb_valores_receber` | `bcb/valores-receber` | PF: `cpf` + `data_nascimento` (ISO) · PJ: `cnpj` + `data_abertura_empresa` (ISO, = `data_inicio_atividade` do cadastro) | ✅ `data[0]`: `mensagem`, `possui_valores_receber`, `site_receipt`. **`612` = sem valores = Negativa** (billable), com `site_receipts`. 🔴 **O `200` com valores vem com `site_receipt: null` e `site_receipts: []`** (smoke 2026-09-13): o achado não tem documento da origem, e a fonte declara `FonteSemComprovanteDaOrigem` para sair com comprovante nosso. Só informa SE existem valores — não informa saldo, instituição nem resgate | 0,20 |
 | `pgfn_devedores` | `receita-federal/pgfn/devedores` | `cpf`/`cnpj` | ✅ **`200` = o alvo ESTÁ na lista** (`data[0]`: `naturezas_debitos[]{descricao,total,debitos[]{inscricao,valor_divida}}`, `total_divida`, `total_tributario`, `total_nao_tributario`, `nome`, `municipio`, `uf`) · **`612` = não consta = Negativa** (billable). Medido no ledger em 2026-09-08: 19× `612` e 1× `200` (CPF com R$ 1.493,09 de Simples Nacional inscrito) — o `200` é do DEVEDOR, não do nada consta. ⚠️ no `612` a origem **não** entrega print e o `site_receipt` é o HTML *sintetizado* da InfoSimples — o comprovante arquivado diz "arquivo de visualização de consulta sintetizado", não é documento da PGFN | **0,30** (remedido 2026-09-02; era 0,26 com 5 chamadas) |
 | `tcu_cnp` | `tcu/cnp` | `cpf`/`cnpj` | ✅ `data[0]`: `conseguiu_emitir_certidao_negativa`, `cpf_cnpj`, `data_emissao`, `data_validade`, `hora_emissao`, `codigo_controle`, `requerente`, `site_receipt` | 0,24 |
 | `tcu_cni_inidoneo` | `tcu/cni` + **`tipo_relacao=1`** | `cpf` ou `cnpj` | ✅ `data[0]`: `codigo_controle`, `conseguiu_emitir_certidao_negativa`, `cpf_cnpj`, `data_emissao`, `data_validade`, `mensagem`, `nome`, `normalizado_cpf_cnpj`, `titulo`, `processos[]{processo,acordao,entrada_cadastro,saida_cadastro}`, `site_receipt` | 0,24 |
@@ -2153,6 +2153,11 @@ certificado-regularidade}`, `incra/sigef/parcelas` · ⬜ `car/imovel`(impl.), `
 
 ## 10. Log
 
+- **2026-09-13 — `bcb/valores-receber` positivo não tem recibo** (smoke R$ 0,20, CPF do lote 628, o
+  primeiro positivo da base): `200` com `site_receipt: null` e `site_receipts: []`. O job só guardava
+  recibo da origem ou evidência de "nada consta", e o achado saía sem comprovante. A fonte passou a
+  implementar `FonteSemComprovanteDaOrigem` + `FonteComprovanteFicha`, o card acende em vermelho
+  ("Valores a receber") e o lote 628 recebeu o comprovante com a hora real da consulta.
 - **2026-07-29 — catálogo bruto substituído.** `../infosimples.md` deixou de ser o dump da página
   pública (860 slugs, v2.2.37) e passou a ser a listagem do painel autenticado: **810 slugs com o
   flag de acesso** (203 restritos). Diff: 59 saíram, 9 entraram — **7 dos removidos estavam no mapa

@@ -93,7 +93,7 @@
                 <tr><td class="muted" style="width:170px;">Fonte</td><td>{{ $fonteLabel }}</td></tr>
                 <tr><td class="muted">Alvo</td><td>{{ $alvoNome !== '' ? $alvoNome : '—' }}</td></tr>
                 <tr><td class="muted">Documento</td><td class="mono">{{ $documento !== '' ? $documento : '—' }}</td></tr>
-                <tr><td class="muted">Data/hora da consulta</td><td>{{ $emitidoEm }}</td></tr>
+                <tr><td class="muted">Data/hora da consulta</td><td>{{ ($consultadoEm ?? null) ?: $emitidoEm }}</td></tr>
                 @if(!empty($codigo))
                     <tr><td class="muted">Código de retorno da origem</td><td>{{ $codigo }}</td></tr>
                 @endif

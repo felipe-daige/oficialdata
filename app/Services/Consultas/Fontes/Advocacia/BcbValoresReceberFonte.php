@@ -2,11 +2,21 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteComprovanteFicha;
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteInfoSimplesBase;
 use DateTimeInterface;
 
-/** Banco Central — existência de valores a receber, por CPF ou CNPJ. */
-class BcbValoresReceberFonte extends FonteInfoSimplesBase
+/**
+ * Banco Central — existência de valores a receber, por CPF ou CNPJ.
+ *
+ * 🔴 **A origem só devolve documento no "sem valores".** O `612` chega com `site_receipts`, e o `200`
+ * com valores chega com `site_receipt: null` e `site_receipts: []` — medido em smoke pago em
+ * 2026-09-13 sobre o CPF do lote 628, o primeiro positivo da base. Por isso a fonte declara
+ * `FonteSemComprovanteDaOrigem`: o job só gera o comprovante nosso quando não há recibo da origem,
+ * então o `612` continua saindo com o documento da InfoSimples e o achado ganha o nosso.
+ */
+class BcbValoresReceberFonte extends FonteInfoSimplesBase implements FonteComprovanteFicha, FonteSemComprovanteDaOrigem
 {
     public function chave(): string
     {
@@ -106,6 +116,31 @@ class BcbValoresReceberFonte extends FonteInfoSimplesBase
         }
 
         return [];
+    }
+
+    /** A origem responde um fato, não uma relação: não há tabela para imprimir. */
+    public function colunasComprovante(): array
+    {
+        return [];
+    }
+
+    public function fichasComprovante(array $bloco): array
+    {
+        $possui = $bloco['possui_valores_receber'] ?? null;
+
+        return [[
+            'titulo' => 'Sistema de Valores a Receber (SVR)',
+            'itens' => [
+                [
+                    'rotulo' => 'Possui valores a receber',
+                    'valor' => $possui === null ? '' : ($possui ? 'Sim' : 'Não'),
+                    // O limite da resposta vai colado no "Sim": sem ele o leitor presume que o
+                    // documento traz quanto é e de qual banco, e ele não traz.
+                    'nota' => 'O Banco Central informa apenas se existem valores. Saldo, instituição '
+                        .'e resgate só aparecem no SVR, acessado pelo próprio titular com conta gov.br.',
+                ],
+            ],
+        ]];
     }
 
     private function dataIso(mixed $valor): ?string

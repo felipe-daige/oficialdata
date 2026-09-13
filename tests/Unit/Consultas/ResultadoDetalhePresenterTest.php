@@ -185,6 +185,39 @@ it('monta blocos das novas fontes públicas com registros e paginação', functi
         ->toBe('Sim');
 });
 
+/**
+ * 🔴 Lote 628, o primeiro BCB positivo da base: o card saía com o acento teal de "fonte entregue"
+ * — lido como verde — sobre um CPF com valores parados no Banco Central, e a linha "Situação
+ * informada: Positiva" deixava o leitor adivinhar o que "positiva" queria dizer.
+ */
+it('BCB com valores a receber acende em vermelho; sem valores não ganha veredito', function () {
+    $presenter = new ResultadoDetalhePresenter;
+
+    $com = bloco($presenter->blocos(resultadoComDados([
+        'bcb_valores_receber' => [
+            'status' => 'Positiva',
+            'possui_valores_receber' => true,
+            'nada_consta' => false,
+            'mensagem' => 'O CPF pesquisado tem valores a receber.',
+        ],
+    ])), 'bcb_valores_receber');
+
+    $sem = bloco($presenter->blocos(resultadoComDados([
+        'bcb_valores_receber' => [
+            'status' => 'Negativa',
+            'possui_valores_receber' => false,
+            'nada_consta' => true,
+        ],
+    ])), 'bcb_valores_receber');
+
+    expect($com['badge'])->toBe(['label' => 'Valores a receber', 'hex' => \App\Support\CertidaoBadge::HEX_IRREGULAR])
+        ->and(collect($com['itens'])->pluck('label')->all())->not->toContain('Situação informada')
+        ->and(collect($com['itens'])->keyBy('label')->get('Possui valores a receber')['valor'])->toBe('Sim')
+        ->and($sem['badge'])->toBeNull()
+        ->and(collect($sem['itens'])->pluck('label')->all())->not->toContain('Situação informada')
+        ->and(collect($sem['itens'])->keyBy('label')->get('Possui valores a receber')['valor'])->toBe('Não');
+});
+
 it('renderiza todas as fontes SP em 200 611 e 612 com comprovante arquivado', function () {
     $fontesLista = [
         'sit_trabalho_escravo',

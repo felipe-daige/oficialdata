@@ -192,6 +192,35 @@ test('BCB valores a receber exige o complemento correto de PF e PJ', function ()
         ->and($ausente['bcb_valores_receber']['comprovante'])->toBe('https://example.test/bcb-vazio.html');
 });
 
+/**
+ * 🔴 No POSITIVO a InfoSimples devolve `site_receipt: null` e `site_receipts: []` (smoke de
+ * 2026-09-13 sobre o CPF do lote 628). O documento da origem só existe no `612` — sem o contrato de
+ * comprovante próprio, justamente o achado saía sem papel nenhum.
+ */
+test('BCB tem comprovante próprio quando a origem não devolve site_receipt', function () {
+    $fonte = new BcbValoresReceberFonte;
+    $bloco = $fonte->normalizar([
+        'data' => [[
+            'mensagem' => 'O CPF pesquisado tem valores a receber.',
+            'possui_valores_receber' => true,
+            'site_receipt' => null,
+        ]],
+        'site_receipts' => [],
+    ])['bcb_valores_receber'];
+
+    expect($fonte)->toBeInstanceOf(\App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem::class)
+        ->and($fonte)->toBeInstanceOf(\App\Services\Consultas\Contracts\FonteComprovanteFicha::class)
+        ->and($fonte->colunasComprovante())->toBe([])
+        ->and($bloco)->not->toHaveKey('comprovante');
+
+    $itens = collect($fonte->fichasComprovante($bloco)[0]['itens'])->keyBy('rotulo');
+
+    expect($itens->get('Possui valores a receber')['valor'])->toBe('Sim')
+        // O rótulo vira o cabeçalho da peça nossa: o Title Case da chave dizia "Bcb Valores Receber".
+        ->and(\App\Services\Consultas\ComprovanteArquivador::rotuloFonte('bcb_valores_receber', '52998224725'))
+        ->toBe('Banco Central Valores a Receber 52998224725');
+});
+
 test('IBAMA autuacoes exige ano e INPI limita a consulta a primeira pagina', function () {
     $ibama = new IbamaAutuacoesFonte;
     $inpi = new InpiMarcasTitularFonte;

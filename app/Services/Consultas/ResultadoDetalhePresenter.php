@@ -3903,13 +3903,25 @@ class ResultadoDetalhePresenter
             ? null
             : CertidaoBadge::classificar($d, true);
 
+        // 🔴 BCB é a exceção dentro do `SEM_VEREDITO`, e só no achado: valor parado no Banco Central
+        // é o que o cliente precisa ver primeiro, e o card saía no teal de "fonte entregue" — lido
+        // como verde — sobre o primeiro positivo da base (lote 628). O rótulo diz o fato, nunca
+        // "Irregular", porque a origem não afirma dívida. A ausência continua sem badge: o BCB
+        // não atesta regularidade de ninguém. A lista segue intacta para o e-mail e as demais
+        // superfícies.
+        if ($chave === 'bcb_valores_receber' && ($d['possui_valores_receber'] ?? null) === true) {
+            $badge = ['label' => 'Valores a receber', 'hex' => CertidaoBadge::HEX_IRREGULAR];
+        }
+
         // Só o TEXTO do badge. "Regular" em cima de um card que avisa "não é certidão" era
         // contradição na mesma caixa — e o badge é o que se lê primeiro.
         if ($badge !== null && $this->ehPesquisaProcessual($chave)) {
             $badge['label'] = $this->rotuloPesquisaProcessual($d, $badge) ?? $badge['label'];
         }
         $itens = [
-            $this->item('Situação informada', $d['status'] ?? null),
+            // No BCB o `status` é o par Positiva/Negativa gravado para o motor, e "Positiva" solta
+            // na tela se lê como certidão positiva. A linha "Possui valores a receber" já diz o fato.
+            $this->item('Situação informada', $chave === 'bcb_valores_receber' ? null : ($d['status'] ?? null)),
             $this->item('Nome', $d['nome'] ?? $d['interessado'] ?? null),
             $this->item('Documento', $d['documento'] ?? $d['cpf_cnpj'] ?? $d['numero_documento'] ?? null),
             $this->item('Empregador', $d['empregador'] ?? null),

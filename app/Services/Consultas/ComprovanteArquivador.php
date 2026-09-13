@@ -182,6 +182,9 @@ class ComprovanteArquivador
         'geosampa_geotecnico' => 'GeoSampa Restrições Geotécnicas',
         'geosampa_desapropriacao' => 'GeoSampa Desapropriação',
         'geosampa_metro_cptm' => 'GeoSampa Metrô e CPTM',
+        // Sem documento da origem no achado (o `200` vem sem `site_receipt`): o cabeçalho da peça
+        // nossa dizia "Bcb Valores Receber".
+        'bcb_valores_receber' => 'Banco Central Valores a Receber',
     ];
 
     /** Sufixo por tipo de arquivo do snapshot clearance (html/xml/site_receipt). */
@@ -386,7 +389,7 @@ class ComprovanteArquivador
      * Não é a certidão oficial do órgão (a fonte não a emitiu): é comprovante de que a consulta foi
      * feita, com data, fonte, alvo, resultado e a mensagem original da origem — carimbado OficialData.
      *
-     * @param  array{documento?:string,alvo_nome?:string,mensagem?:string,codigo?:int,registros?:array,colunas?:array,total_registros?:int,procedencia?:array,capturas?:array,fichas?:array,localizacoes?:array}  $contexto
+     * @param  array{documento?:string,alvo_nome?:string,mensagem?:string,codigo?:int,consultado_em?:string,registros?:array,colunas?:array,total_registros?:int,procedencia?:array,capturas?:array,fichas?:array,localizacoes?:array}  $contexto
      * @return array{path: string, arquivado_em: string}|null
      */
     public function arquivarEvidenciaNadaConsta(
@@ -418,6 +421,10 @@ class ComprovanteArquivador
                 'mensagemOrigem' => (string) ($contexto['mensagem'] ?? ''),
                 'codigo' => $contexto['codigo'] ?? null,
                 'emitidoEm' => \App\Support\HoraBr::agora(),
+                // A peça pode ser emitida DEPOIS da consulta (backfill de resultado já pago, como o
+                // lote 628). Sem isto a linha "Data/hora da consulta" imprimia a hora da emissão e
+                // o documento datava a consulta na hora errada.
+                'consultadoEm' => \App\Support\HoraBr::de($contexto['consultado_em'] ?? null),
                 // Origem que não emite documento (CETESB, SIAM): a tabela do que ela devolveu É o
                 // comprovante. Ausente nas fontes de "nada consta", onde não há o que tabelar.
                 'registros' => array_slice($registros, 0, $limite),
