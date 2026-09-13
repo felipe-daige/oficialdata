@@ -153,7 +153,8 @@ class ReprocessarPendenciasCommand extends Command
 
         foreach ($grupos as $grupo) {
             $primeira = $grupo->first();
-            $user = $primeira->user;
+            // Quem consultou, não o dono da conta: num assento os dois são pessoas diferentes.
+            $user = \App\Support\Mail\DestinatarioConsulta::doLote((int) $primeira->referencia_id, $primeira->user);
 
             if ($user === null) {
                 continue;

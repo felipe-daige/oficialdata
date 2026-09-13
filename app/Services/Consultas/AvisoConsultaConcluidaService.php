@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Notifications\ConsultaConcluidaNotification;
 use App\Support\CertidaoBadge;
 use App\Support\Documento;
+use App\Support\Mail\DestinatarioConsulta;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -25,7 +26,8 @@ use Illuminate\Support\Facades\Log;
  * nasce DESLIGADA e, mesmo ligada, o aviso só sai quando há documento para entregar.
  *
  * Não manda quando:
- *  - o usuário não LIGOU (`users.email_consulta_concluida`, default `false`);
+ *  - quem CONSULTOU não ligou (`users.email_consulta_concluida`, default `false`) — a preferência
+ *    lida é a do destinatário, que num assento não é o dono ({@see DestinatarioConsulta});
  *  - o lote é de API — quem avisa ali é o webhook, e o cliente de API não quer e-mail;
  *  - nenhuma fonte entregou nada (lote todo em falha já é caso de estorno, não de entrega);
  *  - nenhum documento foi arquivado: sem kit o e-mail não entrega nada que a tela não tenha
@@ -52,7 +54,7 @@ class AvisoConsultaConcluidaService
                 return;
             }
 
-            $user = $lote->user;
+            $user = DestinatarioConsulta::doLote((int) $lote->id);
             if ($user === null || ! (bool) ($user->email_consulta_concluida ?? false)) {
                 return;
             }

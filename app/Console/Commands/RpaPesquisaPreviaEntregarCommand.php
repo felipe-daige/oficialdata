@@ -236,14 +236,16 @@ class RpaPesquisaPreviaEntregarCommand extends Command
     private function avisar(PesquisaPreviaPedido $pedido, ConsultaResultado $linha, bool $pronta, array $bloco = []): void
     {
         try {
-            $pedido->user?->notify(new \App\Notifications\PesquisaPreviaProntaNotification(
-                $pedido->protocolo,
-                $pedido->documento,
-                $pedido->uf,
-                $linha->consulta_lote_id,
-                $pronta,
-                $bloco,
-            ));
+            // Quem pediu, não o dono da conta: num assento os dois são pessoas diferentes.
+            \App\Support\Mail\DestinatarioConsulta::doLote($linha->consulta_lote_id, $pedido->user)
+                ?->notify(new \App\Notifications\PesquisaPreviaProntaNotification(
+                    $pedido->protocolo,
+                    $pedido->documento,
+                    $pedido->uf,
+                    $linha->consulta_lote_id,
+                    $pronta,
+                    $bloco,
+                ));
         } catch (\Throwable $e) {
             Log::warning('Falha ao avisar Pesquisa Prévia', [
                 'pedido' => $pedido->id, 'erro' => $e->getMessage(),

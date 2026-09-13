@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-12
+atualizado: 2026-09-13
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -45,6 +45,16 @@ recorrente/pró-rata específica.
 - `account_invitations` guarda convites de uso único, com expiração e e-mail normalizado.
 - Os dados fiscais continuam gravados com o `user_id` do dono. Um contexto de conta preserva o ator
   logado para autorização/auditoria e apresenta o dono aos fluxos legados de dados e saldo.
+- 🔴 **E-mail de consulta vai para QUEM CONSULTOU, não para o dono (2026-09-13).** Como o lote é do
+  dono, todo aviso fazia `$lote->user->notify()` e a conta 35 recebia na caixa da titular a certidão
+  que um assento pediu — e quem pediu não recebia nada. O destinatário sai de
+  `App\Support\Mail\DestinatarioConsulta::doLote()`: autoria pelo `consulta_criada`, depois pelo
+  primeiro débito do ledger; o dono é a reserva quando não há prova (API, histórico) e quando o
+  assento **saiu da conta, foi bloqueado ou anonimizado** — certidão de duas etapas chega dias
+  depois, e documento da empresa não vai para ex-funcionário. A heurística do redirect (3ª perna da
+  trilha do admin) fica de fora: serve para ler histórico, não para entregar documento. Preferência
+  de opt-in lida é a do destinatário. Cobrança, resumo periódico e alertas de monitoramento
+  continuam com o dono. Testes: `tests/Feature/Emails/AvisoVaiParaQuemConsultouTest.php`.
 - A assinatura, o saldo e a cobrança pertencem exclusivamente ao dono da conta.
 - Convites pendentes ocupam assento para impedir overbooking.
 
@@ -377,6 +387,9 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
   que devolveu à trilha do admin o EXECUTOR de cada lote e ao estorno a devolução de cota. Backfill
   `saldo:vincular-debitos-orfaos` reconciliou 157 débitos e 28 estornos; 3 assentos que já
   consultavam (contas 35 e 37) apareceram no filtro pela primeira vez.
+- 2026-09-13 — Os 6 avisos de consulta (certidão pronta, pesquisa prévia, emissão represada,
+  pendência resolvida, consulta concluída, fonte re-executada) passaram a ir para o assento que
+  executou o lote, via `DestinatarioConsulta`. Motivo: reclamação da titular da conta 35.
 - 2026-08-20 — Filtros da trilha destravados (chips viraram link, `equipe.js` se auto-invoca) e os
   dois botões de download viraram um `Exportar` único com modal de formato, agora com PDF. A tela
   de Atividade ganhou o `← Equipe e acessos` que a ficha da pessoa já tinha: quem chega na trilha

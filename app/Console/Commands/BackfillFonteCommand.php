@@ -369,7 +369,8 @@ class BackfillFonteCommand extends Command
     }
 
     /**
-     * Avisa o dono de cada lote que a fonte que faltava foi entregue.
+     * Avisa quem consultou cada lote (o assento, não o dono da conta — {@see \App\Support\Mail\DestinatarioConsulta})
+     * que a fonte que faltava foi entregue.
      *
      * 🔴 É OPT-IN e nasce desligada. Re-executar uma fonte é rotina de operação (o comando roda em
      * lote antigo, em linha já entregue por outro caminho, em SEM_PROCEDENCIA); mandar e-mail em
@@ -386,10 +387,10 @@ class BackfillFonteCommand extends Command
         foreach ($entregues as $loteId => $itens) {
             try {
                 $lote = \App\Models\ConsultaLote::find($loteId);
-                $dono = $lote?->user;
+                $destinatario = $lote !== null ? \App\Support\Mail\DestinatarioConsulta::doLote((int) $lote->id) : null;
 
-                if ($dono === null) {
-                    $this->warn("  lote {$loteId}: sem dono para avisar.");
+                if ($destinatario === null) {
+                    $this->warn("  lote {$loteId}: sem destinatário para avisar.");
 
                     continue;
                 }
@@ -401,9 +402,9 @@ class BackfillFonteCommand extends Command
                     ->where('type', 'consulta_refund')
                     ->sum('amount'));
 
-                $dono->notify(new \App\Notifications\ConsultaReexecutadaNotification($itens, (int) $loteId, $estornado ?: null));
+                $destinatario->notify(new \App\Notifications\ConsultaReexecutadaNotification($itens, (int) $loteId, $estornado ?: null));
 
-                $this->line("  lote {$loteId}: aviso enviado a {$dono->email} (".count($itens).' fonte(s)).');
+                $this->line("  lote {$loteId}: aviso enviado a {$destinatario->email} (".count($itens).' fonte(s)).');
             } catch (\Throwable $e) {
                 $this->warn("  lote {$loteId}: falha ao avisar — {$e->getMessage()}");
             }

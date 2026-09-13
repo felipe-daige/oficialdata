@@ -31,6 +31,8 @@ tags: [backlog]
 
 - [x] 2026-09-12 — Débito de consulta/clearance passou a nascer amarrado ao lote: a trilha do admin voltou a mostrar o ASSENTO que pediu (3 assentos apareceram pela primeira vez) e o estorno voltou a devolver cota. Backfill `saldo:vincular-debitos-orfaos` reconciliou 157 débitos e 28 estornos ([registro](plataforma/multiusuario.md)).
 
+- [x] 2026-09-13 — E-mail de consulta (certidão pronta, pesquisa prévia, represada, pendência resolvida, consulta concluída, re-execução) vai para o ASSENTO que consultou, não para o dono; ex-membro/sem autoria cai no dono (`DestinatarioConsulta`, [registro](plataforma/multiusuario.md)).
+
 - [x] 2026-09-11 — Conferência #2 (TJSP 2º grau) feita no portal: a parte consultada sumia em 11 de 25 linhas e a situação ("Remetido a Outro Tribunal") não chegava ao cliente — corrigidos com teste, inclusive o rótulo na tela e no comprovante ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
 
 - [ ] 2026-09-11 — TJSP: sem sessão, a página 1 da relação muda a cada busca (7 buscas, 81 processos distintos), então as páginas extras cobradas não somam o acervo. Decidir sessão por busca, viva pela paginação dela ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).

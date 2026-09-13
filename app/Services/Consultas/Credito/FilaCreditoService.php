@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\EmissaoRepresadaNotification;
 use App\Notifications\SaldoProvedorEsgotadoAdmin;
 use App\Services\Consultas\Credito\Contracts\ExecutorRepresado;
+use App\Support\Mail\DestinatarioConsulta;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -268,7 +269,11 @@ class FilaCreditoService
     private function avisarUsuario(ProvedorPedidoRepresado $pedido): void
     {
         try {
-            $pedido->user?->notify(new EmissaoRepresadaNotification($pedido->descricao ?? ''));
+            // Quem pediu, não o dono da conta: num assento os dois são pessoas diferentes.
+            $destinatario = $pedido->referencia_tipo === 'consulta_lote'
+                ? DestinatarioConsulta::doLote($pedido->referencia_id, $pedido->user)
+                : $pedido->user;
+            $destinatario?->notify(new EmissaoRepresadaNotification($pedido->descricao ?? ''));
             $pedido->update(['notificado_usuario_em' => now()]);
         } catch (\Throwable $e) {
             // Aviso não pode derrubar o represamento: sem a linha na fila o pedido some de vez.

@@ -1085,17 +1085,19 @@ class CertidaoPedidoService
                 'documento' => $pedido->alvo_documento, 'status' => $pedido->status_certidao,
             ]);
 
-            $pedido->user?->notify(new \App\Notifications\CertidaoProntaNotification(
-                $pedido->tipo,
-                $pedido->alvo_documento,
-                $pedido->status_certidao,
-                $pedido->arquivo_path,
-                $pedido->certidao_codigo,
-                $pedido->consulta_lote_id,
-                $this->contextoDoAlvo($pedido),
-                $pedido->solicitado_em?->toIso8601String(),
-                $pedido->concluido_em?->toIso8601String() ?? now()->toIso8601String(),
-            ));
+            // Quem pediu, não o dono da conta: num assento os dois são pessoas diferentes.
+            \App\Support\Mail\DestinatarioConsulta::doLote($pedido->consulta_lote_id, $pedido->user)
+                ?->notify(new \App\Notifications\CertidaoProntaNotification(
+                    $pedido->tipo,
+                    $pedido->alvo_documento,
+                    $pedido->status_certidao,
+                    $pedido->arquivo_path,
+                    $pedido->certidao_codigo,
+                    $pedido->consulta_lote_id,
+                    $this->contextoDoAlvo($pedido),
+                    $pedido->solicitado_em?->toIso8601String(),
+                    $pedido->concluido_em?->toIso8601String() ?? now()->toIso8601String(),
+                ));
         } catch (\Throwable $e) {
             // nunca derruba a finalização
             Log::warning('Falha ao notificar certidão pronta', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);

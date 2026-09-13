@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-11
+atualizado: 2026-09-13
 owner: OficialData
 tags: [plataforma, emails, disparos, verticais]
 ---
@@ -59,6 +59,22 @@ advogado e imobiliária.
 | `contador` | Resumo fiscal | CNPJs consultados · Documentos na SEFAZ · Importações |
 | `advogado` | Resumo do contencioso | Consultas realizadas · Movimentações captadas · Certidões emitidas |
 | `imobiliaria` | Resumo das operações | Consultas realizadas · Certidões emitidas · Pesquisas de matrícula |
+
+## 🔴 Aviso de consulta vai para quem consultou (2026-09-13)
+
+O lote é gravado com o `user_id` do **dono** da conta (o caixa é um só), e os disparos #12, #13,
+#14, #15, #22 e #23 faziam `$lote->user->notify()`. Numa conta com assentos, a titular recebia a
+certidão que o colega pediu, e o colega não recebia nada. Hoje os seis perguntam a
+`App\Support\Mail\DestinatarioConsulta::doLote($loteId, $reserva)`:
+
+1. autor pelo log `consulta_criada` (vence débito posterior de outro ator no mesmo lote);
+2. senão, o primeiro débito do ledger com `actor_user_id` naquele lote;
+3. o assento só recebe se ainda for **membro da conta do dono e ativo** (sem `bloqueado_em`/
+   `anonimizado_em`); do contrário, e sem prova de autoria, recebe o dono.
+
+O opt-in do #22 (`email_consulta_concluida`) é lido **do destinatário**. Disparo novo que avisa
+sobre um lote usa o mesmo resolvedor — nunca `$lote->user`. Os disparos de conta, cobrança,
+resumo e monitoramento seguem no dono. Testes: `Emails/AvisoVaiParaQuemConsultouTest`.
 
 ## 🔴 Nada é recontado na segunda de manhã (2026-08-31)
 
@@ -175,11 +191,12 @@ não de uma área do negócio.
 
 Ao adicionar um disparo novo:
 1. Notification `ShouldQueue` (ou justificar Mailable), tema pela raiz (logo CID automática).
-2. Disparar **após** `DB::transaction()` retornar (nunca de dentro — sob `RefreshDatabase` o `afterCommit` não roda; ver [[project-emails-transacionais]]).
-3. **Teste do gatilho** (dispara do fluxo real com `Notification::fake`/`Mail::fake`).
-4. Entra em `TemaEmailTest` (dataset) para travar marca/tema.
-5. Linha nova nesta matriz.
-6. É alerta? O tipo entra em `CatalogoAlertas::TIPOS` com a `classe` e as `verticais` — é dali que
+2. Aviso sobre um lote de consulta? Destinatário é `DestinatarioConsulta::doLote()`, nunca `$lote->user`.
+3. Disparar **após** `DB::transaction()` retornar (nunca de dentro — sob `RefreshDatabase` o `afterCommit` não roda; ver [[project-emails-transacionais]]).
+4. **Teste do gatilho** (dispara do fluxo real com `Notification::fake`/`Mail::fake`).
+5. Entra em `TemaEmailTest` (dataset) para travar marca/tema.
+6. Linha nova nesta matriz.
+7. É alerta? O tipo entra em `CatalogoAlertas::TIPOS` com a `classe` e as `verticais` — é dali que
    sai a aba da Central, o filtro por vertical, o agrupamento do PDF **e** o gate de e-mail.
 
 ## Cobertura (2026-08-31)
