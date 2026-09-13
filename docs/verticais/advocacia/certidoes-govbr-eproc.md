@@ -165,6 +165,33 @@ A frente do SAJ deixou padrões que valem aqui inteiros — leia
 - **Sem fallback pago por baixo** (decisão de 2026-09-04): o que o caminho direto não entrega vira
   desfecho honesto, sem certidão e sem cobrança.
 
+## 5.1 Decisão de 2026-09-13: revenda por ora, sessão longa em teste
+
+**Felipe decidiu:** manter as 4 na revenda InfoSimples (são R$ 0,84 de gasto histórico — a margem
+não paga furar a parede do §3.1) e **medir se a sessão do gov.br sobrevive**.
+
+A hipótese: login humano por certificado UMA vez, sessão persistida, robô reusando enquanto durar.
+Se a sessão durar dias, o humano entra raramente e todo o resto (pedir, conferir, baixar) é nosso —
+e provavelmente é HTTP simples, como no TJSP e no TJAL.
+
+A infraestrutura já existe e é reusável: `docker/rpa/src/sessao.js` guarda cookie jar em volume
+(`oficialdata_rpa_estado`), escrito para o ONR sob a invariante *"sessão é recurso único; login é a
+parte cara e frágil, faz uma vez e usa muitas"*. Respeita `expiraEm` declarado pelo portal quando
+existe.
+
+**Medições, na ordem e todas grátis:**
+
+- [ ] Login humano em `certidoes.tjsp.jus.br` com certificado; capturar os cookies da sessão.
+- [ ] Guardar em `/estado/govbr/` pelo `sessao.js` e abrir o formulário de pedido pelo robô, **sem
+      protocolar** — prova que a sessão viaja.
+- [ ] Sondar de hora em hora até morrer: é isso que diz se o modelo se paga (horas = inviável;
+      dias = viável).
+- [ ] Ver se o portal declara expiração (como o PNB declara), para não re-logar à toa.
+- [ ] Só então: a etapa 2 (baixar) tem captcha? No SAJ não tinha, e foi ela que pagou metade do
+      ganho da frente.
+
+⚠️ Enquanto isso, **nada muda para o cliente**: as 4 seguem vendendo pela revenda, normalmente.
+
 ## 6. Estado para quem pega
 
 Nada construído. Rastreado na **pendência #21** do kanban do admin (`/app/admin/pendencias`), junto da frente de
