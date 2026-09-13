@@ -72,6 +72,8 @@ it('o card positivo ensina o caminho e traz a mensagem pronta para o titular', f
         ->and($svr['mensagem_cliente'])->toContain('Meus valores a receber')
         // O BCB avisa que não pede senha nem manda link: a mensagem não pode parecer golpe.
         ->and($svr['mensagem_cliente'])->toContain('não precisa me passar senha')
+        // Cabe numa mensagem de WhatsApp sem rolar: foi a "mensagem gigante" que o dono rejeitou.
+        ->and(mb_strlen($svr['mensagem_cliente']))->toBeLessThan(260)
         ->and($svr['upload_url'])->toBe(route('app.consulta.svr-tela.enviar', $resultado->id))
         ->and($svr['telas'])->toBe([]);
 });
@@ -245,18 +247,15 @@ it('registra o valor informado a partir da tela e o card mostra a tabela com tot
         ->and($svr['pode_informar'])->toBeTrue();
 });
 
-it('valor só entra com tela anexada, tipo da lista do BCB e número positivo', function () {
+it('valor entra sem anexo, com tipo da lista do BCB e número positivo', function () {
     $user = User::factory()->create();
     $resultado = resultadoBcb($user);
 
     $valido = ['instituicao' => 'Banco do Brasil', 'valor' => '10,00', 'tipo' => 'tarifa'];
 
-    // Sem a tela não há de onde o valor veio.
-    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), $valido)
-        ->assertUnprocessable();
-    expect(blocoBcbDe($resultado)['svr']['pode_informar'])->toBeFalse();
-
-    anexarTelaSvr($this, $user, $resultado);
+    // O anexo é opcional: o titular pode ter mandado o print pelo WhatsApp ou dito por telefone.
+    // Exigi-lo antes de digitar foi o que o dono do produto rejeitou em 2026-09-13.
+    expect(blocoBcbDe($resultado)['svr']['pode_informar'])->toBeTrue();
 
     foreach ([
         ['tipo' => 'poupanca_inventada'],
@@ -272,7 +271,13 @@ it('valor só entra com tela anexada, tipo da lista do BCB e número positivo', 
         ->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), $valido)
         ->assertNotFound();
 
+    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', resultadoBcb($user, false)->id), $valido)
+        ->assertUnprocessable();
+
     expect($resultado->fresh()->resultado_dados['bcb_valores_receber'])->not->toHaveKey('svr_valores');
+
+    $this->actingAs($user)->postJson(route('app.consulta.svr-valores.registrar', $resultado->id), $valido)
+        ->assertOk();
 });
 
 it('remove um valor digitado errado, só pelo dono', function () {
@@ -316,12 +321,15 @@ it('a página do lote desenha o aviso, a tabela com total e o formulário', func
     $this->actingAs($user)
         ->get("/app/consulta/lote/{$resultado->consulta_lote_id}")
         ->assertOk()
-        ->assertSee('Quanto é e em qual banco')
-        ->assertSee('Nem o OficialData nem você podem consultar esses valores no lugar do titular')
+        ->assertSee('O valor não vem na consulta')
+        ->assertSee('O Banco Central só mostra o valor, o banco e o tipo')
+        ->assertSee('Copiar mensagem para o titular')
+        // Nada de caixa gigante com a mensagem: ela vai no botão.
+        ->assertDontSee('<textarea', false)
         ->assertSee('Banco do Brasil')
         ->assertSee('R$ 1.234,56')
         ->assertSee('Conta corrente ou poupança encerrada com saldo')
         ->assertSee('Adicionar outro valor')
-        ->assertSee('Copiados da tela do SVR enviada pelo titular por '.$user->name, false)
+        ->assertSee('Informado por '.$user->name, false)
         ->assertDontSee('@if', false);
 });

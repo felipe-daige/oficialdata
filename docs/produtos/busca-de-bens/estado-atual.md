@@ -1178,6 +1178,11 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
   também diz ao usuário final por que ninguém busca o valor no lugar do titular (acesso pessoal,
   sigilo bancário). Rotas `app.consulta.svr-valores.registrar`/`.remover`; 12 testes no total.
   **Parte 2b (depende da amostra):** ler o PDF anexado e PRÉ-PREENCHER este formulário.
+  **Mesmo dia, card ENXUTO** (o dono do produto olhou na conta da cliente e rejeitou: "a mensagem tá
+  gigante e precisa exportar um PDF"): uma frase ("O valor não vem na consulta… é sigilo bancário"),
+  botão que copia mensagem de 2 linhas (<260 caracteres, sem caixa na tela), formulário recolhido e
+  **anexo opcional** — valor entra sem print. Reconferido no bundle do SVR: a consulta pública
+  devolve só `temValorAReceber`; descobrir o valor sem o gov.br do titular não existe.
 
 - [x] **2026-09-05 — Legibilidade do dossiê e acervo:** apoio em 14 px, dados em 16 px, campos
   com rótulos e valores separados, ações com mais espaço e tabela mobile empilhada; build,

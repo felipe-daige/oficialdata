@@ -118,8 +118,9 @@ class TelaSvr
             'aceita' => '.'.implode(',.', self::EXTENSOES),
             'valores' => $valores,
             'total_formatado' => $valores !== [] ? self::reais($total) : null,
-            // Valor sem a tela não tem de onde ter vindo: o formulário só abre depois do anexo.
-            'pode_informar' => $telas !== [] && count($valores) < self::MAX_VALORES,
+            // Sem exigir anexo: o titular manda print pelo WhatsApp ou diz por telefone, e obrigar a
+            // exportar PDF antes de digitar foi rejeitado pelo dono do produto (2026-09-13).
+            'pode_informar' => count($valores) < self::MAX_VALORES,
             'valor_url' => route('app.consulta.svr-valores.registrar', $resultado->getKey()),
             'tipos' => self::TIPOS,
         ];
@@ -174,8 +175,9 @@ class TelaSvr
     }
 
     /**
-     * Grava um valor copiado da tela do SVR. O valor chega já validado pelo controller, exceto a
-     * parte que depende do estado da linha (tela anexada, teto), conferida aqui sob lock.
+     * Grava um valor que o titular repassou (print, tela ou telefone). O valor chega já validado
+     * pelo controller, exceto a parte que depende do estado da linha (achado, teto), conferida
+     * aqui sob lock.
      *
      * @param  array{instituicao: string, valor: float, tipo: string, contato?: ?string}  $valor
      * @return array<string, mixed>
@@ -191,12 +193,6 @@ class TelaSvr
             if (! self::aplicavel($dados)) {
                 throw ValidationException::withMessages([
                     'valor' => 'Só se informa valor numa consulta em que o Banco Central apontou valores a receber.',
-                ]);
-            }
-
-            if (((array) ($dados[self::FONTE]['svr_telas'] ?? [])) === []) {
-                throw ValidationException::withMessages([
-                    'valor' => 'Anexe primeiro a tela do SVR que o titular enviou: é dela que o valor vem.',
                 ]);
             }
 
@@ -310,17 +306,12 @@ class TelaSvr
         $documento = preg_replace('/\D/', '', (string) ($contexto['documento'] ?? ''));
         $ehEmpresa = strtoupper((string) ($contexto['tipo_pessoa'] ?? '')) === 'PJ' || strlen($documento) === 14;
 
+        // Curta de propósito: cabe numa mensagem de WhatsApp sem rolar. A primeira versão tinha
+        // nove linhas com passo a passo e foi rejeitada como "mensagem gigante".
         if ($ehEmpresa) {
-            return implode("\n", [
-                'Olá! Na consulta ao Banco Central apareceu que a empresa tem valores a receber. Para saber quanto é e em qual banco:',
-                '',
-                '1. Digite no navegador valoresareceber.bcb.gov.br (é o único site oficial).',
-                '2. Entre com a conta gov.br que tem o CNPJ vinculado (qualquer vínculo, exceto colaborador).',
-                '3. Clique em "Meus valores a receber" e selecione a empresa.',
-                '4. Salve a tela em PDF (no computador: Imprimir → Salvar como PDF) ou tire um print, e me envie.',
-                '',
-                'Você não precisa me passar senha nem código: só a tela.',
-            ]);
+            return 'Olá! A empresa tem valores a receber no Banco Central. Entre em valoresareceber.bcb.gov.br '
+                .'com o gov.br que tem o CNPJ vinculado, abra "Meus valores a receber" e me mande um print '
+                .'com o banco e o valor (não precisa me passar senha).';
         }
 
         $primeiroNome = trim(explode(' ', trim((string) ($contexto['nome'] ?? '')))[0] ?? '');
@@ -328,15 +319,8 @@ class TelaSvr
             ? 'Olá, '.mb_convert_case(mb_strtolower($primeiroNome), MB_CASE_TITLE).'!'
             : 'Olá!';
 
-        return implode("\n", [
-            $saudacao.' Na consulta ao Banco Central apareceu que você tem valores a receber. Para saber quanto é e em qual banco:',
-            '',
-            '1. Digite no navegador valoresareceber.bcb.gov.br (é o único site oficial).',
-            '2. Entre com a sua conta gov.br (nível prata ou ouro, com verificação em duas etapas).',
-            '3. Clique em "Meus valores a receber".',
-            '4. Salve a tela em PDF (no computador: Imprimir → Salvar como PDF) ou tire um print, e me envie.',
-            '',
-            'Você não precisa me passar senha nem código: só a tela.',
-        ]);
+        return $saudacao.' Você tem valores a receber no Banco Central. Entre em valoresareceber.bcb.gov.br '
+            .'com seu gov.br, abra "Meus valores a receber" e me mande um print com o banco e o valor '
+            .'(não precisa me passar senha).';
     }
 }
