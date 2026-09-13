@@ -1647,6 +1647,9 @@ class ResultadoDetalhePresenter
                 // (id para as rotas, `_alvo_contexto` para a mensagem). Ver `TelaSvr`.
                 if ($chave === TelaSvr::FONTE && ($svr = app(TelaSvr::class)->secao($resultado)) !== null) {
                     $bloco['svr'] = $svr;
+                    // O parágrafo da origem ("Você precisa ter Conta gov.br…") repete o que o bloco
+                    // do SVR diz, e no celular eram 8 linhas em itálico. Continua no comprovante.
+                    $bloco['mensagem'] = null;
                 }
 
                 $blocos[] = $this->comParametros($bloco, $chave, $dados);

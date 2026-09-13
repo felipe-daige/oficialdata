@@ -309,9 +309,9 @@ class TelaSvr
         // Curta de propósito: cabe numa mensagem de WhatsApp sem rolar. A primeira versão tinha
         // nove linhas com passo a passo e foi rejeitada como "mensagem gigante".
         if ($ehEmpresa) {
-            return 'Olá! A empresa tem valores a receber no Banco Central. Entre em valoresareceber.bcb.gov.br '
-                .'com o gov.br que tem o CNPJ vinculado, abra "Meus valores a receber" e me mande um print '
-                .'com o banco e o valor (não precisa me passar senha).';
+            return 'Olá! Consta no Banco Central que a empresa tem dinheiro a receber. Para ver quanto é e em '
+                .'qual banco, entre em valoresareceber.bcb.gov.br com o gov.br que tem o CNPJ vinculado e abra '
+                .'"Meus valores a receber". Pode me mandar um print? (não precisa me passar senha)';
         }
 
         $primeiroNome = trim(explode(' ', trim((string) ($contexto['nome'] ?? '')))[0] ?? '');
@@ -319,8 +319,8 @@ class TelaSvr
             ? 'Olá, '.mb_convert_case(mb_strtolower($primeiroNome), MB_CASE_TITLE).'!'
             : 'Olá!';
 
-        return $saudacao.' Você tem valores a receber no Banco Central. Entre em valoresareceber.bcb.gov.br '
-            .'com seu gov.br, abra "Meus valores a receber" e me mande um print com o banco e o valor '
-            .'(não precisa me passar senha).';
+        return $saudacao.' Consta no Banco Central que você tem dinheiro a receber. Para ver quanto é e em '
+            .'qual banco, entre em valoresareceber.bcb.gov.br com seu gov.br e abra "Meus valores a receber". '
+            .'Pode me mandar um print? (não precisa me passar senha)';
     }
 }

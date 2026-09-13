@@ -15,19 +15,19 @@
 @endphp
 <div data-svr class="rounded border px-2.5 py-2" style="border-color:var(--ui-tint-action-border);background-color:var(--ui-tint-action-bg)">
     <p class="text-sm leading-relaxed text-gray-700">
-        <strong>O valor não vem na consulta.</strong> O Banco Central só mostra o valor, o banco e o tipo
-        ao titular, com o gov.br dele — é sigilo bancário.
+        <strong>Quanto é e em qual banco?</strong> Só o titular vê, entrando com o gov.br dele.
+        O Banco Central não mostra esse dado a mais ninguém.
     </p>
 
-    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+    <div class="mt-1.5 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
         <button type="button"
                 data-svr-texto="{{ $svr['mensagem_cliente'] }}"
                 data-svr-status="{{ $svrId }}-copia"
                 title="{{ $svr['mensagem_cliente'] }}"
                 onclick="window.copiarMensagemSvr && window.copiarMensagemSvr(this)"
-                class="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded px-3 py-2 text-sm font-semibold text-white"
+                class="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 rounded px-3 py-2 text-sm font-semibold text-white sm:w-auto"
                 style="background-color:var(--ui-action)">
-            Copiar mensagem para o titular
+            Copiar mensagem
         </button>
         <span id="{{ $svrId }}-copia" class="text-sm text-gray-600" role="status" aria-live="polite"></span>
     </div>
@@ -101,7 +101,7 @@
         {{-- Quem digitou fica à vista: o número não é da origem, é de quem anotou o que o titular passou. --}}
         @php $autores = collect($svr['valores'])->pluck('informado_por_nome')->filter()->unique()->implode(', '); @endphp
         <p class="mt-1 text-sm text-gray-500">
-            Informado por {{ $autores !== '' ? $autores : 'um usuário da conta' }}, a partir do que o titular repassou.
+            Anotado por {{ $autores !== '' ? $autores : 'um usuário da conta' }}.
         </p>
     @endif
 
@@ -127,7 +127,7 @@
     @if($svr['pode_informar'])
         <details class="mt-2">
             <summary class="cursor-pointer text-sm font-semibold" style="color:var(--ui-action)">
-                {{ $temValores ? 'Adicionar outro valor' : 'Anotar o valor que o titular passar' }}
+                {{ $temValores ? 'Anotar outro valor' : 'Anotar valor' }}
             </summary>
             <form class="mt-1.5 grid gap-x-3 gap-y-1.5 sm:grid-cols-2"
                   data-svr-valor-url="{{ $svr['valor_url'] }}"
@@ -157,9 +157,9 @@
                     <input type="text" name="contato" maxlength="150"
                            class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm">
                 </label>
-                <div class="flex flex-wrap items-center gap-1.5 sm:col-span-2">
+                <div class="flex flex-col gap-1 sm:col-span-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
                     <button type="submit"
-                            class="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded px-3 py-2 text-sm font-semibold text-white"
+                            class="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 rounded px-3 py-2 text-sm font-semibold text-white sm:w-auto"
                             style="background-color:var(--ui-action)">
                         Salvar valor
                     </button>
@@ -172,7 +172,7 @@
                                data-svr-status="{{ $svrId }}-valor-status"
                                onchange="window.enviarTelaSvr && window.enviarTelaSvr(this)">
                         <label for="{{ $svrId }}-arquivo"
-                               class="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                               class="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:w-auto">
                             Anexar print (opcional)
                         </label>
                     @endif
@@ -191,7 +191,7 @@ window.copiarMensagemSvr = window.copiarMensagemSvr || function (botao) {
     var texto = botao.dataset.svrTexto || '';
     var status = document.getElementById(botao.dataset.svrStatus);
     var dizer = function (msg) { if (status) { status.textContent = msg; } };
-    var ok = function () { dizer('Copiada. Cole no WhatsApp ou no e-mail do titular.'); };
+    var ok = function () { dizer('Mensagem copiada. Mande para o titular pelo WhatsApp.'); };
     var fallback = function () {
         var campo = document.createElement('textarea');
         campo.value = texto;

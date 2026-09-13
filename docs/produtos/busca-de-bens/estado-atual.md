@@ -1183,6 +1183,10 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
   botão que copia mensagem de 2 linhas (<260 caracteres, sem caixa na tela), formulário recolhido e
   **anexo opcional** — valor entra sem print. Reconferido no bundle do SVR: a consulta pública
   devolve só `temValorAReceber`; descobrir o valor sem o gov.br do titular não existe.
+  Terceira passada no mesmo dia (celular "carregado"): o parágrafo da origem ("Você precisa ter Conta
+  gov.br…", 8 linhas em itálico no celular) sai do card quando há o bloco do SVR — segue no
+  comprovante —, texto em duas frases, botões de largura total no celular e mensagem ao titular em
+  linguagem simples ("Consta no Banco Central que você tem dinheiro a receber…").
 
 - [x] **2026-09-05 — Legibilidade do dossiê e acervo:** apoio em 14 px, dados em 16 px, campos
   com rótulos e valores separados, ações com mais espaço e tabela mobile empilhada; build,

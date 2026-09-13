@@ -86,6 +86,18 @@ it('para CNPJ a mensagem pede o gov.br com a empresa vinculada', function () {
         ->and($svr['mensagem_cliente'])->not->toContain('Olá, Maria!');
 });
 
+it('com valores o card não repete o parágrafo do Banco Central', function () {
+    $user = User::factory()->create();
+    $resultado = resultadoBcb($user);
+    $dados = $resultado->resultado_dados;
+    $dados['bcb_valores_receber']['mensagem'] = 'O CPF pesquisado tem valores a receber. Você precisa ter Conta gov.br...';
+    $resultado->update(['resultado_dados' => $dados]);
+
+    // O bloco do SVR já diz o que o parágrafo diz, e no celular ele eram 8 linhas em itálico.
+    // O texto da origem continua no comprovante.
+    expect(blocoBcbDe($resultado)['mensagem'])->toBeNull();
+});
+
 it('sem valores o card não oferece o caminho do SVR', function () {
     $user = User::factory()->create();
 
@@ -321,15 +333,15 @@ it('a página do lote desenha o aviso, a tabela com total e o formulário', func
     $this->actingAs($user)
         ->get("/app/consulta/lote/{$resultado->consulta_lote_id}")
         ->assertOk()
-        ->assertSee('O valor não vem na consulta')
-        ->assertSee('O Banco Central só mostra o valor, o banco e o tipo')
-        ->assertSee('Copiar mensagem para o titular')
+        ->assertSee('Quanto é e em qual banco?')
+        ->assertSee('Só o titular vê, entrando com o gov.br dele')
+        ->assertSee('Copiar mensagem')
         // Nada de caixa gigante com a mensagem: ela vai no botão.
         ->assertDontSee('<textarea', false)
         ->assertSee('Banco do Brasil')
         ->assertSee('R$ 1.234,56')
         ->assertSee('Conta corrente ou poupança encerrada com saldo')
-        ->assertSee('Adicionar outro valor')
-        ->assertSee('Informado por '.$user->name, false)
+        ->assertSee('Anotar outro valor')
+        ->assertSee('Anotado por '.$user->name, false)
         ->assertDontSee('@if', false);
 });
