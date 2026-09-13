@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-12
+atualizado: 2026-09-13
 owner: OficialData
 tags: [backlog]
 ---
@@ -373,3 +373,5 @@ tags: [backlog]
 - [x] 2026-09-09 — API Pesquisa Prévia: `intervalo_consulta_segundos`, documentação simples e roteiro Postman; detalhes em `plataforma/api/README.md`.
 
 - [x] 2026-09-09 — Plano personalizado privado com consumo grátis, mensalidade e prazo por usuário ([regras](comercial/precos-planos/README.md)); badge removido durante a espera.
+
+- [ ] 2026-09-13 — **BCB: ler valor, banco e tipo da tela do SVR anexada** (parte 2). O anexo já está no card ([estado atual](produtos/busca-de-bens/estado-atual.md)); falta amostra real do SVR logado para a leitura.

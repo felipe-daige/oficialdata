@@ -6,6 +6,7 @@ use App\Models\Cliente;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Services\Consultas\Contracts\FontePaginada;
+use App\Services\Consultas\ValoresReceber\TelaSvr;
 use App\Services\Investigacao\AlvosDoCadastro;
 use App\Services\Rfb\NomeCanonico;
 use App\Support\CertidaoBadge;
@@ -1639,6 +1640,13 @@ class ResultadoDetalhePresenter
                     if ($acompanhamento !== null) {
                         $bloco['acompanhamento'] = $acompanhamento;
                     }
+                }
+
+                // BCB com valores: o valor, o banco e o tipo só saem pela tela que o titular salva
+                // no SVR. Aqui, e não no construtor do bloco, porque precisa do resultado inteiro
+                // (id para as rotas, `_alvo_contexto` para a mensagem). Ver `TelaSvr`.
+                if ($chave === TelaSvr::FONTE && ($svr = app(TelaSvr::class)->secao($resultado)) !== null) {
+                    $bloco['svr'] = $svr;
                 }
 
                 $blocos[] = $this->comParametros($bloco, $chave, $dados);

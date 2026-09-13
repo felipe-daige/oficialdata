@@ -1303,6 +1303,17 @@ Route::middleware([
         Route::post('/resultado/{resultado}/ficha-jucesp', [ConsultaFichaJucespController::class, 'emitir'])
             ->whereNumber('resultado')->name('ficha-jucesp.emitir');
 
+        // Tela do SVR que o TITULAR salvou: o BCB só diz que existem valores, e valor/banco/tipo
+        // ficam no SVR logado, que só o titular abre. Não consulta nem cobra — anexa um upload de
+        // Meus Arquivos ao card do BCB. App\Services\Consultas\ValoresReceber\TelaSvr.
+        Route::post('/resultado/{resultado}/svr-tela', [\App\Http\Controllers\Dashboard\ConsultaTelaSvrController::class, 'enviar'])
+            ->whereNumber('resultado')
+            ->middleware('throttle:20,1,resultado-svr-tela')
+            ->name('svr-tela.enviar');
+        Route::get('/resultado/{resultado}/svr-tela/{indice}', [\App\Http\Controllers\Dashboard\ConsultaTelaSvrController::class, 'baixar'])
+            ->whereNumber('resultado')->whereNumber('indice')
+            ->name('svr-tela.baixar');
+
         // Página HTML do painel mudou para /app/consultas (fora deste grupo, logo acima).
         // /painel e /nova ficam como 301 pra não quebrar link salvo/indexado. Nome explícito
         // porque rota sem `->name()` DENTRO de um grupo nomeado herda o prefixo cru como nome

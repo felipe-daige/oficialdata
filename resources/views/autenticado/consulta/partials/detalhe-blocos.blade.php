@@ -831,6 +831,10 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         </div>
                                     @endif
 
+                                    @if(!empty($bloco['svr']))
+                                        @include('autenticado.consulta.partials._svr-tela', ['svr' => $bloco['svr']])
+                                    @endif
+
                                     @if(empty($bloco['expansao_paginas']) && !empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false))
                                         @include('autenticado.consulta.partials._comprovante-acoes', [
                                             'comprovantes' => [[

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-06
+atualizado: 2026-09-13
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -279,7 +279,7 @@ O que a tela declara hoje, e por quê:
 | **Imóvel rural (cadastro)** | Brasil | só parcela **certificada** no SIGEF. Georreferenciamento entrou obrigatório por etapas, começando pelos imóveis grandes — propriedade antiga ou pequena pode não constar. ⚠️ Isto é o CADASTRO do INCRA, não o registro: a mesma fazenda pode aparecer aqui e na linha acima, e é o cruzamento das duas que prova a zona |
 | **Imóvel da União** | Brasil | só terreno da União (recorte estreito, mas **nenhuma outra base mostra** — não aparece em matrícula comum nem no CAR) |
 | **Marca** | Brasil | só a **página 1** do INPI; o resto é consulta paga à parte |
-| **Crédito BCB** | Brasil | só a **existência** — sem valor, sem instituição |
+| **Crédito BCB** | Brasil | a consulta dá só a **existência**. Valor, instituição e tipo ficam no SVR logado, que só o titular abre (gov.br prata/ouro + duas etapas; o BCB veda terceiros). O card positivo manda ao titular uma mensagem pronta e aceita a tela que ele salvar (`TelaSvr`) |
 
 O texto do SIGEF foi reescrito em 2026-08-12 por causa disso: "parcela georreferenciada certificada"
 é preciso para quem é do agrário e vazio para todo o resto, que lê "imóvel rural" e assume TODOS.
@@ -1162,6 +1162,16 @@ lida por `GrafoService` hoje), e não há alerta quando um cruzamento acende.
 Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
+
+- [x] **2026-09-13 — BCB: o caminho até o valor.** O lote 628 foi o primeiro positivo da base e o
+  cliente pediu o valor. Apurado (R$ 0, manual do BCB + código do SVR): a consulta pública só diz se
+  existe; valor, banco, tipo e contato ficam no SVR logado, que só o titular abre, e o BCB veda
+  terceiros (sigilo bancário). O card positivo ganhou o bloco "Quanto é e em qual banco": mensagem
+  pronta ao titular (endereço para DIGITAR, sem link, e "não precisa me passar senha") e o anexo da
+  tela que ele salvar — upload de Meus Arquivos, na cota, até 5 telas por resultado, sem cobrança.
+  `App\Services\Consultas\ValoresReceber\TelaSvr` + `ConsultaTelaSvrController`
+  (`app.consulta.svr-tela.enviar`/`.baixar`). 8 testes em `tests/Feature/Consultas/TelaSvrTest.php`.
+  **Falta:** ler valor/banco/tipo da tela anexada — sem amostra real do SVR logado ainda.
 
 - [x] **2026-09-05 — Legibilidade do dossiê e acervo:** apoio em 14 px, dados em 16 px, campos
   com rótulos e valores separados, ações com mais espaço e tabela mobile empilhada; build,
