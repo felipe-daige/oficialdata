@@ -50,8 +50,13 @@ class InfoSimplesProvider implements ConsultaProvider
         $body = $resp->json() ?? [];
 
         // InfoSimples sempre retorna HTTP 200; o resultado real vem no campo `code` do corpo.
+        //
+        // 🔴 `classificarResposta` (com o CORPO), não `classificar` (só o código): o `612` significa
+        // "nada consta" na maior parte das fontes e "a máquina da origem falhou" em algumas
+        // respostas, e só o `errors[]` separa as duas. Ver pendência #22 e o docblock do
+        // `ClassificadorCodigo`.
         $code = (int) ($body['code'] ?? 0);
-        $status = $this->classificador->classificar($code);
+        $status = $this->classificador->classificarResposta($code, is_array($body) ? $body : []);
 
         // Log de gasto: billable/price por chamada (acompanhar consumo real do saldo).
         $cpf = preg_replace('/[^0-9]/', '', (string) ($params['cpf'] ?? ''));

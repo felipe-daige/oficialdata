@@ -281,7 +281,11 @@ test('⏳ o card do cliente mostra PRAZO e barra, não um "aguardando" mudo', fu
 
     $etapas = collect($painel['linha'])->pluck('label')->all();
 
-    expect($painel['previsao_label'])->toBe(now()->addDays(24)->format('d/m/Y'))
+    // 🔴 No fuso de SÃO PAULO, não em UTC. O presenter faz `setTimezone('America/Sao_Paulo')`
+    // (é a convenção do projeto: Laravel guarda em UTC e exibe em BRT — ver `HoraBr`), e comparar
+    // contra `now()` cru deixava o teste VERMELHO toda noite entre 21h e meia-noite, quando as duas
+    // datas divergem. Falso vermelho achado em 2026-09-14, às 22h01 BRT.
+    expect($painel['previsao_label'])->toBe(now()->addDays(24)->setTimezone('America/Sao_Paulo')->format('d/m/Y'))
         // 6 dias de 30 corridos: a barra tem de sair do zero e não estar cheia.
         ->and($painel['progresso'])->toBeGreaterThan(10)
         ->and($painel['progresso'])->toBeLessThan(30)

@@ -1603,6 +1603,21 @@ return [
          * Segue `pronta()` de propósito, como o PJe. Testes: `TjrjEprocForaDeVendaTest`.
          */
         'tjrj_eproc_processos',
+        /*
+         * ℹ️ O TJSP 1º grau (`tjsp_esaj_primeiro_grau` + `tjsp_primeiro_grau`) esteve AQUI entre
+         * 2026-09-13 e 2026-09-14, por intermitência. VOLTOU à venda quando a causa foi medida e
+         * consertada — não por desistência: o teto de tempo do portal subiu para 120 s, o cliente
+         * passou a ver a espera explicada (`consultas.fontes_lentas`) e os alvos do canário
+         * trocaram para dois ~90× mais baratos (USP e Metrô, 0,3 s contra 26 s do INSS). Ver
+         * `docs/verticais/advocacia/conferencia-tribunais.md`.
+         *
+         * 🔴 A lição que fica, e que vale para a PRÓXIMA fonte com caminho direto: foram precisas
+         * DUAS chaves. `tjsp_primeiro_grau` é a gêmea paga, fora da prateleira desde 2026-09-03 mas
+         * ainda em `TribunalRouter::fontesVendaveis()` — monitoramento e vigilância seguiam
+         * vendendo. E ela não seria fallback: o `CaminhoDiretoResolver` troca a instância quando a
+         * nossa está `pronta()`, e manutenção comercial não mexe em `pronta()`. Travada por teste
+         * genérico em `TjspPrimeiroGrauTest` ("o par anda junto").
+         */
     ],
 
     // Metadados da VITRINE, inclusive para fontes que ainda não possuem classe Laravel. Estes
@@ -4016,7 +4031,20 @@ return [
         'certidao_tjal_falencia' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
         'certidao_tjsp' => 2.00, // idem: pedido + N conferências
-        // A irmã criminal do eproc faz a MESMA conta: `pedido-criminal` R$ 0,26 + N conferências.
+        /*
+         * ✅ A gêmea de 2º GRAU — ausente até 2026-09-14 (pendência #20), e estava VENDENDO a
+         * R$ 1,00, metade da irmã IDÊNTICA logo acima, contra um ciclo que custa R$ 0,52.
+         *
+         * 🔴 Não é uma fonte parecida: `TjspCertidaoCivelSegundoGrauFonte` estende a mesma classe da
+         * `certidao_tjsp` e só crava `instancia = '2'` — mesmos dois slugs pagos, mesma fatura. A
+         * única diferença é o produto que sai.
+         *
+         * ⚠️ Como em toda linha deste bloco, esta é o PREÇO DE VENDA e não se confunde com
+         * `consultas.fontes.*`, que alimenta `custoCreditos()` ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
+         * A ausência aqui não dava erro nenhum: caía no default de R$ 1,00, em silêncio.
+         */
+        'certidao_tjsp_civel_2grau' => 2.00,
+        // A irmã criminal do eproc faz a MESMA conta: `pedido-criminal` R$ 0,28 + N conferências.
         // 🔴 Esta linha é o PREÇO DE VENDA e não é a mesma coisa que `consultas.fontes.*`, que
         // alimenta `custoCreditos()`: sem ela o card caía no default de R$ 1,00 e anunciava metade
         // do preço que a fonte declara ([[feedback-preco-venda-nao-e-chave-de-execucao]]).
@@ -4236,12 +4264,36 @@ return [
     | nossa, não do cliente.
     */
     'custo_provedor_ciclo' => [
-        // TJSP `pedido-civel` R$ 0,26 + 1 conferência R$ 0,20.
-        'certidao_tjsp' => 0.46,
+        /*
+         * 🔴 CORRIGIDO de 0,46 para 0,52 em 2026-09-14 — o 0,46 era ESTIMATIVA, e estava errada.
+         *
+         * O comentário antigo dizia "`pedido-civel` R$ 0,26 + 1 conferência R$ 0,20". O ledger diz
+         * outra coisa, sem variância nenhuma: `tribunal/tjsp/pedido-civel` custa **R$ 0,28** (linhas
+         * #932 e #966, 08 e 10/09, as duas `200 sucesso`) e `obter-cert-1grau` custa **R$ 0,24**
+         * (#933, #967, #979). Ciclo real: **R$ 0,52**.
+         *
+         * ⚠️ E o erro estava exatamente onde o docblock da irmã criminal tinha PREVISTO que estaria:
+         * ele avisa que "a simetria com a irmã teria escrito 0,46 aqui, R$ 0,06 abaixo do real, e o
+         * piso do Corporativo (R$ 0,40) já fica embaixo dos dois". A previsão estava certa — só que
+         * o número errado não era o da criminal, era o desta linha, que ninguém remediu.
+         */
+        'certidao_tjsp' => 0.52,
+        /*
+         * ✅ A gêmea de 2º GRAU — ausente até 2026-09-14 (pendência #20), e estava VENDENDO.
+         *
+         * 🔴 Sem linha aqui o plano AO CUSTO não sabia o custo do ciclo, e sem linha em `precos` ela
+         * caía no default de R$ 1,00 — metade da irmã idêntica, contra um custo de R$ 0,52. No tier
+         * Corporativo o piso de R$ 0,40 vencia, e cada pedido dava prejuízo.
+         *
+         * O custo é o MESMO da irmã por construção, não por semelhança: `TjspCertidaoCivelSegundoGrauFonte`
+         * estende `TjspPedidoCertidaoFonte` e só crava `instancia = '2'` — mesmos dois slugs, mesma
+         * fatura. ⚠️ Ela nunca rodou em produção (zero linhas no ledger), então o número vem da
+         * medição da irmã, que faz as chamadas idênticas — não de estimativa.
+         */
+        'certidao_tjsp_civel_2grau' => 0.52,
         // ✅ MEDIDO no ciclo completo de 2026-09-10 (ledger `provedor_custos` #978/#979): o
-        // `pedido-criminal` custa R$ 0,28 — **não** os R$ 0,26 do cível — e o `obter-cert-1grau`
-        // R$ 0,24. A simetria com a irmã teria escrito 0,46 aqui, R$ 0,06 abaixo do real, e o piso
-        // do Corporativo (R$ 0,40) já fica embaixo dos dois. Estimar custo é o que este bloco proíbe.
+        // `pedido-criminal` custa R$ 0,28 — igual ao cível, conferido em 2026-09-14 — e o
+        // `obter-cert-1grau` R$ 0,24. Estimar custo é o que este bloco proíbe.
         'certidao_tjsp_criminal_eproc' => 0.52,
         // Distribuição do TJSP: as 5 naturezas saem do mesmo `pedido-certidao` R$ 0,24 + 1.
         'certidao_tjsp_civel' => 0.44,

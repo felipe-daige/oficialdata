@@ -146,6 +146,16 @@ foreach (['09:20', '11:20', '13:20'] as $repescagem) {
 // (6 h) por alvo, então isto NÃO vira 144 avisos por dia.
 Schedule::command('rpa:canario --alvo=cndt')->everyTenMinutes()->withoutOverlapping();
 
+// 🔴 Canário de TRIBUNAL. Em 2026-09-12 o TJSP ficou dois dias sem entregar e nada soube — a última
+// consulta de cliente era de 10/09. A corrida é a busca que o cliente faria, R$ 0, e tira da venda o
+// tribunal que parou de devolver acervo (`CanarioTribunalCommand`).
+//
+// A cadência é pela EXPOSIÇÃO, não uniforme (decisão do Felipe, 2026-09-12): o TJSP carrega 14 dos 15
+// sucessos de produção e é o único que entrega a cliente real, então fica de hora em hora. Os outros 11
+// portais a cada 6 h — são públicos e gratuitos, e rajada é como tribunal ganha WAF.
+Schedule::command('consulta:canario-tribunal --tribunal=tjsp')->hourly()->withoutOverlapping();
+Schedule::command('consulta:canario-tribunal --exceto=tjsp')->everySixHours()->withoutOverlapping();
+
 // Quadro societário da RFB (dados abertos do CNPJ). Mensal, dia 15: a RFB publica entre os dias 9 e
 // 12, e a carga inteira leva ~10 min. 03:00 porque o snapshot novo convive com o atual até a troca
 // e o pico de disco é de ~9 GB — hora em que ninguém mais está escrevendo neste servidor.

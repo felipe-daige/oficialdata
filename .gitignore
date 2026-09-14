@@ -83,6 +83,7 @@ docker-stack-resolved.yml
 
 # Logs adicionais
 /storage/logs/*.log
+/storage/logs-test
 npm-debug.log*
 yarn-error.log
 .superpowers/

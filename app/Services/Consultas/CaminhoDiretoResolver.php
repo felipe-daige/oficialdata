@@ -186,10 +186,39 @@ class CaminhoDiretoResolver
     /** O caminho direto de uma vendida da família SAJ do TJSP, quando registrado. */
     private function diretaSaj(Fonte $fonte): ?SajDistribuicaoDiretaFonteBase
     {
+        return self::diretaSajDe($fonte->chave());
+    }
+
+    /**
+     * A direta SAJ de uma chave VENDIDA, quando registrada — pela CHAVE, sem instanciar o resolver.
+     *
+     * Estática porque `FonteCertidaoInfoSimples::pronta()` precisa da mesma resposta e roda no
+     * caminho quente (a vitrine monta 153 cards): construir o resolver ali criaria meia dúzia de
+     * fontes por card, e copiar o mapa é o erro que este arquivo existe para não cometer
+     * ([[project-par-caminho-direto-duas-direcoes]]: "nunca copiar o mapa — cada cópia envelheceu
+     * torta"). O `FonteRegistry` é singleton e não chama `pronta()` ao construir, então não há
+     * recursão por aqui.
+     */
+    public static function diretaSajDe(string $chaveVendida): ?SajDistribuicaoDiretaFonteBase
+    {
         // Quem decide é o PAR declarado mais o tipo da direta: assim um tribunal novo entra pelo
         // mapa, sem um `instanceof` por família de fonte vendida.
-        $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$fonte->chave()] ?? '');
+        $direta = app(FonteRegistry::class)->get(self::CAMINHOS_DIRETOS[$chaveVendida] ?? '');
 
         return $direta instanceof SajDistribuicaoDiretaFonteBase ? $direta : null;
+    }
+
+    /**
+     * O caminho direto desta vendida entrega SOZINHO — protocolo E conferência?
+     *
+     * 🔴 É `protocoloPronto()`, nunca `pronta()`, e a diferença é o produto inteiro: `pronta()`
+     * libera só a CONFERÊNCIA, que lê pedido que já existe. Uma vendida de pé sobre uma direta que
+     * só confere seria um card à venda incapaz de PROTOCOLAR — o cliente compraria uma certidão que
+     * nunca seria pedida ao tribunal. É a mesma exigência que `efetiva()` faz para trocar a
+     * instância, e por isso mora no mesmo lugar.
+     */
+    public static function diretaBastaSozinha(string $chaveVendida): bool
+    {
+        return self::diretaSajDe($chaveVendida)?->protocoloPronto() === true;
     }
 }

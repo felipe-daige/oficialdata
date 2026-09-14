@@ -74,6 +74,13 @@ class EsajProvider implements ConsultaProvider
      * desafio a User-Agent vazio. Identificar-se como browser comum é o que a origem espera de um
      * cliente HTTP, e é o mínimo para a resposta ser a página e não o desafio.
      */
+    /**
+     * O banner de indisponibilidade do e-SAJ, traduzido para o cliente — e a marca que o canário lê
+     * para não confundir origem ocupada com forma quebrada. Constante porque é contrato entre as
+     * duas peças: comparar a frase solta em dois lugares divergiria no primeiro ajuste de texto.
+     */
+    public const ORIGEM_OCUPADA = 'O tribunal respondeu que não foi possível executar a consulta agora. É indisponibilidade temporária da origem, não ausência de processo.';
+
     private const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
 
     /**
@@ -89,6 +96,19 @@ class EsajProvider implements ConsultaProvider
      * 0.0` numa chamada que gastou seria mentira — `billable`/`price` são declaração, não omissão.
      */
     private float $custoCaptcha = 0.0;
+
+    /**
+     * Teto de tempo desta consulta, em segundos — resolvido POR PORTAL em `consultar()`.
+     *
+     * 🔴 Medido em 2026-09-13, e é a diferença entre vender e não vender: o 1º grau do TJSP responde
+     * DIRETO em 29,9 · 30,1 · 31,5 s, contra o teto global de 30 s. A fonte falhava por um décimo de
+     * segundo, e o canário a tirou da venda às 00:02. Os outros cinco portais respondem em 1–15 s e
+     * não herdam essa paciência: teto maior só atrasaria o desfecho de quem trava.
+     *
+     * Vive em propriedade, como `custoCaptcha`, porque `pegar()` é chamado de dez lugares e não
+     * recebe o portal — e é zerado no início de cada `consultar()`.
+     */
+    private ?int $timeoutPortal = null;
 
     public function __construct(
         private ProcessoParser $parser = new ProcessoParser,
@@ -110,6 +130,7 @@ class EsajProvider implements ConsultaProvider
     {
         $this->zerarPaginas();
         $this->custoCaptcha = 0.0;
+        $this->timeoutPortal = null;
 
         $portal = $this->portalDe($slug);
 
@@ -119,23 +140,30 @@ class EsajProvider implements ConsultaProvider
             return new RespostaProvider('fatal', 0, [], "e-SAJ sem portal configurado para `{$slug}`.", billable: false, price: 0.0);
         }
 
+        $this->timeoutPortal = self::timeoutDoPortal($portal);
+
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? ''));
         $documento = Documento::normalizar((string) ($params['documento'] ?? $params['cnpj'] ?? $params['cpf'] ?? ''));
 
         if ($numero !== '') {
-            // A chave abre o processo INTEIRO e é autorização do próprio cliente: quando existe,
-            // ela vem antes das portas públicas, que veriam 10 eventos e cobrariam captcha.
-            if (($chave = trim((string) ($params['eproc_chave'] ?? ''))) !== '') {
-                if (($porChave = $this->porChaveNoEproc($portal, $numero, $chave)) !== null) {
-                    return $porChave;
+            return $this->comPortalExclusivo($portal, function () use ($portal, $numero, $params) {
+                // A chave abre o processo INTEIRO e é autorização do próprio cliente: quando existe,
+                // ela vem antes das portas públicas, que veriam 10 eventos e cobrariam captcha.
+                if (($chave = trim((string) ($params['eproc_chave'] ?? ''))) !== '') {
+                    if (($porChave = $this->porChaveNoEproc($portal, $numero, $chave)) !== null) {
+                        return $porChave;
+                    }
                 }
-            }
 
-            return $this->porNumero($portal, $numero, (string) ($params['codigo'] ?? ''), (string) ($params['foro'] ?? ''));
+                return $this->porNumero($portal, $numero, (string) ($params['codigo'] ?? ''), (string) ($params['foro'] ?? ''));
+            });
         }
 
         if ($documento !== '') {
-            return $this->porDocumento($portal, $documento, max(1, (int) ($params['pagina'] ?? 1)));
+            return $this->comPortalExclusivo(
+                $portal,
+                fn () => $this->porDocumento($portal, $documento, max(1, (int) ($params['pagina'] ?? 1))),
+            );
         }
 
         return new RespostaProvider('erro_participante', 0, [], 'Informe o número do processo ou o CPF/CNPJ da parte.', billable: false, price: 0.0);
@@ -947,7 +975,7 @@ class EsajProvider implements ConsultaProvider
     /** GET com User-Agent de browser, coletando a página para o comprovante. */
     private function pegar(string $titulo, string $url, array $params, bool $principal = true, bool $viaProxy = false, ?CookieJar $jar = null): ?Response
     {
-        $timeout = (int) config('consultas.providers.esaj.timeout', 30);
+        $timeout = $this->timeoutPortal ?? (int) config('consultas.providers.esaj.timeout', 30);
 
         try {
             $cliente = Http::withHeaders(['User-Agent' => self::UA])
@@ -1055,12 +1083,28 @@ class EsajProvider implements ConsultaProvider
             'base' => rtrim($base, '/'),
             'caderno' => $this->cadernoDe($portal, $partes[2]),
             'via_proxy' => is_array($portal) && (bool) ($portal['via_proxy'] ?? false),
+            // Teto próprio do portal, quando medido. Ver `timeoutDoPortal()`.
+            'timeout' => is_array($portal) ? (int) ($portal['timeout'] ?? 0) : 0,
             // A segunda porta do tribunal (eproc), quando existe e quando ela cobre ESTE caderno.
             'unificada' => is_array($portal) ? ($portal['consulta_unificada'] ?? null) : null,
             'grau_slug' => $partes[2],
             // Captcha é gasto NOSSO: viaja com o portal para `custoCaptcha` nascer declarado.
             'custo_captcha' => is_array($portal) ? (float) ($portal['custo_captcha'] ?? 0.0) : 0.0,
         ];
+    }
+
+    /**
+     * Quantos segundos esperar ESTE portal — o dele, se declarou; o teto global, se não.
+     *
+     * Estático e público para o teste cobrar a REGRA sem simular relógio.
+     *
+     * @param  array<string, mixed>  $portal
+     */
+    public static function timeoutDoPortal(array $portal): int
+    {
+        $proprio = (int) ($portal['timeout'] ?? 0);
+
+        return $proprio > 0 ? $proprio : (int) config('consultas.providers.esaj.timeout', 30);
     }
 
     /**
@@ -1133,6 +1177,82 @@ class EsajProvider implements ConsultaProvider
         usleep(max(0, (int) config('consultas.providers.esaj.pausa_ms', 350)) * 1000);
     }
 
+    /**
+     * UMA busca por vez em cada PORTAL de tribunal — o teto que faltava (2026-09-14).
+     *
+     * 🔴 **Por que não é um `rate_limit_por_segundo`.** O `ThrottleProvider` espaça o INÍCIO das
+     * chamadas, e isso não resolve o que foi medido: cada busca do e-SAJ dura DEZENAS de segundos,
+     * então espaçar partidas em 350 ms ainda deixa três buscas em voo ao mesmo tempo. O que degrada
+     * o portal é a CONCORRÊNCIA, não a cadência — medido no TJSP, host de produção:
+     *
+     * | simultâneas | latência |
+     * |---|---|
+     * | 1 | 29 s |
+     * | 2 | 28,5 · 29,4 s |
+     * | **4** | 29,5 · 33,3 · 42,4 · **65,6 s** |
+     * | 8 | 2 servidas em 81 s, 2 recusadas com página de erro |
+     *
+     * Com os antigos 60 s de teto, a nossa PRÓPRIA concorrência empurrava a fonte para fora da
+     * venda — foi parte do pisca-pisca de 13/09. Serializado, cada busca vê ~29 s previsíveis em
+     * vez de até 66 s. Logo: mutex, não cadência.
+     *
+     * 🔴 **A chave é o HOST, não o caderno.** `cpopg` (1º grau) e `cposg` (2º) moram no mesmo
+     * servidor e disputam o mesmo backend; gatear por caderno deixaria os dois competindo. E é por
+     * PORTAL, não por provider: o `esaj` atende 12 tribunais, e um portão único faria o TJAL
+     * esperar o TJSP sem nenhum motivo físico.
+     *
+     * ⚠️ **É best-effort DE PROPÓSITO, e esta é a parte que não pode ser "melhorada".** Se a espera
+     * estourar, a busca SEGUE sem o portão — degradando para o comportamento de ontem, que
+     * funcionava. Um portão que lança derrubaria o job de uma consulta JÁ PAGA, que é exatamente o
+     * defeito que o stress do `ThrottleProvider` encontrou (`LockTimeoutException` não capturada).
+     * O job tem teto de 600 s (`queue:work --timeout=600`) e consulta VÁRIAS fontes: segurar 240 s
+     * numa delas mataria o lote inteiro. Ver `docs/plataforma/camada-consultas/pausa-entre-consultas.md`.
+     *
+     * O TTL do lock é o teto do portal + folga: processo morto devolve a vez sozinho, em vez de
+     * trancar o tribunal até alguém perceber.
+     *
+     * @param  array<string,mixed>  $portal
+     * @param  callable():RespostaProvider  $busca
+     */
+    private function comPortalExclusivo(array $portal, callable $busca): RespostaProvider
+    {
+        if (! (bool) config('consultas.providers.esaj.portal_exclusivo', true)) {
+            return $busca();
+        }
+
+        $host = parse_url((string) ($portal['base'] ?? ''), PHP_URL_HOST);
+
+        if (! is_string($host) || $host === '') {
+            return $busca();
+        }
+
+        $espera = max(0, (int) config('consultas.providers.esaj.espera_portal_s', 90));
+        $lock = Cache::lock('consultas:esaj:portal:'.$host, ($this->timeoutPortal ?? 30) + 30);
+        $obtido = false;
+        $inicio = microtime(true);
+
+        try {
+            $obtido = $lock->block($espera);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            // Não é erro: é a válvula. Alguém está usando o portal há mais tempo do que estamos
+            // dispostos a esperar, e uma busca concorrente é melhor que uma busca que não acontece.
+            \Illuminate\Support\Facades\Log::info('e-SAJ: portão do portal cedeu por espera', [
+                'host' => $host,
+                'esperou_s' => round(microtime(true) - $inicio, 1),
+                'teto_s' => $espera,
+            ]);
+        }
+
+        try {
+            return $busca();
+        } finally {
+            // Só devolve o que pegou: liberar lock de outro processo abriria o portal para dois.
+            if ($obtido) {
+                $lock->release();
+            }
+        }
+    }
+
     /** @param array<string, mixed> $data */
     private function sucesso(array $data): RespostaProvider
     {
@@ -1178,7 +1298,7 @@ class EsajProvider implements ConsultaProvider
         }
 
         return Cache::remember(
-            'esaj:cego-zero:'.$portal['base'].'/'.$portal['caderno'],
+            self::chaveCegoZero($portal),
             now()->addHours(6),
             function () use ($portal) {
                 $controle = $this->buscarPorDocumento($portal, self::CONTROLE_ZERO_A_ESQUERDA, 1);
@@ -1186,6 +1306,45 @@ class EsajProvider implements ConsultaProvider
                 return $controle !== null && $this->parser->semResultado($this->corpo($controle));
             },
         );
+    }
+
+    /**
+     * A chave do veredito do guard acima — construída em UM lugar só.
+     *
+     * ⚠️ Ela é lida também de FORA, por `EsajProcessosFonteBase::aplicavelPara()`, que tira da
+     * venda o par (portal cego, documento com zero). Duas construções da mesma chave divergiriam
+     * em silêncio, e o sintoma seria a fonte continuar sendo cobrada — exatamente o que o gate
+     * existe para impedir.
+     *
+     * @param  array{base: string, caderno: string}  $portal
+     */
+    private static function chaveCegoZero(array $portal): string
+    {
+        return 'esaj:cego-zero:'.$portal['base'].'/'.$portal['caderno'];
+    }
+
+    /**
+     * Este portal JÁ se revelou cego para documento começado em zero?
+     *
+     * 🔴 **Só responde pelo que está no cache — nunca sonda.** Quem sonda é a consulta, que tem
+     * um alvo de verdade e pode gastar uma requisição; `aplicavelPara()` roda antes de tudo, para
+     * TODAS as fontes do lote, e sondar ali transformaria a montagem do lote em dezenas de
+     * chamadas externas. Enquanto o cache está frio a fonte segue à venda e o veredito honesto do
+     * guard (INDETERMINADO) protege o cliente — o que este método impede é a REPETIÇÃO da cobrança
+     * pelas 6 h seguintes.
+     *
+     * Portal que consertar volta a vender sozinho quando o cache expira; portal que adoecer sai da
+     * venda sozinho na primeira consulta que o revelar. A lista de tribunais segue não cravada.
+     */
+    public function portalJaSeRevelouCego(string $slug): bool
+    {
+        $portal = $this->portalDe($slug);
+
+        if ($portal === null || ($portal['grau_slug'] ?? '') !== 'segundo-grau') {
+            return false;
+        }
+
+        return (bool) Cache::get(self::chaveCegoZero($portal), false);
     }
 
     /**
@@ -1247,14 +1406,24 @@ class EsajProvider implements ConsultaProvider
      * 🔴 `retry`, **nunca** `nao_encontrado`. Layout novo, WAF ou portal fora do ar não são
      * ausência de processo — e afirmar "nada consta" com base numa página que não sabemos ler é
      * exatamente o defeito que faz um cliente perder prazo.
+     *
+     * 🔴 **Duas coisas diferentes caíam aqui com o mesmo texto**, e a distinção é de VENDA: página
+     * que mudou de forma é defeito NOSSO (tira a fonte da venda na hora); o banner "Não foi possível
+     * executar esta operação" é a ORIGEM dizendo não agora, e só merece insistência. Medido em
+     * 2026-09-13, quando o 2º grau do TJSP passou a servir esse banner depois de uma hora de
+     * medições nossas — e o canário o tirou da venda como se o portal tivesse mudado.
      */
     private function naoReconhecida(?Response $resposta): RespostaProvider
     {
+        $corpo = $resposta === null ? '' : $this->corpo($resposta);
+
         return new RespostaProvider(
             'retry',
             $resposta?->status() ?? 0,
             [],
-            'O e-SAJ não respondeu num formato reconhecido.',
+            str_contains($corpo, 'Não foi possível executar esta operação')
+                ? self::ORIGEM_OCUPADA
+                : 'O e-SAJ não respondeu num formato reconhecido.',
             billable: false,
             price: $this->custoCaptcha,
             paginas: $this->paginasColetadas(),

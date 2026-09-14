@@ -7,6 +7,7 @@ use App\Services\Consultas\Contracts\FonteAutoDescrita;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
+use App\Services\Consultas\Contracts\FonteTetoDeRelacao;
 use App\Services\Consultas\Fontes\Concerns\ProcessosDeRelacaoSimples;
 use App\Support\DataBr;
 use App\Support\Documento;
@@ -51,7 +52,7 @@ use App\Support\Documento;
  * decide entre duas prontas. Registrar esta ANTES da paga é o que faz a varredura sair de graça;
  * deixar a paga registrada atrás é a rede de segurança.
  */
-abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, FontePaginada, FonteProcessual, FonteSemComprovanteDaOrigem
+abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, FontePaginada, FonteProcessual, FonteSemComprovanteDaOrigem, FonteTetoDeRelacao
 {
     use ProcessosDeRelacaoSimples {
         dadosProcessoDe as private dadosProcessoDeRelacaoSimples;
@@ -172,12 +173,51 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
     {
         $params = $this->params($alvo);
 
-        return ($params['processo'] ?? '') !== '' || ($params['documento'] ?? '') !== '';
+        if (($params['processo'] ?? '') !== '') {
+            return true;
+        }
+
+        if (($params['documento'] ?? '') === '') {
+            return false;
+        }
+
+        // 🔴 Portal já revelado CEGO para zero à esquerda sai da VENDA, não só do veredito.
+        // O guard de 2026-09-11 consertou o que a fonte AFIRMA (INDETERMINADO, nunca "nada
+        // consta"); isto conserta o que ela COBRA. Sem esta trava a fonte rodava, o provider
+        // devolvia `sucesso` e `ProcessarConsultaJob::valorEstornavel()` — que só é somado nos
+        // ramos que PULAM a fonte — nunca era chamado: R$ 1,00 por uma busca que a origem não
+        // sabe fazer, para 34% dos participantes do cadastro.
+        // Ver `EsajProvider::portalJaSeRevelouCego()` (lê o cache, não sonda) e
+        // `docs/verticais/advocacia/conferencia-tribunais.md`.
+        return ! $this->portalCegoParaEsteDocumento((string) $params['documento'], $alvo);
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
+        $params = $this->params($alvo);
+
+        if (($params['documento'] ?? '') !== ''
+            && $this->portalCegoParaEsteDocumento((string) $params['documento'], $alvo)) {
+            return 'A 2ª instância deste tribunal não localiza partes cujo documento começa com zero — '
+                .'conferido com um alvo de controle que tem acervo lá. Esta consulta não foi feita e '
+                .'nada foi cobrado: use o número do processo ou o 1º grau.';
+        }
+
         return 'A consulta processual precisa do número do processo ou do CPF/CNPJ da parte.';
+    }
+
+    /**
+     * O par (este portal, este documento) está no buraco do zero à esquerda?
+     *
+     * Duas perguntas, e a ordem importa: a primeira é local e grátis (o documento começa com
+     * zero?), a segunda consulta o veredito que o provider gravou. Inverter faria toda consulta
+     * por número de processo tocar o cache sem necessidade.
+     */
+    private function portalCegoParaEsteDocumento(string $documento, array $alvo): bool
+    {
+        return str_starts_with($documento, '0')
+            && app(\App\Services\Consultas\Providers\EsajProvider::class)
+                ->portalJaSeRevelouCego($this->slugPara($alvo));
     }
 
     /** O e-SAJ endereça UM processo pelo número — medido em 2026-09-01, sem documento da parte. */
@@ -395,6 +435,10 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
         $registros = $this->registrosDe($raw);
         $total = (int) ($data['total_encontrado'] ?? count($registros));
         $truncadas = (int) ($data['fichas_truncadas'] ?? 0);
+        // Teto MEDIDO deste acervo (`teto_relacao` na config do portal). Sem teto declarado nada é
+        // chamado de limitado — teto não se herda por parentesco entre tribunais.
+        $teto = $this->tetoDaRelacao();
+        $limitada = $teto !== null && $total >= $teto;
 
         return $this->bloco([
             'status' => $registros === [] ? 'Negativa' : 'Positiva',
@@ -414,7 +458,14 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             // que é o que a origem declara — a mesma divisão que o SIGEF faz com `total_recebidos`.
             'total_detalhados' => count($registros),
             'fichas_truncadas' => $truncadas,
-            'mensagem' => $this->mensagem($total, count($registros), $truncadas),
+            // 🔴 A relação bateu no CORTE da origem: o `total` acima é limite, não acervo.
+            // Declarado no bloco para quem lê não precisar reinferir do número — é esta chave que
+            // o `ResultadoDetalhePresenter` usa para o chip sair "2000+ processos" em vez de
+            // "2000 processos", exatamente como o PJe desde 2026-09-11.
+            // NÃO é `tem_mais_paginas`: acima do teto não existe continuação para comprar, e é
+            // justamente o que `FonteTetoDeRelacao` desliga no `ExpansaoPaginasService`.
+            'relacao_limitada' => $limitada,
+            'mensagem' => $this->mensagem($total, count($registros), $truncadas, $limitada),
             'consultado_em' => now()->toIso8601String(),
         ]);
     }
@@ -442,6 +493,27 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
     public function paginaMaximaConsultavel(): ?int
     {
         return null;
+    }
+
+    /**
+     * O teto de REGISTROS que este acervo devolve para uma busca — medido, nunca inferido.
+     *
+     * Vive na config do portal (`teto_relacao.{grau}`), ao lado da URL, porque é propriedade do
+     * PORTAL e se descobre comparando dois alvos grandes: em 2026-09-12 o Itaú e o INSS, que não
+     * têm nada a ver um com o outro, devolveram o MESMO número redondo no 1º grau de quatro
+     * tribunais. Ausente = não medido, e aí nada trava. Ver {@see FonteTetoDeRelacao}.
+     */
+    public function tetoDaRelacao(): ?int
+    {
+        $portal = config('consultas.providers.esaj.portais.'.$this->tribunal());
+
+        if (! is_array($portal)) {
+            return null;
+        }
+
+        $teto = (int) (($portal['teto_relacao'] ?? [])[$this->caderno()] ?? 0);
+
+        return $teto > 0 ? $teto : null;
     }
 
     /**
@@ -694,10 +766,30 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
     }
 
     /** Frase que NÃO afirma um total que não temos, quando houve truncamento ou paginação. */
-    private function mensagem(int $total, int $nesta, int $truncadas): string
+    private function mensagem(int $total, int $nesta, int $truncadas, bool $limitada = false): string
     {
         if ($total === 0) {
             return 'Nenhum processo localizado neste tribunal.';
+        }
+
+        // 🔴 Acima do teto a frase NÃO afirma contagem, e explica as duas coisas que o cliente vê:
+        // o número ser um limite, e não haver páginas adicionais para pedir. A segunda metade é a
+        // ponta que o PJe não tem — aqui a expansão paga existe e foi desligada de propósito, então
+        // sem esta frase a ausência do botão se lê como defeito nosso.
+        if ($limitada) {
+            $frase = sprintf(
+                'Este tribunal limita a busca a %d processos por consulta, e foi esse o corte aplicado: '
+                .'o número não é o total do acervo, e a parte pode ter outros processos aqui. '
+                .'Por isso não há páginas adicionais para pedir — quem corta é o tribunal, não a consulta.',
+                $total,
+            );
+
+            if ($nesta < $total) {
+                $frase .= sprintf(' %d detalhado(s) nesta consulta', $nesta)
+                    .($truncadas > 0 ? sprintf('; %d ficha(s) não foram abertas nesta passagem.', $truncadas) : '.');
+            }
+
+            return $frase;
         }
 
         $frase = $total === $nesta

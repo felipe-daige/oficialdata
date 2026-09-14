@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-10
+atualizado: 2026-09-14
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -65,7 +65,7 @@ DirectData/cadastral/derivada.
 | Status | Códigos | Efeito |
 |---|---|---|
 | `sucesso` | `200` | único sucesso. **`201` NÃO é sucesso** — cai em `fatal` (teste `ClassificadorCodigoTest`) |
-| `nao_encontrado` | `612` | nada consta legítimo, com comprovante |
+| `nao_encontrado` | `612` | nada consta legítimo, com comprovante. 🔴 **Exceção (2026-09-14):** `612` cujo `errors[]` case com `consultas.falha_tecnica_612` é falha técnica da origem e vira `retry` — ver `ClassificadorCodigo::classificarResposta()` e [`../../provedores/infosimples/README.md`](../../provedores/infosimples/README.md) §2.4 |
 | `indeterminado` | `611` | a origem não conseguiu emitir. **Nunca é irregularidade**; preserva a mensagem, não estorna |
 | `erro_participante` | `608, 619, 620` | problema do dado do alvo. **Billable** — não vota no breaker, não auto-retesta |
 | `retry` | `600, 605, 609, 610, 613, 614, 615, 618` | transitório |
@@ -80,6 +80,7 @@ DirectData/cadastral/derivada.
 | Assunto | Doc |
 |---|---|
 | **Saúde da origem** — breaker, pendura, entrega diferida, retenção de dinheiro | [`saude-fontes.md`](saude-fontes.md) |
+| **A pausa entre consultas** — throttle global × `pausa_ms`, o precipício do lock e o e-SAJ sem teto | [`pausa-entre-consultas.md`](pausa-entre-consultas.md) |
 | **Diagnóstico por (código, FONTE)** — mesma taxonomia, mensagem por origem | [`diagnostico-por-fonte.md`](diagnostico-por-fonte.md) |
 | Auto-retry grátis in-job + dedup de chamadas intra-lote | [`auto-retry-e-dedup-intra-lote.md`](auto-retry-e-dedup-intra-lote.md) |
 | Reuso da certidão vigente do acervo (entrega sem reemitir; cobra) | [`reuso-certidao-vigente.md`](reuso-certidao-vigente.md) |

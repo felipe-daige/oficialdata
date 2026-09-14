@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-11
+atualizado: 2026-09-14
 owner: OficialData
 tags: [advocacia, tribunais, validacao, qualidade, esaj, pje]
 ---
@@ -111,6 +111,10 @@ tira ONR e CNDT da venda quando a forma do portal quebra:
 - Reprovação abre pendência no kanban do admin e chama `FonteSaudeService`, que já sabe tirar fonte
   da venda.
 - 🔴 **Nunca assertar contagem.** A asserção é "devolveu acervo" e "a forma da relação continua de pé".
+
+✅ **Entregue em 2026-09-12:** `consulta:canario-tribunal` (`app/Console/Commands/CanarioTribunalCommand.php`),
+com os alvos medidos em `consultas.canario_tribunal.alvos`. Detalhe na seção
+[Canário de tribunal](#canário-de-tribunal--no-ar-desde-2026-09-12).
 
 ## Quem fala com o tribunal, e como
 
@@ -349,6 +353,119 @@ que atravessa fronteira de job, já que cada página é um job. Decisão do Feli
 conferência #1 continua de pé. O 1º grau do TJSP também escorrega, bem menos (20/25 e 25/25, união
 30 em 3 corridas).
 
+#### Remedição de 2026-09-12 (tarde) — a rota NÃO é a causa, e o defeito é intermitente
+
+Refeita porque a rodada da manhã tinha mudado uma variável (o TJSP "passou a sair pelo proxy") e a
+pergunta "foi o portal ou foi o IP?" ficaria ambígua. ⚠️ **Essa variável nunca mudou:** o `via_proxy`
+do TJSP é inerte em produção (ver [a correção](#-correção-2026-09-12-tarde-o-via_proxy-do-e-saj-é-inerte)).
+Medi os dois lados assim mesmo, com `curl` cru, INSS `29979036000140`, 2º grau, página 1, braços
+intercalados na mesma janela (sábado, 17h58–18h30 UTC):
+
+| braço | rota | puxadas | IPs de saída | conjuntos distintos | total |
+|---|---|---|---|---|---|
+| A | direto do host | 8 | 1 | **1** | 495 em todas |
+| B | residencial, sessão fixa | 8 | 1 | **1** | 495 em todas |
+| C | residencial, sessão nova por puxada | 7 (+1 falha do proxy) | **7** | **1** | 495 em todas |
+
+**23 puxadas, 25 processos na união** — o mesmo conjunto byte a byte, por 8 IPs diferentes. A rota
+está descartada como causa.
+
+E o defeito **não reproduziu** nessa janela. Só as 3 puxadas de sondagem, às 17h58, dispersaram (48
+distintos, totais 493 · 494 · 488) — e eram **as mais lentas da tarde** (40,7 · 23,4 · 11,2 s, contra
+10–19 s nas 23 estáveis), com os três totais **abaixo** do estável.
+
+Controles, repetidos e de pé:
+
+- **Mesma sessão (cookie):** página 1 três vezes → 25/25 **na mesma ordem**, e a 1ª busca levou
+  **35 s** enquanto as repetições levaram **0,6 s** — o portal guarda o resultado na sessão. Página 2
+  sem nenhum processo em comum com a 1.
+- **1º grau:** 60+ · 60+ · 51,9 · 30,5 s por `curl`. Contra o `esaj.timeout` de 30 s.
+
+#### Segunda remedição (2026-09-13, madrugada) — a paginação COMPÕE
+
+A pergunta que importa ao dinheiro não é "a página 1 muda?", é "as páginas pagas somam?". Medida
+direto: 3 rodadas × 3 páginas, cada página numa **conexão nova e sem cookie** — o caminho exato do
+`ExpansaoPaginasService`.
+
+| rodada | p1∩p2 | p1∩p3 | p2∩p3 | união |
+|---|---|---|---|---|
+| 1 | **4** | 0 | 0 | 71 |
+| 2 | 0 | 0 | 0 | **75** |
+| 3 | 0 | 0 | 0 | **75** |
+
+**União das 9 puxadas: 75 de 75 possíveis.** As páginas 2 e 3 vieram idênticas nas três rodadas
+(25/25); só a página 1 da rodada 1 destoou — e foi a busca FRIA, 34,2 s contra 10–14 s das outras.
+
+🔴 **Logo, a descrição do Defeito 3 está superdimensionada.** "7 puxadas, 81 processos distintos" e
+"duas execuções com 3 em comum" não reproduzem: em duas medições independentes (12/09 tarde e 13/09
+madrugada, 32 puxadas ao todo) o pior efeito observado foi **4 processos de 25 numa busca fria**. O
+que sobra é ruído de borda, não um sorteio — e a decisão pendente sobre "sessão por busca" deve ser
+reavaliada com isso. ⚠️ A medição de 11/09 não deixou evidência salva, então não dá para auditá-la;
+o que se pode dizer é que o efeito descrito não aparece mais.
+
+#### 🔴 "Não foi possível executar esta operação" NÃO é forma quebrada — e o canário errou
+
+Às 02:40 de 2026-09-13 o 2º grau do TJSP passou a responder `200` com o banner *"Atenção — Não foi
+possível executar esta operação. Tente novamente mais tarde."* no lugar da relação. O leitor não
+reconhece a página, o provider devolvia "não respondeu num formato reconhecido", e o canário leu isso
+como **forma quebrada**: tirou a fonte da venda na PRIMEIRA corrida, com pendência e e-mail.
+
+⚠️ **A causa provável do banner fomos nós:** uma hora de medições (defeito 3, paginação, rotas,
+e-2-e) concentradas no mesmo portal. Medir uma origem pública tem custo para ela, e o teto é mais
+baixo do que parece.
+
+✅ **CORRIGIDO no mesmo instante:** `EsajProvider::ORIGEM_OCUPADA` é constante e o banner vira mensagem
+PRÓPRIA — o cliente lê "indisponibilidade temporária da origem", não "formato não reconhecido" —, e o
+canário a classifica como REDE, que insiste 3 corridas antes de derrubar. Os dois casos continuam
+`retry`; o que muda é o veredito sobre de quem é o defeito. Testes:
+`tests/Unit/Advocacia/EsajOrigemOcupadaTest.php` e o caso `ocupado` do canário.
+
+🔴 **A lição é mais geral que o e-SAJ:** todo canário que classifica "página que não sei ler" como
+defeito NOSSO vai, mais cedo ou mais tarde, derrubar uma fonte sadia numa janela ruim da origem. Texto
+de indisponibilidade publicado pela origem tem de ser lido ANTES de virar veredito.
+
+#### 🔴 O proxy da Oracle está MORTO — e é por isso que o e-SAJ funciona
+
+Medido em 2026-09-13: a VM de `RPA_PROXY_*` não responde a **nada** — nem ao TJSP, nem ao TJAL, nem
+a um host neutro (`api.ipify.org`), 3 de 3 em 25 s de espera.
+
+🔴 **Logo, ligar `RPA_PROXY_ATIVO=true` derrubaria os SEIS e-SAJ de uma vez.** TJAL, TJCE, TJAC, TJAM
+e TJMS declaram `via_proxy => true`, e o TJSP também desde 12/09: com o interruptor ligado,
+`proxyBr()` devolveria um endereço que não conecta e toda busca viraria `retry`. Hoje eles
+funcionam **porque** o interruptor está desligado. A "saída de emergência" que o comentário da config
+descrevia está invertida — quem salva é o desligado.
+
+#### O 1º grau do TJSP responde — é só LENTO
+
+Mesma madrugada, `curl` com 90 s: **75,4 s e 52,3 s**, declarando 1.000 (uma corrida estourou os 90 s).
+E na medição por rota, direto: **30,1 · 29,9 · 31,5 s, 3 de 3**. Ou seja, a fonte falhava por um
+**décimo de segundo** contra o `ESAJ_TIMEOUT` de 30 s — não por bloqueio de IP.
+
+| rota | 1º grau, 3 corridas |
+|---|---|
+| direto | **30,1 · 29,9 · 31,5 s** — 3 de 3 |
+| proxy Oracle (`via_proxy`) | 120 · 120 · 120 s — **0 de 3** (a VM está morta) |
+| residencial | 39,5 · erro SSL · 37,3 s — 2 de 3, mais lento |
+
+✅ **CORRIGIDO em 2026-09-13:** teto de tempo **por portal**. `esaj.portais.tjsp.timeout = 60`
+(`ESAJ_TJSP_TIMEOUT`), lido por `EsajProvider::timeoutDoPortal()`; os outros cinco seguem nos 30 s
+globais, porque respondem em 1–15 s e dar a eles esta paciência só atrasaria o desfecho de quem
+trava. Na corrida seguinte o 1º grau devolveu acervo em **44,2 s** e o canário o **reabriu sozinho**
+às 02:34. A cauda ruim (52 · 75 · 90+ s) continua estourando e é coberta pelo auto-retry in-job.
+Testes: `tests/Unit/Advocacia/EsajTimeoutPorPortalTest.php`.
+
+⚠️ O "não subir o timeout" de 12/09 não estava errado no método — a medição dele foi numa janela em
+que a origem respondia em ~21 s. O que mudou é a origem, e por isso o teto virou config por portal,
+que o canário vigia.
+
+⚠️ **Hipótese nova, não provada:** a dispersão é **resposta PARCIAL sob carga** — busca que não
+termina a tempo em todas as partes do índice e devolve menos processos *e* um total menor — e não
+sorteio. Encaixa na execução de 407 de 2026-09-11 (327 de 407 eram de uma classe só, a cara de uma
+parte do índice faltando) e no total do 2º grau nunca passar de ~500. Se se confirmar, muda o
+conserto: **total menor é resposta incompleta**, e o produto pode parar de tratá-la como acervo, em
+vez de (ou além de) manter sessão por busca. Para provar é preciso medir em **dia útil**, que é quando
+todas as dispersões registradas aconteceram; o canário registra o total declarado a cada corrida.
+
 ### Divergências de doc corrigidas na Fase 1
 
 - São **12** fontes e-SAJ, não 10: o placar não listava `tjms_esaj_primeiro_grau` nem
@@ -477,6 +594,443 @@ Testes: `tests/Unit/Advocacia/EsajDocumentoComZeroTest.php`.
 ⚠️ **Aberto:** vigilância de parte e monitoramento continuam vendendo 2º grau de TJSP/TJAL/TJMS para
 documentos começados em zero — que nunca vão achar nada. Mesma pergunta do PJe.
 
+
+## Auditoria de cobertura — o inventário inteiro, 2026-09-12
+
+As conferências #1 e #2 olharam duas fontes de perto. Esta auditoria faz a pergunta inversa e
+barata: **das fontes de tribunal que o registry carrega, quais já entregaram alguma coisa a
+alguém?** Nada aqui substitui a conferência humana — mas define em que ordem ela vale a pena, e
+qual fonte não deveria estar à venda enquanto ela não acontecer.
+
+Método: inventário pelo `FonteRegistry` (a autoridade de execução), cruzado com
+`consulta_resultados._fontes_meta` (o que a produção registrou por fonte) e com uma varredura ao
+vivo do kit `consulta:conferir-tribunal` nos portais públicos. **R$ 0,00** — nenhuma chamada paga.
+
+### São 104 fontes de tribunal, e o placar de produção é este
+
+| família | fontes | na vitrine | em manutenção | consultas | sucessos |
+|---|---|---|---|---|---|
+| `esaj` (HTTP nosso) | 15 | 11 | 0 | 97 | **15** |
+| `pje_api_trt` (44 TRTs) | 44 | 0 | 0 | 0 | 0 |
+| `pje_legado` (navegador) | 5 | 5 | **5** | 36 | 1 |
+| `eproc` | 2 | 2 | 0 | 8 | **0** |
+| `revenda_proc` (InfoSimples) | 9 | 7 | 6 | 0 | 0 |
+| `cert_tribunal` (certidões) | 18 | 17 | 3 | 66 | 66 |
+| `cert_revenda` | 5 | 5 | 0 | 0 | 0 |
+| `cert_direta` (SAJ nosso) | 6 | 0 | 0 | 0 | 0 |
+| **total** | **104** | **47** | **14** | **207** | **82** |
+
+🔴 **A divisão que importa não é por família, é por PRODUTO:**
+
+| | fontes | consultas | sucessos |
+|---|---|---|---|
+| **Certidão** (documento com fé pública) | 29 | 66 | **66** |
+| **Pesquisa processual** (relação por parte) | 75 | 141 | **16** |
+
+A certidão funciona: 66 de 66. A pesquisa processual, em toda a sua vida, entregou **16 relações
+com acervo** — 15 do e-SAJ e 1 do PJe do TJMA. As outras 125 consultas voltaram vazias, e até
+2026-09-11 ninguém sabia quantas dessas eram vazio de verdade.
+
+⚠️ **Isto não mede defeito — mede EXPOSIÇÃO.** A base de clientes é paulista, então zero consulta
+no Amazonas é geografia, não bug. O que a tabela prova é onde a conferência humana compra
+informação e onde ela não compra nada.
+
+### A varredura ao vivo — 12 fontes e-SAJ, R$ 0,00
+
+Kit rodado contra o Itaú `60701190000104` (alvo com acervo largo e **sem** zero à esquerda, que
+por isso não paga o pedágio do defeito de 2026-09-11) e repetido no INSS `29979036000140`.
+
+| fonte | declara | entregues | páginas | avisa que há mais? |
+|---|---|---|---|---|
+| `tjsp_esaj_primeiro_grau` | **1.000** ⚠️ | 25 | — | sim — só pelo proxy (ver abaixo) |
+| `tjsp_esaj_segundo_grau` | 441 | 25 | 1 de 18 | sim |
+| `tjal_esaj_primeiro_grau` | **2.000** ⚠️ | 25 | 1 de 80 | sim |
+| `tjal_esaj_segundo_grau` | 365 | 25 | 1 de 15 | sim |
+| `tjce_esaj_primeiro_grau` | **3.000** ⚠️ | 25 | 1 de 120 | sim |
+| `tjce_esaj_segundo_grau` | 469 | 25 | 1 de 19 | sim |
+| `tjac_esaj_primeiro_grau` | 74 | 25 | 1 de 3 | sim |
+| `tjac_esaj_segundo_grau` | 21 | **21** | 1 de 1 | **não** ✅ correto |
+| `tjam_esaj_primeiro_grau` | 1 | 1 | 1 de 1 | **não** ✅ correto |
+| `tjam_esaj_segundo_grau` | 169 | 20 | 1 de 7 | sim |
+| `tjms_esaj_primeiro_grau` | **500** ⚠️ | 25 | 1 de 20 | sim |
+| `tjms_esaj_segundo_grau` | 475 | 20 | 1 de 19 | sim |
+
+**As 12 respondem e nenhuma está muda.** Só isso — a fidelidade da linha continua conferida apenas
+em TJSP 1º/2º e TJAL 2º.
+
+### 🔴 O TOTAL do 1º grau é TETO, não contagem — provado com dois alvos
+
+O `1000` do TJSP já era suspeito ("cravado nas 3 corridas para um banco nacional"). Agora está
+fechado: **dois litigantes sem nenhuma relação entre si devolvem o MESMO número redondo.**
+
+| 1º grau | Itaú `60701190000104` | INSS `29979036000140` |
+|---|---|---|
+| TJAL | **2.000** | **2.000** |
+| TJCE | **3.000** | **3.000** |
+| TJMS | **500** | **500** |
+| TJSP | 1.000 | 1.000 |
+
+⚠️ **E o TJAC também tem teto, de 500** (medido na tarde de 2026-09-12, 4 alvos no 1º grau: INSS
+**500**, Bradesco **500**, Santander 227, Itaú 74). O Itaú é contagem; os dois gigantes batem no
+corte. `teto_relacao` do `tjac` segue sem a chave — a expansão paga ainda é oferecida acima de 500
+ali. E o INSS **não tem processo** no 1º grau do TJAM (`nao_encontrado`): "repetido no INSS" acima
+não vale para as 12.
+
+Quatro tribunais, quatro tetos por tribunal. **Consequência de cobrança**, e é a mesma da pergunta
+nº 1 desta spec: `EsajProcessosFonteBase` implementa `FontePaginada`, então a tela oferece as
+páginas 2..N a **R$ 1,00 cada** — 79 páginas no TJAL, **119 no TJCE**. São páginas de um conjunto
+que a origem já truncou, e que no TJSP ainda se reembaralha a cada chamada. Ninguém pagou: **zero
+lote de expansão em produção** (nenhuma tabela de expansão, 256 lotes sem transação). A oferta,
+porém, está de pé.
+
+⚠️ Acima do teto, `total_paginas` é ficção — e o `total_registros` que vai ao cliente também.
+
+### 🔴 O TJSP está BLOQUEADO no nosso egresso DIRETO — e nada no sistema sabe
+
+Achado da varredura, não procurado. O `search.do` do TJSP **não responde** do host de produção,
+nos dois cadernos, enquanto o `open.do` do mesmo domínio responde `200` em 40 ms:
+
+| do host de produção, 3 corridas | `cpopg/open.do` | `cpopg/search.do` |
+|---|---|---|
+| direto | `200` em 0,04 s — 3 de 3 | **`000`, timeout — 3 de 3** |
+| **pelo proxy BR** | — | **`sucesso`: 1º grau 1.000 · 2º grau 483** |
+
+Não é a origem fora do ar e não é o parser: pelo proxy a MESMA busca, no MESMO minuto, devolve
+relação cheia. O portal serve o formulário e cala na consulta — bloqueio seletivo do nosso IP.
+
+🔴 **O TJSP é o ÚNICO e-SAJ sem proxy.** `consultas.providers.esaj.portais`: TJAL, TJCE, TJAC,
+TJAM e TJMS têm `via_proxy => true`; o `tjsp` não tem a chave. E o TJSP é justamente quem carrega a
+produção inteira — **14 dos 15 sucessos** do e-SAJ e as únicas entregas a cliente real.
+
+⚠️ **Por que ninguém viu:** a última consulta de produção no TJSP é de **2026-09-10**. Desde então
+o bloqueio apareceu e não houve cliente para tropeçar nele. É exatamente a lacuna que a seção
+"Vivacidade" prevê e que o canário de tribunal — ainda não construído — fecharia.
+
+✅ O desfecho é honesto: a fonte devolve `retry` ("não respondeu num formato reconhecido"), nunca
+"nada consta". O cliente vê consulta que não completou, não um falso negativo.
+
+**CORRIGIDO no mesmo dia:** `consultas.providers.esaj.portais.tjsp` ganhou `via_proxy => true` —
+era o único dos 6 sem a chave —, com `config:cache` nos 5 contêineres e `queue:restart`.
+
+⚠️ **E o conserto foi MEDIDO, não declarado.** O proxy residencial tem variância de saída: a
+primeira aferição deu 1 de 4 no 1º grau, e as três falhas queimaram exatamente os 30 s de
+`esaj.timeout`. Isso parecia culpa do timeout — **e não era.** Um A/B intercalado na mesma janela
+(30 s e 90 s alternados, 3 corridas cada) deu **6 de 6 em ~21 s**, com os dois valores. O que
+falhava eram saídas ruins do proxy, não o limite de tempo: subir o timeout teria sido conserto de
+sintoma sobre diagnóstico errado.
+
+| TJSP, medido em 2026-09-12 | 1º grau | 2º grau |
+|---|---|---|
+| direto | **0 de 3** (timeout; `open.do` sempre `200`) | **0 de 1** |
+| pelo proxy | **8 de 11** | **4 de 4** (475 · 475 · 467 · 475) |
+
+A variância que sobra é absorvida pelo auto-retry in-job (`consultas.retry.auto`:
+`max_tentativas = 2`, cooldown 15 s) — 3 tentativas a ~80% cada fecham em ~99%. Por isso a decisão
+foi só o proxy, e nada de timeout.
+
+#### 🔴 Correção (2026-09-12, tarde): o `via_proxy` do e-SAJ é INERTE
+
+**O "CORRIGIDO no mesmo dia" acima não mudou rota nenhuma.** `EsajProvider::proxyBr()` lê
+`rpa.proxy.*` — a VM da Oracle, não o residencial — e devolve `null` quando `rpa.proxy.ativo` é
+falso. Em produção `RPA_PROXY_ATIVO=false`, conferido no `bootstrap/cache/config.php` dos contêineres.
+Resultado: **os 6 e-SAJ saem DIRETO**, com ou sem `via_proxy => true`. As linhas "pelo proxy" da
+tabela acima só valem para quem ligou o proxy em memória na hora de medir.
+
+E o bloqueio não estava de pé à tarde: direto do host, o `search.do` do 2º grau respondeu `200` em
+**26 de 26** puxadas. O que existe é TEMPO — no 1º grau, 30,5 a 60+ s por `curl`, e pelo produto
+**2 de 5** tentativas passaram (28,4 e 28,9 s) contra os 30 s do `esaj.timeout`. O "0 de 3 direto"
+da manhã é compatível com essa lentidão; não prova bloqueio de IP. Nada foi alterado na config nem no
+`.env` — ligar o proxy ou mexer no timeout é decisão aberta.
+
+### O veredito — o que fica, o que é gate, o que sai
+
+Critério: uma fonte é **inútil** quando, *do jeito que o produto a vende*, ela não consegue dar
+resposta confiável — e não há caminho nosso para consertar. "Nunca rodou em produção" NÃO é
+inutilidade: a base é paulista, e prova por protocolo (pedido real + PDF conferido) vale mais que
+volume.
+
+**MANTER — 73 fontes**
+
+- **12 e-SAJ:** as 12 responderam hoje. Fidelidade conferida em 3; as outras 9 seguem com o crédito
+  do motor comum, que é exatamente o que esta spec ataca — fila de conferência, não venda suspensa.
+- **29 certidões:** 66 de 66 em produção. As do TJSP, TJMS, TJMG e MPSP têm pedido REAL protocolado
+  e PDF conferido — o critério mais forte do catálogo.
+- **44 TRTs (`pje_consulta_api`):** fora da vitrine **de propósito** e corretamente. Só buscam por
+  NÚMERO (`aceitaBuscaPorDocumento() === false`, medido: sem login a origem devolve `400 SJT-004`),
+  então servem monitoramento de processo já conhecido, não prospecção. `VigilanciaPartes` já não as
+  escolhe. Zero consulta é consequência do desenho, não defeito.
+
+**JÁ DESCARTADAS — a trava está de pé (conferido hoje)**
+
+- 5 PJe legado em `fontes_em_manutencao` desde 2026-09-11, os 5 com motivo no card. ✅
+- 6 de revenda processual em manutenção (`cade`, `cnj_seeu`, `tjrj`, `trf2`, `trf5`, `tse`). ✅
+
+**SAIR DA VENDA — 1 fonte**
+
+- 🔴 **`tjrj_eproc_processos`** — na vitrine a **R$ 1,00**, `selecionavel`, e **8 consultas de
+  produção com 0 sucesso**. O próprio docblock dela diz *"NASCE GATED … falta decidir o preço de
+  venda e o que a tela promete sobre o teto de 1000"*: foi liberada sem que nenhuma das duas
+  perguntas fosse respondida. Some disso que a relação **não traz movimentação nenhuma** (`assunto`
+  e `ultimo_evento` vazios nos 1000, `lista_partes` vazia, drill `null`) e que a origem não devolve
+  `total`, `paginas` nem `pagina_atual` — logo não há como ser honesto sobre cobertura, nem
+  `tem_mais_paginas` para ligar. É o irmão do `tjrj_processos`, que está gated por só saber dizer
+  "nada consta".
+
+**GATEAR POR PAR (fonte, alvo) — não por fonte**
+
+- 🔴 **2º grau de TJSP/TJAL/TJMS × documento começado em ZERO.** O guard de 2026-09-11 acertou o
+  veredito (INDETERMINADO, nunca "nada consta"), mas **a venda continua**: a fonte é cobrada a
+  R$ 1,00, roda, volta `sucesso` do provider — e `valorEstornavel()` só é chamado nos ramos de
+  *pular* a fonte, então **não há estorno**. O cliente paga por uma busca que a origem não sabe
+  fazer para 34% dos participantes do cadastro. É a mesma pergunta que tirou o PJe de venda, com a
+  diferença de que aqui ela tem endereço: a matriz de aplicabilidade por par (fonte, alvo).
+  ⚠️ Nenhum cliente pagante foi atingido ainda — o único alvo com zero à esquerda que passou pelo
+  2º grau foi o lote **584**, do próprio admin, em 2026-09-05.
+
+**NÃO OFERECER ACIMA DO TETO**
+
+- A expansão paga de página nas 4 fontes de 1º grau com teto (TJSP 1.000 · TJAL 2.000 · TJCE 3.000 ·
+  TJMS 500): vender a página N de um conjunto truncado é vender o que a origem não tem.
+
+**INACABADAS — 1 smoke pago cada decide (não são "inúteis", são não-medidas)**
+
+`trf2_processos`, `trf5_processos`, `tse_processos`, `tjrj_processos`, `certidao_trf3`,
+`certidao_tjrj`, `certidao_tjsp_criminal_2grau` — construídas a partir da doc pública, shape nunca
+confirmado, gate de lançamento fechado. `cade_processos` e `cnj_seeu_processos` esperam decisão de
+produto (paginação e LGPD de execução penal), não medição.
+✅ **`trf6_eproc_processos` — MEDIDA em 2026-09-12, e ela ENTREGA.** Era a última fonte de
+tribunal sem nenhuma evidência, e a que herdou o TRF6 quando o PJe saiu de venda. Alvo: INSS
+`29979036000140`.
+
+| `trf6_eproc_processos` | resultado |
+|---|---|
+| pelo proxy (o caminho que a config declara) | **2 de 2 `sucesso`**, 43–45 s |
+| direto | 1 de 2 (`retry`: "o eproc não respondeu") |
+| hosts `eproc1g`/`eproc2g.trf6.jus.br`, direto | `200` em 0,18 s — origem de pé |
+
+Logo **não é fonte morta**: responde e completa. A instabilidade que sobra é a mesma do TJSP —
+saída do proxy residencial contra um `eproc.timeout` de 40 s, com a chamada inteira levando 43–45 s.
+⚠️ O kit falhou onde a chamada direta ao provider passou, nas mesmas condições: a margem entre o
+tempo da chamada e o timeout é estreita demais para chamar isso de aferição estável. **O que está
+provado é que ela entrega; a cobertura (quantos processos, total declarado, paginação) segue por
+medir.** Custo: ~R$ 0,09 em captcha, 6 tentativas. Saída em
+`assets-privados/smokes/2026-09-12-trf6-eproc/`.
+
+### Mais dois achados que a auditoria não procurava
+
+🔴 **`tjms_esaj_primeiro_grau` estava construída, ligada e INVISÍVEL.** Era a única das 12 e-SAJ
+fora de `$fontesPesquisaProcessual` — com o próprio 2º grau já dentro. Já estava `pronta()`, já
+tinha escada de preço, e respondeu 500 processos nos dois alvos da varredura: ninguém conseguia
+comprar. **Corrigido:** entrou na vitrine. Quem a denunciou foi o `BuscaCatalogoTest` ("toda fonte
+pronta dentro de alguma categoria"), que é exatamente o que aquele teste existe para pegar — e que
+estava vermelho desde antes desta sessão.
+
+🔴 **54 fontes vivem à venda SÓ pela env, fora do ledger de publicação.** `advocacia.fontes_publicas_liberadas`
+soma o default do config (120 chaves) com `ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` do `.env`; em
+produção o total é **174**. As 54 da env não passam pelo `FontesSpPublicacaoTest`, que assere o
+DEFAULT — então publicar por lá não exige registrar evidência nenhuma. São 8 fontes de tribunal
+assim: `tjsp_primeiro_grau`, `tjsp_segundo_grau`, `tjrj_eproc_processos`, `trt_processos`,
+`tjmg_processos`, `siam_processos`, `certidao_trf6_civel` e `certidao_trf6_criminal`.
+
+⚠️ É por essa porta que o `tjrj_eproc_processos` entrou à venda com o docblock dele pedindo gate.
+Fechar o buraco é fazer o ledger asserir a lista EFETIVA, não o default — task aberta, porque mudar
+o teste hoje abriria 54 linhas de evidência a escrever.
+
+### O que foi aplicado em 2026-09-12
+
+| ação | onde | teste |
+|---|---|---|
+| TJSP `via_proxy` (0 de 3 direto → 12 de 15 pelo proxy) | `consultas.providers.esaj.portais.tjsp` | medido, ver acima |
+| `tjrj_eproc_processos` fora de venda, card com motivo | `advocacia.fontes_em_manutencao` | `TjrjEprocForaDeVendaTest` |
+| 2º grau cego × documento com zero sai da VENDA (pula e estorna) | `EsajProcessosFonteBase::aplicavelPara()` | `EsajZeroNaoVendeSegundoGrauTest` |
+| expansão paga não é oferecida acima do teto | `FonteTetoDeRelacao` + `ExpansaoPaginasService` | `ExpansaoNaoVendeAcimaDoTetoTest` |
+| `tjms_esaj_primeiro_grau` entra na vitrine | `$fontesPesquisaProcessual` | `BuscaCatalogoTest` |
+| mensagem e chip não afirmam contagem acima do teto | `EsajProcessosFonteBase` + `relacao_limitada` | `EsajMensagemTetoTest` |
+
+⚠️ **O que NÃO se mexeu, e por quê:** o timeout do e-SAJ (o A/B provou que não era ele), a lista de
+tribunais cegos (quem responde é o portal, pelo alvo de controle) e os 44 TRTs (fora da vitrine de
+propósito — só buscam por número).
+
+### O acabamento que o cliente vê (2026-09-12)
+
+Desligar a expansão acima do teto abriu uma ponta de LEITURA: o cliente via *"2.000 processo(s)
+localizado(s) na origem"*, recebia 25 e **deixava de ter o botão** de pedir o resto. Sem frase, isso
+se lê como defeito nosso — e o número, além disso, afirmava uma contagem que é limite.
+
+Mesmo tratamento do PJe em 2026-09-11, com uma parada a mais:
+
+| | antes | agora |
+|---|---|---|
+| mensagem | "2.000 processo(s) localizado(s) na origem" | "Este tribunal limita a busca a 2.000 processos por consulta… o número não é o total do acervo… **Por isso não há páginas adicionais para pedir — quem corta é o tribunal, não a consulta**" |
+| chip da fita | "2000 processos" | **"2000+ processos"** |
+
+🔴 **A terceira parada da spec foi respeitada:** parser → `linha()` → **rótulo nas duas
+superfícies**. O chip do `ResultadoDetalhePresenter` já lia `relacao_limitada` (escrito para o PJe) e
+por isso serviu as e-SAJ sem uma linha nova — mas o docblock dele dizia "hoje só o PJe", divergência
+corrigida no mesmo commit. Consertar só a mensagem deixaria a contagem exata de pé justamente na
+superfície mais visível do card.
+
+⚠️ Abaixo do teto **nada muda**: a contagem continua sendo afirmada, porque ali ela é verdade. E
+acervo sem teto medido nunca é chamado de limitado — o 2º grau do TJSP oscila (441 · 475 · 483 ·
+493 no mesmo alvo) e não tem `teto_relacao` declarado.
+
+## Canário de tribunal — no ar desde 2026-09-12
+
+`consulta:canario-tribunal` faz, de graça, a busca que o cliente faria nas **12 fontes e-SAJ** e tira
+da venda o tribunal que parou de devolver acervo. Existe porque o TJSP ficou dois dias sem entregar e
+nada no sistema soube. Decisões do Felipe em 2026-09-12:
+
+| | decisão | por quê |
+|---|---|---|
+| Escopo | só as 12 e-SAJ (`provider() === 'esaj'`) | R$ 0 por corrida. O `trf6_eproc_processos` herda a mesma classe base e ficou FORA: cada busca paga captcha |
+| Cadência | TJSP de hora em hora; os outros 11 a cada 6 h | o TJSP carrega 14 dos 15 sucessos de produção; portal público gratuito não aguenta rajada |
+| Reprovação | forma quebrada e vazio-em-todos: fora na **1ª**; rede: fora na **3ª seguida** | a lição da CNDT — nó ruim de rede tirava a fonte do catálogo com o portal intacto |
+
+**Como decide.** Roda a fonte de verdade (mesmo provider, parser e timeout do cliente) contra até 3
+alvos com acervo medido, na ordem, e **para no primeiro que devolver acervo** — o dia normal custa uma
+busca por fonte. O eixo forma × rede já existia no provider: `retry` com `2xx` é página que não
+soubemos ler; `retry` com `0` é nada lido (timeout, conexão, `403`/`503`).
+
+| código | reação |
+|---|---|
+| `FORMA_INESPERADA` | `FonteSaudeService::marcarFormaQuebrada`, pendência no kanban e e-mail + Telegram |
+| `RELACAO_VAZIA_EM_TODOS` | idem |
+| `ORIGEM_SEM_RESPOSTA` | conta; na 3ª corrida seguida, idem. Corrida verde zera a conta |
+
+Corrida verde reabre só o que o canário derrubou (`reabrirSeDerrubadaPeloCanario`).
+
+🔴 **O canário NÃO vota no breaker.** Fala com o `EsajProvider` direto, sem o `ProviderObservado`. O
+`fora` do breaker pede 3 alvos distintos em 10 min, e o canário tenta 3 alvos em ~90 s por
+construção: votando, derrubaria na 1ª corrida de rede ruim e a regra das 3 seguidas seria código
+morto no TJSP. Achado relendo o código depois do e-2-e, com teste.
+
+🔴 **Detalha UMA ficha por corrida**, não 25 (`max_fichas` e `max_paginas_movimentacao` = 1, só no
+processo do comando).
+
+⚠️ **Custo real:** R$ 0, exceto o 1º grau do TJMS (~R$ 0,01 de reCAPTCHA por busca). Esse centavo
+**não chega a `provedor_custos`** — nem do canário, nem de consulta de cliente: o `EsajProvider`
+responde `billable: false` com `price` preenchido, e o registro só grava o faturado. Lacuna anterior
+ao canário, achada no e-2-e.
+
+**Alvos medidos em 2026-09-12**, pelo caminho do produto, 4 candidatos × 12 fontes (Itaú, INSS,
+Santander, Bradesco). Tabela e ressalvas no docblock de `consultas.canario_tribunal.alvos`. A mais
+frágil é o **TJAM 1º grau** (Bradesco 8, Itaú 1, Santander 1; INSS zero).
+
+**E-2-e em produção (2026-09-12):** 12 de 12 devolveram acervo no primeiro alvo, 77 s, R$ 0,01. O
+TJSP 1º grau passou a 28,9 s — 1,1 s abaixo do timeout. ⚠️ É o candidato a sair da venda por rede:
+na medição da tarde, 3 de 4 alvos estouraram os 30 s.
+
+Testes: `tests/Feature/Advocacia/CanarioTribunalTest.php` (21).
+
+🔴 **Fonte já em manutenção comercial: o canário MEDE, mas não derruba nem avisa** (2026-09-13).
+`advocacia.fontes_em_manutencao` é o quarto jeito de "não vender" e o único que o
+`FonteRegistry::indisponivel()` não enxerga — ele lê `fontes_pausadas` + breaker. Sem essa parada o
+canário seguia "tirando da venda" o que já não vende e abrindo pendência a cada queda: o TJSP 1º
+grau teria aberto **15 em 24 h** (foi assim que nasceram a #24 e a #26). Continua medindo de
+propósito — a série `veredito`/`segundos` do `Log::info` é o único instrumento que dirá quando a
+origem estabilizou e a fonte pode voltar.
+
+## TJSP 1º grau — VOLTOU à venda em 2026-09-14, com a causa medida e consertada
+
+**Ficou fora de venda em 13/09** (decisão do Felipe): entrava e saía várias vezes por dia, 24 h de
+canário dando **10 corridas PASSOU × 15 ORIGEM_SEM_RESPOSTA**. **Voltou em 14/09**, depois que a causa
+foi medida — não por desistência nem por tolerância a origem ruim.
+
+⏱️ **A prova da volta:** a corrida do canário caiu de **110–180 s para 0,9 s**.
+
+Testes: `tests/Unit/Advocacia/TjspPrimeiroGrauTest.php` (19), que trava as três peças juntas —
+qualquer uma sozinha faz a fonte voltar a cair.
+
+🔴 **Foram precisas DUAS chaves, e a segunda é a que engana.** `tjsp_esaj_primeiro_grau` é o card da
+vitrine; `tjsp_primeiro_grau` é a gêmea paga que saiu da prateleira em 2026-09-03 — mas continuava em
+`TribunalRouter::fontesVendaveis()`, então **monitoramento e vigilância seguiam vendendo o 1º grau do
+TJSP**. E vendê-la não seria nem um fallback: `CaminhoDiretoResolver` troca a instância quando a nossa
+está `pronta()`, e manutenção comercial não mexe em `pronta()` — a compra sairia pelo **mesmo portal
+intermitente**. Ler o par nas duas direções (memory `project-par-caminho-direto-duas-direcoes`).
+
+### A causa: é LENTIDÃO contra o teto, não queda — e não são os 4 IPs
+
+A hipótese em aberto era "um dos 4 nós do balanceador está ruim". **Ela morreu na medição** de
+2026-09-13 (host de produção, `--resolve` por IP):
+
+| experimento | resultado |
+|---|---|
+| 1 requisição serial, sem `--resolve` | **28,7 s**, 119 KB, 31 processos — página real |
+| os 3 alvos do canário, seriais | **28,7 s · 46,6 s · 31,0 s** — todos entregam |
+| 2 requisições simultâneas | 28,5 s · 29,4 s |
+| **4 simultâneas** | 29,5 · 33,3 · 42,4 · **65,6 s** — a última estouraria o teto |
+| 8 simultâneas (4 IPs × 2 cadernos) | 2 servidas em **81 s**, 2 recusadas na hora com uma página de 71 KB |
+
+🔴 **O mesmo IP (`.23`) devolveu 81,9 s numa volta e 0,05 s na volta seguinte** — o nó não é a
+variável. Os 4 IPs responderam `cposg` idênticos (33.305 bytes) na mesma volta. **A latência segue a
+CONCORRÊNCIA, não o nó.** Hipótese dos 4 IPs: encerrada.
+
+**O que a série do canário já dizia, e ninguém tinha lido:** nas corridas que FALHAM os três alvos
+estouram em **60,0 s exatos** (`http: 0`); nas que PASSAM a corrida custa **110 · 119 · 164 · 167 ·
+177 s** — ou seja, o alvo que respondeu levou de **44 a 58 s**. Nenhuma corrida verde teve resposta
+rápida. O portal vive encostado no teto de 60 s (`ESAJ_TJSP_TIMEOUT`) e o que decide a corrida é de
+que lado do muro ele caiu naquele minuto.
+
+⚠️ E os três alvos do canário declaram `total = 1000` — o **teto** do 1º grau, isto é, a busca mais
+cara que o portal aceita. O `cposg` (2º grau, 499 processos) custa 25–56 s no mesmo host e passa.
+
+### As TRÊS peças do conserto — aplicadas em 2026-09-14
+
+1. **Teto do portal 60 → 120 s** (`ESAJ_TJSP_TIMEOUT`). O dobro da pior medida serial (50,5 s).
+2. 🔴 **O cliente vê a espera EXPLICADA**, via `consultas.fontes_lentas` — âmbar na tela de
+   progresso enquanto a fonte roda, some na fonte seguinte. **Teto maior sem aviso é pior que o
+   problema:** dois minutos de tela parada e o cliente fecha a página achando que travou. A frase
+   entra no meio de uma costura do front (`⏳ {Nome}: {motivo}. Estamos aguardando o órgão oficial —
+   não feche a página.`), então nasce em minúscula e sem ponto final, e o teste cobra isso.
+3. **Alvos do canário trocados** — ver abaixo, é o achado que mais surpreendeu.
+
+### 🔴 O custo está no ALVO, não no tamanho da relação
+
+A explicação intuitiva ("o acervo é grande, logo demora") está **errada**, e foi medida 3 voltas
+espaçadas em 2026-09-14:
+
+| alvo | v1 | v2 | v3 | total declarado |
+|---|---|---|---|---|
+| **USP** `63025530000104` | 0,28 s | 0,36 s | 0,29 s | 1000 (teto) |
+| **Metrô SP** `62070362000106` | 0,28 s | 0,31 s | 0,27 s | 1000 (teto) |
+| INSS `29979036000140` | 26,1 s | 26,3 s | — | 1000 (teto) |
+
+Os três batem no MESMO teto de 1000 processos e os dois primeiros respondem ~90× mais rápido. Os
+novos devolvem relação de verdade (30 linhas, 40 páginas), então o parser continua sendo exercido.
+
+**Por que estes dois:** entidade PÚBLICA de SP (autarquia estadual e empresa pública, conferidas na
+RFB), litigantes permanentes que batem no teto — logo **nunca ficam vazios**, que é o falso positivo
+do canário. ⚠️ Havia alvos pequenos e rápidos no nosso acervo, mas eram **CPFs de alvos de clientes**:
+dado pessoal não vira sonda de hora em hora. O INSS fica de terceiro, como confirmação pesada.
+
+ℹ️ De quebra: a resposta dos rápidos é **byte-idêntica** entre voltas (114.739 e 119.181) enquanto a
+do INSS varia (119.513 · 119.690) — evidência a favor da hipótese de "resposta parcial sob carga" do
+Defeito 3. A dispersão está na busca LENTA.
+
+### E o 2º grau ganhou o mesmo tratamento (2026-09-14)
+
+⚠️ **Ali a sonda de `curl` NÃO serve, e é a armadilha do método:** USP, Metrô e INSS devolvem os
+mesmos **33.305 bytes em 0,05 s** no `cposg` — página genérica, não a relação. Quem mede é o provider
+real com `max_fichas = 1`, exatamente como o canário roda:
+
+| alvo | v1 | v2 | total declarado |
+|---|---|---|---|
+| **USP** `63025530000104` | 4,4 s | 4,7 s | 188 |
+| **Metrô SP** `62070362000106` | 6,4 s | 6,3 s | 357 |
+| INSS `29979036000140` | 24,0 s | — | 499 |
+
+~4× mais barato, os três com acervo. ⚠️ Diferença para o 1º grau: lá os dois primeiros batem no TETO
+de 1000 e nunca ficam vazios; aqui declaram 188 e 357 — acervo robusto, mas não teto. O INSS fica de
+terceiro como confirmação pesada.
+
+**O efeito somado:** a corrida do TJSP inteira (os dois graus) caiu de **~135–235 s para 7,5 s** —
+2,3 s no 1º grau e 5,2 s no 2º, medidos no canário real. De hora em hora, é 20–30× menos carga numa
+origem pública que a gente depende e não pode substituir.
+
+⚠️ **A medição custa à origem.** As 8 simultâneas produziram a página de recusa de 71 KB — quase
+certamente o banner `EsajProvider::ORIGEM_OCUPADA`. Medir portal público em rajada é como tribunal
+ganha WAF; sonda serial e espaçada.
+
 ## Log de progresso
 
 - **2026-09-10** — Spec escrita. Inventário levantado no `FonteRegistry`, estatística de vazio medida
@@ -500,7 +1054,71 @@ documentos começados em zero — que nunca vão achar nada. Mesma pergunta do P
   por busca** provado com duas execuções quase disjuntas e com o Município de SP. PJe **fora de
   venda** nos três canais, com `TribunalRouter::vendavel()`.
 - **2026-09-11** — 🔴 Achado o defeito do **zero à esquerda** (TJSP/TJAL/TJMS, 34% do cadastro) e corrigido com alvo de controle: nunca mais "nada consta" falso. Invalidou o "vazio" das conferências #1 e #2.
-- **Próximo:** decidir o que fazer com o TJSP à luz do teto (a mensagem e o chip merecem o mesmo
+- **2026-09-12** — **Auditoria de cobertura do inventário inteiro** (104 fontes de tribunal), R$ 0,00.
+  Placar de produção por família e varredura ao vivo nas 12 e-SAJ. Três achados: o **total do 1º
+  grau é TETO** (mesmo número redondo para Itaú e INSS em 4 tribunais), o **TJSP está bloqueado no
+  egresso direto** (0 de 3 direto × 12 de 15 pelo proxy) e era o único e-SAJ sem `via_proxy` —
+  **corrigido e medido no mesmo dia**, com o A/B que derrubou a hipótese do timeout —, e a divisão
+  certidão × pesquisa processual: **66 de 66** contra **16 de 141**.
+- **2026-09-12** — Veredito: manter 73, `tjrj_eproc_processos` **fora da venda** (R$ 1,00, 8
+  consultas, 0 sucesso, docblock pedindo gate), gate por PAR no 2º grau × zero à esquerda (cobra e
+  não estorna), e não oferecer expansão paga acima do teto. Os 44 TRTs ficam — fora da vitrine de
+  propósito, porque só buscam por número.
+- **2026-09-12** — `trf6_eproc_processos` medida pela primeira vez (~R$ 0,09 de captcha): **entrega**
+  (2 de 2 pelo proxy). Não é fonte morta; a cobertura dela segue por medir, e a margem
+  chamada×`timeout` (43–45 s contra 40 s) é estreita demais para aferir com o kit.
+- **2026-09-12** — Acabamento do teto na tela: a mensagem passa a dizer que o número é o corte do
+  tribunal **e por que não há páginas a pedir**, e o chip sai `2000+ processos`. Molde do PJe, com a
+  parada extra do rótulo. `EsajMensagemTetoTest` (4 testes), docblock do presenter corrigido.
+- **2026-09-12 (tarde)** — **Defeito 3 remedido:** 23 puxadas por 3 rotas e 8 IPs devolveram o MESMO
+  conjunto — a rota não é a causa, e o defeito não reproduziu na janela. Hipótese nova: resposta
+  parcial sob carga. 🔴 **Correção de doc:** o `via_proxy` do e-SAJ é inerte (`RPA_PROXY_ATIVO=false`)
+  — o conserto da manhã não mudou rota, e o TJSP respondeu direto 26 de 26 à tarde; o que existe é
+  lentidão contra o timeout de 30 s. TJAC 1º grau também tem teto (500), e o INSS não tem acervo no
+  TJAM 1º.
+- **2026-09-12 (tarde)** — **Canário de tribunal no ar:** `consulta:canario-tribunal`, 12 e-SAJ, TJSP
+  de hora em hora e demais a cada 6 h, alvos medidos. 16 testes; e-2-e em produção 12 de 12. Dois
+  defeitos achados no caminho e travados em teste (o eproc do TRF6 entrava pela classe base; o voto
+  no breaker anulava a regra das 3 corridas).
+- **2026-09-13** — Paginação medida direto (3 rodadas × 3 páginas, sem cookie): **as páginas compõem**
+  — união 75 de 75, páginas 2 e 3 idênticas entre rodadas, único desvio de 4 processos na busca fria.
+  O Defeito 3, como descrito em 11/09, **não reproduz**. O 1º grau do TJSP responde em 52–75 s: o
+  problema é o `ESAJ_TIMEOUT` de 30 s, não bloqueio — o canário o tirou da venda às 00:02.
+- **2026-09-13** — 🔴 **TJSP 1º grau saiu da venda às 00:02 e voltou às 02:34.** A causa era o teto de
+  tempo: a origem responde direto em ~30,1 s contra os 30 s do `ESAJ_TIMEOUT`. Teto virou **por
+  portal** (`tjsp.timeout = 60`), a fonte devolveu 1.000 em 44,2 s e o canário a reabriu sozinho. E o
+  proxy da Oracle está **morto** (0 de 3 até para host neutro): ligar `RPA_PROXY_ATIVO` derrubaria os
+  seis e-SAJ. O canário funcionou exatamente como desenhado — acusou, tirou da venda e devolveu.
+- **2026-09-13** — 🔴 **O canário derrubou o 2º grau do TJSP por engano** e o defeito era de
+  classificação: o banner "Não foi possível executar esta operação" chegava como forma quebrada
+  (fora na 1ª) quando é indisponibilidade da origem (rede, 3 corridas). Corrigido com
+  `EsajProvider::ORIGEM_OCUPADA` e teste. ⚠️ O banner provavelmente foi provocado pelo nosso próprio
+  volume de medição na mesma hora.
+- **2026-09-13** — Solve de captcha passa a entrar em `provedor_custos` (gate virou preço > 0, não
+  `billable`): valia para consulta de cliente também, e o 1º grau do TJMS aparecia com custo zero.
+  O canário registra o dele com `origem = 'canario'`.
+- **2026-09-13** — 🔴 **TJSP 1º grau FORA DE VENDA** (decisão do Felipe) e a causa do pisca-pisca
+  MEDIDA. A hipótese dos 4 IPs do balanceador **morreu**: o mesmo IP deu 81,9 s numa volta e 0,05 s
+  na seguinte, e a latência segue a CONCORRÊNCIA, não o nó. O que há é lentidão encostada no teto —
+  serial o `cpopg` custa 28,7 / 46,6 / 31,0 s nos três alvos, e o próprio log do canário já dizia:
+  corrida verde custa 110–177 s (o alvo que responde leva 44–58 s) contra um `ESAJ_TJSP_TIMEOUT` de
+  60 s. A trava precisou de DUAS chaves — `tjsp_esaj_primeiro_grau` (vitrine) e `tjsp_primeiro_grau`
+  (gêmea paga, que seguia vendável no `TribunalRouter` e executaria pelo mesmo portal). E o canário
+  passou a MEDIR sem derrubar nem avisar quem já está em manutenção comercial: eram 15 pendências
+  por dia para uma fonte que não vende. Seção própria acima.
+- **2026-09-13** — 🔴 **O `612` que mente** (pendência #22): falha técnica da origem vestida de "nada
+  consta". Medido na CEAT — TRT18/GO deu `612` BILLABLE com "Erro ao pesquisar CPF/CNPJ na Receita
+  Federal", e o TRT3/MG deu `615` (já `retry`) com "Falha no serviço de consulta de nomes": **a mesma
+  avaria com dois códigos**. Agora `errors[]` que case com `consultas.falha_tecnica_612` vira `retry`
+  (auto-retry + estorno). ⚠️ O escopo foi medido antes: **20 fontes** usam `612` como "nada consta"
+  legítimo, e **todas trazem `errors[]`** — por isso a regra é allowlist de falha, nunca "tem
+  `errors[]` → falha". Contrato em [`../../provedores/infosimples/README.md`](../../provedores/infosimples/README.md) §2.4.
+- **2026-09-14** — ✅ **TJSP 1º grau VOLTOU à venda**, com as três peças: teto do portal 60 → 120 s,
+  aviso de origem lenta na tela do cliente (`consultas.fontes_lentas`) e alvos do canário trocados
+  para USP e Metrô SP. 🔴 O achado que virou a chave: **o custo está no ALVO, não no tamanho da
+  relação** — USP e INSS batem no mesmo teto de 1000 processos, e a USP responde em 0,3 s contra 26 s
+  do INSS. A corrida do canário caiu de 110–180 s para **0,9 s**. Pendências #22 e #26 fechadas.
+- **Próximo:** medir o Defeito 3 em dia útil; `teto_relacao` do TJAC; decidir o que fazer com o TJSP à luz do teto (a mensagem e o chip merecem o mesmo
   tratamento do PJe; a expansão paga não deveria ser oferecida acima do teto). No PJe: ordem mais antiga primeiro
   (recente nunca aparece), polos vazios no TRF1 e partes só contadas — e a conferência humana, que a
   receita do kit ainda só descreve pelo menu do portal.

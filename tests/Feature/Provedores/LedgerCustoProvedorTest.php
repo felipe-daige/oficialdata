@@ -38,8 +38,44 @@ it('grava o custo de uma chamada faturada', function () {
         ->and($linha->fonte_chave)->toBe('cadastro');
 });
 
-it('ignora chamada não faturada', function () {
-    app(RegistroCustoProvedor::class)->registrar('infosimples', 'x/y', 'x', resposta(['billable' => false]));
+it('ignora chamada não faturada que não custou nada', function () {
+    app(RegistroCustoProvedor::class)->registrar('infosimples', 'x/y', 'x', resposta(['billable' => false, 'price' => 0.0]));
+
+    expect(ProvedorCusto::count())->toBe(0);
+});
+
+/**
+ * 🔴 O gasto NOSSO de solve entra no ledger, e foi o que faltava até 2026-09-13.
+ *
+ * Origem pública lida por robô nosso declara `billable: false` — o provedor não faturou, e é isso
+ * que o breaker precisa ouvir para saber que a origem não respondeu. Mas o captcha resolvido para
+ * chegar lá **é dinheiro que saiu do nosso caixa** (CapSolver), e ele sumia do ledger inteiro: o
+ * 1º grau do TJMS gasta ~R$ 0,01 por consulta de cliente e aparecia com custo ZERO na margem por
+ * fonte. Medido no e-2-e do canário de tribunal (zero linhas com `provedor = 'esaj'`).
+ *
+ * O sinal continua sendo o `billable` — ele é gravado como veio, para o ledger distinguir "fatura
+ * do provedor" de "solve nosso". O que mudou é o GATE: preço > 0 basta.
+ */
+it('🔴 grava o solve que o provedor não faturou — o dinheiro saiu do nosso caixa', function () {
+    app(RegistroCustoProvedor::class)->registrar('esaj', 'esaj/tjms/primeiro-grau', 'tjms_esaj_primeiro_grau', resposta([
+        'billable' => false,
+        'price' => 0.01,
+    ]));
+
+    $linha = ProvedorCusto::firstOrFail();
+
+    expect((float) $linha->custo_reais)->toBe(0.01)
+        ->and($linha->provedor)->toBe('esaj')
+        ->and($linha->fonte_chave)->toBe('tjms_esaj_primeiro_grau')
+        // Distinguível de uma fatura de provedor: quem lê margem soma os dois, quem audita fatura filtra.
+        ->and((bool) $linha->billable)->toBeFalse();
+});
+
+it('chamada não faturada e sem preço declarado não vira linha', function () {
+    app(RegistroCustoProvedor::class)->registrar('esaj', 'esaj/tjsp/segundo-grau', 'tjsp_esaj_segundo_grau', resposta([
+        'billable' => false,
+        'price' => null,
+    ]));
 
     expect(ProvedorCusto::count())->toBe(0);
 });

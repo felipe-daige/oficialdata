@@ -42,11 +42,20 @@ class RegistroCustoProvedor
     public function registrar(string $provedor, string $slug, ?string $fonteChave, RespostaProvider $resposta): void
     {
         try {
-            // 🔴 Só entra o que o provedor DECLAROU ter faturado. Inferir cobrança pelo código de
-            // retorno é o erro que a doc do InfoSimples proíbe: 606/607/619/620 cobram apesar de
-            // parecerem falha, e um 200 de provedor gratuito não cobra nada. O sinal é o
-            // `billable`, sempre.
-            if (! $resposta->foiFaturada()) {
+            // 🔴 Nunca se INFERE cobrança pelo código de retorno — é o erro que a doc do InfoSimples
+            // proíbe: 606/607/619/620 cobram apesar de parecerem falha, e um 200 de provedor gratuito
+            // não cobra nada. O sinal da FATURA é o `billable`, sempre.
+            //
+            // 🔴 Mas fatura do provedor não é o único dinheiro que sai. Origem pública lida por robô
+            // nosso declara `billable: false` — e é isso que o breaker precisa ouvir —, enquanto o
+            // captcha resolvido para chegar nela sai do NOSSO caixa (CapSolver). Até 2026-09-13 esse
+            // gasto sumia do ledger inteiro: o 1º grau do TJMS queima ~R$ 0,01 por consulta de cliente
+            // e aparecia com custo ZERO na margem por fonte. Por isso o gate é preço > 0, e não o
+            // `billable` — que continua gravado como veio, para o ledger distinguir os dois dinheiros.
+            $faturada = $resposta->foiFaturada();
+            $gastoNosso = ! $faturada && (float) ($resposta->price ?? 0) > 0;
+
+            if (! $faturada && ! $gastoNosso) {
                 return;
             }
 

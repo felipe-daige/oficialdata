@@ -364,7 +364,18 @@ services:
       # outra e o sintoma é `relation "migrations" does not exist` em teste inocente.
       - /var/www/html/phpunit-api.xml:/var/www/html/phpunit-api.xml:ro
       - ./.env:/var/www/html/.env:ro
-      - ./storage/logs:/var/www/html/storage/logs
+      # 🔴 Log PRÓPRIO — `./storage/logs` NÃO, que é o de produção (2026-09-14).
+      #
+      # Enquanto os dois compartilhavam o diretório, toda corrida de `pest` escrevia no
+      # `laravel.log` de produção. Não é só sujeira: o canário de tribunal loga cada corrida ali, e
+      # essa série é o INSTRUMENTO de diagnóstico das fontes — foi lendo `grep 'Canário de tribunal
+      # {'` que se descobriu que o TJSP 1º grau vivia encostado no teto de tempo. O
+      # `CanarioTribunalTest` emite vereditos falsos contra um portal fake (`segundos: 0.0`), e eles
+      # entravam na mesma série, indistinguíveis de corrida real.
+      #
+      # ⚠️ O diretório precisa existir no host e pertencer a www-data (uid 33) ANTES de subir: o
+      # Docker cria o que falta como root, e aí o container não escreve e o Monolog estoura.
+      - ./storage/logs-test:/var/www/html/storage/logs
     environment:
       # O Dotenv do Laravel é IMUTÁVEL: variáveis reais de ambiente VENCEM o .env montado acima.
       # É assim que isolamos o teste do .env de produção sem precisar de um .env.testing paralelo.

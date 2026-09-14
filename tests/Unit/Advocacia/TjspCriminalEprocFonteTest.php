@@ -152,13 +152,23 @@ test('o preco de VENDA tem linha propria — o default de R$ 1,00 nao cobre 2 et
 
 test('o custo do CICLO e o MEDIDO, nao o estimado por simetria', function () {
     // 🔴 R$ 0,28 (`pedido-criminal`) + R$ 0,24 (`obter-cert-1grau`), medidos no ledger
-    // `provedor_custos` #978/#979 em 2026-09-10. A simetria com o cível diria 0,46 — R$ 0,06 a
-    // menos —, e o piso do Corporativo (R$ 0,40) já fica abaixo dos dois: sem esta linha o tier de
-    // topo vende no prejuízo.
-    expect(config('advocacia.custo_provedor_ciclo.certidao_tjsp_criminal_eproc'))->toBe(0.52)
-        // O cível custa MENOS. Copiar o número da irmã é exatamente o erro que este teste trava.
-        ->and(config('advocacia.custo_provedor_ciclo.certidao_tjsp_criminal_eproc'))
-        ->toBeGreaterThan(config('advocacia.custo_provedor_ciclo.certidao_tjsp'));
+    // `provedor_custos` #978/#979 em 2026-09-10. O piso do Corporativo (R$ 0,40) fica ABAIXO disso:
+    // sem esta linha o tier de topo vende no prejuízo.
+    //
+    // ⚠️ **Este teste dizia "o cível custa MENOS" até 2026-09-14, e a afirmação era falsa.** Ela
+    // vinha do comentário antigo do config ("`pedido-civel` R$ 0,26 + R$ 0,20"), que nunca foi
+    // medido. O ledger desmente sem variância nenhuma: `tribunal/tjsp/pedido-civel` custa **R$ 0,28**
+    // (#932 e #966, as duas `200 sucesso`) — o MESMO que o criminal —, e o `obter-cert-1grau` que
+    // fecha os dois ciclos custa R$ 0,24. Os três produtos da família custam R$ 0,52.
+    //
+    // A intenção original do teste fica de pé, e é por isso que ele continua aqui: número de custo
+    // sai do LEDGER, nunca de simetria — só que a simetria errada, desta vez, era a do cível.
+    $ciclo = (array) config('advocacia.custo_provedor_ciclo');
+
+    expect($ciclo['certidao_tjsp_criminal_eproc'])->toBe(0.52)
+        ->and($ciclo['certidao_tjsp'])->toBe(0.52)
+        // A gêmea de 2º grau faz as MESMAS duas chamadas (mesma classe, só `instancia=2`).
+        ->and($ciclo['certidao_tjsp_civel_2grau'])->toBe(0.52);
 });
 
 test('a fonte SAIU da janela — a entrega foi provada ponta a ponta', function () {

@@ -132,7 +132,7 @@ por isso ele cai no fallback conservador `fatal`, sem significado atribuído por
 | **609** | tentativas contra a origem excedidas | `retry` | não | auto-retry com espera |
 | **610** | falha ao resolver CAPTCHA | `retry` | não | auto-retry com espera |
 | **611** | origem tem dados incompletos, não conseguiu retornar | `indeterminado` | **sim** | **INDETERMINADO, nunca irregular** |
-| **612** | nenhum dado encontrado na origem | `nao_encontrado` | **sim** | certidão → NAO_ENCONTRADA; **lista → "nada consta" = Negativa** |
+| **612** | nenhum dado encontrado na origem | `nao_encontrado` — **salvo falha técnica no `errors[]`, aí `retry`** ([§2.4](#24-semânticas-obrigatórias-não-reabrir-sem-decisão-explícita)) | **sim** | certidão → NAO_ENCONTRADA; **lista → "nada consta" = Negativa** |
 | **613** | bloqueio pela origem | `retry` | não | auto-retry com espera |
 | **614** | erro inesperado na origem | `retry` | não | auto-retry |
 | **615** | origem indisponível / API pausada | `retry` | não | esperar; se persistir → `CONSULTAS_FONTES_PAUSADAS` |
@@ -212,6 +212,21 @@ valores de identificação e não pode mais ser consultado com os parâmetros in
 - **`612` em fonte de LISTA é "nada consta" = Negativa.** É resposta boa, não neutro, não falha.
   Em fonte de **certidão** vira `NAO_ENCONTRADA`; em fonte de **dado** (ficha), `NAO_ENCONTRADO` —
   ausência de cadastro **não** é regularidade.
+- 🔴 **Mas existe o `612` que MENTE: falha técnica da origem vestida de "nada consta"** (pendência
+  #22, 2026-09-13). A origem devolve `612` **BILLABLE** quando a máquina DELA falhou no meio do
+  caminho — e aí nada foi descoberto sobre o alvo, enquanto o badge escreve "Não encontrada", que
+  numa certidão de ações trabalhistas se lê como *"não há ações"*. Medido no reteste da CEAT
+  (`/tmp/ceat-smoke/`, 19 TRTs, 2026-09-11): o **TRT18/GO** deu `612` com
+  `errors[] = "Erro ao pesquisar CPF/CNPJ na Receita Federal."`, enquanto o **TRT3/MG** deu `615`
+  (já `retry`) com `"Falha no serviço de consulta de nomes por CPF/CNPJ"` — **a mesma avaria com
+  dois códigos**. Desde 2026-09-13, `errors[]` que case com `consultas.falha_tecnica_612` vira
+  `retry`: auto-retry e, se não entregar, estorno. Autoridade: `ClassificadorCodigo::classificarResposta()`.
+  ⚠️ **A discriminação é pelo CONTEÚDO do `errors[]`, jamais pela presença dele** — todo `612`
+  legítimo também traz `errors[]` ("Não foram encontrados valores a receber", "Não encontrou
+  nenhuma empresa correspondente", "Não existe imóvel cadastrado para este responsável"), e 20
+  fontes em produção dependem disso. A lista é **allowlist de falha**, nunca denylist de "nada
+  consta": assinatura desconhecida mantém o comportamento de hoje, porque o erro simétrico —
+  transformar resposta boa em estorno — é o caro.
 - **`606`/`607` são cobrados** — nunca "tentar até acertar". Param sai de doc pública, painel colado
   ou smoke autorizado.
 - **`608`, `619`, `620` são cobrados** e não entram em loop automático.

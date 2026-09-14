@@ -206,10 +206,45 @@ return [
                      * nada reclamou. Auditoria em
                      * `docs/verticais/advocacia/conferencia-tribunais.md`.
                      *
-                     * ⚠️ Isto passa TODO o tráfego do TJSP pela cota do proxy residencial. Tirar a
-                     * chave devolve o caminho direto sem mais nada — é a saída de emergência.
+                     * 🔴 **INERTE enquanto `RPA_PROXY_ATIVO=false`** — que é o estado de produção
+                     * (conferido em 2026-09-12, à tarde). `EsajProvider::proxyBr()` lê `rpa.proxy.*`
+                     * (a VM da Oracle, NÃO o residencial) e devolve `null` com o interruptor
+                     * desligado: o TJSP, e os outros 5 e-SAJ, saem DIRETO com ou sem esta chave. O
+                     * "pelo proxy" acima foi medido com o proxy ligado em memória.
+                     *
+                     * 🔴 E em 2026-09-13 a VM do `RPA_PROXY_*` estava MORTA — 0 de 3 até contra host
+                     * neutro. Ligar `RPA_PROXY_ATIVO=true` derrubaria os SEIS e-SAJ de uma vez, não
+                     * só este: os outros cinco declaram `via_proxy` e hoje funcionam porque o
+                     * interruptor está desligado. A saída de emergência é o desligado, não o ligado.
+                     *
+                     * E à tarde o
+                     * direto respondeu 26 de 26 no 2º grau; o 1º grau é que leva 28–60 s contra o
+                     * `timeout` de 30. Ver a correção em `conferencia-tribunais.md`.
                      */
                     'via_proxy' => true,
+                    /*
+                     * ⏱️ TETO DE TEMPO PRÓPRIO — 120 s desde 2026-09-14 (o global é 30 s).
+                     *
+                     * 🔴 O 1º grau responde DIRETO em 29,9 · 30,1 · 31,5 s: a fonte falhava por um
+                     * décimo de segundo, e o canário a tirou da venda às 00:02. Não é bloqueio —
+                     * pelo proxy da Oracle deu 0 de 3 (a VM está morta) e pelo residencial, 2 de 3
+                     * mais lentos.
+                     *
+                     * 🔴 **E os 60 s não bastaram: a fonte piscou o dia 13 inteiro** — 10 corridas
+                     * do canário PASSOU contra 15 ORIGEM_SEM_RESPOSTA. A série do log dizia onde
+                     * estava o muro: corrida VERDE custa 110–177 s (o alvo que responde leva 44–58
+                     * s) e corrida VERMELHA são três alvos em 60,0 s exatos. O portal vivia
+                     * encostado no teto, e quem decidia a consulta era o relógio.
+                     *
+                     * Medido serial em 2026-09-13/14, sem concorrência: 28,7 s · 46,6 s · 31,0 s
+                     * nos três alvos e **50,5 s** no INSS já de madrugada. 120 s dá o dobro da pior
+                     * medida — e o cliente vê a espera explicada (`consultas.fontes_lentas`), que é
+                     * o que separa "lento" de "travado".
+                     *
+                     * ⚠️ Por PORTAL, não global: os outros cinco respondem em 1–15 s, e dar a eles
+                     * esta paciência só atrasaria o desfecho de quem trava.
+                     */
+                    'timeout' => (int) env('ESAJ_TJSP_TIMEOUT', 120),
                     /*
                      * 🔴 TETO de registros por busca — medido, não inferido (2026-09-12).
                      *
@@ -453,8 +488,33 @@ return [
              */
             'max_paginas_movimentacao' => (int) env('ESAJ_MAX_PAGINAS_MOVIMENTACAO', 60),
             // Pausa entre requisições, em milissegundos. Educação com origem pública gratuita —
-            // é o que mantém a porta aberta.
+            // é o que mantém a porta aberta. ⚠️ Vale DENTRO de um processo, entre as requisições de
+            // uma mesma busca: não coordena os 3 workers. Quem faz isso é o portão abaixo.
             'pausa_ms' => (int) env('ESAJ_PAUSA_MS', 350),
+
+            /*
+             * 🔴 UMA busca por vez em cada PORTAL (2026-09-14) — `EsajProvider::comPortalExclusivo`.
+             *
+             * O e-SAJ não tem `rate_limit_por_segundo` e isso é deliberado: cadência não resolve o
+             * problema medido. Cada busca dura dezenas de segundos, então espaçar PARTIDAS deixa
+             * várias em voo; o que degrada o portal é a CONCORRÊNCIA. No TJSP, do host de produção:
+             * 1 busca = 29 s · 4 simultâneas = 29 · 33 · 42 · **66 s** · 8 = duas recusadas na hora.
+             * Com o teto antigo de 60 s, a nossa própria concorrência derrubava a fonte.
+             *
+             * Lock no cache (`database`), então vale entre os 3 workers. A chave é o HOST — `cpopg`
+             * e `cposg` dividem o mesmo servidor —, e é por PORTAL, não por provider: o `esaj`
+             * atende 12 tribunais e um portão único faria o TJAL esperar o TJSP à toa.
+             *
+             * ⚠️ `espera_portal_s` é o teto da FILA, e estourá-lo NÃO é erro: a busca segue sem o
+             * portão, degradando para o comportamento anterior. O job morre em 600 s
+             * (`queue:work --timeout=600`) e consulta várias fontes — segurar uma delas por minutos
+             * mataria o lote. 90 s cobre uma busca lenta na frente (29–50 s medidos) com folga.
+             *
+             * `ESAJ_PORTAL_EXCLUSIVO=false` desliga sem deploy, se algum dia atrapalhar mais do que
+             * ajudar. Ver `docs/plataforma/camada-consultas/pausa-entre-consultas.md`.
+             */
+            'portal_exclusivo' => filter_var(env('ESAJ_PORTAL_EXCLUSIVO', true), FILTER_VALIDATE_BOOL),
+            'espera_portal_s' => (int) env('ESAJ_ESPERA_PORTAL_S', 90),
         ],
 
         /*
@@ -1238,6 +1298,24 @@ return [
         // 9,3 s). O tempo é o preço de abrir 25 fichas em vez de devolver 30 números crus — mas
         // sem este aviso o cliente encara um minuto e meio de tela parada achando que travou.
         'tjmg_pje_processos' => 'a consulta pública do TJMG abre uma ficha por processo e pode levar 1–2 minutos',
+        /*
+         * 🔴 MEDIDO em 2026-09-13/14, serial e sem concorrência: 28,7 · 31,0 · 46,6 s nos três
+         * alvos do canário, e 50,5 s no INSS de madrugada. A busca por documento do `cpopg` é
+         * simplesmente cara neste portal, e foi por isso que a fonte saiu de venda em 13/09: com
+         * teto de 60 s ela entregava ~40% das vezes.
+         *
+         * O teto subiu para 120 s — mas teto maior sem aviso é tela parada por dois minutos, e o
+         * cliente fecha a página achando que travou. Este texto é a outra metade do conserto: ele
+         * aparece em âmbar enquanto ESTA fonte está sendo consultada e some na fonte seguinte.
+         *
+         * ⚠️ O front compõe "⏳ {Nome da fonte}: {este texto}. Estamos aguardando o órgão oficial —
+         * não feche a página." Então a frase entra em minúscula, sem ponto final e sem repetir o
+         * nome da fonte. Ver `updateAvisoLento` em `public/js/consulta-lote.js`.
+         */
+        'tjsp_esaj_primeiro_grau' => 'a busca por documento no 1º grau do TJSP é lenta e pode levar de 30 segundos a 2 minutos',
+        // A gêmea paga compartilha o portal e o destino: quem comprou pela chave antiga vê o mesmo
+        // aviso, porque o `CaminhoDiretoResolver` manda as duas para a mesma origem.
+        'tjsp_primeiro_grau' => 'a busca por documento no 1º grau do TJSP é lenta e pode levar de 30 segundos a 2 minutos',
     ],
 
     // Mapa fonte → etapa (grupo) do progresso. Várias fontes compartilham a mesma etapa
@@ -1758,6 +1836,24 @@ return [
     'atributos_inline' => ['parecer_fiscal'],
 
     // Grupos de código InfoSimples → status canônico (fonte: docs/provedores/infosimples/README.md)
+    /*
+     * A PAUSA entre consultas ao mesmo provedor (`ThrottleProvider`).
+     *
+     * `espera_fila_s` é quanto um processo espera na fila antes de desistir DA PAUSA — nunca da
+     * consulta: estourando, ele segue sem espaçar e registra `throttle: fila cheia` no log. Um
+     * `LockTimeoutException` solto ali derrubaria o job de uma consulta JÁ PAGA, que é o oposto do
+     * que se quer proteger. Mesma filosofia do `espera_portal_s` do portão do e-SAJ.
+     *
+     * 🔴 A fila comporta ~(espera / janela + 1) chamadas concorrentes: com 10 s e o `rps` 1 da
+     * InfoSimples, são ~11, contra 3 workers hoje. Medido no stress de 2026-09-14 (15 processos:
+     * 12 passaram, 3 cederam em ~10 s). Quem escalar worker sobe este número — e o
+     * `ThrottleProviderTest` cobra a folga sozinho a cada mudança de `rps`.
+     * Detalhe: `docs/plataforma/camada-consultas/pausa-entre-consultas.md`.
+     */
+    'throttle' => [
+        'espera_fila_s' => (int) env('CONSULTAS_THROTTLE_ESPERA_FILA_S', 10),
+    ],
+
     'codigos' => [
         'sucesso' => [200],
         'nao_encontrado' => [612],
@@ -1768,6 +1864,44 @@ return [
         'retry' => [600, 605, 609, 610, 613, 614, 615, 618],
         'fatal' => [601, 602, 603, 604, 606, 607, 617, 621, 622],
     ],
+
+    /*
+     * 🔴 O `612` que MENTE — assinaturas de FALHA TÉCNICA no `errors[]` (pendência #22).
+     *
+     * O `612` normal é a resposta BOA ("a origem não devolveu dados" = nada consta), e 20 fontes
+     * em produção dependem disso. Mas a origem devolve o MESMO código quando a máquina dela falhou
+     * — e aí "Não encontrada" é mentira, porque nada se descobriu sobre o alvo. Quando o `errors[]`
+     * casar com uma destas assinaturas, `ClassificadorCodigo::classificarResposta()` devolve
+     * `retry` em vez de `nao_encontrado`: o auto-retry tenta de novo e, se não entregar, o valor é
+     * estornado.
+     *
+     * ⚠️ **É ALLOWLIST de falha, não denylist de "nada consta", e a direção é a segurança.** Todo
+     * `612` legítimo TAMBÉM traz `errors[]` — é lá que a origem escreve "Não foram encontrados
+     * valores a receber", "Não encontrou nenhuma empresa correspondente", "Não existe imóvel
+     * cadastrado para este responsável". Reprovar pela mera presença de `errors[]` derrubaria as 20
+     * fontes de uma vez. Assinatura técnica desconhecida mantém o comportamento de hoje; frase de
+     * "nada consta" desconhecida nunca vira falha.
+     *
+     * 🔴 **Antes de acrescentar linha aqui, MEÇA.** A pergunta é "esta frase pode aparecer num
+     * 'nada consta' legítimo?". Uma assinatura ampla demais transforma resposta boa em falha
+     * estornável — o erro simétrico, e igualmente caro.
+     *
+     * Medido em 2026-09-11 (`/tmp/ceat-smoke/`, 19 TRTs da CEAT): o TRT18/GO devolveu `612`
+     * BILLABLE com "Atenção!Erro ao pesquisar CPF/CNPJ na Receita Federal.", enquanto o TRT3/MG
+     * devolveu `615` (já `retry`) com "Falha no serviço de consulta de nomes por CPF/CNPJ" — a
+     * MESMA falha com dois códigos. Comparação sem acento e sem caixa.
+     */
+    'falha_tecnica_612' => array_values(array_filter(array_map('trim', explode('|', (string) env(
+        'CONSULTA_FALHA_TECNICA_612',
+        // "erro ao <verbo>": a origem afirmando que uma OPERAÇÃO dela falhou. É o TRT18.
+        'erro ao '
+        // "falha no serviço de…", "falha na consulta…" — a forma que o TRT3 usa no `615`.
+        .'|falha no servico'
+        .'|falha na consulta'
+        .'|erro interno'
+        .'|servico indisponivel'
+        .'|tente novamente mais tarde'
+    ))))),
 
     // Cobertura parcial do InfoSimples para CND Estadual (SEFAZ por UF). Só estas UFs são
     // consultadas; alvo em UF fora da lista é pulado (sem cobrar). Ajustar à cobertura real
@@ -2414,6 +2548,127 @@ return [
         // volta, cai) mandaria e-mail a cada ciclo e o canal viraria ruído — e aí o aviso que
         // importa passa batido junto. 0 desliga o throttle (não recomendado).
         'aviso_admin_janela_minutos' => (int) env('CONSULTAS_SAUDE_AVISO_ADMIN_MINUTOS', 360),
+    ],
+
+    /*
+     * ═══ Canário de tribunal — `consulta:canario-tribunal` ═══
+     *
+     * 🔴 Existe por causa de 2026-09-12: o TJSP ficou DOIS DIAS sem entregar e nada no sistema
+     * soube — a última consulta de cliente tinha sido em 10/09, e o desfecho honesto (`retry`) não
+     * vira alarme sozinho. O canário faz a busca que o cliente faria, de graça, e tira a fonte da
+     * venda antes de alguém pagar por ela. Spec: `docs/verticais/advocacia/conferencia-tribunais.md`.
+     *
+     * A agenda (TJSP de hora em hora, os demais a cada 6 h) mora em `routes/console.php`.
+     */
+    'canario_tribunal' => [
+        'ativo' => (bool) env('CONSULTAS_CANARIO_TRIBUNAL_ATIVO', true),
+
+        // Rede caída só derruba na N-ésima corrida SEGUIDA. Forma quebrada e relação vazia em todos
+        // os alvos derrubam na primeira. A distinção é a lição da CNDT (2026-09-07): nó ruim de
+        // proxy tirava a fonte do catálogo com o portal intacto.
+        'falhas_sem_resposta_para_derrubar' => (int) env('CONSULTAS_CANARIO_TRIBUNAL_FALHAS_REDE', 3),
+
+        // Um aviso por fonte nesta janela. Portal fora por meio dia não vira 12 e-mails.
+        'janela_aviso_minutos' => (int) env('CONSULTAS_CANARIO_TRIBUNAL_JANELA_AVISO', 360),
+
+        /*
+         * Alvos por fonte — 2 ou 3, na ORDEM em que são tentados. O primeiro que devolver acervo
+         * encerra a corrida; o alarme só dispara quando TODOS falham.
+         *
+         * 🔴 Por que mais de um: o Bradesco sumiu do 2º grau de TJAL e TJMS enquanto o Itaú
+         * respondia 364 e 459 nos MESMOS portais. Um alvo só teria acusado quebra onde não havia.
+         *
+         * 🔴 Nenhum começa com ZERO: o 2º grau de TJSP, TJAL e TJMS não acha documento assim e
+         * devolve "sem resultado" com o portal saudável (defeito de 2026-09-11).
+         *
+         * ⚠️ Nunca cravar CONTAGEM aqui ou no teste: o TJAM caiu de 1.857 para 318 no mesmo CNPJ em 8
+         * dias. O que o canário confere é "devolveu acervo", não quanto.
+         *
+         * MEDIDOS em 2026-09-12, pelo caminho do produto (provider + parser + timeout), 4 candidatos
+         * em cada uma das 12 fontes. Ordem = o que foi mais robusto primeiro. Itaú `60701190000104`,
+         * INSS `29979036000140`, Santander `90400888000142`, Bradesco `60746948000112`.
+         *
+         * 🔴 **O INSS NÃO tem processo no 1º grau do TJAM** (`nao_encontrado`) — o handoff da manhã o
+         * dava como provado nos 12. Ali o acervo é ralo em todo mundo (Bradesco 8, Itaú 1, Santander
+         * 1), e é a fonte com a vigilância mais frágil da lista.
+         *
+         * ⚠️ No TJSP a medição mostrou TIMEOUT, não ausência: no 1º grau só o INSS passou (28,4 s) e os
+         * outros três estouraram os 30 s do `esaj.timeout`. Os três ficam porque têm acervo lá (Itaú
+         * deu 1.000 na varredura da manhã).
+         *
+         * Quem cobra 2+ alvos, sem zero à esquerda, de toda fonte e-SAJ é
+         * `tests/Feature/Advocacia/CanarioTribunalTest.php`.
+         */
+        'alvos' => [
+            /*
+             * 🔴 TJSP 1º grau — alvos TROCADOS em 2026-09-14, e a troca é o conserto, não um ajuste.
+             *
+             * Os três antigos (INSS, Itaú, Santander) são o PIOR caso do portal: cada busca custava
+             * 26–50 s serial, então a corrida verde levava 110–177 s e a vermelha 180 s. Era essa
+             * conta que encostava a fonte no teto de tempo e a fazia piscar o dia inteiro.
+             *
+             * ⚠️ E a explicação óbvia — "o acervo é grande" — está ERRADA. A USP também bate no teto
+             * de 1000 processos e responde em **0,3 s**; o INSS, com o mesmo teto, leva 26 s. Medido
+             * 3 voltas espaçadas em 2026-09-14:
+             *
+             * | alvo | v1 | v2 | v3 |
+             * |---|---|---|---|
+             * | USP `63025530000104` | 0,28 s | 0,36 s | 0,29 s |
+             * | Metrô SP `62070362000106` | 0,28 s | 0,31 s | 0,27 s |
+             * | INSS `29979036000140` | 26,1 s | 26,3 s | — |
+             *
+             * O custo está no ALVO, não no tamanho da relação. Os dois novos são ~90× mais baratos
+             * e devolvem relação de verdade (30 linhas, 40 páginas), então o parser continua sendo
+             * exercido — que é o que o canário existe para vigiar.
+             *
+             * Por que ESTES dois: são entidade PÚBLICA de SP (autarquia estadual e empresa pública,
+             * conferidas na RFB), litigantes permanentes que batem no teto — logo nunca ficam vazios,
+             * que é o falso positivo do canário — e não são CPF de ninguém nem CNPJ de cliente. Havia
+             * alvos pequenos e rápidos no nosso acervo, mas eram CPFs de alvos de clientes: dado
+             * pessoal não vira sonda de hora em hora.
+             *
+             * ℹ️ De quebra: a resposta dos rápidos é BYTE-IDÊNTICA entre voltas (114.739 e 119.181),
+             * enquanto a do INSS varia (119.513 · 119.690). É evidência a favor da hipótese de
+             * "resposta parcial sob carga" do Defeito 3 — a dispersão está na busca lenta.
+             *
+             * O INSS fica de terceiro, como confirmação pesada: se os dois rápidos voltarem vazios,
+             * ele diz se o índice do portal caiu de verdade.
+             */
+            'tjsp_esaj_primeiro_grau' => ['63025530000104', '62070362000106', '29979036000140'],
+            /*
+             * 🔴 2º grau TROCADO em 2026-09-14, pela mesma razão do 1º — e medido pelo CAMINHO DO
+             * PRODUTO, não por sonda.
+             *
+             * ⚠️ Aqui o `curl` cru NÃO SERVE: USP, Metrô e INSS devolvem os MESMOS 33.305 bytes em
+             * 0,05 s no `cposg` — é página genérica, não a relação. Quem mede é o provider real com
+             * `max_fichas = 1`, exatamente como o canário roda. Duas voltas espaçadas:
+             *
+             * | alvo | v1 | v2 | total declarado |
+             * |---|---|---|---|
+             * | USP `63025530000104` | 4,4 s | 4,7 s | 188 |
+             * | Metrô SP `62070362000106` | 6,4 s | 6,3 s | 357 |
+             * | INSS `29979036000140` | 24,0 s | — | 499 |
+             *
+             * ~4× mais barato, e a corrida do TJSP inteira deixa de custar meio minuto no 2º grau.
+             *
+             * ⚠️ Diferença para o 1º grau: lá os dois primeiros batem no TETO de 1000 e por isso
+             * nunca ficam vazios. Aqui declaram 188 e 357 — acervo robusto, mas não teto. O INSS
+             * fica de terceiro justamente por ser o mais pesado: se os dois rápidos voltarem vazios,
+             * ele diz se o índice do portal caiu de verdade.
+             */
+            'tjsp_esaj_segundo_grau' => ['63025530000104', '62070362000106', '29979036000140'],
+            'tjal_esaj_primeiro_grau' => ['29979036000140', '90400888000142', '60701190000104'],
+            'tjal_esaj_segundo_grau' => ['90400888000142', '60701190000104', '29979036000140'],
+            'tjce_esaj_primeiro_grau' => ['90400888000142', '60701190000104', '29979036000140'],
+            'tjce_esaj_segundo_grau' => ['60701190000104', '90400888000142', '29979036000140'],
+            'tjac_esaj_primeiro_grau' => ['90400888000142', '60701190000104', '29979036000140'],
+            'tjac_esaj_segundo_grau' => ['90400888000142', '29979036000140', '60701190000104'],
+            'tjam_esaj_primeiro_grau' => ['60746948000112', '60701190000104', '90400888000142'],
+            'tjam_esaj_segundo_grau' => ['60701190000104', '90400888000142', '29979036000140'],
+            // Cada busca aqui gasta ~R$ 0,01 de reCAPTCHA; o primeiro alvo passando encerra a corrida.
+            'tjms_esaj_primeiro_grau' => ['60701190000104', '90400888000142', '29979036000140'],
+            'tjms_esaj_segundo_grau' => ['60701190000104', '90400888000142', '29979036000140'],
+        ],
     ],
 
     // Reconsulta de fontes com falha transitória (classe `retry`, ex. código 600).

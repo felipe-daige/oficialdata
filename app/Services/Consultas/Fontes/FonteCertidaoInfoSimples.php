@@ -12,6 +12,37 @@ abstract class FonteCertidaoInfoSimples extends FonteInfoSimplesBase implements 
     /** Mapeia o data[0] da resposta de sucesso no bloco interno da certidão. */
     abstract protected function mapearSucesso(array $data): array;
 
+    /**
+     * Pronta pelo provedor OU porque o caminho DIRETO já entrega sozinho (2026-09-14).
+     *
+     * 🔴 **O fio solto que isto fecha.** Seis certidões já saíram da revenda em 2026-09-11/12 — o
+     * protocolo e a conferência do SAJ são nossos, ~R$ 0,01 de captcha contra R$ 0,44 da
+     * InfoSimples. Só que o CARD continuava dependendo dela: `pronta()` vinha de
+     * `FonteInfoSimplesBase` e exigia `consultas.infosimples_ativo` + token. Medido em 2026-09-14,
+     * tirando o token: as SEIS somem da vitrine com a nossa máquina intacta atrás. Caminho próprio
+     * não era independência — era motor próprio com a tomada na parede do fornecedor.
+     *
+     * 🔴 **A condição é `protocoloPronto()`, nunca `pronta()` da direta**, e a diferença é o produto
+     * inteiro: `pronta()` libera só a CONFERÊNCIA, que lê pedido já existente. Uma vendida de pé
+     * sobre uma direta que só confere seria um card à venda incapaz de PEDIR a certidão ao tribunal.
+     *
+     * ⚠️ **E o gate é por PAR declarado, não por "tem caminho direto".** Quem responde é
+     * `CaminhoDiretoResolver::diretaBastaSozinha()`, que só enxerga direta do tipo
+     * `SajDistribuicaoDiretaFonteBase`. As outras do mapa cobrem PARTE da cobertura da vendida —
+     * `cnd_municipal_direta` atende alguns municípios, `cnd_estadual_direta_mg` só MG — e para elas
+     * a paga é o fallback de verdade, não um resto. Ligar esta porta para o mapa inteiro
+     * prometeria, sem token, uma cobertura nacional que a direta não tem.
+     *
+     * A revenda segue registrada como saída de emergência: desligar a chave direta em
+     * `advocacia.fontes_publicas_liberadas` faz `protocoloPronto()` cair, e a vendida volta a
+     * depender do provedor — sem deploy.
+     */
+    public function pronta(): bool
+    {
+        return parent::pronta()
+            || \App\Services\Consultas\CaminhoDiretoResolver::diretaBastaSozinha($this->chave());
+    }
+
     /** Certidão emitida é documento vigente — vai para `certidoes` e para os alertas de prazo. */
     public function documentoComVigencia(): bool
     {

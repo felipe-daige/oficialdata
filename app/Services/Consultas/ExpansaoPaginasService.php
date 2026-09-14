@@ -7,6 +7,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\User;
 use App\Services\Consultas\Contracts\FontePaginada;
+use App\Services\Consultas\Contracts\FonteTetoDeRelacao;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +47,19 @@ class ExpansaoPaginasService
         $bloco = (array) (((array) $resultado->resultado_dados)[$chaveFonte] ?? []);
         $totalPaginas = (int) ($bloco['total_paginas'] ?? 0);
         if ($totalPaginas < 2) {
+            return null;
+        }
+
+        // 🔴 Relação que bateu no TETO da origem não tem página seguinte para vender.
+        //
+        // Acima do teto o `total_registros` é o CORTE do portal, não o acervo — medido em
+        // 2026-09-12: Itaú e INSS, sem nenhuma relação entre si, devolveram o mesmo número
+        // redondo no 1º grau de quatro tribunais. E `total_paginas` deriva dele, então oferecer
+        // as páginas 2..N (79 no TJAL, 119 no TJCE, a R$ 1,00 cada) é cobrar por um conjunto que
+        // a origem já truncou. Ver {@see FonteTetoDeRelacao}.
+        if ($fonte instanceof FonteTetoDeRelacao
+            && ($teto = $fonte->tetoDaRelacao()) !== null
+            && (int) ($bloco['total_registros'] ?? 0) >= $teto) {
             return null;
         }
 
