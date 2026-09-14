@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-09-14
 owner: OficialData
 tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, brasil-salomao]
@@ -43,12 +43,12 @@ Levantamento de 2026-09-14. Fichas por UF, com URL em cada afirmação, fora do 
 | **Não** emitem a cível online | **1 — MA** (1º grau presencial, por município) |
 | 1º grau ainda não verificado | **1 — PR** (o 2º grau É online e tem item dedicado a PJ) |
 | Granularidade **estadual** | **10** — RJ, RS, SP, MT, PE, PI, AL, CE, RR, DF |
-| **Por comarca** | **6** — MG (296), MS, AM (**só Manaus**), BA, PR, SC(?) |
+| **Por comarca** | **6** — MG (296), MS, AM (**só Manaus — e 0 modelos**, §2.2), BA, PR, SC(?) |
 | Escolha estadual **ou** comarca | 1 — GO |
 | **Gratuito confirmado** | **13** |
 | Cobra | 3 — CE (PJ), BA (PJ), SP (reconfirmar os R$ 19,40 de 2015) |
 | Emite a **positiva** | 2 confirmados (PA, DF) · 9 só negativa ou parcial |
-| **Sem barreira detectada** | 3 — RJ, RS, PI |
+| **Sem barreira detectada** | **1 — RS** (reconferido 2026-09-14, §2.2). PI tem captcha nos dois canais; no RJ as 2 primeiras telas do assistente não têm captcha e as outras 4 não foram abertas |
 | Login **gov.br** obrigatório | 4 — AC (**ouro/prata**), SC, TO, MS (parcial) |
 | Entrega assíncrona | RN (10 d), RJ (8 d), SC (5 d úteis), CE (3 d úteis) |
 
@@ -69,6 +69,27 @@ dizia "13 estados sem insumo", porque era o que o catálogo da InfoSimples suger
 
 **Regra que fica:** antes de declarar um estado inviável, olhar o PORTAL. Ausência de slug é ausência
 de revenda, não de origem — o mesmo princípio de [[feedback-construir-nunca-pedir-liberacao]].
+
+### 2.2 Reconferência de 2026-09-14 — o levantamento SONDOU, a implementação CONFERIU
+
+Antes da primeira linha de código das ondas 1–2, os formulários vivos foram abertos (GET + Chrome
+headless, **nada enviado**). Cinco afirmações do levantamento não sobreviveram, e três mudam o escopo:
+
+| UF | O levantamento dizia | O que a origem mostra |
+|---|---|---|
+| **AL** | onda 2, subclasse a construir | 🟢 **já vendendo** desde 2026-09-12, PJ e PF, 6 PDFs reais — [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md). Nada a construir |
+| **AM** | subclasse SAJ + declarar "Manaus" | 🔴 `entity.cdModelo` vem **VAZIO** — no HTML, no DOM renderizado e depois de escolher Manaus + Pessoa Jurídica. O `switch (cdModelo)` que o servidor escreve no JS está vazio (o do TJAL lista `38/39/41/40/52`). **Não há modelo a pedir: o canal online do AM não emite certidão hoje.** A tela ainda avisa que resultado positivo só no fórum |
+| **PI** | sem captcha, estadual, 1ª e 2ª instância na mesma tela | 🔴 duas coisas erradas: a tela do `e-TJPI` é a de **2ª instância** e tem **captcha de imagem**; a 1ª instância migrou para a **Plataforma Europa** (`europa.tjpi.jus.br/certidao`, SPA Angular) com **reCAPTCHA v2** e API JSON (`public/certidao/certidao/novaCertidao`). O catálogo público (grátis) declara `instancias` = AMBAS/PRIMEIRO_GRAU/SEGUNDO_GRAU e 8 tipos, entre eles "Negativa Cível e Execução Cível" e "Negativa de Falência, Concordata, Recuperação Judicial e Extrajudicial" |
+| **RJ** | ESTADUAL, "todas as comarcas" | ⚠️ o CJE é um **assistente de 6 telas**, e uma delas é **"Onde será a pesquisa"**. A revenda que já integramos exige `comarca` + `finalidade` POR COMARCA, provadas em smoke pago de 2026-07-25. Granularidade **não verificada** |
+| **RS** | sem barreira | ✅ confirmado: POST direto para `gera_alvara.php`, sem captcha, login ou certificado. PJ declara `nome` (só letras e números), `cnpj` e `endereco` |
+
+🔴 **As três origens da onda 1 só emitem a NEGATIVA** — soma-se ao AM e ao GO. A trava do §5 vale
+para todas: recusa que não seja o documento negativo emitido volta INDISPONÍVEL, sem cobrar e sem
+veredito, até alguém provar que a recusa-por-processo é distinguível da recusa-por-erro.
+
+⚠️ E a assimetria do §5 tem um segundo lugar por onde vazar: `CertidaoEmailIngestor::extrairBloco()`
+assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (entrega por e-mail) isso
+é falso "nada consta" por construção — a fonte do RJ lê o PDF, não essa heurística.
 
 ## 3. Decisões de arquitetura
 
@@ -102,10 +123,11 @@ que a revenda entregava. Tem dois gates separados (conferência liberada; protoc
 
 | Família | Estados medidos | O que a subclasse declara | Base |
 |---|---|---|---|
-| **e-SAJ `/sco`** | SP, MS, **AL, AM** (+ **AC**, atrás de gov.br) | host, `cdModelo`, se há `cdComarca` | 🟢 `SajDistribuicaoDiretaFonteBase` (existe) |
+| **e-SAJ `/sco`** | SP, MS, **AL** (+ **AC**, atrás de gov.br) | host, `cdModelo`, se há `cdComarca` | 🟢 `SajDistribuicaoDiretaFonteBase` (existe) · **AL entregue 2026-09-12** · ⚠️ **AM sem modelo online**, §2.2 |
 | **Projudi** | GO | rota PF/PJ, campo `Território` | a criar |
 | **eproc + gov.br** | TO, SC | fluxo de login | a criar |
-| **Próprio síncrono** | PI, RO, RR, PA, MT | endpoint + captcha | a criar |
+| **Próprio síncrono** | **RS**, RO, RR, PA, MT | endpoint + captcha | a criar |
+| **API JSON + reCAPTCHA v2** | **PI** (Plataforma Europa) | tipo de certidão + instância | a criar |
 | **Próprio assíncrono** | RJ, RN, CE, SE | correlação por e-mail | 🟢 `FonteEntregaEmail` (existe) |
 
 **AL e AM entram na base que já está de pé** (e AC também, assim que o login gov.br for resolvido). É o maior ganho isolado do levantamento.
@@ -231,8 +253,8 @@ já comprometido na etapa 1** — o formato que mais exige trava anti-duplicata.
 
 | Onda | Estados | Por quê | Esforço |
 |---|---|---|---|
-| **1** | **RJ, RS, PI** | **sem barreira nenhuma**, gratuitos, estaduais | baixo |
-| **2** | **AL, AM** (+ SP, MS já vendendo) | entram na base SAJ **que já existe e já baixou certidão real**. ⚠️ AM exige declarar **"Manaus"** na vitrine (§3.3) | baixo |
+| **1** | **RS** · **PI** · **RJ** | RS sem barreira nenhuma; PI com reCAPTCHA v2 na Plataforma Europa; RJ assíncrono, com granularidade a medir (§2.2) | baixo · médio · médio |
+| **2** | ~~AL, AM~~ | 🟢 **AL entregue em 2026-09-12** (3 certidões, PJ e PF). 🔴 **AM bloqueado na origem**: o `/sco` não oferece modelo nenhum (§2.2) | — |
 | **3** | MT, PA, GO, PE, DF, RO, RR | gratuitos, captcha único (hCaptcha do PA já vencido na JUCER) | médio |
 | **4** | SC, TO, **AC** | gov.br — o projeto já tem credencial por chamada. **AC** é e-SAJ, mas o formulário só abre após login **ouro/prata**: a base SAJ serve, o gate não | médio |
 | **5** | CE, BA | pagos: guia + confirmação 1–24 h, 2 etapas com dinheiro comprometido | alto |
@@ -257,6 +279,9 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 6 | **Conflito no PB**: fluxo online × presencial no Telejudiciário **para PJ** | decide se PB serve |
 | 7 | **MA**: reverificar se a cível saiu do presencial | reabrir o estado |
 | 8 | **AC**: gov.br ouro/prata — a certidão sai no nome de quem pede; emitir em massa por conta nossa tem implicação de termos de uso | mesma classe de [[project-termo-de-uso-veda-robo-crc]] |
+| 9 | **AM**: o `/sco` voltar a oferecer modelo, ou existir canal logado que ofereça | reabre o estado (§2.2) |
+| 10 | **RJ**: o que a tela "Onde será a pesquisa" do CJE oferece — todas as comarcas, uma, ou várias? | decide se o RJ é estadual (§3.3) |
+| 11 | **`CertidaoEmailIngestor`** assume "Negativa" quando o e-mail não traz palavra de positiva — vale para TODA fonte de entrega por e-mail, não só o RJ | §5, fora do escopo das ondas 1–2 |
 
 ## 9. Testes
 
@@ -283,6 +308,13 @@ Tudo registrado em **`admin_pendencias` #27**.
 
 ## 11. Log de progresso
 
+- **2026-09-14 (tarde)** — **Reconferência das ondas 1–2 antes de codar** (§2.2): AL já vendia desde
+  09-12; **AM sem modelo online** (sai do escopo); **PI** com captcha nos dois canais e 1ª instância
+  migrada para a Plataforma Europa; **RJ** com passo de comarca no assistente. Decisões do Felipe:
+  AM fora · emissão real sobre o CNPJ da casa autorizada · smoke de 3 alvos autorizado, com o alvo
+  escolhido por medição · **preço R$ 1,00** onde a origem é gratuita · RJ como caminho direto com
+  entrega por e-mail. Plano de execução (local, fora do git):
+  `docs/superpowers/plans/2026-09-14-certidoes-distribuicao-ondas-1-2.md`.
 - **2026-09-14** — Levantamento dos **27 TJs concluído**: 25 emitem a cível online, 1 não (MA), 1 a
   verificar no 1º grau (PR). 13 gratuitos, 10 estaduais, 6 por comarca. Descoberto que
   `SajDistribuicaoDiretaFonteBase` já serve a família e-SAJ. Registradas a Resolução CNJ 665/2025
