@@ -1,0 +1,290 @@
+---
+status: pendente
+atualizado: 2026-09-14
+owner: OficialData
+tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, brasil-salomao]
+---
+
+# Certidões de distribuição — cobertura nacional (27 UFs)
+
+> 📋 **Esta é uma SPEC, não um relatório de entrega.** Nada aqui está construído. O que existe hoje
+> são **4 estados vendendo** (SP, MG, AL, MS) e o levantamento completo dos 27, feito em 2026-09-14,
+> com evidência datada por afirmação.
+>
+> Rito e gates do vertical: [`README.md`](README.md) · Padrão das famílias já entregues:
+> [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) e
+> [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) · Contrato de fonte vendável:
+> [`../../plataforma/rpa/contrato-fonte-comercial.md`](../../plataforma/rpa/contrato-fonte-comercial.md)
+
+## 1. Contexto
+
+Demanda do **Brasil Salomão** (contas 546 e 553, piloto com acordo personalizado vencendo em 24/09 e
+26/09): certidões judiciais de **distribuição cível** para **todos os 27 estados**, para due diligence
+de **pessoas jurídicas**. Prioridade declarada pelo cliente, nesta ordem:
+
+1. **Cível 1º grau** · 2. **Cível 2º grau** · 3. Falências e recuperações · 4. Criminal
+
+Duas decisões do dono do produto, tomadas durante o levantamento, governam o desenho:
+
+| Decisão | Consequência |
+|---|---|
+| **"Só de responder se tem processo ou não, já é produto vendável"** | Estado que emite apenas a certidão NEGATIVA continua no catálogo — a recusa é o veredito (§5) |
+| **"Não ligo se algum cobrar, nós podemos intermediar o pagamento"** | Custa judicial deixa de ser critério eliminatório; vale o molde do ONR (§6) |
+| **"Sem trilha assistida"** | Onde não houver caminho automatizável, o estado fica de fora — não vira serviço manual |
+
+## 2. Estado atual — o que foi MEDIDO nos 27
+
+Levantamento de 2026-09-14. Fichas por UF, com URL em cada afirmação, fora do git (não versionadas).
+🔴 **O que está marcado "não verificado" NÃO é "não existe"** — é o que ninguém olhou ainda.
+
+| Métrica | Resultado |
+|---|---|
+| Emitem certidão cível online | **25 de 27** |
+| **Não** emitem a cível online | **1 — MA** (1º grau presencial, por município) |
+| 1º grau ainda não verificado | **1 — PR** (o 2º grau É online e tem item dedicado a PJ) |
+| Granularidade **estadual** | **10** — RJ, RS, SP, MT, PE, PI, AL, CE, RR, DF |
+| **Por comarca** | **6** — MG (296), MS, AM (**só Manaus**), BA, PR, SC(?) |
+| Escolha estadual **ou** comarca | 1 — GO |
+| **Gratuito confirmado** | **13** |
+| Cobra | 3 — CE (PJ), BA (PJ), SP (reconfirmar os R$ 19,40 de 2015) |
+| Emite a **positiva** | 2 confirmados (PA, DF) · 9 só negativa ou parcial |
+| **Sem barreira detectada** | 3 — RJ, RS, PI |
+| Login **gov.br** obrigatório | 4 — AC (**ouro/prata**), SC, TO, MS (parcial) |
+| Entrega assíncrona | RN (10 d), RJ (8 d), SC (5 d úteis), CE (3 d úteis) |
+
+🟢 **Nenhum dos 27 está sem origem.** O único sem caminho online para a cível é o MA.
+
+### 2.1 A lição que se repetiu cinco vezes
+
+**Limitação de PROVEDOR nunca é limitação de ORIGEM.** A classificação inicial deste levantamento
+dizia "13 estados sem insumo", porque era o que o catálogo da InfoSimples sugeria. Estava errada:
+
+| UF | O que o provedor sugeria | O que a origem faz |
+|---|---|---|
+| PR | nada (`tjpr/processo` é pesquisa) | portal próprio, fé pública, validade 90 d |
+| MT | `primeiro-grau-pf` → "só PF" | PF **e** PJ, 1º **e** 2º grau, cível **e** criminal, **grátis** |
+| PA | `cert-criminal` → "só criminal" | cível **e** criminal, PF **e** PJ, **emite a positiva** |
+| PI | nada | estadual, 1ª e 2ª instância, **sem captcha detectado** |
+| RN | nada | Sistema Unificado, 21 tipos, cível e falência abertas ao público |
+
+**Regra que fica:** antes de declarar um estado inviável, olhar o PORTAL. Ausência de slug é ausência
+de revenda, não de origem — o mesmo princípio de [[feedback-construir-nunca-pedir-liberacao]].
+
+## 3. Decisões de arquitetura
+
+### 3.1 A unidade é o DOCUMENTO QUE A ORIGEM EMITE, não os 4 do cliente
+
+Uma `Fonte` por **(tribunal × documento que sai numa chamada)**.
+
+Onde o tipo é escalar na origem, cada tipo é uma chamada paga e um PDF — é a regra já aplicada em
+`CertidaoTrfFonteBase` (`tipo`) e `TcuCniFonteBase` (`tipo_relacao`): vender dois numa fonte só
+cobraria uma chamada e entregaria metade do documento.
+
+**A recíproca também vale, e o levantamento achou:** onde a origem emite COMBINADO, isso é **uma**
+fonte que resolve vários documentos do cliente —
+- **DF**: "certidão **especial**" = cível + criminal; e a cível dele já engloba falências, recuperações
+  judiciais e extrajudiciais, inventários, interdições, tutelas e curatelas;
+- **TO**: tipo "**Geral**";
+- **PI**: "Negativa **Cível, Criminal e Militar**".
+
+O catálogo segue a origem, nunca a nossa taxonomia. Isso derruba o teto de ~108 fontes para ~45.
+
+### 3.2 As famílias — 27 tribunais não são 27 integrações
+
+Cada família é **uma base + uma subclasse fina por tribunal**, como `EsajProcessosFonteBase` já faz
+para 16 tribunais na pesquisa processual.
+
+🟢 **A família mais importante JÁ EXISTE e já roda em produção:**
+`SajDistribuicaoDiretaFonteBase` serve "qualquer tribunal que rode o SAJ", com TJSP e TJMS medidos e
+usando os MESMOS endpoints. Em 2026-09-11 baixou **5 certidões reais por HTTP**, com md5 idêntico ao
+que a revenda entregava. Tem dois gates separados (conferência liberada; protocolo ainda atrás de
+`consultas.providers.saj_certidoes.protocolo_direto`) e resolve captcha por **CapSolver**.
+
+| Família | Estados medidos | O que a subclasse declara | Base |
+|---|---|---|---|
+| **e-SAJ `/sco`** | SP, MS, **AL, AM** (+ **AC**, atrás de gov.br) | host, `cdModelo`, se há `cdComarca` | 🟢 `SajDistribuicaoDiretaFonteBase` (existe) |
+| **Projudi** | GO | rota PF/PJ, campo `Território` | a criar |
+| **eproc + gov.br** | TO, SC | fluxo de login | a criar |
+| **Próprio síncrono** | PI, RO, RR, PA, MT | endpoint + captcha | a criar |
+| **Próprio assíncrono** | RJ, RN, CE, SE | correlação por e-mail | 🟢 `FonteEntregaEmail` (existe) |
+
+**AL e AM entram na base que já está de pé** (e AC também, assim que o login gov.br for resolvido). É o maior ganho isolado do levantamento.
+
+🔴 **Não presumir granularidade pelo sistema processual.** TJSP e TJMS rodam o MESMO e-SAJ e divergem:
+SP não tem select de comarca (estadual), MS tem (por comarca). Medir o formulário, sempre.
+
+### 3.3 Três coisas declaradas ANTES do débito
+
+Via `FonteCoberturaAlvo::foraDeCobertura()`, que roda em todos os modos da matriz — preview incluído —
+justamente porque não custa chamada externa.
+
+1. **Granularidade.** Fonte por comarca resolve a comarca pela **sede do alvo** e fica INDISPONÍVEL
+   sem cobrar quando não resolve. O molde exato já existe em `TjmsPedidoFonte::comarca()`, com o mapa
+   `advocacia.tjms.comarca_por_municipio` para exceções de grafia, e a vitrine já declara
+   *"cobre as comarcas do estado, **pela sede do consultado**"*.
+   🔴 **AM é o teste dessa regra:** o select tem UMA opção — **Manaus**. Ou a vitrine diz "Manaus",
+   ou AM não se vende.
+2. **Polo.** DF e TO cobrem **apenas o polo passivo** (alvo como réu). Não mostram onde a empresa é
+   AUTORA. Sem isso escrito, o cliente lê "não tem processo" quando o certo é "não é ré em processo
+   nenhum". **Verificar nos outros 25.**
+3. **Recorte temporal.** GO cobre só **desde 05/1996**.
+
+Devolver `null` quando não dá para saber. "Não sei" nunca vira aviso — alarme falso tira da venda uma
+consulta que teria rodado.
+
+### 3.4 🔴 Não construir a certidão CRIMINAL estadual agora
+
+A **Resolução CNJ nº 665, de 19/12/2025** institui a **Certidão Nacional Criminal (CNC)**:
+
+- **Art. 3º, §6º:** a CNC "**servirá como certidão de distribuição criminal**";
+- **Art. 3º, caput:** "eletrônica, automática e pública por meio do **portal Gov.br**, sendo
+  **dispensada autenticação do requerente**";
+- **Art. 13:** "São **gratuitas**"; **Art. 3º, §3º:** validade de 30 dias;
+- **Art. 12:** a certidão criminal **estadual** dos tribunais integrados "**não poderá mais ser
+  exigida**, sendo substituída para todos os fins" pela CNC;
+- **Art. 11:** CNJ e PF tinham **180 dias** (vencidos em ~17/06/2026) para a "**descontinuidade** das
+  soluções de consulta e emissão de certidões (...) em esfera estadual";
+- **Art. 1º, §5º:** terceiros acessam **via webservice**, por **conecta.gov** ou acordo com a PF.
+
+Construir 27 criminais estaduais é construir contra norma vigente. **Onde a criminal vier de graça
+junto da cível** (combinadas de DF, TO, PI), aproveita-se — é o mesmo pedido.
+
+⚠️ **Mas a CNC não resolve o pedido do cliente:** é baseada em **Registro Federal biométrico**, logo
+**pessoa física**. Não cobre CNPJ, e não cobre o cível.
+
+📌 Parqueado como **`admin_pendencias` #27** (`/app/admin/pendencias`), com as perguntas em aberto:
+a CNC está no ar? quais estados constam como integrados? o webservice está aberto?
+
+## 4. Fluxo de uma consulta
+
+Nada de novo no motor — é o caminho que `ProcessarConsultaJob` já percorre:
+
+```
+etapa 3 (preview, grátis)   FonteCoberturaAlvo::foraDeCobertura($alvo)
+                            → declara granularidade, polo e recorte ANTES do débito
+        ↓
+débito                      cobrar ANTES de protocolar (regra do ONR, §6)
+        ↓
+ProcessarConsultaJob        Fonte::aplicavelPara() → autoridade final
+        ↓
+síncrona                    PDF na hora            → CertidaoRegistro → `certidoes`
+assíncrona (RN/RJ/SC/CE)    FonteDuasEtapas        → CertidaoPedidoService::concluir()
+                            + correlação por e-mail catch-all por pedido
+```
+
+**Registro canônico** em `certidoes` só para quem responde `documentoComVigencia() === true`.
+Status não-emitida (`INDETERMINADO`, `NAO_ENCONTRADA`, `INDISPONIVEL`) **não sobrescreve** o registro
+anterior — ver [`certidoes.md`](certidoes.md).
+
+## 5. O nível B — vender o veredito sem o documento
+
+Decisão do dono do produto, virada em mecanismo. Seis estados só emitem a negativa
+(**GO, RO, RR, SE, ES, TO**).
+
+| Nível | O que sai | Quando |
+|---|---|---|
+| **A — certidão** | PDF com fé pública, código de validação e validade | alvo limpo; ou estado que emite positiva (PA, DF) |
+| **B — veredito** | "consta processo" + espelho da resposta, **sem documento** | alvo com processo, nos 6 estados |
+
+🔴 **A trava que impede o falso positivo — e é o único bloqueio técnico real desta spec.**
+A fonte só devolve nível B quando consegue **separar recusa-por-ter-processo de recusa-por-erro**
+(origem fora, captcha recusado, CNPJ inexistente, grafia divergente). Se as duas chegarem iguais, ela
+devolve **INDISPONÍVEL sem cobrar** — nunca "tem processo".
+
+Um falso positivo aqui **acusa alguém**, e é pior que o falso "nada consta" que o projeto já pagou
+duas vezes ([[project-falso-nada-consta-lista]], [[project-nada-consta-nao-e-sem-resultado]]).
+
+**Como se prova, por estado:** smoke de **3 alvos** — (a) CNPJ limpo, (b) CNPJ com processo conhecido,
+(c) CNPJ inexistente. Se (b) e (c) forem indistinguíveis, o estado não ganha nível B.
+
+Sinais já medidos que ajudam:
+- **TO** separa no texto: *"se houver processos ... **ou** em caso de homonímia"*;
+- **ES** e **SE** recusam por **homonímia**, não por existir processo — e para CNPJ a homonímia é
+  improvável (o número é único). O ES ainda declara que a certidão de PJ traz *"resultado da busca
+  (positivo ou negativo), data de distribuição, classe da ação, cartório distribuidor"*, o que indica
+  que ele **entrega o positivo com detalhe**.
+
+⚠️ **O rótulo na tela NUNCA diz "certidão" no nível B.** É a cicatriz do lote 324
+([[project-pesquisa-processual-nao-e-certidao]]): o usuário 533 comprou pesquisa achando que era
+certidão. Fonte de nível B entra em `advocacia.grupos.processual`, de onde derivam o chip
+"Não é certidão" e os rótulos do resultado.
+
+## 6. Estados que cobram — intermediação
+
+**CE** (PJ, tabela de custas em UFIRCE), **BA** (PJ, DAJE), **SP** (reconfirmar). O molde existe e está
+em produção: é o do ONR/RI Digital — emolumento de terceiro pago pela nossa conta PJ e repassado.
+Implementação: **`FontePrecoDinamico`** com repasse e margem 0.
+
+🔴 **As regras do ONR valem inteiras, e são cicatriz, não opinião:**
+- **Emolumento não estorna** → cobrar ANTES de protocolar, nunca depois;
+- **Cortesia NUNCA cobre emolumento** — degrada para `custo` em `AcordoComercial::regra()`, e fonte
+  de repasse nova já nasce coberta;
+- **Fan-out automático é proibido** — cada pedido pago é clique do usuário, com preço à vista;
+- **Reconciliar antes de criar pedido novo** (equivalente do `DUPLICATA_NA_ORIGEM`).
+
+⚠️ **O que é DIFERENTE do ONR e precisa de desenho próprio:** a custa judicial se paga por **guia**
+(DAJE, boleto), com **defasagem de compensação** — o passo-a-passo do TJBA manda aguardar **1 a 24 h**
+após o pagamento antes de prosseguir. Nesses estados a fonte é **assíncrona de 2 etapas com dinheiro
+já comprometido na etapa 1** — o formato que mais exige trava anti-duplicata.
+
+## 7. Ondas de construção
+
+| Onda | Estados | Por quê | Esforço |
+|---|---|---|---|
+| **1** | **RJ, RS, PI** | **sem barreira nenhuma**, gratuitos, estaduais | baixo |
+| **2** | **AL, AM** (+ SP, MS já vendendo) | entram na base SAJ **que já existe e já baixou certidão real**. ⚠️ AM exige declarar **"Manaus"** na vitrine (§3.3) | baixo |
+| **3** | MT, PA, GO, PE, DF, RO, RR | gratuitos, captcha único (hCaptcha do PA já vencido na JUCER) | médio |
+| **4** | SC, TO, **AC** | gov.br — o projeto já tem credencial por chamada. **AC** é e-SAJ, mas o formulário só abre após login **ouro/prata**: a base SAJ serve, o gate não | médio |
+| **5** | CE, BA | pagos: guia + confirmação 1–24 h, 2 etapas com dinheiro comprometido | alto |
+| **6** | MG, PR | por comarca em escala (296 em MG) | alto |
+| **7** | ES, AP, PB, SE, RN | 403/navegador real + pendências de verificação | alto |
+| **—** | **MA** | **fora**: cível de 1º grau é presencial, por município | — |
+
+Ao fim da **onda 3**: **15 estados** no cível. As praças do Brasil Salomão (RJ, SP, MG, BA, DF)
+aparecem nas ondas 1, 2, 3, 5 e 6.
+
+## 8. Gaps — o que falta aferir antes de construir
+
+Tudo registrado em **`admin_pendencias` #27**.
+
+| # | Gap | Onde morde |
+|---|---|---|
+| 1 | **Caso positivo** nas 6 UFs só-negativa: recusa-por-processo é distinguível de recusa-por-erro? | §5 — bloqueia o nível B |
+| 2 | **Polo passivo**: confirmado em DF e TO; verificar nos outros 25 | §3.3 — vitrine |
+| 3 | **Custo real**: CE (UFIRCE), BA (DAJE), SP (R$ 19,40 de 2015?) | §6 — precificação |
+| 4 | **Granularidade** dos não verificados: PA, RO, SE, ES, RN, SC, AP, PB | §3.3 |
+| 5 | **403 a `curl`** (exigem navegador real): ES, AP, PB, RN, MG | onda 7 |
+| 6 | **Conflito no PB**: fluxo online × presencial no Telejudiciário **para PJ** | decide se PB serve |
+| 7 | **MA**: reverificar se a cível saiu do presencial | reabrir o estado |
+| 8 | **AC**: gov.br ouro/prata — a certidão sai no nome de quem pede; emitir em massa por conta nossa tem implicação de termos de uso | mesma classe de [[project-termo-de-uso-veda-robo-crc]] |
+
+## 9. Testes
+
+- **Por fonte nova:** teste de unidade do normalizer + `aplicavelPara()` + `foraDeCobertura()`, no
+  padrão de `tests/Unit/Advocacia/`.
+- **Nível B:** teste que prova que resposta ambígua vira `INDISPONIVEL` **sem cobrar**, nunca
+  "consta processo".
+- **Granularidade:** teste que prova que alvo sem município resolvível não é cobrado.
+- 🔴 **Smoke pago:** salvar a saída em arquivo (`> smoke.txt 2>&1`) ANTES de rodar
+  ([[feedback-smoke-pago-salvar-saida]]), e registrar no `smokes.md` do provedor.
+- 🔴 **E2E antes de declarar pronto** — [[feedback-e2e-pega-o-que-teste-nao-pega]]: 27 testes verdes
+  e 2 defeitos achados no 1º e2e real.
+
+## 10. Decisões
+
+| Data | Decisão | Por quê |
+|---|---|---|
+| 2026-09-14 | Unidade = documento que a origem emite, não os 4 do cliente | segue a origem; aproveita combinadas (DF/TO/PI) |
+| 2026-09-14 | **Veredito binário já é produto** (Felipe) | a recusa é o sinal; 6 UFs só-negativa seguem vendáveis |
+| 2026-09-14 | **Custo não elimina estado** (Felipe) | intermediação pelo molde do ONR |
+| 2026-09-14 | **Sem trilha assistida** (Felipe) | estado sem caminho automatizável fica de fora |
+| 2026-09-14 | **Não construir criminal estadual** | Res. CNJ 665/2025 art. 11-12 declara descontinuidade |
+| 2026-09-14 | Granularidade é atributo DECLARADO da fonte | não existe "cível 1º grau nacional" como fonte única |
+
+## 11. Log de progresso
+
+- **2026-09-14** — Levantamento dos **27 TJs concluído**: 25 emitem a cível online, 1 não (MA), 1 a
+  verificar no 1º grau (PR). 13 gratuitos, 10 estaduais, 6 por comarca. Descoberto que
+  `SajDistribuicaoDiretaFonteBase` já serve a família e-SAJ. Registradas a Resolução CNJ 665/2025
+  (CNC) e a 121/2010 art. 8º (âncora da gratuidade pela internet). Pendência de admin **#27** aberta.
+  Spec escrita. **Nenhuma linha de código.**
