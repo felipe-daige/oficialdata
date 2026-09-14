@@ -94,21 +94,6 @@ function something()
     // ..
 }
 
-/** Usuário com assinatura ATIVA no tier informado (pelo `codigo`, nunca pelo nome exibido). */
-function usuarioNoPlano(string $codigo): \App\Models\User
-{
-    $user = \App\Models\User::factory()->create();
-
-    \App\Models\AccountSubscription::create([
-        'user_id' => $user->id,
-        'subscription_plan_id' => \App\Models\SubscriptionPlan::where('codigo', $codigo)->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    return $user;
-}
-
 /**
  * Ativa um tier no dono usado por testes de recursos exclusivos de assinatura.
  *
