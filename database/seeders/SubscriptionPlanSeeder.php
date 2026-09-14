@@ -128,30 +128,11 @@ class SubscriptionPlanSeeder extends Seeder
             [
                 'codigo' => 'essencial', 'nome' => 'Essencial', 'ordem' => 2,
                 'preco_mensal_centavos' => 9900, 'preco_anual_centavos' => 99000,
-                'creditos_inclusos' => 15.00, 'faixa_slug' => 'base',
+                'creditos_inclusos' => 20.00, 'faixa_slug' => 'base',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 // Semanal, não diário (2026-08-20): o Essencial é o degrau de entrada pago, e a
                 // CADÊNCIA passou a ser o que separa ele do Pro. O padrão acompanha o mínimo —
                 // default mais rápido que o próprio teto seria uma promessa que o gate recusa.
-                'frequencia_padrao_dias' => 7, 'profundidade_auto_monitor' => 'due_diligence',
-                'assentos_inclusos' => 1, 'preco_assento_extra_centavos' => 3900,
-                'rollover_cap_multiplicador' => 1, 'is_active' => true,
-                'capabilities' => [
-                    'bi' => 'basico', 'export' => ['csv'], 'pdf_executivo' => true,
-                    'api_tokens' => true,
-                    'clearance_lote' => true, 'clearance_full' => false,
-                    'score_historico' => false, 'retencao_meses' => 12,
-                    'frequencia_minima_dias' => 7,
-                    'armazenamento_mb' => 2 * 1024,
-                    'agenda_ics' => false, 'desconto_pct' => 0, 'margem_onr_pct' => 25,
-                    'preco_avulsa_infosimples' => 0.80, 'preco_varredura_processo' => 1.00,
-                ],
-            ],
-            [
-                'codigo' => 'profissional', 'nome' => 'Pro', 'ordem' => 3,
-                'preco_mensal_centavos' => 29900, 'preco_anual_centavos' => 299000,
-                'creditos_inclusos' => 45.00, 'faixa_slug' => 'x',
-                'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
                 'assentos_inclusos' => 2, 'preco_assento_extra_centavos' => 3900,
                 'rollover_cap_multiplicador' => 1, 'is_active' => true,
@@ -163,13 +144,13 @@ class SubscriptionPlanSeeder extends Seeder
                     'frequencia_minima_dias' => 1,
                     'armazenamento_mb' => 20 * 1024,
                     'agenda_ics' => true, 'desconto_pct' => 5, 'margem_onr_pct' => 25,
-                    'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 1.00,
+                    'preco_avulsa_infosimples' => 0.80, 'preco_varredura_processo' => 1.00,
                 ],
             ],
             [
-                'codigo' => 'escritorio', 'nome' => 'Equipe', 'ordem' => 4,
-                'preco_mensal_centavos' => 79900, 'preco_anual_centavos' => 799000,
-                'creditos_inclusos' => 160.00, 'faixa_slug' => 'y',
+                'codigo' => 'profissional', 'nome' => 'Pro', 'ordem' => 3,
+                'preco_mensal_centavos' => 29900, 'preco_anual_centavos' => 299000,
+                'creditos_inclusos' => 50.00, 'faixa_slug' => 'x',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
                 'assentos_inclusos' => 5, 'preco_assento_extra_centavos' => 3900,
@@ -182,13 +163,13 @@ class SubscriptionPlanSeeder extends Seeder
                     'frequencia_minima_dias' => 1,
                     'armazenamento_mb' => 60 * 1024,
                     'agenda_ics' => true, 'desconto_pct' => 12, 'margem_onr_pct' => 15,
-                    'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.80,
+                    'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 0.80,
                 ],
             ],
             [
-                'codigo' => 'corporativo', 'nome' => 'Escritório', 'ordem' => 5,
-                'preco_mensal_centavos' => 120000, 'preco_anual_centavos' => 1200000,
-                'creditos_inclusos' => 270.00, 'faixa_slug' => 'z',
+                'codigo' => 'escritorio', 'nome' => 'Equipe', 'ordem' => 4,
+                'preco_mensal_centavos' => 79900, 'preco_anual_centavos' => 799000,
+                'creditos_inclusos' => 100.00, 'faixa_slug' => 'y',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
                 'assentos_inclusos' => 12, 'preco_assento_extra_centavos' => 3900,
@@ -205,9 +186,9 @@ class SubscriptionPlanSeeder extends Seeder
                 ],
             ],
             [
-                'codigo' => 'enterprise', 'nome' => 'Corporativo', 'ordem' => 6,
-                'preco_mensal_centavos' => 300000, 'preco_anual_centavos' => 3000000,
-                'creditos_inclusos' => 750.00, 'faixa_slug' => 'z',
+                'codigo' => 'corporativo', 'nome' => 'Escritório', 'ordem' => 5,
+                'preco_mensal_centavos' => 120000, 'preco_anual_centavos' => 1200000,
+                'creditos_inclusos' => 200.00, 'faixa_slug' => 'z',
                 'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
                 'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
                 'assentos_inclusos' => 25, 'preco_assento_extra_centavos' => 3900,
@@ -219,9 +200,10 @@ class SubscriptionPlanSeeder extends Seeder
                     'score_historico' => true, 'retencao_meses' => null,
                     'frequencia_minima_dias' => 1,
                     'armazenamento_mb' => 500 * 1024,
-                    'agenda_ics' => true, 'desconto_pct' => 25, 'margem_onr_pct' => 0,
+                    'agenda_ics' => true, 'desconto_pct' => 25, 'margem_onr_pct' => 5,
                     'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.40,
-                    // Gratuidades condicionadas a fonte própria sem custo e não sensível.
+                    // Gratuidades condicionadas a fonte própria sem custo e não sensível. Desceram do topo
+                    // (`enterprise`) na cascata de 2026-09-14 (D2), itens e comentários intactos.
                     'fontes_inclusas' => [
                         'participacao_societaria',
                         // e-SAJ lido direto do portal público — origem R$ 0,00.
@@ -288,6 +270,39 @@ class SubscriptionPlanSeeder extends Seeder
                         // que `cndt`/TCU acima.
                         'ceaf',
                     ],
+                ],
+            ],
+            [
+                'codigo' => 'enterprise', 'nome' => 'Corporativo', 'ordem' => 6,
+                'preco_mensal_centavos' => 300000, 'preco_anual_centavos' => 3000000,
+                'creditos_inclusos' => 400.00, 'faixa_slug' => 'z',
+                'limite_clientes' => null, 'limite_cnpjs_monitorados' => null,
+                'frequencia_padrao_dias' => 1, 'profundidade_auto_monitor' => 'due_diligence',
+                // Assentos ilimitados (D9) = 9999, não `null`: `AccountService` e `AddonService` fazem
+                // aritmética com o campo (`max(1, (int) $plan->assentos_inclusos + $extras)`), e
+                // `null` viraria 0 no cast. `MatrizPlanos` já exibe `>= 9999` como "Sob medida".
+                'assentos_inclusos' => 9999, 'preco_assento_extra_centavos' => 3900,
+                'rollover_cap_multiplicador' => 1, 'is_active' => true,
+                'capabilities' => [
+                    'bi' => 'completo', 'export' => ['csv', 'excel', 'api'], 'pdf_executivo' => true,
+                    'api_tokens' => true,
+                    'clearance_lote' => true, 'clearance_full' => true,
+                    'score_historico' => true, 'retencao_meses' => null,
+                    'frequencia_minima_dias' => 1,
+                    'armazenamento_mb' => 1024 * 1024,
+                    'agenda_ics' => true, 'desconto_pct' => 25, 'margem_onr_pct' => 0,
+                    'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.00,
+                    // Franquias do topo (D13, D16). Só este tier declara — capability ausente é
+                    // "sem franquia", nunca "ilimitado". A de consultas é em unidades COM PESO
+                    // (`App\Support\Consultas\PesoConsulta`); a de processos conta
+                    // `processos.monitorado`, porque a varredura agrupa processos por chamada.
+                    'consultas_inclusas_mes' => 3000,
+                    'processos_monitorados_inclusos' => 100,
+                    // Sem `fontes_inclusas` de propósito: a gratuidade do topo vem da CORTESIA
+                    // (`CatalogoFontesAvulsas::regraComercial()`), não de lista. `fontesInclusas()`
+                    // filtra por `permiteGratuidade()`, que exige custo ZERO — fonte InfoSimples
+                    // custa mais que isso e seria descartada em silêncio. A lista que vivia aqui
+                    // desceu para o `corporativo` (Escritório) na cascata de 2026-09-14 (D2).
                 ],
             ],
         ];

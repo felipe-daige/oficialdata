@@ -257,6 +257,37 @@ class EntitlementService
         return (float) $this->capability($user, 'preco_varredura_processo', 1.00);
     }
 
+    /**
+     * Quantas consultas o plano inclui por ciclo, ou `null` quando não há franquia (D13, 2026-09-14).
+     *
+     * 🔴 Ausência é "sem franquia", jamais "ilimitado" — mesma defesa de `fontesInclusas()` e
+     * `precoAvulsaInfosimples()`. Um plano que esqueceu a capability não pode virar consumo
+     * infinito por omissão.
+     *
+     * A unidade é a consulta COM PESO (`App\Support\Consultas\PesoConsulta`): certidão de
+     * distribuição judicial consome 2 ou 3.
+     */
+    public function consultasInclusasMes(User $user): ?int
+    {
+        $valor = $this->capability($user, 'consultas_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /**
+     * Quantos processos o plano monitora de graça, ou `null` quando não há franquia (D16, 2026-09-14).
+     *
+     * A franquia é em PROCESSOS e não em varreduras porque a varredura agrupa vários processos
+     * numa chamada só (`VarrerProcessosMonitoradosCommand`) — contar chamadas seria ambíguo. E
+     * processo é a unidade em que o monitoramento já é vendido.
+     */
+    public function processosMonitoradosInclusos(User $user): ?int
+    {
+        $valor = $this->capability($user, 'processos_monitorados_inclusos');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
     /** Aplica o desconto do tier a um preço em R$, já arredondado para 2 casas. */
     public function comDesconto(User $user, float $preco): float
     {

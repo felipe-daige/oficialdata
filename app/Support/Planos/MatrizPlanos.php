@@ -179,9 +179,13 @@ class MatrizPlanos
                     'frequencia' => $frequenciaMin <= 1 ? 'Diária' : 'A cada '.$frequenciaMin.' dias',
                     'armazenamento' => $armazenamentoMb === null
                         ? 'Ilimitado'
-                        : ($armazenamentoMb >= 1024
-                            ? number_format($armazenamentoMb / 1024, 0, ',', '.').' GB'
-                            : number_format($armazenamentoMb, 0, ',', '.').' MB'),
+                        // TB desde 2026-09-14: o topo passou a 1 TB (D9) e a vitrine exibia
+                        // "1.024 GB", que é o mesmo número lido pior.
+                        : ($armazenamentoMb >= 1024 * 1024
+                            ? number_format($armazenamentoMb / (1024 * 1024), 0, ',', '.').' TB'
+                            : ($armazenamentoMb >= 1024
+                                ? number_format($armazenamentoMb / 1024, 0, ',', '.').' GB'
+                                : number_format($armazenamentoMb, 0, ',', '.').' MB')),
                     'retencao' => ($caps['retencao_meses'] ?? null) === null
                         ? 'Ilimitada'
                         : $caps['retencao_meses'].' meses',

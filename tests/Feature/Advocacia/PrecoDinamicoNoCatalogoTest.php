@@ -279,7 +279,9 @@ it('fonte inclusa no plano é sempre robô próprio — inclusão de fonte PAGA 
     // allowlist. Ver `docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`.
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
 
-    $inclusas = array_filter((array) (App\Models\SubscriptionPlan::where('codigo', 'enterprise')->value('capabilities')['fontes_inclusas'] ?? []), fn ($chave) => App\Support\Consultas\AcordoComercial::permiteGratuidade($chave));
+    // A lista desceu do `enterprise` para o `corporativo` (Escritório) na cascata de 2026-09-14 (D2).
+    // O invariante é da LISTA, não do tier: onde ela morar, não pode conter fonte paga.
+    $inclusas = array_filter((array) (App\Models\SubscriptionPlan::where('codigo', 'corporativo')->value('capabilities')['fontes_inclusas'] ?? []), fn ($chave) => App\Support\Consultas\AcordoComercial::permiteGratuidade($chave));
     expect($inclusas)->not->toBeEmpty();
 
     $registry = app(App\Services\Consultas\FonteRegistry::class);

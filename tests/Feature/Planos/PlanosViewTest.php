@@ -39,7 +39,8 @@ it('renderiza os 6 tiers ativos com preços, saldo e assentos aprovados', functi
 
     // Saldo incluso: rótulo uma vez, valores nas células.
     expect($html)->toContain('Saldo incluso por mês');
-    foreach ([15, 45, 160, 270, 750] as $saldo) {
+    // Escada de saldo de 2026-09-14 (D17): desceu em toda a escada.
+    foreach ([20, 50, 100, 200, 400] as $saldo) {
         expect($html)->toContain(\App\Support\Dinheiro::brl($saldo));
     }
 
@@ -87,7 +88,8 @@ it('renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)', f
     foreach (['Essencial', 'Pro', 'Equipe', 'Escritório', 'Corporativo'] as $nome) {
         expect($html)->toContain('>'.$nome.'</p>');
     }
-    expect($html)->toContain(\App\Support\Dinheiro::brl(15));
+    // Saldo do Essencial na escada de 2026-09-14 (D17).
+    expect($html)->toContain(\App\Support\Dinheiro::brl(20));
 });
 
 it('expõe uso pago sem teto e a proteção do gratuito', function () {
@@ -145,7 +147,8 @@ it('expõe o armazenamento incluído em cada tier', function () {
     $html = get('/app/planos')->assertOk()->getContent();
 
     expect($html)->toContain('Armazenamento de arquivos');
-    foreach (['250 MB', '2 GB', '20 GB', '60 GB', '150 GB', '500 GB'] as $quota) {
+    // Cascata de 2026-09-14 (D2, D9): cada tier herdou o armazenamento do de cima, e o topo foi a 1 TB.
+    foreach (['250 MB', '20 GB', '60 GB', '150 GB', '500 GB', '1 TB'] as $quota) {
         expect($html)->toContain($quota);
     }
 });
