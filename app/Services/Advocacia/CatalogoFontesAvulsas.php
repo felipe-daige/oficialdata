@@ -206,18 +206,29 @@ class CatalogoFontesAvulsas
     }
 
     /**
-     * Preço fixo do plano e fontes inclusas, resolvidos UMA vez por usuário.
+     * Preço fixo do tier para esta fonte, **com piso no custo** (D20, 2026-09-14).
      *
-     * 🔴 Memo obrigatório, não otimização de gosto: os dois resolvers fazem `User::find` +
-     * `EntitlementService` (que carrega account, membership e assinatura), e `grupos()` os chama
-     * DENTRO do laço das ~94 fontes. Medido em 2026-08-25: uma renderização do catálogo disparava
-     * **237 resoluções de assinatura — 1.508 queries e 1,06s**, na vitrine de `/app/consultas` e em
-     * qualquer tela que leia o catálogo. Mesmo tempo de vida de `descontoPlanoMemo`, que já existia
-     * exatamente por isso.
+     * 🔴 O piso existe porque `elegivelPrecoFixoPlano()` é largo de propósito: ele aceita toda
+     * fonte que não seja repasse nem esteja nas 10 chaves de `preco_plano_excecoes` (todas da
+     * Direct Data). As 14 certidões de distribuição custam por CICLO — pedido + conferências,
+     * R$ 0,44 a R$ 0,66 — e passavam direto, vendidas pelo preço do tier. Medido em 2026-09-14:
+     * `certidao_tjsc` custava R$ 0,66 e o `corporativo` cobrava R$ 0,60. Prejuízo em produção.
+     *
+     * Piso e não lista: lista esquece, e fonte cara nova nasceria no prejuízo de novo. Mesmo
+     * raciocínio de `AcordoComercial::regra()` degradar cortesia para repasse sem enumerar
+     * cartório.
+     *
+     * ⚠️ Custo `null` (fonte não mapeada) é "sem piso", jamais zero — devolver 0 aqui daria a
+     * fonte de graça, que é o erro inverso e mais caro.
      */
-    private function precoFixoPlanoPara(int $userId): float
+    private function precoFixoPlanoPara(int $userId, string $chave): float
     {
-        return $this->precoFixoPlanoMemo[$userId] ??= \App\Support\Consultas\PrecoAvulsaInfosimplesResolver::paraUsuario($userId);
+        $doPlano = $this->precoFixoPlanoMemo[$userId]
+            ??= \App\Support\Consultas\PrecoAvulsaInfosimplesResolver::paraUsuario($userId);
+
+        $custo = \App\Support\Consultas\CustoFonte::de($chave);
+
+        return $custo === null ? $doPlano : round(max($doPlano, $custo), 2);
     }
 
     /**
@@ -689,7 +700,14 @@ class CatalogoFontesAvulsas
             }
         }
 
-        return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId));
+        $preco = $this->precoBaseDe($chave, $alvo, $userId);
+
+        // Preço fixo do plano (2026-08-22) já tem piso embutido; `piso()` não deve forçar 1.0 novamente.
+        if ($userId !== null && $this->elegivelPrecoFixoPlano($chave)) {
+            return $preco;
+        }
+
+        return \App\Support\Consultas\AcordoComercial::piso($chave, $preco);
     }
 
     private function precoBaseDe(string $chave, array $alvo = [], ?int $userId = null): float
@@ -747,7 +765,7 @@ class CatalogoFontesAvulsas
         // comprador conhecido e a fonte é elegível. Vem ANTES do `fonte_precos` de propósito — o
         // plano é o eixo novo de preço para esta categoria, e vence até override manual do admin.
         if ($userId !== null && $this->elegivelPrecoFixoPlano($chave)) {
-            return $this->precoFixoPlanoPara($userId);
+            return $this->precoFixoPlanoPara($userId, $chave);
         }
 
         // Escada por plano da fonte CARA (2026-08-27): mesma precedência do bloco acima — o tier
