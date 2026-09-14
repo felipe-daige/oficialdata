@@ -219,6 +219,27 @@ duas vezes ([[project-falso-nada-consta-lista]], [[project-nada-consta-nao-e-sem
 **Como se prova, por estado:** smoke de **3 alvos** — (a) CNPJ limpo, (b) CNPJ com processo conhecido,
 (c) CNPJ inexistente. Se (b) e (c) forem indistinguíveis, o estado não ganha nível B.
 
+### 🔴 RS: o smoke de 3 alvos foi feito, e ele ELIMINA o nível B (2026-09-14)
+
+O TJRS foi o primeiro estado a passar pelo teste, e o resultado é mais forte do que "ambíguo":
+
+| Alvo | Resposta do TJRS |
+|---|---|
+| (a) CNPJ da casa — **sem processo no RS** | **RECUSA** |
+| (b) Banrisul — litigante permanente do estado | **RECUSA**, texto idêntico |
+| (c) CNPJ **inexistente na Receita** (DV válido) | **certidão NEGATIVA emitida** |
+
+O alvo sem processo foi recusado e o alvo que não existe recebeu certidão: a recusa não mede
+processo, mede se o NOME casou com algo no cadastro de partes. O aviso do tribunal diz isso —
+"possível homonímia ou duplicidade de registros". **Nível B está fora no RS, por prova, não por
+prudência.** A fonte devolve INDISPONÍVEL sem cobrar, com a recusa do tribunal e a frase que impede
+a leitura errada.
+
+⚠️ E o mesmo teste revelou o que o produto do RS É: a busca é por NOME, o CNPJ vai impresso sem
+validação ("livre preenchimento (…) não sendo submetidas a processo de validação pelo sistema", no
+próprio PDF), e por isso a fonte envia a razão social EXATA da Receita — sanear o nome trocaria a
+chave da pesquisa.
+
 Sinais já medidos que ajudam:
 - **TO** separa no texto: *"se houver processos ... **ou** em caso de homonímia"*;
 - **ES** e **SE** recusam por **homonímia**, não por existir processo — e para CNPJ a homonímia é
@@ -253,7 +274,7 @@ já comprometido na etapa 1** — o formato que mais exige trava anti-duplicata.
 
 | Onda | Estados | Por quê | Esforço |
 |---|---|---|---|
-| **1** | **RS** · **PI** · **RJ** | RS sem barreira nenhuma; PI com reCAPTCHA v2 na Plataforma Europa; RJ assíncrono, com granularidade a medir (§2.2) | baixo · médio · médio |
+| **1** | 🟢 **RS construído** (2026-09-14, em janela de admin) · **PI** · **RJ** | RS sem barreira nenhuma; PI com reCAPTCHA v2 na Plataforma Europa; RJ assíncrono, com granularidade a medir (§2.2) | baixo · médio · médio |
 | **2** | ~~AL, AM~~ | 🟢 **AL entregue em 2026-09-12** (3 certidões, PJ e PF). 🔴 **AM bloqueado na origem**: o `/sco` não oferece modelo nenhum (§2.2) | — |
 | **3** | MT, PA, GO, PE, DF, RO, RR | gratuitos, captcha único (hCaptcha do PA já vencido na JUCER) | médio |
 | **4** | SC, TO, **AC** | gov.br — o projeto já tem credencial por chamada. **AC** é e-SAJ, mas o formulário só abre após login **ouro/prata**: a base SAJ serve, o gate não | médio |
@@ -307,6 +328,13 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | Granularidade é atributo DECLARADO da fonte | não existe "cível 1º grau nacional" como fonte única |
 
 ## 11. Log de progresso
+
+- **2026-09-14 (noite)** — 🟢 **TJRS construído e em janela de admin**: `certidao_tjrs_civel` (tipo 3)
+  e `certidao_tjrs_falencia` (tipo 7), PJ, R$ 1,00, **R$ 0,00 de custo** (3 requisições HTTP, sem
+  captcha). Provado nos dois desfechos pelo motor de produção: certidão NEGATIVA com código de
+  controle e validade de 90 dias, e a recusa devolvida como INDISPONÍVEL sem cobrar. O smoke de 3
+  alvos do §5 eliminou o nível B no estado. 🔴 **A venda depende de decisão comercial** — a busca é
+  por NOME e a recusa não distingue processo de homônimo (§5).
 
 - **2026-09-14 (tarde)** — **Reconferência das ondas 1–2 antes de codar** (§2.2): AL já vendia desde
   09-12; **AM sem modelo online** (sai do escopo); **PI** com captcha nos dois canais e 1ª instância
