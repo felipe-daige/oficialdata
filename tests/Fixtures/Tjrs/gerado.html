@@ -1,0 +1,23 @@
+<html><head>
+    <link href="/css/geral.css" rel="stylesheet" type="text/css">
+        <script language="JavaScript">
+            function Generica(){
+                return;
+            }
+            function mostraAlvara(identificador, tipoDocumento) {
+                window.open('alvara.php?identificador='+identificador+'&t='+tipoDocumento,'_blank','height=600,width=800,status=1,location=1,scrollbars=1,menubar=1');	
+            } 
+
+        </script>
+    </head>
+    <body onLoad="javascript:Generica()">
+        <p class="Subtitulos">Consulta de Alvar&aacute; de Folha Corrida / Certid&otilde;es Judiciais</p>
+
+        Documento gerado com sucesso.<br>
+        N&uacute;mero de confirma&ccedil;&atilde;o: <strong>4056f83d9ccc0363f6ca990b4033e283</strong> <br><br>
+
+        Para visualizar o documento, <a href="javascript:mostraAlvara('4056f83d9ccc0363f6ca990b4033e283', '3')">clique aqui</a>.
+
+        <script>mostraAlvara('4056f83d9ccc0363f6ca990b4033e283', '3');</script>
+        </body>
+</html>

@@ -101,7 +101,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -552,6 +552,24 @@ return [
             // Educação com origem pública gratuita: um protocolo são 5 requisições.
             'pausa_ms' => (int) env('SAJ_CERTIDOES_PAUSA_MS', 300),
             'rate_limit_por_segundo' => (float) env('SAJ_CERTIDOES_RPS', 1),
+        ],
+
+        /*
+         * ═══ TJRS — certidões judiciais pelo portal público, R$ 0,00 e sem captcha ═══
+         *
+         * `www.tjrs.jus.br/proc/alvara/`: formulário único para 12 documentos, POST direto para
+         * `gera_alvara.php` e download em `alvara.php?identificador=…&t=…`. Medido em 2026-09-14
+         * — nenhum captcha, login ou certificado em nenhuma das três chamadas.
+         *
+         * 🔴 A pesquisa é pelo NOME informado; o CNPJ só é impresso ("livre preenchimento (…) não
+         * sendo submetidas a processo de validação pelo sistema", diz o próprio PDF). Ver o
+         * docblock do `TjrsCertidoesProvider`.
+         */
+        'tjrs_certidoes' => [
+            'url' => env('TJRS_CERTIDOES_URL', 'https://www.tjrs.jus.br'),
+            'timeout' => (int) env('TJRS_CERTIDOES_TIMEOUT', 60),
+            // Educação com origem pública gratuita: uma emissão são 3 requisições.
+            'pausa_ms' => (int) env('TJRS_CERTIDOES_PAUSA_MS', 500),
         ],
 
         /*
