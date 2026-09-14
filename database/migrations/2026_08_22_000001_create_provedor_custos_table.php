@@ -42,6 +42,12 @@ return new class extends Migration
             // de tabela é o que ACHAMOS que custa; este é o que custou. Divergir entre os dois é
             // justamente o que este ledger serve para revelar.
             $table->decimal('custo_reais', 10, 4);
+            // Quanto foi cobrado do CLIENTE por esta chamada, quando se sabe (2026-09-14). Separa
+            // chamada INCLUSA (0,00) de chamada vendida — que é a pergunta da franquia do plano.
+            //
+            // ⚠️ `null` é "não informado por este caminho", jamais zero: zero significaria incluso
+            // e inflaria o consumo da franquia de quem, na verdade, pagou.
+            $table->decimal('preco_cliente_reais', 10, 4)->nullable();
 
             // `header.billable` como o provedor declarou. Só linha faturada entra aqui, mas o
             // campo fica explícito: `null` significa "provedor não informou" e a leitura segura

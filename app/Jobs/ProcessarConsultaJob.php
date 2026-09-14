@@ -139,7 +139,7 @@ class ProcessarConsultaJob implements ShouldQueue
         return [
             function (self $job, \Closure $next) {
                 $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
-                $custo->contexto('consulta', $job->loteId);
+                $custo->contexto('consulta', $job->loteId, $job->accountIdDoLote());
 
                 try {
                     return $next($job);
@@ -148,6 +148,25 @@ class ProcessarConsultaJob implements ShouldQueue
                 }
             },
         ];
+    }
+
+    /**
+     * A conta dona deste lote, para o ledger de custo saber de quem foi a chamada.
+     *
+     * 🔴 Existe porque o worker NÃO tem `AccountContext`: ele é um processo longo sem request, e
+     * `RegistroCustoProvedor::contaAtual()` devolvia `null` em toda consulta. Medido em 2026-09-14:
+     * `account_id` estava 0 de 1.078 linhas em produção. Quem sabe a conta aqui é o LOTE.
+     *
+     * Nulo é resultado legítimo (lote apagado, usuário sem conta) e o ledger aceita — perder a
+     * atribuição é melhor do que atribuir à conta errada.
+     */
+    public function accountIdDoLote(): ?int
+    {
+        return \App\Models\ConsultaLote::find($this->loteId)
+            ?->user
+            ?->accountOwner()
+            ->ownedAccount
+            ?->id;
     }
 
     public function handle(

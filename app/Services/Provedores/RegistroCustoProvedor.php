@@ -26,17 +26,42 @@ class RegistroCustoProvedor
 
     private ?int $loteId = null;
 
-    /** Marca a origem das próximas gravações neste processo. Ver {@see esquecerContexto()}. */
-    public function contexto(?string $origem, ?int $loteId = null): void
+    private ?int $accountId = null;
+
+    private ?float $precoCliente = null;
+
+    /**
+     * Marca a origem das próximas gravações neste processo. Ver {@see esquecerContexto()}.
+     *
+     * 🔴 `$accountId` é explícito de propósito. {@see contaAtual()} lê o `AccountContext`, que só
+     * existe em REQUEST — e consulta roda no worker. Medido em 2026-09-14: `account_id` estava
+     * **0 de 1.078 linhas** em produção justamente por isso. Quem chama sabe a conta; o contexto
+     * do container, no worker, não.
+     */
+    public function contexto(?string $origem, ?int $loteId = null, ?int $accountId = null): void
     {
         $this->origem = $origem;
         $this->loteId = $loteId;
+        $this->accountId = $accountId;
+    }
+
+    /**
+     * Preço cobrado do CLIENTE pela próxima gravação. `0.0` significa INCLUSO na franquia do plano.
+     *
+     * Deixar `null` (o default) é a resposta honesta de quem não sabe o preço praticado — e é o
+     * que mantém o contador da franquia conservador: linha sem preço não conta como inclusa.
+     */
+    public function precoCliente(?float $preco): void
+    {
+        $this->precoCliente = $preco;
     }
 
     public function esquecerContexto(): void
     {
         $this->origem = null;
         $this->loteId = null;
+        $this->accountId = null;
+        $this->precoCliente = null;
     }
 
     public function registrar(string $provedor, string $slug, ?string $fonteChave, RespostaProvider $resposta): void
@@ -75,10 +100,11 @@ class RegistroCustoProvedor
                 'slug' => $slug,
                 'fonte_chave' => $fonteChave,
                 'custo_reais' => $resposta->price,
+                'preco_cliente_reais' => $this->precoCliente,
                 'billable' => $resposta->billable,
                 'code' => $resposta->httpCode,
                 'status' => $resposta->status,
-                'account_id' => $this->contaAtual(),
+                'account_id' => $this->accountId ?? $this->contaAtual(),
                 'consulta_lote_id' => $this->loteId,
                 'origem' => $this->origem,
                 'created_at' => now(),
