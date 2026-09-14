@@ -206,37 +206,72 @@ class CatalogoFontesAvulsas
     }
 
     /**
-     * Preço fixo do plano e fontes inclusas, resolvidos UMA vez por usuário.
+     * Preço fixo do tier para esta fonte, **com piso no custo** (D20, 2026-09-14).
+     *
+     * 🔴 O piso no custo virou necessário quando o piso de R$ 1,00 saiu para quem assina (D21).
+     * Enquanto ele existia, cobria este caso por acidente. `elegivelPrecoFixoPlano()` é largo de
+     * propósito — aceita toda fonte que não seja repasse nem esteja nas 10 chaves de
+     * `preco_plano_excecoes` (todas da Direct Data) —, e as 14 certidões de distribuição custam por
+     * CICLO, R$ 0,44 a R$ 0,66. No Equipe (R$ 0,40) seriam −R$ 0,26 por consulta.
+     *
+     * Piso e não lista de exceção: lista esquece, e fonte cara nova nasceria no prejuízo. Mesmo
+     * raciocínio de {@see \App\Support\Consultas\AcordoComercial::regra()}, que degrada cortesia
+     * para repasse sem enumerar cartório.
+     *
+     * ⚠️ Custo `null` (fonte não mapeada) é "sem piso", jamais zero — devolver 0 daria a fonte de
+     * graça, que é o erro inverso e mais caro.
      *
      * 🔴 Memo obrigatório, não otimização de gosto: os dois resolvers fazem `User::find` +
      * `EntitlementService` (que carrega account, membership e assinatura), e `grupos()` os chama
      * DENTRO do laço das ~94 fontes. Medido em 2026-08-25: uma renderização do catálogo disparava
      * **237 resoluções de assinatura — 1.508 queries e 1,06s**, na vitrine de `/app/consultas` e em
      * qualquer tela que leia o catálogo. Mesmo tempo de vida de `descontoPlanoMemo`, que já existia
-     * exatamente por isso.
+     * exatamente por isso. O memo continua por usuário; só o piso do custo é por fonte.
      */
-    private function precoFixoPlanoPara(int $userId): float
+    private function precoFixoPlanoPara(int $userId, string $chave): float
     {
-        return $this->precoFixoPlanoMemo[$userId] ??= \App\Support\Consultas\PrecoAvulsaInfosimplesResolver::paraUsuario($userId);
+        $doPlano = $this->precoFixoPlanoMemo[$userId]
+            ??= \App\Support\Consultas\PrecoAvulsaInfosimplesResolver::paraUsuario($userId);
+
+        $custo = \App\Support\Consultas\CustoFonte::de($chave);
+
+        return $custo === null ? $doPlano : round(max($doPlano, $custo), 2);
     }
 
     /**
      * Preço AO CUSTO desta fonte para este comprador, ou `null` quando não se aplica.
      *
-     * Vale quando o plano está em `advocacia.planos_ao_custo` E o custo da fonte é CONHECIDO — as
-     * três tabelas de {@see \App\Support\Consultas\CustoFonte}. As duas condições são necessárias:
-     * sem a segunda, "ao custo" viraria "de graça" em toda fonte nova, que é exatamente o erro que
-     * o plano ao custo veio corrigir no outro sentido.
+     * Vale quando o plano está em `advocacia.planos_ao_custo` E o custo da fonte é CONHECIDO na
+     * InfoSimples (`custo_provedor`/`custo_provedor_ciclo` de {@see \App\Support\Consultas\CustoFonte}).
+     * Três condições, as três necessárias: sem a segunda, "ao custo" viraria "de graça" em toda
+     * fonte nova — o erro que o plano ao custo veio corrigir no outro sentido; sem a terceira, ver
+     * o bloco da Direct Data abaixo.
      */
     private function precoAoCustoPara(string $chave, int $userId): ?float
     {
         // `CustoFonte` conhece as três tabelas: a medida na InfoSimples, a da fonte de DUAS ETAPAS
         // (pedido + conferências, que a medição por chamada não enxerga) e a de contrato do
-        // provedor que não é InfoSimples. Sem as duas últimas a fonte cairia no preço fixo de
+        // provedor que não é InfoSimples. Sem as duas primeiras a fonte cairia no preço fixo de
         // R$ 0,40 — que é MENOS do que ela custa.
         $custo = \App\Support\Consultas\CustoFonte::de($chave);
 
         if ($custo === null) {
+            return null;
+        }
+
+        // 🔴 Direct Data (`custo_provedor_tabela`) NÃO entra no preço ao custo — decisão do Felipe,
+        // 2026-09-14 (D21). "Ao custo" nasceu em 2026-09-02 sobre o custo homogêneo (~R$0,24) da
+        // InfoSimples; `planos_ao_custo` ganhando o `corporativo` (Escritório) expôs que ele também
+        // capturava a Direct Data, que tem custo próprio e mais alto com escada DEDICADA em
+        // `precos_por_plano` desenhada sobre aquele número — "ao custo" pulava essa escada e vendia
+        // por MENOS do que ela cobraria (medido: `protestos` de R$4,50 para R$3,50, -R$1,00;
+        // `historico_veicular` de R$3,50 para R$1,80, -R$1,70; `obito_parentescos` de R$2,50 para
+        // R$1,44, -R$1,06 — margem perdida, não repasse). Vale para os dois tiers de
+        // `planos_ao_custo` (`corporativo` e `enterprise`): a decisão é por PROVEDOR, não por tier.
+        // Devolver `null` aqui deixa a decisão cair nos blocos de baixo — escada de
+        // `precos_por_plano`, e por fim a tabela — sem precisar de uma segunda lista de chaves: a
+        // origem do custo já diz de qual provedor a fonte é.
+        if (\App\Support\Consultas\CustoFonte::tabela($chave) === 'custo_provedor_tabela') {
             return null;
         }
 
@@ -431,7 +466,7 @@ class CatalogoFontesAvulsas
                 }
                 $precoAnunciado = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
                     ? $this->precoDe($chave, [], $userId)
-                    : \App\Support\Consultas\AcordoComercial::piso($chave, $precoAnunciado);
+                    : \App\Support\Consultas\AcordoComercial::piso($chave, $precoAnunciado, $userId);
                 $temDescontoPlano = ! ($fonte instanceof FontePrecoDinamico) && $precoAnunciado < $precoCheio;
                 // 🔴 R$ 0 por PREÇO AO CUSTO conta como incluso no plano (2026-09-06). O ramo
                 // `planos_ao_custo` zera a fonte cujo provedor de hoje não cobra (robô próprio,
@@ -689,7 +724,7 @@ class CatalogoFontesAvulsas
             }
         }
 
-        return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId));
+        return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId), $userId);
     }
 
     private function precoBaseDe(string $chave, array $alvo = [], ?int $userId = null): float
@@ -747,7 +782,7 @@ class CatalogoFontesAvulsas
         // comprador conhecido e a fonte é elegível. Vem ANTES do `fonte_precos` de propósito — o
         // plano é o eixo novo de preço para esta categoria, e vence até override manual do admin.
         if ($userId !== null && $this->elegivelPrecoFixoPlano($chave)) {
-            return $this->precoFixoPlanoPara($userId);
+            return $this->precoFixoPlanoPara($userId, $chave);
         }
 
         // Escada por plano da fonte CARA (2026-08-27): mesma precedência do bloco acima — o tier
@@ -1504,7 +1539,7 @@ class CatalogoFontesAvulsas
         foreach ($precos as $chave => $preco) {
             $precos[$chave] = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
                 ? $unitarios[$chave]
-                : \App\Support\Consultas\AcordoComercial::piso($chave, $preco);
+                : \App\Support\Consultas\AcordoComercial::piso($chave, $preco, $userId);
         }
         $total = round(array_sum($precos), 2);
 

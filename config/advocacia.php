@@ -4371,8 +4371,13 @@ return [
      *
      * ⚠️ `enterprise` é o plano de TELA "Corporativo" (R$ 3.000). Ver o aviso de códigos no mapa
      * abaixo.
+     *
+     * `corporativo` (exibido como "Escritório", R$ 1.200) entrou em 2026-09-14 por decisão
+     * comercial (D21): mesmo raciocínio, aplicado também às fontes avulsas InfoSimples
+     * (`CatalogoFontesAvulsas::precoAoCustoPara`) — o valor de `preco_avulsa_infosimples` na
+     * capability dele vira fallback inalcançável.
      */
-    'planos_ao_custo' => ['enterprise'],
+    'planos_ao_custo' => ['enterprise', 'corporativo'],
 
     'precos_por_plano' => [
         /*

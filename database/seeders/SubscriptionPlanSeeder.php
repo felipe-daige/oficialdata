@@ -35,11 +35,16 @@ class SubscriptionPlanSeeder extends Seeder
      *   global (60% flat / R$20 por documento) que existia antes — repasse não cabia em desconto
      *   percentual genérico (`EntitlementService::descontoPercentual` nunca incide em
      *   `FontePrecoDinamico`), então ganhou escada própria. Lido por `MargemOnrResolver`.
-     * - `preco_avulsa_infosimples` (2026-08-22) é o preço FIXO por plano das fontes avulsas
-     *   InfoSimples da vitrine (`CatalogoFontesAvulsas`) — eixo PRÓPRIO, substitui `desconto_pct`
-     *   só para esta categoria (todos os tiers levam valor explícito, inclusive Pro, que perde o
-     *   desconto de 5% aqui): Corporativo R$0,40 · Escritório R$0,60 · Equipe R$0,80 · demais
-     *   R$1,00. Teto de custo medido no catálogo é R$0,30 — R$0,40 no topo é margem mínima de 25%.
+     * - `preco_avulsa_infosimples` (2026-08-22, escada real desde 2026-09-14 — D21) é o preço FIXO
+     *   por plano das fontes avulsas InfoSimples da vitrine (`CatalogoFontesAvulsas`) — eixo
+     *   PRÓPRIO, substitui `desconto_pct` só para esta categoria (todos os tiers levam valor
+     *   explícito, inclusive Pro, que perde o desconto de 5% aqui): Gratuito R$1,00 (piso, único
+     *   tier onde `AcordoComercial::piso()` ainda morde) · Essencial R$0,80 · Pro R$0,60 · Equipe
+     *   R$0,40. Escritório e Corporativo declaram R$0,40 aqui mas nunca o pagam: estão em
+     *   `advocacia.planos_ao_custo`, que vence e cobra o repasse medido — o valor da capability é
+     *   só o fallback conservador se a lista for esvaziada. Piso simétrico no CUSTO
+     *   (`CatalogoFontesAvulsas::precoFixoPlanoPara`, D20): nenhum tier vende abaixo do que a fonte
+     *   custa, mesmo com a escada baixando até R$0,40.
      *   Exclui fonte de repasse (`FontePrecoDinamico`, mesma exclusão do `margem_onr_pct`) e
      *   `vinculos_societarios` (provedor Direct Data, não InfoSimples — `config('advocacia.preco_plano_excecoes')`).
      *   Lido por `PrecoAvulsaInfosimplesResolver`.
@@ -139,7 +144,7 @@ class SubscriptionPlanSeeder extends Seeder
                     'frequencia_minima_dias' => 7,
                     'armazenamento_mb' => 2 * 1024,
                     'agenda_ics' => false, 'desconto_pct' => 0, 'margem_onr_pct' => 25,
-                    'preco_avulsa_infosimples' => 1.00, 'preco_varredura_processo' => 1.00,
+                    'preco_avulsa_infosimples' => 0.80, 'preco_varredura_processo' => 1.00,
                 ],
             ],
             [
@@ -158,7 +163,7 @@ class SubscriptionPlanSeeder extends Seeder
                     'frequencia_minima_dias' => 1,
                     'armazenamento_mb' => 20 * 1024,
                     'agenda_ics' => true, 'desconto_pct' => 5, 'margem_onr_pct' => 25,
-                    'preco_avulsa_infosimples' => 1.00, 'preco_varredura_processo' => 1.00,
+                    'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 1.00,
                 ],
             ],
             [
@@ -177,7 +182,7 @@ class SubscriptionPlanSeeder extends Seeder
                     'frequencia_minima_dias' => 1,
                     'armazenamento_mb' => 60 * 1024,
                     'agenda_ics' => true, 'desconto_pct' => 12, 'margem_onr_pct' => 15,
-                    'preco_avulsa_infosimples' => 0.80, 'preco_varredura_processo' => 0.80,
+                    'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.80,
                 ],
             ],
             [
@@ -196,7 +201,7 @@ class SubscriptionPlanSeeder extends Seeder
                     'frequencia_minima_dias' => 1,
                     'armazenamento_mb' => 150 * 1024,
                     'agenda_ics' => true, 'desconto_pct' => 18, 'margem_onr_pct' => 10,
-                    'preco_avulsa_infosimples' => 0.60, 'preco_varredura_processo' => 0.60,
+                    'preco_avulsa_infosimples' => 0.40, 'preco_varredura_processo' => 0.60,
                 ],
             ],
             [

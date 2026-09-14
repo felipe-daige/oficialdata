@@ -144,8 +144,40 @@ final class AcordoComercial
             && CustoFonte::de($chave) === 0.0;
     }
 
-    public static function piso(string $chave, float $valor): float
+    /**
+     * Piso de preço por fonte — **só para quem NÃO assina** (D21, 2026-09-14).
+     *
+     * 🔴 O piso de R$ 1,00 foi decidido em 2026-09-10 e continua valendo onde protege receita de
+     * verdade: na conta sem mensalidade. Para quem assina, ele sobrepunha a escada
+     * `preco_avulsa_infosimples` inteira — medido em 2026-09-14, Equipe e Escritório pagavam
+     * R$ 1,00 apesar de a capability declarar 0,80 e 0,60, e a escada estava dormente desde que
+     * foi criada.
+     *
+     * ⚠️ `$userId` nulo mantém o piso: vitrine deslogada, estimativa administrativa e todo caminho
+     * sem comprador conhecido seguem no valor conservador. Ausência de contexto nunca vira desconto.
+     */
+    public static function piso(string $chave, float $valor, ?int $userId = null): float
     {
-        return round(self::permiteGratuidade($chave) ? $valor : max(1.0, $valor), 2);
+        if (self::permiteGratuidade($chave)) {
+            return round($valor, 2);
+        }
+
+        return round(self::pisoSeAplica($userId) ? max(1.0, $valor) : $valor, 2);
+    }
+
+    /**
+     * O piso de R$ 1,00 se aplica a este comprador?
+     *
+     * Só para quem não tem assinatura ATIVA — Gratuito e trial. O trial resolve `enterprise` como
+     * benefício mas não cria assinatura, e essa distinção é a mesma que
+     * {@see corporativoAssinado()} já faz: quem não assina não recebe o que a assinatura paga.
+     */
+    private static function pisoSeAplica(?int $userId): bool
+    {
+        if ($userId === null) {
+            return true;
+        }
+
+        return ! (bool) User::find($userId)?->accountOwner()->subscription?->vigente();
     }
 }

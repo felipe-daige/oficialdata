@@ -25,6 +25,12 @@ namespace App\Support\Consultas;
  *
  * ⚠️ O passo 0 vem antes das tabelas de propósito: linha de custo envelhece quando a fonte troca de
  * provedor, e foi o que aconteceu com a `cndt` (R$ 0,24 medidos da InfoSimples, hoje robô nosso).
+ *
+ * `de()` responde "quanto"; `tabela()` responde "de qual tabela" — ou seja, de qual PROVEDOR. As
+ * duas perguntas divergem desde 2026-09-14 (D21): "ao custo" (`planos_ao_custo`) só se aplica à
+ * InfoSimples (`custo_provedor`/`custo_provedor_ciclo`), nunca à Direct Data
+ * (`custo_provedor_tabela`), que mantém a escada própria de `precos_por_plano`. Ver docblock de
+ * `tabela()`.
  */
 class CustoFonte
 {
@@ -56,6 +62,39 @@ class CustoFonte
 
             if ($custo !== null) {
                 return max(0.0, (float) $custo);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * De qual das três tabelas o custo desta fonte veio, ou `null` quando não está em nenhuma
+     * (inclusive quando o provedor não cobra — `de()` devolve R$ 0,00 sem olhar tabela nenhuma).
+     *
+     * Existe porque "de qual provedor" e "quanto custa" são perguntas diferentes: `de()` responde
+     * só a segunda. Quem decide por PROVEDOR usa isto — caso de
+     * {@see \App\Services\Advocacia\CatalogoFontesAvulsas::precoAoCustoPara()}, que exclui
+     * `custo_provedor_tabela` (Direct Data) do preço "ao custo" (decisão do Felipe, 2026-09-14,
+     * D21): "ao custo" nasceu em 2026-09-02 sobre o custo homogêneo (~R$0,24) da InfoSimples, e
+     * `planos_ao_custo` ganhando o `corporativo` (Escritório) expôs que ele também capturava a
+     * Direct Data — cujo custo é próprio e mais alto, com escada DEDICADA em `precos_por_plano`
+     * desenhada sobre aquele número. "Ao custo" pulava essa escada e vendia por MENOS do que ela
+     * cobraria: medido em 2026-09-14, `protestos` caiu de R$4,50 (escada) para R$3,50 (custo puro,
+     * -R$1,00), `historico_veicular` de R$3,50 para R$1,80 (-R$1,70) e `obito_parentescos` de
+     * R$2,50 para R$1,44 (-R$1,06) — margem perdida, não repasse. O mesmo vale para `enterprise`
+     * (Corporativo): a decisão é por PROVEDOR, não por tier, e afeta os dois planos que estão em
+     * `planos_ao_custo`.
+     */
+    public static function tabela(?string $chave): ?string
+    {
+        if ($chave === null || $chave === '' || ! self::provedorCobra($chave)) {
+            return null;
+        }
+
+        foreach (self::TABELAS as $tabela) {
+            if (config("advocacia.{$tabela}.{$chave}") !== null) {
+                return $tabela;
             }
         }
 

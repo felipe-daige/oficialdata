@@ -195,7 +195,10 @@ it('fonte inclusa no plano custa zero, e a exclusividade é do tier que a inclui
     // seria a pior falha possível nesta categoria.
     expect($catalogo->precoDe('participacao_societaria', [], $corporativo->id))->toBe(0.0)
         ->and($catalogo->precificar(['participacao_societaria'], $corporativo->id)['total'])->toBe(0.0)
-        ->and($catalogo->precoDe('participacao_societaria', [], $equipe->id))->toBe(0.80)
+        // `preco_avulsa_infosimples` do Equipe (`escritorio`) mudou de R$ 0,80 para R$ 0,40 em
+        // 2026-09-14 (D21), quando o piso por tier virou escada real. `participacao_societaria` é
+        // fonte InfoSimples de verdade — não Direct Data —, então ela segue essa escada normalmente.
+        ->and($catalogo->precoDe('participacao_societaria', [], $equipe->id))->toBe(0.40)
         ->and($catalogo->precoDe('participacao_societaria', [], $semPlano->id))->toBe(1.00)
         // Sem comprador conhecido o preço é o cheio — a inclusão é do plano de alguém.
         ->and($catalogo->precoDe('participacao_societaria'))->toBe(1.00);
