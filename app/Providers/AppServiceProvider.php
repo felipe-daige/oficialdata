@@ -363,6 +363,11 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjalCivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjalCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjalFalenciaFonte,
+            // TJRS pelo portal público (2026-09-14). Produto novo, sem revenda por baixo, e sem
+            // captcha: três requisições gratuitas. 🔴 A pesquisa é por NOME — ver o docblock da
+            // `TjrsDistribuicaoFonteBase` antes de mexer em `params()`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsCivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrsFalenciaFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

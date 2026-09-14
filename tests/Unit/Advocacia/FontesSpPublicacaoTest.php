@@ -83,6 +83,12 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // RPA contra o portal do tribunal.
         'certidao_tjmg_civel',
         'certidao_tjmg_criminal',
+        // TJRS, 2026-09-14 — cível e falência pelo portal público, sem captcha e sem revenda.
+        // Mesmo par de listas: `pronta()` exige esta, e a venda fica presa em
+        // `advocacia.fontes_janela_admin` até o dono do produto decidir sobre o que a medição
+        // achou (a pesquisa do tribunal é por NOME, e a recusa não distingue processo de homônimo).
+        'certidao_tjrs_civel',
+        'certidao_tjrs_falencia',
         // TJSP, 2026-08-30: as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao`), sem
         // GOV.BR. Mesmo critério forte do TJMG — não é fixture: os 5 pedidos foram protocolados de
         // verdade e o PDF de cada um foi baixado e conferido contra o `modelo` pedido (certidões

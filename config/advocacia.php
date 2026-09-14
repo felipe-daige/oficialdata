@@ -141,6 +141,11 @@ $fontesPublicasValidadas = [
     'certidao_tjal_civel',
     'certidao_tjal_criminal',
     'certidao_tjal_falencia',
+    // TJRS, 2026-09-14 — portal público, sem captcha e sem revenda. Estão aqui porque `pronta()`
+    // exige esta lista para a fonte executar; quem SEGURA A VENDA é `fontes_janela_admin`, onde as
+    // duas ficam até o primeiro lote real ser conferido na tela.
+    'certidao_tjrs_civel',
+    'certidao_tjrs_falencia',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1047,8 +1052,15 @@ return [
         [
             // 🟢 O TJAL SAIU da janela em 2026-09-12, com as três certidões de PJ abertas e
             // conferidas (4944163 cível, 4944164 criminal, 4944165 falência — todas NEGATIVAS,
-            // validade de 30 dias, sem custas). Nada a acrescentar aqui: a lista fica vazia de
-            // propósito, e é o lugar onde a PRÓXIMA fonte nova nasce.
+            // validade de 30 dias, sem custas).
+            //
+            // 🔴 O TJRS ENTROU em 2026-09-14. As certidões foram emitidas e lidas, mas o que a
+            // medição achou pede decisão comercial antes da venda: a pesquisa do tribunal é por
+            // NOME (CNPJ inexistente recebeu negativa; o CNPJ real da casa foi recusado), e a
+            // recusa é indistinguível entre ter processo e ter homônimo. Sai da janela quando o
+            // dono do produto decidir, com o lote real conferido na tela.
+            'certidao_tjrs_civel',
+            'certidao_tjrs_falencia',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1252,6 +1264,8 @@ return [
         'certidao_mpf' => 'federal',
         'certidao_tjms' => 'estadual',
         'certidao_tjal_civel' => 'estadual',
+        'certidao_tjrs_civel' => 'estadual',
+        'certidao_tjrs_falencia' => 'estadual',
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
@@ -3241,6 +3255,61 @@ return [
                     .'entre dois sistemas, e este documento responde por um deles.',
             ]],
         ],
+        'certidao_tjrs_civel' => [
+            'descricao' => 'Certidão judicial cível NEGATIVA de 1º grau do TJRS, emitida na hora pelo portal do tribunal, com código de controle e validade de 90 dias.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a '
+                    .'resposta é sempre a mesma — "o documento não pode ser fornecido por meio eletrônico" — e '
+                    .'ela NÃO significa que exista processo: o tribunal usa o mesmo aviso para homonímia e para '
+                    .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
+                    .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
+                    .'responsabilidade do emitente, não sendo submetidas a processo de validação pelo sistema". '
+                    .'Enviamos a razão social exata do cadastro da Receita Federal.',
+            ], [
+                'rotulo' => 'Todo o RS, 90 dias',
+                'peso' => 2,
+                'texto' => 'Certidão de 1º grau que abrange, num documento só, os processos distribuídos em '
+                    .'todas as comarcas do Rio Grande do Sul. Sai na hora, com código de controle conferível no '
+                    .'site do tribunal, e o documento declara validade de 90 dias.',
+            ]],
+        ],
+        'certidao_tjrs_falencia' => [
+            'descricao' => 'Certidão judicial NEGATIVA de falência, concordata e recuperação judicial e extrajudicial do TJRS, emitida na hora pelo portal do tribunal.',
+            'uf_escopo' => ['RS'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Rio Grande do Sul — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a negativa',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS emite pela internet apenas a certidão NEGATIVA. Quando ele recusa, a '
+                    .'resposta é sempre a mesma — "o documento não pode ser fornecido por meio eletrônico" — e '
+                    .'ela NÃO significa que exista processo: o tribunal usa o mesmo aviso para homonímia e para '
+                    .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
+            ], [
+                'rotulo' => 'Busca pelo nome',
+                'peso' => 4,
+                'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
+                    .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
+                    .'responsabilidade do emitente, não sendo submetidas a processo de validação pelo sistema". '
+                    .'Enviamos a razão social exata do cadastro da Receita Federal.',
+            ], [
+                'rotulo' => 'Todo o RS, 90 dias',
+                'peso' => 2,
+                'texto' => 'Certidão de 1º grau para ações de falência, concordata e recuperação judicial e '
+                    .'extrajudicial, em todas as comarcas do Rio Grande do Sul. É documento separado da certidão '
+                    .'cível do mesmo tribunal — o título impresso nos dois é o mesmo, e só o corpo diz o que foi '
+                    .'pesquisado. Validade de 90 dias declarada no documento.',
+            ]],
+        ],
         'certidao_tjms' => [
             'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
                 .'em até ~3 dias úteis.',
@@ -4027,6 +4096,9 @@ return [
         // Reverter é 1 linha se a decisão comercial for outra.
         'certidao_tjms' => 2.00,
         'certidao_tjal_civel' => 2.00,
+        // R$ 1,00: origem gratuita, sem captcha — o ciclo do TJRS custa R$ 0,00.
+        'certidao_tjrs_civel' => 1.00,
+        'certidao_tjrs_falencia' => 1.00,
         'certidao_tjal_criminal' => 2.00,
         'certidao_tjal_falencia' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
@@ -4307,6 +4379,9 @@ return [
         // TJAL: não há provedor no meio. O ciclo custa o token do CapSolver no protocolo
         // (a conferência não tem captcha), medido em `saj_certidoes.custo_captcha`.
         'certidao_tjal_civel' => 0.01,
+        // Medido em 2026-09-14: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
+        'certidao_tjrs_civel' => 0.00,
+        'certidao_tjrs_falencia' => 0.00,
         'certidao_tjal_criminal' => 0.01,
         'certidao_tjal_falencia' => 0.01,
     ],
@@ -5545,6 +5620,8 @@ return [
         'tjrj_eproc_processos' => 'rj rio de janeiro processo judicial eproc acao',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
+        'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',
+        'certidao_tjrs_falencia' => 'rs rio grande do sul porto alegre falencia concordata recuperacao judicial certidao',
         'certidao_tjal_criminal' => 'al alagoas maceio processo criminal certidao distribuicao antecedentes',
         'certidao_tjal_falencia' => 'al alagoas maceio falencia insolvencia recuperacao judicial concordata certidao',
     ],
@@ -5578,7 +5655,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

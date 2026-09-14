@@ -384,6 +384,15 @@ return [
             'logo' => 'images/orgaos/tjrj.png',
             'referencia_url' => 'https://www.tjrj.jus.br/logos-do-tjrj-para-baixar',
         ],
+        'tjrs' => [
+            'nome' => 'Tribunal de Justiça do Estado do Rio Grande do Sul (TJRS)',
+            'site' => 'https://www.tjrs.jus.br/',
+            // O ícone QUADRADO que o próprio portal publica (180x180), com o brasão de armas do
+            // estado. As marcas do cabeçalho e do rodapé são lockups horizontais e sairiam
+            // ilegíveis no slot de 44px.
+            'logo' => 'images/orgaos/tjrs.png',
+            'referencia_url' => 'https://www.tjrs.jus.br/novo/wp-content/themes/tjrs/images/icons/icon-180x180.png',
+        ],
         'tjsp' => [
             'nome' => 'Tribunal de Justiça do Estado de São Paulo (TJSP)',
             'site' => 'https://www.tjsp.jus.br/',
@@ -516,6 +525,8 @@ return [
 
         'certidao_tjms' => 'tjms',
         'certidao_tjms_direta' => 'tjms',
+        'certidao_tjrs_civel' => 'tjrs',
+        'certidao_tjrs_falencia' => 'tjrs',
 
         // As duas saem do MTE: o cadastro de empregadores do trabalho escravo é da Secretaria de
         // Inspeção do Trabalho, órgão do ministério.

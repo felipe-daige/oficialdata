@@ -171,3 +171,28 @@ it('fora da lista de liberadas a fonte não está pronta', function () {
 
     expect((new TjrsCivelFonte)->pronta())->toBeFalse();
 });
+
+it('nasce registrada, precificada, com marca e em janela de admin', function () {
+    // 🔴 Sem estes registros a fonte cobra e não aparece — [[project-fonte-dado-sem-veredito]],
+    // [[feedback-fonte-nova-tem-preco-e-marca-proprios]], [[project-fonte-nasce-em-janela-de-admin]].
+    $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $registradas = collect(app(App\Services\Consultas\FonteRegistry::class)->todas())->map->chave()->all();
+
+    foreach (['certidao_tjrs_civel', 'certidao_tjrs_falencia'] as $chave) {
+        expect($registradas)->toContain($chave)
+            ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeTrue()
+            ->and($catalogo->precoDe($chave))->toBe(1.00)
+            ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
+            ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['RS'])
+            ->and(config("advocacia.catalogo_fontes.{$chave}.tipos_pessoa"))->toBe(['PJ'])
+            ->and(config("orgaos.por_fonte.{$chave}"))->toBe('tjrs')
+            ->and(App\Support\NomeFonte::de($chave))->not->toBe($chave);
+
+        // A fonte é estadual mas NÃO bloqueia por UF: processo no RS contra empresa de fora existe.
+        expect(config("advocacia.catalogo_fontes.{$chave}"))->not->toHaveKey('uf_escopo_bloqueia');
+    }
+
+    // Os dois documentos têm nomes DIFERENTES na vitrine, apesar de o tribunal dar o mesmo título.
+    expect(App\Support\NomeFonte::de('certidao_tjrs_civel'))
+        ->not->toBe(App\Support\NomeFonte::de('certidao_tjrs_falencia'));
+});
