@@ -81,7 +81,7 @@ class TjrsCertidoesProvider implements ConsultaProvider
         $corpo = $this->texto($envio->body());
 
         if (str_contains($corpo, self::RECUSA)) {
-            return $this->resposta('fatal', $corpo);
+            return $this->resposta('fatal', $this->aviso($corpo));
         }
 
         $identificador = $this->identificador($envio->body());
@@ -120,6 +120,32 @@ class TjrsCertidoesProvider implements ConsultaProvider
             // A origem serve o PDF na sessão: vão os bytes, e o motor os arquiva.
             'comprovante_bytes_base64' => base64_encode($pdf->body()),
         ]);
+    }
+
+    /**
+     * Só o AVISO do tribunal, sem a página em volta.
+     *
+     * 🔴 Achado do primeiro e2e real (2026-09-14): a tela de recusa é uma página inteira, e o
+     * texto limpo dela começa no menu ("Processos > Alvará de Folha Corrida / Certidões Judiciais")
+     * e termina em três e-mails de atendimento mais a hora da consulta — com o nome do consultado
+     * colado no aviso ("...LTDAO documento solicitado..."), porque o HTML quebra ali. Isso ia
+     * inteiro para o card do cliente. O que interessa é o parágrafo, do "O documento solicitado"
+     * até o "dirija-se ao Foro mais próximo."
+     */
+    private function aviso(string $texto): string
+    {
+        $inicio = mb_strpos($texto, 'O documento solicitado');
+
+        if ($inicio === false) {
+            return mb_substr($texto, 0, 600);
+        }
+
+        $aviso = mb_substr($texto, $inicio);
+        $fim = mb_strpos($aviso, 'Foro mais próximo.');
+
+        return $fim === false
+            ? mb_substr($aviso, 0, 600)
+            : mb_substr($aviso, 0, $fim + mb_strlen('Foro mais próximo.'));
     }
 
     /** O `mostraAlvara('<32 hex>', '<tipo>')` que a tela de sucesso escreve no link do documento. */

@@ -126,6 +126,24 @@ it('recusa do tribunal é fatal com o recado literal — nunca veredito', functi
     Http::assertNotSent(fn ($req) => str_contains($req->url(), 'alvara.php?'));
 });
 
+it('a recusa que chega ao cliente é o aviso, não a página inteira', function () {
+    // 🔴 Achado do primeiro e2e real (2026-09-14): a mensagem saía com o cabeçalho do portal
+    // colado no nome ("...Certidões Judiciais F. D. D. SERVICOS LTDAO documento solicitado..."),
+    // mais os três e-mails de atendimento e a hora da consulta. O card mostra esse texto.
+    Http::fake([
+        'www.tjrs.jus.br/proc/alvara/' => Http::response('<form id="alvara" action="gera_alvara.php"></form>'),
+        'www.tjrs.jus.br/proc/alvara/gera_alvara.php' => Http::response(fixtureTjrs('recusa.html')),
+    ]);
+
+    $mensagem = (string) (new TjrsCertidoesProvider)->consultar('tjrs-certidoes/emitir', paramsTjrs())->mensagem;
+
+    expect($mensagem)->toStartWith('O documento solicitado não pode ser fornecido')
+        ->and($mensagem)->toEndWith('dirija-se ao Foro mais próximo.')
+        ->and($mensagem)->not->toContain('Alvará de Folha Corrida')
+        ->and($mensagem)->not->toContain('@tjrs.jus.br')
+        ->and($mensagem)->not->toContain('Hora da consulta');
+});
+
 it('formulário fora do ar é retry e não chega a emitir', function () {
     Http::fake(['www.tjrs.jus.br/*' => Http::response('', 503)]);
 
