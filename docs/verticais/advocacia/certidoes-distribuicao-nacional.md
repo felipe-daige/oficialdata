@@ -109,12 +109,40 @@ O que isso estabelece:
 
 | Achado | Consequência |
 |---|---|
-| 🔴 **É POR COMARCA, e a lista NÃO tem a Capital** — 78 comarcas, de Angra dos Reis a Volta Redonda, medidas em dois fluxos independentes (por competência e por assunto) e antes e depois de escolher a finalidade | o canal público do TJRJ cobre o **interior**. A praça do cliente é a Capital, e ela não está aqui. `www4.tjrj.jus.br` redireciona para o mesmo sistema — não há segundo portal |
+| 🔴 **É POR COMARCA** — 78 comarcas no select, de Angra dos Reis a Volta Redonda | a fonte resolve a comarca pela sede do alvo, como o TJMS já faz. ✅ **A Capital NÃO está nesse select porque tem RAMO PRÓPRIO** — ver §2.4 |
 | 🔴 **hCaptcha no envio** (sitekey `62febbd2-c2ac-4156-b9d9-e37347e954b5`) | o CapSolver só resolve hCaptcha **com proxy**, e o token nasce amarrado ao IP: o robô tem de sair pelo mesmo proxy ([[project-captcha-corrida-nao-cascata]]) |
 | **Finalidade é obrigatória e a lista muda com a competência** | cível: Adoção, Concurso, Conselho Tutelar, Escritura, Instrução de Processo, Inventário, **Outros (Ação Cível)** = `100` |
 | **Período declarado: 20 anos** | vai para o card |
 | ⚠️ A revenda que já integramos aceita comarca **"Capital"** e finalidade **"Cadastro"** — que **não existe** em nenhuma lista do CJE | ou a InfoSimples usa outro portal do TJRJ, ou outro produto. Reconferir antes de assumir que a revenda cobre a Capital |
 | Requerente e requerido são pessoas diferentes; `ImpReq` copia um no outro | nosso pedido é sempre "requerente = nós, requerido = o alvo" |
+
+### 2.4 ✅ A Capital do RJ existe — e é outro ramo do mesmo CJE (gap #12 FECHADO)
+
+A porta real do CJE é **`/CJE/certidao/judicial/selecionarComarcas`**, e ela oferece QUATRO caminhos:
+
+| Caminho | Endereço | O que cobre |
+|---|---|---|
+| **RJ/Capital** | `/certidao/judicial/solicitarCapital?comarca=Capital` | a comarca da Capital |
+| **Niterói** | `…solicitarCapital?comarca=Niteroi` | Niterói |
+| **Campos** | `…solicitarCapital?comarca=Campos` | Campos dos Goytacazes |
+| **Outras Comarcas** | `/certidao/judicial/solicitar` | as **78** do interior, num select |
+
+Entrar direto em `/solicitar` — como a medição inicial fez — cai no ramo do INTERIOR, e é por isso
+que a Capital parecia ausente. 🔴 **As três grafias são exatamente as que a revenda InfoSimples
+exige** em `comarca` ("Capital", "Niteroi", "Campos"), o que fecha a dúvida: os dois caminhos falam
+com o mesmo tribunal, pela mesma porta.
+
+O ramo da Capital tem contrato PRÓPRIO, e não é o mesmo do interior:
+
+- os modelos viram **`CVCapital` · `CRCapital` · `AFCapital` · `FCCapital`** (o interior usa `CV`,
+  `CR`, `AF`, `FC`);
+- o formulário posta em **`/CJE/certidao/Judicial/CadastrarequerenteCapital`**, e há um
+  `/SelecionarTipo` a mais — na Capital **a finalidade vem ANTES** ("Favor selecionar a finalidade
+  para iniciar o requerimento"), enquanto no interior ela vem junto da comarca;
+- não há select de comarca: ela já está escolhida pela porta.
+
+⚠️ **Teto da origem: 10 requerimentos por dia por REQUERENTE** (escrito na home do CJE) — o mesmo
+problema que o endereço único por pedido resolveu no TJSP ([[project-catchall-endereco-por-pedido]]).
 
 ## 3. Decisões de arquitetura
 
@@ -341,7 +369,7 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 9 | **AM**: o `/sco` voltar a oferecer modelo, ou existir canal logado que ofereça | reabre o estado (§2.2) |
 | 10 | **RJ**: o que a tela "Onde será a pesquisa" do CJE oferece — todas as comarcas, uma, ou várias? | decide se o RJ é estadual (§3.3) |
 | 11 | **`CertidaoEmailIngestor`** assume "Negativa" quando o e-mail não traz palavra de positiva — vale para TODA fonte de entrega por e-mail, não só o RJ | §5, fora do escopo das ondas 1–2 |
-| 12 | 🔴 **Como se emite certidão cível da COMARCA DA CAPITAL do RJ?** O CJE não a oferece; a revenda aceita "Capital" com uma finalidade que o CJE não tem | decide se o RJ serve a praça (§2.3) |
+| ~~12~~ | ✅ **FECHADO em 2026-09-14: a Capital tem ramo próprio no CJE** (`solicitarCapital?comarca=Capital`, modelos `*Capital`) — §2.4. O RJ serve a praça, e o caminho é gratuito |
 
 ## 9. Testes
 
