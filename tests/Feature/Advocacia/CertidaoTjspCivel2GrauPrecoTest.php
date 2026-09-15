@@ -48,11 +48,29 @@ test('🔴 o Corporativo parou de dar prejuízo: paga o CUSTO, não o piso abaix
         'ciclo' => 'mensal',
     ]);
 
-    $preco = app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsp_civel_2grau', [], $user->id);
+    // 🔴 Desde a franquia do topo (2026-09-14) o Corporativo paga R$ 0,00 DENTRO dela — a fonte
+    // está inclusa. O que este teste sempre guardou continua valendo, só que ACIMA da franquia:
+    // lá o tier volta ao repasse medido, nunca a um piso abaixo do custo.
+    \App\Models\Account::create(['owner_user_id' => $user->id, 'nome' => 'Conta']);
+    $catalogo = app(CatalogoFontesAvulsas::class);
     $custo = CustoFonte::de('certidao_tjsp_civel_2grau');
 
     expect($custo)->toBe(0.52)
-        ->and($preco)->toBe(0.52)
+        ->and($catalogo->precoDe('certidao_tjsp_civel_2grau', [], $user->fresh()->id))->toBe(0.0);
+
+    // Esgota a franquia e o repasse volta.
+    foreach (range(1, 3000) as $i) {
+        \App\Models\ProvedorCusto::create([
+            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
+            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
+            'code' => 200, 'status' => 'sucesso', 'origem' => 'consulta',
+            'account_id' => $user->fresh()->accountOwner()->ownedAccount->id, 'created_at' => now(),
+        ]);
+    }
+
+    $preco = app(CatalogoFontesAvulsas::class)->precoDe('certidao_tjsp_civel_2grau', [], $user->fresh()->id);
+
+    expect($preco)->toBe(0.52)
         ->and($preco)->toBeGreaterThanOrEqual($custo, 'o Corporativo voltou a vender abaixo do custo');
 });
 

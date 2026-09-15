@@ -296,15 +296,33 @@ it('cobra a escada do plano: a API paga o mesmo preço da tela', function () {
     // 2026-09-02 contra a `cnd_federal` "ao custo", ela passou a falhar em 2026-09-04, quando a
     // fonte entrou nas inclusas do Corporativo (robô próprio — o seeder guarda o cálculo dos ~2
     // em 10 que ainda caem no fallback pago). Uma fonte por regra, e a premissa afirmada.
-    $inclusas = SubscriptionPlan::where('codigo', 'enterprise')->first()->capabilities['fontes_inclusas'] ?? [];
+    // A lista desceu do `enterprise` para o `corporativo` (Escritório) na cascata de 2026-09-14
+    // (D2). O invariante é da LISTA, não do tier: onde ela morar, é robô/integração nossa.
+    $inclusas = SubscriptionPlan::where('codigo', 'corporativo')->first()->capabilities['fontes_inclusas'] ?? [];
     expect($inclusas)->toContain('cnd_federal')->not->toContain('cade_processos');
 
     // 1) INCLUSA no plano → R$ 0. "Assinatura paga a fatura de quem é nosso" (decisão 2026-09-04).
     expect($catalogo->precificar(['cnd_federal'], $corporativo->id)['total'])->toBe(0.0);
 
-    // 2) AO CUSTO (2026-09-02) → o repasse medido, na fonte que NÃO é inclusa. Sem esta linha a
-    //    regra do plano ao custo ficaria sem teste nenhum.
-    expect($catalogo->precificar(['cade_processos'], $corporativo->id)['total'])
+    // 2) Dentro da FRANQUIA (2026-09-14, D1) → R$ 0 também na fonte que não é inclusa por lista:
+    //    a cortesia do tier cobre toda a InfoSimples enquanto a franquia tem saldo.
+    expect($catalogo->precificar(['cade_processos'], $corporativo->id)['total'])->toBe(0.0);
+
+    // 3) ACIMA da franquia → o repasse medido volta. É o comportamento que o tier já tinha antes
+    //    de a franquia existir (2026-09-02), e sem esta linha a regra do plano ao custo ficaria
+    //    sem teste nenhum.
+    App\Models\Account::create(['owner_user_id' => $corporativo->id, 'nome' => 'Conta']);
+    foreach (range(1, 3000) as $i) {
+        App\Models\ProvedorCusto::create([
+            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
+            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
+            'code' => 200, 'status' => 'sucesso', 'origem' => 'consulta',
+            'account_id' => $corporativo->fresh()->accountOwner()->ownedAccount->id,
+            'created_at' => now(),
+        ]);
+    }
+
+    expect(app(CatalogoFontesAvulsas::class)->precificar(['cade_processos'], $corporativo->fresh()->id)['total'])
         ->toBe((float) config('advocacia.custo_provedor.cade_processos'));
 });
 

@@ -144,12 +144,11 @@ it('o desconto do plano NÃO incide sobre fonte de repasse — mas a margem ONR 
         // `preco_avulsa_infosimples` (2026-08-22) virou eixo próprio: Corporativo R$ 0,40 ·
         // Escritório R$ 0,60 · Equipe R$ 0,80 · demais R$ 1,00. Antes disto a categoria seguia o
         // `desconto_pct`, e era o que esta linha media. Ver o docblock do `SubscriptionPlanSeeder`.
-        // 🔴 No Corporativo o número NÃO é mais o do resolver fixo: desde 2026-09-02 o plano paga
-        // AO CUSTO, e a `crf_fgts` custa R$ 0,26 medidos contra os R$ 0,40 da tabela. O que a
-        // linha continua provando é o que ela sempre provou — que este preço vem do eixo do PLANO,
-        // e não do `desconto_pct`.
-        ->and($preco['precos']['crf_fgts'])
-        ->toBe((float) config('advocacia.custo_provedor.crf_fgts'));
+        // 🔴 No Corporativo a fonte InfoSimples está INCLUSA na franquia desde 2026-09-14 (D1):
+        // sai R$ 0,00 enquanto a franquia tem saldo, e volta ao custo medido acima dela. O que a
+        // linha continua provando é o que sempre provou — que este preço vem do eixo do PLANO, e
+        // não do `desconto_pct`, que segue em 25% sem tocar em nenhum dos dois.
+        ->and($preco['precos']['crf_fgts'])->toBe(0.0);
 });
 
 it('sem assinatura o preço da fonte de tabela não muda', function () {
@@ -230,12 +229,18 @@ it('a inclusão do plano nunca alcança fonte de repasse — emolumento não é 
         ->toBe(23.56);
 });
 
-it('no plano AO CUSTO a fonte de provedor próprio também é repasse, não escada de tier', function () {
-    // Remedição de 2026-09-02: `advocacia:custos-medidos` só lê o `header.price` da InfoSimples, e
-    // por isso as fontes de OUTRO provedor nunca entravam no repasse ao custo — ficavam na escada
-    // de tier, as únicas do catálogo em que o Corporativo ainda pagava margem. `protestos` saía a
-    // R$ 4,00 sobre custo de R$ 3,50; `vinculos_societarios`, a R$ 1,00 sobre custo de R$ 3,00 —
-    // esse ABAIXO do custo. O custo delas passou a viver em `custo_provedor_tabela`.
+it('a Direct Data fica FORA do preço ao custo e mantém a escada, com piso no custo', function () {
+    // 🔴 DECISÃO INVERTIDA em 2026-09-14 (D7/D21), e o motivo mudou de lado. A remedição de
+    // 2026-09-02 pôs a Direct Data no repasse ao custo porque `vinculos_societarios` saía a
+    // R$ 1,00 sobre custo de R$ 3,00 — abaixo do custo. O problema real ali nunca foi a falta do
+    // repasse: era a ausência de um PISO. Com o piso no custo (mesma data), nenhuma fonte cai
+    // abaixo do que custa, e a Direct Data pode voltar à escada dedicada dela — que existe, foi
+    // desenhada sobre o custo dela e dá margem em todo degrau (`protestos`: R$ 4,00 no topo contra
+    // R$ 3,50 de custo).
+    //
+    // Capturá-la no "ao custo" vendia por MENOS do que a escada cobraria: R$ 4,50 → R$ 3,50 no
+    // Escritório, R$ 1,00 de margem perdida por consulta. "Ao custo" nasceu sobre o custo homogêneo
+    // (~R$ 0,24) da InfoSimples; a Direct Data é outro provedor, com outra ordem de grandeza.
     config()->set('advocacia.fontes_publicas_liberadas', ['protestos']);
 
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
@@ -249,13 +254,13 @@ it('no plano AO CUSTO a fonte de provedor próprio também é repasse, não esca
 
     $catalogo = app(CatalogoFontesAvulsas::class);
 
-    expect($catalogo->precoDe('protestos', [], $user->id))->toBe(3.50)
-        ->and($catalogo->precificar(['protestos'], $user->id)['total'])->toBe(3.50)
-        // O caminho ao custo vence a escada, que segue no config como piso de segurança: se
-        // `planos_ao_custo` for esvaziado, o topo volta para R$ 4,00 e não para o cheio.
+    expect($catalogo->precoDe('protestos', [], $user->id))->toBe(4.00)
+        ->and($catalogo->precificar(['protestos'], $user->id)['total'])->toBe(4.00)
+        // O degrau do topo, e ele fica ACIMA do custo de R$ 3,50 — é a escada dando margem, que é
+        // o que a decisão de 2026-09-14 preservou.
         ->and(config('advocacia.precos_por_plano.protestos.enterprise'))->toBe(4.00)
-        // Os outros tiers NÃO se mexem: repasse ao custo é benefício de UM plano, e a escada de
-        // 2026-08-27 continua valendo para quem não está nele.
+        ->and(\App\Support\Consultas\CustoFonte::de('protestos'))->toBe(3.50)
+        // Os outros tiers NÃO se mexem: a escada de 2026-08-27 continua valendo inteira.
         ->and(config('advocacia.precos_por_plano.protestos.corporativo'))->toBe(4.50);
 });
 

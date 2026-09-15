@@ -1,0 +1,111 @@
+<?php
+
+use App\Models\Account;
+use App\Models\ProvedorCusto;
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Support\Consultas\CustoFonte;
+use App\Support\Consultas\PesoConsulta;
+use Database\Seeders\SubscriptionPlanSeeder;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/**
+ * A gratuidade do topo (D1, D12, D13 — 2026-09-14).
+ *
+ * 🔴 Dentro da franquia o modo é CORTESIA; acima dela volta a CUSTO, que é o comportamento que o
+ * tier já tinha antes desta spec. O teto não constrói um caminho novo: ele desliga o caminho novo
+ * e cai no atual.
+ *
+ * A cortesia entrega duas coisas de uma vez, e a segunda sai de graça: `AcordoComercial::regra()`
+ * já degrada cortesia para `custo` em toda `FontePrecoDinamico`, então matrícula e certidão de
+ * inteiro teor saem pelo emolumento PURO, margem 0 — que é exatamente a regra de emolumento
+ * pedida (D5), sem tocar em `margem_onr_pct` e sem listar cartório nenhum.
+ */
+beforeEach(function () {
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'test-token');
+    (new SubscriptionPlanSeeder)->run();
+});
+
+function assinanteDoTopoFranquia(): User
+{
+    $user = usuarioNoPlano('enterprise');
+    Account::create(['owner_user_id' => $user->id, 'nome' => 'Conta '.$user->id]);
+
+    return $user->fresh();
+}
+
+/** Consome N unidades de PESO da franquia de consultas deste usuário. */
+function consumirUnidadesDaFranquia(User $user, int $unidades): void
+{
+    $conta = $user->accountOwner()->ownedAccount->id;
+
+    foreach (range(1, $unidades) as $i) {
+        ProvedorCusto::create([
+            'provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'crf_fgts',
+            'custo_reais' => 0.26, 'preco_cliente_reais' => 0.0, 'billable' => true,
+            'code' => 200, 'status' => 'sucesso',
+            'account_id' => $conta, 'origem' => 'consulta', 'created_at' => now(),
+        ]);
+    }
+}
+
+test('dentro da franquia, fonte InfoSimples sai R$ 0,00', function () {
+    $user = assinanteDoTopoFranquia();
+
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))->toBe(0.0);
+});
+
+test('🔴 acima da franquia, a mesma fonte sai AO CUSTO — nem tabela, nem zero', function () {
+    $user = assinanteDoTopoFranquia();
+    consumirUnidadesDaFranquia($user, 3000);
+
+    $preco = app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id);
+
+    expect($preco)->toBe(CustoFonte::de('crf_fgts'))
+        ->and($preco)->toBeGreaterThan(0.0)
+        ->and($preco)->toBeLessThan(1.0);
+});
+
+test('a franquia decrementa pelo PESO: certidao cara esgota mais rapido', function () {
+    $user = assinanteDoTopoFranquia();
+
+    // 1.000 certidões de peso 3 = 3.000 unidades: a franquia inteira.
+    expect(PesoConsulta::de('certidao_tjsc'))->toBe(3);
+
+    consumirUnidadesDaFranquia($user, 2999);
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))->toBe(0.0);
+
+    consumirUnidadesDaFranquia($user, 1);
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))
+        ->toBe(CustoFonte::de('crf_fgts'));
+});
+
+test('Direct Data continua cobrada dentro da franquia (D7)', function () {
+    $user = assinanteDoTopoFranquia();
+
+    // `protestos` custa R$ 3,50 de tabela de provedor. Grátis aqui seria fatura de três dígitos
+    // num alvo com muitos protestos — e o critério é o PROVEDOR, não o transporte.
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('protestos', [], $user->id))
+        ->toBeGreaterThan(1.0);
+});
+
+test('🔴 trial (topo SEM assinatura) nao tem franquia e mantem o piso de R$ 1', function () {
+    // O trial resolve `enterprise` como benefício, mas não cria assinatura — e quem não assina não
+    // recebe o que a assinatura paga. Foi a decisão de 2026-09-10 e continua valendo.
+    $user = User::factory()->create();
+
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->id))
+        ->toBeGreaterThanOrEqual(1.0);
+});
+
+test('plano SEM franquia declarada nao ganha cortesia por omissao', function () {
+    // O Escritório paga AO CUSTO (está em `planos_ao_custo`), mas não tem franquia: nunca deve
+    // cair em R$ 0,00 por ausência de capability.
+    $user = usuarioNoPlano('corporativo');
+    Account::create(['owner_user_id' => $user->id, 'nome' => 'Conta']);
+
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('crf_fgts', [], $user->fresh()->id))
+        ->toBe(CustoFonte::de('crf_fgts'));
+});

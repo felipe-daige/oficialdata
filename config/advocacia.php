@@ -1579,6 +1579,22 @@ return [
         // confirmado na fatura do provedor.
         'historico_veicular',
         'obito_parentescos',
+        // 🔴 Decisão do Felipe, 2026-09-15: "a única coisa que quero ter da Direct Data são os
+        // protestos, nada mais". Com esta, as TRÊS da Direct Data que não são `protestos` saem da
+        // prateleira, e o provedor fica reduzido a uma fonte só.
+        //
+        // O gatilho foi ela aparecer vendendo a R$ 1,00 contra custo de R$ 3,00 — R$ 2,00 de
+        // prejuízo por consulta, em todos os tiers, porque não tem preço de tabela nem escada e
+        // caía no `preco_fonte_default`. O piso no custo (2026-09-14) estancou o sangramento; a
+        // retirada responde a pergunta seguinte, que é se valia a pena tê-la.
+        //
+        // ⚠️ O que o cliente perde está medido e é real: `participacao_societaria` (dump da RFB,
+        // custo ZERO) responde a mesma pergunta de graça, mas com snapshot MENSAL (~40 dias de
+        // atraso), saída datada por competência e CPF mascarado — o que a faz sair como `INDICIO`,
+        // nunca `CONFIRMADO`. O `dataFim` real da Direct Data era o diferencial em alvo de litígio
+        // recente. A classe segue registrada: se esse caso voltar a valer R$ 3,00, ela volta por
+        // configuração, sem código.
+        'vinculos_societarios',
         // 🔴 Decisão do Felipe, 2026-09-11: "prefiro não vender do que vender algo incompleto".
         //
         // A consulta pública do PJe exibe no máximo **30 processos** por busca de documento — oito

@@ -86,6 +86,18 @@ class CustoFonte
      * (Corporativo): a decisão é por PROVEDOR, não por tier, e afeta os dois planos que estão em
      * `planos_ao_custo`.
      */
+    /**
+     * A fonte é da Direct Data (provedor que NÃO é a InfoSimples)?
+     *
+     * O critério é a origem do custo: `custo_provedor_tabela` é a tabela de contrato dela, e as
+     * outras duas são medições da InfoSimples. Preferido a uma lista de chaves porque fonte nova
+     * daquele provedor nasce classificada sem ninguém lembrar de editar nada.
+     */
+    public static function ehDirectData(string $chave): bool
+    {
+        return self::tabela($chave) === 'custo_provedor_tabela';
+    }
+
     public static function tabela(?string $chave): ?string
     {
         if ($chave === null || $chave === '' || ! self::provedorCobra($chave)) {

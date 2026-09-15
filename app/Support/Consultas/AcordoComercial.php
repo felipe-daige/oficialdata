@@ -125,8 +125,34 @@ final class AcordoComercial
         }
 
         $modo = $acordo['modo_consultas'] ?? 'normal';
+        $doTier = ($acordo['origem'] ?? null) === self::ORIGEM_TIER;
 
-        return ['modo' => $modo === 'cortesia' && self::ehRepasse($chave) ? 'custo' : $modo];
+        // TODA exceção da condição automática mora aqui, e é por isso que `precoDe()`,
+        // `inclusaNoPlano()`, `precificar()` e o `MargemOnrResolver` concordam sem nenhum deles
+        // repetir a lista. Fonte nova entra coberta.
+        return ['modo' => match (true) {
+            // Emolumento de terceiro nunca é cortesia: zerá-lo transfere a fatura do cartório
+            // para a nossa conta PJ, sem teto. Degrada para repasse puro, que é o mais barato
+            // que existe sem virar prejuízo.
+            $modo === 'cortesia' && self::ehRepasse($chave) => 'custo',
+
+            // Direct Data fica FORA da condição automática do tier — cortesia ou custo (D7,
+            // D21). É outro provedor, com custo próprio e mais alto, e escada DEDICADA em
+            // `precos_por_plano` desenhada sobre ele. A franquia do topo é "tudo que usamos da
+            // InfoSimples"; aqui o tier volta à escada, que é a decisão comercial escrita.
+            $doTier && self::ehDirectData($chave) => 'normal',
+
+            default => $modo,
+        }];
+    }
+
+    /** A condição veio do TIER (automática), não de um acordo negociado. Ver {@see regra()}. */
+    public const ORIGEM_TIER = 'tier';
+
+    /** @see CustoFonte::ehDirectData() — o critério é a origem do custo, não lista de chaves. */
+    private static function ehDirectData(string $chave): bool
+    {
+        return CustoFonte::ehDirectData($chave);
     }
 
     /** A fonte cobra emolumento de terceiro (cartório), cotado por alvo — não preço de tabela. */
@@ -155,6 +181,9 @@ final class AcordoComercial
      *
      * ⚠️ `$userId` nulo mantém o piso: vitrine deslogada, estimativa administrativa e todo caminho
      * sem comprador conhecido seguem no valor conservador. Ausência de contexto nunca vira desconto.
+     *
+     * ⚠️ Fonte SENSÍVEL mantém o piso em qualquer plano que não pague ao custo — ver
+     * {@see pisoSeAplica()}.
      */
     public static function piso(string $chave, float $valor, ?int $userId = null): float
     {
@@ -162,7 +191,26 @@ final class AcordoComercial
             return round($valor, 2);
         }
 
-        return round(self::pisoSeAplica($userId) ? max(1.0, $valor) : $valor, 2);
+        $valor = self::pisoSeAplica($userId, $chave) ? max(1.0, $valor) : $valor;
+
+        // 🔴 Piso no CUSTO, para qualquer fonte e qualquer plano (D20, 2026-09-14). Vender abaixo
+        // do que a fonte nos custa é prejuízo por chamada, e o catálogo tem caso vivo: medido em
+        // 2026-09-15, `vinculos_societarios` saía a R$ 1,00 — o default de `preco_fonte_default`,
+        // porque ela não tem preço de tabela nem escada — contra R$ 3,00 de custo. Eram R$ 2,00
+        // por consulta, em TODOS os tiers.
+        //
+        // Aqui e não em cada chamador: `precoDe()`, `grupos()` e `precificar()` já passam por este
+        // piso, então fonte nova nasce coberta sem ninguém listar nada.
+        //
+        // ⚠️ Não alcança cortesia, inclusão de plano nem preço ao custo — os três devolvem antes
+        // de chegar neste ponto, e é assim que gratuidade decidida continua sendo gratuidade.
+        return round(max($valor, CustoFonte::de($chave) ?? 0.0), 2);
+    }
+
+    /** Dado pessoal de terceiro: piso próprio, por decisão de 2026-09-10 — ver {@see pisoSeAplica()}. */
+    public static function ehSensivel(string $chave): bool
+    {
+        return array_key_exists($chave, (array) config('advocacia.fontes_sensiveis', []));
     }
 
     /**
@@ -172,12 +220,29 @@ final class AcordoComercial
      * benefício mas não cria assinatura, e essa distinção é a mesma que
      * {@see corporativoAssinado()} já faz: quem não assina não recebe o que a assinatura paga.
      */
-    private static function pisoSeAplica(?int $userId): bool
+    private static function pisoSeAplica(?int $userId, string $chave): bool
     {
-        if ($userId === null) {
-            return true;
-        }
+        // 🔴 Fonte SENSÍVEL guarda o piso em todo plano: é decisão de 2026-09-10, anterior e
+        // independente da escada de preço por fonte (D21, 2026-09-14). O piso ali não protege
+        // margem — existe porque dado pessoal de terceiro (antecedentes, mandado de prisão,
+        // investigação de CPF) não é isca de tabela. A escada nova baixou o preço das fontes
+        // COMUNS; ninguém pediu para baixar o dessas.
+        return self::ehSensivel($chave) || ! self::temAssinaturaPaga($userId);
+    }
 
-        return ! (bool) User::find($userId)?->accountOwner()->subscription?->vigente();
+    /**
+     * O comprador tem assinatura PAGA vigente?
+     *
+     * 🔴 O Gratuito TEM linha de assinatura (plano `free`, status ativa), então "existe assinatura
+     * vigente" não distingue quem paga de quem não paga — e sem olhar o PLANO o Gratuito escapava
+     * do piso, contra a decisão de 2026-09-14. Sem `$userId` a resposta é NÃO: vitrine deslogada e
+     * estimativa administrativa seguem no valor conservador, porque ausência de contexto nunca
+     * pode virar desconto.
+     */
+    private static function temAssinaturaPaga(?int $userId): bool
+    {
+        $assinatura = $userId === null ? null : User::find($userId)?->accountOwner()->subscription;
+
+        return (bool) $assinatura?->vigente() && $assinatura->plan?->codigo !== 'free';
     }
 }

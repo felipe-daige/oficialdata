@@ -138,9 +138,16 @@ function assinarPlanoTeste(\App\Models\User $user, string $codigo = 'essencial')
     return $user;
 }
 
-/** Usuário com assinatura ATIVA no tier informado (pelo `codigo`, nunca pelo nome exibido). */
+/**
+ * Usuário com assinatura ATIVA no tier informado (pelo `codigo`, nunca pelo nome exibido).
+ *
+ * Roda o seeder de planos — é `updateOrCreate`, então chamar várias vezes no mesmo teste é barato
+ * e garante que a escada exista mesmo em arquivo que não semeia por conta própria.
+ */
 function usuarioNoPlano(string $codigo): \App\Models\User
 {
+    (new \Database\Seeders\SubscriptionPlanSeeder)->run();
+
     $user = \App\Models\User::factory()->create();
 
     \App\Models\AccountSubscription::create([

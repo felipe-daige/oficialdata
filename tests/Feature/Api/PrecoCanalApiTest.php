@@ -12,20 +12,7 @@ use Database\Seeders\SubscriptionPlanSeeder;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-function usuarioNoPlano(string $codigo): User
-{
-    (new SubscriptionPlanSeeder)->run();
-
-    $user = User::factory()->create();
-    AccountSubscription::create([
-        'user_id' => $user->id,
-        'subscription_plan_id' => SubscriptionPlan::where('codigo', $codigo)->value('id'),
-        'status' => 'ativa',
-        'ciclo' => 'mensal',
-    ]);
-
-    return $user;
-}
+// `usuarioNoPlano()` é global, em `tests/Pest.php` — a cópia local daqui colidia com ela.
 
 /** As fontes de robô/integração própria publicadas como API nossa — sem as três de repasse. */
 function chavesProprias(): array

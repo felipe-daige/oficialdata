@@ -31,11 +31,12 @@ test('protestos: cada tier paga o seu, e quem não está na escada paga o cheio'
     expect(app(CatalogoFontesAvulsas::class)->precoDe('protestos', [], $user->id))
         ->toBe($esperado);
 })->with([
-    // 🔴 R$ 3,50 é o CUSTO, não o degrau de R$ 4,00 escrito na escada: desde 2026-09-02 o
-    // Corporativo está em `planos_ao_custo` e o `protestos` ganhou linha em `custo_provedor_tabela`,
-    // então o caminho ao custo devolve antes de a escada ser lida. O degrau segue no config como
-    // piso de segurança para o caso de o repasse ao custo ser desligado.
-    'Corporativo (código enterprise) paga o CUSTO' => ['enterprise', 3.50],
+    // 🔴 R$ 4,00 é o DEGRAU da escada, não o custo — e a volta ao degrau é decisão de 2026-09-14
+    // (D7/D21): "ao custo" alcança a InfoSimples, não a Direct Data. Ela tem custo próprio e mais
+    // alto, com escada DEDICADA desenhada sobre ele; capturá-la no repasse vendia por menos do que
+    // a escada cobraria (R$ 4,50 → R$ 3,50 no Escritório, −R$ 1,00 de margem). O piso no custo
+    // (também 2026-09-14) garante que nenhum degrau caia abaixo dos R$ 3,50 que ela custa.
+    'Corporativo (código enterprise) paga o DEGRAU dele' => ['enterprise', 4.00],
     'Escritório (código corporativo)' => ['corporativo', 4.50],
     'Equipe (código escritorio)' => ['escritorio', 5.00],
     'Pro paga o cheio' => ['profissional', 5.90],
@@ -83,10 +84,11 @@ test('protestos: a escada é o preço final — desconto do plano não incide po
     expect($card['preco'])->toBe($esperado)
         ->and($card['preco_cheio'])->toBe(5.90);
 })->with([
-    // Corporativo tem desconto_pct de 25% — é o tier onde a soma indevida aparecia. Hoje ele paga
-    // o custo (R$ 3,50), e o que a linha guarda é o mesmo de antes: 25% sobre esse número seria
-    // R$ 2,63, e nem a cobrança nem a vitrine podem chegar lá.
-    'Corporativo paga o custo, não custo menos 25%' => ['enterprise', 3.50],
+    // Corporativo tem desconto_pct de 25% — é o tier onde a soma indevida aparecia. Desde
+    // 2026-09-14 (D7/D21) a Direct Data fica fora do preço ao custo e volta ao degrau dela
+    // (R$ 4,00, acima do custo de R$ 3,50). O que a linha guarda é o mesmo de sempre: 25% sobre
+    // esse número seria R$ 3,00, abaixo do custo, e nem a cobrança nem a vitrine podem chegar lá.
+    'Corporativo paga o degrau, não degrau menos 25%' => ['enterprise', 4.00],
     'Escritório' => ['corporativo', 4.50],
     'Equipe' => ['escritorio', 5.00],
     // Tier fora da escada paga o CHEIO, sem percentual: foi a decisão ("R$ 5,90 para os demais").

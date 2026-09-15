@@ -28,7 +28,29 @@ class CatalogoFontesAvulsas
             if ($this->acordosMemo[$id] === null && $userId !== null) {
                 // O trial resolve enterprise como benefício, mas não cria assinatura.
                 if (\App\Support\Consultas\AcordoComercial::corporativoAssinado($userId)) {
-                    $this->acordosMemo[$id] = ['modo_consultas' => 'custo'];
+                    // 🔴 Dentro da franquia é CORTESIA; acima dela, CUSTO (D1, D12, D13 —
+                    // 2026-09-14). Acima do teto o modo volta a ser exatamente o que este tier já
+                    // praticava antes de a franquia existir: ela não constrói um caminho novo,
+                    // desliga o caminho novo e cai no atual.
+                    //
+                    // A cortesia entrega DUAS coisas, e a segunda sai de graça:
+                    // `AcordoComercial::regra()` degrada cortesia para `custo` em toda
+                    // `FontePrecoDinamico`, então matrícula, inteiro teor, pesquisa prévia e
+                    // certidão de óbito saem pelo emolumento PURO, margem 0 — a regra de
+                    // emolumento pedida (D5), sem tocar em `margem_onr_pct` nem listar cartório.
+                    //
+                    // ⚠️ Sem franquia declarada, `dentro` é FALSE (`FranquiaConsumo::eixo()`):
+                    // ausência de capability nunca vira cortesia por omissão.
+                    //
+                    // `origem` marca que a condição é do TIER, não negociada — é o que mantém a
+                    // Direct Data fora dela (D7). Quem escreve cortesia num ACORDO está decidindo
+                    // pagar aquele fornecedor, e a salvaguarda não pode trancar a exceção.
+                    $dentro = \App\Support\Consultas\FranquiaConsumo::paraUsuario($userId)['consultas']['dentro'];
+
+                    $this->acordosMemo[$id] = [
+                        'modo_consultas' => $dentro ? 'cortesia' : 'custo',
+                        'origem' => \App\Support\Consultas\AcordoComercial::ORIGEM_TIER,
+                    ];
                 }
             }
         }
