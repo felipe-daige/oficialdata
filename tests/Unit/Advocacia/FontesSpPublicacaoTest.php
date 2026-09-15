@@ -90,6 +90,14 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // escritas no card com peso 4.
         'certidao_tjrs_civel',
         'certidao_tjrs_falencia',
+        // TJDFT, 2026-09-15 — cível e falência pela API pública do NUCER, síncronas, gratuitas,
+        // sem captcha e sem login. Critério de publicação cumprido pelo lado forte: SEIS certidões
+        // reais emitidas e abertas, incluindo os TRÊS vereditos que a origem tem (negativa,
+        // positiva com 313 páginas de processos, e positiva COM EFEITOS NEGATIVOS). Estão aqui
+        // porque `pronta()` exige esta lista; quem SEGURA A VENDA é `advocacia.fontes_janela_admin`,
+        // onde as duas ficam até a decisão comercial sobre o recorte de POLO PASSIVO.
+        'certidao_tjdft_civel',
+        'certidao_tjdft_falencia',
         // TJSP, 2026-08-30: as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao`), sem
         // GOV.BR. Mesmo critério forte do TJMG — não é fixture: os 5 pedidos foram protocolados de
         // verdade e o PDF de cada um foi baixado e conferido contra o `modelo` pedido (certidões

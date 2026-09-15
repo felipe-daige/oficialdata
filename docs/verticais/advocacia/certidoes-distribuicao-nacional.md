@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-14
+atualizado: 2026-09-15
 owner: OficialData
 tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, brasil-salomao]
 ---
@@ -47,7 +47,7 @@ Levantamento de 2026-09-14. Fichas por UF, com URL em cada afirmação, fora do 
 | Escolha estadual **ou** comarca | 1 — GO |
 | **Gratuito confirmado** | **13** |
 | Cobra | 3 — CE (PJ), BA (PJ), SP (reconfirmar os R$ 19,40 de 2015) |
-| Emite a **positiva** | 2 confirmados (PA, DF) · 9 só negativa ou parcial |
+| Emite a **positiva** | 2 confirmados (PA, DF) · 9 só negativa ou parcial. 🟢 **DF PROVADO em 2026-09-15**: positiva de 313 páginas emitida, com os processos listados um a um |
 | **Sem barreira detectada** | **1 — RS** (reconferido 2026-09-14, §2.2). PI tem captcha nos dois canais; no RJ as 2 primeiras telas do assistente não têm captcha e as outras 4 não foram abertas |
 | Login **gov.br** obrigatório | 4 — AC (**ouro/prata**), SC, TO, MS (parcial) |
 | Entrega assíncrona | RN (10 d), RJ (8 d), SC (5 d úteis), CE (3 d úteis) |
@@ -274,6 +274,13 @@ Decisão do dono do produto, virada em mecanismo. Seis estados só emitem a nega
 | **A — certidão** | PDF com fé pública, código de validação e validade | alvo limpo; ou estado que emite positiva (PA, DF) |
 | **B — veredito** | "consta processo" + espelho da resposta, **sem documento** | alvo com processo, nos 6 estados |
 
+🟢 **O DF dispensa o nível B, e é o primeiro a dispensá-lo por CAPACIDADE da origem** (2026-09-15):
+o TJDFT emite as duas certidões com fé pública — a negativa e a positiva, esta com os processos
+listados um a um. Não há veredito a vender sem documento, porque o documento sai nos dois casos.
+⚠️ O que ele tem no lugar é um terceiro desfecho, `aberta` ("Em análise"), quando as partes exigem
+triagem humana: esse **volta INDISPONÍVEL sem cobrar**, porque a triagem existe justamente para
+separar o consultado de homônimos e pode terminar em negativa. A regra abaixo vale inteira para ele.
+
 🔴 **A trava que impede o falso positivo — e é o único bloqueio técnico real desta spec.**
 A fonte só devolve nível B quando consegue **separar recusa-por-ter-processo de recusa-por-erro**
 (origem fora, captcha recusado, CNPJ inexistente, grafia divergente). Se as duas chegarem iguais, ela
@@ -350,7 +357,7 @@ de mandar.
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
 | **RJ** | ⬜ **a construir — caminho livre** | robô próprio no CJE: Capital tem ramo próprio (§2.4), gratuito. hCaptcha no envio (exige proxy) e entrega por e-mail. ⚠️ a revenda paga está fora do ar (`605`, remedido 2026-09-14) | médio |
-| **DF** | ⬜ a construir | gratuito, captcha único, **emite a POSITIVA**, e a "certidão especial" resolve cível + criminal num pedido. ⚠️ cobre só o **polo passivo** | médio |
+| **DF** | 🟢 **CONSTRUÍDO 2026-09-15** (janela de admin) | `certidao_tjdft_civel` + `certidao_tjdft_falencia`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
 ### O resto, por esforço (entra depois das praças)
@@ -372,7 +379,7 @@ Tudo registrado em **`admin_pendencias` #27**.
 | # | Gap | Onde morde |
 |---|---|---|
 | 1 | **Caso positivo** nas 6 UFs só-negativa: recusa-por-processo é distinguível de recusa-por-erro? | §5 — bloqueia o nível B |
-| 2 | **Polo passivo**: confirmado em DF e TO; verificar nos outros 25 | §3.3 — vitrine |
+| 2 | **Polo passivo**: confirmado em DF e TO; verificar nos outros 25. 🟢 No DF já está DECLARADO na vitrine (chip peso 4 nas duas fontes, e a ressalva acompanha os três desfechos do resultado) | §3.3 — vitrine |
 | 3 | **Custo real**: CE (UFIRCE), BA (DAJE), SP (R$ 19,40 de 2015?) | §6 — precificação |
 | 4 | **Granularidade** dos não verificados: PA, RO, SE, ES, RN, SC, AP, PB | §3.3 |
 | 5 | **403 a `curl`** (exigem navegador real): ES, AP, PB, RN, MG | onda 7 |
@@ -410,6 +417,32 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-15** — 🟢 **TJDFT CONSTRUÍDO** (a praça DF, §7): `certidao_tjdft_civel` e
+  `certidao_tjdft_falencia`, PJ, R$ 1,00, **R$ 0,00 de custo**, nascidas em
+  `advocacia.fontes_janela_admin`. O canal do NUCER é uma **API REST pública**
+  (`cnc-api.tjdft.jus.br`), e o contrato inteiro saiu do bundle da SPA ANTES de qualquer chamada:
+  **sem captcha, sem login**, três requisições, emissão **síncrona em 0,34 s**.
+  - **Os TRÊS desfechos foram exercidos contra a origem**, com seis certidões reais e gratuitas:
+    NEGATIVA (as 4 naturezas do CNPJ da casa), **POSITIVA** (BRB cível, **313 páginas / 5.797
+    processos**, cada um com classe, número CNJ, vara e data) e **POSITIVA COM EFEITOS NEGATIVOS**
+    (BRB falência). O terceiro título é a armadilha do CNDT por outra origem — contém as duas
+    palavras, e um `str_contains` ingênuo erraria em qualquer das duas direções.
+  - **A cível cobre "1ª e 2ª Instâncias" num documento só** (impresso no PDF), o que fecha o "não
+    verificado" do levantamento e resolve as DUAS primeiras prioridades do cliente num pedido.
+  - 🟢 **O CNPJ é a chave e quem consulta a Receita é o tribunal** — o inverso do TJRS. CNPJ
+    inexistente é barrado no passo 1 (`500 ErroNaConsultaReceita`) e nunca chega à emissão: não há
+    como fabricar um "nada consta".
+  - ⚠️ Dois achados que mudam o que o cliente compra, escritos nos cards: a certidão cobre **só o
+    POLO PASSIVO** (chip peso 4), e pedido que cai em **análise do NUCER** não sai na hora — volta
+    INDISPONÍVEL sem cobrar, e **não é veredito**.
+  - ⚠️ O acervo do tribunal é **compartilhado**: certidão vigente pedida por terceiro é devolvida em
+    vez de reemitida. O card declara a data quando o documento é de outro dia.
+  - 🔴 A URL do PDF é presignada com **900 s** de vida — o download é in-process, na mesma execução.
+  - 36 testes (3 arquivos) sobre **PDFs reais** + e2e nos três desfechos pelo motor de produção. O
+    e2e achou o que os testes não achariam: o aviso de reaproveitamento saía sobre certidão emitida
+    no mesmo minuto. Medição completa em `assets-privados/recon-certidoes-27-ufs/DF.md` e na memory
+    [[project-tjdft-nucer-api-publica]]. **Próximo: BA** (§7).
 
 - **2026-09-14 (noite)** — 🟢 **TJRS À VENDA**: `certidao_tjrs_civel` (tipo 3)
   e `certidao_tjrs_falencia` (tipo 7), PJ, R$ 1,00, **R$ 0,00 de custo** (3 requisições HTTP, sem

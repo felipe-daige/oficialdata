@@ -368,6 +368,11 @@ class AppServiceProvider extends ServiceProvider
             // `TjrsDistribuicaoFonteBase` antes de mexer em `params()`.
             new \App\Services\Consultas\Fontes\Advocacia\TjrsCivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrsFalenciaFonte,
+            // TJDFT/NUCER (2026-09-15). API pública, síncrona e gratuita; emite a POSITIVA com
+            // os processos listados. 🔴 Cobre só o POLO PASSIVO — ver o docblock da
+            // `TjdftDistribuicaoFonteBase` antes de mexer no card ou em `params()`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjdftCivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjdftFalenciaFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

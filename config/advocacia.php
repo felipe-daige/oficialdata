@@ -146,6 +146,11 @@ $fontesPublicasValidadas = [
     // duas ficam até o primeiro lote real ser conferido na tela.
     'certidao_tjrs_civel',
     'certidao_tjrs_falencia',
+    // TJDFT, 2026-09-15 — API pública do NUCER, síncrona, gratuita e sem captcha. Estão aqui
+    // porque `pronta()` exige esta lista para a fonte executar; quem SEGURA A VENDA é
+    // `fontes_janela_admin`, onde as duas ficam até a decisão comercial. Mesmo par de listas do TJRS.
+    'certidao_tjdft_civel',
+    'certidao_tjdft_falencia',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1060,6 +1065,15 @@ return [
             // de homônimo. As duas coisas estão escritas nos cards, com peso 4, porque mudam o que
             // o cliente compra. Nada a acrescentar aqui: a lista fica vazia de propósito, e é o
             // lugar onde a PRÓXIMA fonte nova nasce.
+            //
+            // 🟡 O TJDFT entrou em 2026-09-15. As seis certidões da medição foram ABERTAS e
+            // CONFERIDAS — as 4 naturezas negativas do CNPJ da casa, a cível POSITIVA do BRB com
+            // 313 páginas e a positiva COM EFEITOS NEGATIVOS da falência —, então o gate técnico
+            // está cumprido. O que falta é a decisão COMERCIAL, porque a medição achou duas coisas
+            // que mudam o que o cliente compra e estão escritas nos cards: a certidão cobre só o
+            // POLO PASSIVO, e pedido que cai em análise do NUCER não sai na hora.
+            'certidao_tjdft_civel',
+            'certidao_tjdft_falencia',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1265,6 +1279,10 @@ return [
         'certidao_tjal_civel' => 'estadual',
         'certidao_tjrs_civel' => 'estadual',
         'certidao_tjrs_falencia' => 'estadual',
+        // O DF não tem comarca: desde 19/09/2014 a emissão destas certidões é atribuição
+        // EXCLUSIVA do TJDFT, e o documento cobre 1ª e 2ª instâncias num arquivo só.
+        'certidao_tjdft_civel' => 'estadual',
+        'certidao_tjdft_falencia' => 'estadual',
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
@@ -3325,6 +3343,61 @@ return [
                     .'pesquisado. Validade de 90 dias declarada no documento.',
             ]],
         ],
+        'certidao_tjdft_civel' => [
+            'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
+                .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
+            'uf_escopo' => ['DF'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só o polo passivo',
+                'peso' => 4,
+                'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO — como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um — classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
+            ], [
+                'rotulo' => 'Todo o DF, 2 graus',
+                'peso' => 2,
+                'texto' => 'Documento ÚNICO para o Distrito Federal inteiro, nos dois graus de jurisdição: desde '
+                    .'2014 a emissão é atribuição exclusiva do TJDFT, e não há divisão por circunscrição. Abrange '
+                    .'ações cíveis, execuções fiscais, execuções e insolvências civis, falências, recuperações '
+                    .'judiciais e extrajudiciais, inventários, interdições, tutelas e curatelas.',
+            ], [
+                'rotulo' => 'Pode ir para análise',
+                'peso' => 3,
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ]],
+        ],
+        'certidao_tjdft_falencia' => [
+            'descricao' => 'Certidão de Distribuição de Falências e Recuperações Judiciais do TJDFT, emitida na hora '
+                .'pelo NUCER. É a certidão que o art. 69, II da Lei 14.133/2021 exige em licitação.',
+            'uf_escopo' => ['DF'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só o polo passivo',
+                'peso' => 4,
+                'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO — como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um — classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
+            ], [
+                'rotulo' => 'A vara especializada',
+                'peso' => 2,
+                'texto' => 'Responde pelo acervo da Vara de Falências, Recuperações Judiciais, Insolvência Civil e '
+                    .'Litígios Empresariais do DF: falência de empresários e sociedades, recuperação judicial e '
+                    .'extrajudicial, habilitação e impugnação de crédito, restituição na falência, extinção das '
+                    .'obrigações do falido, dissolução e liquidação de sociedade. É documento SEPARADO da certidão '
+                    .'cível, que varre os demais órgãos julgadores.',
+            ], [
+                'rotulo' => 'Pode ir para análise',
+                'peso' => 3,
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ]],
+        ],
         'certidao_tjms' => [
             'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
                 .'em até ~3 dias úteis.',
@@ -4114,6 +4187,9 @@ return [
         // R$ 1,00: origem gratuita, sem captcha — o ciclo do TJRS custa R$ 0,00.
         'certidao_tjrs_civel' => 1.00,
         'certidao_tjrs_falencia' => 1.00,
+        // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJDFT custa R$ 0,00.
+        'certidao_tjdft_civel' => 1.00,
+        'certidao_tjdft_falencia' => 1.00,
         'certidao_tjal_criminal' => 2.00,
         'certidao_tjal_falencia' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
@@ -4397,6 +4473,9 @@ return [
         // Medido em 2026-09-14: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjrs_civel' => 0.00,
         'certidao_tjrs_falencia' => 0.00,
+        // Medido em 2026-09-15: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
+        'certidao_tjdft_civel' => 0.00,
+        'certidao_tjdft_falencia' => 0.00,
         'certidao_tjal_criminal' => 0.01,
         'certidao_tjal_falencia' => 0.01,
     ],
@@ -5637,6 +5716,8 @@ return [
         'certidao_tjal_civel' => 'al alagoas maceio processo civel certidao distribuicao',
         'certidao_tjrs_civel' => 'rs rio grande do sul porto alegre processo civel certidao distribuicao alvara folha corrida',
         'certidao_tjrs_falencia' => 'rs rio grande do sul porto alegre falencia concordata recuperacao judicial certidao',
+        'certidao_tjdft_civel' => 'df distrito federal brasilia processo civel certidao distribuicao nada consta nucer tjdft',
+        'certidao_tjdft_falencia' => 'df distrito federal brasilia falencia recuperacao judicial concordata certidao nada consta nucer tjdft',
         'certidao_tjal_criminal' => 'al alagoas maceio processo criminal certidao distribuicao antecedentes',
         'certidao_tjal_falencia' => 'al alagoas maceio falencia insolvencia recuperacao judicial concordata certidao',
     ],
@@ -5670,7 +5751,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

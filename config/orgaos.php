@@ -361,6 +361,15 @@ return [
             'logo' => 'images/orgaos/tcu.png',
             'referencia_url' => 'https://logodownload.org/tcu-logo-tribunal-de-contas-da-uniao-logo/',
         ],
+        'tjdft' => [
+            'nome' => 'Tribunal de Justiça do Distrito Federal e dos Territórios (TJDFT)',
+            'site' => 'https://www.tjdft.jus.br/',
+            // A marca QUADRADA (250x250) que o próprio portal publica como `og:image`, rotulada
+            // "Logo TJDFT". A do cabeçalho é o lockup de 344x100 — 3,4:1, acima do teto de 2,5:1
+            // do slot de 44px, e sairia borrada.
+            'logo' => 'images/orgaos/tjdft.jpg',
+            'referencia_url' => 'https://www.tjdft.jus.br/logo2.jpg',
+        ],
         'tjmg' => [
             'nome' => 'Tribunal de Justiça do Estado de Minas Gerais (TJMG)',
             'site' => 'https://www.tjmg.jus.br/',
@@ -527,6 +536,8 @@ return [
         'certidao_tjms_direta' => 'tjms',
         'certidao_tjrs_civel' => 'tjrs',
         'certidao_tjrs_falencia' => 'tjrs',
+        'certidao_tjdft_civel' => 'tjdft',
+        'certidao_tjdft_falencia' => 'tjdft',
 
         // As duas saem do MTE: o cadastro de empregadores do trabalho escravo é da Secretaria de
         // Inspeção do Trabalho, órgão do ministério.

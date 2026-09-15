@@ -101,7 +101,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -570,6 +570,20 @@ return [
             'timeout' => (int) env('TJRS_CERTIDOES_TIMEOUT', 60),
             // Educação com origem pública gratuita: uma emissão são 3 requisições.
             'pausa_ms' => (int) env('TJRS_CERTIDOES_PAUSA_MS', 500),
+        ],
+        // TJDFT/NUCER — a API pública que emite a "Certidão de Nada Consta" do Distrito
+        // Federal. É a `cnc-api`, não o portal: o `cnc.tjdft.jus.br` é só a SPA Quasar que fala
+        // com ela. Medida em 2026-09-15 respondendo `200` a `curl` do container do app e do
+        // worker, sem captcha, sem login e sem proxy.
+        //
+        // ⚠️ `url` é o gate de emergência desta fonte: vazia, `pronta()` vira false e as duas
+        // certidões saem da venda sem deploy.
+        'tjdft_certidoes' => [
+            'url' => env('TJDFT_CERTIDOES_URL', 'https://cnc-api.tjdft.jus.br'),
+            'timeout' => (int) env('TJDFT_CERTIDOES_TIMEOUT', 60),
+            // São 3 requisições por emissão (identificar, pedir, baixar). A origem é gratuita e
+            // não declara limite; a pausa é educação com serviço público, como no TJRS.
+            'pausa_ms' => (int) env('TJDFT_CERTIDOES_PAUSA_MS', 400),
         ],
 
         /*
@@ -1364,6 +1378,8 @@ return [
         'certidao_tjms_direta' => 'certidoes_judiciais',
         'certidao_tjrs_civel' => 'certidoes_judiciais',
         'certidao_tjrs_falencia' => 'certidoes_judiciais',
+        'certidao_tjdft_civel' => 'certidoes_judiciais',
+        'certidao_tjdft_falencia' => 'certidoes_judiciais',
         'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
         'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
@@ -1582,6 +1598,10 @@ return [
         // cards ficam com o mesmo nome na vitrine e na trilha.
         'certidao_tjrs_civel' => 'Certidão de Distribuição Cível (TJRS)',
         'certidao_tjrs_falencia' => 'Certidão de Falências e Recuperações (TJRS)',
+        // O TJDFT chama os dois de "Certidão de Nada Consta" e separa pelo TIPO pedido; o
+        // rótulo diz o que foi pesquisado, senão os dois cards ficam com o mesmo nome.
+        'certidao_tjdft_civel' => 'Certidão de Distribuição Cível (TJDFT)',
+        'certidao_tjdft_falencia' => 'Certidão de Falências e Recuperações (TJDFT)',
         'certidao_tjrj' => 'Certidão Cível TJRJ',
         // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
         // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
@@ -2270,6 +2290,9 @@ return [
         // R$ 1,00: a origem do TJRS é gratuita e não tem captcha — o ciclo custa R$ 0,00.
         'certidao_tjrs_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRS_CIVEL', 1.00),
         'certidao_tjrs_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRS_FALENCIA', 1.00),
+        // R$ 1,00: a origem do TJDFT é gratuita, síncrona e sem captcha — o ciclo custa R$ 0,00.
+        'certidao_tjdft_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_CIVEL', 1.00),
+        'certidao_tjdft_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_FALENCIA', 1.00),
         'certidao_tjrj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
         'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),

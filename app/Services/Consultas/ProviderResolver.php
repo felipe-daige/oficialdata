@@ -29,6 +29,7 @@ use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
 use App\Services\Consultas\Providers\TcuCertidoesProvider;
+use App\Services\Consultas\Providers\TjdftCertidoesProvider;
 use App\Services\Consultas\Providers\TjrsCertidoesProvider;
 use App\Services\Consultas\Providers\WebCidadaoProvider;
 use App\Services\Consultas\Saude\FonteSaudeService;
@@ -74,6 +75,10 @@ class ProviderResolver
             // Certidões judiciais do TJRS pelo portal público: três requisições, R$ 0,00, sem
             // captcha. A pesquisa é por NOME — ver o docblock do provider antes de mexer.
             'tjrs_certidoes' => app(TjrsCertidoesProvider::class),
+            // Certidões judiciais do TJDFT pela API pública do NUCER: duas requisições para
+            // emitir e uma para baixar, R$ 0,00, sem captcha e sem login. 🔴 O link do PDF expira
+            // em 900s — ver o docblock do provider antes de mexer no fluxo.
+            'tjdft_certidoes' => app(TjdftCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
             // aqui está o contrato comum, com captcha de imagem e a trilha inteira.
