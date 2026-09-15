@@ -270,21 +270,34 @@ Implementação: **`FontePrecoDinamico`** com repasse e margem 0.
 após o pagamento antes de prosseguir. Nesses estados a fonte é **assíncrona de 2 etapas com dinheiro
 já comprometido na etapa 1** — o formato que mais exige trava anti-duplicata.
 
-## 7. Ondas de construção
+## 7. Ordem de construção — **pelas PRAÇAS do cliente, não pelo esforço** (revisto 2026-09-14)
 
-| Onda | Estados | Por quê | Esforço |
+🔴 **Decisão do dono do produto:** a fila deixa de ser "o que é mais fácil" e passa a ser "onde o
+Brasil Salomão atua". As praças são **RJ, SP, MG, BA e DF**; UF pequena só entra depois delas, por
+mais barata que seja. A ordem de esforço continua registrada abaixo porque ela não sumiu — só parou
+de mandar.
+
+### O que falta nas praças
+
+| Praça | Estado hoje | O que falta | Esforço |
 |---|---|---|---|
-| **1** | 🟢 **RS construído** (2026-09-14, em janela de admin) · **PI** · **RJ** | RS sem barreira nenhuma; PI com reCAPTCHA v2 na Plataforma Europa; RJ assíncrono, com granularidade a medir (§2.2) | baixo · médio · médio |
-| **2** | ~~AL, AM~~ | 🟢 **AL entregue em 2026-09-12** (3 certidões, PJ e PF). 🔴 **AM bloqueado na origem**: o `/sco` não oferece modelo nenhum (§2.2) | — |
-| **3** | MT, PA, GO, PE, DF, RO, RR | gratuitos, captcha único (hCaptcha do PA já vencido na JUCER) | médio |
-| **4** | SC, TO, **AC** | gov.br — o projeto já tem credencial por chamada. **AC** é e-SAJ, mas o formulário só abre após login **ouro/prata**: a base SAJ serve, o gate não | médio |
-| **5** | CE, BA | pagos: guia + confirmação 1–24 h, 2 etapas com dinheiro comprometido | alto |
-| **6** | MG, PR | por comarca em escala (296 em MG) | alto |
-| **7** | ES, AP, PB, SE, RN | 403/navegador real + pendências de verificação | alto |
-| **—** | **MA** | **fora**: cível de 1º grau é presencial, por município | — |
+| **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
+| **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
+| **RJ** | ⬜ **a construir — É O PRÓXIMO** | CJE por robô próprio: gratuito, sem cadastro, assíncrono (até 8 dias por e-mail). ⚠️ granularidade a medir (§2.2) | médio |
+| **DF** | ⬜ a construir | gratuito, captcha único, **emite a POSITIVA**, e a "certidão especial" resolve cível + criminal num pedido. ⚠️ cobre só o **polo passivo** | médio |
+| **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
-Ao fim da **onda 3**: **15 estados** no cível. As praças do Brasil Salomão (RJ, SP, MG, BA, DF)
-aparecem nas ondas 1, 2, 3, 5 e 6.
+### O resto, por esforço (entra depois das praças)
+
+| Grupo | Estados | Por quê | Esforço |
+|---|---|---|---|
+| ✅ feito | **RS** (2026-09-14, à venda) · **AL** (2026-09-12) | portal público sem captcha · e-SAJ | — |
+| gratuitos com captcha único | MT, PA, GO, PE, RO, RR | hCaptcha do PA já vencido na JUCER | médio |
+| gov.br | SC, TO, **AC** | credencial por chamada já existe; o AC é e-SAJ atrás de login ouro/prata | médio |
+| pagos | CE | guia + confirmação, como a BA | alto |
+| por comarca em escala | PR | 2º grau é estadual; o 1º é por Ofício Distribuidor | alto |
+| verificação pendente | ES, AP, PB, SE, RN, **PI** | 403/navegador real, conflitos de fluxo. **O PI saiu da onda 1**: é UF pequena, e o canal novo (Plataforma Europa, reCAPTCHA v2) custa mais que o RS sem servir praça nenhuma | alto |
+| **fora** | **MA** · **AM** | MA: cível de 1º grau presencial. AM: o `/sco` não oferece modelo nenhum (§2.2) | — |
 
 ## 8. Gaps — o que falta aferir antes de construir
 
@@ -326,15 +339,19 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **Sem trilha assistida** (Felipe) | estado sem caminho automatizável fica de fora |
 | 2026-09-14 | **Não construir criminal estadual** | Res. CNJ 665/2025 art. 11-12 declara descontinuidade |
 | 2026-09-14 | Granularidade é atributo DECLARADO da fonte | não existe "cível 1º grau nacional" como fonte única |
+| 2026-09-14 | **A fila segue as PRAÇAS do cliente, não o esforço** (Felipe) | RJ → DF → BA; UF pequena entra depois. O PI sai da onda 1 |
+| 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
 
-- **2026-09-14 (noite)** — 🟢 **TJRS construído e em janela de admin**: `certidao_tjrs_civel` (tipo 3)
+- **2026-09-14 (noite)** — 🟢 **TJRS À VENDA**: `certidao_tjrs_civel` (tipo 3)
   e `certidao_tjrs_falencia` (tipo 7), PJ, R$ 1,00, **R$ 0,00 de custo** (3 requisições HTTP, sem
   captcha). Provado nos dois desfechos pelo motor de produção: certidão NEGATIVA com código de
   controle e validade de 90 dias, e a recusa devolvida como INDISPONÍVEL sem cobrar. O smoke de 3
-  alvos do §5 eliminou o nível B no estado. 🔴 **A venda depende de decisão comercial** — a busca é
-  por NOME e a recusa não distingue processo de homônimo (§5).
+  alvos do §5 eliminou o nível B no estado. A venda foi aberta no mesmo dia, por decisão do dono do
+  produto, com as duas ressalvas da medição escritas no card (busca por NOME; recusa que não
+  distingue processo de homônimo). **Na mesma conversa a fila foi repriorizada**: as praças do
+  Brasil Salomão passam à frente do esforço, e o próximo é o **RJ** (§7).
 
 - **2026-09-14 (tarde)** — **Reconferência das ondas 1–2 antes de codar** (§2.2): AL já vendia desde
   09-12; **AM sem modelo online** (sai do escopo); **PI** com captcha nos dois canais e 1ª instância
