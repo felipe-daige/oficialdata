@@ -57,7 +57,23 @@ class VarrerProcessosMonitoradosCommand extends Command
             return self::SUCCESS;
         }
 
-        $r = $varredura->executar($aptos);
+        // Marca a origem no ledger de custo (2026-09-14). Sem isto a varredura grava com `origem`
+        // nula e some da telemetria por conta — e é justamente ela que o medidor da tela precisa
+        // separar do consumo de consulta.
+        //
+        // ⚠️ `accountId` fica de FORA de propósito: a varredura AGRUPA processos de contas
+        // diferentes numa chamada só, então atribuir a chamada a uma conta seria inventar. A
+        // franquia de monitoramento não depende disto — ela se conta em `processos`.
+        $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+        $custo->contexto('monitoramento');
+
+        try {
+            $r = $varredura->executar($aptos);
+        } finally {
+            // O registro é SINGLETON num processo longo: contexto que vaza atribui gasto ao
+            // pedido errado, que é pior do que não atribuir.
+            $custo->esquecerContexto();
+        }
 
         $this->info(sprintf(
             '%d vencidos → %d cobrados → %d chamadas | %d movimentações novas | %d alertas',

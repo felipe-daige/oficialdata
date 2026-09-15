@@ -108,6 +108,22 @@ class PrecoMonitoramento
                 return max(0.0, (float) $escada[$codigo]);
             }
 
+            // Franquia de monitoramento (D16, 2026-09-14): dentro dela a varredura sai R$ 0,00.
+            //
+            // 🔴 Vem ANTES de `planoAoCusto` porque aquele ramo devolve o repasse da fonte e o
+            // topo cairia nele, continuando a pagar. E DEPOIS da escada por fonte de propósito:
+            // `precos_por_plano` é número escrito à mão por fonte e por tier, e a franquia não
+            // pode apagar uma decisão que alguém digitou.
+            //
+            // ⚠️ NÃO reusa `consumoGratuito`: aquele é o liga-desliga da cortesia total de acordo
+            // personalizado, e zeraria monitoramento, vigilância, dossiê e clearance junto.
+            //
+            // A franquia é em PROCESSOS e não em varreduras — a varredura agrupa processos numa
+            // chamada só, e processo é a unidade em que o monitoramento já é vendido.
+            if (\App\Support\Consultas\FranquiaConsumo::paraUsuario($user->id)['processos']['dentro']) {
+                return 0.0;
+            }
+
             // Plano AO CUSTO: paga o repasse da fonte, não a tabela. Vem depois da escada porque
             // lá o robô próprio já está em R$ 0,00 — que é o custo dele. Custo desconhecido cai no
             // preço fixo, nunca em zero.
