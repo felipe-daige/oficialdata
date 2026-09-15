@@ -27,7 +27,7 @@ class ProvedorCusto extends Model
     public const ORIGEM_SMOKE = 'smoke';
 
     protected $fillable = [
-        'provedor', 'slug', 'fonte_chave', 'custo_reais', 'billable',
+        'provedor', 'slug', 'fonte_chave', 'custo_reais', 'preco_cliente_reais', 'billable',
         'code', 'status', 'account_id', 'consulta_lote_id', 'origem', 'created_at',
     ];
 
@@ -35,6 +35,7 @@ class ProvedorCusto extends Model
     {
         return [
             'custo_reais' => 'decimal:4',
+            'preco_cliente_reais' => 'decimal:4',
             'billable' => 'boolean',
             'code' => 'integer',
             'created_at' => 'datetime',
