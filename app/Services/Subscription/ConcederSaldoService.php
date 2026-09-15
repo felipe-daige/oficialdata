@@ -33,7 +33,9 @@ class ConcederSaldoService
             $plan = $sub->plan;
             $user = User::find($sub->user_id);
 
-            $mensal = round($plan->creditos_inclusos, 2);
+            // Saldo CONTRATADO nesta assinatura, não o do plano de hoje (2026-09-15). Sem isto o
+            // congelamento seria decorativo: é este ponto que credita.
+            $mensal = $sub->saldoMensalDevido();
 
             // Proration da troca de plano (marker setado em TrocarPlanoMercadoPago): a 1ª concessão
             // do tier destino reconcilia o ciclo em curso — expira o incluso antigo pro-rata e

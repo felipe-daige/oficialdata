@@ -242,7 +242,10 @@ it('o PDF da trilha é universal: não é gateado por formato de plano', functio
     // nos tiers de ENTRADA (Gratuito e Essencial). Ele é a PEÇA DE ENTREGA da auditoria —
     // travá-lo por plano deixaria quem responde pela conta sem como anexar o registro a um
     // processo ou a uma resposta a titular.
-    [$owner] = contaComColaborador(['painel' => true], 'essencial');
+    // 🔴 O tier de teste é o GRATUITO desde 2026-09-14: na cascata (D2) o Essencial herdou o
+    // `excel` do Pro, então ele deixou de servir para provar que o PDF passa onde o tabular não
+    // passa. O Gratuito continua com `export => []` e é onde a regra realmente aparece.
+    [$owner] = contaComColaborador(['painel' => true], 'free');
 
     $this->actingAs($owner)->get('/app/perfil/equipe/atividade/exportar/pdf')->assertOk();
     $this->actingAs($owner)->get('/app/perfil/equipe/atividade/exportar/xlsx')->assertForbidden();
@@ -260,11 +263,12 @@ it('os formatos tabulares são capability de plano e o PDF é universal', functi
     // Convenção de TODO export do app: `csv` e `excel` são capability; o PDF é `:export` sem
     // formato — universal, com marca d'água nos tiers de entrada. É o que garante que nenhum
     // plano fique sem levar a própria trilha embora.
+    // Desde a cascata de 2026-09-14 (D2) o Essencial tem `csv` E `excel` — herdou o pacote do
+    // Pro. Os dois formatos passam nele.
     [$essencial] = contaComColaborador(['painel' => true], 'essencial');
 
-    // Essencial tem `csv`, não tem `excel`.
     $this->actingAs($essencial)->get('/app/perfil/equipe/atividade/exportar/csv')->assertOk();
-    $this->actingAs($essencial)->get('/app/perfil/equipe/atividade/exportar/xlsx')->assertForbidden();
+    $this->actingAs($essencial)->get('/app/perfil/equipe/atividade/exportar/xlsx')->assertOk();
 
     // Gratuito não tem formato tabular nenhum (`export => []`), e mesmo assim leva o PDF.
     [$free] = contaComColaborador(['painel' => true], 'free');

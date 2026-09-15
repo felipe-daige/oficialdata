@@ -50,6 +50,15 @@ return new class extends Migration
                 $table->timestamp('iniciada_em')->nullable();
                 $table->timestamp('renova_em')->nullable();
                 $table->decimal('creditos_inclusos_saldo', 12, 2)->default(0);
+                // Saldo mensal COMO CONTRATADO nesta assinatura (2026-09-15). Reduzir o saldo do
+                // plano no meio do contrato é downgrade unilateral — o cliente assinou vendo um
+                // número. Gravado na assinatura, o plano novo só vale para quem assina a partir
+                // dele.
+                //
+                // ⚠️ `null` é "não foi gravado, vale o plano"; `0.00` é a decisão de que ESTA
+                // assinatura não recebe saldo. Tratar os dois igual devolveria saldo a quem foi
+                // deliberadamente zerado.
+                $table->decimal('saldo_mensal_contratado', 12, 2)->nullable();
                 $table->decimal('limite_consumo_automatico', 12, 2)->nullable(); // cap do cliente em R$; null = default
                 $table->integer('assentos_extras')->default(0);
                 $table->integer('espaco_extra_pacotes')->default(0); // pacotes de armazenamento extra (add-on mensal via saldo)
