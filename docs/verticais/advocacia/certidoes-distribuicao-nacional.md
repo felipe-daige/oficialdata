@@ -91,6 +91,31 @@ veredito, até alguém provar que a recusa-por-processo é distinguível da recu
 assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (entrega por e-mail) isso
 é falso "nada consta" por construção — a fonte do RJ lê o PDF, não essa heurística.
 
+### 2.3 TJRJ — o assistente do CJE andado até o Resumo (2026-09-14), sem finalizar
+
+Seis telas, e o contrato inteiro dos POSTs foi capturado com o navegador real:
+
+```
+/cadastrarequerente   TipoModelo=CV|CR|AF|FC & add=Continuar
+/validarequerente     TipoPessoa=J & Nome & Documento & Email & Telefone & ImpReq=true&ImpReq=false
+/AdicionarRequerido   TipoPessoa=J & Nome & Documento(formatado) & IndDocumentoNPI=false
+                      & DataNascimento= & NomeMae=Não se Aplica & NomePai=Não se Aplica & add=Adicionar
+/validarequerido      (form vazio — o "Continuar" da lista de itens)
+/validafinalidade     FinalidadeCombo=<id> & CompFinalidade=<texto> & Comarca=<id>
+/resumo               → botão "Gerar Requerimento", atrás de hCaptcha
+```
+
+O que isso estabelece:
+
+| Achado | Consequência |
+|---|---|
+| 🔴 **É POR COMARCA, e a lista NÃO tem a Capital** — 78 comarcas, de Angra dos Reis a Volta Redonda, medidas em dois fluxos independentes (por competência e por assunto) e antes e depois de escolher a finalidade | o canal público do TJRJ cobre o **interior**. A praça do cliente é a Capital, e ela não está aqui. `www4.tjrj.jus.br` redireciona para o mesmo sistema — não há segundo portal |
+| 🔴 **hCaptcha no envio** (sitekey `62febbd2-c2ac-4156-b9d9-e37347e954b5`) | o CapSolver só resolve hCaptcha **com proxy**, e o token nasce amarrado ao IP: o robô tem de sair pelo mesmo proxy ([[project-captcha-corrida-nao-cascata]]) |
+| **Finalidade é obrigatória e a lista muda com a competência** | cível: Adoção, Concurso, Conselho Tutelar, Escritura, Instrução de Processo, Inventário, **Outros (Ação Cível)** = `100` |
+| **Período declarado: 20 anos** | vai para o card |
+| ⚠️ A revenda que já integramos aceita comarca **"Capital"** e finalidade **"Cadastro"** — que **não existe** em nenhuma lista do CJE | ou a InfoSimples usa outro portal do TJRJ, ou outro produto. Reconferir antes de assumir que a revenda cobre a Capital |
+| Requerente e requerido são pessoas diferentes; `ImpReq` copia um no outro | nosso pedido é sempre "requerente = nós, requerido = o alvo" |
+
 ## 3. Decisões de arquitetura
 
 ### 3.1 A unidade é o DOCUMENTO QUE A ORIGEM EMITE, não os 4 do cliente
@@ -283,7 +308,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | ⬜ **a construir — É O PRÓXIMO** | CJE por robô próprio: gratuito, sem cadastro, assíncrono (até 8 dias por e-mail). ⚠️ granularidade a medir (§2.2) | médio |
+| **RJ** | 🔴 **medido, e o portal NÃO cobre a Capital** | ver §2.3 — 78 comarcas do interior, hCaptcha no envio, entrega por e-mail | decisão pendente |
 | **DF** | ⬜ a construir | gratuito, captcha único, **emite a POSITIVA**, e a "certidão especial" resolve cível + criminal num pedido. ⚠️ cobre só o **polo passivo** | médio |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
@@ -316,6 +341,7 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 9 | **AM**: o `/sco` voltar a oferecer modelo, ou existir canal logado que ofereça | reabre o estado (§2.2) |
 | 10 | **RJ**: o que a tela "Onde será a pesquisa" do CJE oferece — todas as comarcas, uma, ou várias? | decide se o RJ é estadual (§3.3) |
 | 11 | **`CertidaoEmailIngestor`** assume "Negativa" quando o e-mail não traz palavra de positiva — vale para TODA fonte de entrega por e-mail, não só o RJ | §5, fora do escopo das ondas 1–2 |
+| 12 | 🔴 **Como se emite certidão cível da COMARCA DA CAPITAL do RJ?** O CJE não a oferece; a revenda aceita "Capital" com uma finalidade que o CJE não tem | decide se o RJ serve a praça (§2.3) |
 
 ## 9. Testes
 
