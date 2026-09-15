@@ -144,6 +144,12 @@ O ramo da Capital tem contrato PRÓPRIO, e não é o mesmo do interior:
 ⚠️ **Teto da origem: 10 requerimentos por dia por REQUERENTE** (escrito na home do CJE) — o mesmo
 problema que o endereço único por pedido resolveu no TJSP ([[project-catchall-endereco-por-pedido]]).
 
+🔴 **E a fonte de revenda que já existe bate nesse teto por construção:** `TjrjPedidoFonte::params()`
+manda `email` = `config('advocacia.email_solicitante')`, a caixa FIXA — não
+`EmailPedidoCertidao::gerar()`. Com o teto de 10/dia por requerente, o 11º pedido de qualquer
+cliente, em qualquer comarca, é recusado pela origem. Trocar por sub-endereço é uma linha, e tem de
+ser feito ANTES de liberar a venda.
+
 ## 3. Decisões de arquitetura
 
 ### 3.1 A unidade é o DOCUMENTO QUE A ORIGEM EMITE, não os 4 do cliente
