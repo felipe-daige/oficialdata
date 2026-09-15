@@ -144,7 +144,14 @@ O ramo da Capital tem contrato PRÓPRIO, e não é o mesmo do interior:
 ⚠️ **Teto da origem: 10 requerimentos por dia por REQUERENTE** (escrito na home do CJE) — o mesmo
 problema que o endereço único por pedido resolveu no TJSP ([[project-catchall-endereco-por-pedido]]).
 
-🔴 **E a fonte de revenda que já existe bate nesse teto por construção:** `TjrjPedidoFonte::params()`
+🔴 **E a revenda do TJRJ segue FORA DO AR — remedido em 2026-09-14.** Um pedido real
+(`tribunal/tjrj/pedido-cert`, Petrobras, comarca Capital, finalidade Cadastro) voltou **`605` —
+"A consulta não foi realizada dentro do tempo de limite de timeout especificado"** —, com
+`billable: false` e **R$ 0,00**: nada foi cobrado, e nada foi protocolado que a origem tenha
+confirmado. É o mesmo diagnóstico do painel desde 2026-08-01, e é por isso que `certidao_tjrj` está
+em `CONSULTAS_FONTES_PAUSADAS`. **Liberar a revenda não é caminho; o robô próprio é.**
+
+🔴 **E ela ainda bate no teto da origem por construção:** `TjrjPedidoFonte::params()`
 manda `email` = `config('advocacia.email_solicitante')`, a caixa FIXA — não
 `EmailPedidoCertidao::gerar()`. Com o teto de 10/dia por requerente, o 11º pedido de qualquer
 cliente, em qualquer comarca, é recusado pela origem. Trocar por sub-endereço é uma linha, e tem de
@@ -342,7 +349,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | 🔴 **medido, e o portal NÃO cobre a Capital** | ver §2.3 — 78 comarcas do interior, hCaptcha no envio, entrega por e-mail | decisão pendente |
+| **RJ** | ⬜ **a construir — caminho livre** | robô próprio no CJE: Capital tem ramo próprio (§2.4), gratuito. hCaptcha no envio (exige proxy) e entrega por e-mail. ⚠️ a revenda paga está fora do ar (`605`, remedido 2026-09-14) | médio |
 | **DF** | ⬜ a construir | gratuito, captcha único, **emite a POSITIVA**, e a "certidão especial" resolve cível + criminal num pedido. ⚠️ cobre só o **polo passivo** | médio |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
