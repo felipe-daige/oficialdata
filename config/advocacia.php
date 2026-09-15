@@ -1054,13 +1054,12 @@ return [
             // conferidas (4944163 cível, 4944164 criminal, 4944165 falência — todas NEGATIVAS,
             // validade de 30 dias, sem custas).
             //
-            // 🔴 O TJRS ENTROU em 2026-09-14. As certidões foram emitidas e lidas, mas o que a
-            // medição achou pede decisão comercial antes da venda: a pesquisa do tribunal é por
-            // NOME (CNPJ inexistente recebeu negativa; o CNPJ real da casa foi recusado), e a
-            // recusa é indistinguível entre ter processo e ter homônimo. Sai da janela quando o
-            // dono do produto decidir, com o lote real conferido na tela.
-            'certidao_tjrs_civel',
-            'certidao_tjrs_falencia',
+            // 🟢 O TJRS entrou e SAIU no mesmo dia (2026-09-14): as duas certidões foram emitidas e
+            // lidas, a recusa foi exercida, e o dono do produto decidiu VENDER sabendo o que a
+            // medição achou — a pesquisa do tribunal é por NOME e a recusa não distingue processo
+            // de homônimo. As duas coisas estão escritas nos cards, com peso 4, porque mudam o que
+            // o cliente compra. Nada a acrescentar aqui: a lista fica vazia de propósito, e é o
+            // lugar onde a PRÓXIMA fonte nova nasce.
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',

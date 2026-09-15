@@ -84,9 +84,10 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         'certidao_tjmg_civel',
         'certidao_tjmg_criminal',
         // TJRS, 2026-09-14 — cível e falência pelo portal público, sem captcha e sem revenda.
-        // Mesmo par de listas: `pronta()` exige esta, e a venda fica presa em
-        // `advocacia.fontes_janela_admin` até o dono do produto decidir sobre o que a medição
-        // achou (a pesquisa do tribunal é por NOME, e a recusa não distingue processo de homônimo).
+        // À VENDA no mesmo dia: os dois desfechos foram exercidos contra a origem (certidão
+        // negativa com código de controle, e a recusa devolvida sem cobrar), e as duas ressalvas
+        // da medição — busca por NOME, recusa que não distingue processo de homônimo — estão
+        // escritas no card com peso 4.
         'certidao_tjrs_civel',
         'certidao_tjrs_falencia',
         // TJSP, 2026-08-30: as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao`), sem

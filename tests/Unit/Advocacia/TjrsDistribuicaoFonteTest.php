@@ -172,7 +172,7 @@ it('fora da lista de liberadas a fonte não está pronta', function () {
     expect((new TjrsCivelFonte)->pronta())->toBeFalse();
 });
 
-it('nasce registrada, precificada, com marca e em janela de admin', function () {
+it('está à venda, precificada e com marca', function () {
     // 🔴 Sem estes registros a fonte cobra e não aparece — [[project-fonte-dado-sem-veredito]],
     // [[feedback-fonte-nova-tem-preco-e-marca-proprios]], [[project-fonte-nasce-em-janela-de-admin]].
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
@@ -180,7 +180,9 @@ it('nasce registrada, precificada, com marca e em janela de admin', function () 
 
     foreach (['certidao_tjrs_civel', 'certidao_tjrs_falencia'] as $chave) {
         expect($registradas)->toContain($chave)
-            ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeTrue()
+            // Aberta em 2026-09-14, por decisão do dono do produto, com os dois desfechos
+            // exercidos e as duas ressalvas da medição escritas no card.
+            ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeFalse()
             ->and($catalogo->precoDe($chave))->toBe(1.00)
             ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
             ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['RS'])
