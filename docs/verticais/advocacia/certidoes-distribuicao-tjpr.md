@@ -92,7 +92,18 @@ que o STF garantiu nas **ADIs 2.259/DF e 3.278/SC** (citadas pelo próprio TJPR 
   responde `200`, e respondeu **de dentro do `oficialdata-rpa-1`** — não há cerca de IP nem WAF de
   puzzle. É o oposto do CNC da CGU ([[project-cnc-cgu-waf-puzzle]]) e custa uma linha.
 
-### 2.5 🔴 O ramo PF do 2º grau está fora
+### 2.5 De quem é o CPF que assina o pedido
+
+O formulário exige **`nome` e `cpf` do solicitante** — e não é o do alvo, é o de quem pede. Como
+terceiro interessado, quem aparece somos nós, e **a certidão imprime quem a requereu**.
+
+É a mesma pergunta que trava as 4 certidões atrás do GOV.BR
+([`certidoes-govbr-eproc.md`](certidoes-govbr-eproc.md)): *de quem é a conta?* Só que aqui ela é
+mais barata, porque não há credencial nem login — é só um par nome/CPF declarado no pedido. Ainda
+assim é **decisão, não detalhe**: precisa ser uma pessoa da casa, sempre a mesma, registrada em
+config como o `email_solicitante` já é. Nunca o CPF do cliente, que não pediu nada à origem.
+
+### 2.6 🔴 O ramo PF do 2º grau está fora
 
 Exige `nomeMae` (obrigatório) **e** o anexo do documento de identidade **da pessoa a ser
 certificada**. Numa investigação de terceiro não temos nenhum dos dois, e inventar não é opção. A
@@ -166,7 +177,7 @@ subclasse fina por ofício (1º e 2º Distribuidor), com o tipo do catálogo com
 ### Fora do corte, por ora
 
 **Londrina** (procuração obrigatória para terceiro — decisão jurídica, não técnica), **3º
-Distribuidor** (cadastro/login), **PF de 2º grau** (§2.5), **Maringá** (site fora do ar), e as ~155
+Distribuidor** (cadastro/login), **PF de 2º grau** (§2.6), **Maringá** (site fora do ar), e as ~155
 comarcas sem canal online.
 
 ## 6. Gaps — o que falta aferir antes da primeira linha
@@ -180,6 +191,7 @@ comarcas sem canal online.
 | 5 | **Polo**: a certidão do TJPR cobre autor e réu, ou só passivo? | ler o PDF emitido | texto da vitrine |
 | 6 | **Recorte temporal** (o 1º grau de Curitiba fala em *"busca até 20 anos"*) | ler o PDF | texto da vitrine |
 | 7 | **Maringá** voltou ao ar? | reconferir | cobertura da onda 2 |
+| 8 | **Qual pessoa da casa assina** o pedido como solicitante (§2.5) | decisão sua, uma vez, e vai para config | o nome impresso na certidão |
 
 ## 7. Log de progresso
 
