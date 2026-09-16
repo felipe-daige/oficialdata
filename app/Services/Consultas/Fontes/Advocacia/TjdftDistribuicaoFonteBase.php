@@ -53,16 +53,32 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
     abstract protected function objeto(): string;
 
     /**
-     * A ressalva de POLO que ESTA certidão carrega, ou `null` quando a origem não declara nenhuma.
+     * As ressalvas que acompanham o RESULTADO desta certidão — o que o cliente precisa saber para
+     * LER o documento que recebeu, não para decidir comprá-lo.
      *
-     * 🔴 Abstrato de propósito, e não um default herdado: a carta de serviço do TJDFT restringe ao
-     * polo passivo a CÍVEL e a de FALÊNCIAS ("referentes à pessoa que figure no polo passivo da
-     * relação processual originária") e **não** diz o mesmo da CRIMINAL nem da ESPECIAL, que falam
-     * em "nome da pessoa a respeito da qual foi solicitada a certidão". Afirmar uma restrição que a
-     * origem não faz é tão errado quanto omitir a que ela faz — faria o cliente descartar como
-     * "meio quadro" uma certidão que é o quadro inteiro. Fonte nova declara a sua.
+     * 🔴 **Existe porque o card não chega aqui.** As `especificidades` de
+     * `advocacia.catalogo_fontes` são lidas só pela vitrine e pela tela de seleção; o
+     * `ResultadoDetalhePresenter` não as enxerga. Quem compra vê o chip ANTES; quem lê o resultado
+     * — e quem recebe o PDF encaminhado, e quem cola o trecho num parecer — vê só esta mensagem.
+     * Ressalva que muda a leitura do veredito e fica apenas no card é ressalva que ninguém lê no
+     * momento em que ela importa.
+     *
+     * 🔴 **Abstrato de propósito**, e não um default herdado, porque as quatro certidões do TJDFT
+     * divergem nas DUAS direções:
+     *  - a CÍVEL e a de FALÊNCIAS restringem-se ao **polo passivo** ("referentes à pessoa que
+     *    figure no polo passivo da relação processual originária"); a CRIMINAL e a ESPECIAL **não**
+     *    ("em nome da pessoa a respeito da qual foi solicitada a certidão"). Afirmar restrição que
+     *    a origem não faz é tão errado quanto omitir a que ela faz;
+     *  - a CRIMINAL só acusa **condenação transitada em julgado**, então a NEGATIVA dela não
+     *    significa "sem processo criminal" — e isso vale também para a metade criminal da ESPECIAL.
+     *
+     * ⚠️ Não se deriva dos chips de peso 4 do card: lá convivem avisos de COMPRA ("esta certidão
+     * contém a cível") com avisos de LEITURA, e repetir os primeiros no resultado seria ruído
+     * depois de a decisão já ter sido tomada.
+     *
+     * @return list<string>
      */
-    abstract protected function ressalvaPolo(): ?string;
+    abstract protected function ressalvasDeLeitura(): array;
 
     public function fornece(): array
     {
@@ -221,11 +237,9 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
             default => 'O TJDFT entregou o documento, mas o título não pôde ser lido. Leia o documento anexo.',
         };
 
-        // 🔴 A ressalva de polo, quando existe, vale nos TRÊS desfechos — é a que mais muda a
-        // leitura da NEGATIVA. Quem não tem ressalva declarada não ganha uma inventada.
-        $ressalva = $this->ressalvaPolo();
-
-        if ($ressalva !== null) {
+        // 🔴 As ressalvas valem nos TRÊS desfechos — são as que mais mudam a leitura da NEGATIVA.
+        // Quem não declara nenhuma não ganha uma inventada.
+        foreach ($this->ressalvasDeLeitura() as $ressalva) {
             $texto .= ' '.$ressalva;
         }
 

@@ -434,6 +434,14 @@ Tudo registrado em **`admin_pendencias` #27**.
     o processo tiver sido arquivado"*. **Alvo com inquérito ou ação penal EM CURSO recebe NEGATIVA.**
     Está no card com peso 4, nas duas fontes que têm metade criminal — é a mesma classe de armadilha
     de [[project-falso-nada-consta-lista]], e quem compra due diligence tem de ler isso ANTES.
+  - 🔴 **O card NÃO sobrevive à compra — e a ressalva que decide tem de estar no RESULTADO.**
+    `advocacia.catalogo_fontes.especificidades` é lido pela vitrine e pela tela de seleção; o
+    `ResultadoDetalhePresenter` **não o enxerga**. A primeira versão da criminal deixava o aviso de
+    condenação só no card, e o resultado dizia apenas *"NADA CONSTA de distribuição de ações
+    criminais"* — que é ficha limpa sobre quem pode ter ação penal em curso. Hoje o contrato é
+    `ressalvasDeLeitura()` (abstrato), as ressalvas entram na mensagem, e um teste guarda o par
+    card↔resultado para eles não divergirem. ⚠️ Aviso de COMPRA ("esta certidão contém a cível")
+    fica fora do resultado de propósito: depois da compra é ruído.
   - 🔴 **A ressalva de POLO deixou de ser global e virou declaração POR FONTE** (`ressalvaPolo()`,
     abstrata de propósito). A carta restringe ao polo passivo a CÍVEL e a de FALÊNCIAS; da CRIMINAL
     e da ESPECIAL ela diz "em nome da pessoa a respeito da qual foi solicitada a certidão", **sem

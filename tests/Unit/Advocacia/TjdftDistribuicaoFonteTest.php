@@ -169,6 +169,60 @@ it('🔴 a ressalva de polo é POR FONTE — a criminal não tem, e não ganha u
         ->and($msg(new TjdftEspecialFonte, 'certidao_tjdft_especial'))->toContain('criminal não tem esse recorte');
 });
 
+it('🔴 a ressalva de CONDENAÇÃO chega ao RESULTADO, não só ao card', function () {
+    // O card não sobrevive à compra: `advocacia.catalogo_fontes.especificidades` é lido pela
+    // vitrine e pela tela de seleção, e o `ResultadoDetalhePresenter` NÃO o enxerga. Quem lê o
+    // resultado — ou recebe o PDF encaminhado, ou cola o trecho num parecer — vê só a mensagem.
+    // Sem esta frase, "NADA CONSTA de distribuição de ações criminais" vira ficha limpa sobre
+    // alguém que pode ter ação penal EM CURSO.
+    $msg = fn ($fonte, $chave, $natureza) => $fonte->normalizar(['data' => [dadosTjdft([
+        'natureza' => $natureza,
+    ])]])[$chave]['mensagem'];
+
+    expect($msg(new TjdftCriminalFonte, 'certidao_tjdft_criminal', 'A??ES CRIMINAIS'))
+        ->toContain('TRANSITADA EM JULGADO')
+        ->and($msg(new TjdftEspecialFonte, 'certidao_tjdft_especial', 'ESPECIAL - A??ES C?VEIS E CRIMINAIS'))
+        ->toContain('TRANSITADA EM JULGADO')
+        // As duas sem metade criminal não ganham a ressalva — ela não se aplica a elas.
+        ->and($msg(new TjdftCivelFonte, 'certidao_tjdft_civel', 'A??ES C?VEIS'))
+        ->not->toContain('TRANSITADA EM JULGADO')
+        ->and($msg(new TjdftFalenciaFonte, 'certidao_tjdft_falencia', 'A??ES DE FAL?NCIAS E RECUPERA??ES JUDICIAIS'))
+        ->not->toContain('TRANSITADA EM JULGADO');
+});
+
+it('🔴 toda ressalva de PESO 4 que é de LEITURA chega ao resultado', function () {
+    // O guard anti-divergência entre o card e o resultado: o que o card promete com peso máximo
+    // sobre COMO LER o documento tem de estar na mensagem. (Aviso de COMPRA — "contém a cível" —
+    // fica de fora de propósito: depois da compra é ruído.)
+    $deLeitura = [
+        'certidao_tjdft_civel' => ['Só o polo passivo' => 'POLO PASSIVO'],
+        'certidao_tjdft_falencia' => ['Só o polo passivo' => 'POLO PASSIVO'],
+        'certidao_tjdft_criminal' => ['Só condenação final' => 'TRANSITADA EM JULGADO'],
+        'certidao_tjdft_especial' => ['Só condenação final' => 'TRANSITADA EM JULGADO'],
+    ];
+    $fontes = [
+        'certidao_tjdft_civel' => [new TjdftCivelFonte, 'A??ES C?VEIS'],
+        'certidao_tjdft_falencia' => [new TjdftFalenciaFonte, 'A??ES DE FAL?NCIAS E RECUPERA??ES JUDICIAIS'],
+        'certidao_tjdft_criminal' => [new TjdftCriminalFonte, 'A??ES CRIMINAIS'],
+        'certidao_tjdft_especial' => [new TjdftEspecialFonte, 'ESPECIAL - A??ES C?VEIS E CRIMINAIS'],
+    ];
+
+    foreach ($deLeitura as $chave => $chips) {
+        [$fonte, $natureza] = $fontes[$chave];
+        $mensagem = $fonte->normalizar(['data' => [dadosTjdft(['natureza' => $natureza])]])[$chave]['mensagem'];
+
+        foreach ($chips as $rotulo => $frase) {
+            $chip = collect(config("advocacia.catalogo_fontes.{$chave}.especificidades"))
+                ->firstWhere('rotulo', $rotulo);
+
+            // ⚠️ `toContain` do Pest trata argumento extra como OUTRA agulha, não como mensagem —
+            // o diagnóstico vai no `toBe`, que aceita, e na própria frase procurada.
+            expect($chip['peso'])->toBe(4, "{$chave}: chip '{$rotulo}' deveria ser peso 4");
+            expect($mensagem)->toContain($frase);
+        }
+    }
+});
+
 it('a ressalva de POLO PASSIVO acompanha os três desfechos', function () {
     // 🔴 É a que mais muda a leitura da NEGATIVA: sem ela o cliente lê "não tem processo" onde o
     // certo é "não é ré em processo nenhum".

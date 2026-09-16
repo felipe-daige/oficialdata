@@ -50,13 +50,19 @@ class TjdftEspecialFonte extends TjdftDistribuicaoFonteBase
     }
 
     /**
-     * A ressalva vale para a METADE cível, não para o documento inteiro — é o que a carta autoriza
-     * dizer: ela restringe ao polo passivo a certidão cível, e não faz recorte na criminal.
+     * Duas, porque o documento tem duas metades e cada uma tem o seu recorte: a cível restringe-se
+     * ao polo passivo (a criminal não), e a criminal só acusa condenação transitada em julgado.
      */
-    protected function ressalvaPolo(): ?string
+    protected function ressalvasDeLeitura(): array
     {
-        return '⚠️ Na parte CÍVEL, a certidão cobre apenas processos em que o consultado figura no '
-            .'POLO PASSIVO (como réu ou requerido) — ela não informa onde a parte é AUTORA. A parte '
-            .'criminal não tem esse recorte.';
+        return [
+            '⚠️ Na parte CÍVEL, a certidão cobre apenas processos em que o consultado figura no '
+                .'POLO PASSIVO (como réu ou requerido) — ela não informa onde a parte é AUTORA. A '
+                .'parte criminal não tem esse recorte.',
+            '🔴 "Negativa" aqui NÃO quer dizer "não tem processo criminal": o TJDFT só acusa '
+                .'quando há SENTENÇA CONDENATÓRIA TRANSITADA EM JULGADO. Inquérito, termo '
+                .'circunstanciado ou ação penal EM CURSO não aparecem nesta certidão — para '
+                .'processo em andamento, o instrumento é a pesquisa processual.',
+        ];
     }
 }
