@@ -33,17 +33,39 @@ final class RessalvaDeLeitura
      */
     public static function de(string $chave): array
     {
-        $frases = [];
+        return array_column(self::itens($chave), 'texto');
+    }
+
+    /**
+     * O mesmo, com o COMPLEMENTO de cada ressalva: a fonte que preenche a lacuna que ela nomeia.
+     *
+     * 🔴 O complemento mora no mesmo chip da frase (campo `complemento`) porque as duas afirmam a
+     * mesma coisa por lados opostos — "esta certidão não cobre X" e "quem cobre X é aquela fonte".
+     * Separados, um envelheceria sem o outro.
+     *
+     * ⚠️ Nem toda ressalva tem complemento, e forçar um seria pior que não ter: a criminal do TJDFT
+     * avisa que processo em curso não aparece, e **não existe** pesquisa processual do TJDFT no
+     * catálogo. O campo fica vazio até existir.
+     *
+     * @return list<array{texto: string, complemento: ?string}>
+     */
+    public static function itens(string $chave): array
+    {
+        $itens = [];
 
         foreach ((array) config('advocacia.catalogo_fontes.'.trim($chave).'.especificidades', []) as $chip) {
             $frase = is_array($chip) ? trim((string) ($chip['leitura'] ?? '')) : '';
 
-            if ($frase !== '' && ! in_array($frase, $frases, true)) {
-                $frases[] = $frase;
+            if ($frase === '' || in_array($frase, array_column($itens, 'texto'), true)) {
+                continue;
             }
+
+            $complemento = trim((string) ($chip['complemento'] ?? ''));
+
+            $itens[] = ['texto' => $frase, 'complemento' => $complemento !== '' ? $complemento : null];
         }
 
-        return $frases;
+        return $itens;
     }
 
     /**
@@ -68,5 +90,19 @@ final class RessalvaDeLeitura
         return in_array($label, ['Indisponível', '—', CertidaoBadge::STATUS_EM_ANDAMENTO], true)
             ? []
             : self::de($chave);
+    }
+
+    /**
+     * As ressalvas que valem para este desfecho, COM o complemento de cada uma.
+     *
+     * @return list<array{texto: string, complemento: ?string}>
+     */
+    public static function itensParaDesfecho(string $chave, ?string $status): array
+    {
+        $frases = self::paraDesfecho($chave, $status);
+
+        return $frases === []
+            ? []
+            : array_values(array_filter(self::itens($chave), fn (array $i) => in_array($i['texto'], $frases, true)));
     }
 }

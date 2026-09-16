@@ -547,7 +547,28 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                             @foreach($bloco['ressalvas_leitura'] as $ressalva)
                                                                 <li class="text-sm leading-relaxed flex gap-2 text-gray-700">
                                                                     <span class="select-none text-gray-500 flex-shrink-0">&rarr;</span>
-                                                                    <span>{{ $ressalva }}</span>
+                                                                    <span>
+                                                                        {{ is_array($ressalva) ? $ressalva['texto'] : $ressalva }}
+                                                                        {{-- O atalho para a fonte que cobre a lacuna. PRÉ-SELECIONA na tela de
+                                                                             consulta (mesmo caminho do alerta de vencimento): o preço e a
+                                                                             confirmação continuam com o cliente. `data-link` porque é rota
+                                                                             /app/*, logo navegação SPA. --}}
+                                                                        @if(!empty($ressalva['acao']))
+                                                                            {{-- O sublinhado fica só no RÓTULO: preço e ressalva de tipo são
+                                                                                 legenda, e sublinhá-los junto dobrava o peso da linha. --}}
+                                                                            <a href="{{ $ressalva['acao']['url'] }}" data-link data-no-active
+                                                                               class="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold no-underline text-gray-800 hover:text-gray-900">
+                                                                                <span class="underline decoration-dotted underline-offset-2">{{ $ressalva['acao']['rotulo'] }}</span>
+                                                                                @if(!is_null($ressalva['acao']['preco']))
+                                                                                    <span class="font-normal text-gray-600">R$ {{ number_format($ressalva['acao']['preco'], 2, ',', '.') }}</span>
+                                                                                @endif
+                                                                                {{-- 🔴 Pesquisa processual NUNCA se anuncia como certidão (lote 324). --}}
+                                                                                @if(!empty($ressalva['acao']['nao_e_certidao']))
+                                                                                    <span class="font-normal text-gray-600">· não é certidão</span>
+                                                                                @endif
+                                                                            </a>
+                                                                        @endif
+                                                                    </span>
                                                                 </li>
                                                             @endforeach
                                                         </ul>

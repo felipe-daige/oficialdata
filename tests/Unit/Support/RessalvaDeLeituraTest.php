@@ -71,6 +71,31 @@ it('toda frase de leitura é curta e pertence a uma fonte registrada', function 
     expect($total)->toBeGreaterThanOrEqual(24);
 });
 
+it('🔴 todo complemento aponta para uma fonte REGISTRADA, e nunca para si mesma', function () {
+    // O complemento é a fonte que cobre a lacuna que a ressalva nomeia. Chave errada no config
+    // viraria um botão que leva a uma tela de seleção sem fonte marcada — pior que não ter botão.
+    $registradas = collect(app(FonteRegistry::class)->todas())->map->chave()->all();
+    $total = 0;
+
+    foreach ((array) config('advocacia.catalogo_fontes', []) as $chave => $meta) {
+        foreach ((array) ($meta['especificidades'] ?? []) as $chip) {
+            $destino = is_array($chip) ? trim((string) ($chip['complemento'] ?? '')) : '';
+
+            if ($destino === '') {
+                continue;
+            }
+
+            $total++;
+            expect($registradas)->toContain($destino)
+                ->and($destino)->not->toBe($chave)
+                // Complemento só existe onde há ressalva: é ela que explica o botão.
+                ->and(trim((string) ($chip['leitura'] ?? '')))->not->toBe('');
+        }
+    }
+
+    expect($total)->toBeGreaterThanOrEqual(10);
+});
+
 it('as famílias que a varredura de 2026-09-16 achou estão todas cobertas', function (string $chave) {
     expect(RessalvaDeLeitura::de($chave))->not->toBe([]);
 })->with([

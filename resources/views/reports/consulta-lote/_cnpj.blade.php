@@ -66,7 +66,8 @@
                             <div class="msg" style="font-style: normal; color: #78350f; background-color: #fffbeb; border-left-color: #f59e0b;">
                                 <strong>Como ler esta certidão:</strong>
                                 @foreach($bloco['ressalvas_leitura'] as $ressalva)
-                                    <div>• {{ $ressalva }}</div>
+                                    {{-- Só o texto: no papel não há atalho para clicar. --}}
+                                    <div>• {{ is_array($ressalva) ? $ressalva['texto'] : $ressalva }}</div>
                                 @endforeach
                             </div>
                         @endif

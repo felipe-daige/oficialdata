@@ -27,7 +27,56 @@ it('certidão entregue com ressalva de leitura ganha a faixa no card', function 
     ], 'certidao_tjsp_civel_2grau');
 
     expect($bloco['ressalvas_leitura'] ?? null)->toBeArray()
-        ->and(implode(' ', $bloco['ressalvas_leitura']))->toContain('Só o 2º grau');
+        ->and($bloco['ressalvas_leitura'][0]['texto'])->toContain('Só o 2º grau');
+});
+
+it('🔴 o atalho leva à fonte que cobre a lacuna — pré-selecionada, nunca comprada', function () {
+    $acao = blocoDoCard([
+        'certidao_tjal_criminal' => ['status' => 'Negativa', 'nada_consta' => true],
+    ], 'certidao_tjal_criminal')['ressalvas_leitura'][0]['acao'];
+
+    // A criminal do TJAL só acusa condenação transitada; quem mostra processo em curso é a
+    // pesquisa processual do mesmo tribunal.
+    expect($acao['url'])->toContain('fonte=tjal_esaj_primeiro_grau')
+        ->and($acao['url'])->toContain('documento=63112970000107')
+        // 🔴 O destino é a tela de SELEÇÃO: o cliente ainda vê o preço e confirma.
+        ->and($acao['url'])->toStartWith('/app/consultas?')
+        ->and($acao['preco'])->toBeFloat()
+        // 🔴 Pesquisa processual NUNCA se anuncia como certidão (lote 324).
+        ->and($acao['nao_e_certidao'])->toBeTrue()
+        ->and($acao['rotulo'])->toStartWith('Pesquisar processos:');
+});
+
+it('o complemento que é CERTIDÃO não se anuncia como pesquisa', function () {
+    $acao = blocoDoCard([
+        'certidao_tjsp_civel_2grau' => ['status' => 'Negativa'],
+    ], 'certidao_tjsp_civel_2grau')['ressalvas_leitura'][0]['acao'];
+
+    expect($acao['rotulo'])->toStartWith('Pedir também:')
+        ->and($acao['nao_e_certidao'])->toBeFalse()
+        ->and($acao['url'])->toContain('fonte=certidao_tjsp_civel');
+});
+
+it('🔴 sem atalho quando a complementar JÁ está no mesmo resultado', function () {
+    // Oferecer o que o cliente acabou de comprar é ruído — e ruído é o que faz a ressalva de
+    // verdade deixar de ser lida.
+    $bloco = blocoDoCard([
+        'certidao_tjsp_civel_2grau' => ['status' => 'Negativa'],
+        'certidao_tjsp_civel' => ['status' => 'Negativa'],
+    ], 'certidao_tjsp_civel_2grau');
+
+    expect($bloco['ressalvas_leitura'][0]['acao'])->toBeNull();
+});
+
+it('🔴 ressalva sem complemento no catálogo não inventa destino', function () {
+    // A criminal do TJDFT avisa que processo em curso não aparece — e NÃO existe pesquisa
+    // processual do TJDFT. Um botão aqui prometeria o que não temos.
+    $itens = blocoDoCard([
+        'certidao_tjdft_criminal' => ['status' => 'Negativa'],
+    ], 'certidao_tjdft_criminal')['ressalvas_leitura'];
+
+    expect($itens[0]['texto'])->toContain('transitada em julgado')
+        ->and($itens[0]['acao'])->toBeNull();
 });
 
 it('fonte que não entregou documento não ganha faixa sobre o alcance dele', function () {

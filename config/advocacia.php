@@ -3244,6 +3244,7 @@ return [
                     .'no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
+                'complemento' => 'tjal_esaj_segundo_grau',
                 'leitura' => 'Não cobre o eproc nem o 2º grau, que exigem certidão própria.',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
@@ -3259,6 +3260,7 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
+                'complemento' => 'tjal_esaj_primeiro_grau',
                 'leitura' => 'Só acusa condenação transitada em julgado: processo criminal em curso não aparece.',
                 'peso' => 3,
                 'texto' => '🔴 Mais ESTREITA que a criminal do TJSP, e o PDF diz isso com todas as letras: a '
@@ -3268,6 +3270,7 @@ return [
                     .'de 30 dias declarada no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
+                'complemento' => 'tjal_esaj_segundo_grau',
                 'leitura' => 'Não cobre o eproc nem o 2º grau, que exigem certidão própria.',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
@@ -3290,6 +3293,7 @@ return [
                     .'escrito. Validade de 30 dias declarada no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
+                'complemento' => 'tjal_esaj_segundo_grau',
                 'leitura' => 'Não cobre o eproc nem o 2º grau, que exigem certidão própria.',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
@@ -3594,6 +3598,7 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'Não cobre 1º grau',
+                    'complemento' => 'certidao_tjsp_civel',
                     'leitura' => 'Só o 2º grau: não responde pelas ações que correm nas comarcas (1º grau).',
                     'peso' => 4,
                     'texto' => 'É a instância recursal: traz o que corre no Tribunal de Justiça, não nas '
@@ -3624,6 +3629,7 @@ return [
                 [
                     // A especificidade que justifica o card existir ao lado do criminal de 1º grau.
                     'rotulo' => 'Não cobre 1º grau',
+                    'complemento' => 'certidao_tjsp_criminal',
                     'leitura' => 'Só o 2º grau: não responde pelas ações que correm nas comarcas (1º grau).',
                     'peso' => 4,
                     'texto' => 'É a instância recursal: traz o que corre no Tribunal de Justiça, não nas '
@@ -3664,6 +3670,7 @@ return [
                     // complementar com a certidão de distribuição Cível em Geral – SAJ SGC."
                     // Conferido na certidão 2502822 (smoke pago de 2026-09-10).
                     'rotulo' => 'Complementa a do SAJ',
+                    'complemento' => 'certidao_tjsp_civel',
                     'leitura' => 'Só o acervo do eproc: o cível do SAJ exige a outra certidão do TJSP.',
                     'texto' => 'O acervo cível do TJSP está dividido em dois sistemas que não se '
                         .'enxergam. Esta certidão responde pelo eproc; a "Certidão de Distribuição '
@@ -3711,6 +3718,7 @@ return [
                     // par cível, conferida na certidão 2515707 (smoke pago de 2026-09-10).
                     // ≤20 chars no rótulo: acima disso o chip do rodapé corta.
                     'rotulo' => 'Complementa a do SAJ',
+                    'complemento' => 'certidao_tjsp_criminal',
                     'leitura' => 'Só o acervo do eproc: o criminal do SAJ exige a outra certidão do TJSP.',
                     'peso' => 4,
                     'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '
@@ -3750,6 +3758,7 @@ return [
                 ],
                 [
                     'rotulo' => 'Só 1º grau',
+                    'complemento' => 'certidao_tjsp_criminal_2grau',
                     'leitura' => 'Só o 1º grau: não responde pelo Tribunal de Justiça (2º grau).',
                     'peso' => 2,
                     'texto' => 'Responde pelas comarcas e turmas recursais, não pelo Tribunal de '
@@ -3860,6 +3869,7 @@ return [
                     // cards de "criminal do TJSP", escolhe UM e leva metade do acervo achando que
                     // levou tudo — foi exatamente o que aconteceu no par CÍVEL.
                     'rotulo' => 'Complementa a eproc',
+                    'complemento' => 'certidao_tjsp_criminal_eproc',
                     'leitura' => 'Só o acervo do SAJ: o criminal do eproc exige a outra certidão do TJSP.',
                     'peso' => 4,
                     'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '

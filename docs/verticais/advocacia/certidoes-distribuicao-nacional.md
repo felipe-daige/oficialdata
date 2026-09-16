@@ -424,6 +424,18 @@ Tudo registrado em **`admin_pendencias` #27**.
 
 ## 11. Log de progresso
 
+- **2026-09-16 (4)** — **A ressalva ganhou ATALHO para a fonte que cobre a lacuna.** O chip declara
+  `complemento` ao lado da frase `leitura` (as duas afirmam a mesma coisa por lados opostos), e o card
+  mostra um link que **pré-seleciona** aquela fonte em `/app/consultas?fonte=…&documento=…` — o mesmo
+  caminho do alerta de vencimento. Preço à vista e confirmação do cliente: fan-out automático segue
+  proibido. 10 destinos: a criminal do TJAL leva à pesquisa processual do 1º grau (o processo em curso
+  que ela não acusa), as do TJSP levam à certidão gêmea que falta. 🔴 **Pesquisa processual nunca se
+  anuncia como certidão** — o rótulo diz "Pesquisar processos … · não é certidão" (lote 324).
+  O atalho some quando a complementar já está no mesmo resultado, quando a fonte está em janela de
+  admin (medido: a criminal de 2º grau do TJSP não aparece) e quando não existe destino — é o caso da
+  **criminal do TJDFT**, que avisa sobre processo em curso e não tem pesquisa processual do DF no
+  catálogo. Essa é a fonte que o atalho pede a seguir.
+
 - **2026-09-16 (3)** — **A ressalva de leitura chegou à TELA e ao PDF, com uma fonte só.** O
   `ResultadoDetalhePresenter` põe `ressalvas_leitura` no bloco (lidas de `RessalvaDeLeitura`, a
   mesma dos e-mails), a view desenha a faixa âmbar **"Como ler esta certidão"** no topo do card, e o

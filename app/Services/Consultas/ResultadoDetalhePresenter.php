@@ -1687,11 +1687,76 @@ class ResultadoDetalhePresenter
                     $bloco['ressalvas_leitura'] = $ressalvas;
                 }
 
+                // 🔴 O ALCANCE da certidão entregue, no topo do card — ver `RessalvaDeLeitura`. O chip
+                // da vitrine não sobrevive à compra, e a mesma frase que já vai nos e-mails de entrega
+                // tem de estar onde o cliente LÊ o resultado: sem ela "Negativa" do TJMG vira "não tem
+                // processo em Minas", e a do 2º grau do TJSP vira "não tem processo no TJSP". Aqui, e
+                // não em cada `bloco*()`, pela mesma razão da falha destacada acima: é a mesma pergunta
+                // em qualquer fonte, e fonte nova que declara `leitura` no chip já nasce coberta.
+                // Chave PRÓPRIA, e não `alerta_interpretacao`: aquele esconde a nota azul da fonte e
+                // traz um "entender por que" que aqui abriria vazio.
+                $ressalvas = \App\Support\RessalvaDeLeitura::itensParaDesfecho(
+                    $chave,
+                    $dados[$chave]['status'] ?? $dados[$chave]['status_consulta'] ?? null,
+                );
+
+                if ($ressalvas !== []) {
+                    $bloco['ressalvas_leitura'] = array_map(
+                        fn (array $item) => $item + ['acao' => $this->acaoComplementar($item['complemento'] ?? null, $dados, $resultado)],
+                        $ressalvas,
+                    );
+                }
+
                 $blocos[] = $this->comParametros($bloco, $chave, $dados);
             }
         }
 
         return array_map(fn (array $bloco) => $this->comLapide($bloco, $dados), $blocos);
+    }
+
+    /**
+     * O atalho da ressalva: a fonte que preenche a lacuna, já marcada na tela de seleção.
+     *
+     * 🔴 **Pré-seleciona, nunca compra.** Vai para `/app/consultas?fonte=…&documento=…` — o mesmo
+     * caminho que o alerta de vencimento usa —, então o cliente ainda vê o preço e confirma. Fan-out
+     * automático é proibido em fonte paga, e um botão que gastasse o saldo a partir de um aviso seria
+     * a pior forma de descobrir isso.
+     *
+     * 🔴 **Pesquisa processual NUNCA se anuncia como certidão** — cicatriz do lote 324, em que o
+     * cliente comprou a pesquisa achando que levava o documento. O rótulo diz o que ele recebe.
+     *
+     * Devolve `null` quando o atalho seria ruído ou promessa falsa: sem complemento declarado
+     * (a criminal do TJDFT avisa sobre processo em curso e não existe pesquisa processual do TJDFT),
+     * fonte fora do ar ou em janela de admin, alvo sem documento, ou — o caso mais comum — quando a
+     * complementar JÁ foi consultada neste mesmo resultado.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array{url: string, rotulo: string, preco: ?float}|null
+     */
+    private function acaoComplementar(?string $complemento, array $dados, ConsultaResultado $resultado): ?array
+    {
+        $complemento = trim((string) $complemento);
+
+        if ($complemento === '' || array_key_exists($complemento, $dados)) {
+            return null;
+        }
+
+        $documento = \App\Support\Documento::normalizar((string) ($resultado->alvo_documento ?? ''));
+        $fonte = $this->registry()->get($complemento);
+
+        if ($documento === '' || $fonte === null || ! $fonte->pronta() || ! \App\Support\JanelaFonte::liberada($complemento)) {
+            return null;
+        }
+
+        $processual = in_array($complemento, (array) config('advocacia.grupos.processual.fontes', []), true);
+        $preco = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe($complemento);
+
+        return [
+            'url' => route('app.consulta.nova', ['fonte' => $complemento, 'documento' => $documento], false),
+            'rotulo' => ($processual ? 'Pesquisar processos: ' : 'Pedir também: ').\App\Support\NomeFonte::de($complemento),
+            'nao_e_certidao' => $processual,
+            'preco' => is_numeric($preco) ? (float) $preco : null,
+        ];
     }
 
     /**
