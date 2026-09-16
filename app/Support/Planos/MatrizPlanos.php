@@ -47,6 +47,8 @@ class MatrizPlanos
         return [
             'Comercial' => [
                 ['saldo', 'Saldo incluso por mês', 'Crédito em reais liberado a cada ciclo, usável em qualquer produto.'],
+                ['franquia_consultas', 'Consultas inclusas por mês', 'Consultas que não consomem saldo. Cada fonte consultada conta uma consulta; certidões de distribuição judicial contam 2 ou 3, porque custam mais caro na origem. Passando da franquia nada é bloqueado — o excedente sai pelo preço de custo.'],
+                ['franquia_processos', 'Processos monitorados inclusos', 'Processos acompanhados sem custo por verificação. Acima da franquia, cada verificação sai pelo preço de custo da fonte — e os tribunais que lemos com robô próprio seguem em R$ 0,00.'],
                 ['preco_avulsa', 'Preço por consulta avulsa (fonte)', 'Fontes pagas e sensíveis têm piso de R$ 1 por fonte após os descontos, no trial e nos demais planos. A assinatura Corporativo cobra preço de custo, incluindo fontes próprias a custo zero. Fontes próprias gratuitas são exceções. Acordos personalizados podem definir cortesia, custo ou preço negociado.'],
                 ['preco_varredura', 'Preço por verificação de monitoramento', 'Preço FIXO por plano de cada verificação de processo — desde 2026-08-22 substitui o desconto percentual do tier, igual para carteira de 1 e de 1.000. No Corporativo é AO CUSTO desde 2026-09-02: você paga o repasse da consulta, R$ 0,00 nos tribunais que lemos com robô próprio e o preço da fonte nos demais. Vale igual na vigilância de partes, que multiplica esse número pelas verificações do mês.'],
                 ['desconto', 'Desconto no restante das consultas avulsas', 'Percentual sobre o que ainda é cobrado por uso fora das duas linhas fixas acima. Não incide sobre emolumento de cartório nem vigilância de parte (preço tabelado próprio).'],
@@ -160,6 +162,14 @@ class MatrizPlanos
                     'saldo' => $plano->creditos_inclusos > 0
                         ? Dinheiro::brl($plano->creditos_inclusos)
                         : false,
+                    // `false` = a linha some para este tier. Franquia ausente é "sem franquia", e
+                    // escrever "0" ali sugeriria um limite de zero, que é outra coisa.
+                    'franquia_consultas' => ($n = $caps['consultas_inclusas_mes'] ?? null) === null
+                        ? false
+                        : number_format((int) $n, 0, ',', '.').'/mês',
+                    'franquia_processos' => ($p = $caps['processos_monitorados_inclusos'] ?? null) === null
+                        ? false
+                        : number_format((int) $p, 0, ',', '.'),
                     // Mesma correção da linha de baixo: no plano AO CUSTO a avulsa também deixou
                     // de ter UM preço. Anunciar R$ 0,40 aqui enquanto a fatura debita R$ 0,24 é a
                     // mesma mentira que a vigilância contava até 2026-09-02.

@@ -177,7 +177,9 @@ it('recusa desconto de tier acima do teto de 50%', function () {
         'cap_desconto_pct' => 90,
     ])->assertSessionHasErrors(['cap_desconto_pct']);
 
-    expect((float) $prof->fresh()->capability('desconto_pct'))->toBe(5.0);
+    // Pro foi de 5% para 12% na cascata de 2026-09-14 (D2) — o que a linha prova é que o valor
+    // inválido foi RECUSADO e o vigente ficou intacto, não o número em si.
+    expect((float) $prof->fresh()->capability('desconto_pct'))->toBe(12.0);
 });
 
 it('a edição do plano reflete no EntitlementService', function () {

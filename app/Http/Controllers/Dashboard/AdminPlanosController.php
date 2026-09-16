@@ -95,6 +95,10 @@ class AdminPlanosController extends Controller
             'cap_frequencia_minima_dias' => ['required', 'integer', 'min:1'],
             'cap_armazenamento_mb' => ['nullable', 'integer', 'min:1', 'max:1048576'],
             'cap_agenda_ics' => ['nullable', 'boolean'],
+            // Franquias do tier (2026-09-14). `nullable` porque só o topo declara — e ausência é
+            // "sem franquia", nunca "ilimitado": quem esquece o campo não cria consumo infinito.
+            'cap_consultas_inclusas_mes' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'cap_processos_monitorados_inclusos' => ['nullable', 'integer', 'min:1', 'max:100000'],
             // Desconto comercial do tier sobre consultas avulsas e mensalidades de monitoramento.
             // Teto de 50%: acima disso a fonte de R$ 1,00 (custo R$ 0,26) sai com margem menor que
             // a do repasse, e o desconto vira prejuízo por engano de digitação.
@@ -155,6 +159,11 @@ class AdminPlanosController extends Controller
                 (float) ($dados['cap_preco_varredura_processo'] ?? 1.00),
                 2,
             ),
+            // Franquias: campo vazio REMOVE a franquia do tier, e é assim que se desliga o
+            // benefício sem deploy. Zero não é valor válido (a validação exige `min:1`), porque
+            // "franquia de zero" e "sem franquia" seriam a mesma coisa escrita de dois jeitos.
+            'consultas_inclusas_mes' => $dados['cap_consultas_inclusas_mes'] ?? null,
+            'processos_monitorados_inclusos' => $dados['cap_processos_monitorados_inclusos'] ?? null,
         ]);
 
         $plano->update([

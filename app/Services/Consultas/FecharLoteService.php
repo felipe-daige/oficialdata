@@ -169,6 +169,14 @@ class FecharLoteService
         // best-effort por dentro e conhece as regras de não mandar (API, usuário que desligou,
         // lote sem desfecho).
         app(\App\Services\Consultas\AvisoConsultaConcluidaService::class)->avisar($lote);
+
+        // Franquia acabando (2026-09-14). Aqui e não no débito: é o fechamento do lote que muda o
+        // consumo contado em `provedor_custos`, e avisar por chamada num lote de 40 geraria 40
+        // avaliações para um único aviso. O notificador tem marcador próprio por ciclo, então
+        // chamar a mais é barato — chamar de menos é o cliente descobrindo pela cobrança.
+        if ($lote?->user !== null) {
+            app(\App\Services\FranquiaNotifier::class)->verificar($lote->user);
+        }
     }
 
     /**
