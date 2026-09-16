@@ -4,6 +4,8 @@ namespace App\Support\Mail;
 
 use App\Support\CertidaoBadge;
 use App\Support\FonteSemVeredito;
+use App\Support\NomeFonte;
+use App\Support\RessalvaDeLeitura;
 
 /**
  * Como o desfecho de UMA fonte é escrito na ficha de um e-mail.
@@ -55,6 +57,46 @@ class VereditoFonte
         }
 
         return $valor;
+    }
+
+    /**
+     * A linha com a marca de ressalva, quando o desfecho tem uma.
+     *
+     * "· ver ressalva" e não um ícone: sobrevive a cliente de e-mail em texto puro e a print, que é
+     * como a linha circula depois — e diz o que fazer, em vez de só sinalizar.
+     */
+    public static function linhaComRessalva(string $chave, ?string $status): string
+    {
+        $linha = self::linha($chave, $status);
+
+        // Espaço INSEPARÁVEL em "· ver ressalva": a coluna do nome da fonte é `nowrap` e empurra a
+        // do veredito para uma quebra, que caía em "Negativa · ver / ressalva" (visto no render de
+        // 2026-09-16). Assim quebra como "Negativa / · ver ressalva", e a marca não se parte.
+        return RessalvaDeLeitura::paraDesfecho($chave, $status) === []
+            ? $linha
+            : $linha." ·\u{00A0}ver\u{00A0}ressalva";
+    }
+
+    /**
+     * As ressalvas de um conjunto de desfechos, agrupadas por NOME da fonte e sem repetir fonte —
+     * o mesmo alcance da cível do TJMG não se explica duas vezes num lote de seis alvos.
+     *
+     * @param  iterable<array{0: string, 1: ?string}>  $desfechos  [chave, status]
+     * @return array<string, list<string>>
+     */
+    public static function ressalvas(iterable $desfechos): array
+    {
+        $porFonte = [];
+
+        foreach ($desfechos as [$chave, $status]) {
+            $frases = RessalvaDeLeitura::paraDesfecho((string) $chave, $status);
+
+            if ($frases !== []) {
+                $porFonte[NomeFonte::de((string) $chave)] = $frases;
+            }
+        }
+
+        return $porFonte;
     }
 
     /** "INDETERMINADO" e "Indeterminada" são a mesma palavra — repetir uma da outra não informa. */

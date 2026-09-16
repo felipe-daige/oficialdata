@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-31
+atualizado: 2026-09-16
 owner: Felipe / Claude
 tags: [plataforma, emails, verticais]
 ---
@@ -89,3 +89,17 @@ em prod). Plano de fases e checkboxes em [`hardening.md`](hardening.md).
   por-vertical (cópia + placar + piso de relevância) e parou de recontar o que o resumo de
   monitoramento das 07h já entregou. Testes: `tests/Feature/Emails/VerticalDoEmailTest.php`
   (12 casos) + 3 casos novos em `ResumoSemanalVisualTest`.
+- 2026-09-16 — 🔴 **Os 4 e-mails que entregam resultado passaram a levar a RESSALVA DE LEITURA de
+  cada fonte.** Antes nenhum levava: a ressalva morava só no chip da vitrine, e os e-mails recebem
+  `chave` + `status`. O pior era a **certidão pronta**, que estampava *"Negativa · Nada consta contra
+  o documento consultado na base do órgão"* em cartão grande sobre uma certidão do TJMG que cobre
+  UMA das 298 comarcas. Mecanismo: campo `leitura` (frase curta, pós-compra) no próprio chip de
+  `advocacia.catalogo_fontes`, lido por `App\Support\RessalvaDeLeitura` (fonte única, molde do
+  `FonteSemVeredito`) e renderizado por `VereditoFonte::linhaComRessalva()` ("· ver ressalva" na
+  linha) + `Blocos::ressalvas()` (bloco âmbar "Como ler estes resultados"). O cartão e o assunto
+  deixam de dizer "nada consta" seco quando há ressalva. 24 frases em 18 fontes (TJDFT, TJMG, TJSP,
+  MPSP, TJRS, TJAL). ⚠️ Achado no render a 400px, **anterior a esta mudança**: o rótulo da
+  `Blocos::ficha` era `white-space: nowrap` e, com nome de fonte longo, empurrava o VEREDITO para
+  fora da tela — no celular nenhuma linha mostrava "Negativa". Hoje só rótulo curto (≤ 20) não
+  quebra. Testes: `tests/Unit/Support/RessalvaDeLeituraTest.php` +
+  `tests/Feature/Emails/RessalvaNosEmailsTest.php`.

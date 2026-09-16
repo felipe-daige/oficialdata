@@ -65,6 +65,10 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         [$total, $irregulares, $pendentes, $comVeredito] = $this->contagem();
         $limpo = $irregulares === 0;
 
+        // 🔴 O alcance de cada certidão entregue — ver `RessalvaDeLeitura`. De TODOS os alvos, não
+        // só dos detalhados: o cartão e o assunto resumem o lote inteiro.
+        $ressalvas = VereditoFonte::ressalvas($this->desfechos());
+
         // 🔴 Sem NENHUMA fonte de veredito, não há o que declarar limpo. Um lote só de fontes de
         // dado (ficha investigativa, veículos, marcas) anunciando **"Nada consta"** afirmaria uma
         // regularidade que fonte nenhuma ali certifica — o mesmo erro do "Apontamentos
@@ -79,7 +83,7 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
 
         [$anexou, $documentos] = $this->anexarKit($mail);
 
-        $mail->subject($this->assunto($irregulares, $semVeredito))
+        $mail->subject($this->assunto($irregulares, $semVeredito, $ressalvas !== []))
             ->greeting('A consulta terminou.')
             ->line($this->aberturaTexto($total, $anexou, $documentos));
 
@@ -105,9 +109,14 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
                     ? 'Resultado da consulta'
                     : ($irregulares === 1 ? 'Fonte com apontamento' : 'Fontes com apontamento')),
                 $limpo
+                    // 🔴 "Nada consta" em cartão grande é a frase que se tira do e-mail e se cola
+                    // num parecer. Quando alguma certidão tem alcance restrito, o cartão tem de
+                    // apontar para ele — senão "nada consta numa comarca" vira "nada consta".
                     ? ($comVeredito === 1
-                        ? 'A fonte consultada não apontou irregularidade.'
-                        : 'Nenhuma das '.$comVeredito.' fontes de regularidade apontou irregularidade.')
+                        ? 'A fonte consultada não apontou irregularidade'
+                            .($ressalvas !== [] ? ' — dentro do alcance descrito na ressalva abaixo.' : '.')
+                        : 'Nenhuma das '.$comVeredito.' fontes de regularidade apontou irregularidade'
+                            .($ressalvas !== [] ? ' — dentro do alcance de cada uma, descrito nas ressalvas abaixo.' : '.'))
                     : 'De '.$consultadas.'. Veja abaixo quais, e confira o documento de cada uma.',
                 $limpo ? Blocos::VERDE : Blocos::VERMELHO,
             ));
@@ -118,6 +127,10 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
             if ($ficha !== null) {
                 $mail->line($ficha);
             }
+        }
+
+        if ($ressalvas !== []) {
+            $mail->line(Blocos::ressalvas($ressalvas));
         }
 
         $ocultos = count($this->alvos) - self::MAX_ALVOS_DETALHADOS;
@@ -188,7 +201,7 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         return $documento !== '' ? $nome.' · '.$documento : $nome;
     }
 
-    private function assunto(int $irregulares, bool $semVeredito): string
+    private function assunto(int $irregulares, bool $semVeredito, bool $comRessalva = false): string
     {
         $alvo = count($this->alvos) === 1 ? trim((string) ($this->alvos[0]['nome'] ?? '')) : '';
 
@@ -203,7 +216,9 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
 
         return $quem.' · '.($irregulares > 0
             ? $irregulares.' '.($irregulares === 1 ? 'apontamento' : 'apontamentos')
-            : 'nada consta');
+            // "(com ressalvas)" e não o texto delas: o assunto é cortado na caixa de entrada. Basta
+            // para quem só lê a lista não arquivar "nada consta" como resposta completa.
+            : ($comRessalva ? 'nada consta (com ressalvas)' : 'nada consta'));
     }
 
     private function aberturaTexto(int $total, bool $anexou, int $documentos): string
@@ -278,6 +293,25 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         return VereditoFonte::badge((string) ($fonte['chave'] ?? ''), $fonte['status'] ?? null);
     }
 
+    /**
+     * Todos os pares (chave, status) do lote.
+     *
+     * @return list<array{0: string, 1: ?string}>
+     */
+    private function desfechos(): array
+    {
+        $pares = [];
+
+        foreach ($this->alvos as $alvo) {
+            foreach ((array) ($alvo['fontes'] ?? []) as $fonte) {
+                $fonte = (array) $fonte;
+                $pares[] = [(string) ($fonte['chave'] ?? ''), $fonte['status'] ?? null];
+            }
+        }
+
+        return $pares;
+    }
+
     /** Uma ficha por alvo: cada fonte com o desfecho que ela devolveu. */
     private function fichaDoAlvo(array $alvo): ?HtmlString
     {
@@ -290,7 +324,7 @@ class ConsultaConcluidaNotification extends Notification implements ShouldQueue
         foreach ($fontes as $fonte) {
             $fonte = (array) $fonte;
             $chave = (string) ($fonte['chave'] ?? '');
-            $linhas[NomeFonte::de($chave)] = VereditoFonte::linha($chave, $fonte['status'] ?? null);
+            $linhas[NomeFonte::de($chave)] = VereditoFonte::linhaComRessalva($chave, $fonte['status'] ?? null);
         }
 
         // Com UM alvo, o cartão logo acima já traz nome e CNPJ: repeti-los aqui faz o leitor ler

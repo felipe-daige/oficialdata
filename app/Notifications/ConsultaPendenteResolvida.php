@@ -139,6 +139,17 @@ class ConsultaPendenteResolvida extends Notification implements ShouldQueue
                 $umaSo ? 'Consulta concluída' : 'Consultas concluídas',
             ));
 
+        // 🔴 O alcance de cada certidão entregue — ver `RessalvaDeLeitura`. Sem isto a linha diria
+        // "Negativa" sobre uma certidão que cobre uma comarca, ou só condenação transitada.
+        $ressalvas = VereditoFonte::ressalvas(array_map(
+            fn (array $i) => [(string) $i['fonte'], $i['status'] ?? null],
+            $this->itens,
+        ));
+
+        if ($ressalvas !== []) {
+            $mail->line(Blocos::ressalvas($ressalvas));
+        }
+
         if ($anexou) {
             $mail->line($documentos === 1
                 // Documento único vai SOLTO — ver `KitDocumentos::anexar()`. Prometer ZIP aqui
@@ -172,6 +183,6 @@ class ConsultaPendenteResolvida extends Notification implements ShouldQueue
             return $documento;
         }
 
-        return VereditoFonte::linha((string) $item['fonte'], $status).' · '.$documento;
+        return VereditoFonte::linhaComRessalva((string) $item['fonte'], $status).' · '.$documento;
     }
 }

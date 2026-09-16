@@ -75,6 +75,17 @@ class ConsultaReexecutadaNotification extends Notification implements ShouldQueu
                 $umaSo ? 'Consulta concluída' : 'Consultas concluídas',
             ));
 
+        // 🔴 O alcance de cada certidão entregue — ver `RessalvaDeLeitura`. Sem isto a linha diria
+        // "Negativa" sobre uma certidão que cobre uma comarca, ou só condenação transitada.
+        $ressalvas = VereditoFonte::ressalvas(array_map(
+            fn (array $i) => [(string) $i['fonte'], $i['status'] ?? null],
+            $this->itens,
+        ));
+
+        if ($ressalvas !== []) {
+            $mail->line(Blocos::ressalvas($ressalvas));
+        }
+
         if ($anexou) {
             $mail->line($documentos === 1
                 ? 'O **documento** vai anexo a este e-mail.'
@@ -108,6 +119,6 @@ class ConsultaReexecutadaNotification extends Notification implements ShouldQueu
             return $documento;
         }
 
-        return VereditoFonte::linha((string) $item['fonte'], $status).' · '.$documento;
+        return VereditoFonte::linhaComRessalva((string) $item['fonte'], $status).' · '.$documento;
     }
 }

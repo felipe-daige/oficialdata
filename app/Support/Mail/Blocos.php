@@ -343,6 +343,38 @@ class Blocos
         );
     }
 
+    /**
+     * "Como ler estes resultados": as ressalvas de ALCANCE de cada fonte entregue.
+     *
+     * 🔴 Âmbar, não azul: não é informação de contexto, é o que impede ler "Negativa" como "não tem
+     * processo" — uma certidão do TJMG cobre uma comarca, a criminal do TJDFT só acusa condenação
+     * transitada. Frases vêm de {@see \App\Support\RessalvaDeLeitura}, nunca escritas aqui.
+     *
+     * @param  array<string, list<string>>  $porFonte  nome da fonte => frases
+     */
+    public static function ressalvas(array $porFonte, string $titulo = 'Como ler estes resultados'): HtmlString
+    {
+        $itens = '';
+
+        foreach ($porFonte as $fonte => $frases) {
+            foreach ($frases as $frase) {
+                $itens .= '<div style="margin-top: 8px; font-size: 13px; color: '.self::TEXTO_SUAVE.'; line-height: 1.55;">'
+                    .'<strong style="color: '.self::TEXTO.';">'.e($fonte).'</strong> — '.e($frase).'</div>';
+            }
+        }
+
+        return new HtmlString(
+            '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
+            .'style="margin: 18px 0 24px 0; border: 1px solid #fde68a; border-radius: 5px; '
+            .'background-color: #fffbeb;"><tr>'
+            .'<td valign="top" style="padding: 16px 18px;">'
+            .'<div style="font-size: 14px; font-weight: 700; color: '.self::AMBAR.'; line-height: 1.4;">'
+            .e($titulo).'</div>'
+            .$itens
+            .'</td></tr></table>'
+        );
+    }
+
     /** Nota de preferências com link secundário, visualmente separada do conteúdo. */
     public static function preferenciasResumo(string $url): HtmlString
     {
@@ -440,9 +472,17 @@ class Blocos
             $fundo = $i % 2 === 0 ? '#ffffff' : self::FUNDO_SUAVE;
             $i++;
 
+            // 🔴 Rótulo LONGO quebra; curto não. Era `white-space: nowrap` para todos, e com nome de
+            // fonte longo ("Certidão Cível Estadual de Minas Gerais (TJMG, por comarca)") a coluna
+            // empurrava o VEREDITO para fora da tela no celular: renderizado a 400px em 2026-09-16,
+            // nenhuma linha da ficha mostrava "Negativa" — o cliente no telefone recebia a lista de
+            // fontes sem o resultado de nenhuma. Liberar todos partia "Razão / social" em duas
+            // linhas; o corte em 20 caracteres é o mesmo teto dos chips da vitrine.
+            $quebra = mb_strlen((string) $rotulo) > 20 ? '' : ' white-space: nowrap;';
+
             $linhas .= '<tr>'
                 .'<td style="padding: 11px 16px; font-size: 13px; color: '.self::TEXTO_SUAVE.'; '
-                .'background-color: '.$fundo.'; white-space: nowrap;">'.e($rotulo).'</td>'
+                .'background-color: '.$fundo.';'.$quebra.'">'.e($rotulo).'</td>'
                 .'<td align="right" style="padding: 11px 16px; font-size: 13px; font-weight: 600; '
                 .'color: '.self::TEXTO.'; background-color: '.$fundo.'; text-align: right;">'.e($valor).'</td>'
                 .'</tr>';

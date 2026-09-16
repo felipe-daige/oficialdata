@@ -91,12 +91,16 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
                     ? 'O **PDF está anexo a este e-mail** e a via oficial também ficou arquivada na sua conta.'
                     : 'Ela já está **arquivada na sua conta**'.($link !== null ? ' — acesse pelo botão abaixo.' : '.')));
 
+        // 🔴 O alcance desta certidão — ver `RessalvaDeLeitura`. Este é o e-mail que mais precisa:
+        // ele estampa "Negativa" em cartão grande e é o documento que o cliente encaminha.
+        $ressalvas = \App\Support\RessalvaDeLeitura::paraDesfecho($this->tipo, $this->statusCertidao);
+
         // O resultado é a informação que o e-mail carrega: fora do corpo do texto, em cartão.
         if ($badge !== null) {
             $mail->line(Blocos::hero(
                 $this->statusCertidao,
                 'Resultado da certidão',
-                $this->leituraDoResultado($badge['label']),
+                $this->leituraDoResultado($badge['label'], $ressalvas !== []),
                 $this->corDoResultado($badge['label']),
             ));
         }
@@ -114,6 +118,10 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
             'Solicitada em' => HoraBr::de($this->solicitadoEm, 'd/m/Y \à\s H:i'),
             'Emitida em' => HoraBr::de($this->concluidoEm, 'd/m/Y \à\s H:i') ?? HoraBr::agora('d/m/Y \à\s H:i'),
         ]), 'Certidão'));
+
+        if ($ressalvas !== []) {
+            $mail->line(Blocos::ressalvas([$fonteLabel => $ressalvas], 'Como ler esta certidão'));
+        }
 
         // Movimentação (12m + total) com a contraparte — contexto de negócio pro contador agir.
         $mov = $this->fichaMovimentacao();
@@ -203,10 +211,13 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
     }
 
     /** Uma linha dizendo o que o resultado significa — o status sozinho não é leitura. */
-    private function leituraDoResultado(string $label): string
+    private function leituraDoResultado(string $label, bool $comRessalva = false): string
     {
         return match ($label) {
-            'Regular' => 'Nada consta contra o documento consultado na base do órgão.',
+            // 🔴 "Nada consta" sem qualificação é a frase que sai do e-mail para o parecer.
+            'Regular' => $comRessalva
+                ? 'Nada consta dentro do alcance desta certidão — leia a ressalva abaixo antes de concluir.'
+                : 'Nada consta contra o documento consultado na base do órgão.',
             'Irregular' => 'Há apontamentos: abra o documento para ver o detalhamento.',
             'Indeterminada' => 'O órgão não conseguiu concluir a emissão online — verifique o documento.',
             default => 'Confira o documento para o teor completo.',

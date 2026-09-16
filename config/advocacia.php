@@ -3119,6 +3119,7 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'MG · por comarca',
+                    'leitura' => 'Vale só para a comarca pesquisada, não para Minas Gerais inteira, e só para processos ativos.',
                     'peso' => 4,
                     'texto' => 'A certidão do TJMG é emitida POR COMARCA, não pelo estado: ela abrange '
                         .'os processos apenas da comarca pesquisada. Escolha a comarca onde o alvo atua '
@@ -3148,6 +3149,7 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'MG · por comarca',
+                    'leitura' => 'Vale só para a comarca pesquisada, não para Minas Gerais inteira, e só para processos ativos.',
                     'peso' => 4,
                     'texto' => 'Mesma regra de comarca da cível. Por tratar de feitos criminais sobre '
                         .'pessoa, exige finalidade declarada e fica registrada na trilha de acesso.',
@@ -3242,6 +3244,7 @@ return [
                     .'no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
+                'leitura' => 'Não cobre o eproc nem o 2º grau, que exigem certidão própria.',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
                     .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
@@ -3256,6 +3259,7 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
+                'leitura' => 'Só acusa condenação transitada em julgado: processo criminal em curso não aparece.',
                 'peso' => 3,
                 'texto' => '🔴 Mais ESTREITA que a criminal do TJSP, e o PDF diz isso com todas as letras: a '
                     .'pesquisa refere-se a AÇÕES CRIMINAIS COM CONDENAÇÃO TRANSITADA EM JULGADO ou '
@@ -3264,6 +3268,7 @@ return [
                     .'de 30 dias declarada no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
+                'leitura' => 'Não cobre o eproc nem o 2º grau, que exigem certidão própria.',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
                     .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
@@ -3285,6 +3290,7 @@ return [
                     .'escrito. Validade de 30 dias declarada no PDF.',
             ], [
                 'rotulo' => 'Sem eproc e 2º grau',
+                'leitura' => 'Não cobre o eproc nem o 2º grau, que exigem certidão própria.',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
                     .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
@@ -3306,6 +3312,7 @@ return [
                     .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
                     .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
@@ -3333,6 +3340,7 @@ return [
                     .'cadastro incompleto, e manda pedir a certidão no Foro. Nesses casos nada é cobrado.',
             ], [
                 'rotulo' => 'Busca pelo nome',
+                'leitura' => 'Pesquisa pelo NOME: o CNPJ impresso na certidão não é validado pelo tribunal.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRS pesquisa pelo NOME informado. O CNPJ é impresso na certidão, mas não é a '
                     .'chave da busca — o próprio documento declara que os dados "são de livre preenchimento e de '
@@ -3355,6 +3363,7 @@ return [
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
+                'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
                 'peso' => 4,
                 'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO — como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
             ], [
@@ -3382,6 +3391,7 @@ return [
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só o polo passivo',
+                'leitura' => 'Só o polo passivo: a certidão não mostra as ações em que a parte é autora.',
                 'peso' => 4,
                 'texto' => '🔴 A certidão do TJDFT cobre APENAS os processos em que o consultado figura no POLO PASSIVO — como réu ou requerido. Ela NÃO mostra as ações em que a parte é AUTORA. Uma negativa aqui quer dizer \"não é ré em processo nenhum no DF\", que não é a mesma coisa que \"não tem processo\".',
             ], [
@@ -3410,6 +3420,7 @@ return [
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
                 'rotulo' => 'Só condenação final',
+                'leitura' => 'Só acusa condenação transitada em julgado: processo criminal em curso não aparece.',
                 'peso' => 4,
                 'texto' => '🔴 \"Negativa\" NÃO quer dizer \"não tem processo criminal\". A carta de serviço do tribunal é explícita: a certidão criminal é negativa quando não há SENTENÇA CONDENATÓRIA TRANSITADA EM JULGADO, ou quando o processo foi arquivado. Alvo com inquérito aberto, termo circunstanciado ou ação penal EM CURSO recebe certidão negativa. Para saber de processo em andamento, a fonte certa é a pesquisa processual, não esta certidão.',
             ], [
@@ -3446,10 +3457,12 @@ return [
                     .'vara especializada e continua sendo pedido à parte.',
             ], [
                 'rotulo' => 'Só condenação final',
+                'leitura' => 'Só acusa condenação transitada em julgado: processo criminal em curso não aparece.',
                 'peso' => 4,
                 'texto' => '🔴 \"Negativa\" NÃO quer dizer \"não tem processo criminal\". A carta de serviço do tribunal é explícita: a certidão criminal é negativa quando não há SENTENÇA CONDENATÓRIA TRANSITADA EM JULGADO, ou quando o processo foi arquivado. Alvo com inquérito aberto, termo circunstanciado ou ação penal EM CURSO recebe certidão negativa. Para saber de processo em andamento, a fonte certa é a pesquisa processual, não esta certidão. Isto vale para a METADE CRIMINAL deste documento.',
             ], [
                 'rotulo' => 'Veredito combinado',
+                'leitura' => 'Veredito combinado: não diz se o que consta é cível ou criminal; na parte cível, só o polo passivo.',
                 'peso' => 3,
                 'texto' => 'O veredito é do documento inteiro: uma certidão POSITIVA aqui significa que consta '
                     .'algo, cível OU criminal, sem dizer de qual lado. Cada processo vem listado no documento '
@@ -3529,6 +3542,7 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'Teor no documento',
+                    'leitura' => 'O teor está no documento: o resultado não separa "consta" de "nada consta".',
                     'peso' => 4,
                     'texto' => 'A certidão sai em PDF com código de validação do MPSP, e o teor está '
                         .'nele. O resultado não traz "consta"/"nada consta" separado: confira no '
@@ -3558,6 +3572,7 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'Não é antecedente',
+                    'leitura' => 'São procedimentos do Ministério Público — não é atestado de antecedentes criminais.',
                     'peso' => 4,
                     'texto' => 'É sobre procedimentos do Ministério Público, que investiga antes da ação '
                         .'penal. Não substitui o atestado de antecedentes criminais da Polícia nem a '
@@ -3579,6 +3594,7 @@ return [
             'especificidades' => [
                 [
                     'rotulo' => 'Não cobre 1º grau',
+                    'leitura' => 'Só o 2º grau: não responde pelas ações que correm nas comarcas (1º grau).',
                     'peso' => 4,
                     'texto' => 'É a instância recursal: traz o que corre no Tribunal de Justiça, não nas '
                         .'comarcas. A certidão de distribuição cível de 1º grau é outro card, e uma '
@@ -3608,6 +3624,7 @@ return [
                 [
                     // A especificidade que justifica o card existir ao lado do criminal de 1º grau.
                     'rotulo' => 'Não cobre 1º grau',
+                    'leitura' => 'Só o 2º grau: não responde pelas ações que correm nas comarcas (1º grau).',
                     'peso' => 4,
                     'texto' => 'É a instância recursal: traz o que corre no Tribunal de Justiça, não nas '
                         .'comarcas. A certidão de distribuição criminal de 1º grau é outro card, e uma '
@@ -3625,6 +3642,7 @@ return [
                 ],
                 [
                     'rotulo' => 'Emitida por nome',
+                    'leitura' => 'Pesquisa pelo nome: nome divergente do cadastro do tribunal pode trazer certidão de outra pessoa.',
                     'peso' => 3,
                     'texto' => 'O tribunal pesquisa pelo nome/razão social informado. Nome divergente do '
                         .'que consta no cadastro do órgão pode produzir certidão sobre outra pessoa — '
@@ -3646,6 +3664,7 @@ return [
                     // complementar com a certidão de distribuição Cível em Geral – SAJ SGC."
                     // Conferido na certidão 2502822 (smoke pago de 2026-09-10).
                     'rotulo' => 'Complementa a do SAJ',
+                    'leitura' => 'Só o acervo do eproc: o cível do SAJ exige a outra certidão do TJSP.',
                     'texto' => 'O acervo cível do TJSP está dividido em dois sistemas que não se '
                         .'enxergam. Esta certidão responde pelo eproc; a "Certidão de Distribuição '
                         .'Cível — SAJ" responde pelo outro. O próprio documento emitido diz, em '
@@ -3692,6 +3711,7 @@ return [
                     // par cível, conferida na certidão 2515707 (smoke pago de 2026-09-10).
                     // ≤20 chars no rótulo: acima disso o chip do rodapé corta.
                     'rotulo' => 'Complementa a do SAJ',
+                    'leitura' => 'Só o acervo do eproc: o criminal do SAJ exige a outra certidão do TJSP.',
                     'peso' => 4,
                     'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '
                         .'enxergam. Esta certidão responde pelo eproc; a "Certidão de Distribuição '
@@ -3721,6 +3741,7 @@ return [
                     // ⚠️ O PDF identifica a PJ por NOME + RAIZ do CNPJ ("Raiz do CNPJ: 63.112.970"),
                     // não pelo número completo. Quem confere o documento precisa saber disso.
                     'rotulo' => 'Emitida por nome',
+                    'leitura' => 'Pesquisa pelo nome: nome divergente do cadastro do tribunal pode trazer certidão de outra pessoa.',
                     'peso' => 2,
                     'texto' => 'O tribunal pesquisa pelo nome/razão social informado e o documento '
                         .'identifica a empresa pelo nome e pela RAIZ do CNPJ, não pelo número '
@@ -3729,6 +3750,7 @@ return [
                 ],
                 [
                     'rotulo' => 'Só 1º grau',
+                    'leitura' => 'Só o 1º grau: não responde pelo Tribunal de Justiça (2º grau).',
                     'peso' => 2,
                     'texto' => 'Responde pelas comarcas e turmas recursais, não pelo Tribunal de '
                         .'Justiça. A instância recursal é outro card ("Certidão de Distribuição '
@@ -3827,6 +3849,7 @@ return [
                 ],
                 [
                     'rotulo' => 'Não é antecedente',
+                    'leitura' => 'Certidão do tribunal sobre ações distribuídas — não é o atestado de antecedentes da SSP-SP.',
                     'peso' => 3,
                     'texto' => 'É certidão do TRIBUNAL, sobre ações distribuídas — não o atestado de '
                         .'antecedentes da SSP-SP, que é a outra consulta do catálogo e exige RG paulista.',
@@ -3837,6 +3860,7 @@ return [
                     // cards de "criminal do TJSP", escolhe UM e leva metade do acervo achando que
                     // levou tudo — foi exatamente o que aconteceu no par CÍVEL.
                     'rotulo' => 'Complementa a eproc',
+                    'leitura' => 'Só o acervo do SAJ: o criminal do eproc exige a outra certidão do TJSP.',
                     'peso' => 4,
                     'texto' => 'O acervo criminal do TJSP está dividido em dois sistemas que não se '
                         .'enxergam. Esta certidão responde pelo SAJ; a "Certidão Criminal TJSP — '
