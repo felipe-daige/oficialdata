@@ -164,6 +164,7 @@ dentro.
 |---|---|
 | [`plataforma/camada-consultas/`](plataforma/camada-consultas/README.md) | **Hub do motor de consultas**: `Fonte`/`FonteRegistry`, provider, progresso SSE, estorno, retry/reconsulta, `saude-fontes/` (breaker + pendura), `status-page/`, comprovantes, paginação paga |
 | [`plataforma/rpa/`](plataforma/rpa/README.md) | **Camada RPA** — portal autenticado como fonte quando não há API. Invariantes, contrato-adapter e checklist de alvo novo; alvo 1 é o ONR/RI Digital |
+| [`plataforma/pagamento-de-custas.md`](plataforma/pagamento-de-custas.md) | ⏳ **Pagar a ORIGEM** quando o pedido só existe depois da guia compensada (PR, BA, CE). Contrato único com `assistido` e `btg`; o Mercado Pago só recebe, não paga |
 | [`plataforma/egresso-e-proxies.md`](plataforma/egresso-e-proxies.md) | **De qual IP cada fonte é falada.** Os dois proxies (navegador × residencial), quem precisa de cada um — 9 TRTs e a CNDT recusam o datacenter — e o método para refazer a medição ao trocar de servidor |
 | [`plataforma/dump-rfb.md`](plataforma/dump-rfb.md) | **Dump da RFB** — quadro societário nacional carregado aqui dentro (banco `rfb`, carga mensal, `rfb:socios-sync`) |
 | [`plataforma/design-system/`](plataforma/design-system/README.md) | DANFE Modernizado — regra visual de toda view autenticada |

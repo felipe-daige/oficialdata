@@ -41,7 +41,7 @@ Levantamento de 2026-09-14. Fichas por UF, com URL em cada afirmação, fora do 
 |---|---|
 | Emitem certidão cível online | **25 de 27** |
 | **Não** emitem a cível online | **1 — MA** (1º grau presencial, por município) |
-| 1º grau ainda não verificado | **1 — PR** (o 2º grau É online e tem item dedicado a PJ) |
+| 1º grau ainda não verificado | ~~1 — PR~~ → **0. MEDIDO em 2026-09-15/16**, e o achado é estrutural: o 1º grau do PR **não é do tribunal**, é do Ofício do Distribuidor de cada comarca (~160, e 6 com site). Ficha própria: [`certidoes-distribuicao-tjpr.md`](certidoes-distribuicao-tjpr.md) |
 | Granularidade **estadual** | **10** — RJ, RS, SP, MT, PE, PI, AL, CE, RR, DF |
 | **Por comarca** | **6** — MG (296), MS, AM (**só Manaus — e 0 modelos**, §2.2), BA, PR, SC(?) |
 | Escolha estadual **ou** comarca | 1 — GO |
@@ -61,7 +61,7 @@ dizia "13 estados sem insumo", porque era o que o catálogo da InfoSimples suger
 
 | UF | O que o provedor sugeria | O que a origem faz |
 |---|---|---|
-| PR | nada (`tjpr/processo` é pesquisa) | portal próprio, fé pública, validade 90 d |
+| PR | nada (`tjpr/processo` é pesquisa) | portal próprio, fé pública, validade 90 d — e, medido em 2026-09-15/16, **duas** origens: 2º grau estadual no TJPR e 1º grau nos Ofícios do Distribuidor ([ficha](certidoes-distribuicao-tjpr.md)) |
 | MT | `primeiro-grau-pf` → "só PF" | PF **e** PJ, 1º **e** 2º grau, cível **e** criminal, **grátis** |
 | PA | `cert-criminal` → "só criminal" | cível **e** criminal, PF **e** PJ, **emite a positiva** |
 | PI | nada | estadual, 1ª e 2ª instância, **sem captcha detectado** |
@@ -327,9 +327,15 @@ certidão. Fonte de nível B entra em `advocacia.grupos.processual`, de onde der
 
 ## 6. Estados que cobram — intermediação
 
-**CE** (PJ, tabela de custas em UFIRCE), **BA** (PJ, DAJE), **SP** (reconfirmar). O molde existe e está
-em produção: é o do ONR/RI Digital — emolumento de terceiro pago pela nossa conta PJ e repassado.
-Implementação: **`FontePrecoDinamico`** com repasse e margem 0.
+**CE** (PJ, tabela de custas em UFIRCE), **BA** (PJ, DAJE), **PR** (PJ **e** terceiro, guia do Funjus —
+medido em 2026-09-15/16, [ficha](certidoes-distribuicao-tjpr.md)), **SP** (reconfirmar). O molde existe
+e está em produção: é o do ONR/RI Digital — emolumento de terceiro pago pela nossa conta PJ e
+repassado. Implementação: **`FontePrecoDinamico`** com repasse e margem 0.
+
+🟢 **O trilho de pagamento virou peça própria**, porque os três pedem o mesmo e nenhum deles deve
+conhecer o banco: [`../../plataforma/pagamento-de-custas.md`](../../plataforma/pagamento-de-custas.md)
+— contrato único com `assistido` e `btg`, trocáveis por `.env`. A guia do PR **aceita PIX**, o que
+tira esses estados do purgatório da compensação bancária.
 
 🔴 **As regras do ONR valem inteiras, e são cicatriz, não opinião:**
 - **Emolumento não estorna** → cobrar ANTES de protocolar, nunca depois;
@@ -368,7 +374,7 @@ de mandar.
 | gratuitos com captcha único | MT, PA, GO, PE, RO, RR | hCaptcha do PA já vencido na JUCER | médio |
 | gov.br | SC, TO, **AC** | credencial por chamada já existe; o AC é e-SAJ atrás de login ouro/prata | médio |
 | pagos | CE | guia + confirmação, como a BA | alto |
-| por comarca em escala | PR | 2º grau é estadual; o 1º é por Ofício Distribuidor | alto |
+| por comarca em escala | PR | **MEDIDO 2026-09-15/16** ([ficha](certidoes-distribuicao-tjpr.md)): o 2º grau é estadual e tem porta oficial de *terceiro interessado*, mas **cobra**; o 1º é dos Ofícios do Distribuidor, com ~155 comarcas sem canal online. Entra junto com a perna de pagamento, que ele compartilha com BA e CE | alto |
 | verificação pendente | ES, AP, PB, SE, RN, **PI** | 403/navegador real, conflitos de fluxo. **O PI saiu da onda 1**: é UF pequena, e o canal novo (Plataforma Europa, reCAPTCHA v2) custa mais que o RS sem servir praça nenhuma | alto |
 | **fora** | **MA** · **AM** | MA: cível de 1º grau presencial. AM: o `/sco` não oferece modelo nenhum (§2.2) | — |
 
