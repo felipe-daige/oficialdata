@@ -14,9 +14,11 @@ return new class extends Migration
             $table->text('nota')->nullable();
             $table->date('lembrar_em')->nullable();
             $table->string('status', 20)->default('aberta');
-            $table->foreignId('criado_por')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('criado_por')->nullable()->constrained('users')->cascadeOnDelete();
             $table->foreignId('resolvido_por')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('resolvido_em')->nullable();
+            $table->string('chave', 120)->nullable()->unique();   // trava anti-duplicata
+            $table->jsonb('dados')->nullable();                   // payload da pendência (ex.: PIX)
             $table->timestamps();
             $table->index('status');
             $table->index('lembrar_em');
