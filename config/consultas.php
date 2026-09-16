@@ -1,6 +1,19 @@
 <?php
 
 return [
+
+    /*
+    | Teto anti-abuso de chamadas por minuto, por CONTA.
+    |
+    | 🔴 Não é limite comercial e não aparece na vitrine — é da mesma classe que rate limit de
+    | login. Protege a ORIGEM, não o caixa: fonte própria custa R$ 0 de provedor, então nenhum teto
+    | em dinheiro a alcança, e o que um cliente em loop gasta é o nosso ACESSO ao tribunal. Portal
+    | de tribunal não tem SLA nem suporte para ligar; quando bloqueia, bloqueia para todos.
+    |
+    | `0` desliga a guarda. Ver `App\Support\Consultas\CadenciaConta`.
+    */
+    'cadencia_max_por_minuto' => (int) env('CONSULTAS_CADENCIA_MAX_POR_MINUTO', 60),
+
     'comprovantes' => [
         // Best-effort: uma falha de arquivamento nunca pode invalidar a consulta já cobrada.
         'arquivar' => (bool) env('CONSULTAS_ARQUIVAR_COMPROVANTES', true),

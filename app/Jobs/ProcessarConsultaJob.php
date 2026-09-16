@@ -176,6 +176,17 @@ class ProcessarConsultaJob implements ShouldQueue
         ComprovanteArquivador $comprovanteArquivador,
         InscricaoMunicipalResolver $imResolver,
     ): void {
+        // Guarda anti-abuso de ORIGEM (2026-09-15). Adiar, nunca falhar: a proteção é nossa, e um
+        // erro na tela seria do cliente. Ver `App\Support\Consultas\CadenciaConta` para o porquê
+        // de a franquia não cobrir este risco.
+        $conta = $this->accountIdDoLote();
+
+        if ($conta !== null && ! app(\App\Support\Consultas\CadenciaConta::class)->permite($conta)) {
+            $this->release(60);
+
+            return;
+        }
+
         $total = count($this->etapas);
         // Etapa inicial: inicializacao. Suprimida quando esta é a 2ª fase de um fluxo maior
         // (clearance completo) — ver $emitirInicializacao.
