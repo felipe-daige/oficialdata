@@ -424,6 +424,12 @@ Tudo registrado em **`admin_pendencias` #27**.
 
 ## 11. Log de progresso
 
+- **2026-09-16 (2)** — 🟢 **DF À VENDA.** As quatro certidões saíram da janela de admin por decisão
+  do dono do produto, com as ressalvas que a medição achou escritas nos cards com peso 4 — polo
+  passivo (cível e falência), condenação transitada em julgado (criminal e especial) e a
+  sobreposição da especial com a cível. As duas primeiras viajam também **no resultado**, porque o
+  card não sobrevive à compra. O **DF vira a 4ª praça vendendo**, junto de SP, MG e RS.
+
 - **2026-09-16** — 🟢 **TJDFT COMPLETO: as 4 certidões que a origem emite**, por decisão do dono do
   produto ("todas que existem"). Somam-se `certidao_tjdft_criminal` e `certidao_tjdft_especial`
   (cível + criminal num documento) às duas do dia anterior, mesmo preço e mesmo custo zero.

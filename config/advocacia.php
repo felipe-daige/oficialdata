@@ -1068,16 +1068,14 @@ return [
             // o cliente compra. Nada a acrescentar aqui: a lista fica vazia de propósito, e é o
             // lugar onde a PRÓXIMA fonte nova nasce.
             //
-            // 🟡 O TJDFT entrou em 2026-09-15. As seis certidões da medição foram ABERTAS e
-            // CONFERIDAS — as 4 naturezas negativas do CNPJ da casa, a cível POSITIVA do BRB com
-            // 313 páginas e a positiva COM EFEITOS NEGATIVOS da falência —, então o gate técnico
-            // está cumprido. O que falta é a decisão COMERCIAL, porque a medição achou duas coisas
-            // que mudam o que o cliente compra e estão escritas nos cards: a certidão cobre só o
-            // POLO PASSIVO, e pedido que cai em análise do NUCER não sai na hora.
-            'certidao_tjdft_civel',
-            'certidao_tjdft_falencia',
-            'certidao_tjdft_criminal',
-            'certidao_tjdft_especial',
+            // 🟢 O TJDFT entrou em 2026-09-15 e SAIU em 2026-09-16, com as QUATRO certidões que a
+            // origem emite abertas e conferidas — as 4 naturezas negativas do CNPJ da casa, a cível
+            // POSITIVA do BRB com 313 páginas e a positiva COM EFEITOS NEGATIVOS da falência. O
+            // dono do produto decidiu VENDER sabendo o que a medição achou, e as três ressalvas que
+            // mudam o que o cliente compra estão nos cards com peso 4 — cobre só o POLO PASSIVO
+            // (cível e falência), a criminal só acusa condenação TRANSITADA EM JULGADO, e a
+            // ESPECIAL contém a cível. As duas primeiras viajam também no RESULTADO, porque o card
+            // não sobrevive à compra.
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -3243,7 +3241,7 @@ return [
                     .'judicial e concordata — para essas, a certidão é outra. Validade de 30 dias declarada '
                     .'no PDF.',
             ], [
-                'rotulo' => 'Não cobre o eproc nem o 2º grau',
+                'rotulo' => 'Sem eproc e 2º grau',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
                     .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
@@ -3257,7 +3255,7 @@ return [
             'uf_escopo_bloqueia' => true,
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
-                'rotulo' => 'Condenação transitada em julgado',
+                'rotulo' => 'Só condenação final',
                 'peso' => 3,
                 'texto' => '🔴 Mais ESTREITA que a criminal do TJSP, e o PDF diz isso com todas as letras: a '
                     .'pesquisa refere-se a AÇÕES CRIMINAIS COM CONDENAÇÃO TRANSITADA EM JULGADO ou '
@@ -3265,7 +3263,7 @@ return [
                     .'aparece aqui — esta certidão não equivale a uma de distribuição criminal. Validade '
                     .'de 30 dias declarada no PDF.',
             ], [
-                'rotulo' => 'Não cobre o eproc nem o 2º grau',
+                'rotulo' => 'Sem eproc e 2º grau',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
                     .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '
@@ -3279,14 +3277,14 @@ return [
             'uf_escopo_bloqueia' => true,
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
-                'rotulo' => 'Só AL, falência e recuperação',
+                'rotulo' => 'Complementa a cível',
                 'peso' => 3,
                 'texto' => 'Certidão do Tribunal de Justiça de Alagoas para AÇÕES DE FALÊNCIA, INSOLVÊNCIA, '
                     .'RECUPERAÇÃO JUDICIAL E EXTRAJUDICIAL E CONCORDATA nas unidades judiciárias do '
                     .'estado. É o complemento obrigatório da certidão cível, que exclui essas ações por '
                     .'escrito. Validade de 30 dias declarada no PDF.',
             ], [
-                'rotulo' => 'Não cobre o eproc nem o 2º grau',
+                'rotulo' => 'Sem eproc e 2º grau',
                 'peso' => 3,
                 'texto' => 'O PDF do TJAL declara, por escrito, que a certidão NÃO contempla processos do '
                     .'Sistema Eproc e NÃO contempla os processos do 2º grau de jurisdição, que exigem '

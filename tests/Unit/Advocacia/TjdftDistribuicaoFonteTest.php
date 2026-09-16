@@ -343,7 +343,7 @@ it('fora da lista de liberadas a fonte não está pronta', function () {
     expect((new TjdftCivelFonte)->pronta())->toBeFalse();
 });
 
-it('está registrada, precificada, com marca — e NASCE em janela de admin', function () {
+it('está registrada, precificada, com marca — e À VENDA', function () {
     // 🔴 Sem estes registros a fonte cobra e não aparece — [[project-fonte-dado-sem-veredito]],
     // [[feedback-fonte-nova-tem-preco-e-marca-proprios]], [[project-fonte-nasce-em-janela-de-admin]].
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
@@ -351,7 +351,10 @@ it('está registrada, precificada, com marca — e NASCE em janela de admin', fu
 
     foreach (['certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial'] as $chave) {
         expect($registradas)->toContain($chave)
-            ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeTrue()
+            // 🟢 Aberta em 2026-09-16, por decisão do dono do produto, com as 4 naturezas
+            // emitidas e conferidas e as ressalvas escritas no card — e, nas que mudam a leitura
+            // do veredito, também na mensagem do resultado.
+            ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeFalse()
             ->and($catalogo->precoDe($chave))->toBe(1.00)
             ->and(config("advocacia.custo_provedor_ciclo.{$chave}"))->toBe(0.00)
             ->and(config("advocacia.catalogo_fontes.{$chave}.uf_escopo"))->toBe(['DF'])

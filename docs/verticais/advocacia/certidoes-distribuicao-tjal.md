@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-12
+atualizado: 2026-09-16
 owner: OficialData
 tags: [advocacia, certidoes, tjal, saj, caminho-proprio, al]
 ---
@@ -141,6 +141,18 @@ protocolado com dado errado sobre alguém. As tabelas são por tribunal (`codigo
 | `certidao_tjal_falencia` | ✅ aberta | ✅ 4944165 | ✅ 4944340 |
 
 Os dois ramos vendem nas três.
+
+## 5.1 Rótulos dos chips encurtados (2026-09-16)
+
+Três rótulos passavam de 20 caracteres e deixavam `CoberturaChipsVitrineTest` vermelho desde
+2026-09-12. Acima desse limite o rodapé do card corta com reticências, e rótulo cortado informa
+menos que nada. **Só o rótulo mudou — o texto do chip está intacto:**
+
+| Antes | Agora | Por quê |
+|---|---|---|
+| Não cobre o eproc nem o 2º grau | **Sem eproc e 2º grau** | mesma promessa, 19 caracteres |
+| Condenação transitada em julgado | **Só condenação final** | mesma grafia da criminal do TJDFT, que tem a mesma regra |
+| Só AL, falência e recuperação | **Complementa a cível** | é como o próprio texto do chip já descreve a certidão ("o complemento obrigatório da certidão cível"), e diz ao comprador o que ele precisa saber: sozinha ela é metade |
 
 ## 6. O que ainda falta
 
