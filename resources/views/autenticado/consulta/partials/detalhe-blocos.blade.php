@@ -525,6 +525,38 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                         </div>
                                     @endif
 
+                                    {{-- COMO LER ESTA CERTIDÃO — o alcance do documento, antes dos itens.
+                                         "Negativa" lida sem isto vira "não tem processo" onde a certidão
+                                         cobre uma comarca, só o 2º grau ou só o polo passivo. Mesma faixa
+                                         âmbar do aviso de interpretação, e pela mesma razão (a leitura
+                                         errada acontece na primeira olhada), mas sem "abrir": cada frase já
+                                         é a explicação inteira. Fonte única: App\Support\RessalvaDeLeitura,
+                                         a mesma dos e-mails de entrega. --}}
+                                    @if(!empty($bloco['ressalvas_leitura']))
+                                        <div data-ressalvas class="rounded overflow-hidden border border-gray-200">
+                                            <div class="px-2.5 py-2" style="background-color:var(--ui-tint-amber-bg);border-left:3px solid var(--ui-tint-amber-border)">
+                                                <div class="flex items-start gap-2">
+                                                    <svg class="h-4 w-4 mt-[1px] flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 17h.01"/>
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+                                                    </svg>
+                                                    <div class="min-w-0 flex-1">
+                                                        <p class="text-sm font-bold leading-snug text-gray-900">Como ler esta certidão</p>
+                                                        <ul class="mt-1.5 space-y-1.5" style="max-width:42rem">
+                                                            @foreach($bloco['ressalvas_leitura'] as $ressalva)
+                                                                <li class="text-sm leading-relaxed flex gap-2 text-gray-700">
+                                                                    <span class="select-none text-gray-500 flex-shrink-0">&rarr;</span>
+                                                                    <span>{{ $ressalva }}</span>
+                                                                </li>
+                                                            @endforeach
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
+
                                     @if(!empty($bloco['itens']))
                                         <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                                             @foreach($bloco['itens'] as $item)
@@ -745,6 +777,15 @@ window.guardarDocumentoConsulta = window.guardarDocumentoConsulta || function (b
                                                 <p class="text-sm font-semibold leading-snug" style="color:var(--ui-tint-amber-text)">{{ $bloco['falha_destacada']['titulo'] }}</p>
                                                 @if(!empty($bloco['mensagem']))
                                                     <p class="text-sm leading-relaxed mt-1" style="color:var(--ui-tint-amber-text); overflow-wrap: anywhere">{{ $bloco['mensagem'] }}</p>
+                                                @endif
+                                                {{-- Falha que o cliente não resolve repetindo (origem fora do ar para todo
+                                                     mundo): a saída é falar com quem consegue destravar. O canal é o
+                                                     suporte TÉCNICO — origem nossa parada é defeito de plataforma, não
+                                                     dúvida comercial. --}}
+                                                @if(!empty($bloco['falha_destacada']['contato_suporte']))
+                                                    @include('autenticado.consulta.partials._contato-admin', [
+                                                        'assunto' => $bloco['titulo'] ?? 'consulta',
+                                                    ])
                                                 @endif
                                             </div>
                                         </div>

@@ -52,34 +52,6 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
     /** Como o card fala do que esta certidão pesquisa, em português. */
     abstract protected function objeto(): string;
 
-    /**
-     * As ressalvas que acompanham o RESULTADO desta certidão — o que o cliente precisa saber para
-     * LER o documento que recebeu, não para decidir comprá-lo.
-     *
-     * 🔴 **Existe porque o card não chega aqui.** As `especificidades` de
-     * `advocacia.catalogo_fontes` são lidas só pela vitrine e pela tela de seleção; o
-     * `ResultadoDetalhePresenter` não as enxerga. Quem compra vê o chip ANTES; quem lê o resultado
-     * — e quem recebe o PDF encaminhado, e quem cola o trecho num parecer — vê só esta mensagem.
-     * Ressalva que muda a leitura do veredito e fica apenas no card é ressalva que ninguém lê no
-     * momento em que ela importa.
-     *
-     * 🔴 **Abstrato de propósito**, e não um default herdado, porque as quatro certidões do TJDFT
-     * divergem nas DUAS direções:
-     *  - a CÍVEL e a de FALÊNCIAS restringem-se ao **polo passivo** ("referentes à pessoa que
-     *    figure no polo passivo da relação processual originária"); a CRIMINAL e a ESPECIAL **não**
-     *    ("em nome da pessoa a respeito da qual foi solicitada a certidão"). Afirmar restrição que
-     *    a origem não faz é tão errado quanto omitir a que ela faz;
-     *  - a CRIMINAL só acusa **condenação transitada em julgado**, então a NEGATIVA dela não
-     *    significa "sem processo criminal" — e isso vale também para a metade criminal da ESPECIAL.
-     *
-     * ⚠️ Não se deriva dos chips de peso 4 do card: lá convivem avisos de COMPRA ("esta certidão
-     * contém a cível") com avisos de LEITURA, e repetir os primeiros no resultado seria ruído
-     * depois de a decisão já ter sido tomada.
-     *
-     * @return list<string>
-     */
-    abstract protected function ressalvasDeLeitura(): array;
-
     public function fornece(): array
     {
         return [$this->chave()];
@@ -237,11 +209,10 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
             default => 'O TJDFT entregou o documento, mas o título não pôde ser lido. Leia o documento anexo.',
         };
 
-        // 🔴 As ressalvas valem nos TRÊS desfechos — são as que mais mudam a leitura da NEGATIVA.
-        // Quem não declara nenhuma não ganha uma inventada.
-        foreach ($this->ressalvasDeLeitura() as $ressalva) {
-            $texto .= ' '.$ressalva;
-        }
+        // ⚠️ As ressalvas de LEITURA (polo passivo, condenação transitada) NÃO entram aqui: moram
+        // no campo `leitura` dos chips e chegam à tela, ao PDF e aos e-mails por
+        // `App\Support\RessalvaDeLeitura`. Escritas também aqui, o card as mostrava duas vezes —
+        // na faixa âmbar e de novo neste parágrafo (visto no render de 2026-09-16).
 
         // O acervo do tribunal é compartilhado: uma certidão vigente pedida por terceiro é
         // devolvida em vez de ser reemitida, e aí a DATA é o que diz o quanto ela está fresca.

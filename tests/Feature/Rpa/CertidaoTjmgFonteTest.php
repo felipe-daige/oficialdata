@@ -122,7 +122,7 @@ it('certidao liberada vira Negativa pelo TITULO do documento, com validade e cod
         ->and($bloco['arquivo_path'])->toBeNull();
 });
 
-it('🔴 o resultado diz QUAL comarca cobre — e que so vale para processos ATIVOS', function () {
+it('🔴 o resultado NOMEIA a comarca, e a ressalva de alcance vem da RessalvaDeLeitura', function () {
     // O card avisa "MG · por comarca" com peso 4, mas `advocacia.catalogo_fontes.especificidades`
     // é lido só pela vitrine e pela tela de seleção: o `ResultadoDetalhePresenter` não o enxerga e
     // o e-mail de entrega leva apenas `chave` + `status`. Enquanto a mensagem era `null`, o
@@ -148,14 +148,17 @@ it('🔴 o resultado diz QUAL comarca cobre — e que so vale para processos ATI
     ])['certidao_tjmg_civel'];
 
     expect($bloco['comarca'])->toBe('BELO HORIZONTE')
-        ->and($bloco['mensagem'])->toContain('POR COMARCA')
         // 🔴 NOMEIA a comarca CERTA: sem o nome o cliente não sabe o que ficou de fora, e com o
         // nome errado é pior ainda. Comparar com o literal esperado, nunca com `$bloco['comarca']`.
         ->and($bloco['mensagem'])->toContain('BELO HORIZONTE')
-        ->and($bloco['mensagem'])->toContain('298')
+        // A ressalva NÃO é repetida na mensagem — o card a mostrava duas vezes (2026-09-16).
+        ->and($bloco['mensagem'])->not->toContain('POR COMARCA');
+
+    // Ela chega à tela, ao PDF e aos e-mails por aqui, nos dois vereditos:
+    $leitura = implode(' ', App\Support\RessalvaDeLeitura::paraDesfecho('certidao_tjmg_civel', $bloco['status']));
+    expect($leitura)->toContain('comarca pesquisada')
         // 🔴 Provimento 355/2018: só feitos em andamento, então não é histórico.
-        ->and($bloco['mensagem'])->toContain('ATIVOS')
-        ->and($bloco['mensagem'])->toContain('355/2018');
+        ->and($leitura)->toContain('processos ativos');
 });
 
 it('a ressalva acompanha a POSITIVA tambem, nao so a negativa', function () {
@@ -175,9 +178,8 @@ it('a ressalva acompanha a POSITIVA tambem, nao so a negativa', function () {
     ])['certidao_tjmg_civel'];
 
     expect($bloco['comarca'])->toBe('UBERLÂNDIA')
-        ->and($bloco['mensagem'])->toContain('POR COMARCA')
         ->and($bloco['mensagem'])->toContain('UBERLÂNDIA')
-        ->and($bloco['mensagem'])->toContain('ATIVOS');
+        ->and(App\Support\RessalvaDeLeitura::paraDesfecho('certidao_tjmg_civel', $bloco['status']))->not->toBe([]);
 });
 
 it('texto ilegivel nunca vira Negativa por omissao', function () {

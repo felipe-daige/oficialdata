@@ -51,23 +51,4 @@ class TjdftCriminalFonte extends TjdftDistribuicaoFonteBase
     {
         return 'ações criminais';
     }
-
-    /**
-     * Sem ressalva de POLO — e a ausência é uma AFIRMAÇÃO, não um esquecimento: a carta restringe
-     * ao polo passivo a cível e a de falências, e da criminal diz "em nome da pessoa a respeito da
-     * qual foi solicitada a certidão" (no crime, o lado que importa é o réu por natureza).
-     *
-     * 🔴 Com ressalva de VEREDITO, que é a que decide aqui: sem ela o resultado diria apenas
-     * "NADA CONSTA de distribuição de ações criminais", e quem lesse — ou recebesse o PDF
-     * encaminhado — concluiria "ficha limpa" sobre alguém que pode ter ação penal em curso.
-     */
-    protected function ressalvasDeLeitura(): array
-    {
-        return [
-            '🔴 "Negativa" aqui NÃO quer dizer "não tem processo criminal": o TJDFT só acusa '
-                .'quando há SENTENÇA CONDENATÓRIA TRANSITADA EM JULGADO. Inquérito, termo '
-                .'circunstanciado ou ação penal EM CURSO não aparecem nesta certidão — para '
-                .'processo em andamento, o instrumento é a pesquisa processual.',
-        ];
-    }
 }

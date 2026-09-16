@@ -203,47 +203,16 @@ abstract class CertidaoTjmgFonte implements Fonte, FonteDocumentoVigente, FonteN
                 'arquivo_rpa' => $baixado ? ($documento['caminhoRelativo'] ?? null) : null,
                 'arquivo_path' => null,
                 'comprovante' => $raw['comprovante']['imagem'] ?? null,
-                // 🔴 Nunca `null`: as duas ressalvas de leitura viajam com o resultado. Ver
-                // `ressalvasDeLeitura()`.
+                // A COMARCA é dado do documento e vai aqui, nomeada: sem o nome o cliente não sabe o
+                // que ficou de fora. As ressalvas de LEITURA (por comarca, só processos ativos)
+                // moram no chip e chegam à tela, ao PDF e aos e-mails por `RessalvaDeLeitura` —
+                // escritas também aqui, o card as mostrava duas vezes (render de 2026-09-16).
                 'mensagem' => trim(($baixado
                     ? ''
                     : 'A certidão foi liberada pelo TJMG, mas o arquivo não pôde ser baixado agora. ')
-                    .$this->ressalvasDeLeitura($comarca)),
+                    .(($comarca ?? '') !== '' ? 'Certidão emitida para a comarca de '.$comarca.'.' : '')) ?: null,
             ],
         ];
-    }
-
-    /**
-     * As duas ressalvas que mudam a LEITURA do documento do TJMG, e que precisam viajar com o
-     * RESULTADO — não só ficar no card.
-     *
-     * 🔴 **O card não sobrevive à compra.** `advocacia.catalogo_fontes.especificidades` é lido pela
-     * vitrine e pela tela de seleção; o `ResultadoDetalhePresenter` não o enxerga, e o e-mail de
-     * entrega leva só `chave` + `status`. Enquanto isto aqui devolvia `null`, o desfecho entregue
-     * era a palavra "Negativa" sozinha — e "Negativa" do TJMG NÃO quer dizer "não tem processo em
-     * Minas Gerais":
-     *
-     *  1. **É por COMARCA.** O próprio PDF diz "abrange os processos apenas da comarca pesquisada".
-     *     São 298 comarcas no estado (`ComarcaTjmg::todas()`), e esta certidão responde por UMA.
-     *     Por isso a frase NOMEIA a comarca: sem o nome, o cliente não tem como saber o que ficou
-     *     de fora nem o que pedir em seguida.
-     *  2. **Só processos ATIVOS.** O PDF cita o Provimento 355/2018: a certidão "somente se refere
-     *     à existência de feitos judiciais em andamento (processos ativos)". Feito já arquivado não
-     *     consta, então ela não é histórico.
-     *
-     * ⚠️ Vale nos DOIS vereditos, não só na negativa — uma positiva também é só daquela comarca.
-     */
-    private function ressalvasDeLeitura(?string $comarca): string
-    {
-        $onde = ($comarca ?? '') !== ''
-            ? 'apenas a comarca de '.$comarca
-            : 'apenas a comarca pesquisada';
-
-        return '⚠️ A certidão do TJMG é POR COMARCA: esta cobre '.$onde.' — uma das '
-            .count(ComarcaTjmg::todas()).' de Minas Gerais —, e não o estado inteiro. Processo '
-            .'distribuído em outra comarca não aparece neste documento. ⚠️ Ela também se refere '
-            .'somente a processos ATIVOS (Provimento 355/2018 do TJMG): feito já arquivado não consta, '
-            .'então ela não responde pelo histórico da parte.';
     }
 
     /** Documento com vigência: alimenta a tabela `certidoes` e os alertas de vencimento. */

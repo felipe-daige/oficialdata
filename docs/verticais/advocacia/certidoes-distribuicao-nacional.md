@@ -424,6 +424,16 @@ Tudo registrado em **`admin_pendencias` #27**.
 
 ## 11. Log de progresso
 
+- **2026-09-16 (3)** — **A ressalva de leitura chegou à TELA e ao PDF, com uma fonte só.** O
+  `ResultadoDetalhePresenter` põe `ressalvas_leitura` no bloco (lidas de `RessalvaDeLeitura`, a
+  mesma dos e-mails), a view desenha a faixa âmbar **"Como ler esta certidão"** no topo do card, e o
+  PDF do lote a imprime. Cobre as 18 fontes com `leitura` no chip — TJSP, MPSP, TJRS e TJAL
+  inclusive, que não mostravam nada. 🔴 O render achou uma **duplicação**: TJDFT e TJMG ainda
+  escreviam a ressalva na mensagem, e o card a exibia duas vezes. A fonte parou de escrever;
+  `ressalvasDeLeitura()` saiu das 5 classes, e a mensagem do TJMG ficou só com o fato do documento
+  ("emitida para a comarca de BELO HORIZONTE"). ⚠️ Nos cards FECHADOS a faixa não aparece — o
+  cliente vê só o selo "Regular" até clicar em "Ver detalhes".
+
 - **2026-09-16 (2)** — 🟢 **DF À VENDA.** As quatro certidões saíram da janela de admin por decisão
   do dono do produto, com as ressalvas que a medição achou escritas nos cards com peso 4 — polo
   passivo (cível e falência), condenação transitada em julgado (criminal e especial) e a

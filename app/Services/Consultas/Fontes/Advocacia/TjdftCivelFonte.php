@@ -48,13 +48,4 @@ class TjdftCivelFonte extends TjdftDistribuicaoFonteBase
     {
         return 'ações cíveis';
     }
-
-    /** A carta de serviço restringe a cível ao polo passivo, com todas as letras. */
-    protected function ressalvasDeLeitura(): array
-    {
-        return [
-            '⚠️ A certidão cobre apenas processos em que o consultado figura no POLO PASSIVO '
-                .'(como réu ou requerido) — ela não informa onde a parte é AUTORA.',
-        ];
-    }
 }

@@ -59,6 +59,18 @@
                                 </td>
                             </tr>
                         </table>
+                        {{-- Como ler esta certidão: o ALCANCE do documento, antes dos itens — a mesma
+                             fonte (App\Support\RessalvaDeLeitura) da tela e dos e-mails. O PDF é o que
+                             se anexa ao parecer: "Negativa" sem isto vira "não tem processo". --}}
+                        @if(!empty($bloco['ressalvas_leitura']))
+                            <div class="msg" style="font-style: normal; color: #78350f; background-color: #fffbeb; border-left-color: #f59e0b;">
+                                <strong>Como ler esta certidão:</strong>
+                                @foreach($bloco['ressalvas_leitura'] as $ressalva)
+                                    <div>• {{ $ressalva }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+
                         @if(!empty($bloco['itens']))
                             <table class="kv" style="width:100%;">
                                 @foreach($bloco['itens'] as $item)

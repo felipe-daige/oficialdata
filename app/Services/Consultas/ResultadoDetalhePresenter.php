@@ -1670,6 +1670,23 @@ class ResultadoDetalhePresenter
                     $bloco['mensagem'] = null;
                 }
 
+                // 🔴 O ALCANCE da certidão entregue, no topo do card — ver `RessalvaDeLeitura`. O chip
+                // da vitrine não sobrevive à compra, e a mesma frase que já vai nos e-mails de entrega
+                // tem de estar onde o cliente LÊ o resultado: sem ela "Negativa" do TJMG vira "não tem
+                // processo em Minas", e a do 2º grau do TJSP vira "não tem processo no TJSP". Aqui, e
+                // não em cada `bloco*()`, pela mesma razão da falha destacada acima: é a mesma pergunta
+                // em qualquer fonte, e fonte nova que declara `leitura` no chip já nasce coberta.
+                // Chave PRÓPRIA, e não `alerta_interpretacao`: aquele esconde a nota azul da fonte e
+                // traz um "entender por que" que aqui abriria vazio.
+                $ressalvas = \App\Support\RessalvaDeLeitura::paraDesfecho(
+                    $chave,
+                    $dados[$chave]['status'] ?? $dados[$chave]['status_consulta'] ?? null,
+                );
+
+                if ($ressalvas !== []) {
+                    $bloco['ressalvas_leitura'] = $ressalvas;
+                }
+
                 $blocos[] = $this->comParametros($bloco, $chave, $dados);
             }
         }
