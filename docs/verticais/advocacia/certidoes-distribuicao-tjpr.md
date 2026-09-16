@@ -136,14 +136,44 @@ balcão do Ofício**. Vender "certidão de 1º grau do Paraná" seria falso; o q
 Toda porta útil do PR cobra, e cobra **antecipado**: o pedido só existe depois do pagamento
 compensado. É o molde "pagos" da spec nacional (§6), o mesmo de BA e CE.
 
-🟢 **E a guia do TJPR aceita PIX** — o próprio campo do sistema de guias diz *"Para pagamento via
-PIX não será aceito valor a maior"*. Isso muda a natureza do problema: **PIX liquida em segundos e é
-pagável por API**; boleto de convênio seria compensação de 1 a 24 h e nenhum trilho automatizável.
+### 4.1 🔴 A guia MEDIDA — e a correção de uma afirmação errada desta spec
 
-A guia do 2º grau sai do Funjus (`portal.tjpr.jus.br/fundos`, *Sistema Uniformizado*), já amarrada:
-comarca **TRIBUNAL DE JUSTIÇA DO ESTADO DO PARANÁ**, unidade **SECRETARIA JUDICIÁRIA**, receita
-**24.1 — Ato do Secretário do Tribunal de Justiça · Certidões · Tab. II, item I-a**
-(`receitaId=549&unidadeId=25007245`).
+**Medido em 2026-09-16**, percorrendo o formulário do Funjus até o fim, com o navegador do
+`oficialdata-rpa-1` e UA real. Duas guias foram emitidas **e não pagas** (vencem em 19/09/2026),
+para ler o valor e o meio de pagamento. Nada foi pago.
+
+| O que | Medido |
+|---|---|
+| **Valor da certidão de 2º grau** | **R$ 13,33** — receita `24.1`, Tab. II item I-a |
+| Beneficiário | **FUNREJUS** — Fundo de Reequipamento do Poder Judiciário, CNPJ 15.303.302/0001-06 |
+| Banco | **Caixa Econômica Federal (104)** |
+| Vencimento | 3 dias (emitida 16/09, vence 19/09) |
+| Linha digitável | `10493.42155 20000.100048 01332.044146 1 15740000001333` |
+| Código de barras | `10491157400000013333421520000100040133204414` |
+
+🔴 **A guia NÃO traz PIX. É boleto puro, e esta spec afirmava o contrário.** A frase *"Para pagamento
+via PIX não será aceito valor a maior"* vive no formulário de emissão e foi lida por mim, em
+2026-09-15, como prova de que a guia sairia com PIX copia-e-cola. **Não sai.** O PDF emitido foi lido
+com `pdftotext` e com `pdfimages`: **zero** ocorrências de "pix", "QR" ou `br.gov.bcb`, e as únicas
+imagens são dois logos de 35×26 e 229×68 — nenhuma delas um QR. Aquela frase fala do pagamento no
+banco, não do documento.
+
+**O que isso muda, e não é pouco:**
+
+- O trilho automatizável deixa de ser "PIX de envio" e passa a ser **pagamento de boleto por código
+  de barras** — que o BTG Empresas também expõe, mas é outra chamada, outro contrato e outra
+  conciliação. Ver [`../../plataforma/pagamento-de-custas.md`](../../plataforma/pagamento-de-custas.md).
+- **Some a liquidação em segundos.** Boleto CEF compensa em até 1 dia útil, e o vencimento é de 3
+  dias: o pedido de certidão nasce com essa latência embutida, e a janela para pagar é curta.
+- 🔴 **`GuiaPendente` precisa carregar `linhaDigitavel`, não só `pixCopiaCola`** — no PR, `pix` é
+  sempre nulo. Uma fila de operador que só mostre PIX deixa a guia do TJPR **impagável na tela**.
+
+A guia sai do Funjus (`portal.tjpr.jus.br/fundos`, *Sistema Uniformizado*), já amarrada: comarca
+**TRIBUNAL DE JUSTIÇA DO ESTADO DO PARANÁ**, unidade **SECRETARIA JUDICIÁRIA**, receita **24.1**
+(`receitaId=549&unidadeId=25007245`). O fluxo tem 3 telas — *Selecionar Custas* (`adicionarCusta()` +
+`avancar()`), *Dados do Pagador* (`nomeSacado`, `cpfCnpjSacado`, `cepSacado`, `enderecoSacado`,
+`bairroSacado`, `cidadeSacado`, `ufSacado`) e *Resumo*, onde `salvar()` gera o boleto num iframe
+`relatorioImpressao.do?tjpr.url.crypto=…` **preso à sessão** (baixar de fora devolve a casca HTML).
 
 **Como se paga isso é assunto de plataforma, não deste tribunal** — está em
 [`../../plataforma/pagamento-de-custas.md`](../../plataforma/pagamento-de-custas.md), porque BA e CE
@@ -184,8 +214,8 @@ comarcas sem canal online.
 
 | # | Gap | Como se fecha | Onde morde |
 |---|---|---|---|
-| 1 | **Quanto custa** a guia do 2º grau (Tab. II, item I-a) | avançar o formulário do Funjus, o que **gera uma guia não paga em nome do nosso CNPJ** — ato externo, pede seu aval | preço de venda |
-| 2 | O **PIX da guia** é BR Code dinâmico com copia-e-cola? | mesma medição do #1 | decide se a perna de pagamento é API ou app |
+| ~~1~~ | ~~Quanto custa a guia~~ | ✅ **FECHADO 2026-09-16: R$ 13,33** (§4.1) | preço de venda |
+| ~~2~~ | ~~O PIX da guia é BR Code copia-e-cola?~~ | ✅ **FECHADO 2026-09-16: não há PIX.** É boleto CEF/FUNREJUS com linha digitável (§4.1) | muda o trilho para pagamento por código de barras |
 | 3 | O **anexo é mesmo obrigatório** para terceiro, e qual tipo basta (`COMPROVANTE`?) | primeiro envio real | etapa 1 do robô |
 | 4 | **Recusa-por-processo × recusa-por-erro** são distinguíveis? | smoke de 3 alvos (limpo, com processo, inexistente) — §5 da spec nacional | libera ou mata o nível B |
 | 5 | **Polo**: a certidão do TJPR cobre autor e réu, ou só passivo? | ler o PDF emitido | texto da vitrine |
@@ -199,5 +229,14 @@ comarcas sem canal online.
   R$ 0) estabeleceu: 2º grau estadual com matéria escalar e porta de terceiro interessado sem
   declaração de vínculo; `codigoBoleto` obrigatório nos três modos; captcha Liferay; `403` por UA
   `HeadlessChrome`; PF fora por exigir nome da mãe e documento do certificando; 1º grau é dos
-  Ofícios do Distribuidor, com 4 catálogos medidos e ~155 comarcas sem canal online; guia do TJPR
-  **aceita PIX**. Nada construído.
+  Ofícios do Distribuidor, com 4 catálogos medidos e ~155 comarcas sem canal online; ~~guia do TJPR
+  aceita PIX~~ ⚠️ **falso, desmentido na mesma tarde — ver a entrada seguinte**. Nada construído.
+
+- **2026-09-16 (tarde)** — 🔴 **Gaps #1 e #2 fechados, e um deles desmentiu esta spec.** O formulário
+  do Funjus foi percorrido até o fim: a certidão de 2º grau custa **R$ 13,33** (receita 24.1), e a
+  guia **não traz PIX** — é boleto da Caixa em favor do FUNREJUS, com linha digitável e vencimento de
+  3 dias. A spec afirmava que "a guia aceita PIX", lendo uma frase do formulário como se falasse do
+  documento; o PDF emitido provou o contrário (`pdftotext` e `pdfimages`, zero QR). Duas guias foram
+  emitidas e **não pagas** (vencem 19/09) — a segunda porque o PDF só é acessível dentro da sessão do
+  navegador. Consequência: o trilho automatizável é **pagamento por código de barras**, não PIX de
+  envio, e `GuiaPendente` tem de carregar `linhaDigitavel` no PR.
