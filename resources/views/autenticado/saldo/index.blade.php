@@ -42,6 +42,12 @@
         <x-abas-pagina familia="financeiro" atual="saldo"
             descricao="Escolha o valor, pague por cartão ou Pix e o saldo entra na conta assim que o pagamento é confirmado." />
 
+        {{-- Franquias do plano (2026-09-14). Fica SEMPRE visível, não só perto do limite: se o
+             primeiro sinal for a cobrança voltando, a franquia vira pegadinha. E a 4% de uso o
+             medidor não é ruído — é o argumento de venda se repetindo. O componente não renderiza
+             nada em plano sem franquia. --}}
+        <x-franquia-consumo variante="painel" />
+
         {{-- Trial retido até a confirmação do e-mail (2026-09-08).
 
              Saldo R$ 0,00 sem explicação é indistinguível de "acabou": quem não entende por que

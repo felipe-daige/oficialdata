@@ -513,6 +513,15 @@ class CatalogoFontesAvulsas
                     // o card riscar o valor de tabela.
                     'preco' => $precoAnunciado,
                     'preco_cheio' => $precoCheio,
+                    // Quanto esta fonte consome da FRANQUIA do plano (2026-09-14, D18). Aparece no
+                    // card, ANTES do clique: certidão que gasta 3 sem avisar é a mesma pegadinha
+                    // que a franquia veio evitar, só que com outro nome.
+                    //
+                    // `peso_label` fica NULO no peso 1 de propósito — é a esmagadora maioria do
+                    // catálogo, e um rótulo "consome 1" em cada card seria ruído que ensina o
+                    // usuário a ignorar justamente o aviso que importa.
+                    'peso' => $peso = \App\Support\Consultas\PesoConsulta::de($chave),
+                    'peso_label' => $peso > 1 ? "Consome {$peso} consultas da franquia" : null,
                     // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do
                     // tier (ex. R$0,40/R$1,00 = 60% no Corporativo, contra 25% de `desconto_pct`) —
