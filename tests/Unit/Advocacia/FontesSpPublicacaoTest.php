@@ -98,6 +98,11 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // onde as duas ficam até a decisão comercial sobre o recorte de POLO PASSIVO.
         'certidao_tjdft_civel',
         'certidao_tjdft_falencia',
+        // As outras DUAS naturezas que a MESMA API emite, construídas em 2026-09-16 a pedido do
+        // dono do produto ("todas que existem"): com elas o DF fica com as 4 do rádio externo.
+        // A 5ª do enum (`ANTECEDENTES_PENAIS`) é interna — o POST externo devolve 422.
+        'certidao_tjdft_criminal',
+        'certidao_tjdft_especial',
         // TJSP, 2026-08-30: as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao`), sem
         // GOV.BR. Mesmo critério forte do TJMG — não é fixture: os 5 pedidos foram protocolados de
         // verdade e o PDF de cada um foi baixado e conferido contra o `modelo` pedido (certidões

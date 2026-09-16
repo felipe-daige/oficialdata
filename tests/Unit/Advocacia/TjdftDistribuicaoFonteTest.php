@@ -1,13 +1,17 @@
 <?php
 
 use App\Services\Consultas\Fontes\Advocacia\TjdftCivelFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjdftCriminalFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjdftEspecialFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjdftFalenciaFonte;
 use App\Services\Consultas\Tjdft\CertidaoTjdftDocumento;
 
 beforeEach(function () {
     // O `.env` de produção é montado no app-test e a env real vence o Dotenv: o teste declara o
     // mundo que descreve — [[project-teste-dispara-rpa-producao]].
-    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjdft_civel', 'certidao_tjdft_falencia']);
+    config()->set('advocacia.fontes_publicas_liberadas', [
+        'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial',
+    ]);
     config()->set('consultas.providers.tjdft_certidoes.url', 'https://cnc-api.tjdft.jus.br');
 });
 
@@ -39,11 +43,42 @@ function dadosTjdft(array $extra = []): array
     ];
 }
 
-it('declara a constante `tipo_certidao` que a API do NUCER publica', function () {
-    // Os valores do rádio externo do `cnc.tjdft.jus.br`. `CRIMINAL` e `ESPECIAL` existem na mesma
-    // API e não são desta família — a criminal estadual não se constrói (Res. CNJ 665/2025).
+it('declara as QUATRO constantes `tipo_certidao` que a API do NUCER publica', function () {
+    // São as 4 do rádio externo do `cnc.tjdft.jus.br` — a origem inteira. A 5ª do enum
+    // (`ANTECEDENTES_PENAIS`) é interna do NUCER: o POST externo devolve `422 RecordInvalid`,
+    // medido em 2026-09-16.
     expect((new TjdftCivelFonte)->params(alvoTjdft())['tipo_certidao'])->toBe('CIVEL')
-        ->and((new TjdftFalenciaFonte)->params(alvoTjdft())['tipo_certidao'])->toBe('FALENCIA_CONCORDATA');
+        ->and((new TjdftFalenciaFonte)->params(alvoTjdft())['tipo_certidao'])->toBe('FALENCIA_CONCORDATA')
+        ->and((new TjdftCriminalFonte)->params(alvoTjdft())['tipo_certidao'])->toBe('CRIMINAL')
+        ->and((new TjdftEspecialFonte)->params(alvoTjdft())['tipo_certidao'])->toBe('ESPECIAL');
+});
+
+it('🔴 cada fonte aceita SÓ a sua natureza e recusa as outras três', function () {
+    // Sem isto, pedir criminal e receber a especial (ou a cível) passaria por veredito — e o
+    // título dos quatro documentos é quase o mesmo, mudando só o que vem entre parênteses.
+    $naturezas = [
+        'certidao_tjdft_civel' => 'A??ES C?VEIS',
+        'certidao_tjdft_falencia' => 'A??ES DE FAL?NCIAS E RECUPERA??ES JUDICIAIS',
+        'certidao_tjdft_criminal' => 'A??ES CRIMINAIS',
+        'certidao_tjdft_especial' => 'ESPECIAL - A??ES C?VEIS E CRIMINAIS',
+    ];
+    $fontes = [
+        'certidao_tjdft_civel' => new TjdftCivelFonte,
+        'certidao_tjdft_falencia' => new TjdftFalenciaFonte,
+        'certidao_tjdft_criminal' => new TjdftCriminalFonte,
+        'certidao_tjdft_especial' => new TjdftEspecialFonte,
+    ];
+
+    foreach ($fontes as $chave => $fonte) {
+        foreach ($naturezas as $deQuem => $natureza) {
+            $bloco = $fonte->normalizar(['data' => [dadosTjdft(['natureza' => $natureza])]])[$chave];
+
+            expect($bloco['status'])->toBe(
+                $deQuem === $chave ? 'Negativa' : 'INDETERMINADO',
+                "{$chave} × natureza de {$deQuem}",
+            );
+        }
+    }
 });
 
 it('🔴 manda só o DOCUMENTO — quem resolve o nome na Receita é o tribunal', function () {
@@ -112,6 +147,26 @@ it('🔴 a positiva COM EFEITOS NEGATIVOS não pode ser lida como impedimento', 
     expect($bloco['status'])->toBe('Positiva com efeitos de negativa')
         ->and(App\Support\CertidaoBadge::classificar($bloco)['label'])->toBe('Regular')
         ->and(App\Support\CertidaoBadge::classificar(['status' => 'Positiva'])['label'])->toBe('Irregular');
+});
+
+it('🔴 a ressalva de polo é POR FONTE — a criminal não tem, e não ganha uma inventada', function () {
+    // A carta de serviço do TJDFT restringe ao polo passivo a CÍVEL e a de FALÊNCIAS; da CRIMINAL
+    // e da ESPECIAL ela diz "em nome da pessoa a respeito da qual foi solicitada a certidão", sem
+    // recorte. Afirmar a restrição onde a origem não a faz levaria o cliente a descartar como
+    // "meio quadro" uma certidão que é o quadro inteiro.
+    $msg = fn ($fonte, $chave) => $fonte->normalizar(['data' => [dadosTjdft([
+        'natureza' => $chave === 'certidao_tjdft_criminal' ? 'A??ES CRIMINAIS'
+            : ($chave === 'certidao_tjdft_especial' ? 'ESPECIAL - A??ES C?VEIS E CRIMINAIS'
+            : ($chave === 'certidao_tjdft_falencia' ? 'A??ES DE FAL?NCIAS E RECUPERA??ES JUDICIAIS' : 'A??ES C?VEIS')),
+    ])]])[$chave]['mensagem'];
+
+    expect($msg(new TjdftCivelFonte, 'certidao_tjdft_civel'))->toContain('POLO PASSIVO')
+        ->and($msg(new TjdftFalenciaFonte, 'certidao_tjdft_falencia'))->toContain('POLO PASSIVO')
+        // 🔴 a criminal NÃO carrega a ressalva
+        ->and($msg(new TjdftCriminalFonte, 'certidao_tjdft_criminal'))->not->toContain('POLO PASSIVO')
+        // a especial carrega, mas dizendo que vale só para a METADE cível
+        ->and($msg(new TjdftEspecialFonte, 'certidao_tjdft_especial'))->toContain('Na parte CÍVEL')
+        ->and($msg(new TjdftEspecialFonte, 'certidao_tjdft_especial'))->toContain('criminal não tem esse recorte');
 });
 
 it('a ressalva de POLO PASSIVO acompanha os três desfechos', function () {
@@ -240,7 +295,7 @@ it('está registrada, precificada, com marca — e NASCE em janela de admin', fu
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
     $registradas = collect(app(App\Services\Consultas\FonteRegistry::class)->todas())->map->chave()->all();
 
-    foreach (['certidao_tjdft_civel', 'certidao_tjdft_falencia'] as $chave) {
+    foreach (['certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial'] as $chave) {
         expect($registradas)->toContain($chave)
             ->and(App\Support\JanelaFonte::emJanelaFechada($chave))->toBeTrue()
             ->and($catalogo->precoDe($chave))->toBe(1.00)
@@ -254,12 +309,35 @@ it('está registrada, precificada, com marca — e NASCE em janela de admin', fu
         // Estadual, mas NÃO bloqueia por UF: processo no DF contra empresa de fora existe.
         expect(config("advocacia.catalogo_fontes.{$chave}"))->not->toHaveKey('uf_escopo_bloqueia');
 
-        // 🔴 O polo passivo é a ressalva de maior peso do card.
-        $pesos = collect(config("advocacia.catalogo_fontes.{$chave}.especificidades"))
-            ->firstWhere('rotulo', 'Só o polo passivo');
-        expect($pesos['peso'])->toBe(4)->and($pesos['texto'])->toContain('POLO PASSIVO');
+        // Todo card declara ao menos uma ressalva de PESO 4 — o que muda a decisão de compra.
+        $peso4 = collect(config("advocacia.catalogo_fontes.{$chave}.especificidades"))
+            ->where('peso', 4);
+        expect($peso4)->not->toBeEmpty("{$chave} sem ressalva de peso 4");
     }
 
-    expect(App\Support\NomeFonte::de('certidao_tjdft_civel'))
-        ->not->toBe(App\Support\NomeFonte::de('certidao_tjdft_falencia'));
+    // 🔴 O polo passivo é a ressalva de maior peso nas DUAS que a carta restringe.
+    foreach (['certidao_tjdft_civel', 'certidao_tjdft_falencia'] as $chave) {
+        $chip = collect(config("advocacia.catalogo_fontes.{$chave}.especificidades"))
+            ->firstWhere('rotulo', 'Só o polo passivo');
+        expect($chip['peso'])->toBe(4)->and($chip['texto'])->toContain('POLO PASSIVO');
+    }
+
+    // 🔴 A criminal avisa que "negativa" não é "sem processo" — só sem condenação transitada.
+    $chipCriminal = collect(config('advocacia.catalogo_fontes.certidao_tjdft_criminal.especificidades'))
+        ->firstWhere('rotulo', 'Só condenação final');
+    expect($chipCriminal['peso'])->toBe(4)
+        ->and($chipCriminal['texto'])->toContain('TRANSITADA EM JULGADO');
+
+    // 🔴 A especial avisa que SE SOBREPÕE à cível — é decisão de compra, não de resultado.
+    $chipEspecial = collect(config('advocacia.catalogo_fontes.certidao_tjdft_especial.especificidades'))
+        ->firstWhere('rotulo', 'Contém a cível');
+    expect($chipEspecial['peso'])->toBe(4)
+        ->and($chipEspecial['texto'])->toContain('pagar duas vezes');
+
+    // Os quatro documentos têm nomes DIFERENTES na vitrine.
+    $nomes = array_map(
+        fn ($c) => App\Support\NomeFonte::de($c),
+        ['certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial'],
+    );
+    expect(array_unique($nomes))->toHaveCount(4);
 });

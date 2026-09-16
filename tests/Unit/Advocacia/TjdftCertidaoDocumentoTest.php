@@ -53,6 +53,37 @@ it('🔴 separa POSITIVA COM EFEITOS NEGATIVOS da positiva pura', function () {
         ->and($doc->quantidadeProcessos())->toBe(1);
 });
 
+it('lê as quatro naturezas que a origem emite, e elas se distinguem', function () {
+    // As 4 do rádio externo do NUCER. A 5ª do enum (`ANTECEDENTES_PENAIS`) é interna: o POST
+    // externo a recusa com `422 RecordInvalid` — medido em 2026-09-16.
+    $naturezas = [
+        'civel_negativa' => 'A??ES C?VEIS',
+        'falencia_positiva_efeitos_negativos' => 'A??ES DE FAL?NCIAS E RECUPERA??ES JUDICIAIS',
+        'criminal_negativa' => 'A??ES CRIMINAIS',
+        'especial_negativa' => 'ESPECIAL - A??ES C?VEIS E CRIMINAIS',
+    ];
+
+    foreach ($naturezas as $fixture => $esperada) {
+        expect(CertidaoTjdftDocumento::de(pdfTjdft($fixture))->natureza())->toBe($esperada);
+    }
+
+    // 🔴 As quatro são DIFERENTES entre si: é o que permite recusar documento de outra natureza.
+    expect(array_unique(array_values($naturezas)))->toHaveCount(4);
+});
+
+it('a criminal e a especial reais são negativas e cobrem as duas instâncias', function () {
+    foreach (['criminal_negativa', 'especial_negativa'] as $fixture) {
+        $doc = CertidaoTjdftDocumento::de(pdfTjdft($fixture));
+
+        expect($doc->veredito())->toBe(CertidaoTjdftDocumento::NEGATIVA)
+            ->and($doc->nadaConsta())->toBeTrue()
+            ->and($doc->duasInstancias())->toBeTrue()
+            ->and($doc->validadeDias())->toBe(30)
+            ->and($doc->documento())->toBe('63112970000107')
+            ->and($doc->codigo())->toStartWith('2026.CTD.');
+    }
+});
+
 it('o código de conferência vai SEM pontos — é como a origem o indexa', function () {
     // Medido: `?codigo=2026.CTD.DUAZ…` devolve `[]`; `?codigo=2026CTDDUAZ…` devolve o registro.
     $doc = CertidaoTjdftDocumento::de(pdfTjdft('civel_negativa'));

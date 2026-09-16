@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-15
+atualizado: 2026-09-16
 owner: OficialData
 tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, brasil-salomao]
 ---
@@ -363,7 +363,7 @@ de mandar.
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
 | **RJ** | ⬜ **a construir — caminho livre** | robô próprio no CJE: Capital tem ramo próprio (§2.4), gratuito. hCaptcha no envio (exige proxy) e entrega por e-mail. ⚠️ a revenda paga está fora do ar (`605`, remedido 2026-09-14) | médio |
-| **DF** | 🟢 **CONSTRUÍDO 2026-09-15** (janela de admin) | `certidao_tjdft_civel` + `certidao_tjdft_falencia`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
+| **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
 ### O resto, por esforço (entra depois das praças)
@@ -423,6 +423,29 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-16** — 🟢 **TJDFT COMPLETO: as 4 certidões que a origem emite**, por decisão do dono do
+  produto ("todas que existem"). Somam-se `certidao_tjdft_criminal` e `certidao_tjdft_especial`
+  (cível + criminal num documento) às duas do dia anterior, mesmo preço e mesmo custo zero.
+  - **A origem tem 4, e agora está esgotada.** O 5º tipo do enum (`ANTECEDENTES_PENAIS`) é INTERNO
+    do NUCER: o POST externo devolve `422 RecordInvalid` (medido). O rádio público confirma os 4.
+  - 🔴 **A criminal tem uma regra que muda o produto, e ela veio da carta de serviço:** *"a certidão
+    criminal será negativa se não houver sentença condenatória criminal transitada em julgado ou se
+    o processo tiver sido arquivado"*. **Alvo com inquérito ou ação penal EM CURSO recebe NEGATIVA.**
+    Está no card com peso 4, nas duas fontes que têm metade criminal — é a mesma classe de armadilha
+    de [[project-falso-nada-consta-lista]], e quem compra due diligence tem de ler isso ANTES.
+  - 🔴 **A ressalva de POLO deixou de ser global e virou declaração POR FONTE** (`ressalvaPolo()`,
+    abstrata de propósito). A carta restringe ao polo passivo a CÍVEL e a de FALÊNCIAS; da CRIMINAL
+    e da ESPECIAL ela diz "em nome da pessoa a respeito da qual foi solicitada a certidão", **sem
+    recorte**. A versão de 15/09 apendava a ressalva a todas — afirmar restrição que a origem não faz
+    levaria o cliente a descartar como "meio quadro" uma certidão que é o quadro inteiro.
+  - ⚠️ **A ESPECIAL contém a cível**, e o card diz isso com peso 4: comprar as duas é pagar duas
+    vezes pelo mesmo acervo. Ela NÃO contém a de falências, que é da vara especializada. E o veredito
+    dela é combinado — uma POSITIVA não diz de que lado veio.
+  - E2E nos 4, com os dois alvos: casa negativa nas 4; BRB **negativo na criminal** e **positivo na
+    especial** (5.845 processos). ⚠️ Conferido item a item: as competências da especial do BRB são
+    **todas cíveis** — a metade criminal dele é vazia, e não há indício de que a especial revele
+    criminal que a criminal esconda.
 
 - **2026-09-15** — 🟢 **TJDFT CONSTRUÍDO** (a praça DF, §7): `certidao_tjdft_civel` e
   `certidao_tjdft_falencia`, PJ, R$ 1,00, **R$ 0,00 de custo**, nascidas em

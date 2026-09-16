@@ -1393,6 +1393,8 @@ return [
         'certidao_tjrs_falencia' => 'certidoes_judiciais',
         'certidao_tjdft_civel' => 'certidoes_judiciais',
         'certidao_tjdft_falencia' => 'certidoes_judiciais',
+        'certidao_tjdft_criminal' => 'certidoes_judiciais',
+        'certidao_tjdft_especial' => 'certidoes_judiciais',
         'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
         'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
@@ -1615,6 +1617,10 @@ return [
         // rótulo diz o que foi pesquisado, senão os dois cards ficam com o mesmo nome.
         'certidao_tjdft_civel' => 'Certidão de Distribuição Cível (TJDFT)',
         'certidao_tjdft_falencia' => 'Certidão de Falências e Recuperações (TJDFT)',
+        'certidao_tjdft_criminal' => 'Certidão de Distribuição Criminal (TJDFT)',
+        // O nome diz "cível e criminal" porque é ISSO que o documento é — e porque o comprador
+        // precisa ver, na vitrine, que esta certidão SE SOBREPÕE à cível avulsa.
+        'certidao_tjdft_especial' => 'Certidão Especial cível e criminal (TJDFT)',
         'certidao_tjrj' => 'Certidão Cível TJRJ',
         // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
         // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
@@ -2306,6 +2312,9 @@ return [
         // R$ 1,00: a origem do TJDFT é gratuita, síncrona e sem captcha — o ciclo custa R$ 0,00.
         'certidao_tjdft_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_CIVEL', 1.00),
         'certidao_tjdft_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_FALENCIA', 1.00),
+        'certidao_tjdft_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_CRIMINAL', 1.00),
+        // Mesmo R$ 1,00 das irmãs, e é o melhor negócio do DF: uma chamada resolve cível + criminal.
+        'certidao_tjdft_especial' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_ESPECIAL', 1.00),
         'certidao_tjrj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
         'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),

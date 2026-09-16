@@ -373,6 +373,8 @@ class AppServiceProvider extends ServiceProvider
             // `TjdftDistribuicaoFonteBase` antes de mexer no card ou em `params()`.
             new \App\Services\Consultas\Fontes\Advocacia\TjdftCivelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjdftFalenciaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjdftCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjdftEspecialFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

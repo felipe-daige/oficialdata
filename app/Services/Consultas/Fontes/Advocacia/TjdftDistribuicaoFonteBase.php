@@ -52,6 +52,18 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
     /** Como o card fala do que esta certidão pesquisa, em português. */
     abstract protected function objeto(): string;
 
+    /**
+     * A ressalva de POLO que ESTA certidão carrega, ou `null` quando a origem não declara nenhuma.
+     *
+     * 🔴 Abstrato de propósito, e não um default herdado: a carta de serviço do TJDFT restringe ao
+     * polo passivo a CÍVEL e a de FALÊNCIAS ("referentes à pessoa que figure no polo passivo da
+     * relação processual originária") e **não** diz o mesmo da CRIMINAL nem da ESPECIAL, que falam
+     * em "nome da pessoa a respeito da qual foi solicitada a certidão". Afirmar uma restrição que a
+     * origem não faz é tão errado quanto omitir a que ela faz — faria o cliente descartar como
+     * "meio quadro" uma certidão que é o quadro inteiro. Fonte nova declara a sua.
+     */
+    abstract protected function ressalvaPolo(): ?string;
+
     public function fornece(): array
     {
         return [$this->chave()];
@@ -209,9 +221,13 @@ abstract class TjdftDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, 
             default => 'O TJDFT entregou o documento, mas o título não pôde ser lido. Leia o documento anexo.',
         };
 
-        // 🔴 A ressalva de polo vale nos TRÊS desfechos, e é a que mais muda a leitura da negativa.
-        $texto .= ' ⚠️ A certidão cobre apenas processos em que o consultado figura no POLO PASSIVO '
-            .'(como réu ou requerido) — ela não informa onde a parte é AUTORA.';
+        // 🔴 A ressalva de polo, quando existe, vale nos TRÊS desfechos — é a que mais muda a
+        // leitura da NEGATIVA. Quem não tem ressalva declarada não ganha uma inventada.
+        $ressalva = $this->ressalvaPolo();
+
+        if ($ressalva !== null) {
+            $texto .= ' '.$ressalva;
+        }
 
         // O acervo do tribunal é compartilhado: uma certidão vigente pedida por terceiro é
         // devolvida em vez de ser reemitida, e aí a DATA é o que diz o quanto ela está fresca.

@@ -43,4 +43,11 @@ class TjdftFalenciaFonte extends TjdftDistribuicaoFonteBase
     {
         return 'ações de falência, recuperação judicial ou extrajudicial';
     }
+
+    /** Mesma frase da cível na carta de serviço: "pessoa que figure no polo passivo". */
+    protected function ressalvaPolo(): ?string
+    {
+        return '⚠️ A certidão cobre apenas processos em que o consultado figura no POLO PASSIVO '
+            .'(como réu ou requerido) — ela não informa onde a parte é AUTORA.';
+    }
 }

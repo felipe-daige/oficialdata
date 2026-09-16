@@ -151,6 +151,8 @@ $fontesPublicasValidadas = [
     // `fontes_janela_admin`, onde as duas ficam até a decisão comercial. Mesmo par de listas do TJRS.
     'certidao_tjdft_civel',
     'certidao_tjdft_falencia',
+    'certidao_tjdft_criminal',
+    'certidao_tjdft_especial',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1074,6 +1076,8 @@ return [
             // POLO PASSIVO, e pedido que cai em análise do NUCER não sai na hora.
             'certidao_tjdft_civel',
             'certidao_tjdft_falencia',
+            'certidao_tjdft_criminal',
+            'certidao_tjdft_especial',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1283,6 +1287,8 @@ return [
         // EXCLUSIVA do TJDFT, e o documento cobre 1ª e 2ª instâncias num arquivo só.
         'certidao_tjdft_civel' => 'estadual',
         'certidao_tjdft_falencia' => 'estadual',
+        'certidao_tjdft_criminal' => 'estadual',
+        'certidao_tjdft_especial' => 'estadual',
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
@@ -3398,6 +3404,70 @@ return [
                 'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
             ]],
         ],
+        'certidao_tjdft_criminal' => [
+            'descricao' => 'Certidão de Distribuição Criminal do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
+                .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
+            'uf_escopo' => ['DF'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só condenação final',
+                'peso' => 4,
+                'texto' => '🔴 \"Negativa\" NÃO quer dizer \"não tem processo criminal\". A carta de serviço do tribunal é explícita: a certidão criminal é negativa quando não há SENTENÇA CONDENATÓRIA TRANSITADA EM JULGADO, ou quando o processo foi arquivado. Alvo com inquérito aberto, termo circunstanciado ou ação penal EM CURSO recebe certidão negativa. Para saber de processo em andamento, a fonte certa é a pesquisa processual, não esta certidão.',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 Ao contrário da maioria dos tribunais, o TJDFT emite também a certidão POSITIVA, e ela lista os processos um a um — classe, número CNJ, vara e data de distribuição. Existe ainda a POSITIVA COM EFEITOS NEGATIVOS, que consta mas não impede.',
+            ], [
+                'rotulo' => 'Todo o DF, 2 graus',
+                'peso' => 2,
+                'texto' => 'Documento ÚNICO para o Distrito Federal inteiro, nos dois graus. Varre termos '
+                    .'circunstanciados, inquéritos e processos criminais dos Tribunais do Júri, Varas Criminais, '
+                    .'de Entorpecentes, de Delitos de Trânsito, de Execuções Penais e de Penas Alternativas, da '
+                    .'Infância e Juventude, de Falências, dos Juizados Especiais Criminais, de Violência Doméstica '
+                    .'e da Auditoria Militar, mais os órgãos julgadores de 2ª instância.',
+            ], [
+                'rotulo' => 'Pode ir para análise',
+                'peso' => 3,
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ]],
+        ],
+        'certidao_tjdft_especial' => [
+            'descricao' => 'Certidão ESPECIAL do TJDFT: cível e criminal num documento só, emitido na hora pelo '
+                .'NUCER, cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal. Validade de 30 dias.',
+            'uf_escopo' => ['DF'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos no Distrito Federal — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Contém a cível',
+                'peso' => 4,
+                'texto' => '⚠️ Esta certidão JÁ INCLUI o conteúdo da Certidão de Distribuição Cível do TJDFT: '
+                    .'comprar as duas é pagar duas vezes pelo mesmo acervo. Escolha esta quando quiser um '
+                    .'documento só; escolha a cível e a criminal separadas quando precisar saber de que lado '
+                    .'veio o que consta. ⚠️ Ela NÃO inclui a certidão de falências e recuperações, que é da '
+                    .'vara especializada e continua sendo pedido à parte.',
+            ], [
+                'rotulo' => 'Só condenação final',
+                'peso' => 4,
+                'texto' => '🔴 \"Negativa\" NÃO quer dizer \"não tem processo criminal\". A carta de serviço do tribunal é explícita: a certidão criminal é negativa quando não há SENTENÇA CONDENATÓRIA TRANSITADA EM JULGADO, ou quando o processo foi arquivado. Alvo com inquérito aberto, termo circunstanciado ou ação penal EM CURSO recebe certidão negativa. Para saber de processo em andamento, a fonte certa é a pesquisa processual, não esta certidão. Isto vale para a METADE CRIMINAL deste documento.',
+            ], [
+                'rotulo' => 'Veredito combinado',
+                'peso' => 3,
+                'texto' => 'O veredito é do documento inteiro: uma certidão POSITIVA aqui significa que consta '
+                    .'algo, cível OU criminal, sem dizer de qual lado. Cada processo vem listado no documento '
+                    .'anexo com classe, número CNJ, vara e data — quem precisa do veredito separado por matéria '
+                    .'compra a cível e a criminal em vez desta.',
+            ], [
+                'rotulo' => 'Todo o DF, 2 graus',
+                'peso' => 2,
+                'texto' => 'Documento ÚNICO para o Distrito Federal inteiro, nos dois graus de jurisdição: desde '
+                    .'2014 a emissão é atribuição exclusiva do TJDFT, e não há divisão por circunscrição.',
+            ], [
+                'rotulo' => 'Pode ir para análise',
+                'peso' => 3,
+                'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
+            ]],
+        ],
         'certidao_tjms' => [
             'descricao' => 'Certidão cível de 1º grau do TJMS. O pedido é protocolado na hora e a certidão sai '
                 .'em até ~3 dias úteis.',
@@ -4190,6 +4260,8 @@ return [
         // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJDFT custa R$ 0,00.
         'certidao_tjdft_civel' => 1.00,
         'certidao_tjdft_falencia' => 1.00,
+        'certidao_tjdft_criminal' => 1.00,
+        'certidao_tjdft_especial' => 1.00,
         'certidao_tjal_criminal' => 2.00,
         'certidao_tjal_falencia' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
@@ -4476,6 +4548,8 @@ return [
         // Medido em 2026-09-15: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjdft_civel' => 0.00,
         'certidao_tjdft_falencia' => 0.00,
+        'certidao_tjdft_criminal' => 0.00,
+        'certidao_tjdft_especial' => 0.00,
         'certidao_tjal_criminal' => 0.01,
         'certidao_tjal_falencia' => 0.01,
     ],
@@ -5718,6 +5792,8 @@ return [
         'certidao_tjrs_falencia' => 'rs rio grande do sul porto alegre falencia concordata recuperacao judicial certidao',
         'certidao_tjdft_civel' => 'df distrito federal brasilia processo civel certidao distribuicao nada consta nucer tjdft',
         'certidao_tjdft_falencia' => 'df distrito federal brasilia falencia recuperacao judicial concordata certidao nada consta nucer tjdft',
+        'certidao_tjdft_criminal' => 'df distrito federal brasilia criminal antecedentes processo crime certidao nada consta nucer tjdft',
+        'certidao_tjdft_especial' => 'df distrito federal brasilia especial civel criminal certidao nada consta nucer tjdft combinada',
         'certidao_tjal_criminal' => 'al alagoas maceio processo criminal certidao distribuicao antecedentes',
         'certidao_tjal_falencia' => 'al alagoas maceio falencia insolvencia recuperacao judicial concordata certidao',
     ],
@@ -5751,7 +5827,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',
