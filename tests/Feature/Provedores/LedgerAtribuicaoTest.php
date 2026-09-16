@@ -14,13 +14,13 @@ beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
  * inventado faz o INSERT falhar. E a falha seria SILENCIOSA: `registrar()` é best-effort por
  * construção (roda depois de uma chamada já paga) e engole a exceção.
  */
-function contaDeTeste(): int
+function contaDeTesteLedger(): int
 {
-    return contaDoUsuario(usuarioNoPlano('enterprise'));
+    return contaDoUsuarioLedger(usuarioNoPlano('enterprise'));
 }
 
 /** A conta da qual o usuário é dono. `User::factory()` não cria uma — este projeto exige criar. */
-function contaDoUsuario(\App\Models\User $user): int
+function contaDoUsuarioLedger(\App\Models\User $user): int
 {
     $dono = $user->accountOwner();
 
@@ -41,7 +41,7 @@ function contaDoUsuario(\App\Models\User $user): int
  * Sem isso a franquia de consultas do plano de topo não pode ser contada, porque não se sabe de
  * quem foi a chamada.
  */
-function respostaFaturada(float $preco = 0.30): RespostaProvider
+function respostaFaturadaLedger(float $preco = 0.30): RespostaProvider
 {
     return new RespostaProvider(
         status: 'sucesso',
@@ -53,11 +53,11 @@ function respostaFaturada(float $preco = 0.30): RespostaProvider
 }
 
 test('a conta vem de quem chama, nao do AccountContext', function () {
-    $conta = contaDeTeste();
+    $conta = contaDeTesteLedger();
     $registro = app(RegistroCustoProvedor::class);
     $registro->contexto('consulta', loteId: 77, accountId: $conta);
 
-    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturada());
+    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturadaLedger());
 
     $linha = ProvedorCusto::firstOrFail();
 
@@ -68,10 +68,10 @@ test('a conta vem de quem chama, nao do AccountContext', function () {
 
 test('o preco cobrado do cliente fica na linha, para separar incluso de vendido', function () {
     $registro = app(RegistroCustoProvedor::class);
-    $registro->contexto('consulta', loteId: null, accountId: contaDeTeste());
+    $registro->contexto('consulta', loteId: null, accountId: contaDeTesteLedger());
     $registro->precoCliente(0.0);
 
-    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturada());
+    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturadaLedger());
 
     expect((float) ProvedorCusto::firstOrFail()->preco_cliente_reais)->toBe(0.0);
 });
@@ -80,20 +80,20 @@ test('preco do cliente nao informado fica NULO, nunca zero', function () {
     // `null` é "este caminho não informou"; zero significaria INCLUSO e inflaria o consumo da
     // franquia de quem, na verdade, pagou.
     $registro = app(RegistroCustoProvedor::class);
-    $registro->contexto('consulta', loteId: null, accountId: contaDeTeste());
+    $registro->contexto('consulta', loteId: null, accountId: contaDeTesteLedger());
 
-    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturada());
+    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturadaLedger());
 
     expect(ProvedorCusto::firstOrFail()->preco_cliente_reais)->toBeNull();
 });
 
 test('esquecer contexto limpa conta e preco, nao so a origem', function () {
     $registro = app(RegistroCustoProvedor::class);
-    $registro->contexto('consulta', loteId: null, accountId: contaDeTeste());
+    $registro->contexto('consulta', loteId: null, accountId: contaDeTesteLedger());
     $registro->precoCliente(0.0);
     $registro->esquecerContexto();
 
-    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturada());
+    $registro->registrar('infosimples', 'receita-federal/pgfn', 'cnd_federal', respostaFaturadaLedger());
 
     $linha = ProvedorCusto::firstOrFail();
 
@@ -108,7 +108,7 @@ test('o job de consulta resolve a conta a partir do lote', function () {
     $user = usuarioNoPlano('enterprise');
     // 🔴 A conta tem de EXISTIR, senão `accountIdDoLote()` devolve null e o teste passa por
     // acidente — null === null — sem provar nada.
-    $conta = contaDoUsuario($user);
+    $conta = contaDoUsuarioLedger($user);
 
     $lote = \App\Models\ConsultaLote::create([
         'user_id' => $user->id,
