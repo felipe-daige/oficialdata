@@ -16,6 +16,19 @@ use Illuminate\Support\Facades\DB;
  */
 class PagamentoOrigemResolver
 {
+    /**
+     * 🔴 Fuso do TETO, não dos dados. `created_at` em `provedor_custos` continua em UTC — não
+     * mexer nisso, é a convenção do projeto (Laravel/Postgres em UTC; ver CLAUDE.md). Mas o
+     * TETO é um limite OPERACIONAL ("quanto gastamos hoje"), e "hoje" para quem opera é o
+     * calendário de São Paulo. Usar `today()`/`whereDate()` sem fuso resolve no timezone padrão
+     * do PHP (`config/app.php` fixa `UTC`), e como São Paulo é UTC-3 sem horário de verão, a
+     * virada do dia UTC cai às 21h operacionais — o teto zerava 3h mais cedo todo dia,
+     * liberando outros R$ 200 "de graça" no mesmo dia-calendário humano. Não criar helper
+     * compartilhado aqui: o literal já se repete em outras classes (ex.:
+     * `ExpedienteCartorio::timezone()`), e centralizar é decisão de arquitetura fora deste fix.
+     */
+    private const FUSO_OPERACIONAL = 'America/Sao_Paulo';
+
     public function para(string $origem): PagamentoOrigem
     {
         return match ((string) config('pagamentos.trilho')) {
@@ -30,8 +43,11 @@ class PagamentoOrigemResolver
      */
     public function pagarComTeto(GuiaPendente $guia): ComprovantePagamento
     {
+        $inicioDoDia = now(self::FUSO_OPERACIONAL)->startOfDay()->utc();
+        $fimDoDia = now(self::FUSO_OPERACIONAL)->endOfDay()->utc();
+
         $gastoHoje = (float) DB::table('provedor_custos')
-            ->whereDate('created_at', today())
+            ->whereBetween('created_at', [$inicioDoDia, $fimDoDia])
             ->where('provedor', 'like', 'custas_%')
             ->sum('custo_reais');
 
