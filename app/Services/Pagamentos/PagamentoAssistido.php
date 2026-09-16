@@ -28,7 +28,12 @@ class PagamentoAssistido implements PagamentoOrigem
         $linha = DB::table('admin_pendencias')->where('chave', $chave)->first();
 
         if ($linha === null) {
-            DB::table('admin_pendencias')->insert([
+            // `insertOrIgnore`, não `insert`: dois workers podem ler `null` aqui antes de
+            // qualquer commit. A UNIQUE em `chave` impede a segunda LINHA de existir, mas um
+            // `insert()` cru faria o perdedor da corrida estourar QueryException em vez do
+            // `PagamentoRecusado` que este método promete — por isso SEMPRE reconsultamos
+            // depois, e é essa releitura (não o insert em si) que decide o resultado.
+            DB::table('admin_pendencias')->insertOrIgnore([
                 'chave' => $chave,
                 'titulo' => "Pagar guia {$guia->identificador} — R$ ".number_format($guia->valor, 2, ',', '.'),
                 'dados' => json_encode([
@@ -41,10 +46,10 @@ class PagamentoAssistido implements PagamentoOrigem
                 'updated_at' => now(),
             ]);
 
-            throw new PagamentoRecusado('AGUARDANDO_OPERADOR', "Guia {$guia->identificador} na fila do operador.");
+            $linha = DB::table('admin_pendencias')->where('chave', $chave)->first();
         }
 
-        if (blank($linha->resolvido_em)) {
+        if ($linha === null || blank($linha->resolvido_em)) {
             throw new PagamentoRecusado('AGUARDANDO_OPERADOR', "Guia {$guia->identificador} ainda não paga.");
         }
 

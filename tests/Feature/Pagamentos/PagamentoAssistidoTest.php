@@ -54,3 +54,32 @@ it('depois que o operador confirma, devolve o comprovante', function () {
     expect($comprovante->e2eId)->toBe('E00000000202609161000')
         ->and($comprovante->valor)->toBe(12.34);
 });
+
+it('sobrevive à corrida: quem perde o INSERT concorrente também recebe PagamentoRecusado, nunca QueryException', function () {
+    $guia = new GuiaPendente('tjpr', '900123', 12.34, pixCopiaCola: '00020126...');
+    $chave = 'pagamento:tjpr:900123';
+    $jaInseriuConcorrente = false;
+
+    // Simula a corrida sem threads de verdade: assim que o SELECT inicial do `pagar()` roda (e
+    // ainda não acha nada), um "outro worker" grava a MESMA chave antes do nosso INSERT — é
+    // exatamente a janela que a UNIQUE em `chave` protege no banco, mas que um check-then-insert
+    // ingênuo deixava vazar como QueryException em vez do PagamentoRecusado prometido.
+    \DB::listen(function ($query) use (&$jaInseriuConcorrente, $chave) {
+        if (! $jaInseriuConcorrente && str_contains($query->sql, 'where "chave" = ?')) {
+            $jaInseriuConcorrente = true;
+
+            \DB::table('admin_pendencias')->insert([
+                'chave' => $chave,
+                'titulo' => 'Concorrente',
+                'dados' => json_encode(['origem' => 'tjpr', 'valor' => 12.34]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+    });
+
+    expect(fn () => (new PagamentoAssistido)->pagar($guia))
+        ->toThrow(PagamentoRecusado::class);
+
+    expect(\DB::table('admin_pendencias')->where('chave', $chave)->count())->toBe(1);
+});
