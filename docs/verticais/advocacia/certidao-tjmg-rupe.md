@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-03
+atualizado: 2026-09-16
 owner: OficialData
 tags: [advocacia, tjmg, certidao, rupe, rpa, captcha, duas-etapas, mg]
 ---
@@ -1187,6 +1187,17 @@ contrato desta seção 2.
   levantar. Regra que fica no comentário do próprio arquivo: **fonte nova só entra naquela lista
   depois de `php -l` E de instanciar a classe uma vez.** Mesma família de
   `[[feedback-dependencia-nova-quebra-prod]]`.
+- **2026-09-16** — 🔴 **As duas ressalvas de leitura passaram a viajar com o RESULTADO.** A mensagem
+  do desfecho entregue era `null`: o cliente recebia a palavra *"Negativa"* sozinha, e lia "não tem
+  processo em Minas Gerais". Os avisos existiam, com peso 4, mas em
+  `advocacia.catalogo_fontes.especificidades` — que o `ResultadoDetalhePresenter` **não enxerga** e o
+  e-mail de entrega também não (ele leva só `chave` + `status`). O card morre na compra.
+  Hoje a mensagem diz, nos DOIS vereditos: que a certidão é **por comarca** e **qual** comarca cobre
+  (nomeada, de 298), e que só responde por **processos ATIVOS** (Provimento 355/2018), logo não é
+  histórico. ⚠️ Achado do caminho: `ComarcaTjmg::resolver()` devolve o REGISTRO, não o id — teste que
+  compara a comarca com o próprio campo do bloco passa mesmo nomeando a comarca errada; comparar com
+  o literal esperado.
+
 - **2026-08-27 (5ª sessão)** — 🟢 **PROVADO EM PRODUÇÃO.** Solicitação `202608270035507109`
   (cível · 1ª instância · Belo Horizonte · CPF do dono da conta) protocolada e **LIBERADA no mesmo
   minuto**, válida até 25/11/2026. Custo R$ 0,00.

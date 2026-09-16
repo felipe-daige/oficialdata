@@ -122,6 +122,64 @@ it('certidao liberada vira Negativa pelo TITULO do documento, com validade e cod
         ->and($bloco['arquivo_path'])->toBeNull();
 });
 
+it('🔴 o resultado diz QUAL comarca cobre — e que so vale para processos ATIVOS', function () {
+    // O card avisa "MG · por comarca" com peso 4, mas `advocacia.catalogo_fontes.especificidades`
+    // é lido só pela vitrine e pela tela de seleção: o `ResultadoDetalhePresenter` não o enxerga e
+    // o e-mail de entrega leva apenas `chave` + `status`. Enquanto a mensagem era `null`, o
+    // desfecho entregue era a palavra "Negativa" sozinha — lida como "não tem processo em Minas
+    // Gerais" quando significa "nada consta em 1 das 298 comarcas, entre os processos ATIVOS".
+    // ⚠️ `resolver()` devolve o REGISTRO (`['id','nome','slug']`), não o id — passar o array aqui
+    // fazia `(int) $array` virar 1 e a mensagem nomear "ABRE CAMPO". O teste só não mentiu porque
+    // a asserção abaixo compara com o NOME ESPERADO, não com o próprio campo do bloco.
+    $comarca = ComarcaTjmg::resolver('Belo Horizonte', 'MG');
+
+    $bloco = (new CertidaoTjmgCivelFonte)->normalizar([
+        'status_consulta' => 'sucesso',
+        'numero_solicitacao' => '202608270035507109',
+        'liberada' => true,
+        'comarca_id' => $comarca['id'],
+        'texto' => 'CERTIDAO CIVEL NEGATIVA nada consta',
+        'documento' => [
+            'baixado' => true,
+            'caminhoRelativo' => 'rpa/tjmg/certidao.pdf',
+            'titulo' => 'CERTIDAO CIVEL NEGATIVA',
+            'texto' => 'NADA CONSTA',
+        ],
+    ])['certidao_tjmg_civel'];
+
+    expect($bloco['comarca'])->toBe('BELO HORIZONTE')
+        ->and($bloco['mensagem'])->toContain('POR COMARCA')
+        // 🔴 NOMEIA a comarca CERTA: sem o nome o cliente não sabe o que ficou de fora, e com o
+        // nome errado é pior ainda. Comparar com o literal esperado, nunca com `$bloco['comarca']`.
+        ->and($bloco['mensagem'])->toContain('BELO HORIZONTE')
+        ->and($bloco['mensagem'])->toContain('298')
+        // 🔴 Provimento 355/2018: só feitos em andamento, então não é histórico.
+        ->and($bloco['mensagem'])->toContain('ATIVOS')
+        ->and($bloco['mensagem'])->toContain('355/2018');
+});
+
+it('a ressalva acompanha a POSITIVA tambem, nao so a negativa', function () {
+    // Uma positiva também é só daquela comarca — e só dos processos ativos.
+    $bloco = (new CertidaoTjmgCivelFonte)->normalizar([
+        'status_consulta' => 'sucesso',
+        'numero_solicitacao' => '202608270035507109',
+        'liberada' => true,
+        'comarca_id' => ComarcaTjmg::resolver('Uberlândia', 'MG')['id'],
+        'texto' => 'CERTIDAO CIVEL POSITIVA consta',
+        'documento' => [
+            'baixado' => true,
+            'caminhoRelativo' => 'rpa/tjmg/certidao.pdf',
+            'titulo' => 'CERTIDAO CIVEL POSITIVA',
+            'texto' => 'CONSTA',
+        ],
+    ])['certidao_tjmg_civel'];
+
+    expect($bloco['comarca'])->toBe('UBERLÂNDIA')
+        ->and($bloco['mensagem'])->toContain('POR COMARCA')
+        ->and($bloco['mensagem'])->toContain('UBERLÂNDIA')
+        ->and($bloco['mensagem'])->toContain('ATIVOS');
+});
+
 it('texto ilegivel nunca vira Negativa por omissao', function () {
     $bloco = (new CertidaoTjmgCivelFonte)->normalizar([
         'status_consulta' => 'sucesso',
