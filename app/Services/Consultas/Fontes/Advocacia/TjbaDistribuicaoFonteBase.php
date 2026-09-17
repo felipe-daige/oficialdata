@@ -50,8 +50,15 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
     /** `modeloCertidao` da API — `1` cível, `2` criminal, `4` falência/recuperação/concordata. */
     abstract protected function modelo(): string;
 
-    /** 1 ou 2 — decide o endpoint (`pessoaJuridicaPrimeiroGrau` ou `pessoaJuridica`). */
-    abstract protected function grau(): int;
+    /**
+     * Qual acervo do portal — `primeiro_grau`, `segundo_grau` ou `juizado`.
+     *
+     * São TRÊS endpoints distintos, não dois graus: os Juizados Especiais têm porta própria
+     * (`api/pessoaJuridicaJuizado/`) e acervo próprio. Medido em 2026-09-17: a COELBA tem 15.423
+     * processos no 1º grau cível e 5.310 no juizado cível, no mesmo polo — são documentos
+     * diferentes, do mesmo tribunal.
+     */
+    abstract protected function instancia(): string;
 
     /** Como o card fala do que esta certidão pesquisa, em português. */
     abstract protected function objeto(): string;
@@ -124,10 +131,11 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
     public function params(array $alvo): array
     {
         return [
-            'grau' => $this->grau(),
+            'instancia' => $this->instancia(),
             'modelo' => $this->modelo(),
             // Os dois polos: é o que diferencia esta praça do DF. A degradação para só-passivo
             // acontece no provider, quando a origem estoura, e o resultado a declara.
+            // ⚠️ O 2º grau NÃO tem o parâmetro; mandá-lo lá é inofensivo, mas o provider o descarta.
             'tipo_participacao' => '3',
             'documento' => $this->documento($alvo),
             'razao_social' => $this->razaoSocial($alvo),

@@ -546,6 +546,7 @@ return [
         'certidao_tjba_falencia' => 'tjba',
         'certidao_tjba_criminal' => 'tjba',
         'certidao_tjba_criminal_2g' => 'tjba',
+        'certidao_tjba_juizado_civel' => 'tjba',
         'certidao_tjdft_civel' => 'tjdft',
         'certidao_tjdft_falencia' => 'tjdft',
         'certidao_tjdft_criminal' => 'tjdft',

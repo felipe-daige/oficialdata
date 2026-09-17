@@ -24,9 +24,9 @@ class TjbaFalenciaFonte extends TjbaDistribuicaoFonteBase
         return '4';
     }
 
-    protected function grau(): int
+    protected function instancia(): string
     {
-        return 1;
+        return 'primeiro_grau';
     }
 
     protected function objeto(): string

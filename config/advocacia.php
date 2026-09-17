@@ -174,6 +174,7 @@ $fontesPublicasValidadas = [
     'certidao_tjba_falencia',
     'certidao_tjba_criminal',
     'certidao_tjba_criminal_2g',
+    'certidao_tjba_juizado_civel',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1133,6 +1134,7 @@ return [
             'certidao_tjba_falencia',
             'certidao_tjba_criminal',
             'certidao_tjba_criminal_2g',
+            'certidao_tjba_juizado_civel',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1349,6 +1351,7 @@ return [
         'certidao_tjba_falencia' => 'estadual',
         'certidao_tjba_criminal' => 'estadual',
         'certidao_tjba_criminal_2g' => 'estadual',
+        'certidao_tjba_juizado_civel' => 'estadual',
         'certidao_tjrj_falencia' => 'estadual',
         'certidao_tjrj_criminal' => 'estadual',
         'certidao_tjrj_fazendaria' => 'estadual',
@@ -3524,6 +3527,31 @@ return [
                 'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
             ]],
         ],
+        'certidao_tjba_juizado_civel' => [
+            'descricao' => 'Certidão dos Juizados Especiais Cíveis do TJBA, emitida na hora pelo Portal de '
+                .'Certidões. É acervo PRÓPRIO — não aparece na certidão cível comum —, e é onde mora o volume '
+                .'de quem atende consumidor em massa.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Acervo separado',
+                'peso' => 4,
+                'texto' => '🟢 Os Juizados Especiais têm acervo PRÓPRIO: os processos daqui NÃO aparecem na Certidão de Distribuição Cível comum, e vice-versa. Medido num alvo real: 15.423 processos na cível de 1º grau e outros 5.310 aqui. Quem atende consumidor em massa costuma ter aqui o maior volume.',
+            ], [
+                'rotulo' => 'Cobre os dois polos',
+                'peso' => 3,
+                'texto' => '🟢 A certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora — o tribunal deixa escolher o polo, e este produto pede os dois.',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, com os processos listados um a um — vara, comarca, tipo de ação, assunto e data de distribuição.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele.',
+            ]],
+        ],
         'certidao_tjdft_civel' => [
             'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
@@ -4619,6 +4647,7 @@ return [
         'certidao_tjba_falencia' => 1.00,
         'certidao_tjba_criminal' => 1.00,
         'certidao_tjba_criminal_2g' => 1.00,
+        'certidao_tjba_juizado_civel' => 1.00,
         // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJDFT custa R$ 0,00.
         'certidao_tjdft_civel' => 1.00,
         'certidao_tjdft_falencia' => 1.00,
@@ -4920,6 +4949,7 @@ return [
         'certidao_tjba_falencia' => 0.00,
         'certidao_tjba_criminal' => 0.00,
         'certidao_tjba_criminal_2g' => 0.00,
+        'certidao_tjba_juizado_civel' => 0.00,
         // Medido em 2026-09-15: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjdft_civel' => 0.00,
         'certidao_tjdft_falencia' => 0.00,
@@ -6302,6 +6332,7 @@ return [
         'certidao_tjba_falencia' => 'ba bahia salvador recuperacao judicial falencia concordata certidao distribuicao tjba',
         'certidao_tjba_criminal' => 'ba bahia salvador processo criminal execucao penal certidao distribuicao tjba',
         'certidao_tjba_criminal_2g' => 'ba bahia salvador processo criminal segundo grau certidao distribuicao tjba',
+        'certidao_tjba_juizado_civel' => 'ba bahia salvador juizado especial civel consumidor jec certidao distribuicao tjba',
         'certidao_tjrj_falencia' => 'rj rio de janeiro capital falencia concordata recuperacao judicial certidao distribuicao cje licitacao',
         'certidao_tjrj_criminal' => 'rj rio de janeiro capital criminal crime juri violencia domestica certidao distribuicao cje antecedentes',
         'certidao_tjrj_fazendaria' => 'rj rio de janeiro capital fazendaria fazenda publica divida ativa execucao fiscal certidao distribuicao cje',
@@ -6338,7 +6369,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

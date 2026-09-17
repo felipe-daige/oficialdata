@@ -8,7 +8,7 @@ tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
 # Certidões de distribuição — TJBA (Bahia)
 
 > 📋 **Ficha de medição + registro do que foi construído.** Medido e construído em 2026-09-17.
-> Quatro fontes no ar em janela de admin; a cível de 2º grau **não existe** porque a origem está
+> Cinco fontes no ar em janela de admin; a cível de 2º grau **não existe** porque a origem está
 > quebrada. Contexto nacional: [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md).
 
 ## 1. O que a medição derrubou
@@ -50,6 +50,7 @@ Portal: `portalcertidoes.tjba.jus.br` (Angular v3.9.9). API: `portalcertidoesws.
 ```
 POST /api/pessoaJuridicaPrimeiroGrau/     ← 1º grau
 POST /api/pessoaJuridica/                 ← 2º grau
+POST /api/pessoaJuridicaJuizado/          ← Juizados Especiais (acervo PRÓPRIO — §3.3)
      {processoList: [], modeloCertidao, tipoParticipacao, razaoSocial, cnpj, endereco}
 
 GET  /api/pessoaJuridicaPrimeiroGrau/{cnpj}/{numCertidao}    ← etapa 2, idempotente, ~0,1 s
@@ -62,10 +63,14 @@ navegador — não carrega token nenhum, e a API responde `200` a um POST direto
 vencer; há um captcha que não é perguntado.
 
 **Modelos, e o rol MUDA com o tipo de pessoa.** Para PJ, 1º grau: `1` Cível · `2` Criminal e Exec.
-Penal · `4` Recup. Judicial/Falência/Concordata · `5` Insolvência. 2º grau: `1` cível · `2` criminal
-· `3` eleitoral. (Escolhendo Física o portal troca `4` por `3` Inventário e `10` Interdição.)
+Penal · `4` Recup. Judicial/Falência/Concordata · `5` Insolvência. 2º grau: `1` cível · `2` criminal.
+Juizado: `1` cível · `2` criminal. (Escolhendo Física o portal troca `4` por `3` Inventário e `10`
+Interdição, e acrescenta `3` Eleitoral no 2º grau — **o Eleitoral SOME para PJ**, conferido.)
 
-**`tipoParticipacao`** (só 1º grau): `1` passiva · `2` ativa · `3` **ambas**.
+**`tipoParticipacao`** (1º grau **e juizado**; o 2º grau não tem): `1` passiva · `2` ativa ·
+`3` **ambas**. 🔴 No juizado ele é OBRIGATÓRIO — sem ele a origem devolve `400 NullPointerException`.
+
+**São TRÊS acervos, não dois graus** — por isso o código fala `instancia`, não `grau`.
 
 ### 2.1 O veredito tem campo próprio
 
@@ -95,8 +100,11 @@ o "possíveis" é dele, e é ressalva de homonímia, ainda que a pesquisa seja p
 | 1G Insolvência (m5) | `200` — **a MESMA ocorrência do m4** | 0,9 s |
 | 2G Criminal (m2) | `200` | 4,9–9,8 s |
 | **2G Cível (m1)** | 🔴 **`400` em TODO alvo** | ~45 s |
+| **Juizado Cível (m1)**, alvo pequeno | `200` negativa | 0,4 s |
+| **Juizado Cível (m1)**, COELBA passiva | `200` positiva, **5.310 processos** | 9,9 s |
+| **Juizado Criminal (m2)**, COELBA passiva | `200` — 🔴 **os MESMOS 5.310, todos CÍVEIS** | 9,7 s |
 
-## 3. As três travas que o desenho herdou da medição
+## 3. As quatro travas que o desenho herdou da medição
 
 ### 3.1 O `504` não é veredito
 
@@ -119,7 +127,35 @@ falhando no `onPreInsert` do BeanValidation do Hibernate.
 humano no portal leva o mesmo erro. Registrado como pendência de admin. Quando a origem consertar, a
 fonte nova é uma subclasse de três linhas — o provider já trata o desfecho.
 
-### 3.3 A origem imprime o nome que recebe
+### 3.3 🔴 O Juizado IGNORA o modelo — a criminal de lá não se vende
+
+Achado em 2026-09-17, depois que o Felipe perguntou "certeza que não tem mais certidões?". Havia
+duas que eu não tinha olhado: o **Eleitoral** (2º grau) e o ramo inteiro dos **Juizados Especiais**
+(`#/juizado`, `api/pessoaJuridicaJuizado/`).
+
+- **Eleitoral**: some do select quando se escolhe Pessoa Jurídica. É só PF. Nada perdido.
+- **Juizado**: aceita PJ, oferece Cível e Criminal, e tem escolha de polo. ⚠️ Sem
+  `tipoParticipacao` devolve `400 NullPointerException`.
+
+🔴 **Mas `modeloCertidao` é IGNORADO neste endpoint.** No mesmo alvo e no mesmo polo passivo:
+
+| Pedido | Resultado |
+|---|---|
+| Juizado **Cível** (m1) | 5.310 processos em `viewCertidaoCivelList` |
+| Juizado **Criminal** (m2) | **os mesmos 5.310**, `viewCertidaoCriminalDTOList` nulo |
+| *Controle:* 1º grau **Criminal** (m2) | `viewCertidaoCriminalList` = 0, `viewCertidaoCivelList` nulo |
+
+As linhas são inequivocamente cíveis — *"10ª VSJE DO CONSUMIDOR"*, *"Cumprimento de sentença /
+Indenização por Dano Moral"*. Uma "certidão criminal do juizado" listaria ações de consumo como se
+fossem criminais: o pior falso positivo que esta plataforma pode emitir. O controle prova que não é
+defeito do portal inteiro — no 1º grau o modelo é honrado.
+
+**A cível do juizado ENTRA** (`certidao_tjba_juizado_civel`), porque devolve o que promete e é
+**acervo próprio**: 15.423 processos na cível de 1º grau contra 5.310 aqui, no mesmo alvo e polo,
+com unidades distintas. Para quem atende consumidor em massa é onde o volume está, e a cível comum
+não o mostra. **A criminal do juizado NÃO entra**, e há teste que trava a ausência dela.
+
+### 3.4 A origem imprime o nome que recebe
 
 O documento diz, ele mesmo: *"Não existe conexão com qualquer outra base de dados de instituição
 pública ou com a Receita Federal que verifique a identidade do NOME com o CPF."* É o **oposto** do
@@ -134,14 +170,15 @@ outra pessoa. `endereco` vazio a origem recusa com `400`; `CANAPOLIS/MG` ela ace
 destruía, com um `replace(/[^\d]/g,'')` antes de validar — e a fonte não passa pelo formulário
 ([[project-cnpj-alfanumerico]]).
 
-## 4. As 4 fontes construídas
+## 4. As 5 fontes construídas
 
-| Chave | Modelo | Grau | Preço |
+| Chave | Modelo | Acervo | Preço |
 |---|---|---|---|
 | `certidao_tjba_civel` | `1` | 1º | R$ 1,00 · R$ 0,00 de provedor |
 | `certidao_tjba_falencia` | `4` | 1º | R$ 1,00 · R$ 0,00 |
 | `certidao_tjba_criminal` | `2` | 1º | R$ 1,00 · R$ 0,00 |
 | `certidao_tjba_criminal_2g` | `2` | 2º | R$ 1,00 · R$ 0,00 |
+| `certidao_tjba_juizado_civel` | `1` | Juizado | R$ 1,00 · R$ 0,00 |
 
 **Insolvência (`5`) ficou de fora de propósito.** Medida no mesmo alvo, ela devolveu exatamente a
 mesma ocorrência do modelo `4` (processo `80008796320228050201`, Recuperação Judicial, Porto Seguro).
@@ -167,6 +204,12 @@ conferência do próprio TJBA** (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}`), que
 da API — assim o artefato continua sendo dele. **Não medido ainda.**
 
 ## 6. Log de progresso
+
+- **2026-09-17 (2)** — 🔴 **Duas certidões tinham passado batido**, achadas porque o Felipe
+  perguntou se era só aquilo. O Eleitoral é de PF (nada perdido); o ramo dos **Juizados Especiais**
+  é real e entrou como 5ª fonte (cível). A criminal do juizado foi medida e **REJEITADA**: a origem
+  ignora o modelo e devolve o acervo cível (§3.4). `grau: int` virou `instancia: string` no código —
+  são três endpoints, não dois graus.
 
 - **2026-09-17** — Praça medida do zero e construída. Quatro afirmações da spec nacional derrubadas
   (paga/por comarca/2 etapas com dinheiro/esforço alto); DAJE identificado como código morto; cível

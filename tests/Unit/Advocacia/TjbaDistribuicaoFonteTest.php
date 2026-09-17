@@ -4,6 +4,7 @@ use App\Services\Consultas\Fontes\Advocacia\TjbaCivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaCriminalFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaCriminalSegundoGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaFalenciaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjbaJuizadoCivelFonte;
 use App\Services\Consultas\Providers\TjbaCertidoesProvider;
 
 beforeEach(function () {
@@ -11,6 +12,7 @@ beforeEach(function () {
     // mundo que descreve — [[project-teste-dispara-rpa-producao]].
     config()->set('advocacia.fontes_publicas_liberadas', [
         'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g',
+        'certidao_tjba_juizado_civel',
     ]);
     config()->set('consultas.providers.tjba_certidoes.url', 'https://portalcertidoesws.tjba.jus.br');
 });
@@ -37,7 +39,7 @@ function dadosTjba(array $extra = []): array
         'emissao_data' => '17/09/2026',
         'documento_certidao' => '15139629000194',
         'documento_consultado' => '15139629000194',
-        'grau' => 1,
+        'instancia' => 'primeiro_grau',
         'modelo' => '1',
         'tipo_participacao' => '3',
         'polo_degradado' => false,
@@ -51,17 +53,32 @@ function normalizarTjba(array $dados, string $status = 'sucesso'): array
     return (new TjbaCivelFonte)->normalizar(['data' => [$dados]], $status)['certidao_tjba_civel'];
 }
 
-it('declara o modelo e o grau que a API do TJBA publica para cada certidão', function () {
-    // Medidos em 2026-09-17: o rol de modelos MUDA com o tipo de pessoa, e estes são os de PJ.
+it('declara o modelo e o ACERVO que a API do TJBA publica para cada certidão', function () {
+    // Medidos em 2026-09-17. São TRÊS endpoints, não dois graus: o juizado é porta própria.
     expect((new TjbaCivelFonte)->params(alvoTjba()))
-        ->toMatchArray(['modelo' => '1', 'grau' => 1])
+        ->toMatchArray(['modelo' => '1', 'instancia' => 'primeiro_grau'])
         ->and((new TjbaFalenciaFonte)->params(alvoTjba()))
-        ->toMatchArray(['modelo' => '4', 'grau' => 1])
+        ->toMatchArray(['modelo' => '4', 'instancia' => 'primeiro_grau'])
         ->and((new TjbaCriminalFonte)->params(alvoTjba()))
-        ->toMatchArray(['modelo' => '2', 'grau' => 1])
-        // 🔴 O 2º grau é OUTRO endpoint, e por isso o grau viaja no params.
+        ->toMatchArray(['modelo' => '2', 'instancia' => 'primeiro_grau'])
         ->and((new TjbaCriminalSegundoGrauFonte)->params(alvoTjba()))
-        ->toMatchArray(['modelo' => '2', 'grau' => 2]);
+        ->toMatchArray(['modelo' => '2', 'instancia' => 'segundo_grau'])
+        ->and((new TjbaJuizadoCivelFonte)->params(alvoTjba()))
+        ->toMatchArray(['modelo' => '1', 'instancia' => 'juizado']);
+});
+
+it('🔴 NÃO registra certidão criminal de juizado — a origem ignora o modelo ali', function () {
+    // Medido em 2026-09-17: no endpoint do juizado, `modeloCertidao` 1 e 2 devolveram os MESMOS
+    // 5.310 processos, todos cíveis, no mesmo alvo e no mesmo polo. Vender isso como "certidão
+    // criminal" listaria ações de consumo como criminais. O controle prova que não é do portal
+    // inteiro: no 1º grau o modelo 2 devolve a relação criminal corretamente.
+    $chaves = array_merge(
+        (array) config('advocacia.fontes_publicas_liberadas', []),
+        array_keys((array) config('consultas.fontes', [])),
+    );
+
+    expect(collect($chaves)->filter(fn ($c) => str_contains((string) $c, 'juizado'))->unique()->values()->all())
+        ->toBe(['certidao_tjba_juizado_civel']);
 });
 
 it('pede os DOIS polos, que é o que diferencia esta praça do Distrito Federal', function () {
@@ -168,8 +185,11 @@ it('sai da venda sem deploy quando a URL da origem é esvaziada', function () {
     expect((new TjbaCivelFonte)->pronta())->toBeFalse();
 });
 
-it('as quatro fontes são gratuitas de provedor e custam R$ 1,00 de produto', function () {
-    foreach (['certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g'] as $chave) {
+it('as cinco fontes são gratuitas de provedor e custam R$ 1,00 de produto', function () {
+    foreach ([
+        'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal',
+        'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel',
+    ] as $chave) {
         expect(config('advocacia.custo_provedor_ciclo.'.$chave))->toBe(0.00)
             ->and(config('consultas.fontes.'.$chave))->toBe(1.00);
     }

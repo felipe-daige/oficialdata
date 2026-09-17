@@ -70,6 +70,32 @@ class TjbaCertidoesProvider implements ConsultaProvider
 
     private const PASSIVA = '1';
 
+    /**
+     * Os TRÊS acervos do portal, cada um com endpoint próprio.
+     *
+     * ⚠️ Não são "graus": o Juizado Especial é porta e acervo separados. Medido em 2026-09-17 na
+     * COELBA, no mesmo polo: 15.423 processos no 1º grau cível contra 5.310 no juizado cível.
+     */
+    private const PRIMEIRO_GRAU = 'primeiro_grau';
+
+    private const SEGUNDO_GRAU = 'segundo_grau';
+
+    private const JUIZADO = 'juizado';
+
+    private const ENDPOINTS = [
+        self::PRIMEIRO_GRAU => 'api/pessoaJuridicaPrimeiroGrau/',
+        self::SEGUNDO_GRAU => 'api/pessoaJuridica/',
+        self::JUIZADO => 'api/pessoaJuridicaJuizado/',
+    ];
+
+    /**
+     * Quem oferece escolha de polo.
+     *
+     * 🔴 O juizado EXIGE: sem `tipoParticipacao` ele devolve `400 NullPointerException` — foi o
+     * primeiro sintoma quando o ramo foi medido. O 2º grau não tem o campo.
+     */
+    private const COM_PARTICIPACAO = [self::PRIMEIRO_GRAU, self::JUIZADO];
+
     public function nome(): string
     {
         return 'tjba_certidoes';
@@ -85,7 +111,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
         $razao = trim((string) ($params['razao_social'] ?? ''));
         $endereco = trim((string) ($params['endereco'] ?? ''));
         $modelo = (string) ($params['modelo'] ?? '');
-        $grau = (int) ($params['grau'] ?? 1);
+        $instancia = (string) ($params['instancia'] ?? self::PRIMEIRO_GRAU);
 
         if ($documento === '' || $modelo === '') {
             return $this->resposta('fatal', 'Pedido ao TJBA sem documento ou sem modelo de certidão.');
@@ -102,11 +128,11 @@ class TjbaCertidoesProvider implements ConsultaProvider
             );
         }
 
-        $participacao = $grau === 1
+        $participacao = in_array($instancia, self::COM_PARTICIPACAO, true)
             ? (string) ($params['tipo_participacao'] ?? self::AMBAS)
             : null;
 
-        $envio = $this->emitir($grau, $modelo, $documento, $razao, $endereco, $participacao);
+        $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, $participacao);
 
         // 🔴 A degradação de polo: `Ambas` varre os dois polos e é o que o produto promete, mas é
         // ela que estoura em alvo grande. `Passiva` responde à pergunta mais importante ("é ré?")
@@ -115,7 +141,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
         $degradou = false;
 
         if ($envio === null && $participacao === self::AMBAS) {
-            $envio = $this->emitir($grau, $modelo, $documento, $razao, $endereco, self::PASSIVA);
+            $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, self::PASSIVA);
             $degradou = $envio !== null;
         }
 
@@ -128,7 +154,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
         }
 
         if (! $envio->successful()) {
-            return $this->pedidoRecusado($envio, $grau, $modelo);
+            return $this->pedidoRecusado($envio, $instancia, $modelo);
         }
 
         $dados = (array) $envio->json();
@@ -152,7 +178,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             'documento_certidao' => Documento::normalizar((string) ($dados['cnpj'] ?? '')),
             'documento_consultado' => $documento,
             'razao_social_certidao' => trim((string) ($dados['razaoSocial'] ?? '')),
-            'grau' => $grau,
+            'instancia' => $instancia,
             'modelo' => $modelo,
             // Qual polo a resposta realmente cobre — é o que a ressalva de leitura vai dizer.
             'tipo_participacao' => (string) ($dados['tipoParticipacao'] ?? $participacao ?? ''),
@@ -161,7 +187,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             'processos' => $processos,
             // O QR vem da própria origem, em PNG base64 — é a âncora de conferência do documento.
             'qrcode_base64' => $this->qrcode($dados),
-            'verificacao_url' => $this->verificacao($grau, $dados['cnpj'] ?? $documento, $numero),
+            'verificacao_url' => $this->verificacao($instancia, $dados['cnpj'] ?? $documento, $numero),
         ], origemRespondeu: true);
     }
 
@@ -170,7 +196,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
      * nginx, que é o mesmo desfecho para quem chama: a pesquisa não terminou.
      */
     private function emitir(
-        int $grau,
+        string $instancia,
         string $modelo,
         string $documento,
         string $razao,
@@ -196,7 +222,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
             ])
                 ->timeout((int) config('consultas.providers.tjba_certidoes.timeout', 120))
                 ->asJson()
-                ->post($this->url($grau), $corpo);
+                ->post($this->url($instancia), $corpo);
         } catch (\Throwable) {
             return null;
         }
@@ -205,11 +231,11 @@ class TjbaCertidoesProvider implements ConsultaProvider
         return $resposta->status() === 504 ? null : $resposta;
     }
 
-    private function url(int $grau): string
+    private function url(string $instancia): string
     {
         $base = rtrim((string) config('consultas.providers.tjba_certidoes.url', 'https://portalcertidoesws.tjba.jus.br'), '/');
 
-        return $base.($grau === 1 ? '/api/pessoaJuridicaPrimeiroGrau/' : '/api/pessoaJuridica/');
+        return $base.'/'.(self::ENDPOINTS[$instancia] ?? self::ENDPOINTS[self::PRIMEIRO_GRAU]);
     }
 
     /**
@@ -219,9 +245,9 @@ class TjbaCertidoesProvider implements ConsultaProvider
      * breaker — é a cicatriz da CNDT, em que três alvos com dígito ruim tiraram a fonte da venda
      * para a base inteira ([[project-cndt-http-api-stateless]]).
      */
-    private function pedidoRecusado(Response $resposta, int $grau, string $modelo): RespostaProvider
+    private function pedidoRecusado(Response $resposta, string $instancia, string $modelo): RespostaProvider
     {
-        if ($grau === 2 && $modelo === '1' && $resposta->status() === 400) {
+        if ($instancia === self::SEGUNDO_GRAU && $modelo === '1' && $resposta->status() === 400) {
             return $this->resposta(
                 'fatal',
                 'O TJBA não emite hoje a certidão cível de 2º grau para pessoa jurídica: a própria origem '
@@ -263,14 +289,19 @@ class TjbaCertidoesProvider implements ConsultaProvider
                     continue;
                 }
 
+                // ⚠️ Duas grafias para a MESMA coisa: o 1º/2º grau manda `processo`/`classe`/
+                // `comarca`/`unidade`; o juizado manda `nomeProcesso`/`tipoAcaoProcesso`/
+                // `nomeComarca`/`nomeUnidade`. Ler só a primeira deixaria a positiva do juizado
+                // com a contagem certa e todas as linhas VAZIAS na tela.
                 $processos[] = [
-                    'processo' => trim((string) ($item['processo'] ?? '')),
-                    'classe' => trim((string) ($item['classe'] ?? '')),
+                    'processo' => trim((string) ($item['processo'] ?? $item['nomeProcesso'] ?? '')),
+                    'classe' => trim((string) ($item['classe'] ?? $item['tipoAcaoProcesso'] ?? '')),
                     'assunto' => trim((string) ($item['assunto'] ?? '')),
-                    'comarca' => trim((string) ($item['comarca'] ?? '')),
-                    'unidade' => trim((string) ($item['unidade'] ?? '')),
+                    'comarca' => trim((string) ($item['comarca'] ?? $item['nomeComarca'] ?? '')),
+                    'unidade' => trim((string) ($item['unidade'] ?? $item['nomeUnidade'] ?? '')),
                     'sistema' => trim((string) ($item['sistema'] ?? '')),
                     'instancia' => $item['instancia'] ?? null,
+                    'distribuicao' => trim((string) ($item['dataDistribuicao'] ?? '')),
                 ];
             }
         }
@@ -291,11 +322,17 @@ class TjbaCertidoesProvider implements ConsultaProvider
     }
 
     /** A página de conferência do PRÓPRIO tribunal — a procedência do documento. */
-    private function verificacao(int $grau, string $documento, string $numero): string
+    private function verificacao(string $instancia, string $documento, string $numero): string
     {
         $doc = Documento::normalizar($documento);
 
-        return self::PORTAL.'/#/qrcode/'.($grau === 1 ? 'primeiroGrauPj/' : '').$doc.'/'.$numero;
+        $prefixo = match ($instancia) {
+            self::PRIMEIRO_GRAU => 'primeiroGrauPj/',
+            self::JUIZADO => 'juizadoPj/',
+            default => '',
+        };
+
+        return self::PORTAL.'/#/qrcode/'.$prefixo.$doc.'/'.$numero;
     }
 
     private function resposta(

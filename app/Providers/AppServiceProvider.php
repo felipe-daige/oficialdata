@@ -395,6 +395,10 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjbaFalenciaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjbaCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjbaCriminalSegundoGrauFonte,
+            // Juizados Especiais: acervo PRÓPRIO (5.310 processos contra 15.423 no 1º grau, no
+            // mesmo alvo e polo). 🔴 A criminal do juizado NÃO entra — a origem ignora o modelo e
+            // devolve o acervo CÍVEL; ver o docblock de `TjbaJuizadoCivelFonte`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaJuizadoCivelFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

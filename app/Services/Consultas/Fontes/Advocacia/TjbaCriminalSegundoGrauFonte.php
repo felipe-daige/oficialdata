@@ -30,9 +30,9 @@ class TjbaCriminalSegundoGrauFonte extends TjbaDistribuicaoFonteBase
         return '2';
     }
 
-    protected function grau(): int
+    protected function instancia(): string
     {
-        return 2;
+        return 'segundo_grau';
     }
 
     protected function objeto(): string
