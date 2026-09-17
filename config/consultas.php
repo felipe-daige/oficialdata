@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -597,6 +597,30 @@ return [
             // São 3 requisições por emissão (identificar, pedir, baixar). A origem é gratuita e
             // não declara limite; a pausa é educação com serviço público, como no TJRS.
             'pausa_ms' => (int) env('TJDFT_CERTIDOES_PAUSA_MS', 400),
+        ],
+
+        // TJRJ/CJE — a Certidão Judicial Eletrônica da Corregedoria Geral da Justiça do RJ, por
+        // robô nosso. Origem GRATUITA (determinação do CNJ) e sem cadastro; o que custa é o token
+        // do hCaptcha do envio, que é dinheiro NOSSO e não entra no ledger do cliente.
+        //
+        // Substitui a revenda `tribunal/tjrj/pedido-cert`, fora do ar desde 2026-08-01 e remedida
+        // em 2026-09-14 (`605`, `billable:false`, nada protocolado).
+        //
+        // ⚠️ `url` é o gate de emergência: vazia, `pronta()` vira false e as duas certidões saem da
+        // venda sem deploy.
+        'tjrj_certidoes' => [
+            'url' => env('TJRJ_CERTIDOES_URL', 'https://www3.tjrj.jus.br/CJE'),
+            'timeout' => (int) env('TJRJ_CERTIDOES_TIMEOUT', 45),
+            // São 6 telas por requerimento, e a origem é serviço público gratuito: a pausa é
+            // educação com ela, como no TJRS e no TJDFT.
+            'pausa_ms' => (int) env('TJRJ_CERTIDOES_PAUSA_MS', 400),
+            // O que UM token de hCaptcha custa no 2Captcha (~US$ 0,003). Vai para `provedor_custos`
+            // como custo de origem — é gasto real nosso, ainda que a certidão seja gratuita.
+            'custo_captcha' => (float) env('TJRJ_CERTIDOES_CUSTO_CAPTCHA', 0.03),
+            // 🔴 Liga o proxy BR para o navegador E para o captcha, juntos — token de hCaptcha
+            // nasce amarrado ao IP. Desligado porque a produção já sai de São Paulo e o CJE
+            // responde a ela em 0,1 s (medido 2026-09-17); existe para o dia em que não responder.
+            'via_proxy' => (bool) env('TJRJ_CERTIDOES_VIA_PROXY', false),
         ],
 
         /*
@@ -1395,6 +1419,8 @@ return [
         'certidao_tjdft_falencia' => 'certidoes_judiciais',
         'certidao_tjdft_criminal' => 'certidoes_judiciais',
         'certidao_tjdft_especial' => 'certidoes_judiciais',
+        'certidao_tjrj_civel' => 'certidoes_judiciais',
+        'certidao_tjrj_falencia' => 'certidoes_judiciais',
         'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
         'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
@@ -1621,6 +1647,8 @@ return [
         // O nome diz "cível e criminal" porque é ISSO que o documento é — e porque o comprador
         // precisa ver, na vitrine, que esta certidão SE SOBREPÕE à cível avulsa.
         'certidao_tjdft_especial' => 'Certidão Especial cível e criminal (TJDFT)',
+        'certidao_tjrj_civel' => 'Certidão de Distribuição Cível (TJRJ)',
+        'certidao_tjrj_falencia' => 'Certidão de Falências e Concordatas (TJRJ)',
         'certidao_tjrj' => 'Certidão Cível TJRJ',
         // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
         // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
@@ -2315,6 +2343,10 @@ return [
         'certidao_tjdft_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_CRIMINAL', 1.00),
         // Mesmo R$ 1,00 das irmãs, e é o melhor negócio do DF: uma chamada resolve cível + criminal.
         'certidao_tjdft_especial' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJDFT_ESPECIAL', 1.00),
+        // R$ 1,00: a origem é gratuita e a conferência (etapa 2) não custa nada — ao contrário
+        // da vendida `certidao_tjrj` (R$ 2,00), em que cada `obter` era uma chamada paga.
+        'certidao_tjrj_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_CIVEL', 1.00),
+        'certidao_tjrj_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_FALENCIA', 1.00),
         'certidao_tjrj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
         'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),

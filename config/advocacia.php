@@ -153,6 +153,13 @@ $fontesPublicasValidadas = [
     'certidao_tjdft_falencia',
     'certidao_tjdft_criminal',
     'certidao_tjdft_especial',
+    // TJRJ, 2026-09-17 — o CJE da Corregedoria, por robô nosso: origem gratuita (determinação do
+    // CNJ), sem cadastro, e a conferência da etapa 2 sem captcha. Estão aqui porque `pronta()`
+    // exige esta lista para a fonte executar; quem SEGURA A VENDA é `fontes_janela_admin`, onde as
+    // duas ficam até o primeiro PDF real ser aberto e conferido. Mesmo par de listas do TJDFT.
+    // 🔴 A vendida `certidao_tjrj` (revenda InfoSimples) NÃO entra aqui: segue fora do ar (`605`).
+    'certidao_tjrj_civel',
+    'certidao_tjrj_falencia',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1076,6 +1083,17 @@ return [
             // (cível e falência), a criminal só acusa condenação TRANSITADA EM JULGADO, e a
             // ESPECIAL contém a cível. As duas primeiras viajam também no RESULTADO, porque o card
             // não sobrevive à compra.
+            //
+            // 🔴 O TJRJ entrou em 2026-09-17 e AINDA NÃO SAIU. O contrato do CJE foi medido inteiro
+            // (as 6 telas, os dois ramos, as listas de finalidade), mas NENHUM requerimento foi
+            // protocolado: protocolar é ato jurídico em nome do consultado, e o primeiro tem de ser
+            // deliberado. Enquanto a janela não abrir, nenhum cliente seleciona estas duas — e é
+            // por isso que `CertidaoTjrjDocumento` foi escrita sem um único PDF na mão, devolvendo
+            // `null` (INDETERMINADO, com o documento anexo) em tudo que não conseguir ler.
+            // Para SAIR daqui: um requerimento real por ramo (Capital e interior), o PDF aberto, o
+            // veredito conferido contra o texto e a natureza batendo com a competência pedida.
+            'certidao_tjrj_civel',
+            'certidao_tjrj_falencia',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1287,6 +1305,8 @@ return [
         'certidao_tjdft_falencia' => 'estadual',
         'certidao_tjdft_criminal' => 'estadual',
         'certidao_tjdft_especial' => 'estadual',
+        'certidao_tjrj_civel' => 'estadual',
+        'certidao_tjrj_falencia' => 'estadual',
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
         'certidao_tjms_direta' => 'estadual',
@@ -3416,6 +3436,95 @@ return [
                 'texto' => '⚠️ Quando o tribunal encontra partes que precisam de triagem humana, ele não emite na hora: encaminha o pedido ao NUCER, que responde por e-mail. Nesse caso a consulta volta INDISPONÍVEL e nada é cobrado — e isso NÃO é veredito, porque a triagem existe justamente para separar o consultado de homônimos.',
             ]],
         ],
+        'certidao_tjrj_civel' => [
+            'descricao' => 'Certidão de Distribuição de Ações Cíveis do TJRJ, emitida pelo CJE da '
+                .'Corregedoria Geral da Justiça. Cobre 20 anos de distribuições na comarca da sede '
+                .'da empresa, com validade de 90 dias e código de conferência no site do tribunal.',
+            'uf_escopo' => ['RJ'],
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige que a empresa tenha sede no estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a comarca da sede',
+                'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRJ emite esta certidão POR COMARCA, e a busca cobre apenas a comarca da SEDE da '
+                    .'empresa — são 78 comarcas de interior mais Capital, Niterói e Campos dos Goytacazes. Uma negativa '
+                    .'aqui quer dizer "nada consta NAQUELA comarca", e não no estado do Rio inteiro. Empresa com '
+                    .'atuação em várias comarcas precisa de uma certidão por comarca.',
+            ], [
+                'rotulo' => 'Pode levar dias',
+                'peso' => 3,
+                'texto' => '⚠️ A emissão não é garantida na hora: o tribunal protocola o requerimento e libera a '
+                    .'certidão depois, em prazo que o portal declara ser de até 8 dias — as duas primeiras que '
+                    .'emitimos saíram em minutos, mas isso é o melhor caso, não uma promessa. Você é avisado quando o '
+                    .'documento estiver disponível, e o pedido é conferido automaticamente até lá, sem custo adicional.',
+            ], [
+                'rotulo' => 'Cobre 11 classes',
+                'peso' => 2,
+                'texto' => 'O documento lista o que pesquisou (art. 22 da Consolidação Normativa da CGJ): falências, '
+                    .'concordatas e recuperações judiciais; família; acidentárias; registros públicos; cautelares; '
+                    .'ordinárias, execuções e despejos; varas regionais; inventários, interdições e curatelas; '
+                    .'juizados especiais cíveis; infância, juventude e idoso; e justiça itinerante. O período é de 20 '
+                    .'anos e a certidão vale 90 dias, conferíveis pelo CIC no site do tribunal.',
+            ], [
+                'rotulo' => 'Busca por semelhança',
+                'leitura' => 'A busca é por semelhança de nome: uma positiva pode trazer homônimo.',
+                'peso' => 4,
+                'texto' => '🔴 O documento declara que a pesquisa é feita "por semelhança" a partir do nome e do '
+                    .'CPF/CNPJ informados. Isso alarga a busca — bom para a negativa, que fica mais forte —, mas uma '
+                    .'certidão POSITIVA pode trazer feito de homônimo: confira as partes de cada processo listado '
+                    .'antes de tratar o apontamento como sendo da empresa.',
+            ], [
+                'rotulo' => 'Feitos em curso',
+                'leitura' => 'O documento certifica as distribuições em curso — feito já encerrado pode não constar.',
+                'peso' => 3,
+                'texto' => '⚠️ O texto da certidão diz, com estas palavras, que a pesquisa abrange "as distribuições '
+                    .'EM CURSO". Processo já encerrado pode não aparecer, e uma negativa não é histórico completo.',
+            ]],
+        ],
+        'certidao_tjrj_falencia' => [
+            'descricao' => 'Certidão de Distribuição de Ações de Falência e Concordata do TJRJ, emitida pelo CJE. '
+                .'Responde pelas Varas Empresariais — falências, concordatas e recuperações judiciais e '
+                .'extrajudiciais. É a certidão que o art. 69, II da Lei 14.133/2021 exige em licitação.',
+            'uf_escopo' => ['RJ'],
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige que a empresa tenha sede no estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Só a comarca da sede',
+                'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
+                'peso' => 4,
+                'texto' => '🔴 O TJRJ emite esta certidão POR COMARCA, e a busca cobre apenas a comarca da SEDE da '
+                    .'empresa. Uma negativa aqui quer dizer "nada consta NAQUELA comarca", e não no estado do Rio inteiro.',
+            ], [
+                'rotulo' => 'Pode levar dias',
+                'peso' => 3,
+                'texto' => '⚠️ A emissão não é garantida na hora: o tribunal protocola o requerimento e libera a '
+                    .'certidão depois, em prazo que o portal declara ser de até 8 dias — as duas primeiras que '
+                    .'emitimos saíram em minutos, mas isso é o melhor caso, não uma promessa. Você é avisado quando o '
+                    .'documento estiver disponível, e o pedido é conferido automaticamente até lá, sem custo adicional.',
+            ], [
+                'rotulo' => 'Busca por semelhança',
+                'leitura' => 'A busca é por semelhança de nome: uma positiva pode trazer homônimo.',
+                'peso' => 4,
+                'texto' => '🔴 O documento declara que a pesquisa é feita "por semelhança" a partir do nome e do '
+                    .'CPF/CNPJ informados. Isso alarga a busca — bom para a negativa —, mas uma certidão POSITIVA pode '
+                    .'trazer feito de homônimo: confira as partes antes de tratar o apontamento como sendo da empresa.',
+            ], [
+                'rotulo' => 'Feitos em curso',
+                'leitura' => 'O documento certifica as distribuições em curso — feito já encerrado pode não constar.',
+                'peso' => 3,
+                'texto' => '⚠️ O texto da certidão diz, com estas palavras, que a pesquisa abrange "as distribuições '
+                    .'EM CURSO". Falência já encerrada pode não aparecer, e uma negativa não é histórico completo.',
+            ], [
+                'rotulo' => 'Só as empresariais',
+                'peso' => 2,
+                'texto' => 'Este documento pesquisa UM item do art. 22 da Consolidação Normativa da CGJ: falências, '
+                    .'concordatas, recuperações judiciais e demais ações e precatórias distribuídas às varas com '
+                    .'competência empresarial. É o documento específico que o art. 69, II da Lei 14.133/2021 pede — '
+                    .'a certidão cível do mesmo tribunal cobre as outras dez classes.',
+                'complemento' => 'certidao_tjrj_civel',
+            ]],
+        ],
         'certidao_tjdft_criminal' => [
             'descricao' => 'Certidão de Distribuição Criminal do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
@@ -4294,6 +4403,11 @@ return [
         'certidao_tjdft_falencia' => 1.00,
         'certidao_tjdft_criminal' => 1.00,
         'certidao_tjdft_especial' => 1.00,
+        // R$ 1,00, e NÃO os R$ 2,00 da vendida `certidao_tjrj`: aquele preço existe porque cada
+        // conferência da revenda era chamada paga. Aqui a etapa 2 é HTTP puro e gratuito, e o
+        // ciclo inteiro custa um token de captcha.
+        'certidao_tjrj_civel' => 1.00,
+        'certidao_tjrj_falencia' => 1.00,
         'certidao_tjal_criminal' => 2.00,
         'certidao_tjal_falencia' => 2.00,
         'certidao_tjrj' => 2.00, // idem TJMS: 2 etapas (pedido + N conferências obter) não cabe em R$1
@@ -4582,6 +4696,10 @@ return [
         'certidao_tjdft_falencia' => 0.00,
         'certidao_tjdft_criminal' => 0.00,
         'certidao_tjdft_especial' => 0.00,
+        // TJRJ: não há provedor no meio. O ciclo custa UM token de hCaptcha no protocolo (a
+        // conferência da etapa 2 não tem captcha), medido em `tjrj_certidoes.custo_captcha`.
+        'certidao_tjrj_civel' => 0.03,
+        'certidao_tjrj_falencia' => 0.03,
         'certidao_tjal_criminal' => 0.01,
         'certidao_tjal_falencia' => 0.01,
     ],
@@ -5539,6 +5657,121 @@ return [
     // site (validar por smoke antes de liberar). SLA até 8 dias úteis → backoff mais longo que o
     // TJMS. `tipo_certidao=civel` é a regularidade da PJ. Fica gated em fontes_publicas_liberadas.
     'tjrj' => [
+        /*
+         * ═══ O CJE por robô próprio (`certidao_tjrj_civel` · `certidao_tjrj_falencia`) ═══
+         *
+         * Tudo abaixo foi medido em 2026-09-17 andando o assistente até o Resumo, nos dois ramos,
+         * sem finalizar nenhum requerimento. O que está aqui é a grafia EXATA que a origem aceita —
+         * e nesta família a grafia errada falha em SILÊNCIO: o assistente volta para a tela
+         * anterior sem recado nenhum, que é indistinguível de sessão perdida.
+         */
+
+        // Telefone do requerente. A tela exige o campo e aplica máscara `(99) 9999-9999`.
+        'telefone' => env('ADVOCACIA_TJRJ_TELEFONE', '(21)3133-2000'),
+
+        // `CompFinalidade`, texto livre de 255 posições que a certidão imprime.
+        // ⚠️ TEXTO SIMPLES: "Habilitacao em licitacao - art. 69 II Lei 14.133/2021" foi RECUSADO
+        // (volta à tela da finalidade, sem recado); "Auditoria" passou. Sem pontuação de citação
+        // legal, sem barra.
+        'complemento_finalidade' => env('ADVOCACIA_TJRJ_COMPLEMENTO', 'Auditoria'),
+
+        // Ids do `<select name="FinalidadeCombo">`. 🔴 As listas são DIFERENTES por ramo E por
+        // competência: a cível do interior tem 7 opções, a cível da Capital tem 68, e a de falência
+        // tem 2 nos dois ramos (`232` Concorrência · `233` Licitação — não existe "Outros").
+        'finalidade_civel_interior' => env('ADVOCACIA_TJRJ_FINALIDADE_CIVEL_INTERIOR', '100'), // Outros (Ação Cível)
+        'finalidade_civel_capital' => env('ADVOCACIA_TJRJ_FINALIDADE_CIVEL_CAPITAL', '172'),   // Auditoria
+        'finalidade_falencia' => env('ADVOCACIA_TJRJ_FINALIDADE_FALENCIA', '233'),             // Licitação
+
+        /*
+         * As 78 comarcas do ramo do INTERIOR => id do `<select name="Comarca">`, na ordem e na
+         * grafia do portal. Capital, Niterói e Campos dos Goytacazes NÃO estão aqui: têm porta
+         * própria (`solicitarCapital?comarca=…`) e o id não existe para elas — ver `ComarcaCje`.
+         *
+         * ⚠️ O rótulo COMPOSTO é informação, não enfeite: `Nova Iguaçu / Mesquita` e
+         * `Porto Real - Quatis` declaram que a comarca responde por mais de um município, e é assim
+         * que o resolvedor acha a sede sem um mapa município→comarca de 92 linhas.
+         */
+        'comarcas' => [
+            'Angra dos Reis' => 383,
+            'Araruama' => 341,
+            'Arraial do Cabo' => 1022,
+            'Barra do Piraí' => 385,
+            'Barra Mansa' => 384,
+            'Belford Roxo' => 1870,
+            'Bom Jardim' => 343,
+            'Bom Jesus de Itabapoana' => 342,
+            'Búzios' => 2246,
+            'Cabo Frio' => 386,
+            'Cachoeiras de Macacu' => 344,
+            'Cambuci' => 345,
+            'Cantagalo' => 346,
+            'Carapebus / Quissamã' => 2371,
+            'Carmo' => 347,
+            'Casimiro de Abreu' => 348,
+            'Conceição de Macabu' => 349,
+            'Cordeiro' => 350,
+            'Duas Barras' => 351,
+            'Duque de Caxias' => 388,
+            'Engenheiro Paulo de Frontin' => 352,
+            'Guapimirim' => 2219,
+            'Iguaba Grande' => 2189,
+            'Itaboraí' => 389,
+            'Itaguaí' => 390,
+            'Italva / Cardoso Moreira' => 2249,
+            'Itaocara' => 353,
+            'Itaperuna' => 391,
+            'Itatiaia' => 2339,
+            'Japeri' => 2342,
+            'Laje do Muriaé' => 354,
+            'Macaé' => 392,
+            'Magé' => 393,
+            'Mangaratiba' => 355,
+            'Maricá' => 356,
+            'Mendes' => 357,
+            'Miguel Pereira' => 358,
+            'Miracema' => 359,
+            'Natividade' => 360,
+            'Nilópolis' => 394,
+            'Nova Friburgo' => 395,
+            'Nova Iguaçu / Mesquita' => 396,
+            'Paracambi' => 361,
+            'Paraíba do Sul' => 362,
+            'Paraty' => 363,
+            'Paty do Alferes' => 2220,
+            'Petrópolis' => 398,
+            'Pinheiral' => 2331,
+            'Piraí' => 364,
+            'Porciúncula' => 365,
+            'Porto Real - Quatis' => 2218,
+            'Queimados' => 2209,
+            'Resende' => 399,
+            'Rio Bonito' => 366,
+            'Rio Claro' => 367,
+            'Rio das Flores' => 368,
+            'Rio das Ostras' => 2162,
+            'Santa Maria Madalena' => 369,
+            'Santo Antônio de Pádua' => 370,
+            'São Fidelis' => 371,
+            'São Francisco do Itabapoana' => 2194,
+            'São Gonçalo' => 400,
+            'São João da Barra' => 372,
+            'São João de Meriti' => 401,
+            'São José do Vale do Rio Preto' => 2336,
+            'São Pedro da Aldeia' => 373,
+            'São Sebastião do Alto' => 374,
+            'Sapucaia' => 375,
+            'Saquarema' => 376,
+            'Seropédica' => 2345,
+            'Silva Jardim' => 377,
+            'Sumidouro' => 378,
+            'Teresópolis' => 402,
+            'Trajano de Moraes' => 379,
+            'Três Rios' => 403,
+            'Valença' => 404,
+            'Vassouras' => 380,
+            'Volta Redonda' => 405,
+        ],
+
         'tipo_certidao' => env('ADVOCACIA_TJRJ_TIPO', 'civel'),
         // ⚠️ A lista de finalidades é ESPECÍFICA por comarca+tipo_certidao (o endpoint devolve a
         // lista no 608). NÃO há string única pras comarcas: Capital cível tem "Cadastro" mas não
@@ -5826,6 +6059,8 @@ return [
         'certidao_tjdft_falencia' => 'df distrito federal brasilia falencia recuperacao judicial concordata certidao nada consta nucer tjdft',
         'certidao_tjdft_criminal' => 'df distrito federal brasilia criminal antecedentes processo crime certidao nada consta nucer tjdft',
         'certidao_tjdft_especial' => 'df distrito federal brasilia especial civel criminal certidao nada consta nucer tjdft combinada',
+        'certidao_tjrj_civel' => 'rj rio de janeiro capital niteroi campos processo civel certidao distribuicao cje comarca',
+        'certidao_tjrj_falencia' => 'rj rio de janeiro capital falencia concordata recuperacao judicial certidao distribuicao cje licitacao',
         'certidao_tjal_criminal' => 'al alagoas maceio processo criminal certidao distribuicao antecedentes',
         'certidao_tjal_falencia' => 'al alagoas maceio falencia insolvencia recuperacao judicial concordata certidao',
     ],
@@ -5859,7 +6094,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

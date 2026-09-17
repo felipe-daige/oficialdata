@@ -103,6 +103,13 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // A 5ª do enum (`ANTECEDENTES_PENAIS`) é interna — o POST externo devolve 422.
         'certidao_tjdft_criminal',
         'certidao_tjdft_especial',
+        // TJRJ, 2026-09-17: o CJE da Corregedoria por robô próprio. 🔴 Ao contrário do TJDFT e do
+        // TJSP, NENHUM requerimento real foi protocolado — protocolar é ato jurídico em nome do
+        // consultado. Estão aqui porque `pronta()` exige esta lista para a fonte executar; quem
+        // SEGURA A VENDA é `advocacia.fontes_janela_admin`, onde as duas ficam até o primeiro PDF
+        // ser aberto e conferido.
+        'certidao_tjrj_civel',
+        'certidao_tjrj_falencia',
         // TJSP, 2026-08-30: as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao`), sem
         // GOV.BR. Mesmo critério forte do TJMG — não é fixture: os 5 pedidos foram protocolados de
         // verdade e o PDF de cada um foi baixado e conferido contra o `modelo` pedido (certidões

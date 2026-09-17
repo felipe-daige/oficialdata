@@ -375,6 +375,15 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjdftFalenciaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjdftCriminalFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjdftEspecialFonte,
+            // TJRJ/CJE (2026-09-17). Robô próprio sobre o portal gratuito da Corregedoria; a
+            // revenda `certidao_tjrj` segue fora do ar (`605`) e NÃO é substituída por estas —
+            // são chaves próprias, não caminho direto, porque a vendida nunca entregou nada.
+            // 🔴 É POR COMARCA, e o portal tem DOIS ramos com contratos diferentes: ler o
+            // docblock de `TjrjDistribuicaoFonteBase` e o de `ComarcaCje` antes de tocar em
+            // `params()`. Nascem em `advocacia.fontes_janela_admin` — nenhum requerimento real
+            // foi protocolado ainda.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjCivelDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjFalenciaDiretaFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

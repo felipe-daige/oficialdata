@@ -7,9 +7,10 @@ tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, bra
 
 # Certidões de distribuição — cobertura nacional (27 UFs)
 
-> 📋 **Esta é uma SPEC, não um relatório de entrega.** Nada aqui está construído. O que existe hoje
-> são **4 estados vendendo** (SP, MG, AL, MS) e o levantamento completo dos 27, feito em 2026-09-14,
-> com evidência datada por afirmação.
+> 📋 **Spec + registro do que já foi construído.** Hoje vendem **SP, MG, AL, MS, RS e DF**; o
+> **RJ está construído e provado, em janela de admin** (§2.3), esperando a decisão comercial. O
+> levantamento dos 27 é de 2026-09-14, com evidência datada por afirmação — e a implementação já
+> corrigiu parte dele, como o §2.3 registra.
 >
 > Rito e gates do vertical: [`README.md`](README.md) · Padrão das famílias já entregues:
 > [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) e
@@ -91,19 +92,78 @@ veredito, até alguém provar que a recusa-por-processo é distinguível da recu
 assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (entrega por e-mail) isso
 é falso "nada consta" por construção — a fonte do RJ lê o PDF, não essa heurística.
 
-### 2.3 TJRJ — o assistente do CJE andado até o Resumo (2026-09-14), sem finalizar
+### 2.3 TJRJ — o contrato do CJE, corrigido pela implementação (2026-09-17)
 
-Seis telas, e o contrato inteiro dos POSTs foi capturado com o navegador real:
+> ✅ **CONSTRUÍDO E PROVADO.** Duas certidões reais emitidas em 2026-09-17, uma por ramo, com o
+> CNPJ da casa: `2026.6932155.102-1` (cível, Comarca da Capital) e `2026.6932157.971-1` (falência,
+> Comarca de Petrópolis). Ambas NEGATIVAS, gratuitas, com CIC conferível no portal. Código:
+> `TjrjCertidoesProvider` + `TjrjDistribuicaoFonteBase` + `ComarcaCje` + `CertidaoTjrjDocumento`.
+
+O contrato abaixo é o que a implementação mediu — **e ele corrige a captura de 2026-09-14 em dois
+pontos que teriam derrubado todo requerimento**:
 
 ```
-/cadastrarequerente   TipoModelo=CV|CR|AF|FC & add=Continuar
-/validarequerente     TipoPessoa=J & Nome & Documento & Email & Telefone & ImpReq=true&ImpReq=false
-/AdicionarRequerido   TipoPessoa=J & Nome & Documento(formatado) & IndDocumentoNPI=false
-                      & DataNascimento= & NomeMae=Não se Aplica & NomePai=Não se Aplica & add=Adicionar
-/validarequerido      (form vazio — o "Continuar" da lista de itens)
-/validafinalidade     FinalidadeCombo=<id> & CompFinalidade=<texto> & Comarca=<id>
-/resumo               → botão "Gerar Requerimento", atrás de hCaptcha
+GET  /certidao/judicial/selecionarComarcas          abre a sessão (ASP.NET_SessionId)
+─ ramo CAPITAL (Capital · Niteroi · Campos) ───────────────────────────────────────
+GET  /certidao/judicial/solicitarCapital?comarca=X  a comarca vem pela PORTA
+POST /certidao/Judicial/CadastrarequerenteCapital   TipoModelo=CVCapital|FCCapital
+POST /certidao/judicial/validarequerenteCapital     <requerente>
+─ ramo INTERIOR (as 78 comarcas) ──────────────────────────────────────────────────
+GET  /certidao/judicial/solicitar → GET /certidao/judicial/acoes
+POST /certidao/judicial/cadastrarequerente          TipoModelo=CV|FC & add=Continuar
+POST /certidao/judicial/validarequerente            <requerente>
+───────────────────────────────────────────────────────────────────────────────────
+POST /certidao/judicial/validarequerido             TipoPessoa & Nome & Documento
+                                                    & IndDocumentoNPI=false & DataNascimento=
+                                                    & NomeMae/NomePai=Não Informado & Ind*NPI=true
+       capital  → /finalidadePessoa   (só FinalidadeCombo)
+       interior → /finalidade         (FinalidadeCombo + Comarca)
+POST /certidao/judicial/validafinalidade            FinalidadeCombo & CompFinalidade [& Comarca]
+       → /resumo, com o hCaptcha
+POST /certidao/judicial/validaresumo                ReCAPTCHA=<token>          ← O ATO
+       → "Requerimento Finalizado", com o número
 ```
+
+| 🔴 O que a captura de 09-14 dizia | O que a origem faz |
+|---|---|
+| o requerido entra por **`/AdicionarRequerido`**, e depois um `/validarequerido` VAZIO | **`/AdicionarRequerido` mata o requerimento.** O "Adicionar" serve para incluir partes EXTRA; depois dele o "Continuar" leva o formulário em branco e a tela volta para si mesma, nos DOIS ramos. O caminho é postar o requerido direto em `/validarequerido` — que é o que a tela faz, já preenchida pelo `ImpReq` |
+| a Capital tem **`/SelecionarTipo`**, e nela "a finalidade vem ANTES" | `/SelecionarTipo` é a escolha **Pessoa × Imóveis** da competência FAZENDÁRIA — só o quarto card passa por lá. Na Capital a finalidade vem DEPOIS do requerido, em `/finalidadePessoa`, que não tem select de comarca |
+| 4 competências | **5** no interior: `CV` · `CR` · `AF` · **`FE` (Fim Especial)** · `FC` |
+
+**Etapa 2 — e ela não é entrega por e-mail.** `POST /certidao/judicial/visualizar` com o número do
+requerimento devolve a TABELA do pedido (situação, comarca, finalidade, emissão, validade) e o link
+`GET /certidao/judicial/fazerdownload?codigoCertidao=…`. Sem captcha, idempotente, quantas vezes
+precisar. ⚠️ O `POST /baixar` **não** serve: é da tela de validação e devolve HTML.
+🟢 **As duas certidões saíram em MINUTOS**, não nos 8 dias declarados — mas o prazo que se promete
+ao cliente continua o do portal.
+
+**As listas de finalidade são quatro, não uma:**
+
+| Ramo × competência | Endereço | Finalidades |
+|---|---|---|
+| interior · cível | `/finalidade` | 7 (`100` = *Outros (Ação Cível)*) |
+| interior · falência | `/finalidade` | **2** — `232` Concorrência · `233` Licitação |
+| Capital · cível | `/finalidadePessoa` | **68** (`172` = *Auditoria*) |
+| Capital · falência | `/finalidadePessoa` | as mesmas 2 |
+
+⚠️ **`CompFinalidade` é texto simples**: *"Habilitacao em licitacao - art. 69 II Lei 14.133/2021"*
+foi recusado (volta à tela, sem recado); *"Auditoria"* passou.
+
+🔴 **O hCaptcha vai ao 2Captcha como INVISÍVEL, embora a página o renderize visível.** Medido:
+`isInvisible=false` devolveu *"Workers could not solve the Captcha"* duas vezes (uma após 162 s) e
+`true` entregou token em 68 s. Ler o HTML e seguir o que ele declara foi o erro; quem manda é o que
+o serviço resolve. O campo do token chama-se `ReCAPTCHA` — herança do portal, o widget é hCaptcha.
+
+**O que o PDF real disse, e que nenhuma tela dizia:**
+
+- o veredito mora numa JANELA do modelo — *"…dele(s) -.-.-.- **NADA CONSTA** .-.-.-. no nome de…"*;
+- o identificador é o **CIC** (`CADQ66207-ADK`), não o número do requerimento;
+- a busca é **"por semelhança"** de nome — uma positiva pode trazer homônimo (mesma ressalva do TJRS);
+- o texto certifica as **"distribuições EM CURSO"** — feito encerrado pode não constar;
+- a cível **inclui as empresariais** (inciso I do art. 22: falências, concordatas, recuperações), ao
+  contrário do que se supunha ao escrever o card; a de falência responde SÓ por esse inciso;
+- 🔴 as 3 fontes são `Type0`/`Identity-H`: sem aplicar o `ToUnicode`, o texto sai em glifos
+  (`&?H?U?W?L?G?m?R`) e **toda** certidão sairia INDETERMINADA.
 
 O que isso estabelece:
 
@@ -154,8 +214,15 @@ em `CONSULTAS_FONTES_PAUSADAS`. **Liberar a revenda não é caminho; o robô pr�
 🔴 **E ela ainda bate no teto da origem por construção:** `TjrjPedidoFonte::params()`
 manda `email` = `config('advocacia.email_solicitante')`, a caixa FIXA — não
 `EmailPedidoCertidao::gerar()`. Com o teto de 10/dia por requerente, o 11º pedido de qualquer
-cliente, em qualquer comarca, é recusado pela origem. Trocar por sub-endereço é uma linha, e tem de
-ser feito ANTES de liberar a venda.
+cliente, em qualquer comarca, é recusado pela origem.
+
+✅ **O caminho próprio não herda esse defeito, e por uma decisão de produto (2026-09-17):** o
+requerente é o **próprio consultado** — nome e CPF/CNPJ do alvo, com a NOSSA caixa no e-mail, em
+sub-endereço único por pedido (`EmailPedidoCertidao::gerar()`). Com isso o teto de *10 requerimentos
+por dia por requerente* passa a valer **por alvo** e deixa de existir como limite da plataforma; se
+o requerente fosse a OficialData, o produto inteiro travaria em 10 certidões/dia. É também o que a
+revenda já fazia (`nome` + `cnpj` do alvo) e o que a direta do TJSP faz, e o documento imprime o
+requerente — então ele é a pessoa de quem a certidão fala.
 
 ## 3. Decisões de arquitetura
 
@@ -362,7 +429,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | ⬜ **PRÓXIMO — pendência #29 no admin** | robô próprio no CJE: Capital tem ramo próprio (§2.4), gratuito. hCaptcha no envio (exige proxy) e entrega por e-mail. ⚠️ a revenda paga está fora do ar (`605`, remedido 2026-09-14) | médio |
+| **RJ** | 🟡 **CONSTRUÍDO 2026-09-17, em janela de admin** | `certidao_tjrj_civel` + `certidao_tjrj_falencia`, R$ 1,00, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3): Capital pela porta, interior pelas 78 comarcas. Provado ponta a ponta com duas certidões reais. **Falta a decisão comercial de abrir a venda** — e o ramo PF, que existe na origem e não foi exercido | — |
 | **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
@@ -393,7 +460,7 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 7 | **MA**: reverificar se a cível saiu do presencial | reabrir o estado |
 | 8 | **AC**: gov.br ouro/prata — a certidão sai no nome de quem pede; emitir em massa por conta nossa tem implicação de termos de uso | mesma classe de [[project-termo-de-uso-veda-robo-crc]] |
 | 9 | **AM**: o `/sco` voltar a oferecer modelo, ou existir canal logado que ofereça | reabre o estado (§2.2) |
-| 10 | **RJ**: o que a tela "Onde será a pesquisa" do CJE oferece — todas as comarcas, uma, ou várias? | decide se o RJ é estadual (§3.3) |
+| ~~10~~ | ✅ **FECHADO em 2026-09-17: o RJ é POR COMARCA, uma por requerimento.** A tela oferece um `<select>` com as 78 do interior, e o PDF imprime "COMARCA DA CAPITAL"/"COMARCA DE PETRÓPOLIS". `ComarcaCje` resolve pela sede do alvo; município sem comarca fica INDISPONÍVEL sem cobrar, e o card declara o recorte com peso 4 | — |
 | 11 | **`CertidaoEmailIngestor`** assume "Negativa" quando o e-mail não traz palavra de positiva — vale para TODA fonte de entrega por e-mail, não só o RJ. **Entrou como trava da pendência #29** (o RJ entrega por e-mail) | §5 |
 | ~~12~~ | ✅ **FECHADO em 2026-09-14: a Capital tem ramo próprio no CJE** (`solicitarCapital?comarca=Capital`, modelos `*Capital`) — §2.4. O RJ serve a praça, e o caminho é gratuito |
 
@@ -423,6 +490,23 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-17** — 🟡 **RJ CONSTRUÍDO E PROVADO, em janela de admin.** `certidao_tjrj_civel` e
+  `certidao_tjrj_falencia` por robô próprio no CJE: R$ 1,00, **R$ 0,00 de provedor** (o ciclo custa
+  um token de hCaptcha, ~R$ 0,03), duas etapas com conferência GRATUITA. Duas certidões reais
+  emitidas com o CNPJ da casa, uma por ramo — `2026.6932155.102-1` (cível, Capital) e
+  `2026.6932157.971-1` (falência, Petrópolis) —, PDFs abertos, vereditos conferidos, pedidos #41 e
+  #42 colhidos pelo sweep e arquivados. A revenda `certidao_tjrj` segue fora do ar (`605`) e NÃO foi
+  tocada. **Quatro coisas que a medição corrigiu, e cada uma teria custado uma entrega** (§2.3):
+  o `/AdicionarRequerido` mata o requerimento; o `/SelecionarTipo` é da Fazendária, não da
+  finalidade; o hCaptcha vai ao 2Captcha como INVISÍVEL embora a página o renderize visível; e a
+  etapa 2 é POLLING, não entrega por e-mail. 🔴 **Dois bugs que o teste pegou antes do cliente:** o
+  PDF é `Identity-H` e sem aplicar o `ToUnicode` toda certidão sairia INDETERMINADA; e
+  `mb_chr(48) ?: '?'` apagava **só o dígito zero** (`"0"` é falsy em PHP), entregando
+  `63.112.97?/???1-?7` no lugar do CNPJ. O card do cliente diz ONDE e DESDE QUANDO ("na Comarca da
+  Capital, no período de 14/09/2006 a 14/09/2026"), e leva as duas ressalvas que o documento
+  declara: busca **por semelhança** de nome e **distribuições em curso**. ⏭️ Falta: a decisão de
+  abrir a venda e o ramo PF, que a origem atende e nós não exercemos.
 
 - **2026-09-16 (4)** — **A ressalva ganhou ATALHO para a fonte que cobre a lacuna.** O chip declara
   `complemento` ao lado da frase `leitura` (as duas afirmam a mesma coisa por lados opostos), e o card

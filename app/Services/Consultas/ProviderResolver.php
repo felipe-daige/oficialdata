@@ -30,6 +30,7 @@ use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
 use App\Services\Consultas\Providers\TcuCertidoesProvider;
 use App\Services\Consultas\Providers\TjdftCertidoesProvider;
+use App\Services\Consultas\Providers\TjrjCertidoesProvider;
 use App\Services\Consultas\Providers\TjrsCertidoesProvider;
 use App\Services\Consultas\Providers\WebCidadaoProvider;
 use App\Services\Consultas\Saude\FonteSaudeService;
@@ -79,6 +80,7 @@ class ProviderResolver
             // emitir e uma para baixar, R$ 0,00, sem captcha e sem login. 🔴 O link do PDF expira
             // em 900s — ver o docblock do provider antes de mexer no fluxo.
             'tjdft_certidoes' => app(TjdftCertidoesProvider::class),
+            'tjrj_certidoes' => app(TjrjCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);
             // aqui está o contrato comum, com captcha de imagem e a trilha inteira.
