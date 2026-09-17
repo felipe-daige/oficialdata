@@ -11,6 +11,10 @@ tags: [advocacia, certidoes, tjpr, pr, distribuicao, rpa, custas, pix]
 > medição de **2026-09-15/16** — GET + Chrome headless, **nada enviado, nada pago, R$ 0** — que
 > fecha o gap *"PR — 1º grau ainda não verificado"* do levantamento nacional.
 >
+> 🅿️ **PARQUEADO em 2026-09-17, por decisão do dono do produto.** O levantamento e a spec estão
+> completos; a construção fica para depois. Card com o prompt pronto para retomar:
+> **`admin_pendencias` #31** (`/app/admin/pendencias`). Ver §8.
+>
 > Contexto e ordem das 27 UFs: [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md) ·
 > Padrão das famílias já entregues: [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) e
 > [`certidoes-distribuicao-tjal.md`](certidoes-distribuicao-tjal.md) ·
@@ -240,3 +244,42 @@ comarcas sem canal online.
   emitidas e **não pagas** (vencem 19/09) — a segunda porque o PDF só é acessível dentro da sessão do
   navegador. Consequência: o trilho automatizável é **pagamento por código de barras**, não PIX de
   envio, e `GuiaPendente` tem de carregar `linhaDigitavel` no PR.
+
+## 8. Decisão de 2026-09-17 — parqueado, e a ordem quando voltar
+
+**O PR não é praça do cliente.** A demanda que originou o levantamento é do Brasil Salomão, cujas
+praças são **RJ, SP, MG, BA e DF**, e cuja prioridade declarada é *1º grau cível → 2º grau cível →
+falências → criminal*. O Paraná entrou porque foi **perguntado**, não porque foi pedido.
+
+### A ordem recomendada
+
+1. 🥇 **DF e RJ antes do PR.** O DF é **gratuito**, emite a **positiva**, e a "certidão especial"
+   resolve cível + criminal num pedido só — nenhum boleto, nenhum banco. O RJ é praça de verdade.
+2. 🥈 **Se for o PR: 2º grau primeiro.** Um robô cobre os 399 municípios, nós geramos a guia na hora,
+   e ele é o **consumidor mais barato da perna de pagamento** — exercita guia, pagamento, protocolo,
+   captcha e duas etapas, que é exatamente o que **BA e CE** vão reusar.
+3. 🥉 **1º grau só depois, e talvez nunca.** São três integrações só em Curitiba, a guia chega **por
+   e-mail em ~2 h**, a certidão sai **24 h após a compensação**, Londrina exige **procuração** para
+   terceiro — e **nada dessa máquina se reaproveita fora do PR**.
+
+### A trava que precisa cair antes de qualquer construção
+
+**Decisão do dono do produto: não pode haver pessoa pagando boleto na rotina.** Como a guia é boleto
+(§4.1) e o Mercado Pago só **recebe** por API, o PR depende de uma conta PJ com **API de pagamento
+por código de barras** — recomendado o **Banco Inter** como trilho de saída, convivendo com o MP, e
+o **BTG** quando a conta abrir. 🔴 **Migrar o gateway não resolve** e é caro: mexe em checkout,
+preapproval (`/app/planos` é `back_url`), webhooks e reconciliação, sem garantir que o gateway novo
+pague boleto de terceiro. Detalhe em
+[`../../plataforma/pagamento-de-custas.md`](../../plataforma/pagamento-de-custas.md).
+
+### ⚠️ O aviso comercial que não pode se perder
+
+**Certidão de 2º grau sozinha é produto fraco para diligência.** Ela só mostra o que subiu em grau de
+recurso: uma empresa pode ter vinte ações em 1º grau e uma certidão de 2º grau limpa. É item de
+checklist, não a foto do estado — e a vitrine tem de dizer isso.
+
+- **2026-09-17** — 🅿️ **Parqueado.** Spec e medições completas, nada construído. Registrado em
+  `admin_pendencias` #31 com prompt pronto para colar, e nas memories
+  [[project-certidoes-tjpr-duas-origens]] e [[project-pagamento-de-custas-origem]]. A perna de
+  pagamento (contrato, trilho assistido, resolver e teto) **ficou construída e commitada** — ela
+  serve BA e CE, não só o PR.
