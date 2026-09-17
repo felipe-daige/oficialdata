@@ -1,0 +1,177 @@
+---
+status: em-andamento
+atualizado: 2026-09-17
+owner: OficialData
+tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
+---
+
+# Certidões de distribuição — TJBA (Bahia)
+
+> 📋 **Ficha de medição + registro do que foi construído.** Medido e construído em 2026-09-17.
+> Quatro fontes no ar em janela de admin; a cível de 2º grau **não existe** porque a origem está
+> quebrada. Contexto nacional: [`certidoes-distribuicao-nacional.md`](certidoes-distribuicao-nacional.md).
+
+## 1. O que a medição derrubou
+
+A BA era, na spec nacional, a praça **paga, por comarca e de esforço alto** — o consumidor natural
+da perna de pagamento de [`../../plataforma/pagamento-de-custas.md`](../../plataforma/pagamento-de-custas.md).
+**Nenhuma das quatro afirmações sobreviveu.** O tribunal trocou de portal, e o levantamento antigo
+descrevia o sistema velho (`www5.tjba.jus.br`, com retirada no SAC).
+
+| A spec nacional dizia | O artefato mostra (2026-09-17) |
+|---|---|
+| **PAGA** — guia DAJE, compensação de 1–24 h | O template do documento traz `texto6` = *"Certifico, finalmente, que esta certidão é sem custas."* Nenhum formulário pede guia |
+| **POR COMARCA** | Nenhum campo de comarca nos 4 formulários. A positiva devolve processos de comarcas distintas num documento só |
+| **2 etapas com dinheiro comprometido na etapa 1** | As 2 etapas existem (criar → recuperar), mas **sem dinheiro**: os campos são razão social, CNPJ e endereço |
+| **Esforço alto** | Uma requisição HTTP por certidão. Sem navegador, sem captcha no contrato, sem RPA |
+
+🔴 **A BA não consome a perna de pagamento.** Ela continua valendo para PR e CE.
+
+### 1.1 O DAJE é código morto neste portal
+
+A suspeita era razoável — há um endpoint `/api/daje/` e os campos `emissor`, `numSerie` e `numDaje`
+na entidade. Mas:
+
+- `validarDaje(emissor, numDaje, numSerie)` existe no bundle **sem nenhum call site**;
+- o template compilado não tem os rótulos "Emissor", "Série" nem "DAJE";
+- `validarCampos()` do componente que cobraria (`createJuridicaCivel`) valida **só** razão social,
+  CNPJ e endereço, e `salvar()` posta sem DAJE;
+- toda resposta da API devolve os três campos `null`.
+
+⚠️ **Isto é exatamente o erro que o TJPR ensinou a não cometer** — lá um tooltip foi lido como
+contrato e virou "a guia aceita PIX" numa spec, quando a guia é boleto puro. Aqui a conclusão veio
+do artefato: os quatro formulários foram renderizados e os pedidos foram emitidos de verdade.
+
+## 2. O contrato medido
+
+Portal: `portalcertidoes.tjba.jus.br` (Angular v3.9.9). API: `portalcertidoesws.tjba.jus.br`.
+**Sem token, sem cookie, sem login.**
+
+```
+POST /api/pessoaJuridicaPrimeiroGrau/     ← 1º grau
+POST /api/pessoaJuridica/                 ← 2º grau
+     {processoList: [], modeloCertidao, tipoParticipacao, razaoSocial, cnpj, endereco}
+
+GET  /api/pessoaJuridicaPrimeiroGrau/{cnpj}/{numCertidao}    ← etapa 2, idempotente, ~0,1 s
+GET  /api/comarca/                                           ← 261 comarcas, do console INTERNO
+```
+
+🔴 **O reCAPTCHA é porteiro de TELA, não do contrato.** A SPA carrega um reCAPTCHA v2 *invisible*
+(sitekey `6Lfw91oUAAAAAJSz1ayuPnv9kr-aii2LmBnSkTi3`), mas o corpo do POST — capturado do próprio
+navegador — não carrega token nenhum, e a API responde `200` a um POST direto. Não há captcha a
+vencer; há um captcha que não é perguntado.
+
+**Modelos, e o rol MUDA com o tipo de pessoa.** Para PJ, 1º grau: `1` Cível · `2` Criminal e Exec.
+Penal · `4` Recup. Judicial/Falência/Concordata · `5` Insolvência. 2º grau: `1` cível · `2` criminal
+· `3` eleitoral. (Escolhendo Física o portal troca `4` por `3` Inventário e `10` Interdição.)
+
+**`tipoParticipacao`** (só 1º grau): `1` passiva · `2` ativa · `3` **ambas**.
+
+### 2.1 O veredito tem campo próprio
+
+**`situacao`: `0` = negativa, `1` = positiva.** Confirmado em dois alvos e quatro modelos. A positiva
+traz os processos um a um — `sistema`, `instancia`, `processo`, `classe`, `assunto`, `comarca`,
+`unidade`, `dataUltimaDistribuicao`, `nomeParte` — em relações separadas por acervo de origem
+(`viewCertidaoCivelList`, `…PJeList`, `…UnijudList`, `viewCertidaoCriminalList`).
+
+🔴 **Relação ausente ≠ relação vazia.** Os campos vêm `null` quando o acervo não se aplica ao modelo
+pedido. Quem decide o veredito é `situacao`, nunca o tamanho da lista — é o falso negativo de
+[[project-falso-nada-consta-lista]]. A trava do outro lado também vale e está no código: `situacao=1`
+sem nenhum processo listado vira **INDETERMINADO**, porque acusar sem poder mostrar o quê é pior que
+não responder.
+
+O texto do tribunal é *"verifiquei NADA CONSTAR"* contra *"verifiquei **CONSTAR possíveis ações**"* —
+o "possíveis" é dele, e é ressalva de homonímia, ainda que a pesquisa seja por documento.
+
+### 2.2 O que foi medido em cada caminho
+
+| Caminho | Resultado | Tempo |
+|---|---|---|
+| 1G Cível (m1), alvo pequeno | `200` negativa | 0,3 s |
+| 1G Cível (m1), COELBA, polo **passivo** | `200` positiva, **15.423 processos** | 40,4 s |
+| 1G Cível (m1), COELBA, polo **ambas** | 🔴 `504` do nginx | ~120 s |
+| 1G Criminal (m2) | `200` negativa | 0,7 s |
+| 1G Falência (m4) | `200` positiva, 1 processo | 0,1–0,3 s |
+| 1G Insolvência (m5) | `200` — **a MESMA ocorrência do m4** | 0,9 s |
+| 2G Criminal (m2) | `200` | 4,9–9,8 s |
+| **2G Cível (m1)** | 🔴 **`400` em TODO alvo** | ~45 s |
+
+## 3. As três travas que o desenho herdou da medição
+
+### 3.1 O `504` não é veredito
+
+Alvo grande estoura o gateway. Timeout volta `retry` — INDISPONÍVEL, **sem cobrar** e sem dizer nada
+sobre existirem processos. Nunca "nada consta".
+
+O produto pede **ambas** as participações (é o que a BA tem a mais que o DF, que cobre só o polo
+passivo). Quando a origem estoura em `ambas`, o provider **refaz em `passiva`** e o resultado
+**declara** o recorte: *"este documento responde se a parte é ré, não se ela é autora"*.
+
+### 3.2 A cível de 2º grau está quebrada na ORIGEM
+
+`POST /api/pessoaJuridica/` com `modeloCertidao=1` devolve `400` em ~45 s **para qualquer alvo** —
+medido no de 15.423 processos e no de zero, com e sem os campos de DAJE. O corpo do erro é truncado
+pelo servidor em 15.976 bytes, mas o stack visível é do próprio tribunal:
+`br.jus.tjba.certidoes.local.service.PessoaJuridicaSegundoGrauService.criarCertidaoPessoaJuridica`
+falhando no `onPreInsert` do BeanValidation do Hibernate.
+
+🔴 **É a prioridade #2 do Brasil Salomão** (cível de 2º grau) e **não há como contorná-la**: um
+humano no portal leva o mesmo erro. Registrado como pendência de admin. Quando a origem consertar, a
+fonte nova é uma subclasse de três linhas — o provider já trata o desfecho.
+
+### 3.3 A origem imprime o nome que recebe
+
+O documento diz, ele mesmo: *"Não existe conexão com qualquer outra base de dados de instituição
+pública ou com a Receita Federal que verifique a identidade do NOME com o CPF."* É o **oposto** do
+TJDFT, onde o tribunal resolve a razão social ([[project-tjdft-nucer-api-publica]]).
+
+A pesquisa é pelo **CNPJ** — provado: número de certidão de um alvo, pedido no outro, devolve `404`.
+O nome e o endereço são só impressos. Por isso a fonte **exige `razao_social` e `municipio` do
+cadastro** e fica INDISPONÍVEL sem eles, em vez de emitir um documento com fé pública identificando
+outra pessoa. `endereco` vazio a origem recusa com `400`; `CANAPOLIS/MG` ela aceita.
+
+🟢 **CNPJ alfanumérico funciona na API** (`12ABC34501DE35` → `200`). Só o *formulário* de 2º grau o
+destruía, com um `replace(/[^\d]/g,'')` antes de validar — e a fonte não passa pelo formulário
+([[project-cnpj-alfanumerico]]).
+
+## 4. As 4 fontes construídas
+
+| Chave | Modelo | Grau | Preço |
+|---|---|---|---|
+| `certidao_tjba_civel` | `1` | 1º | R$ 1,00 · R$ 0,00 de provedor |
+| `certidao_tjba_falencia` | `4` | 1º | R$ 1,00 · R$ 0,00 |
+| `certidao_tjba_criminal` | `2` | 1º | R$ 1,00 · R$ 0,00 |
+| `certidao_tjba_criminal_2g` | `2` | 2º | R$ 1,00 · R$ 0,00 |
+
+**Insolvência (`5`) ficou de fora de propósito.** Medida no mesmo alvo, ela devolveu exatamente a
+mesma ocorrência do modelo `4` (processo `80008796320228050201`, Recuperação Judicial, Porto Seguro).
+Para PJ os dois respondem a mesma pergunta, e vender as duas seria cobrar duas vezes pela mesma
+resposta.
+
+Código: `app/Services/Consultas/Providers/TjbaCertidoesProvider.php` +
+`app/Services/Consultas/Fontes/Advocacia/TjbaDistribuicaoFonteBase.php` e as 4 subclasses.
+Testes: `tests/Unit/Advocacia/TjbaDistribuicaoFonteTest.php`.
+
+## 5. 🔴 O que falta antes de vender — o DOCUMENTO
+
+As quatro nascem em `advocacia.fontes_janela_admin`, e o bloqueio **não é de medição, é de produto**:
+
+**O PDF do TJBA é montado no CLIENTE.** A API devolve JSON; quem desenha o documento é o JS do
+portal (pdfmake, 32 `createPdf` no bundle), e o QR vem no payload em PNG base64. Hoje a fonte entrega
+o **veredito**, a **relação de processos**, o **número da certidão** e a **URL de conferência do
+próprio tribunal** — mas não o PDF.
+
+Remontar o PDF aqui produziria um documento **nosso**, não do tribunal: é exatamente o erro de
+[[project-comprovante-oficial-cgu-tcu]]. O caminho desenhado é capturar o PDF pela **página de
+conferência do próprio TJBA** (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}`), que re-renderiza a partir
+da API — assim o artefato continua sendo dele. **Não medido ainda.**
+
+## 6. Log de progresso
+
+- **2026-09-17** — Praça medida do zero e construída. Quatro afirmações da spec nacional derrubadas
+  (paga/por comarca/2 etapas com dinheiro/esforço alto); DAJE identificado como código morto; cível
+  de 2º grau identificada como quebrada na origem; insolvência identificada como duplicata da
+  falência. 4 fontes no ar em janela de admin, 15 testes verdes. Falta a captura do documento (§5).
+  - ⚠️ **9 certidões reais foram emitidas nos smokes** (6 no 1º grau, 3 no 2º), em nome da COELBA
+    (`15139629000194`) e da DOM PUB (`51093616000195`) — todas gratuitas e públicas, nenhuma com
+    custo ou obrigação. Números no ledger de smokes desta ficha, se vier a existir.

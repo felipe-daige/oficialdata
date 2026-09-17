@@ -384,6 +384,15 @@ class AppServiceProvider extends ServiceProvider
             // foi protocolado ainda.
             new \App\Services\Consultas\Fontes\Advocacia\TjrjCivelDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjFalenciaDiretaFonte,
+            // TJBA pelo Portal de Certidões (2026-09-17). API pública, síncrona e gratuita, nos
+            // dois graus; emite a POSITIVA com os processos listados e cobre os DOIS polos.
+            // 🔴 ESTADUAL — a spec nacional dizia "por comarca" e a medição derrubou. 🔴 A cível
+            // de 2º grau NÃO entra: a origem devolve 400 para todo alvo (pendência de admin).
+            // Ler o docblock de `TjbaDistribuicaoFonteBase` antes de tocar em `params()`.
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaCivelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaFalenciaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaCriminalFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjbaCriminalSegundoGrauFonte,
 
             // 🔴 **ORDEM IMPORTA AQUI, e vale dinheiro.** O `TribunalRouter` prefere fonte
             // `pronta()` e, entre duas prontas do mesmo tribunal+grau, devolve a registrada

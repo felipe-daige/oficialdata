@@ -361,6 +361,12 @@ return [
             'logo' => 'images/orgaos/tcu.png',
             'referencia_url' => 'https://logodownload.org/tcu-logo-tribunal-de-contas-da-uniao-logo/',
         ],
+        'tjba' => [
+            'nome' => 'Tribunal de Justiça do Estado da Bahia (TJBA)',
+            'site' => 'https://www.tjba.jus.br/portal/',
+            'logo' => 'images/orgaos/tjba.jpg',
+            'referencia_url' => 'https://www.tjba.jus.br/portal/wp-content/uploads/2021/03/cropped-favicon-tjba-192x192.png',
+        ],
         'tjdft' => [
             'nome' => 'Tribunal de Justiça do Distrito Federal e dos Territórios (TJDFT)',
             'site' => 'https://www.tjdft.jus.br/',
@@ -536,6 +542,10 @@ return [
         'certidao_tjms_direta' => 'tjms',
         'certidao_tjrs_civel' => 'tjrs',
         'certidao_tjrs_falencia' => 'tjrs',
+        'certidao_tjba_civel' => 'tjba',
+        'certidao_tjba_falencia' => 'tjba',
+        'certidao_tjba_criminal' => 'tjba',
+        'certidao_tjba_criminal_2g' => 'tjba',
         'certidao_tjdft_civel' => 'tjdft',
         'certidao_tjdft_falencia' => 'tjdft',
         'certidao_tjdft_criminal' => 'tjdft',

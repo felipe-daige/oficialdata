@@ -1,16 +1,26 @@
 ---
-status: pendente
-atualizado: 2026-09-16
+status: em-andamento
+atualizado: 2026-09-17
 owner: OficialData
 tags: [plataforma, pagamento, pix, custas, emolumento, ledger, rpa]
 ---
 
 # Pagar a origem — custas judiciais e guias, com dinheiro saindo antes da entrega
 
-> 📋 **SPEC. Nada construído.** Nasce da medição do Paraná
+> 📋 **SPEC + o que já existe em código.** ⚠️ Este doc afirmava "Nada construído" até 2026-09-17,
+> quando a medição do TJBA foi conferir e achou o contrário: `App\Services\Pagamentos\` já traz
+> `PagamentoOrigem`, `GuiaPendente`, `ComprovantePagamento`, `PagamentoAssistido`,
+> `PagamentoOrigemResolver` (com o teto diário que FREIA) e `PagamentoRecusado`, mais 3 arquivos de
+> teste. O que falta é o trilho `btg` e os consumidores.
+>
+> Nasce da medição do Paraná
 > ([`../verticais/advocacia/certidoes-distribuicao-tjpr.md`](../verticais/advocacia/certidoes-distribuicao-tjpr.md)),
-> mas o mecanismo não é do PR: **BA (DAJE) e CE (UFIRCE) pedem o mesmo**, e a spec nacional já
-> previa o formato em [§6](../verticais/advocacia/certidoes-distribuicao-nacional.md).
+> mas o mecanismo não é do PR: **o CE (UFIRCE) pede o mesmo**, e a spec nacional já previa o
+> formato em [§6](../verticais/advocacia/certidoes-distribuicao-nacional.md).
+>
+> 🔴 **A BA SAIU da lista de consumidores em 2026-09-17.** Ela era o caso que motivava a urgência
+> deste trilho; medida, não cobra nada — o portal novo emite sem custas e o DAJE é código morto lá.
+> Ficha: [`../verticais/advocacia/certidoes-distribuicao-tjba.md`](../verticais/advocacia/certidoes-distribuicao-tjba.md).
 
 ## 1. O problema, em uma frase
 
@@ -44,9 +54,9 @@ consomem. Sem isso, o saldo derivado congela e o alerta de caixa baixo nunca dis
 
 ## 3. O desenho — o trilho fica atrás de uma interface
 
-🔴 **O que paga não pode estar grudado em quem pede.** O TJPR, a BA e o CE têm formulários,
-captchas e prazos diferentes; o trilho de pagamento é o mesmo para os três, e vai mudar de banco
-sem que nenhuma fonte saiba.
+🔴 **O que paga não pode estar grudado em quem pede.** O TJPR e o CE têm formulários, captchas e
+prazos diferentes; o trilho de pagamento é o mesmo para os dois, e vai mudar de banco sem que
+nenhuma fonte saiba.
 
 ```
 Fonte (TJPR 2º grau)          → monta a guia na origem (RPA)      → GuiaPendente {valor, linha_digitavel | pix_copia_cola, vencimento, identificador}
@@ -99,6 +109,17 @@ sendo por onde o dinheiro **entra**; por onde ele **sai** é outro assunto, e ho
   protocolado é crédito na origem, não prejuízo — tem de aparecer na fila do operador, não num log.
 - **Zero nunca é grátis.** Valor ausente é desconhecido, e não se registra como R$ 0,00
   ([[project-preco-onr-so-margem-percentual]]).
+
+## 4.1 🔴 Bug vivo: a fila do operador não recebe a linha digitável
+
+`PagamentoAssistido::pagar()` grava na pendência `pix_copia_cola`, `origem`, `valor` e `vencimento` —
+e **não grava `linhaDigitavel`**, que o `GuiaPendente` carrega. É exatamente a falha que a §3.1 deste
+doc previu por escrito: *"uma fila que só exiba PIX entrega um item impagável"*. A guia do TJPR é
+boleto puro, com `pixCopiaCola` sempre nulo — o operador receberia um item sem como pagá-lo.
+
+Achado em 2026-09-17, durante a medição do TJBA. **Não morde ninguém hoje** (nenhuma fonte consome o
+trilho ainda), e por isso não foi corrigido junto: a correção pede a fila do operador na mesma
+passada. Registrado em `docs/backlog.md`.
 
 ## 5. Gaps
 

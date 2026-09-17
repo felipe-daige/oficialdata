@@ -160,6 +160,15 @@ $fontesPublicasValidadas = [
     // 🔴 A vendida `certidao_tjrj` (revenda InfoSimples) NÃO entra aqui: segue fora do ar (`605`).
     'certidao_tjrj_civel',
     'certidao_tjrj_falencia',
+    // TJBA, 2026-09-17 — o Portal de Certidões novo, por API REST aberta: sem captcha no contrato,
+    // sem login e SEM CUSTAS (a spec nacional dizia que a BA cobrava por guia DAJE; a medição
+    // derrubou). Estão aqui porque `pronta()` exige esta lista para a fonte executar; quem SEGURA
+    // A VENDA é `fontes_janela_admin`, onde as quatro ficam até o DOCUMENTO ser entregue — hoje a
+    // fonte devolve veredito, processos e a URL de conferência do tribunal, mas não o PDF.
+    'certidao_tjba_civel',
+    'certidao_tjba_falencia',
+    'certidao_tjba_criminal',
+    'certidao_tjba_criminal_2g',
     // TJMG/RUPE — a certidão judicial ESTADUAL de Minas, que não existe em fornecedor nenhum.
     // PROVADA em produção 2026-08-27: solicitação 202608270035507109 protocolada e LIBERADA no
     // mesmo minuto, PDF com brasão e código de autenticação, R$ 0,00 de origem.
@@ -1098,6 +1107,17 @@ return [
             // sweep e arquivados. O dono do produto decidiu VENDER. As ressalvas que mudam o que o
             // cliente compra estão nos cards com peso 4: a certidão cobre só a COMARCA DA SEDE, e a
             // busca é POR SEMELHANÇA de nome.
+            //
+            // 🟡 O TJBA entrou em 2026-09-17, com as quatro certidões provadas por emissões reais
+            // (negativas do alvo pequeno e POSITIVA da COELBA, com o processo listado). Ficam aqui
+            // por uma pendência de PRODUTO, não de medição: o PDF do tribunal é montado no CLIENTE
+            // (pdfmake sobre o JSON da API), então a fonte ainda não entrega documento — só o
+            // veredito, a relação de processos e a URL de conferência do próprio TJBA. Remontar o
+            // PDF aqui faria o documento ser NOSSO, que é o erro de [[project-comprovante-oficial-cgu-tcu]].
+            'certidao_tjba_civel',
+            'certidao_tjba_falencia',
+            'certidao_tjba_criminal',
+            'certidao_tjba_criminal_2g',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -1310,6 +1330,10 @@ return [
         'certidao_tjdft_criminal' => 'estadual',
         'certidao_tjdft_especial' => 'estadual',
         'certidao_tjrj_civel' => 'estadual',
+        'certidao_tjba_civel' => 'estadual',
+        'certidao_tjba_falencia' => 'estadual',
+        'certidao_tjba_criminal' => 'estadual',
+        'certidao_tjba_criminal_2g' => 'estadual',
         'certidao_tjrj_falencia' => 'estadual',
         'certidao_tjal_criminal' => 'estadual',
         'certidao_tjal_falencia' => 'estadual',
@@ -3390,6 +3414,115 @@ return [
                     .'pesquisado. Validade de 90 dias declarada no documento.',
             ]],
         ],
+        'certidao_tjba_civel' => [
+            'descricao' => 'Certidão de Distribuição Cível do TJBA, emitida na hora pelo Portal de Certidões do '
+                .'tribunal, cobrindo toda a Bahia em 1º grau, nos dois polos, com validade de 30 dias e sem custas.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Cobre os dois polos',
+                'peso' => 3,
+                'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
+            ], [
+                'rotulo' => 'Alvo grande recorta',
+                'peso' => 3,
+                'texto' => '⚠️ Esta é a pesquisa mais pesada da família: num alvo com mais de 15 mil processos a busca nos dois polos não concluiu no tempo da origem. Quando isso acontece, a consulta é refeita apenas no POLO PASSIVO e o resultado DIZ que foi recortada — nunca devolve "nada consta" por ter desistido.',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+            ], [
+                'rotulo' => 'Nome declarado',
+                'peso' => 2,
+                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
+            ]],
+        ],
+        'certidao_tjba_falencia' => [
+            'descricao' => 'Certidão de Recuperação Judicial, Falência e Concordata do TJBA, emitida na hora pelo '
+                .'Portal de Certidões, cobrindo toda a Bahia em 1º grau. É a certidão que o art. 69, II da '
+                .'Lei 14.133/2021 exige em licitação.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Cobre os dois polos',
+                'peso' => 3,
+                'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+            ], [
+                'rotulo' => 'Insolvência é igual',
+                'peso' => 2,
+                'texto' => 'O portal oferece um modelo separado chamado "Insolvência", mas medido no mesmo alvo ele devolveu exatamente a mesma ocorrência desta aqui. Para pessoa jurídica os dois respondem a mesma pergunta, e por isso só esta é vendida — não há segunda certidão a comprar.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+            ], [
+                'rotulo' => 'Nome declarado',
+                'peso' => 2,
+                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
+            ]],
+        ],
+        'certidao_tjba_criminal' => [
+            'descricao' => 'Certidão de Distribuição Criminal do TJBA em 1º grau, emitida na hora pelo Portal de '
+                .'Certidões, cobrindo toda a Bahia. Inclui os processos de Execuções Penais e de Auditoria Militar.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Cobre os dois polos',
+                'peso' => 3,
+                'texto' => '🟢 Diferente da maioria dos tribunais, o TJBA deixa escolher o polo, e este produto pede OS DOIS: a certidão mostra tanto as ações em que a parte é ré quanto aquelas em que ela é autora. É mais do que a certidão do Distrito Federal entrega, por exemplo, que cobre só o polo passivo.',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+            ], [
+                'rotulo' => 'Nome declarado',
+                'peso' => 2,
+                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
+            ]],
+        ],
+        'certidao_tjba_criminal_2g' => [
+            'descricao' => 'Certidão de Distribuição Criminal do TJBA em 2º GRAU, emitida na hora pelo Portal de '
+                .'Certidões — o acervo do tribunal, não o das comarcas.',
+            'uf_escopo' => ['BA'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos na Bahia — vale para empresa de qualquer estado.',
+            'tipos_pessoa' => ['PJ'],
+            'especificidades' => [[
+                'rotulo' => 'Não escolhe polo',
+                'peso' => 3,
+                'texto' => '⚠️ O formulário de 2º grau não oferece a escolha de polo que a certidão de 1º grau tem. O que exatamente o documento cobre nesse ponto não foi medido, e por isso este card não promete recorte de polo nenhum.',
+            ], [
+                'rotulo' => 'Sem cível de 2º grau',
+                'peso' => 4,
+                'texto' => '🔴 Esta é a ÚNICA certidão de 2º grau que o TJBA entrega hoje para pessoa jurídica. A CÍVEL de 2º grau está quebrada na origem: o portal do tribunal falha ao gravar o pedido para qualquer empresa, e um humano no site leva o mesmo erro. Não é limitação nossa, e não há como contorná-la — quem precisa da cível tem a de 1º grau.',
+            ], [
+                'rotulo' => 'Emite a positiva',
+                'peso' => 3,
+                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+            ], [
+                'rotulo' => 'Documento no portal',
+                'peso' => 4,
+                'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
+            ], [
+                'rotulo' => 'Nome declarado',
+                'peso' => 2,
+                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
+            ]],
+        ],
         'certidao_tjdft_civel' => [
             'descricao' => 'Certidão de Distribuição Cível do TJDFT ("Nada Consta"), emitida na hora pelo NUCER, '
                 .'cobrindo a 1ª e a 2ª instâncias de todo o Distrito Federal, com selo digital e validade de 30 dias.',
@@ -4409,6 +4542,11 @@ return [
         // R$ 1,00: origem gratuita, sem captcha — o ciclo do TJRS custa R$ 0,00.
         'certidao_tjrs_civel' => 1.00,
         'certidao_tjrs_falencia' => 1.00,
+        // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJBA custa R$ 0,00.
+        'certidao_tjba_civel' => 1.00,
+        'certidao_tjba_falencia' => 1.00,
+        'certidao_tjba_criminal' => 1.00,
+        'certidao_tjba_criminal_2g' => 1.00,
         // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJDFT custa R$ 0,00.
         'certidao_tjdft_civel' => 1.00,
         'certidao_tjdft_falencia' => 1.00,
@@ -4702,6 +4840,12 @@ return [
         // Medido em 2026-09-14: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjrs_civel' => 0.00,
         'certidao_tjrs_falencia' => 0.00,
+        // Medido em 2026-09-17: UMA requisição HTTP por certidão, nenhum captcha no contrato,
+        // nenhum provedor pago e nenhuma custa judicial.
+        'certidao_tjba_civel' => 0.00,
+        'certidao_tjba_falencia' => 0.00,
+        'certidao_tjba_criminal' => 0.00,
+        'certidao_tjba_criminal_2g' => 0.00,
         // Medido em 2026-09-15: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjdft_civel' => 0.00,
         'certidao_tjdft_falencia' => 0.00,
@@ -6071,6 +6215,10 @@ return [
         'certidao_tjdft_criminal' => 'df distrito federal brasilia criminal antecedentes processo crime certidao nada consta nucer tjdft',
         'certidao_tjdft_especial' => 'df distrito federal brasilia especial civel criminal certidao nada consta nucer tjdft combinada',
         'certidao_tjrj_civel' => 'rj rio de janeiro capital niteroi campos processo civel certidao distribuicao cje comarca',
+        'certidao_tjba_civel' => 'ba bahia salvador feira de santana processo civel certidao distribuicao nada consta tjba',
+        'certidao_tjba_falencia' => 'ba bahia salvador recuperacao judicial falencia concordata certidao distribuicao tjba',
+        'certidao_tjba_criminal' => 'ba bahia salvador processo criminal execucao penal certidao distribuicao tjba',
+        'certidao_tjba_criminal_2g' => 'ba bahia salvador processo criminal segundo grau certidao distribuicao tjba',
         'certidao_tjrj_falencia' => 'rj rio de janeiro capital falencia concordata recuperacao judicial certidao distribuicao cje licitacao',
         'certidao_tjal_criminal' => 'al alagoas maceio processo criminal certidao distribuicao antecedentes',
         'certidao_tjal_falencia' => 'al alagoas maceio falencia insolvencia recuperacao judicial concordata certidao',
@@ -6105,7 +6253,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal'],
+            'fontes' => ['certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_tjrj', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

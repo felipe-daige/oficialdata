@@ -29,6 +29,7 @@ use App\Services\Consultas\Providers\SefazMgCdtProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
 use App\Services\Consultas\Providers\TcuCertidoesProvider;
+use App\Services\Consultas\Providers\TjbaCertidoesProvider;
 use App\Services\Consultas\Providers\TjdftCertidoesProvider;
 use App\Services\Consultas\Providers\TjrjCertidoesProvider;
 use App\Services\Consultas\Providers\TjrsCertidoesProvider;
@@ -80,6 +81,10 @@ class ProviderResolver
             // emitir e uma para baixar, R$ 0,00, sem captcha e sem login. 🔴 O link do PDF expira
             // em 900s — ver o docblock do provider antes de mexer no fluxo.
             'tjdft_certidoes' => app(TjdftCertidoesProvider::class),
+            // TJBA pelo Portal de Certidões: API REST aberta, R$ 0,00, sem captcha no contrato e
+            // SEM CUSTAS. 🔴 O reCAPTCHA da SPA não entra no corpo do POST — ver o docblock do
+            // provider antes de reintroduzir navegador aqui.
+            'tjba_certidoes' => app(TjbaCertidoesProvider::class),
             'tjrj_certidoes' => app(TjrjCertidoesProvider::class),
             // eproc PADRÃO — o que NÃO é o do TJSP. A `consulta_unificada` do TJSP continua
             // dentro do `esaj` porque é instalação atípica (Turnstile, 10 eventos e ponto);

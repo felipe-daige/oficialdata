@@ -1,0 +1,316 @@
+<?php
+
+namespace App\Services\Consultas\Providers;
+
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Support\Documento;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Certidões de distribuição do TJBA pelo Portal de Certidões — `portalcertidoesws.tjba.jus.br`.
+ *
+ * Medido ao vivo em 2026-09-17, com certidões reais emitidas de graça nos dois graus. O portal
+ * novo (`portalcertidoes.tjba.jus.br`, Angular v3.9.9) substituiu o sistema antigo do `www5`, e o
+ * que ele expõe por baixo é uma **API REST aberta**: sem token, sem cookie, sem login.
+ *
+ * 🔴 **O reCAPTCHA é porteiro de TELA, não do contrato.** A SPA carrega um reCAPTCHA v2 invisible
+ * (sitekey `6Lfw91oUAAAAAJSz1ayuPnv9kr-aii2LmBnSkTi3`), mas o corpo do POST — capturado do próprio
+ * navegador — **não carrega token nenhum**, e a API responde `200` a um POST direto. Por isso esta
+ * fonte é HTTP puro, sem Chrome e sem solucionador: não há captcha a vencer, há um captcha que não
+ * é perguntado. Não reintroduzir navegador aqui "por segurança" — seria custo sem contrapartida.
+ *
+ * 🔴 **A origem NÃO confere o nome contra a Receita**, e o diz por escrito no próprio documento:
+ * *"Não existe conexão com qualquer outra base de dados de instituição pública ou com a Receita
+ * Federal que verifique a identidade do NOME com o CPF."* É o OPOSTO do TJDFT, onde o tribunal
+ * resolve a razão social e nós só a repetimos ([[project-tjdft-nucer-api-publica]]). Aqui **a
+ * pesquisa é pelo CNPJ** (provado: número de certidão de um alvo pedido no outro devolve `404`) e
+ * o nome é só impresso. Consequência: mandar razão social vazia ou inventada imprimiria um nome
+ * falso num documento com fé pública — por isso a fonte exige `razao_social` do cadastro e fica
+ * INDISPONÍVEL sem ela, em vez de emitir.
+ *
+ * ⚠️ **`endereco` é obrigatório na origem** (vazio devolve `400`), mas é declaratório e não é
+ * conferido. O alvo do motor não carrega endereço completo — carrega `municipio` e `uf`, e
+ * `CANAPOLIS/MG` foi aceito em smoke. Vai o que o cadastro tem, nunca um endereço inventado.
+ *
+ * 🔴 **`504` NÃO é veredito.** Alvo grande estoura o gateway: a COELBA em cível com participação
+ * `Ambas` deu `504` em ~120 s, e a mesma consulta em `Passiva` voltou `200` com **15.423**
+ * processos em 40 s. Timeout volta `retry` (indisponível, sem cobrar e sem dizer nada sobre
+ * existirem processos) — jamais "nada consta".
+ *
+ * 🔴 **2º grau CÍVEL de PJ está QUEBRADO na origem, e não se vende.** `POST /api/pessoaJuridica/`
+ * com `modeloCertidao=1` devolve `400` em ~45 s **para todo alvo** — medido no de 15.423 processos
+ * e no de zero, com e sem os campos de DAJE. O stack é do próprio tribunal
+ * (`PessoaJuridicaSegundoGrauService.criarCertidaoPessoaJuridica` falhando no `onPreInsert` do
+ * Hibernate), e um humano no portal leva o mesmo erro. Se algum dia voltar, o desfecho aqui já é o
+ * certo: `fatal` com `origemRespondeu: true`, que não vota no breaker.
+ *
+ * ⚠️ **O DAJE é código morto neste portal.** `emissor`, `numSerie` e `numDaje` existem na entidade
+ * e voltam `null` em toda resposta; `validarDaje()` está no bundle **sem nenhum call site**, e o
+ * template do documento carrega *"Certifico, finalmente, que esta certidão é sem custas."* A BA
+ * **não** consome `App\Services\Pagamentos\PagamentoOrigem` — a spec nacional que a classificava
+ * como praça paga foi corrigida em 2026-09-17.
+ */
+class TjbaCertidoesProvider implements ConsultaProvider
+{
+    /** Navegador declarado — a origem espera um cliente comum, como no TJDFT e no TJRS. */
+    private const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36';
+
+    /** Onde a SPA mora: a API recusa origem estranha, e é dela que herdamos `Origin`/`Referer`. */
+    private const PORTAL = 'https://portalcertidoes.tjba.jus.br';
+
+    /** `situacao` da resposta — é o VEREDITO, e tem campo próprio (não se deduz de lista vazia). */
+    public const NEGATIVA = '0';
+
+    public const POSITIVA = '1';
+
+    /** Polo pesquisado: `3` = ambos (o padrão do produto), `1` = só passivo (a degradação do 504). */
+    private const AMBAS = '3';
+
+    private const PASSIVA = '1';
+
+    public function nome(): string
+    {
+        return 'tjba_certidoes';
+    }
+
+    public function consultar(string $slug, array $params): RespostaProvider
+    {
+        if ($slug !== 'tjba-certidoes/emitir') {
+            return $this->resposta('fatal', "Slug desconhecido no TJBA: {$slug}");
+        }
+
+        $documento = Documento::normalizar((string) ($params['documento'] ?? ''));
+        $razao = trim((string) ($params['razao_social'] ?? ''));
+        $endereco = trim((string) ($params['endereco'] ?? ''));
+        $modelo = (string) ($params['modelo'] ?? '');
+        $grau = (int) ($params['grau'] ?? 1);
+
+        if ($documento === '' || $modelo === '') {
+            return $this->resposta('fatal', 'Pedido ao TJBA sem documento ou sem modelo de certidão.');
+        }
+
+        // Ver o docblock: a origem imprime o que mandamos e não confere nada. Sem nome do cadastro,
+        // não se emite — um documento com fé pública em nome inventado é pior que fonte ausente.
+        if ($razao === '' || $endereco === '') {
+            return $this->resposta(
+                'fatal',
+                'O TJBA imprime a razão social e o endereço exatamente como os recebe, sem conferir na '
+                    .'Receita. Sem esses dados no cadastro do alvo a certidão sairia com identificação '
+                    .'inventada, então ela não foi pedida. Nada foi cobrado.',
+            );
+        }
+
+        $participacao = $grau === 1
+            ? (string) ($params['tipo_participacao'] ?? self::AMBAS)
+            : null;
+
+        $envio = $this->emitir($grau, $modelo, $documento, $razao, $endereco, $participacao);
+
+        // 🔴 A degradação de polo: `Ambas` varre os dois polos e é o que o produto promete, mas é
+        // ela que estoura em alvo grande. `Passiva` responde à pergunta mais importante ("é ré?")
+        // e volta — então em vez de devolver INDISPONÍVEL, tenta-se o recorte menor e o resultado
+        // DECLARA que foi recortado. Só no 1º grau: o 2º não tem o parâmetro.
+        $degradou = false;
+
+        if ($envio === null && $participacao === self::AMBAS) {
+            $envio = $this->emitir($grau, $modelo, $documento, $razao, $endereco, self::PASSIVA);
+            $degradou = $envio !== null;
+        }
+
+        if ($envio === null) {
+            return $this->resposta(
+                'retry',
+                'O TJBA não concluiu a pesquisa no tempo da requisição. Isso não diz nada sobre existirem '
+                    .'processos contra a parte — a consulta sequer terminou. Nada foi cobrado.',
+            );
+        }
+
+        if (! $envio->successful()) {
+            return $this->pedidoRecusado($envio, $grau, $modelo);
+        }
+
+        $dados = (array) $envio->json();
+        $situacao = (string) ($dados['situacao'] ?? '');
+        $numero = trim((string) ($dados['numCertidao'] ?? ''));
+
+        if ($numero === '' || ! in_array($situacao, [self::NEGATIVA, self::POSITIVA], true)) {
+            return $this->resposta(
+                'retry',
+                'O TJBA respondeu sem número de certidão ou sem situação legível.',
+                origemRespondeu: true,
+            );
+        }
+
+        $processos = $this->processos($dados);
+
+        return $this->resposta('sucesso', null, [
+            'certidao_numero' => $numero,
+            'situacao' => $situacao,
+            'emissao_data' => trim((string) ($dados['dataCriacaoString'] ?? $dados['dataCriacao'] ?? '')),
+            'documento_certidao' => Documento::normalizar((string) ($dados['cnpj'] ?? '')),
+            'documento_consultado' => $documento,
+            'razao_social_certidao' => trim((string) ($dados['razaoSocial'] ?? '')),
+            'grau' => $grau,
+            'modelo' => $modelo,
+            // Qual polo a resposta realmente cobre — é o que a ressalva de leitura vai dizer.
+            'tipo_participacao' => (string) ($dados['tipoParticipacao'] ?? $participacao ?? ''),
+            'polo_degradado' => $degradou,
+            'quantidade_processos' => count($processos),
+            'processos' => $processos,
+            // O QR vem da própria origem, em PNG base64 — é a âncora de conferência do documento.
+            'qrcode_base64' => $this->qrcode($dados),
+            'verificacao_url' => $this->verificacao($grau, $dados['cnpj'] ?? $documento, $numero),
+        ], origemRespondeu: true);
+    }
+
+    /**
+     * Um POST à origem. Devolve `null` quando ela não concluiu — timeout de conexão ou o `504` do
+     * nginx, que é o mesmo desfecho para quem chama: a pesquisa não terminou.
+     */
+    private function emitir(
+        int $grau,
+        string $modelo,
+        string $documento,
+        string $razao,
+        string $endereco,
+        ?string $participacao,
+    ): ?Response {
+        $corpo = array_filter([
+            'processoList' => [],
+            'modeloCertidao' => $modelo,
+            'tipoParticipacao' => $participacao,
+            'razaoSocial' => $razao,
+            'cnpj' => $documento,
+            'endereco' => $endereco,
+        ], static fn ($v) => $v !== null);
+
+        try {
+            $resposta = Http::withHeaders([
+                'User-Agent' => self::UA,
+                'Accept' => 'application/json, text/plain, */*',
+                'Accept-Language' => 'pt-BR,pt;q=0.9',
+                'Origin' => self::PORTAL,
+                'Referer' => self::PORTAL.'/',
+            ])
+                ->timeout((int) config('consultas.providers.tjba_certidoes.timeout', 120))
+                ->asJson()
+                ->post($this->url($grau), $corpo);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // 504 é o gateway desistindo da consulta pesada — mesmo desfecho do timeout nosso.
+        return $resposta->status() === 504 ? null : $resposta;
+    }
+
+    private function url(int $grau): string
+    {
+        $base = rtrim((string) config('consultas.providers.tjba_certidoes.url', 'https://portalcertidoesws.tjba.jus.br'), '/');
+
+        return $base.($grau === 1 ? '/api/pessoaJuridicaPrimeiroGrau/' : '/api/pessoaJuridica/');
+    }
+
+    /**
+     * A origem recusou o pedido.
+     *
+     * 🔴 `origemRespondeu: true` em todos: alguém do outro lado falou, então a recusa não vota no
+     * breaker — é a cicatriz da CNDT, em que três alvos com dígito ruim tiraram a fonte da venda
+     * para a base inteira ([[project-cndt-http-api-stateless]]).
+     */
+    private function pedidoRecusado(Response $resposta, int $grau, string $modelo): RespostaProvider
+    {
+        if ($grau === 2 && $modelo === '1' && $resposta->status() === 400) {
+            return $this->resposta(
+                'fatal',
+                'O TJBA não emite hoje a certidão cível de 2º grau para pessoa jurídica: a própria origem '
+                    .'falha ao gravar o pedido, para qualquer alvo. Isso NÃO significa que não existam '
+                    .'processos. Nada foi cobrado.',
+                origemRespondeu: true,
+            );
+        }
+
+        return $this->resposta(
+            'retry',
+            'O TJBA recusou o pedido de certidão ('.$resposta->status().'). Nada foi cobrado.',
+            origemRespondeu: true,
+        );
+    }
+
+    /**
+     * Os processos da certidão positiva, das três relações que a origem devolve.
+     *
+     * São três porque são três sistemas de origem (`viewCertidaoCivelList`, `…PJeList`,
+     * `…UnijudList`, mais a criminal), e **a ausência de uma relação não é relação vazia**: o
+     * campo vem `null` quando aquele acervo não se aplica ao modelo pedido
+     * ([[project-falso-nada-consta-lista]]). Quem decide o veredito é `situacao`; isto aqui só
+     * conta e lista o que veio.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function processos(array $dados): array
+    {
+        $processos = [];
+
+        foreach ($dados as $chave => $valor) {
+            if (! str_ends_with((string) $chave, 'List') || ! is_array($valor)) {
+                continue;
+            }
+
+            foreach ($valor as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $processos[] = [
+                    'processo' => trim((string) ($item['processo'] ?? '')),
+                    'classe' => trim((string) ($item['classe'] ?? '')),
+                    'assunto' => trim((string) ($item['assunto'] ?? '')),
+                    'comarca' => trim((string) ($item['comarca'] ?? '')),
+                    'unidade' => trim((string) ($item['unidade'] ?? '')),
+                    'sistema' => trim((string) ($item['sistema'] ?? '')),
+                    'instancia' => $item['instancia'] ?? null,
+                ];
+            }
+        }
+
+        return $processos;
+    }
+
+    /** O PNG do QR como a origem o manda, sem o prefixo `data:` — é o que o arquivador guarda. */
+    private function qrcode(array $dados): ?string
+    {
+        $qr = (string) ($dados['qrcode'] ?? '');
+
+        if ($qr === '') {
+            return null;
+        }
+
+        return str_contains($qr, ',') ? substr($qr, strpos($qr, ',') + 1) : $qr;
+    }
+
+    /** A página de conferência do PRÓPRIO tribunal — a procedência do documento. */
+    private function verificacao(int $grau, string $documento, string $numero): string
+    {
+        $doc = Documento::normalizar($documento);
+
+        return self::PORTAL.'/#/qrcode/'.($grau === 1 ? 'primeiroGrauPj/' : '').$doc.'/'.$numero;
+    }
+
+    private function resposta(
+        string $status,
+        ?string $mensagem = null,
+        array $dados = [],
+        bool $origemRespondeu = false,
+    ): RespostaProvider {
+        return new RespostaProvider(
+            status: $status,
+            httpCode: $status === 'sucesso' ? 200 : 0,
+            raw: $status === 'sucesso' ? ['data' => [$dados]] : ['errors' => array_filter([$mensagem])],
+            mensagem: $mensagem,
+            billable: false,
+            origemRespondeu: $origemRespondeu,
+        );
+    }
+}

@@ -114,7 +114,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'requerimento_email'],
 
     'providers' => [
         'minhareceita' => [
@@ -591,6 +591,20 @@ return [
         //
         // ⚠️ `url` é o gate de emergência desta fonte: vazia, `pronta()` vira false e as duas
         // certidões saem da venda sem deploy.
+        // TJBA — Portal de Certidões (`portalcertidoes.tjba.jus.br`), API REST aberta, medida em
+        // 2026-09-17. Uma requisição por certidão, R$ 0,00, sem captcha no contrato e SEM CUSTAS.
+        //
+        // ⚠️ `timeout` alto de propósito: a cível volta em 0,3 s no alvo pequeno, mas levou 40 s
+        // num alvo com 15.423 processos. Abaixo disso a fonte desiste de alvo grande e devolve
+        // INDISPONÍVEL sem necessidade — e o gateway da origem já corta em ~120 s sozinho.
+        //
+        // ⚠️ `url` é o gate de emergência: vazia, `pronta()` vira false e as quatro certidões
+        // saem da venda sem deploy.
+        'tjba_certidoes' => [
+            'url' => env('TJBA_CERTIDOES_URL', 'https://portalcertidoesws.tjba.jus.br'),
+            'timeout' => (int) env('TJBA_CERTIDOES_TIMEOUT', 120),
+        ],
+
         'tjdft_certidoes' => [
             'url' => env('TJDFT_CERTIDOES_URL', 'https://cnc-api.tjdft.jus.br'),
             'timeout' => (int) env('TJDFT_CERTIDOES_TIMEOUT', 60),
@@ -1421,6 +1435,10 @@ return [
         'certidao_tjdft_especial' => 'certidoes_judiciais',
         'certidao_tjrj_civel' => 'certidoes_judiciais',
         'certidao_tjrj_falencia' => 'certidoes_judiciais',
+        'certidao_tjba_civel' => 'certidoes_judiciais',
+        'certidao_tjba_falencia' => 'certidoes_judiciais',
+        'certidao_tjba_criminal' => 'certidoes_judiciais',
+        'certidao_tjba_criminal_2g' => 'certidoes_judiciais',
         'certidao_tjrj' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
         'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
@@ -1649,6 +1667,10 @@ return [
         'certidao_tjdft_especial' => 'Certidão Especial cível e criminal (TJDFT)',
         'certidao_tjrj_civel' => 'Certidão de Distribuição Cível (TJRJ)',
         'certidao_tjrj_falencia' => 'Certidão de Falências e Concordatas (TJRJ)',
+        'certidao_tjba_civel' => 'Certidão de Distribuição Cível (TJBA)',
+        'certidao_tjba_falencia' => 'Certidão de Recuperação Judicial, Falência e Concordata (TJBA)',
+        'certidao_tjba_criminal' => 'Certidão de Distribuição Criminal (TJBA)',
+        'certidao_tjba_criminal_2g' => 'Certidão de Distribuição Criminal de 2º grau (TJBA)',
         'certidao_tjrj' => 'Certidão Cível TJRJ',
         // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
         // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
@@ -2347,6 +2369,12 @@ return [
         // da vendida `certidao_tjrj` (R$ 2,00), em que cada `obter` era uma chamada paga.
         'certidao_tjrj_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_CIVEL', 1.00),
         'certidao_tjrj_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_FALENCIA', 1.00),
+        // TJBA: R$ 0,00 de provedor (sem custas, sem captcha, sem RPA). O preço é do PRODUTO,
+        // não do caminho — mesma doutrina da CND Federal por robô próprio.
+        'certidao_tjba_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CIVEL', 1.00),
+        'certidao_tjba_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_FALENCIA', 1.00),
+        'certidao_tjba_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CRIMINAL', 1.00),
+        'certidao_tjba_criminal_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CRIMINAL_2G', 1.00),
         'certidao_tjrj' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 2.00),
         'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 2.00),

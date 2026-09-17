@@ -43,10 +43,10 @@ Levantamento de 2026-09-14. Fichas por UF, com URL em cada afirmação, fora do 
 | **Não** emitem a cível online | **1 — MA** (1º grau presencial, por município) |
 | 1º grau ainda não verificado | ~~1 — PR~~ → **0. MEDIDO em 2026-09-15/16**, e o achado é estrutural: o 1º grau do PR **não é do tribunal**, é do Ofício do Distribuidor de cada comarca (~160, e 6 com site). Ficha própria: [`certidoes-distribuicao-tjpr.md`](certidoes-distribuicao-tjpr.md) |
 | Granularidade **estadual** | **10** — RJ, RS, SP, MT, PE, PI, AL, CE, RR, DF |
-| **Por comarca** | **6** — MG (296), MS, AM (**só Manaus — e 0 modelos**, §2.2), BA, PR, SC(?) |
+| **Por comarca** | ~~6~~ **5** — MG (296), MS, AM (**só Manaus — e 0 modelos**, §2.2), PR, SC(?). 🟢 **A BA SAIU: MEDIDA em 2026-09-17 e é ESTADUAL** — o portal novo não tem campo de comarca ([ficha](certidoes-distribuicao-tjba.md)) |
 | Escolha estadual **ou** comarca | 1 — GO |
 | **Gratuito confirmado** | **13** |
-| Cobra | 3 — CE (PJ), BA (PJ), SP (reconfirmar os R$ 19,40 de 2015) |
+| Cobra | ~~3~~ **2** — CE (PJ), SP (reconfirmar os R$ 19,40 de 2015). 🟢 **A BA NÃO cobra**: o documento do portal novo diz *"esta certidão é sem custas"*, e o DAJE é código morto lá (2026-09-17) |
 | Emite a **positiva** | 2 confirmados (PA, DF) · 9 só negativa ou parcial. 🟢 **DF PROVADO em 2026-09-15**: positiva de 313 páginas emitida, com os processos listados um a um |
 | **Sem barreira detectada** | **1 — RS** (reconferido 2026-09-14, §2.2). PI tem captcha nos dois canais; no RJ as 2 primeiras telas do assistente não têm captcha e as outras 4 não foram abertas |
 | Login **gov.br** obrigatório | 4 — AC (**ouro/prata**), SC, TO, MS (parcial) |
@@ -402,12 +402,13 @@ certidão. Fonte de nível B entra em `advocacia.grupos.processual`, de onde der
 
 ## 6. Estados que cobram — intermediação
 
-**CE** (PJ, tabela de custas em UFIRCE), **BA** (PJ, DAJE), **PR** (PJ **e** terceiro, guia do Funjus —
+**CE** (PJ, tabela de custas em UFIRCE), ~~**BA** (PJ, DAJE)~~ — **a BA saiu em 2026-09-17: não cobra**
+([ficha](certidoes-distribuicao-tjba.md)) —, **PR** (PJ **e** terceiro, guia do Funjus —
 medido em 2026-09-15/16, [ficha](certidoes-distribuicao-tjpr.md)), **SP** (reconfirmar). O molde existe
 e está em produção: é o do ONR/RI Digital — emolumento de terceiro pago pela nossa conta PJ e
 repassado. Implementação: **`FontePrecoDinamico`** com repasse e margem 0.
 
-🟢 **O trilho de pagamento virou peça própria**, porque os três pedem o mesmo e nenhum deles deve
+🟢 **O trilho de pagamento virou peça própria**, porque os que restam pedem o mesmo e nenhum deles deve
 conhecer o banco: [`../../plataforma/pagamento-de-custas.md`](../../plataforma/pagamento-de-custas.md)
 — contrato único com `assistido` e `btg`, trocáveis por `.env`. A guia do PR **aceita PIX**, o que
 tira esses estados do purgatório da compensação bancária.
@@ -419,10 +420,14 @@ tira esses estados do purgatório da compensação bancária.
 - **Fan-out automático é proibido** — cada pedido pago é clique do usuário, com preço à vista;
 - **Reconciliar antes de criar pedido novo** (equivalente do `DUPLICATA_NA_ORIGEM`).
 
-⚠️ **O que é DIFERENTE do ONR e precisa de desenho próprio:** a custa judicial se paga por **guia**
-(DAJE, boleto), com **defasagem de compensação** — o passo-a-passo do TJBA manda aguardar **1 a 24 h**
-após o pagamento antes de prosseguir. Nesses estados a fonte é **assíncrona de 2 etapas com dinheiro
-já comprometido na etapa 1** — o formato que mais exige trava anti-duplicata.
+⚠️ **O que é DIFERENTE do ONR e precisa de desenho próprio:** a custa judicial se paga por **guia**,
+com **defasagem de compensação**. Nesses estados a fonte é **assíncrona de 2 etapas com dinheiro já
+comprometido na etapa 1** — o formato que mais exige trava anti-duplicata.
+
+🔴 **O exemplo que ilustrava este parágrafo era a BA, e ele estava errado.** A frase "o passo-a-passo
+do TJBA manda aguardar 1 a 24 h" descrevia o sistema ANTIGO (`www5`, com retirada no SAC). O portal
+novo emite na hora e **sem custas** — medido em 2026-09-17 ([ficha](certidoes-distribuicao-tjba.md)).
+Quem sustenta este desenho hoje é o **PR** (boleto CEF/FUNREJUS) e o **CE**.
 
 ## 7. Ordem de construção — **pelas PRAÇAS do cliente, não pelo esforço** (revisto 2026-09-14)
 
@@ -439,7 +444,7 @@ de mandar.
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
 | **RJ** | 🟢 **vendendo desde 2026-09-17** | `certidao_tjrj_civel` (PJ e **PF**) + `certidao_tjrj_falencia` (PJ), R$ 1,00, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3): Capital pela porta, interior pelas 78 comarcas. Provado com três certidões reais — cível PJ na Capital, falência PJ em Petrópolis e cível PF na Capital. ⚠️ cobre só a comarca da sede/domicílio e a busca é por semelhança de nome, as duas no card com peso 4 | — |
 | **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
-| **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
+| **BA** | 🟡 **CONSTRUÍDO 2026-09-17, em janela de admin** | `certidao_tjba_civel` + `certidao_tjba_falencia` + `certidao_tjba_criminal` + `certidao_tjba_criminal_2g`, R$ 1,00, **R$ 0,00 de provedor**. A praça é **ESTADUAL e GRATUITA** — as 4 afirmações desta linha (paga/por comarca/2 etapas com dinheiro/esforço alto) foram derrubadas pela medição ([ficha](certidoes-distribuicao-tjba.md)). API REST aberta, sem captcha no contrato, emite a POSITIVA e cobre os DOIS polos. **Falta o DOCUMENTO**: o PDF do tribunal é montado no cliente. 🔴 A **cível de 2º grau** não existe — a origem devolve `400` para todo alvo | — |
 
 ### O resto, por esforço (entra depois das praças)
 
@@ -448,8 +453,8 @@ de mandar.
 | ✅ feito | **RS** (2026-09-14, à venda) · **AL** (2026-09-12) | portal público sem captcha · e-SAJ | — |
 | gratuitos com captcha único | MT, PA, GO, PE, RO, RR | hCaptcha do PA já vencido na JUCER | médio |
 | gov.br | SC, TO, **AC** | credencial por chamada já existe; o AC é e-SAJ atrás de login ouro/prata | médio |
-| pagos | CE | guia + confirmação, como a BA | alto |
-| por comarca em escala | PR | **MEDIDO 2026-09-15/16** ([ficha](certidoes-distribuicao-tjpr.md)): o 2º grau é estadual e tem porta oficial de *terceiro interessado*, mas **cobra**; o 1º é dos Ofícios do Distribuidor, com ~155 comarcas sem canal online. Entra junto com a perna de pagamento, que ele compartilha com BA e CE | alto |
+| pagos | CE | guia + confirmação (a BA saiu deste grupo: não cobra) | alto |
+| por comarca em escala | PR | **MEDIDO 2026-09-15/16** ([ficha](certidoes-distribuicao-tjpr.md)): o 2º grau é estadual e tem porta oficial de *terceiro interessado*, mas **cobra**; o 1º é dos Ofícios do Distribuidor, com ~155 comarcas sem canal online. Entra junto com a perna de pagamento, que ele compartilha com o CE | alto |
 | verificação pendente | ES, AP, PB, SE, RN, **PI** | 403/navegador real, conflitos de fluxo. **O PI saiu da onda 1**: é UF pequena, e o canal novo (Plataforma Europa, reCAPTCHA v2) custa mais que o RS sem servir praça nenhuma | alto |
 | **fora** | **MA** · **AM** | MA: cível de 1º grau presencial. AM: o `/sco` não oferece modelo nenhum (§2.2) | — |
 
@@ -461,7 +466,7 @@ Tudo registrado em **`admin_pendencias` #27**.
 |---|---|---|
 | 1 | **Caso positivo** nas 6 UFs só-negativa: recusa-por-processo é distinguível de recusa-por-erro? | §5 — bloqueia o nível B |
 | 2 | **Polo passivo**: confirmado em DF e TO; verificar nos outros 25. 🟢 No DF já está DECLARADO na vitrine (chip peso 4 nas duas fontes, e a ressalva acompanha os três desfechos do resultado) | §3.3 — vitrine |
-| 3 | **Custo real**: CE (UFIRCE), BA (DAJE), SP (R$ 19,40 de 2015?) | §6 — precificação |
+| 3 | **Custo real**: CE (UFIRCE), SP (R$ 19,40 de 2015?). ✅ **BA FECHADO 2026-09-17: R$ 0,00, sem custas** | §6 — precificação |
 | 4 | **Granularidade** dos não verificados: PA, RO, SE, ES, RN, SC, AP, PB | §3.3 |
 | 5 | **403 a `curl`** (exigem navegador real): ES, AP, PB, RN, MG | onda 7 |
 | 6 | **Conflito no PB**: fluxo online × presencial no Telejudiciário **para PJ** | decide se PB serve |

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Services\Consultas\Fontes\Advocacia;
+
+/**
+ * TJBA · Certidão de Recuperação Judicial, Falência e Concordata de 1º grau (`modeloCertidao` `4`).
+ *
+ * 🔴 **Não confundir com "Insolvência" (`modeloCertidao` `5`), e não vender as duas.** O rol de
+ * modelos muda conforme o tipo de pessoa: escolhendo Jurídica, o portal oferece `4` (Recup.
+ * Judicial/Falência/Concordata) e `5` (Insolvência) — mas medidos no mesmo alvo em 2026-09-17, os
+ * dois devolveram **a mesma e única ocorrência** (processo `80008796320228050201`, Recuperação
+ * Judicial, Porto Seguro). Para PJ eles respondem a mesma pergunta, e oferecer os dois seria
+ * cobrar duas vezes pela mesma resposta. O `5` fica de fora do catálogo de propósito.
+ */
+class TjbaFalenciaFonte extends TjbaDistribuicaoFonteBase
+{
+    public function chave(): string
+    {
+        return 'certidao_tjba_falencia';
+    }
+
+    protected function modelo(): string
+    {
+        return '4';
+    }
+
+    protected function grau(): int
+    {
+        return 1;
+    }
+
+    protected function objeto(): string
+    {
+        return 'recuperação judicial, falência e concordata';
+    }
+}

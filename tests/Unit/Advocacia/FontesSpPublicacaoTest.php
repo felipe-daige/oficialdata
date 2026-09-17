@@ -96,6 +96,15 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // positiva com 313 páginas de processos, e positiva COM EFEITOS NEGATIVOS). Estão aqui
         // porque `pronta()` exige esta lista; quem SEGURA A VENDA é `advocacia.fontes_janela_admin`,
         // onde as duas ficam até a decisão comercial sobre o recorte de POLO PASSIVO.
+        // TJBA — as quatro do Portal de Certidões, liberadas em 2026-09-17. API REST aberta, sem
+        // captcha no contrato e SEM CUSTAS: a praça era classificada como paga por guia DAJE e a
+        // medição derrubou. Provadas por emissões reais, negativa e POSITIVA (com o processo
+        // listado). Seguram a venda em `fontes_janela_admin` até o DOCUMENTO ser entregue — o PDF
+        // do tribunal é montado no cliente. A cível de 2º GRAU não entra: a origem devolve 400.
+        'certidao_tjba_civel',
+        'certidao_tjba_falencia',
+        'certidao_tjba_criminal',
+        'certidao_tjba_criminal_2g',
         'certidao_tjdft_civel',
         'certidao_tjdft_falencia',
         // As outras DUAS naturezas que a MESMA API emite, construídas em 2026-09-16 a pedido do
