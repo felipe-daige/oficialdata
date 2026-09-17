@@ -7,6 +7,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [ ] 2026-09-17 — **TJRJ: certidão de distribuição por robô próprio no CJE** — próxima praça do Brasil Salomão (SP, MG, RS e DF já vendem). Contrato do CJE medido (4 ramos, Capital com modelos próprios, hCaptcha no envio, entrega por e-mail, teto de 10 pedidos/dia por requerente) e a revenda InfoSimples segue fora do ar (`605`). Tudo o que a sessão precisa está na **pendência #29** do `/app/admin/pendencias` ([cobertura nacional](verticais/advocacia/certidoes-distribuicao-nacional.md) §2.3, §2.4, §7).
+
 - [ ] 2026-09-14 — **Certidões de distribuição cível nacional (27 UFs)** — demanda Brasil Salomão. Levantamento dos 27 TJs concluído: 25 emitem a cível online, MA não (presencial por município), PR a verificar no 1º grau; 13 gratuitos, 10 estaduais, 6 por comarca. Spec com 7 ondas: [`verticais/advocacia/certidoes-distribuicao-nacional.md`](verticais/advocacia/certidoes-distribuicao-nacional.md). Aferições pendentes em `admin_pendencias` #27.
 - [ ] 2026-09-14 — 🔴 **As 5 fontes do bot do Telegram saíram da DIVULGAÇÃO, não da venda.** Busca de CPF por nome, titular de telefone, titular de e-mail, ficha investigativa de CPF e confirmação veicular não entram mais no catálogo em PDF (corte por provedor em `CatalogoPecaComercial`, com teste) — decisão do Felipe: revenda de dado pessoal de terceiro por base privada, que ele não considera legítimo anunciar. **Continuam vendáveis** em `/app/consultas`, `/app/investigacao` e como card em `/app/apis`. Decidir se saem da venda também ([catálogo em PDF](comercial/catalogo-pdf.md)).
 

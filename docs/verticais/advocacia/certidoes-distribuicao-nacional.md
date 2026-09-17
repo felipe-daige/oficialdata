@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-16
+atualizado: 2026-09-17
 owner: OficialData
 tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, brasil-salomao]
 ---
@@ -362,7 +362,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | ⬜ **a construir — caminho livre** | robô próprio no CJE: Capital tem ramo próprio (§2.4), gratuito. hCaptcha no envio (exige proxy) e entrega por e-mail. ⚠️ a revenda paga está fora do ar (`605`, remedido 2026-09-14) | médio |
+| **RJ** | ⬜ **PRÓXIMO — pendência #29 no admin** | robô próprio no CJE: Capital tem ramo próprio (§2.4), gratuito. hCaptcha no envio (exige proxy) e entrega por e-mail. ⚠️ a revenda paga está fora do ar (`605`, remedido 2026-09-14) | médio |
 | **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
@@ -394,7 +394,7 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 8 | **AC**: gov.br ouro/prata — a certidão sai no nome de quem pede; emitir em massa por conta nossa tem implicação de termos de uso | mesma classe de [[project-termo-de-uso-veda-robo-crc]] |
 | 9 | **AM**: o `/sco` voltar a oferecer modelo, ou existir canal logado que ofereça | reabre o estado (§2.2) |
 | 10 | **RJ**: o que a tela "Onde será a pesquisa" do CJE oferece — todas as comarcas, uma, ou várias? | decide se o RJ é estadual (§3.3) |
-| 11 | **`CertidaoEmailIngestor`** assume "Negativa" quando o e-mail não traz palavra de positiva — vale para TODA fonte de entrega por e-mail, não só o RJ | §5, fora do escopo das ondas 1–2 |
+| 11 | **`CertidaoEmailIngestor`** assume "Negativa" quando o e-mail não traz palavra de positiva — vale para TODA fonte de entrega por e-mail, não só o RJ. **Entrou como trava da pendência #29** (o RJ entrega por e-mail) | §5 |
 | ~~12~~ | ✅ **FECHADO em 2026-09-14: a Capital tem ramo próprio no CJE** (`solicitarCapital?comarca=Capital`, modelos `*Capital`) — §2.4. O RJ serve a praça, e o caminho é gratuito |
 
 ## 9. Testes
