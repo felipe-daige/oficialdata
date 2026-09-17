@@ -188,6 +188,42 @@ detalha"**, peso 4 — quem precisa saber QUAIS processos são tem a certidão d
 mostrou isso. A medição de API tinha visto o mesmo dado (`processoList: null`) e eu não tirei a
 conclusão — [[feedback-rodar-a-sonda-nao-e-conferir]].
 
+## 3.6 Inventário FECHADO — tudo que o TJBA emite, e por que cada coisa entra ou não
+
+Varrido em 2026-09-17 depois de duas perguntas seguidas do Felipe ("certeza que não tem mais?").
+A primeira achou os Juizados; a segunda fechou o resto. **A página de certidões do portal tem
+exatamente 3 links** (1º Grau, 2º Grau, Juizados) e o menu do site tem um quarto, fora dela.
+
+| O que o tribunal emite | Para PJ? | Entra? |
+|---|---|---|
+| 1º grau — Cível (m1) | sim | ✅ `certidao_tjba_civel` |
+| 1º grau — Criminal e Exec. Penal (m2) | sim | ✅ `certidao_tjba_criminal` |
+| 1º grau — Recup. Judicial/Falência/Concordata (m4) | sim | ✅ `certidao_tjba_falencia` |
+| 1º grau — **Insolvência (m5)** | sim | ❌ **é a MESMA consulta do m4** — ver abaixo |
+| 1º grau — Inventário/Arrolamento (m3), Interdição/Curatela (m10) | **não**, só PF | ❌ fora do recorte PJ |
+| 2º grau — Criminal (m2) | sim | ✅ `certidao_tjba_criminal_2g` |
+| 2º grau — Cível (m1) | sim | ❌ **quebrada na origem** (§3.2) |
+| 2º grau — **Eleitoral (m3)** | **não** — some do select ao escolher Jurídica | ❌ só PF |
+| Juizado — Cível (m1) | sim | ✅ `certidao_tjba_juizado_civel` |
+| Juizado — Criminal (m2) | sim | ❌ **origem ignora o modelo** (§3.3) |
+| **Certidão de Militância** (`certidaomilitancia.tjba.jus.br`) | **não** | ❌ é sobre ADVOGADO, não empresa |
+
+🔴 **Insolvência = Falência, e agora está PROVADO, não suposto.** A primeira conclusão vinha de UM
+alvo, o que é prova fraca. Refeito em dois alvos, comparando as LISTAS e não só as contagens:
+
+| Alvo | m4 falência | m5 insolvência | listas idênticas? |
+|---|---|---|---|
+| COELBA | positiva, 1 processo | positiva, 1 processo | **SIM** |
+| Banco do Brasil | positiva, **15** processos | positiva, **15** processos | **SIM** |
+
+Quinze processos batendo um a um não é coincidência: para PJ os dois modelos rodam a mesma
+consulta. Vender ambos seria cobrar duas vezes pela mesma resposta.
+
+⚠️ **A Certidão de Militância não é deste produto.** O formulário pede **OAB + Estado + período**:
+ela certifica que um ADVOGADO atuou perante o TJBA num intervalo, para concurso e para a OAB. Não
+responde nada sobre um CNPJ, e por isso não entra na due diligence. Fica registrada aqui para a
+próxima varredura não gastar tempo com ela.
+
 ## 4. As 5 fontes construídas
 
 | Chave | Modelo | Acervo | Preço |
