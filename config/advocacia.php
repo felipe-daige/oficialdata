@@ -3436,10 +3436,6 @@ return [
                 'rotulo' => 'Documento no portal',
                 'peso' => 4,
                 'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
-            ], [
-                'rotulo' => 'Nome declarado',
-                'peso' => 2,
-                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
             ]],
         ],
         'certidao_tjba_falencia' => [
@@ -3458,17 +3454,9 @@ return [
                 'peso' => 3,
                 'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
             ], [
-                'rotulo' => 'Insolvência é igual',
-                'peso' => 2,
-                'texto' => 'O portal oferece um modelo separado chamado "Insolvência", mas medido no mesmo alvo ele devolveu exatamente a mesma ocorrência desta aqui. Para pessoa jurídica os dois respondem a mesma pergunta, e por isso só esta é vendida — não há segunda certidão a comprar.',
-            ], [
                 'rotulo' => 'Documento no portal',
                 'peso' => 4,
                 'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
-            ], [
-                'rotulo' => 'Nome declarado',
-                'peso' => 2,
-                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
             ]],
         ],
         'certidao_tjba_criminal' => [
@@ -3489,10 +3477,6 @@ return [
                 'rotulo' => 'Documento no portal',
                 'peso' => 4,
                 'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
-            ], [
-                'rotulo' => 'Nome declarado',
-                'peso' => 2,
-                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
             ]],
         ],
         'certidao_tjba_criminal_2g' => [
@@ -3517,10 +3501,6 @@ return [
                 'rotulo' => 'Documento no portal',
                 'peso' => 4,
                 'texto' => '🔴 Esta consulta entrega o VEREDITO e a relação de processos, mais o número da certidão e o endereço de conferência no portal do TJBA — mas NÃO entrega o PDF. O tribunal monta o documento no navegador de quem pede, e remontá-lo aqui produziria um papel nosso, não dele. Para o documento com fé pública, use o número no portal do TJBA.',
-            ], [
-                'rotulo' => 'Nome declarado',
-                'peso' => 2,
-                'texto' => 'A pesquisa é feita pelo CNPJ, mas o tribunal IMPRIME a razão social e o endereço exatamente como os recebe — ele mesmo avisa que não confere a identidade do nome contra a Receita Federal. Vão os dados do cadastro do alvo; sem eles a fonte fica indisponível em vez de emitir um documento com identificação inventada.',
             ]],
         ],
         'certidao_tjdft_civel' => [
