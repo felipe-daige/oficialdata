@@ -364,8 +364,14 @@ return [
         'tjba' => [
             'nome' => 'Tribunal de Justiça do Estado da Bahia (TJBA)',
             'site' => 'https://www.tjba.jus.br/portal/',
-            'logo' => 'images/orgaos/tjba.jpg',
-            'referencia_url' => 'https://www.tjba.jus.br/portal/wp-content/uploads/2021/03/cropped-favicon-tjba-192x192.png',
+            // O brasão ORIGINAL que o portal publica como ícone, 512x512 sem corte, reduzido para
+            // 256 com alfa preservado. ⚠️ Não usar `logotipo-tjba-300x111` (2,70:1) nem
+            // `logo-tjba-dourada` (1,34:1): o slot da vitrine é QUADRADO de 44px, e acima de 2,5:1
+            // a marca vira borrão ([[project-marca-orgao-slot-44px]]).
+            // 🔴 A quantização para paleta (`imagetruecolortopalette`) derruba o alfa e devolve
+            // fundo PRETO — cairia de 45 KB para 14 KB e estragaria o card. Fica truecolor.
+            'logo' => 'images/orgaos/tjba.png',
+            'referencia_url' => 'https://www.tjba.jus.br/portal/wp-content/uploads/2026/05/ico-brasao.png',
         ],
         'tjdft' => [
             'nome' => 'Tribunal de Justiça do Distrito Federal e dos Territórios (TJDFT)',
