@@ -1435,6 +1435,8 @@ return [
         'certidao_tjdft_especial' => 'certidoes_judiciais',
         'certidao_tjrj_civel' => 'certidoes_judiciais',
         'certidao_tjrj_falencia' => 'certidoes_judiciais',
+        'certidao_tjrj_criminal' => 'certidoes_judiciais',
+        'certidao_tjrj_fazendaria' => 'certidoes_judiciais',
         'certidao_tjba_civel' => 'certidoes_judiciais',
         'certidao_tjba_falencia' => 'certidoes_judiciais',
         'certidao_tjba_criminal' => 'certidoes_judiciais',
@@ -1667,6 +1669,8 @@ return [
         'certidao_tjdft_especial' => 'Certidão Especial cível e criminal (TJDFT)',
         'certidao_tjrj_civel' => 'Certidão de Distribuição Cível (TJRJ)',
         'certidao_tjrj_falencia' => 'Certidão de Falências e Concordatas (TJRJ)',
+        'certidao_tjrj_criminal' => 'Certidão de Distribuição Criminal (TJRJ)',
+        'certidao_tjrj_fazendaria' => 'Certidão de Distribuição Fazendária (TJRJ)',
         'certidao_tjba_civel' => 'Certidão de Distribuição Cível (TJBA)',
         'certidao_tjba_falencia' => 'Certidão de Recuperação Judicial, Falência e Concordata (TJBA)',
         'certidao_tjba_criminal' => 'Certidão de Distribuição Criminal (TJBA)',
@@ -2369,6 +2373,8 @@ return [
         // da vendida `certidao_tjrj` (R$ 2,00), em que cada `obter` era uma chamada paga.
         'certidao_tjrj_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_CIVEL', 1.00),
         'certidao_tjrj_falencia' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_FALENCIA', 1.00),
+        'certidao_tjrj_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_CRIMINAL', 1.00),
+        'certidao_tjrj_fazendaria' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJRJ_FAZENDARIA', 1.00),
         // TJBA: R$ 0,00 de provedor (sem custas, sem captcha, sem RPA). O preço é do PRODUTO,
         // não do caminho — mesma doutrina da CND Federal por robô próprio.
         'certidao_tjba_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_CIVEL', 1.00),

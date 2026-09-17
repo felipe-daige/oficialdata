@@ -59,8 +59,27 @@ use Illuminate\Support\Facades\Log;
  */
 abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, FonteDocumentoVigente, FonteDuasEtapas, FonteEtapa2Processando
 {
-    /** Competência no CJE: `CV` (cíveis) ou `FC` (falência e concordata). O ramo da Capital soma o sufixo. */
+    /**
+     * Competência no CJE, no ramo do INTERIOR: `CV` · `CR` · `AF` · `FC`.
+     *
+     * (`FE`, "Para Fim Especial", aparece no menu e NÃO é pedível: o seletor de finalidade volta
+     * VAZIO nos dois ramos — medido em 2026-09-17.)
+     */
     abstract protected function competencia(): string;
+
+    /**
+     * A mesma competência no ramo da CAPITAL, que normalmente é a do interior com o sufixo
+     * `Capital`.
+     *
+     * 🔴 A fazendária foge do padrão, e errar é SILENCIOSO: lá `AFCapital` é a certidão de
+     * **IMÓVEIS** e a de pessoa é `AFCapitalPessoa` — a escolha aparece numa tela a mais
+     * (`/SelecionarTipo`, "Pessoa Física / Jurídica" × "Imóveis"). Postar `AFCapital` direto
+     * atravessa o assistente até o Resumo sem reclamar, e entregaria a certidão errada.
+     */
+    protected function competenciaCapital(): string
+    {
+        return $this->competencia().'Capital';
+    }
 
     /** Id da finalidade no `<select>` do ramo do INTERIOR — a lista muda com a competência. */
     abstract protected function finalidadeInterior(): string;
@@ -210,6 +229,7 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
 
         return [
             'competencia' => $this->competencia(),
+            'competencia_capital' => $this->competenciaCapital(),
             'ramo' => $comarca?->ramo,
             'comarca' => $comarca?->comarca,
             'comarca_id' => $comarca?->id,

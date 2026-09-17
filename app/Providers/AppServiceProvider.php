@@ -384,6 +384,8 @@ class AppServiceProvider extends ServiceProvider
             // foi protocolado ainda.
             new \App\Services\Consultas\Fontes\Advocacia\TjrjCivelDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjFalenciaDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjCriminalDiretaFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjFazendariaDiretaFonte,
             // TJBA pelo Portal de Certidões (2026-09-17). API pública, síncrona e gratuita, nos
             // dois graus; emite a POSITIVA com os processos listados e cobre os DOIS polos.
             // 🔴 ESTADUAL — a spec nacional dizia "por comarca" e a medição derrubou. 🔴 A cível

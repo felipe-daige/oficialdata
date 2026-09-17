@@ -145,7 +145,14 @@ class TjrjCertidoesProvider implements ConsultaProvider
         }
 
         $abriu = $capital
-            ? $this->abrirCapital($base, $jar, $competencia, (string) ($params['comarca'] ?? ''))
+            ? $this->abrirCapital(
+                $base,
+                $jar,
+                // A Capital tem modelos próprios, e nem sempre é `<competência>Capital` — ver
+                // `TjrjDistribuicaoFonteBase::competenciaCapital()`. Quem sabe o modelo é a fonte.
+                (string) ($params['competencia_capital'] ?? $competencia.'Capital'),
+                (string) ($params['comarca'] ?? ''),
+            )
             : $this->abrirInterior($base, $jar, $competencia);
 
         if ($abriu !== null) {
@@ -274,7 +281,7 @@ class TjrjCertidoesProvider implements ConsultaProvider
     }
 
     /** Ramo da Capital: a comarca vem pela porta e os modelos levam o sufixo `Capital`. */
-    private function abrirCapital(string $base, CookieJar $jar, string $competencia, string $comarca): ?RespostaProvider
+    private function abrirCapital(string $base, CookieJar $jar, string $modelo, string $comarca): ?RespostaProvider
     {
         if ($comarca === '') {
             return $this->resposta('fatal', 'Pedido ao ramo da Capital do CJE sem a comarca da porta.');
@@ -287,7 +294,7 @@ class TjrjCertidoesProvider implements ConsultaProvider
         }
 
         return $this->postar($base.'/certidao/Judicial/CadastrarequerenteCapital',
-            [['TipoModelo', $competencia.'Capital']], $jar, $porta) === null
+            [['TipoModelo', $modelo]], $jar, $porta) === null
                 ? $this->resposta('retry', 'O CJE do TJRJ não respondeu à escolha da competência.')
                 : null;
     }
@@ -409,7 +416,9 @@ class TjrjCertidoesProvider implements ConsultaProvider
             return null;
         }
 
-        return preg_match('/(Em\s+\p{L}+|Aguardando\s+\p{L}+)/u', $texto, $m)
+        // "Pré Análise" é a triagem HUMANA do tribunal, e foi o que a criminal recebeu no primeiro
+        // pedido real (2026-09-17): o pedido segue vivo e a conferência continua — de graça.
+        return preg_match('/(Pr[éeè]\s*-?\s*An[áa]lise|Em\s+\p{L}+|Aguardando\s+\p{L}+)/iu', $texto, $m)
             ? 'O TJRJ ainda não liberou a certidão (situação: '.trim($m[1]).').'
             : null;
     }

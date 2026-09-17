@@ -51,6 +51,20 @@ it('lê a certidão de FALÊNCIA real do interior, com a comarca e o modelo dela
         ->and($doc->numeroRequerimento())->toBe('2026.6932157.971-1');
 });
 
+it('lê a certidão FAZENDÁRIA real e o modelo que ela declara', function () {
+    // `2026.6936770.818-1` (Petrópolis, 2026-09-17). O cabeçalho diz "Modelo Fazendário" — não
+    // "Fazendária" —, e é o que separa esta certidão da cível quando o tribunal devolve a errada.
+    $doc = CertidaoTjrjDocumento::de(pdfRealTjrj('fazendaria_interior_negativa'));
+
+    expect($doc->nadaConsta())->toBeTrue()
+        ->and($doc->natureza())->toBe('Fazendário')
+        ->and($doc->comarca())->toBe('Petrópolis')
+        ->and($doc->codigo())->toBe('CADF81935-HCX')
+        // 🔴 O menu do portal promete dívida ativa FEDERAL; o documento lista Estado e Municípios.
+        ->and($doc->texto())->toContain('dívida ativa do Estado do Rio de Janeiro')
+        ->and($doc->texto())->toContain('dívida ativa dos Municípios');
+});
+
 it('🔴 decodifica o ZERO — `mb_chr(48) ?: "?"` apagava só ele', function () {
     // `"0"` é falsy em PHP. O sintoma era um documento legível com `63.112.97?/???1-?7` no CNPJ e
     // `17/?9/2?26` na emissão: dado corrompido em silêncio, que é pior que erro.

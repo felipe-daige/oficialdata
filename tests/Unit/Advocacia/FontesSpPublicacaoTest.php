@@ -119,6 +119,9 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
         // ser aberto e conferido.
         'certidao_tjrj_civel',
         'certidao_tjrj_falencia',
+        // As outras duas competências pedíveis do CJE (2026-09-17), também em janela de admin.
+        'certidao_tjrj_criminal',
+        'certidao_tjrj_fazendaria',
         // TJSP, 2026-08-30: as 5 certidões de DISTRIBUIÇÃO (família `pedido-certidao`), sem
         // GOV.BR. Mesmo critério forte do TJMG — não é fixture: os 5 pedidos foram protocolados de
         // verdade e o PDF de cada um foi baixado e conferido contra o `modelo` pedido (certidões

@@ -552,6 +552,8 @@ return [
         'certidao_tjdft_especial' => 'tjdft',
         'certidao_tjrj_civel' => 'tjrj',
         'certidao_tjrj_falencia' => 'tjrj',
+        'certidao_tjrj_criminal' => 'tjrj',
+        'certidao_tjrj_fazendaria' => 'tjrj',
 
         // As duas saem do MTE: o cadastro de empregadores do trabalho escravo é da Secretaria de
         // Inspeção do Trabalho, órgão do ministério.

@@ -145,14 +145,21 @@ precisar. ⚠️ O `POST /baixar` **não** serve: é da tela de validação e de
 🟢 **As duas certidões saíram em MINUTOS**, não nos 8 dias declarados — mas o prazo que se promete
 ao cliente continua o do portal.
 
-**As listas de finalidade são quatro, não uma:**
+**As QUATRO competências pedíveis, e a que não é** (medido em 2026-09-17; a lista de finalidade é
+PRÓPRIA de cada uma, e o id de outra competência leva o assistente de volta à tela, sem recado):
 
-| Ramo × competência | Endereço | Finalidades |
-|---|---|---|
-| interior · cível | `/finalidade` | 7 (`100` = *Outros (Ação Cível)*) |
-| interior · falência | `/finalidade` | **2** — `232` Concorrência · `233` Licitação |
-| Capital · cível | `/finalidadePessoa` | **68** (`172` = *Auditoria*) |
-| Capital · falência | `/finalidadePessoa` | as mesmas 2 |
+| Competência | Interior | Capital | Finalidades |
+|---|---|---|---|
+| Cível | `CV` | `CVCapital` | 7 no interior (`100` *Outros*) · 68 na Capital (`172` *Auditoria*) |
+| Falência e concordata | `FC` | `FCCapital` | **2 nos dois ramos** — `232` Concorrência · `233` Licitação |
+| Criminal | `CR` | `CRCapital` | 43 no interior, todas nominais e **sem "Outros"** (`27` *Licitação* é a genérica) · 68 na Capital |
+| Fazendária | `AF` | 🔴 **`AFCapitalPessoa`** | 13 no interior (`16` *Concorrência e Licitação*) · 68 na Capital (`177`, de mesmo nome) |
+| ~~Para Fim Especial~~ | `FE` | `FECapital` | **nenhuma** — a tela existe e o seletor volta VAZIO nos dois ramos: não é pedível |
+
+🔴 **Na Capital, `AFCapital` é a certidão de IMÓVEIS, não a de pessoa.** É a única competência com
+`/SelecionarTipo` no caminho ("Pessoa Física / Jurídica" × "Imóveis"), e o portal aceita as duas até
+o Resumo sem reclamar — mandar a errada entregaria outro documento, calado. Por isso
+`competenciaCapital()` existe na base.
 
 ⚠️ **`CompFinalidade` é texto simples**: *"Habilitacao em licitacao - art. 69 II Lei 14.133/2021"*
 foi recusado (volta à tela, sem recado); *"Auditoria"* passou.
@@ -442,7 +449,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | 🟢 **vendendo desde 2026-09-17** | `certidao_tjrj_civel` (PJ e **PF**) + `certidao_tjrj_falencia` (PJ), R$ 1,00, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3): Capital pela porta, interior pelas 78 comarcas. Provado com três certidões reais — cível PJ na Capital, falência PJ em Petrópolis e cível PF na Capital. ⚠️ cobre só a comarca da sede/domicílio e a busca é por semelhança de nome, as duas no card com peso 4 | — |
+| **RJ** | 🟢 **vendendo desde 2026-09-17 — 3 das 4 competências** | `certidao_tjrj_civel` (PJ e **PF**), `certidao_tjrj_falencia` e `certidao_tjrj_fazendaria` (PJ), R$ 1,00 cada, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3). Provado com quatro certidões reais — cível PJ na Capital, falência PJ em Petrópolis, cível PF na Capital e fazendária PJ em Petrópolis. 🔴 `certidao_tjrj_criminal` está construída e em **janela de admin**: o primeiro pedido real caiu em *"Pré Análise"* (triagem humana do tribunal) e nenhum PDF foi aberto. ⚠️ cobre só a comarca da sede/domicílio e a busca é por semelhança de nome, as duas no card com peso 4 | — |
 | **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | 🟡 **CONSTRUÍDO 2026-09-17, em janela de admin** | `certidao_tjba_civel` + `certidao_tjba_falencia` + `certidao_tjba_criminal` + `certidao_tjba_criminal_2g`, R$ 1,00, **R$ 0,00 de provedor**. A praça é **ESTADUAL e GRATUITA** — as 4 afirmações desta linha (paga/por comarca/2 etapas com dinheiro/esforço alto) foram derrubadas pela medição ([ficha](certidoes-distribuicao-tjba.md)). API REST aberta, sem captcha no contrato, emite a POSITIVA e cobre os DOIS polos. **Falta o DOCUMENTO**: o PDF do tribunal é montado no cliente. 🔴 A **cível de 2º grau** não existe — a origem devolve `400` para todo alvo | — |
 
@@ -503,6 +510,17 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-17 (4)** — **As outras duas competências do CJE, a pedido do dono do produto.**
+  🟢 `certidao_tjrj_fazendaria` **À VENDA**: execuções fiscais e dívida ativa, provada com a certidão
+  `2026.6936770.818-1` (Petrópolis, CIC `CADF81935-HCX`, NEGATIVA). 🔴 O PDF **corrigiu o portal**: o
+  menu promete "Dívida Ativa Federal" e o documento lista só Estado e Municípios — dívida da União
+  corre na Justiça Federal. O card diz o que a certidão diz. 🔴 **`AFCapital` é a certidão de IMÓVEIS**
+  na Capital; a de pessoa é `AFCapitalPessoa`, e o portal aceita as duas até o Resumo sem reclamar —
+  daí o `competenciaCapital()` na base. 🟡 `certidao_tjrj_criminal` construída e **em janela de admin**:
+  o pedido `2026.6936764.950-1` caiu em *"Pré Análise"* (triagem humana), que o motor agora reconhece
+  como situação da origem e segue conferindo — de graça. ❌ A 5ª do menu, *Para Fim Especial* (`FE`),
+  **não é pedível**: o seletor de finalidade volta vazio nos dois ramos.
 
 - **2026-09-17 (3)** — **CPF e "outra comarca" destravados pelo "Onde consultar".** As duas certidões
   entraram em `fontes_por_uf`/`fontes_por_municipio`: o cliente informa UF e município na compra.

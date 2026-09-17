@@ -1,7 +1,9 @@
 <?php
 
 use App\Services\Consultas\Fontes\Advocacia\TjrjCivelDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrjCriminalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjrjFalenciaDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjrjFazendariaDiretaFonte;
 use App\Services\Consultas\Tjrj\ComarcaCje;
 use App\Support\CertidaoBadge;
 
@@ -9,7 +11,8 @@ beforeEach(function () {
     // O `.env` de produção é montado no app-test e a env real vence o Dotenv: o teste declara o
     // mundo que descreve — [[project-teste-dispara-rpa-producao]].
     config()->set('consultas.providers.tjrj_certidoes.url', 'https://www3.tjrj.jus.br/CJE');
-    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjrj_civel', 'certidao_tjrj_falencia']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjrj_civel', 'certidao_tjrj_falencia',
+        'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria']);
     config()->set('advocacia.fontes_pf_liberadas', []);
     config()->set('advocacia.tjrj.comarcas', ['Petrópolis' => 398, 'Volta Redonda' => 405]);
     config()->set('advocacia.tjrj.comarca_por_municipio', ['RIO DE JANEIRO' => 'Capital']);
@@ -265,4 +268,57 @@ it('fica fora da venda sem portal configurado ou sem a chave liberada', function
     config()->set('consultas.providers.tjrj_certidoes.url', 'https://www3.tjrj.jus.br/CJE');
     config()->set('advocacia.fontes_publicas_liberadas', []);
     expect((new TjrjCivelDiretaFonte)->pronta())->toBeFalse();
+});
+
+it('🔴 na Capital a fazendária é AFCapitalPessoa — `AFCapital` é a certidão de IMÓVEIS', function () {
+    // A escolha aparece numa tela a mais (`/SelecionarTipo`), e o portal aceita as DUAS até o
+    // Resumo sem reclamar: mandar `AFCapital` entregaria outro documento, calado.
+    $params = (new TjrjFazendariaDiretaFonte)->params(alvoTjrj());
+
+    expect($params['competencia'])->toBe('AF')
+        ->and($params['competencia_capital'])->toBe('AFCapitalPessoa')
+        ->and((new TjrjCivelDiretaFonte)->params(alvoTjrj())['competencia_capital'])->toBe('CVCapital')
+        ->and((new TjrjCriminalDiretaFonte)->params(alvoTjrj())['competencia_capital'])->toBe('CRCapital');
+});
+
+it('cada competência leva a finalidade da SUA lista, por ramo', function () {
+    // Medido em 2026-09-17: a criminal do interior tem 43 opções e nenhum "Outros" (`27` Licitação
+    // é a genérica); a fazendária tem 13 (`16`); a Capital usa a lista de 68 nas duas.
+    $capital = alvoTjrj();
+    $interior = alvoTjrj(['municipio' => 'PETROPOLIS']);
+
+    expect((new TjrjCriminalDiretaFonte)->params($interior)['finalidade'])->toBe('27')
+        ->and((new TjrjCriminalDiretaFonte)->params($capital)['finalidade'])->toBe('172')
+        ->and((new TjrjFazendariaDiretaFonte)->params($interior)['finalidade'])->toBe('16')
+        ->and((new TjrjFazendariaDiretaFonte)->params($capital)['finalidade'])->toBe('177');
+});
+
+it('a criminal e a fazendária recusam documento de outra natureza', function () {
+    $criminal = new TjrjCriminalDiretaFonte;
+    $fazendaria = new TjrjFazendariaDiretaFonte;
+
+    expect($criminal->mapearObter(obterTjrj(['natureza' => 'Criminal']))['bloco']['status'])->toBe('Negativa')
+        ->and($criminal->mapearObter(obterTjrj(['natureza' => 'Cível']))['bloco']['status'])->toBe('INDETERMINADO')
+        ->and($fazendaria->mapearObter(obterTjrj(['natureza' => 'Fazendária']))['bloco']['status'])->toBe('Negativa')
+        ->and($fazendaria->mapearObter(obterTjrj(['natureza' => 'Cível']))['bloco']['status'])->toBe('INDETERMINADO');
+});
+
+it('as quatro competências nascem PJ e com o mesmo recorte de comarca', function () {
+    foreach ([new TjrjCriminalDiretaFonte, new TjrjFazendariaDiretaFonte] as $fonte) {
+        expect($fonte->aceitaPessoa())->toBe(['PJ'])
+            ->and($fonte->custoCreditos())->toBe(1.00)
+            ->and($fonte->aplicavelPara(alvoTjrj(['municipio' => 'CIDADE INEXISTENTE'])))->toBeFalse()
+            ->and($fonte->foraDeCobertura(alvoTjrj(['uf' => 'SP', 'municipio' => 'SAO PAULO'])))->toContain('outro estado');
+    }
+});
+
+it('o card diz o que cada competência pesquisa', function () {
+    $criminal = (new TjrjCriminalDiretaFonte)->mapearObter(obterTjrj(['natureza' => 'Criminal']))['bloco']['mensagem'];
+    $fazenda = (new TjrjFazendariaDiretaFonte)->mapearObter(obterTjrj(['natureza' => 'Fazendária']))['bloco']['mensagem'];
+
+    expect($criminal)->toContain('ações criminais')
+        // 🔴 O menu do portal promete "Dívida Ativa Federal"; o DOCUMENTO real lista só Estado e
+        // Municípios — dívida da União corre na Justiça Federal. Vale o que a certidão diz.
+        ->and($fazenda)->toContain('dívida ativa do Estado do Rio e dos municípios')
+        ->and($fazenda)->not->toContain('federal');
 });
