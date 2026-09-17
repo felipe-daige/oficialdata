@@ -162,6 +162,16 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
         $municipio = trim((string) ($alvo['municipio'] ?? ''));
 
+        // 🔴 Para CPF, "não sei" é "sei que não". O "não sei" do contrato existe porque o job ainda
+        // enriquece o alvo — e para CNPJ enriquece mesmo: o cadastral grátis da Receita traz o
+        // município da sede antes da certidão rodar. Para pessoa física não existe esse passo, e
+        // 98% dos CPFs do cadastro não têm município (medido em 2026-09-17): calar aqui deixava o
+        // cliente escolher, esperar e receber INDISPONÍVEL. O aviso diz onde resolver.
+        if ($this->ehPf($alvo) && ($uf === '' || $municipio === '')) {
+            return 'O TJRJ emite a certidão por COMARCA, e não sabemos o domicílio desta pessoa. '
+                .'Informe a UF (RJ) e o município em "Onde consultar" para a certidão ser pedida.';
+        }
+
         if ($uf === '' || ($uf === 'RJ' && $municipio === '')) {
             return null;
         }
@@ -178,7 +188,7 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         $pf = $this->ehPf($alvo);
         $municipio = trim((string) ($alvo['municipio'] ?? ''));
 
-        if (strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'RJ') {
+        if (strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'RJ' && ! ($pf && trim((string) ($alvo['uf'] ?? '')) === '')) {
             return $pf
                 ? 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — o cadastro desta pessoa não tem domicílio no estado.'
                 : 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — esta empresa tem sede em outro estado.';
@@ -186,7 +196,8 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
 
         if ($municipio === '') {
             return 'O TJRJ emite a certidão por COMARCA, e o cadastro '.($pf ? 'desta pessoa' : 'desta empresa')
-                .' não tem o município '.($pf ? 'do domicílio' : 'da sede').'. A consulta não é feita e nada é cobrado.';
+                .' não tem o município '.($pf ? 'do domicílio' : 'da sede').'. A consulta não é feita e nada é cobrado.'
+                .($pf ? ' Informe o município em "Onde consultar" para pedir a certidão.' : '');
         }
 
         return 'O TJRJ emite a certidão por COMARCA, e o município '.($pf ? 'do domicílio desta pessoa' : 'da sede desta empresa')

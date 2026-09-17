@@ -53,6 +53,10 @@ final class CamposDeAlvo
             $alvo[$campo] = self::ehUf($campo) ? strtoupper($valor) : $valor;
         }
 
+        // Na API não há cadastro por trás do payload: todo escopo que veio preenchido foi
+        // escolhido por quem chamou, e o cadastral da Receita não pode reescrevê-lo no job.
+        $alvo[EscopoConsulta::CHAVE_ESCOLHIDOS] = EscopoConsulta::escolhidos($alvo);
+
         return $alvo;
     }
 

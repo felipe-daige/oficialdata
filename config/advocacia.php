@@ -1531,6 +1531,11 @@ return [
         'certidao_mpt',
         'certidao_tjms',
         'certidao_tjrj',
+        // O CJE emite POR COMARCA e só para comarcas do RJ: a UF decide se roda, e o município
+        // decide a comarca (`ComarcaCje`). Para CPF é o ÚNICO jeito de a certidão rodar — não há
+        // cadastral grátis que devolva o domicílio de pessoa física.
+        'certidao_tjrj_civel',
+        'certidao_tjrj_falencia',
         'certidao_tjsc',
         'certidao_tjsp',
         'certidao_tjsp_civel_2grau',
@@ -1567,6 +1572,8 @@ return [
         'ceat_trt_digital',
         'certidao_tjms',
         'certidao_tjrj',
+        'certidao_tjrj_civel',
+        'certidao_tjrj_falencia',
         'certidao_tjsc',
         'certidao_tjsp',
         'certidao_tjsp_civel_2grau',

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-10
+atualizado: 2026-09-17
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -263,6 +263,15 @@ cadastro — quem não mexe tem o comportamento de antes.
 > como todo PJ consultado ganha UF de cadastro na consulta cadastral grátis, um seletor que
 > perdesse para o cadastro seria letra morta em produção.
 >
+> 🔴 **E até 2026-09-17 ela ERA letra morta — no job.** A precedência acima acontecia no
+> controller, mas o `ProcessarConsultaJob` roda o cadastral grátis como primeira fonte de todo lote
+> de CNPJ e reescrevia `uf` e `municipio` com o endereço da Receita, sem saber de onde tinham vindo.
+> O teste do controller não pegava porque captura o alvo no despacho, antes do job. Hoje o alvo
+> carrega `_escopo_escolhido` (`EscopoConsulta::CHAVE_ESCOLHIDOS`, gravado pela tela e pela API
+> pública) e o job só aplica a Receita no que o usuário **não** escolheu — e não cola o município da
+> Receita numa UF escolhida diferente. Guardado por `EscopoEscolhidoSobreviveReceitaTest`, que roda o
+> job de verdade.
+>
 > `data-escopo-territorial` é separado de `data-requisitos-*` de propósito: escopo **desenha campo,
 > não cria obrigação** — não leva asterisco e não trava o Executar. A exceção é o MPT, que exige a
 > UF por `requisitos_pf` e continua marcando o campo com `*`.
@@ -287,7 +296,8 @@ continua sendo avaliada no `ProcessarConsultaJob`, com estorno — a matriz do p
 `aplicavelPara()`, e isso não mudou.
 
 Testes: `tests/Feature/Advocacia/EsferaFonteTest.php`,
-`EscopoConsultaEscolhidoTest.php`, `FiltroEsferaVitrineTest.php`.
+`EscopoConsultaEscolhidoTest.php`, `FiltroEsferaVitrineTest.php` e
+`tests/Feature/Consultas/EscopoEscolhidoSobreviveReceitaTest.php` (o job).
 
 ### Ficha dos parâmetros do alvo (etapa 2)
 
@@ -411,6 +421,14 @@ sem a certidão e sem cobrança.
 Contrato, medições e as armadilhas: [`../../plataforma/rpa/cnd-federal.md`](../../plataforma/rpa/cnd-federal.md).
 
 ## Histórico
+
+- **2026-09-17 — "Onde consultar" deixou de ser reescrito pela Receita dentro do job.** O cliente
+  escolhia UF/município, o controller os levava ao alvo, e o cadastral grátis — primeira fonte de
+  todo lote de CNPJ — trocava os dois pelo endereço da sede. Afetava toda fonte de
+  `fontes_por_uf`/`fontes_por_municipio` (CND estadual e municipal, CEAT, TJSP, TJMS, TJRJ): numa
+  certidão POR COMARCA, o cliente pedia Niterói e recebia — e pagava — a da sede. Correção: marca
+  `_escopo_escolhido` no alvo (tela e API) e o job respeita o que foi escolhido. Achado ao pôr as
+  certidões do TJRJ no "Onde consultar", que é o único jeito de pedir a de pessoa física.
 
 - **2026-09-05 — Vitrine mostra 20 cards por página, num card mais alto.** `/app/consultas`
   passou de 12 para 20 consultas por página no desktop (6 → 10 no celular, onde cada card ocupa

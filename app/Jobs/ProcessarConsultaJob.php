@@ -1015,12 +1015,24 @@ class ProcessarConsultaJob implements ShouldQueue
                 }
             }
 
-            // UF e município do cadastro são autoritativos p/ as fontes UF/cidade-dependentes.
+            // UF e município do cadastro são autoritativos p/ as fontes UF/cidade-dependentes —
+            // MENOS no que o usuário escolheu em "Onde consultar".
+            //
+            // 🔴 Sem esta condição a escolha morria aqui: o controller dava precedência a ela, e
+            // este passo a reescrevia com o endereço da Receita. A certidão do TJRJ para "Niterói"
+            // saía na comarca da sede, cobrada (`EscopoEscolhidoSobreviveReceitaTest`).
+            // O município da Receita também não entra quando a UF escolhida é OUTRA: "São Paulo"
+            // colado num escopo do RJ não é lugar nenhum.
             if ($fonte->chave() === 'cadastro') {
-                if (! empty($dados['endereco']['uf'])) {
+                $ufEscolhida = \App\Support\EscopoConsulta::foiEscolhido($alvo, 'uf');
+                $ufReceita = strtoupper(trim((string) ($dados['endereco']['uf'] ?? '')));
+
+                if ($ufReceita !== '' && ! $ufEscolhida) {
                     $alvo['uf'] = $dados['endereco']['uf'];
                 }
-                if (! empty($dados['endereco']['municipio'])) {
+                if (! empty($dados['endereco']['municipio'])
+                    && ! \App\Support\EscopoConsulta::foiEscolhido($alvo, 'municipio')
+                    && (! $ufEscolhida || strtoupper(trim((string) ($alvo['uf'] ?? ''))) === $ufReceita)) {
                     $alvo['municipio'] = $dados['endereco']['municipio'];
                 }
                 // A natureza jurídica é a fonte oficial para distinguir o CNPJ de uma entidade

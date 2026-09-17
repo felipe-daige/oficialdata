@@ -3420,6 +3420,9 @@ class ConsultaController extends Controller
                 // sugestão pelo município (`CertidaoTjmgFonte::comarcaId`), que é o comportamento
                 // de antes deste campo existir.
                 'comarca' => \App\Support\EscopoConsulta::resolver($dadosPf['comarca'] ?? null, null),
+                // Quais dos três o usuário ESCOLHEU: sem a marca, o cadastral da Receita reescrevia a
+                // escolha dentro do job (ver `EscopoConsulta::CHAVE_ESCOLHIDOS`).
+                \App\Support\EscopoConsulta::CHAVE_ESCOLHIDOS => \App\Support\EscopoConsulta::escolhidos($dadosPf),
                 'crt' => $registro->crt ?? null,
                 'razao_social' => $nomeBase,
                 'nome' => $nome,

@@ -145,6 +145,21 @@ it('fala de DOMICÍLIO para pessoa e de SEDE para empresa quando está fora do m
         ->and($fonte->motivoIndisponivel(alvoTjrj(['municipio' => 'CIDADE INEXISTENTE'])))->toContain('sede desta empresa');
 });
 
+it('🔴 avisa ANTES do pagamento quando o CPF não tem domicílio — e diz onde resolver', function () {
+    // Para CNPJ o "não sei" é legítimo (a Receita traz a sede no job). Para CPF não há esse passo,
+    // e 98% dos CPFs do cadastro não têm município: calar deixava o cliente pagar a espera.
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjrj_civel']);
+    $fonte = new TjrjCivelDiretaFonte;
+    $pf = ['documento' => '08403652178', 'tipo_pessoa' => 'PF', 'nome' => 'FULANO'];
+
+    expect($fonte->foraDeCobertura($pf))->toContain('Onde consultar')
+        ->and($fonte->foraDeCobertura($pf + ['uf' => 'RJ']))->toContain('Onde consultar')
+        // Com o domicílio escolhido, roda.
+        ->and($fonte->foraDeCobertura($pf + ['uf' => 'RJ', 'municipio' => 'NITEROI']))->toBeNull()
+        // CNPJ sem município continua calado: a Receita resolve no job.
+        ->and($fonte->foraDeCobertura(alvoTjrj(['municipio' => ''])))->toBeNull();
+});
+
 it('a falência NÃO aceita PF mesmo com a cível liberada — nunca foi pedida para CPF', function () {
     config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjrj_civel']);
 

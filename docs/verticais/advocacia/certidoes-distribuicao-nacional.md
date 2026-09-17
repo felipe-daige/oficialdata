@@ -101,8 +101,11 @@ assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (en
 >
 > **PF:** o CJE aceita pessoa física só com **nome e CPF** — nascimento e filiação são opcionais nos
 > dois ramos (medido sem protocolar) e vão quando o cadastro os tem. Liberada só na **cível**: a de
-> falência nunca foi pedida para CPF. Sem município do domicílio no cadastro, a fonte fica
-> INDISPONÍVEL sem cobrar.
+> falência nunca foi pedida para CPF. 🔴 **Para CPF, o domicílio vem de "Onde consultar"**: não
+> existe cadastral grátis de pessoa física, e 98% dos CPFs do cadastro não têm município (medido em
+> 2026-09-17). As duas certidões estão em `fontes_por_uf` + `fontes_por_municipio`, então a tela
+> mostra UF e Município ao marcá-las; sem eles, o cliente é avisado ANTES de pagar. Para CNPJ o
+> mesmo campo serve para pedir uma comarca que não é a da sede.
 
 O contrato abaixo é o que a implementação mediu — **e ele corrige a captura de 2026-09-14 em dois
 pontos que teriam derrubado todo requerimento**:
@@ -495,6 +498,13 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-17 (3)** — **CPF e "outra comarca" destravados pelo "Onde consultar".** As duas certidões
+  entraram em `fontes_por_uf`/`fontes_por_municipio`: o cliente informa UF e município na compra.
+  Para CPF é o único caminho (98% dos CPFs sem município no cadastro), e sem eles o aviso sai antes do
+  pagamento. 🔴 Ao ligar isso apareceu um bug do núcleo, anterior ao TJRJ: dentro do job o cadastral
+  da Receita reescrevia a escolha, e a certidão saía na comarca da sede. Corrigido com a marca
+  `_escopo_escolhido` — detalhe em `docs/produtos/consulta-cnpj/README.md`.
 
 - **2026-09-17 (2)** — 🟢 **RJ À VENDA, PJ e PF.** Saiu da janela de admin por decisão do dono do
   produto, com a entrega provada. **PF provado no mesmo dia** com o CPF do dono (requerimento

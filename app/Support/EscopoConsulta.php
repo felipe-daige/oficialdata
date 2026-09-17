@@ -52,6 +52,40 @@ final class EscopoConsulta
     public const TODOS = [self::CAMPO_UF, self::CAMPO_MUNICIPIO, self::CAMPO_COMARCA];
 
     /**
+     * Chave, no ALVO, da lista de campos de escopo que o USUÁRIO escolheu — os demais vieram do
+     * cadastro.
+     *
+     * 🔴 Existe porque a precedência "escolha vence cadastro" acontecia no controller e morria no
+     * job. Todo lote de CNPJ roda o cadastral grátis como primeira fonte, e ele reescrevia `uf` e
+     * `municipio` com o endereço da Receita sem saber de onde os valores tinham vindo: o alvo
+     * chegava ao job como "Niterói/RJ" escolhido, e a certidão do TJRJ saía na comarca da sede.
+     * Numa fonte POR COMARCA isso é entrega errada, e cobrada. O teste do controller não pegava:
+     * ele captura o alvo no despacho, antes do job rodar (`EscopoEscolhidoSobreviveReceitaTest`).
+     */
+    public const CHAVE_ESCOLHIDOS = '_escopo_escolhido';
+
+    /**
+     * Os campos de escopo que ESTA entrada preencheu — é o que se grava em
+     * {@see self::CHAVE_ESCOLHIDOS}. Em branco não conta: em branco vale o cadastro.
+     *
+     * @param  array<string, mixed>  $entrada  o que o usuário mandou (`dados_pf` da tela, payload da API)
+     * @return list<string>
+     */
+    public static function escolhidos(array $entrada): array
+    {
+        return array_values(array_filter(
+            self::TODOS,
+            fn (string $campo) => is_scalar($entrada[$campo] ?? null) && trim((string) $entrada[$campo]) !== '',
+        ));
+    }
+
+    /** O usuário escolheu este campo de escopo para este alvo? */
+    public static function foiEscolhido(array $alvo, string $campo): bool
+    {
+        return in_array($campo, (array) ($alvo[self::CHAVE_ESCOLHIDOS] ?? []), true);
+    }
+
+    /**
      * A UF é PARÂMETRO desta fonte: decide o endpoint (`sefaz/{uf}/certidao-debitos`), a regional
      * que emite (PRT do MPT) ou se a fonte roda (TJ estadual).
      */
