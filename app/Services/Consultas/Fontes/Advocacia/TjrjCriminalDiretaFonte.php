@@ -5,9 +5,14 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 /**
  * TJRJ · Certidão de distribuição de **Ações Criminais** pelo CJE (competência `CR`).
  *
- * O portal declara o escopo (tela de competências, 2026-09-17): *"todo o inciso II [do art. 22 da
- * CNCGJ-Judicial], e as competências Criminal, Criminal – Júri, Juizado Especial Criminal, e
- * Violência Doméstica e Familiar Contra a Mulher"*.
+ * O documento real (`2026.6936764.950-1`, Comarca da Capital, 2026-09-17) lista SETE classes — as
+ * quatro que o menu do portal anuncia (Varas Criminais, Júri, Juizados Especiais Criminais e
+ * Violência Doméstica e Familiar), mais crime organizado, crimes contra criança e adolescente e as
+ * Auditorias da Justiça Militar.
+ *
+ * ⚠️ **A Justiça Militar sai com ressalva impressa na certidão:** *"informação certificada somente
+ * pelo Distribuidor da Capital"*. Pedida numa comarca do interior, a certidão NÃO responde por ela —
+ * está declarado no card com peso 3, porque muda o que o comprador recebe.
  *
  * ⚠️ **A finalidade é lista PRÓPRIA da competência, e a criminal não tem "Outros".** São 43 no
  * interior, quase todas nominais (arma de fogo, motorista, visita a presídio); a mais próxima de
@@ -48,7 +53,7 @@ class TjrjCriminalDiretaFonte extends TjrjDistribuicaoFonteBase
         return 'ações criminais';
     }
 
-    /** O modelo que o PDF declara no cabeçalho — conferido na primeira certidão real. */
+    /** O PDF real declara **`Modelo Criminal`** no cabeçalho (`2026.6936764.950-1`, 2026-09-17). */
     protected function natureza(): string
     {
         return '/^Criminal/iu';

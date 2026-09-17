@@ -1119,10 +1119,10 @@ return [
             // documento também corrigiu o menu do portal — ele promete "Dívida Ativa Federal" e a
             // certidão lista só Estado e Municípios; o card diz o que a certidão diz.
             //
-            // 🔴 A CRIMINAL continua aqui: o primeiro pedido real (`2026.6936764.950-1`) caiu em
-            // **"Pré Análise"** — triagem HUMANA do tribunal — e nenhum PDF foi aberto ainda. Ela
-            // sai daqui quando o documento chegar e o veredito for conferido contra o texto.
-            'certidao_tjrj_criminal',
+            // 🟢 A CRIMINAL saiu no mesmo dia: o pedido `2026.6936764.950-1` passou por **"Pré
+            // Análise"** (triagem humana do tribunal), foi liberado horas depois e o SWEEP o colheu
+            // sozinho — certidão `CADQ68136-BVL`, Comarca da Capital, NEGATIVA, PDF aberto e
+            // conferido. A janela do TJRJ fica vazia: as 4 competências pedíveis do CJE vendem.
             //
             // 🟡 O TJBA entrou em 2026-09-17, com as quatro certidões provadas por emissões reais
             // (negativas do alvo pequeno e POSITIVA da COELBA, com o processo listado). Ficam aqui
@@ -3731,6 +3731,15 @@ return [
                 'peso' => 3,
                 'texto' => '⚠️ O texto da certidão diz que a pesquisa abrange "as distribuições EM CURSO". Processo já '
                     .'encerrado pode não aparecer, e uma negativa não é histórico completo.',
+            ], [
+                'rotulo' => 'Militar: só Capital',
+                'leitura' => 'A Justiça Militar estadual só é certificada na Comarca da Capital.',
+                'peso' => 3,
+                'texto' => 'O documento lista sete classes: Varas Criminais, Júri, Juizados Especiais Criminais, '
+                    .'Violência Doméstica e Familiar, crime organizado, crimes contra criança e adolescente e as '
+                    .'Auditorias da Justiça Militar. ⚠️ A ÚLTIMA sai com a ressalva, escrita na própria certidão: '
+                    .'"informação certificada somente pelo Distribuidor da Capital" — pedida em comarca do interior, '
+                    .'a certidão não responde pela Justiça Militar.',
             ]],
         ],
         'certidao_tjrj_fazendaria' => [

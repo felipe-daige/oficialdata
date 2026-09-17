@@ -65,6 +65,21 @@ it('lê a certidão FAZENDÁRIA real e o modelo que ela declara', function () {
         ->and($doc->texto())->toContain('dívida ativa dos Municípios');
 });
 
+it('lê a certidão CRIMINAL real e a ressalva da Justiça Militar', function () {
+    // `2026.6936764.950-1` (Capital, 2026-09-17) — o pedido que passou por "Pré Análise" e foi
+    // liberado horas depois. O cabeçalho diz "Modelo Criminal".
+    $doc = CertidaoTjrjDocumento::de(pdfRealTjrj('criminal_capital_negativa'));
+
+    expect($doc->nadaConsta())->toBeTrue()
+        ->and($doc->natureza())->toBe('Criminal')
+        ->and($doc->comarca())->toBe('Capital')
+        ->and($doc->codigo())->toBe('CADQ68136-BVL')
+        // ⚠️ A ressalva está IMPRESSA na certidão, e é por isso que ela virou chip: a Justiça
+        // Militar só é certificada na Capital — no interior a certidão não responde por ela.
+        ->and($doc->texto())->toContain('somente pelo Distribuidor da Capital')
+        ->and($doc->texto())->toContain('Violência Doméstica');
+});
+
 it('🔴 decodifica o ZERO — `mb_chr(48) ?: "?"` apagava só ele', function () {
     // `"0"` é falsy em PHP. O sintoma era um documento legível com `63.112.97?/???1-?7` no CNPJ e
     // `17/?9/2?26` na emissão: dado corrompido em silêncio, que é pior que erro.

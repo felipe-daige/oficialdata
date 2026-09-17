@@ -93,11 +93,19 @@ assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (en
 
 ### 2.3 TJRJ — o contrato do CJE, corrigido pela implementação (2026-09-17)
 
-> 🟢 **À VENDA desde 2026-09-17.** Três certidões reais emitidas no mesmo dia: com o CNPJ da casa,
-> `2026.6932155.102-1` (cível, Comarca da Capital) e `2026.6932157.971-1` (falência, Comarca de
-> Petrópolis); com o CPF do dono, `2026.6932211.659-1` (cível, Capital, CIC `CADQ66232-FRP`). Todas
-> NEGATIVAS, gratuitas, com CIC conferível no portal. Código: `TjrjCertidoesProvider` +
-> `TjrjDistribuicaoFonteBase` + `ComarcaCje` + `CertidaoTjrjDocumento`.
+> 🟢 **COMPLETO E À VENDA desde 2026-09-17** — as 4 competências pedíveis, provadas com cinco
+> certidões reais emitidas no mesmo dia, todas NEGATIVAS, gratuitas e com CIC conferível no portal:
+>
+> | Certidão | Requerimento | Comarca | CIC |
+> |---|---|---|---|
+> | cível PJ | `2026.6932155.102-1` | Capital | `CADQ66207-ADK` |
+> | falência PJ | `2026.6932157.971-1` | Petrópolis | `CADF81839-YQH` |
+> | cível **PF** | `2026.6932211.659-1` | Capital | `CADQ66232-FRP` |
+> | fazendária PJ | `2026.6936770.818-1` | Petrópolis | `CADF81935-HCX` |
+> | criminal PJ | `2026.6936764.950-1` | Capital | `CADQ68136-BVL` |
+>
+> Código: `TjrjCertidoesProvider` + `TjrjDistribuicaoFonteBase` (+4 filhas) + `ComarcaCje` +
+> `CertidaoTjrjDocumento`.
 >
 > **PF:** o CJE aceita pessoa física só com **nome e CPF** — nascimento e filiação são opcionais nos
 > dois ramos (medido sem protocolar) e vão quando o cadastro os tem. Liberada só na **cível**: a de
@@ -449,7 +457,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | 🟢 **vendendo desde 2026-09-17 — 3 das 4 competências** | `certidao_tjrj_civel` (PJ e **PF**), `certidao_tjrj_falencia` e `certidao_tjrj_fazendaria` (PJ), R$ 1,00 cada, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3). Provado com quatro certidões reais — cível PJ na Capital, falência PJ em Petrópolis, cível PF na Capital e fazendária PJ em Petrópolis. 🔴 `certidao_tjrj_criminal` está construída e em **janela de admin**: o primeiro pedido real caiu em *"Pré Análise"* (triagem humana do tribunal) e nenhum PDF foi aberto. ⚠️ cobre só a comarca da sede/domicílio e a busca é por semelhança de nome, as duas no card com peso 4 | — |
+| **RJ** | 🟢 **COMPLETO e vendendo desde 2026-09-17** | As **4 competências pedíveis** do CJE: `certidao_tjrj_civel` (PJ e **PF**), `certidao_tjrj_falencia`, `certidao_tjrj_criminal` e `certidao_tjrj_fazendaria` (PJ), R$ 1,00 cada, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3). Provado com **cinco certidões reais**, todas negativas e com o PDF conferido. ⚠️ cobre só a comarca da sede/domicílio e a busca é por semelhança de nome, as duas no card com peso 4 | — |
 | **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | 🟡 **CONSTRUÍDO 2026-09-17, em janela de admin** | `certidao_tjba_civel` + `certidao_tjba_falencia` + `certidao_tjba_criminal` + `certidao_tjba_criminal_2g`, R$ 1,00, **R$ 0,00 de provedor**. A praça é **ESTADUAL e GRATUITA** — as 4 afirmações desta linha (paga/por comarca/2 etapas com dinheiro/esforço alto) foram derrubadas pela medição ([ficha](certidoes-distribuicao-tjba.md)). API REST aberta, sem captcha no contrato, emite a POSITIVA e cobre os DOIS polos. **Falta o DOCUMENTO**: o PDF do tribunal é montado no cliente. 🔴 A **cível de 2º grau** não existe — a origem devolve `400` para todo alvo | — |
 
@@ -510,6 +518,16 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-17 (5)** — 🟢 **RJ COMPLETO: as 4 competências do CJE vendendo.** A criminal fechou o
+  ciclo sozinha: o pedido `2026.6936764.950-1` passou por *"Pré Análise"* (triagem humana), o
+  tribunal liberou horas depois e **o sweep colheu sem intervenção** — certidão `CADQ68136-BVL`,
+  Capital, NEGATIVA, PDF arquivado. É a prova de que o desenho de duas etapas aguenta a origem que
+  demora: protocolo com captcha uma vez, conferência gratuita até sair.
+  ⚠️ **O documento trouxe uma ressalva que nenhuma tela dizia:** a criminal lista SETE classes (o
+  menu anuncia quatro), e as Auditorias da **Justiça Militar** saem com *"informação certificada
+  somente pelo Distribuidor da Capital"* — pedida no interior, a certidão não responde por ela.
+  Virou chip com peso 3. A janela de admin do TJRJ ficou vazia.
 
 - **2026-09-17 (4)** — **As outras duas competências do CJE, a pedido do dono do produto.**
   🟢 `certidao_tjrj_fazendaria` **À VENDA**: execuções fiscais e dívida ativa, provada com a certidão

@@ -303,6 +303,16 @@ it('a criminal e a fazendária recusam documento de outra natureza', function ()
         ->and($fazendaria->mapearObter(obterTjrj(['natureza' => 'Cível']))['bloco']['status'])->toBe('INDETERMINADO');
 });
 
+it('a criminal aceita o modelo dela e recusa os outros três', function () {
+    // Os quatro modelos medidos em certidões reais: Cível · Falência e Concordata · Criminal ·
+    // Fazendário. Receber um pelo outro é o que este guard pega.
+    $criminal = new TjrjCriminalDiretaFonte;
+
+    expect($criminal->mapearObter(obterTjrj(['natureza' => 'Criminal']))['bloco']['status'])->toBe('Negativa')
+        ->and($criminal->mapearObter(obterTjrj(['natureza' => 'Fazendário']))['bloco']['status'])->toBe('INDETERMINADO')
+        ->and($criminal->mapearObter(obterTjrj(['natureza' => 'Falência e Concordata']))['bloco']['status'])->toBe('INDETERMINADO');
+});
+
 it('as quatro competências nascem PJ e com o mesmo recorte de comarca', function () {
     foreach ([new TjrjCriminalDiretaFonte, new TjrjFazendariaDiretaFonte] as $fonte) {
         expect($fonte->aceitaPessoa())->toBe(['PJ'])
