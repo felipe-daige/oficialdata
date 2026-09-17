@@ -3518,9 +3518,9 @@ return [
                 'peso' => 4,
                 'texto' => '🔴 Esta é a ÚNICA certidão de 2º grau que o TJBA entrega hoje para pessoa jurídica. A CÍVEL de 2º grau está quebrada na origem: o portal do tribunal falha ao gravar o pedido para qualquer empresa, e um humano no site leva o mesmo erro. Não é limitação nossa, e não há como contorná-la — quem precisa da cível tem a de 1º grau.',
             ], [
-                'rotulo' => 'Emite a positiva',
-                'peso' => 3,
-                'texto' => '🟢 O portal emite também a certidão POSITIVA, e ela vem com os processos listados um a um — classe, assunto, comarca e vara. O tribunal a redige como "verifiquei CONSTAR possíveis ações", e o "possíveis" é dele: a pesquisa é por documento, mas o texto ressalva.',
+                'rotulo' => 'Positiva não detalha',
+                'peso' => 4,
+                'texto' => '⚠️ Diferente das certidões de 1º grau, a de 2º grau AFIRMA que consta sem dizer o quê: a origem não publica a relação de processos neste acervo — medido numa positiva real. Você recebe o veredito e o documento do tribunal, não a lista. Para saber quais processos são, a certidão de 1º grau é a que itemiza.',
             ], [
                 'rotulo' => 'Documento no portal',
                 'peso' => 4,

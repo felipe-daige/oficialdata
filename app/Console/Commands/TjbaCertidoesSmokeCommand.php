@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\Consultas\Contracts\Fonte;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Providers\TjbaCertidoesProvider;
+use Illuminate\Console\Command;
+
+/**
+ * Recon do TJBA — exercita `params()` → provider → `normalizar()`, o caminho inteiro do motor.
+ *
+ * 🔴 **É o smoke que faltava.** Os testes de unidade alimentam `normalizar()` com payload escrito à
+ * mão a partir do que a API devolveu; eles provam que a fonte LÊ certo aquele formato, não que o
+ * provider PRODUZ esse formato. Entre a medição e o produto ficavam sem prova o `Http::` real, o
+ * `Origin`, a degradação de polo no `504`, o mapeamento do `400` e o `processos()` varrendo as
+ * relações nas duas grafias. É a distância de [[feedback-rodar-a-sonda-nao-e-conferir]].
+ *
+ * A chamada à origem é REAL e GRATUITA (R$ 0, sem custas — ver
+ * `docs/verticais/advocacia/certidoes-distribuicao-tjba.md`). ⚠️ Ela **emite certidão de verdade**
+ * no tribunal, em nome do alvo informado: rodar só com alvo conhecido.
+ *
+ * Não cobra saldo e não persiste nada.
+ */
+class TjbaCertidoesSmokeCommand extends Command
+{
+    protected $signature = 'tjba:smoke
+        {chave : certidao_tjba_civel|_falencia|_criminal|_criminal_2g|_juizado_civel (ou "todas")}
+        {documento : CNPJ, só números}
+        {razao_social : razão social como deve sair impressa no documento}
+        {--municipio=SALVADOR : município do alvo (a origem exige endereço)}
+        {--uf=BA : UF do alvo}';
+
+    protected $description = 'Recon gratuito: roda params→provider→normalizar do TJBA sem cobrar saldo nem persistir. EMITE certidão real.';
+
+    /** As cinco que o catálogo publica — a criminal de juizado NÃO está aqui, de propósito. */
+    private const TODAS = [
+        'certidao_tjba_civel',
+        'certidao_tjba_falencia',
+        'certidao_tjba_criminal',
+        'certidao_tjba_criminal_2g',
+        'certidao_tjba_juizado_civel',
+    ];
+
+    public function handle(): int
+    {
+        $this->warn('Smoke: NÃO cobra saldo, NÃO persiste — mas EMITE certidão real no TJBA (custo R$ 0).');
+
+        $documento = preg_replace('/[^A-Za-z0-9]/', '', (string) $this->argument('documento'));
+
+        if (strlen($documento) !== 14) {
+            $this->error('documento deve ter 14 caracteres (CNPJ). Esta família só atende PJ.');
+
+            return self::FAILURE;
+        }
+
+        $pedida = (string) $this->argument('chave');
+        $chaves = $pedida === 'todas' ? self::TODAS : [$pedida];
+
+        foreach ($chaves as $chave) {
+            if (! in_array($chave, self::TODAS, true)) {
+                $this->error("chave desconhecida: {$chave}");
+
+                return self::FAILURE;
+            }
+        }
+
+        $alvo = [
+            'documento' => strtoupper($documento),
+            'cnpj' => strtoupper($documento),
+            'tipo_pessoa' => 'PJ',
+            'razao_social' => (string) $this->argument('razao_social'),
+            'municipio' => (string) $this->option('municipio'),
+            'uf' => strtoupper((string) $this->option('uf')),
+        ];
+
+        $falhou = false;
+
+        foreach ($chaves as $chave) {
+            $falhou = $this->rodar($chave, $alvo) || $falhou;
+        }
+
+        return $falhou ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** @return bool true quando o desfecho é falha */
+    private function rodar(string $chave, array $alvo): bool
+    {
+        $fonte = $this->fonte($chave);
+
+        if ($fonte === null) {
+            $this->error("{$chave}: não está no FonteRegistry — registrada pela metade?");
+
+            return true;
+        }
+
+        $this->newLine();
+        $this->line("━━━ {$chave} ━━━");
+
+        // O gate do produto, exercido como o motor o exerce: alvo que não passa aqui nunca chega
+        // à origem, e o motivo é o que o comprador leria.
+        if (! $fonte->aplicavelPara($alvo)) {
+            $this->warn('aplicavelPara = false — a fonte não chamaria a origem.');
+            $this->line('motivo: '.$fonte->foraDeCobertura($alvo));
+
+            return true;
+        }
+
+        $params = $fonte->params($alvo);
+        $this->line('params: '.json_encode($params, JSON_UNESCAPED_UNICODE));
+
+        $t0 = microtime(true);
+        $resp = app(TjbaCertidoesProvider::class)->consultar($fonte->slugPara($alvo), $params);
+        $dt = round(microtime(true) - $t0, 1);
+
+        $this->line("provider: status={$resp->status} http={$resp->httpCode} "
+            .'billable='.var_export($resp->billable, true)
+            .' origemRespondeu='.var_export($resp->origemRespondeu, true)." ({$dt}s)");
+
+        if ($resp->mensagem !== null) {
+            $this->line('mensagem: '.$resp->mensagem);
+        }
+
+        $bloco = $fonte->normalizar($resp->raw, $resp->status)[$chave] ?? [];
+
+        $this->line('normalizado: status='.($bloco['status'] ?? '—')
+            .' nada_consta='.var_export($bloco['nada_consta'] ?? null, true)
+            .' certidao='.($bloco['certidao_codigo'] ?? '—')
+            .' processos='.($bloco['quantidade_processos'] ?? '—')
+            .' validade='.($bloco['data_validade'] ?? '—'));
+
+        if (($bloco['certidao_url_verificacao'] ?? null) !== null) {
+            $this->line('conferir em: '.$bloco['certidao_url_verificacao']);
+        }
+
+        $this->line('card: '.($bloco['mensagem'] ?? '—'));
+
+        // A positiva precisa MOSTRAR o que consta — se a relação vier vazia, o bloco já virou
+        // INDETERMINADO e é isso que se quer ver aqui.
+        foreach (array_slice((array) ($bloco['processos'] ?? []), 0, 3) as $i => $p) {
+            $this->line("  [{$i}] ".json_encode($p, JSON_UNESCAPED_UNICODE));
+        }
+
+        return in_array($resp->status, ['retry', 'fatal'], true);
+    }
+
+    private function fonte(string $chave): ?Fonte
+    {
+        foreach (app(FonteRegistry::class)->todas() as $fonte) {
+            if ($fonte->chave() === $chave) {
+                return $fonte;
+            }
+        }
+
+        return null;
+    }
+}

@@ -104,7 +104,7 @@ o "possíveis" é dele, e é ressalva de homonímia, ainda que a pesquisa seja p
 | **Juizado Cível (m1)**, COELBA passiva | `200` positiva, **5.310 processos** | 9,9 s |
 | **Juizado Criminal (m2)**, COELBA passiva | `200` — 🔴 **os MESMOS 5.310, todos CÍVEIS** | 9,7 s |
 
-## 3. As quatro travas que o desenho herdou da medição
+## 3. As cinco travas que o desenho herdou da medição
 
 ### 3.1 O `504` não é veredito
 
@@ -170,6 +170,24 @@ outra pessoa. `endereco` vazio a origem recusa com `400`; `CANAPOLIS/MG` ela ace
 destruía, com um `replace(/[^\d]/g,'')` antes de validar — e a fonte não passa pelo formulário
 ([[project-cnpj-alfanumerico]]).
 
+### 3.5 🔴 O 2º grau AFIRMA sem detalhar — e a trava do 1º grau não vale lá
+
+Achado pelo **primeiro smoke ponta a ponta** (`tjba:smoke`), não pela medição de API: a certidão
+criminal de 2º grau da COELBA voltou `situacao = 1` com relação VAZIA, e a trava do §2.1 — desenhada
+para o 1º grau — a transformou em INDETERMINADO. Uma positiva real virava "não sei".
+
+Conferido em seguida: o endpoint de 2º grau devolve `processoList` **nulo** no POST e **`[]`** na
+recuperação, com `situacao = 1`. **Ali a ausência de relação é o contrato, não defeito** — ele diz
+que consta e não diz o quê.
+
+A trava passou a valer só fora do 2º grau, e a positiva de lá **declara** a limitação no card:
+*"a origem não publica a relação de processos nesta certidão"*. O chip virou **"Positiva não
+detalha"**, peso 4 — quem precisa saber QUAIS processos são tem a certidão de 1º grau, que itemiza.
+
+⚠️ **A lição é de método:** a regra de um acervo não vale no outro, e só o caminho completo do motor
+mostrou isso. A medição de API tinha visto o mesmo dado (`processoList: null`) e eu não tirei a
+conclusão — [[feedback-rodar-a-sonda-nao-e-conferir]].
+
 ## 4. As 5 fontes construídas
 
 | Chave | Modelo | Acervo | Preço |
@@ -203,7 +221,34 @@ Remontar o PDF aqui produziria um documento **nosso**, não do tribunal: é exat
 conferência do próprio TJBA** (`#/qrcode/primeiroGrauPj/{cnpj}/{numero}`), que re-renderiza a partir
 da API — assim o artefato continua sendo dele. **Não medido ainda.**
 
+### 5.1 Smoke ponta a ponta — `tjba:smoke`
+
+`php artisan tjba:smoke {chave|todas} {cnpj} {razão social} [--municipio=] [--uf=]` roda
+`params()` → provider → `normalizar()`, o caminho do motor. Não cobra e não persiste; **emite
+certidão real** (R$ 0).
+
+Rodado em 2026-09-17 nos dois alvos, as 5 fontes:
+
+| Fonte | Alvo leve | COELBA |
+|---|---|---|
+| `certidao_tjba_civel` | Negativa · 0,3 s | **Positiva, 18.880 processos** · 36,5 s |
+| `certidao_tjba_falencia` | Negativa · 0,2 s | Positiva, 1 processo · 0,2 s |
+| `certidao_tjba_criminal` | Negativa · 0,4 s | Negativa · 0,5 s |
+| `certidao_tjba_criminal_2g` | Negativa · 9,5 s | Positiva sem relação · 4,4 s (§3.5) |
+| `certidao_tjba_juizado_civel` | Negativa · 0,4 s | **Positiva, 5.326 processos** · 10,1 s |
+
+⚠️ **O `504` NÃO reapareceu**: a cível com os dois polos, que na medição estourou o gateway em ~120 s,
+voltou em 36,5 s com 18.880 processos. O timeout é **intermitente** — depende da carga da origem, não
+do tamanho do alvo. Consequência honesta: **a degradação de polo do §3.1 ainda não foi exercida em
+execução real.** Ela está coberta por teste de unidade e é o caminho conservador (recorta e declara),
+mas quem a vir disparar deve conferir se o card realmente traz o aviso.
+
 ## 6. Log de progresso
+
+- **2026-09-17 (3)** — **Smoke ponta a ponta rodado** nas 5 fontes e nos 2 alvos (§5.1). Ele pegou
+  um defeito que a medição de API não pegou: a trava "positiva sem processos" quebrava TODA positiva
+  de 2º grau (§3.5). Corrigido, com teste. O `504` não reapareceu — a degradação de polo segue sem
+  prova em execução real.
 
 - **2026-09-17 (2)** — 🔴 **Duas certidões tinham passado batido**, achadas porque o Felipe
   perguntou se era só aquilo. O Eleitoral é de PF (nada perdido); o ramo dos **Juizados Especiais**

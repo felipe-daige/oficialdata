@@ -203,10 +203,15 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
     /** O que o card diz, por veredito. */
     private function mensagem(string $situacao, array $dados, int $quantos): string
     {
+        $detalha = $quantos > 0
+            ? " Em {$quantos} processo".($quantos > 1 ? 's' : '').', listados com classe, assunto, comarca e vara.'
+            // 🔴 O 2º grau diz que consta e NÃO diz o quê — ver `divergencia()`. Sem esta frase o
+            // cliente procura uma relação que a origem não publica e conclui que a tela falhou.
+            : ' ⚠️ A origem não publica a relação de processos nesta certidão: ela afirma que consta, '
+                .'sem detalhar o quê. O documento no portal do tribunal traz o mesmo teor.';
+
         $texto = $situacao === TjbaCertidoesProvider::POSITIVA
-            ? 'O TJBA certificou que CONSTAR possíveis ações de '.$this->objeto().' em nome da parte'
-                .($quantos > 0 ? ", em {$quantos} processo".($quantos > 1 ? 's' : '') : '')
-                .'. Cada processo está listado com classe, assunto, comarca e vara.'
+            ? 'O TJBA certificou que CONSTAR possíveis ações de '.$this->objeto().' em nome da parte.'.$detalha
             : 'O TJBA certificou NADA CONSTAR de distribuição de '.$this->objeto().' em nome da parte, '
                 .'em toda a Bahia.';
 
@@ -242,7 +247,15 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
 
         // Positiva que não mostra o que consta não acusa ninguém: o campo pode estar certo e a
         // relação ter vindo vazia, e nesse caso a resposta honesta é "não sei".
-        if ((string) ($dados['situacao'] ?? '') === TjbaCertidoesProvider::POSITIVA
+        //
+        // 🔴 **Menos no 2º grau, onde a ausência de relação é o CONTRATO, não defeito.** Medido em
+        // 2026-09-17: aquele endpoint devolve `processoList` nulo no POST e `[]` na recuperação,
+        // mesmo com `situacao = 1`. Aplicar a trava ali transformava TODA positiva de 2º grau em
+        // INDETERMINADO — foi o que o primeiro smoke ponta a ponta pegou, numa positiva real. A
+        // regra de um acervo não vale no outro; o que a positiva de 2º grau não traz é declarado
+        // em `mensagem()`, para o cliente não procurar uma lista que não existe.
+        if ($this->instancia() !== 'segundo_grau'
+            && (string) ($dados['situacao'] ?? '') === TjbaCertidoesProvider::POSITIVA
             && count((array) ($dados['processos'] ?? [])) === 0) {
             return 'O TJBA marcou a certidão como positiva mas não listou nenhum processo. Sem poder '
                 .'mostrar o que consta, o resultado não é apresentado como veredito.';

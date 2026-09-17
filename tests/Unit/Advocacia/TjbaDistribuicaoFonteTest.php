@@ -148,6 +148,24 @@ it('não acusa ninguém quando a positiva não mostra o que consta', function ()
         ->and($bloco['mensagem'])->toContain('não listou nenhum processo');
 });
 
+it('🔴 no 2º grau, positiva SEM relação é veredito — ali a ausência é o contrato', function () {
+    // Medido em 2026-09-17, e pego pelo primeiro smoke ponta a ponta: o endpoint de 2º grau devolve
+    // `processoList` nulo no POST e `[]` na recuperação, mesmo com `situacao = 1`. A trava do 1º
+    // grau aplicada ali transformava TODA positiva de 2º grau em INDETERMINADO.
+    $bloco = (new TjbaCriminalSegundoGrauFonte)->normalizar(
+        ['data' => [dadosTjba([
+            'instancia' => 'segundo_grau',
+            'situacao' => TjbaCertidoesProvider::POSITIVA,
+            'processos' => [],
+        ])]],
+    )['certidao_tjba_criminal_2g'];
+
+    expect($bloco['status'])->toBe('Positiva')
+        ->and($bloco['nada_consta'])->toBeFalse()
+        // …e o card DIZ que a origem não detalha, senão o cliente procura uma lista inexistente.
+        ->and($bloco['mensagem'])->toContain('não publica a relação de processos');
+});
+
 it('recusa certidão emitida em nome de outro documento', function () {
     $bloco = normalizarTjba(dadosTjba(['documento_certidao' => '51093616000195']));
 
