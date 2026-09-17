@@ -7,10 +7,9 @@ tags: [advocacia, certidoes, distribuicao, nacional, 27-ufs, tribunais, rpa, bra
 
 # Certidões de distribuição — cobertura nacional (27 UFs)
 
-> 📋 **Spec + registro do que já foi construído.** Hoje vendem **SP, MG, AL, MS, RS e DF**; o
-> **RJ está construído e provado, em janela de admin** (§2.3), esperando a decisão comercial. O
-> levantamento dos 27 é de 2026-09-14, com evidência datada por afirmação — e a implementação já
-> corrigiu parte dele, como o §2.3 registra.
+> 📋 **Spec + registro do que já foi construído.** Hoje vendem **SP, MG, AL, MS, RS, DF e RJ** — das
+> praças do Brasil Salomão só falta a **BA**. O levantamento dos 27 é de 2026-09-14, com evidência
+> datada por afirmação — e a implementação já corrigiu parte dele, como o §2.3 registra.
 >
 > Rito e gates do vertical: [`README.md`](README.md) · Padrão das famílias já entregues:
 > [`certidoes-distribuicao-tjsp.md`](certidoes-distribuicao-tjsp.md) e
@@ -94,10 +93,16 @@ assume **Negativa** quando o e-mail não traz palavra de positiva. Para o RJ (en
 
 ### 2.3 TJRJ — o contrato do CJE, corrigido pela implementação (2026-09-17)
 
-> ✅ **CONSTRUÍDO E PROVADO.** Duas certidões reais emitidas em 2026-09-17, uma por ramo, com o
-> CNPJ da casa: `2026.6932155.102-1` (cível, Comarca da Capital) e `2026.6932157.971-1` (falência,
-> Comarca de Petrópolis). Ambas NEGATIVAS, gratuitas, com CIC conferível no portal. Código:
-> `TjrjCertidoesProvider` + `TjrjDistribuicaoFonteBase` + `ComarcaCje` + `CertidaoTjrjDocumento`.
+> 🟢 **À VENDA desde 2026-09-17.** Três certidões reais emitidas no mesmo dia: com o CNPJ da casa,
+> `2026.6932155.102-1` (cível, Comarca da Capital) e `2026.6932157.971-1` (falência, Comarca de
+> Petrópolis); com o CPF do dono, `2026.6932211.659-1` (cível, Capital, CIC `CADQ66232-FRP`). Todas
+> NEGATIVAS, gratuitas, com CIC conferível no portal. Código: `TjrjCertidoesProvider` +
+> `TjrjDistribuicaoFonteBase` + `ComarcaCje` + `CertidaoTjrjDocumento`.
+>
+> **PF:** o CJE aceita pessoa física só com **nome e CPF** — nascimento e filiação são opcionais nos
+> dois ramos (medido sem protocolar) e vão quando o cadastro os tem. Liberada só na **cível**: a de
+> falência nunca foi pedida para CPF. Sem município do domicílio no cadastro, a fonte fica
+> INDISPONÍVEL sem cobrar.
 
 O contrato abaixo é o que a implementação mediu — **e ele corrige a captura de 2026-09-14 em dois
 pontos que teriam derrubado todo requerimento**:
@@ -429,7 +434,7 @@ de mandar.
 |---|---|---|---|
 | **SP** | 🟢 **vendendo** | 5 certidões de distribuição + cível de 2º grau + criminal eproc | — |
 | **MG** | 🟢 **vendendo** | cível e criminal pelo RUPE | — |
-| **RJ** | 🟡 **CONSTRUÍDO 2026-09-17, em janela de admin** | `certidao_tjrj_civel` + `certidao_tjrj_falencia`, R$ 1,00, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3): Capital pela porta, interior pelas 78 comarcas. Provado ponta a ponta com duas certidões reais. **Falta a decisão comercial de abrir a venda** — e o ramo PF, que existe na origem e não foi exercido | — |
+| **RJ** | 🟢 **vendendo desde 2026-09-17** | `certidao_tjrj_civel` (PJ e **PF**) + `certidao_tjrj_falencia` (PJ), R$ 1,00, **R$ 0,00 de provedor** (só o token do captcha, ~R$ 0,03). Robô próprio no CJE, nos DOIS ramos (§2.3): Capital pela porta, interior pelas 78 comarcas. Provado com três certidões reais — cível PJ na Capital, falência PJ em Petrópolis e cível PF na Capital. ⚠️ cobre só a comarca da sede/domicílio e a busca é por semelhança de nome, as duas no card com peso 4 | — |
 | **DF** | 🟢 **COMPLETO 2026-09-16** (janela de admin) | **as 4 certidões que a origem emite**: `certidao_tjdft_civel` + `certidao_tjdft_falencia` + `certidao_tjdft_criminal` + `certidao_tjdft_especial`. API pública do NUCER: **sem captcha, sem login**, síncrona em 0,3 s, R$ 0,00 de custo. A cível cobre **1ª e 2ª instâncias num documento só** — resolve as duas primeiras prioridades do cliente. ⚠️ cobre só o **polo passivo**, declarado no card com peso 4 | — |
 | **BA** | ⬜ a construir | **pago** (DAJE por guia, 1–24 h de compensação): 2 etapas com dinheiro comprometido na etapa 1 | alto |
 
@@ -490,6 +495,15 @@ Tudo registrado em **`admin_pendencias` #27**.
 | 2026-09-14 | **TJRS à venda** (Felipe), com as duas ressalvas escritas no card | o documento é o mesmo do balcão, e a recusa não cobra |
 
 ## 11. Log de progresso
+
+- **2026-09-17 (2)** — 🟢 **RJ À VENDA, PJ e PF.** Saiu da janela de admin por decisão do dono do
+  produto, com a entrega provada. **PF provado no mesmo dia** com o CPF do dono (requerimento
+  `2026.6932211.659-1`, NEGATIVA, CPF impresso conferido) e liberado só na **cível**. O CJE aceita
+  PF com nome e CPF; nascimento e filiação vão quando existem, porque a busca é por semelhança. Um
+  teste de feature trava o card FINAL (CIC, comarca, período e as três ressalvas), que o teste
+  genérico não cobria: ele só passa pela etapa 1. Conferido na vitrine de cliente comum: o plano
+  Equipe paga R$ 0,40 e o Brasil Salomão R$ 0,00 pelo acordo, o mesmo que TJDFT e TJRS. ⚠️ O
+  2Captcha falhou 1 em 5 no modo invisível: o motor volta como nova tentativa, sem cobrar.
 
 - **2026-09-17** — 🟡 **RJ CONSTRUÍDO E PROVADO, em janela de admin.** `certidao_tjrj_civel` e
   `certidao_tjrj_falencia` por robô próprio no CJE: R$ 1,00, **R$ 0,00 de provedor** (o ciclo custa

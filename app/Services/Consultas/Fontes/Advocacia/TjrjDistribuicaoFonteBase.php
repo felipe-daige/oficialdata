@@ -136,8 +136,7 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
     public function motivoIndisponivel(array $alvo): string
     {
         if ($this->ehPf($alvo) && ! in_array('PF', $this->aceitaPessoa(), true)) {
-            return 'A certidão do TJRJ ainda não foi provada para pessoa física — o CJE atende CPF, '
-                .'mas o fluxo exige data de nascimento e filiação e não foi exercido aqui.';
+            return 'A certidão do TJRJ para pessoa física não está liberada nesta conta.';
         }
 
         if ($this->nomeDe($alvo) === '') {
@@ -170,13 +169,28 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
         return ComarcaCje::de($alvo) === null ? $this->foraDoMapa($alvo) : null;
     }
 
+    /**
+     * Por que o alvo está fora do mapa de comarcas — falando de SEDE para empresa e de DOMICÍLIO
+     * para pessoa, porque é isso que o endereço do cadastro significa em cada caso.
+     */
     private function foraDoMapa(array $alvo): string
     {
-        return strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'RJ'
-            ? 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — esta empresa tem sede em outro estado.'
-            : 'O TJRJ emite a certidão por COMARCA, e o município da sede desta empresa ('
-                .trim((string) ($alvo['municipio'] ?? '')).') não foi reconhecido em nenhuma das '
-                .'comarcas do tribunal. A consulta não é feita e nada é cobrado.';
+        $pf = $this->ehPf($alvo);
+        $municipio = trim((string) ($alvo['municipio'] ?? ''));
+
+        if (strtoupper(trim((string) ($alvo['uf'] ?? ''))) !== 'RJ') {
+            return $pf
+                ? 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — o cadastro desta pessoa não tem domicílio no estado.'
+                : 'A certidão do TJRJ cobre as comarcas do Rio de Janeiro — esta empresa tem sede em outro estado.';
+        }
+
+        if ($municipio === '') {
+            return 'O TJRJ emite a certidão por COMARCA, e o cadastro '.($pf ? 'desta pessoa' : 'desta empresa')
+                .' não tem o município '.($pf ? 'do domicílio' : 'da sede').'. A consulta não é feita e nada é cobrado.';
+        }
+
+        return 'O TJRJ emite a certidão por COMARCA, e o município '.($pf ? 'do domicílio desta pessoa' : 'da sede desta empresa')
+            .' ('.$municipio.') não foi reconhecido em nenhuma das comarcas do tribunal. A consulta não é feita e nada é cobrado.';
     }
 
     public function params(array $alvo): array
@@ -198,7 +212,29 @@ abstract class TjrjDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
             'documento' => $this->documentoDe($alvo),
             'nome' => $this->nomeDe($alvo),
             'email' => EmailPedidoCertidao::gerar(),
-        ];
+        ] + ($this->ehPf($alvo) ? $this->identificacaoPf($alvo) : []);
+    }
+
+    /**
+     * Nascimento e filiação da PF, só quando o cadastro os tem.
+     *
+     * Medido em 2026-09-17 nos dois ramos: o CJE aceita pessoa física só com nome e CPF, marcando
+     * "Não é possível informar" nos outros campos. Eles vão quando existem porque a própria tela
+     * avisa que *"para uma busca precisa, os dados informados precisam ser completos e exatos"* — e
+     * a busca é POR SEMELHANÇA, então dado a mais é homônimo a menos. Nunca se inventa: campo
+     * ausente segue como "não informado", que é a via que o tribunal oferece.
+     *
+     * @return array<string, string>
+     */
+    private function identificacaoPf(array $alvo): array
+    {
+        $nascimento = DataBr::parse(trim((string) ($alvo['birthdate'] ?? $alvo['data_nascimento'] ?? '')));
+
+        return array_filter([
+            'data_nascimento' => $nascimento?->format('d/m/Y') ?? '',
+            'nome_mae' => trim((string) ($alvo['nome_mae'] ?? '')),
+            'nome_pai' => trim((string) ($alvo['nome_pai'] ?? '')),
+        ], fn (string $valor) => $valor !== '');
     }
 
     /** Etapa 1 aceita: requerimento protocolado, certidão ainda não emitida. */

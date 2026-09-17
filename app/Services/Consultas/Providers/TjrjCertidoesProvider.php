@@ -183,13 +183,10 @@ class TjrjCertidoesProvider implements ConsultaProvider
             ['Nome', $nome],
             ['Documento', $documento],
             ['IndDocumentoNPI', 'false'],
-            ['DataNascimento', ''],
-            // Filiação não se aplica a PJ, e a própria tela oferece "Não é possível informar":
-            // é o par (texto + indicador) que ela manda quando a caixa está marcada.
-            ['NomeMae', 'Não Informado'],
-            ['IndMaeNPI', 'true'],
-            ['NomePai', 'Não Informado'],
-            ['IndPaiNPI', 'true'],
+            // Só PF traz nascimento; PJ e PF sem o dado vão em branco, que o CJE aceita (medido).
+            ['DataNascimento', $pf ? trim((string) ($params['data_nascimento'] ?? '')) : ''],
+            ...$this->filiacao('NomeMae', 'IndMaeNPI', $pf ? (string) ($params['nome_mae'] ?? '') : ''),
+            ...$this->filiacao('NomePai', 'IndPaiNPI', $pf ? (string) ($params['nome_pai'] ?? '') : ''),
         ], $jar, $base.'/certidao/judicial/cadastrarequerido');
 
         if ($requerido === null) {
@@ -258,6 +255,22 @@ class TjrjCertidoesProvider implements ConsultaProvider
             'email_envio' => $params['email'] ?? null,
             'competencia' => $competencia,
         ]);
+    }
+
+    /**
+     * O par de campos de filiação: o nome quando existe, ou "Não Informado" com o indicador marcado
+     * — é exatamente o que a tela manda quando a caixa "Não é possível informar" está marcada.
+     * Filiação não se aplica a PJ, e em PF é opcional (medido nos dois ramos em 2026-09-17).
+     *
+     * @return list<array{0:string,1:string}>
+     */
+    private function filiacao(string $campo, string $indicador, string $nome): array
+    {
+        $nome = trim($nome);
+
+        return $nome !== ''
+            ? [[$campo, $nome], [$indicador, 'false']]
+            : [[$campo, 'Não Informado'], [$indicador, 'true']];
     }
 
     /** Ramo da Capital: a comarca vem pela porta e os modelos levam o sufixo `Capital`. */

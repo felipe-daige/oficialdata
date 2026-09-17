@@ -113,6 +113,44 @@ it('só aceita PF quando o ramo for liberado — e explica que é recorte NOSSO'
     expect((new TjrjCivelDiretaFonte)->aceitaPessoa())->toBe(['PF', 'PJ']);
 });
 
+it('PF vai com nome e CPF, e nascimento e filiação só quando o cadastro os tem', function () {
+    // Medido nos dois ramos em 2026-09-17: o CJE aceita pessoa física só com nome e CPF. O resto vai
+    // quando existe — a busca é por semelhança, e dado a mais é homônimo a menos. Nunca se inventa.
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjrj_civel']);
+    $fonte = new TjrjCivelDiretaFonte;
+    $minimo = ['documento' => '08403652178', 'tipo_pessoa' => 'PF', 'nome' => 'FELIPE DEVECCHI DAIGE',
+        'uf' => 'RJ', 'municipio' => 'RIO DE JANEIRO'];
+
+    $semExtras = $fonte->params($minimo);
+    $completo = $fonte->params($minimo + ['birthdate' => '2002-08-07', 'nome_mae' => 'MARIA DA SILVA']);
+
+    expect($fonte->aplicavelPara($minimo))->toBeTrue()
+        ->and($semExtras['tipo_pessoa'])->toBe('PF')
+        ->and($semExtras['nome'])->toBe('FELIPE DEVECCHI DAIGE')
+        ->and($semExtras)->not->toHaveKey('data_nascimento')
+        ->and($semExtras)->not->toHaveKey('nome_mae')
+        // A tela pede `d/m/Y`; o cadastro guarda ISO.
+        ->and($completo['data_nascimento'])->toBe('07/08/2002')
+        ->and($completo['nome_mae'])->toBe('MARIA DA SILVA')
+        ->and($completo)->not->toHaveKey('nome_pai');
+});
+
+it('fala de DOMICÍLIO para pessoa e de SEDE para empresa quando está fora do mapa', function () {
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjrj_civel']);
+    $fonte = new TjrjCivelDiretaFonte;
+    $pf = ['documento' => '08403652178', 'tipo_pessoa' => 'PF', 'nome' => 'FULANO', 'uf' => 'RJ'];
+
+    expect($fonte->motivoIndisponivel($pf + ['municipio' => 'CIDADE INEXISTENTE']))->toContain('domicílio desta pessoa')
+        ->and($fonte->motivoIndisponivel($pf))->toContain('não tem o município do domicílio')
+        ->and($fonte->motivoIndisponivel(alvoTjrj(['municipio' => 'CIDADE INEXISTENTE'])))->toContain('sede desta empresa');
+});
+
+it('a falência NÃO aceita PF mesmo com a cível liberada — nunca foi pedida para CPF', function () {
+    config()->set('advocacia.fontes_pf_liberadas', ['certidao_tjrj_civel']);
+
+    expect((new TjrjFalenciaDiretaFonte)->aceitaPessoa())->toBe(['PJ']);
+});
+
 it('a etapa 1 devolve "Em andamento" com o número do requerimento, nunca um veredito', function () {
     $bloco = (new TjrjCivelDiretaFonte)->normalizar(['data' => [['numero_requerimento' => '2026.6660712.642-1']]]);
 

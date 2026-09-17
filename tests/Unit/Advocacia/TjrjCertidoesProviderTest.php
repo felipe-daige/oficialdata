@@ -131,6 +131,35 @@ it('no ramo do INTERIOR abre por /solicitar + /acoes e manda o id da comarca', f
         && str_contains((string) $req->body(), 'Comarca=398'));
 });
 
+it('PF sem filiação marca "Não é possível informar"; com ela, manda o nome e desmarca', function () {
+    // É o par (texto + indicador) que a própria tela manda — medido nos dois ramos em 2026-09-17.
+    fakeTjrjOk();
+
+    (new TjrjCertidoesProvider(captchaTjrj()))->consultar('tjrj-certidoes/pedido', paramsTjrj([
+        'tipo_pessoa' => 'PF', 'documento' => '08403652178', 'nome' => 'FELIPE DEVECCHI DAIGE',
+        'data_nascimento' => '07/08/2002', 'nome_mae' => 'MARIA DA SILVA',
+    ]));
+
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/validarequerido')
+        && str_contains((string) $req->body(), 'TipoPessoa=F')
+        && str_contains((string) $req->body(), 'Documento=084.036.521-78')
+        && str_contains((string) $req->body(), 'DataNascimento=07%2F08%2F2002')
+        && str_contains((string) $req->body(), 'NomeMae=MARIA+DA+SILVA&IndMaeNPI=false')
+        && str_contains((string) $req->body(), 'IndPaiNPI=true'));
+});
+
+it('PJ nunca manda nascimento nem filiação, ainda que venham nos params', function () {
+    fakeTjrjOk();
+
+    (new TjrjCertidoesProvider(captchaTjrj()))->consultar('tjrj-certidoes/pedido', paramsTjrj([
+        'data_nascimento' => '07/08/2002', 'nome_mae' => 'NAO DEVE IR',
+    ]));
+
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/validarequerido')
+        && str_contains((string) $req->body(), 'DataNascimento=&')
+        && ! str_contains((string) $req->body(), 'NAO+DEVE+IR'));
+});
+
 it('manda o par do checkbox ImpReq com os DOIS valores, como a tela', function () {
     // `http_build_query` não repete chave: o corpo é montado à mão por causa disto.
     fakeTjrjOk();

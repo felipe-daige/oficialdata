@@ -700,6 +700,13 @@ $fontesPfValidadas = [
     'certidao_tjal_criminal',
     'certidao_tjal_falencia',
 
+    // TJRJ/CJE — PF medido em 2026-09-17 no CPF do dono, mesmo critério do TJAL. O CJE aceita pessoa
+    // física só com NOME e CPF: nascimento e filiação são opcionais nos dois ramos (medido sem
+    // protocolar), e vão quando o cadastro os tem. ✅ Certidão de PF na mão: requerimento
+    // **2026.6932211.659-1**, CIC `CADQ66232-FRP`, Comarca da Capital, NEGATIVA, o CPF impresso
+    // conferido contra o pedido. 🔴 Só a CÍVEL: a de falência nunca foi pedida para CPF.
+    'certidao_tjrj_civel',
+
     'certidao_tjsp_falencias_direta',
     'certidao_tjsp_inventarios_direta',
     'certidao_tjsp_civel_direta',
@@ -1084,16 +1091,13 @@ return [
             // ESPECIAL contém a cível. As duas primeiras viajam também no RESULTADO, porque o card
             // não sobrevive à compra.
             //
-            // 🔴 O TJRJ entrou em 2026-09-17 e AINDA NÃO SAIU. O contrato do CJE foi medido inteiro
-            // (as 6 telas, os dois ramos, as listas de finalidade), mas NENHUM requerimento foi
-            // protocolado: protocolar é ato jurídico em nome do consultado, e o primeiro tem de ser
-            // deliberado. Enquanto a janela não abrir, nenhum cliente seleciona estas duas — e é
-            // por isso que `CertidaoTjrjDocumento` foi escrita sem um único PDF na mão, devolvendo
-            // `null` (INDETERMINADO, com o documento anexo) em tudo que não conseguir ler.
-            // Para SAIR daqui: um requerimento real por ramo (Capital e interior), o PDF aberto, o
-            // veredito conferido contra o texto e a natureza batendo com a competência pedida.
-            'certidao_tjrj_civel',
-            'certidao_tjrj_falencia',
+            // 🟢 O TJRJ entrou e SAIU no mesmo dia (2026-09-17), com o robô próprio do CJE provado
+            // nos DOIS ramos por certidões reais emitidas com o CNPJ da casa: `2026.6932155.102-1`
+            // (cível, Comarca da Capital) e `2026.6932157.971-1` (falência, Comarca de Petrópolis) —
+            // negativas, PDFs abertos, vereditos conferidos contra o texto, pedidos colhidos pelo
+            // sweep e arquivados. O dono do produto decidiu VENDER. As ressalvas que mudam o que o
+            // cliente compra estão nos cards com peso 4: a certidão cobre só a COMARCA DA SEDE, e a
+            // busca é POR SEMELHANÇA de nome.
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -3439,17 +3443,17 @@ return [
         'certidao_tjrj_civel' => [
             'descricao' => 'Certidão de Distribuição de Ações Cíveis do TJRJ, emitida pelo CJE da '
                 .'Corregedoria Geral da Justiça. Cobre 20 anos de distribuições na comarca da sede '
-                .'da empresa, com validade de 90 dias e código de conferência no site do tribunal.',
+                .'da empresa ou do domicílio da pessoa, com validade de 90 dias e código de conferência no site do tribunal.',
             'uf_escopo' => ['RJ'],
-            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige que a empresa tenha sede no estado.',
-            'tipos_pessoa' => ['PJ'],
+            'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige sede ou domicílio no estado.',
+            'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
-                'rotulo' => 'Só a comarca da sede',
-                'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
+                'rotulo' => 'Só uma comarca',
+                'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede ou do domicílio, não o estado inteiro.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRJ emite esta certidão POR COMARCA, e a busca cobre apenas a comarca da SEDE da '
-                    .'empresa — são 78 comarcas de interior mais Capital, Niterói e Campos dos Goytacazes. Uma negativa '
-                    .'aqui quer dizer "nada consta NAQUELA comarca", e não no estado do Rio inteiro. Empresa com '
+                    .'empresa ou do DOMICÍLIO da pessoa — são 78 comarcas de interior mais Capital, Niterói e Campos dos Goytacazes. Uma negativa '
+                    .'aqui quer dizer "nada consta NAQUELA comarca", e não no estado do Rio inteiro. Quem tem '
                     .'atuação em várias comarcas precisa de uma certidão por comarca.',
             ], [
                 'rotulo' => 'Pode levar dias',
@@ -3490,7 +3494,7 @@ return [
             'uf_escopo_aviso' => 'O TJRJ só pesquisa as comarcas do Rio de Janeiro — a certidão exige que a empresa tenha sede no estado.',
             'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'Só a comarca da sede',
+                'rotulo' => 'Só uma comarca',
                 'leitura' => 'Uma comarca só: a certidão cobre a comarca da sede, não o estado inteiro.',
                 'peso' => 4,
                 'texto' => '🔴 O TJRJ emite esta certidão POR COMARCA, e a busca cobre apenas a comarca da SEDE da '
