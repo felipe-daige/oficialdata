@@ -1165,21 +1165,17 @@ return [
             // sozinho — certidão `CADQ68136-BVL`, Comarca da Capital, NEGATIVA, PDF aberto e
             // conferido. A janela do TJRJ fica vazia: as 4 competências pedíveis do CJE vendem.
             //
-            // 🟡 O TJBA entrou em 2026-09-17, com as quatro certidões provadas por emissões reais
-            // (negativas do alvo pequeno e POSITIVA da COELBA, com o processo listado). Ficam aqui
-            // por uma pendência de PRODUTO, não de medição: o PDF do tribunal é montado no CLIENTE
-            // (pdfmake sobre o JSON da API), então a fonte ainda não entrega documento — só o
-            // veredito, a relação de processos e a URL de conferência do próprio TJBA. Remontar o
-            // PDF aqui faria o documento ser NOSSO, que é o erro de [[project-comprovante-oficial-cgu-tcu]].
-            'certidao_tjba_civel',
-            'certidao_tjba_falencia',
-            'certidao_tjba_criminal',
-            'certidao_tjba_criminal_2g',
-            'certidao_tjba_juizado_civel',
-            'certidao_tjba_inventario',
-            'certidao_tjba_interdicao',
-            'certidao_tjba_eleitoral_2g',
-            'certidao_tjba_juizado_criminal',
+            // 🟢 O TJBA entrou em 2026-09-17 e SAIU em 2026-09-18, com as NOVE certidões que a
+            // origem entrega — PJ e PF — provadas em produção COM O DOCUMENTO OFICIAL do tribunal
+            // anexado (`tjba:smoke todas`, nos dois tipos de pessoa, incluindo uma POSITIVA com o
+            // processo listado). O que segurava a venda era o PDF, e ele passou a sair junto do
+            // veredito em ~8 s (ou pelo `BaixarDocumentoTjbaJob`, com o botão opaco "a caminho").
+            //
+            // O dono do produto decidiu VENDER sabendo o que a medição achou, e as ressalvas que
+            // mudam o que o cliente compra estão nos cards com peso 4 — lidas no PDF, não em
+            // tooltip: as CRIMINAIS só acusam condenação TRANSITADA EM JULGADO, a CÍVEL e a
+            // FALÊNCIA só listam processos ATIVOS, e a "positiva" de 2º grau é ENCAMINHAMENTO ao
+            // SECOMGE (sai INDETERMINADO, nunca Positiva em vermelho).
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
