@@ -13,13 +13,14 @@ tags: [advocacia, certidoes, distribuicao, tjba, bahia, brasil-salomao]
 
 ## 0. Onde parou, e como retomar (2026-09-18)
 
-**Construído e provado; NÃO vende ainda.** As 9 fontes estão em `advocacia.fontes_janela_admin`:
-só admin as vê.
+**Construído, provado e COM DOCUMENTO; falta só a decisão comercial.** As 9 fontes estão em
+`advocacia.fontes_janela_admin`: só admin as vê. O que faltava para vender — o PDF oficial — foi
+entregue em 2026-09-18 (§5.2).
 
 | Falta | O que fazer | Onde |
 |---|---|---|
-| 🔴 **O DOCUMENTO (PDF)** — único bloqueio de venda | ✅ **Caminho PROVADO em 2026-09-18** nos 4 ramos (§5.0). Falta CONSTRUIR: capturar pelo fluxo "Consultar Certidão" do portal + botão "Imprimir", no `oficialdata-rpa-1` | §5.0 |
-| 🔴 Ressalvas de leitura que o PDF revelou | Criminais só acusam condenação TRANSITADA; cível só lista processos ATIVOS — chips peso 4 | §5.0 |
+| ~~O DOCUMENTO (PDF)~~ | ✅ **ENTREGUE em 2026-09-18.** O PDF do tribunal sai JUNTO do veredito (7,6 s medidos) ou pelo `BaixarDocumentoTjbaJob`, com o botão opaco "a caminho" enquanto isso. 9/9 provadas em produção, PJ e PF | §5.2 |
+| ~~Ressalvas de leitura que o PDF revelou~~ | ✅ **NOS CARDS em 2026-09-18**, peso 4: criminais só acusam condenação TRANSITADA; cível só lista processos ATIVOS | §5.2 |
 | Tirar da janela de admin | Decisão comercial do Felipe, depois do PDF | `config/advocacia.php` → `fontes_janela_admin` |
 | Degradação de polo nunca rodou de verdade | O `504` é intermitente; quem o vir disparar confere se o card traz o aviso de "só polo passivo" | §3.1, §5.1 |
 | PF provado só em alvo LIMPO | Conferir numa pessoa COM processo na BA quando aparecer uma | §3.7 |
@@ -399,7 +400,49 @@ do tamanho do alvo. Consequência honesta: **a degradação de polo do §3.1 ain
 execução real.** Ela está coberta por teste de unidade e é o caminho conservador (recorta e declara),
 mas quem a vir disparar deve conferir se o card realmente traz o aviso.
 
+### 5.2 ✅ O documento OFICIAL, entregue (2026-09-18)
+
+**Junto quando dá, assíncrono quando não dá** — decisão do dono do produto: *"o certo era entregar
+os dois juntos mas se não tiver como pode rodar assíncrono e o botão de comprovante fica ali opaco
+sem poder clicar até chegar o pdf"*.
+
+| Peça | O quê |
+|---|---|
+| `docker/rpa/src/tjba/documento.js` | rota `POST /tjba/documento`: abre o portal, consulta pelo número, clica "Imprimir", captura o BLOB. Chrome PRÓPRIO — ver abaixo |
+| `TjbaCertidoesProvider::documentoOficial()` | tenta JUNTO da emissão, com orçamento de `documento_prazo_s` (20 s) |
+| `BaixarDocumentoTjbaJob` | insiste por ~1h40 (6 tentativas) quando não sai junto; retry é seguro porque a certidão já existe e reler é grátis |
+| `ConferenciaDocumentoTjba` | número + documento + natureza + veredito, contra o que a API disse |
+| `comDocumentoOficial()` no presenter + `detalhe-blocos` | o botão opaco "a caminho" e a troca automática (AJAX a cada 5 s, para quando resolve) |
+
+**Medido em produção, 2026-09-18:** 7,6 s na cível · 5–9 s nas demais · 18 s na positiva de 5.326
+processos. 9/9 fontes entregam o PDF, PJ e PF.
+
+🔴 **Chrome PRÓPRIO na rota, e a bisseção diz por quê.** O navegador compartilhado da casa roda com
+`--js-flags=--max-old-space-size=256`; o `pdfMake` de uma positiva grande usa 313 MB de heap, e o V8
+entra em GC sem fim — a aba trava além dos 240 s. O mesmo PDF, sem o teto, sai em 16 s. Testado flag
+a flag: perfil humano, Xvfb, executável e stealth NÃO são a causa. `mem_limit` do contêiner subiu de
+1g para 2g pelo mesmo motivo (a positiva levou o contêiner a 1.004 MB de 1.024, e um OOM mataria ONR,
+TJMG e CND juntos).
+
+🔴 **A conferência não é cerimônia.** A origem já erra em silêncio (o juizado de PJ devolve o acervo
+cível quando se pede o criminal, §3.3). PDF que contradiz a API: nada é anexado, o veredito vira
+INDETERMINADO e abre pendência de admin.
+
+⚠️ **O título é PLURAL para empresa e SINGULAR para pessoa** — "CRIMINAIS - 1º GRAU" contra
+"CRIMINAL - 1º GRAU". Pego no primeiro smoke com o documento ligado: a criminal de PF saía
+DIVERGENTE, documento bom recusado por uma regex que só conhecia metade da origem. Lição: a natureza
+tem de ser conferida contra os DOIS tipos de pessoa antes de entrar.
+
+**Três desfechos sem PDF, e o card explica cada um:** acima de 6.000 processos o portal não monta a
+tela (nem chama o robô); "positiva" de 2º grau é encaminhamento ao SECOMGE, não atestado; esgotadas
+as tentativas, o botão aponta o portal.
+
 ## 6. Log de progresso
+
+- **2026-09-18 (2)** — 🟢 **O DOCUMENTO OFICIAL ENTREGUE** (§5.2), junto do veredito ou pelo botão
+  que acende sozinho. Cai o único bloqueio de venda: o que falta agora é decisão comercial. Os cards
+  ganharam as duas ressalvas que o PDF revelou (criminal só acusa condenação transitada; cível só
+  lista processos ativos), e o chip "Documento no portal" saiu porque virou mentira.
 
 - **2026-09-18** — Os dois defeitos da origem **reconferidos e confirmados** um dia depois, e
   registrados como pendências de admin **#35** (cível de 2º grau) e **#36** (criminal do juizado
